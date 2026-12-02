@@ -299,6 +299,7 @@
       "home-brands",
       "product-names",
       "product-ux-1120",
+      "product-share-ink",
       "hero-feel",
       "icons-1118",
       "shape-1111",
@@ -965,6 +966,21 @@
         "@storefront-js",
         "@storefront-css",
         "@storefront-src"
+      ]
+    },
+    {
+      "name": "product-share-ink",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 21,
+      "parse": "auto",
+      "measuredSec": 60,
+      "quick": false,
+      "note": "needs the live mirror (scripts/live-mirror.mjs); SKIPs without it",
+      "triggers": [
+        "public/sporta-product-fix.css",
+        "public/sporta-ui-colours.css"
       ]
     },
     {

@@ -1170,6 +1170,14 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
 }
 :root[data-sporta-share="off"] .sporta-pact__btn[data-sporta-pact="share"] { display: none !important; }
 
+/* ===== SHARE 1202 (2026-12-02, owner: "check product page alligment") ==========================================================
+ * The black Share / Copy link button showed NO WORDS. Measured on the live page (the live add-on files on the live mirror): the button
+ * took white (SHARE 1122), but its label and its icon are two spans inside it, and MONO-1112 (sporta-ui-colours.css, rule 1) colours
+ * EVERY element inside the shop #171a1e with !important, so both spans were #171a1e on #000 (about 1.1:1): a black pill with an empty
+ * look, at every width, in both languages. The two spans now take the button's own colour. Specificity (0,4,0) beats the MONO rule's
+ * (0,2,0) (both !important). The dark theme's #e8eaed above reaches them the same way. */
+:root .sporta-pact__btn[data-sporta-pact="share"] :is(.sporta-pact__label, .sporta-pact__icon) { color: inherit !important; }
+
 /* The checkout's payment-check tick: the set's check glyph painted as a mask (it was the text character). */
 .sporta-tick {
   display: inline-block;

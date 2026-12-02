@@ -23899,6 +23899,9 @@
     + '.spe-ntext{margin:0}.spe-ntext+.spe-ntext{margin-top:.375rem}'
     + '.spe-btn{display:inline-flex;align-items:center;min-height:2.75rem;margin-top:.5rem;padding:.375rem .875rem;border:1px solid currentColor;border-radius:.75rem;background:transparent;color:inherit;font:inherit;font-size:.8125rem;font-weight:700;cursor:pointer}'
     + '.spe-btn[disabled]{opacity:.45;cursor:not-allowed}'
+    // the admin's one radius for boxed buttons (.75rem): its own `.admin-shell .admin-page :where(button, .btn)` rule (.7rem) outranks a
+    // one-class selector, so these two are named under the editor (test:admin-buttons [5])
+    + '.admin-shell .admin-editor-modal .spe-btn,.admin-shell .admin-editor-modal .spe-listed{border-radius:.75rem}'
     + '.spe-count,.spe-under,.spe-dates,.spe-sorthint,.spe-err{grid-column:1/-1}'
     + '.spe-count{margin:-.375rem 0 0;font-size:.75rem;color:#475569;text-align:end}.spe-count[data-state="bad"]{color:#b91c1c;font-weight:700}.spe-count[data-state="kept"]{color:#92400e;font-weight:600}'
     + '.spe-under{display:grid;gap:.5rem}'
