@@ -44,6 +44,9 @@ const L0 = SRC.indexOf('/* ===== ADMIN LIVE DATA - begin'), L1 = SRC.indexOf('/*
 if (B0 < 0 || B1 < B0 || E0 < 0 || E1 < E0 || L0 < 0 || L1 < L0) { console.log('FAIL the ADMIN CATEGORIES, PRODUCT EDITOR 1202 or LIVE DATA block is not in the add-on file'); console.log('\n0 passed, 1 failed'); process.exit(1) }
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+// ONLY=1,7,m runs those sections (a development aid; the gate runs everything)
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null
+const on = (k) => !ONLY || ONLY.includes(k)
 const ISO = new RegExp('[' + String.fromCharCode(0x2066) + '-' + String.fromCharCode(0x2069) + ']', 'g')
 const plain = (s) => String(s == null ? '' : s).replace(ISO, '')
 
@@ -103,8 +106,8 @@ function moveList(st, b) {
 
 // ------------------------------------------------------------------------------------------------------------- the harness
 // mode: 'ok' | 'missing' (404 not_found, the live server before the release) | 'fail-once' (500, then ok) | 'drop-men' (the stored list lost "men")
-async function start({ w = 1280, lang = 'en', dark = false, js = null, mode = 'ok', max = 30, force = {}, live = null, delay = 0 } = {}) {
-  const S = { calls: [], posts: [], st: { products: PRODUCTS(), list: LIST(), max, drop: mode === 'drop-men' ? ['men'] : [] }, mode, force, failed: false, delay }
+async function start({ w = 1280, lang = 'en', dark = false, js = null, mode = 'ok', max = 30, force = {}, live = null, delay = 0, slow = {} } = {}) {
+  const S = { calls: [], posts: [], st: { products: PRODUCTS(), list: LIST(), max, drop: mode === 'drop-men' ? ['men'] : [] }, mode, force, failed: false, delay, slow }
   const srv = await serveLive({ js: js ? { 'sporta-admin-brands.js': js } : {} })
   const ctx = await browser.newContext({ viewport: { width: w, height: w < 700 ? 844 : 900 }, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' })
   await ctx.addInitScript(([l, d, lv]) => {
@@ -116,7 +119,7 @@ async function start({ w = 1280, lang = 'en', dark = false, js = null, mode = 'o
   await page.route('**/api/admin.php*', (route) => {
     const req = route.request(), u = new URL(req.url()), r = u.searchParams.get('r'), m = req.method()
     S.calls.push({ m, r, at: Date.now() })
-    const send = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    const send = (status, body) => { const go = () => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {}); if (S.slow[r]) setTimeout(go, S.slow[r]); else go() }
     let b = {}
     if (m !== 'GET') { try { b = JSON.parse(req.postData() || '{}') } catch (e) { /* not json */ } S.posts.push({ r, b }) }
     if (S.force[r] === 'abort') return route.abort('failed')
@@ -191,7 +194,7 @@ const clean = (d) => d && JSON.parse(plain(JSON.stringify(d)))
 
 // ===================================================================================================== 1. the button and the dialog
 head('The Catalogue header button and the dialog')
-{
+if (on('1')) {
   await scen({}, async (t) => {
     // a click on the page lets the Fabric block put its button beside Prices too (it checks after a click)
     await t.page.mouse.click(5, 5); await sleep(1500)
@@ -235,7 +238,7 @@ head('The Catalogue header button and the dialog')
 
 // ===================================================================================================== 2. editing and saving
 head('Rename, reorder, hide, add, remove, save')
-{
+if (on('2')) {
   await scen({}, async (t) => {
     await openDlg(t)
     await type(row(t, 0).locator('[data-scat-f="en"]'), '  Ladies  ')
@@ -280,9 +283,20 @@ head('Rename, reorder, hide, add, remove, save')
   })
 }
 
+if (on('2')) await scen({ slow: { categories_save: 1200 } }, async (t) => {
+  await openDlg(t)
+  await type(row(t, 0).locator('[data-scat-f="en"]'), 'Ladies')
+  await press(foot(t, 'save'))
+  const held = await t.page.evaluate(() => { const li = document.querySelector('.scat-root [data-scat="list"] > li:nth-child(2)'); return { ro: li.querySelector('[data-scat-f="en"]').readOnly && li.querySelector('[data-scat-f="ar"]').readOnly, show: li.querySelector('[data-scat-f="show"]').disabled, up: li.querySelector('[data-scat-f="up"]').disabled, down: li.querySelector('[data-scat-f="down"]').disabled, status: document.querySelector('.scat-root [data-scat="status"]').textContent } })
+  is(held.ro && held.show && held.up && held.down && held.status === 'Saving…', 'while a save is on its way the rows are held (read-only boxes, no switch, no Up / Down): a word typed now would be replaced by the answer', JSON.stringify(held))
+  await sleep(1500)
+  const after = await t.page.evaluate(() => { const li = document.querySelector('.scat-root [data-scat="list"] > li:nth-child(2)'); return { ro: li.querySelector('[data-scat-f="en"]').readOnly, show: li.querySelector('[data-scat-f="show"]').disabled, status: document.querySelector('.scat-root [data-scat="status"]').textContent } })
+  is(!after.ro && !after.show && after.status === 'Saved.', 'and free again once it is saved', JSON.stringify(after))
+})
+
 // ===================================================================================================== 3. the server's rules before Save
 head('The server\'s rules, checked before Save')
-{
+if (on('3')) {
   await scen({ max: 7 }, async (t) => {
     await openDlg(t)
     await press(t.page.locator('.scat-root [data-scat-f="add"]'))
@@ -308,7 +322,7 @@ head('The server\'s rules, checked before Save')
 
 // ===================================================================================================== 4. refusals
 head('A refused save is said, the draft is kept')
-{
+if (on('4')) {
   for (const [name, force, re] of [
     ['409 category_in_use', [409, { error: 'category_in_use' }], /A category that still has products cannot be removed: move its products first\. Nothing was changed\./],
     ['an unknown token', [400, { error: 'weird_token' }], /Not done: the server answered weird_token\./],
@@ -327,7 +341,7 @@ head('A refused save is said, the draft is kept')
 
 // ===================================================================================================== 5. words products carry, not set up
 head('Words products carry: Add to the list')
-{
+if (on('5')) {
   await scen({}, async (t) => {
     await openDlg(t)
     await press(used(t, 'tops').locator('[data-scat-f="add-used"]'))
@@ -350,7 +364,7 @@ head('Words products carry: Add to the list')
 
 // ===================================================================================================== 6. move products
 head('Move products')
-{
+if (on('6')) {
   await scen({}, async (t) => {
     await openDlg(t)
     await type(row(t, 0).locator('[data-scat-f="en"]'), 'Ladies')
@@ -395,13 +409,14 @@ head('Move products')
 
 // ===================================================================================================== 7. closing
 head('Closing: the discard question, Escape, Tab, leaving the page')
-{
+if (on('7')) {
   await scen({}, async (t) => {
     await openDlg(t)
     await press(t.page.locator('.scat-root [data-scat-f="close"]'))
     is(await t.page.evaluate(() => !document.querySelector('.scat-root') && document.activeElement && document.activeElement.hasAttribute('data-sporta-cat-open')), 'nothing changed: Close closes at once and focus returns to the Categories button')
     await openDlg(t)
-    await type(row(t, 1).locator('[data-scat-f="ar"]'), 'شباب')
+    await type(row(t, 1).locator('[data-scat-f="ar"]'), 'شباب'); await sleep(250)
+    is(await t.page.evaluate(() => { const b = document.querySelector('[data-sporta-savebar]'); return !b || b.hidden || !b.getClientRects().length }), 'the admin\'s floating Save bar stays out of the dialog (it would cover the foot and its Cancel)')
     await press(foot(t, 'cancel'))
     let d = clean(await D(t))
     is(d.cf && /Discard your changes\?/.test(d.cf) && await t.page.evaluate(() => document.activeElement.textContent === 'Keep editing'), 'changed: Cancel asks "Discard your changes?", focus on Keep editing', JSON.stringify(d.cf))
@@ -420,6 +435,9 @@ head('Closing: the discard question, Escape, Tab, leaving the page')
     const inside1 = await t.page.evaluate(() => !!document.activeElement.closest('.scat-dlg'))
     for (let i = 0; i < 4; i++) await t.page.keyboard.press('Shift+Tab')
     is(inside1 && await t.page.evaluate(() => !!document.activeElement.closest('.scat-dlg')), 'Shift+Tab from the title stays in the dialog')
+    // a route change (the browser's Back) while the dialog is open: no error
+    await t.page.evaluate(() => { history.pushState({ x: 1 }, '', location.href); history.back() }); await sleep(400)
+    is(t.errs.length === 0 && await t.page.evaluate(() => !!document.querySelector('.scat-root')), 'a route change (popstate) while the dialog is open raises no error', t.errs.join(' | '))
     // leaving the page with a change asks
     await type(row(t, 0).locator('[data-scat-f="en"]'), 'Ladies')
     let asked = false
@@ -431,7 +449,7 @@ head('Closing: the discard question, Escape, Tab, leaving the page')
 
 // ===================================================================================================== 8. before the release, a failed read, a lost built-in
 head('Before the server release, a failed read, a stored list that lost a built-in')
-{
+if (on('8')) {
   await scen({ mode: 'missing' }, async (t) => {
     await openDlg(t)
     const d = clean(await D(t))
@@ -474,7 +492,7 @@ const openEditor = async (t, slug) => {
 }
 const catBox = (t) => t.page.locator('form.admin-editor-modal label:has(> span:text-is("Category")) input')
 const sugg = (t) => t.page.evaluate(() => ({ opts: [...document.querySelectorAll('#spe-cats option')].map((o) => o.value + (o.label && o.label !== o.value ? '=' + o.label : '')), note: (() => { const n = document.querySelector('#spe-catnote'); return n && !n.hidden ? n.textContent : '' })() }))
-{
+if (on('9')) {
   await scen({}, async (t) => {
     is(await openEditor(t, 'tops-one'), 'the product editor opens')
     let s = await sugg(t)
@@ -514,8 +532,9 @@ const sugg = (t) => t.page.evaluate(() => ({ opts: [...document.querySelectorAll
 
 // ===================================================================================================== 10. LIVE DATA, Arabic, phone, dark
 head('ADMIN LIVE DATA leaves the categories read alone')
-{
-  await scen({ live: { every: 300, tick: 250, quiet: 0, writeQuiet: 0 } }, async (t) => {
+if (on('10')) {
+  // the Overview's two reads answer 404 here, so the Catalogue screen holds fewer than four polled reads and a categories read would be one
+  await scen({ live: { every: 300, tick: 250, quiet: 0, writeQuiet: 0 }, force: { stats: [404, { error: 'not_found' }], revenue: [404, { error: 'not_found' }] } }, async (t) => {
     await openDlg(t); await press(t.page.locator('.scat-root [data-scat-f="close"]'))
     await t.page.mouse.move(400, 400); await sleep(3500)
     const polls = t.S.calls.filter((c) => c.m === 'GET' && c.r === 'products_all').length
@@ -535,7 +554,7 @@ const CONTRAST = () => {
   }
   return out
 }
-for (const [w, lang, dark] of [[1280, 'en', false], [1280, 'en', true], [390, 'ar', false], [390, 'ar', true]]) {
+if (on('11')) for (const [w, lang, dark] of [[1280, 'en', false], [1280, 'en', true], [390, 'ar', false], [390, 'ar', true]]) {
   await scen({ w, lang, dark }, async (t) => {
     const tag = `${w} ${lang}${dark ? ' dark' : ''}`
     await openDlg(t)
@@ -608,10 +627,16 @@ const MUTANTS = [
     (js) => scen({ js }, async (t) => { await openEditor(t, 'tops-one'); return !(await sugg(t)).opts.includes('women=Women · نساء') })],
   ['the editor calls a set-up name new', mutate(E0, E1, "&& !own.some(function (c) { return low === c.slug || low === c.name_en.toLowerCase() || low === c.name_ar.toLowerCase() })", ''),
     (js) => scen({ js }, async (t) => { await openEditor(t, 'tops-one'); await catBox(t).fill('نساء'); await sleep(200); return (await sugg(t)).note !== '' })],
+  ['the floating Save bar covers the foot', M("foot.setAttribute('data-sporta-nobar', '1')", 'void foot'),
+    (js) => scen({ js }, async (t) => { await openDlg(t); await type(row(t, 1).locator('[data-scat-f="ar"]'), 'شباب'); await sleep(250); await press(foot(t, 'cancel')); return !(await t.page.evaluate(() => !!document.querySelector('.scat-root [role="alertdialog"]'))) })],
+  ['a route change throws while the dialog is open', M('if (e && e.target && e.target.nodeType === 1 && S.root && S.root.contains(e.target)) return', 'if (e && e.target && S.root && S.root.contains(e.target)) return'),
+    (js) => scen({ js }, async (t) => { await openDlg(t); await t.page.evaluate(() => { history.pushState({ x: 1 }, '', location.href); history.back() }); await sleep(400); return t.errs.length > 0 })],
+  ['rows not held during a save', M('if (R[f]) R[f].readOnly = S.busy', ''),
+    (js) => scen({ js, slow: { categories_save: 1200 } }, async (t) => { await openDlg(t); await type(row(t, 0).locator('[data-scat-f="en"]'), 'Ladies'); await press(foot(t, 'save')); return !(await t.page.evaluate(() => document.querySelector('.scat-root [data-scat="list"] > li:nth-child(2) [data-scat-f="en"]').readOnly)) })],
   ['LIVE DATA polls the categories read', mutate(L0, L1, '|catalogue|categories|inventory|', '|catalogue|inventory|'),
-    (js) => scen({ js, live: { every: 300, tick: 250, quiet: 0, writeQuiet: 0 } }, async (t) => { await openDlg(t); await press(t.page.locator('.scat-root [data-scat-f="close"]')); await t.page.mouse.move(400, 400); await sleep(3500); return gets(t) > 1 })],
+    (js) => scen({ js, live: { every: 300, tick: 250, quiet: 0, writeQuiet: 0 }, force: { stats: [404, { error: 'not_found' }], revenue: [404, { error: 'not_found' }] } }, async (t) => { await openDlg(t); await press(t.page.locator('.scat-root [data-scat-f="close"]')); await t.page.mouse.move(400, 400); await sleep(3500); return gets(t) > 1 })],
 ]
-for (const [name, js, run] of MUTANTS) {
+if (on('m')) for (const [name, js, run] of MUTANTS) {
   if (!js) { is(false, `MUTANT ${name}: its text is in the file exactly once`); continue }
   let caught = false
   try { caught = await run(js) } catch (e) { caught = false; console.log('  (mutant run error: ' + e.message.slice(0, 160) + ')') }

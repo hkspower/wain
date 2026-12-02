@@ -1320,6 +1320,8 @@
   }
   function isSave(b) {
     if (bar && bar.contains(b)) return false
+    // a dialog whose Save already sits in a foot that never scrolls away opts out (the bar would cover that foot: ADMIN CATEGORIES)
+    if (b.closest('[data-sporta-nobar]')) return false
     if (b.tagName === 'INPUT' && String(b.type).toLowerCase() !== 'submit') return false
     var label = labelOf(b)
     if (!label || label.length > 60) return false
@@ -24386,7 +24388,8 @@
     var x = head.appendChild(btn(t('close'), requestClose, 'scat-x')); x.setAttribute('data-scat-f', 'close')
     dlg.appendChild(el('p', 'scat-intro', t('intro'))).id = 'scat-intro'
     var body = dlg.appendChild(el('div', 'scat-body')); body.setAttribute('data-scat', 'body')
-    var foot = dlg.appendChild(el('div', 'scat-foot'))
+    // the foot never scrolls away, so ADMIN SAVE BAR's floating copy of Save would only cover it (and Cancel): it is told to stay out
+    var foot = dlg.appendChild(el('div', 'scat-foot')); foot.setAttribute('data-sporta-nobar', '1')
     var say = foot.appendChild(el('p', 'scat-say')); say.setAttribute('role', 'status'); say.setAttribute('data-scat', 'status')
     var alert = foot.appendChild(el('p', 'scat-alert')); alert.setAttribute('role', 'alert'); alert.setAttribute('data-scat', 'alert')
     var sum = foot.appendChild(el('p', 'scat-sum')); sum.setAttribute('data-scat', 'summary')
@@ -24461,19 +24464,18 @@
     inp.type = 'text'; inp.value = d[key]; inp.setAttribute('dir', dir); inp.setAttribute('lang', lng); inp.setAttribute('autocomplete', 'off')
     inp.setAttribute('maxlength', String(NAME_MAX)); inp.setAttribute('data-scat-f', key); inp.setAttribute('aria-describedby', 'scat-m-' + d.k)
     if (key === 'slug') { inp.setAttribute('spellcheck', 'false'); inp.setAttribute('autocapitalize', 'none') }
+    // A box's message follows what is typed (never the moment it is left: a line that appears on blur moves the button the owner is
+    // pressing, and the press is lost). The web address is checked as it will be stored, url-safe, and the box shows that form when it
+    // is left, so leaving it changes no message either.
     inp.addEventListener('input', function () {
-      if (key === 'slug') { d.slug = inp.value; d.auto = false }
+      d.touched[key] = true
+      if (key === 'slug') { d.slug = slugify(inp.value); d.auto = false }
       else d[key] = inp.value
       // a new row's web address follows its English name until the address is typed in
       if (key === 'en' && d.auto && !d.locked) { d.slug = slugify(inp.value); var R = S.R[d.k]; if (R && R.slug) R.slug.value = d.slug }
       refreshState()
     })
-    inp.addEventListener('blur', function () {
-      if (!S.root) return
-      d.touched[key] = true
-      if (key === 'slug' && inp.value) { var s = slugify(inp.value); if (s && s !== inp.value) { inp.value = s; d.slug = s } }
-      refreshState()
-    })
+    inp.addEventListener('blur', function () { if (key === 'slug' && inp.value !== d.slug) inp.value = d.slug })
     return inp
   }
   function rowEl(d, i) {
