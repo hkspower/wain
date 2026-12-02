@@ -2273,14 +2273,14 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
 :root .storefront-root .product-grid-card {
   padding: 0 !important;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 1rem;   /* the shop's card corner (SHAPE-1111 scales it with the root size) */
   transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
 }
 :root .storefront-root .product-grid-card .catalog-card-image,
 :root .storefront-root .product-grid-card .catalog-card-image > a > .image-loading-skeleton {
   border: 0 !important;
   /* concentric with the card (SHAPE-1111: an inner box's corner is the outer one minus the padding between them, here none) */
-  border-radius: 16px !important;
+  border-radius: 1rem !important;
 }
 @media (hover: hover) and (pointer: fine) {
   :root .storefront-root .product-grid-card:hover {

@@ -180,7 +180,8 @@ async function suite(onCss, label, pages = PAGES, widths = WIDTHS, quiet = false
     if (w === 390 && onCss === FULL) {
       const done = new Set()
       for (const a of on.icons) {
-        if (!a.want || !a.visible || done.has(a.want) || a.rect.w < 8) continue
+        // a glyph its page hides on purpose (display: none, e.g. the bag of the Add button while it reads "Choose size") paints nothing
+        if (!a.want || !a.visible || a.display === 'none' || done.has(a.want) || a.rect.w < 8) continue
         done.add(a.want)
         // a glyph inside a FIXED element (BUYBAR-1202 puts the Add button, with its bag, over the phone bar) is shot in the viewport:
         // a full-page shot moves fixed elements to the page's foot, away from the box measured here

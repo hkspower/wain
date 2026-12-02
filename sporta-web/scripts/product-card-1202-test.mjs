@@ -102,14 +102,15 @@ for (const [w, lang] of CASES) {
   head(tag)
   const { ctx, page, errors, stockReads } = await open(w, lang)
   const M = await measure(page)
+  const getComputedStyleRoot = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)
   results[tag] = M
   const by = (s) => M.find((c) => c.slug === s)
   const ar = lang === 'ar'
   is(M.length >= 4 && [SALE, SOLD, ONE].every((s) => by(s)), `${tag}: the cards under test are in the first row(s)`, M.map((c) => c.slug).slice(0, 4).join(' '))
   // [pk-1]
-  is(M.every((c) => c.cardPad === '0px' && c.imgBorder === '0px' && c.imgRadius === '16px'), `${tag} [pk-1]: no card padding, no line on the photo frame, its corner the card's own (concentric)`, `${M[0].cardPad} ${M[0].imgBorder} ${M[0].imgRadius}`)
+  is(M.every((c) => c.cardPad === '0px' && c.imgBorder === '0px' && c.imgRadius === c.cardRadius), `${tag} [pk-1]: no card padding, no line on the photo frame, its corner the card's own (concentric)`, `${M[0].cardPad} ${M[0].imgBorder} ${M[0].imgRadius}`)
   is(M.every((c) => Math.abs(c.img.x - c.card.x) <= 1.5 && Math.abs(c.img.w - c.card.w) <= 3 && Math.abs(c.img.y - c.card.y) <= 1.5), `${tag} [pk-1]: the photo runs to the card's edges`, `card ${M[0].card.w} photo ${M[0].img.w}`)
-  is(M.every((c) => c.cardRadius === '16px'), `${tag} [pk-1]: the card keeps its 16px corner`)
+  is(M.every((c) => Math.abs(parseFloat(c.cardRadius) - parseFloat(getComputedStyleRoot)) < 0.05), `${tag} [pk-1]: the card keeps its corner (1rem)`, M[0].cardRadius)
   // [pk-2] [pk-3]
   is(M.every((c) => c.infoPad[0] >= 7.5 && Math.abs(c.infoPad[0] - c.infoPad[1]) < 0.5), `${tag} [pk-2]: even inner padding of the text part`, M[0].infoPad.join('/'))
   is(M.every((c) => c.nameWeight === '600'), `${tag} [pk-3]: the name is weight 600`)
