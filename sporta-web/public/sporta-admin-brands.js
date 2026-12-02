@@ -19380,6 +19380,10 @@
   'use strict'
   try {
   if (location.pathname.indexOf('/backends') !== 0) return
+  // HIDDEN 1202 (owner, 2026-12-02: "fix" -> hide the screen): the server route accounts_report is not live yet (it waits for the API
+  // release), so the "Accounts" button is not drawn. Set this to true to bring it back with that release.
+  var ACCOUNTS_ON = false
+  if (!ACCOUNTS_ON) return
   if (window.__sportaAccounts) return
   try { Object.defineProperty(window, '__sportaAccounts', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
