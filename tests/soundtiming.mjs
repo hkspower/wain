@@ -115,7 +115,13 @@ const r = await page.evaluate(async () => {
   const run = (fps, RELEASE_S) => {
     const dt = 1 / fps;
     const s = e.sound;
+    // The lift bang and the trailing crackle both go through backfire().
+    // The bang is passed the car's full pop; a crackle is passed pop times
+    // CRACKLE_STRENGTH (0.45). Count only the bang as a bang, and report
+    // the crackles separately, so a random crackle cannot pass as a bang.
+    const pop = e.tune.exhaust.pop;
     let backfires = 0;
+    let crackles = 0;
     let burbles = 0;
     // Stand in front of the two functions that make the overrun noise.
     // Counting the CALLS rather than listening to the output, because
@@ -138,12 +144,18 @@ const r = await page.evaluate(async () => {
     };
     const realBackfire = s.backfire;
     const realBurble = s.burble;
-    s.backfire = () => { backfires++; };
+    s.backfire = (strength) => { if (strength === pop) backfires++; else crackles++; };
     s.burble = () => { burbles++; };
     // A clean slate for every rate: the edge detectors and the burble's
     // own rate limit both carry state between runs.
     s.nextBurbleAt = 0;
     e.lastThrottleFx = 1;
+    // The trailing crackle is re-armed with Math.random(), so an unseeded
+    // run gives a different count every time. Seed it per run, so one run
+    // always gives the same numbers; restored below.
+    const realRandom = Math.random;
+    let seed = 1;
+    Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
     e.setPaused(false);
     e.locked = false;
@@ -158,14 +170,22 @@ const r = await page.evaluate(async () => {
       }
     };
     hold(() => 1, SOAK_S);
+    // Count from the lift on. The soak is at full throttle, so an upshift
+    // in it fires a shift pop through the same backfire() call (engine.ts
+    // shiftPop), and the first run starts in whatever gear the last one
+    // left. Those are not the lift's bang, so they are not counted.
+    backfires = 0;
+    crackles = 0;
+    burbles = 0;
     hold((f) => 1 - f, RELEASE_S);   // the lift, over the same 120 ms every time
     hold(() => 0, TAIL_S);
 
     s.backfire = realBackfire;
     s.burble = realBurble;
     s.update = realUpdate;
+    Math.random = realRandom;
     e.setTouchInput({ throttle: 0 });
-    return { fps, backfires, burbles, revs: REVS,
+    return { fps, backfires, crackles, burbles, revs: REVS,
       steps: Math.round((SOAK_S + RELEASE_S + TAIL_S) / dt) };
   };
 
@@ -193,11 +213,11 @@ console.log("\n=== SOUND TIMING vs FRAME RATE ===");
 console.log(`  the same lift, driven from the simulation, at three frame rates`);
 console.log(`  at 45 m/s with the engine pinned at ${r.revs} of redline, over the burble's rev gate`);
 console.log(`  audio context is "${r.ctxState}"; ${r.sawUpdate} audio updates ran in the last pass\n`);
-console.log("  lift          fps    steps   revs   backfires   decel burbles");
+console.log("  lift          fps    steps   revs   backfires   crackles   decel burbles");
 for (const row of r.out) {
   console.log(
     `  ${row.lift.padEnd(6)} ${String(row.ms).padStart(3)}ms  ${String(row.fps).padStart(3)}  ` +
-    `${String(row.steps).padStart(7)}  ${String(row.revs).padStart(5)}   ${String(row.backfires).padStart(9)}   ${String(row.burbles).padStart(13)}`
+    `${String(row.steps).padStart(7)}  ${String(row.revs).padStart(5)}   ${String(row.backfires).padStart(9)}   ${String(row.crackles).padStart(8)}   ${String(row.burbles).padStart(13)}`
   );
 }
 
