@@ -221,4 +221,31 @@
     transition: width .5s cubic-bezier(.65, .02, .2, 1), background-color .35s ease;
   }
 }
+/* [hf-5] HERO SPEED 1202 (owner, 2026-12-02: "fix slow slide hero mobile"). On a phone the 800 ms in-out track of [hf-1] is what a SWIPE gets
+ * too: HERO FEEL-1119 hands the release back to this rule, and an in-out curve starts slowly, so the slide hung under the finger before it
+ * moved, then took most of a second to land, and its words arrived 0.3-0.5 s after that (about 1.5 s from the swipe to a readable slide).
+ * On a phone or any touch screen the track now leaves at once and settles in 450 ms (ease-out, the same curve the script uses to ease back),
+ * the words come in 120 ms after the photo and over 400 ms, the push-in of the arriving photo is 0.9 s and the dots follow in 300 ms.
+ * A mouse on a large screen keeps the slower, cinematic 800 ms of [hf-1]. Reduced motion: untouched (the whole block is in no-preference). */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px), (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  section[aria-roledescription="carousel"] > div[aria-live] {
+    transition-duration: .45s;
+    transition-timing-function: cubic-bezier(.2, .7, .2, 1);
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[aria-hidden="false"] .campaign-hero-copy > * {
+    transition: opacity .4s ease .12s, transform .45s cubic-bezier(.2, .7, .2, 1) .12s;
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[aria-hidden="false"] .campaign-hero-copy > :nth-child(2) {
+    transition-delay: .18s;
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[aria-hidden="false"] .campaign-hero-copy > :nth-child(3) {
+    transition-delay: .24s;
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[data-sporta-arrive] > div[aria-hidden="true"] > img {
+    animation-duration: .9s;
+  }
+  section[aria-roledescription="carousel"] button[class*="group/dot"] > span {
+    transition: width .3s cubic-bezier(.2, .7, .2, 1), background-color .25s ease;
+  }
+}
 /* ==== end HERO FEEL 1119 */
