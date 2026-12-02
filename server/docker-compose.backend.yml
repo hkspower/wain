@@ -1,0 +1,199 @@
+# The hub + its Postgres, for the VPS (srv2058651.hstgr.cloud) behind the
+# existing Traefik. Run from the repository root:
+#
+#   docker compose -f server/docker-compose.backend.yml up -d --build
+#
+# No secret is written in this file or needs to be typed anywhere:
+#   - db-secret runs once and writes three random passwords, each to its
+#     own volume, only if none exists yet:
+#       db-secret-admin   gulf_admin, the bootstrap superuser. Mounted by
+#                         postgres and the db-roles job ONLY.
+#       db-secret-app     gulf_app, the hub's role (owns schema gulf only;
+#                         no SUPERUSER/CREATEDB/CREATEROLE).
+#       db-secret-backup  gulf_backup, read-only (pg_read_all_data).
+#   - db-roles (server/db/init-roles.sh) runs on every `up`, as the
+#     superuser, and idempotently creates/repairs those two roles, their
+#     passwords and the gulf schema. The hub and the backup job never see
+#     the superuser password.
+#   - The hub's entrypoint builds DATABASE_URL from DATABASE_PASSWORD_FILE.
+#   - SMTP_* are passed through from the shell / an .env file next to the
+#     compose file that is never committed. Unset = email linking off.
+#
+# Postgres publishes no port and sits on a private network the proxy
+# cannot see. Traefik reaches only the hub, on:
+#   Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/api`)   REST (old + /api/v1 backend)
+#   Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/hub`)   the live-cruise WebSocket
+# Point the web client at it with NEXT_PUBLIC_HUB_WS=wss://srv2058651.hstgr.cloud/hub
+# (the hub's WebSocket server accepts any path, so no prefix strip is needed).
+#
+# TRAEFIK_NETWORK is the external Docker network your Traefik container is
+# on (default "traefik"); CERT_RESOLVER its ACME resolver (default "letsencrypt").
+
+name: gulf-backend
+
+services:
+  db-secret:
+    image: alpine:3.20
+    restart: "no"
+    volumes:
+      - db-secret-admin:/run/gulf-admin
+      - db-secret-app:/run/gulf-app
+      - db-secret-backup:/run/gulf-backup
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        umask 077
+        gen() {
+          if [ ! -s "$$1" ]; then
+            head -c 48 /dev/urandom | base64 | tr -d '\n/+=' | head -c 48 > "$$1"
+            echo "db-secret: generated $$(basename "$$1")"
+          fi
+          # Each volume is mounted only by the containers that need that one
+          # secret; they run as different uids (postgres 70, node 1000).
+          chmod 0444 "$$1"
+        }
+        gen /run/gulf-admin/db_password
+        gen /run/gulf-app/app_password
+        gen /run/gulf-backup/backup_password
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db-secret:
+        condition: service_completed_successfully
+    environment:
+      # Bootstrap superuser: admin only (db-roles, manual maintenance).
+      POSTGRES_USER: gulf_admin
+      POSTGRES_DB: gulf
+      POSTGRES_PASSWORD_FILE: /run/gulf-admin/db_password
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - db-secret-admin:/run/gulf-admin:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gulf_admin -d gulf"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  db-roles:
+    image: postgres:16-alpine
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: gulf_admin
+      PGDATABASE: gulf
+    volumes:
+      - ./db/init-roles.sh:/init-roles.sh:ro
+      - db-secret-admin:/run/gulf-admin:ro
+      - db-secret-app:/run/gulf-app:ro
+      - db-secret-backup:/run/gulf-backup:ro
+    networks: [backend]
+    entrypoint: ["sh", "/init-roles.sh"]
+
+  hub:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+    environment:
+      HUB_PORT: "8787"
+      DATABASE_HOST: db
+      DATABASE_USER: gulf_app
+      DATABASE_NAME: gulf
+      DATABASE_PASSWORD_FILE: /run/gulf-app/app_password
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-https://srv2058651.hstgr.cloud}
+      # One proxy (Traefik) in front: the client IP is the rightmost
+      # X-Forwarded-For entry, the one Traefik appended.
+      BACKEND_TRUST_PROXY: "1"
+      HUB_TRUST_PROXY: "1"
+      NODE_ENV: production
+      HUB_LEDGER: /data/referrals.json
+      HUB_PART_PROPOSALS: /data/part-proposals.json
+      HUB_ADMINS: /data/admins.json
+      HUB_ADMIN_AUDIT: /data/admin-audit.json
+      # Hostinger mailbox for one-time codes. Names only; values come from
+      # the environment / an uncommitted .env. Never put them in this file.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - hub-data:/data
+      - db-secret-app:/run/gulf-app:ro
+    networks: [backend, proxy]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-traefik}
+      traefik.http.services.gulf-hub.loadbalancer.server.port: "8787"
+      traefik.http.routers.gulf-api.rule: Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/api`)
+      traefik.http.routers.gulf-api.priority: "3000"
+      traefik.http.routers.gulf-api.entrypoints: websecure
+      traefik.http.routers.gulf-api.tls: "true"
+      traefik.http.routers.gulf-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.gulf-api.service: gulf-hub
+      traefik.http.routers.gulf-ws.rule: Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/hub`)
+      traefik.http.routers.gulf-ws.priority: "3000"
+      traefik.http.routers.gulf-ws.entrypoints: websecure
+      traefik.http.routers.gulf-ws.tls: "true"
+      traefik.http.routers.gulf-ws.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.gulf-ws.service: gulf-hub
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGUSER: gulf_backup
+      PGDATABASE: gulf
+      BACKUP_KEEP_DAYS: "14"
+    volumes:
+      - pg-backups:/backups
+      - db-secret-backup:/run/gulf-backup:ro
+    networks: [backend]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        umask 077
+        while :; do
+          # sleep until 03:17 UTC, then dump
+          now=$$(date -u +%s); next=$$(date -u -d "$$(date -u +%Y-%m-%d) 03:17" +%s 2>/dev/null || echo $$((now + 86400)))
+          [ "$$next" -le "$$now" ] && next=$$((next + 86400))
+          sleep $$((next - now))
+          f=/backups/gulf-$$(date -u +%Y%m%d-%H%M%S).dump
+          if PGPASSWORD="$$(cat /run/gulf-backup/backup_password)" pg_dump -Fc -n gulf -f "$$f.part"; then
+            mv "$$f.part" "$$f"; echo "backup: wrote $$f"
+          else
+            rm -f "$$f.part"; echo "backup: pg_dump failed" >&2
+          fi
+          find /backups -name 'gulf-*.dump' -mtime +$$((BACKUP_KEEP_DAYS - 1)) -delete
+        done
+
+networks:
+  backend:
+    internal: true
+  proxy:
+    name: ${TRAEFIK_NETWORK:-traefik}
+    external: true
+
+volumes:
+  pg-data:
+  pg-backups:
+  db-secret-admin:
+  db-secret-app:
+  db-secret-backup:
+  hub-data:
