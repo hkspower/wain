@@ -2218,8 +2218,8 @@ function raceCut(): { w: number; h: number } | null {
         // loss), kept so the engine contract stays honest.
         onDefeat: (rival) => showMessage(`${rival.name} takes the night`, "Press R for a rematch"),
         onChampion: () => setPhase("champion"),
-        onLap: (ms) => {
-          showMessage(`LAP — ${formatLap(ms)}`);
+        onLap: (ms, cleanKd) => {
+          showMessage(cleanKd ? `CLEAN LAP — ${formatLap(ms)}  +${cleanKd} KD` : `LAP — ${formatLap(ms)}`);
           hubRef.current?.sendLap(ms);
         },
         onBattleStart: (rival) => {

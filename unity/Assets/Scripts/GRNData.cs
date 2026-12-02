@@ -487,7 +487,7 @@ public static class GRNData
         public const float ThrustK = 19f;
         public const float DragA = 0.0012f;
         public const float DragB = 1.2f;
-        public const float SteerSmoothRate = 13f;
+        public const float SteerSmoothRate = 14.3f;
         public const float ShiftUpTime = 0.22f;
         public const float ShiftDownTime = 0.14f;
         public const float ShiftTorqueCut = 0.18f;
@@ -593,7 +593,8 @@ public static class GRNData
         public const float TrailBrakeK = 0.6f;
         public const float PowerCircleK = 0.45f;
         public const float LatDemandSpeed = 40f;
-        public const float UndersteerK = 0.35f;
+        public const float UndersteerK = 0.315f;
+        public const float CornerGripScale = 1.04f;
         public const float CornerScrubK = 0.3f;
         public const float CornerScrubSpeed = 40f;
         public const float PowerOverSpin = 1.2f;
@@ -658,7 +659,7 @@ public static class GRNData
         public const double ThrustK = 19;
         public const double DragA = 0.0012;
         public const double DragB = 1.2;
-        public const double SteerSmoothRate = 13;
+        public const double SteerSmoothRate = 14.3;
         public const double ShiftUpTime = 0.22;
         public const double ShiftDownTime = 0.14;
         public const double ShiftTorqueCut = 0.18;
@@ -764,7 +765,8 @@ public static class GRNData
         public const double TrailBrakeK = 0.6;
         public const double PowerCircleK = 0.45;
         public const double LatDemandSpeed = 40;
-        public const double UndersteerK = 0.35;
+        public const double UndersteerK = 0.315;
+        public const double CornerGripScale = 1.04;
         public const double CornerScrubK = 0.3;
         public const double CornerScrubSpeed = 40;
         public const double PowerOverSpin = 1.2;
