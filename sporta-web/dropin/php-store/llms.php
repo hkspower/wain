@@ -8,6 +8,8 @@
 //   - the product list is the shop's LISTED products (the same rule as the shop, the sitemap and the catalogue: store_catalogue_load), each with its
 //     page in both languages' names, the price checkout charges (the sale price while a sale runs, "was" the list price), and "sold out" when every
 //     size is sold out; grouped by category in the catalogue's default order;
+//   - the category headings are the owner's names in the owner's order once the owner has saved the categories setup (CATEGORIES-1202,
+//     categories.php), this file's own headings until then;
 //   - the returns line says the owner's window and which of return / exchange is switched on (store_returns_rules);
 //   - everything else is the static file's own wording (brands carried, categories, contact, notes), unchanged.
 // The origin is a constant (never the request's Host). Read only: no write of any kind. An ETag, so a crawler's repeat fetch costs a 304.
@@ -42,16 +44,28 @@ function sporta_llms_returns_line(?array $rules): string {
     return '- ' . $what . ': requests ' . $span . ' of delivery, subject to the published policy and product exclusions';
 }
 
-/** The whole document. $products: store_catalogue_product() rows; $rules: store_returns_rules() or null. */
-function sporta_llms_document(array $products, ?array $rules): string {
+/** The owner's categories (store_categories_owner()) for this request: set once by sporta_llms_serve() before the document is written (the serve
+ *  line keeps its two-argument call), read by sporta_llms_document() when it is not handed them. Null = none known (this file's own headings). */
+function sporta_llms_owner(?array $set = null): ?array {
+    static $owner = null;
+    if ($set !== null) $owner = $set;
+    return $owner;
+}
+
+/** The whole document. $products: store_catalogue_product() rows; $rules: store_returns_rules() or null; $owner: store_categories_owner() (CATEGORIES-1202:
+ *  once the owner has saved the categories setup, the headings are the owner's names, in the owner's order; until then this file's own headings). */
+function sporta_llms_document(array $products, ?array $rules, ?array $owner = null): string {
     $o = SPORTA_LLMS_ORIGIN;
+    $owner ??= sporta_llms_owner();
+    $ownerOrder = is_array($owner['order'] ?? null) ? $owner['order'] : [];
+    $ownerNames = is_array($owner['names'] ?? null) ? $owner['names'] : [];
     $groups = [];
     foreach ($products as $p) $groups[(string)$p['category']][] = $p;
     $order = [];
-    foreach (array_merge(STORE_CATALOGUE_DEFAULT_ORDER, array_keys($groups)) as $slug) if (isset($groups[$slug]) && !in_array($slug, $order, true)) $order[] = $slug;
+    foreach (array_merge($ownerOrder, STORE_CATALOGUE_DEFAULT_ORDER, array_map('strval', array_keys($groups))) as $slug) if (isset($groups[$slug]) && !in_array($slug, $order, true)) $order[] = $slug;
     $catalog = [];
     foreach ($order as $slug) {
-        $names = SPORTA_LLMS_CATEGORY[$slug] ?? null;
+        $names = isset($ownerNames[$slug]) ? [sporta_llms_text($ownerNames[$slug]['en'] ?? ''), sporta_llms_text($ownerNames[$slug]['ar'] ?? '')] : (SPORTA_LLMS_CATEGORY[$slug] ?? null);
         if ($names === null) { $n = store_catalogue_category_names($slug); $names = [$n['en'], $n['ar']]; }
         $list = $groups[$slug];
         usort($list, static fn (array $a, array $b): int => strcmp(mb_strtolower($a['name_en'] !== '' ? $a['name_en'] : $a['name_ar']), mb_strtolower($b['name_en'] !== '' ? $b['name_en'] : $b['name_ar'])) ?: strcmp($a['slug'], $b['slug']));
@@ -124,6 +138,7 @@ function sporta_llms_serve(): void {
     try {
         $load = store_catalogue_load($db);
         $products = array_map(static fn (array $row): array => store_catalogue_product($row, $load), $load['rows']);
+        sporta_llms_owner($load['owner']);
     } catch (Throwable $e) {
         error_log('Sporta llms.txt catalogue unavailable: ' . get_class($e));
         sporta_seo_static_file('llms.txt', 'text/plain; charset=utf-8');

@@ -269,7 +269,9 @@ if ($r === 'content') {
     // storefront makes one request for everything the owner can reword.
     // The favicon the owner picked (null until one is): the same answer carries it so a page the SEO renderer did not serve (the cart, the
     // checkout, the account pages) can point its icon links at it too, with no extra request.
-    store_out(store_site_content($db) + ['returns' => store_returns_policy($db), 'site_icon' => store_site_icon_urls($db)]);
+    // The owner's categories (CATEGORIES-1202, categories.php): names, order and shown / hidden, the four built-ins when nothing is saved.
+    store_out(store_site_content($db) + ['returns' => store_returns_policy($db), 'site_icon' => store_site_icon_urls($db),
+        'categories' => store_categories_public($db)]);
 }
 
 // One size of the owner's favicon, as PNG bytes. The ?v= is the content hash (site-icon.php), so the answer is cached for a year and a new icon is a

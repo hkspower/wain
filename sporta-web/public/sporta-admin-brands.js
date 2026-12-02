@@ -22233,7 +22233,9 @@
   var TM = window.__sportaLiveTiming || {}
   var EVERY = TM.every || 5000, QUIET = TM.quiet != null ? TM.quiet : 15000, TICK = TM.tick || 5000, MAX_READS = 4, KEY = 'sporta_admin_live'
   // routes that are never polled: the session, the gateways and payment status, exports and files, the database centre, the assistant, images, health probes
-  var DENY = /(^|_)(me|google|session|passcode|totp|mfa|recovery|login|logout|password|export|download|csv|backup|db|xbrl|reconcile|knet|tpay|cbk|payment|assistant|voice|tts|ai|image|logo|icon|upload|health|scan|probe|cache|catalogue|inventory|stock|variants|ahed|cost)(_|$)/i
+  var DENY = /(^|_)(me|google|session|passcode|totp|mfa|recovery|login|logout|password|export|download|csv|backup|db|xbrl|reconcile|knet|tpay|cbk|payment|assistant|voice|tts|ai|image|logo|icon|upload|health|scan|probe|cache|catalogue|categories|inventory|stock|variants|ahed|cost)(_|$)/i
+  // (`categories`: the ADMIN CATEGORIES dialog reads it for itself and replaces it from its own saves; polled here it would take one of the
+  // Catalogue screen's four polled reads, and a categories save would reload the Catalogue screen a minute later)
   // (checked against the real route names in admin.php: `stock` is not one, the stock list is `variants`; `ahed_cost` carries purchase costs. A read whose body is over
   // 256 kB is never polled either (MAXBODY: the brands list carries inline logos), whatever its name.)
   // screens refreshed by themselves (by their header text, English or Arabic); every other screen is an editor and only offers the button
@@ -23339,6 +23341,10 @@
     try { v = v.normalize('NFD').replace(MARKS, '') } catch (e) { /* an old browser: case only */ }
     return v.toLowerCase()
   }
+  // CATEGORIES-1202: the categories the owner set up (ADMIN CATEGORIES reads them the first time they are asked for; none until then,
+  // nor before the server has the route), and the category a stored word belongs to (catalogue.php store_catalogue_category_slug)
+  function setUpCats() { try { var C = window.__sportaCategories, l = C && C.list ? C.list() : null; return Array.isArray(l) ? l : [] } catch (e) { return [] } }
+  function catFold(s) { var v = String(s == null ? '' : s).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, ''); return v === '' ? 'other' : v.slice(0, 40) }
   function setText(n, s) { if (n && n.textContent !== s) n.textContent = s }
   function setAttr(n, a, v) { if (!n) return; if (v == null) { if (n.hasAttribute(a)) n.removeAttribute(a) } else if (n.getAttribute(a) !== v) n.setAttribute(a, v) }
   function shown(n) { return !!(n && n.getClientRects && n.getClientRects().length) }
@@ -23732,13 +23738,21 @@
       var count = {}, spell = {}
       S.rows.forEach(function (r) { var c = clean(r && r.category); if (!c) return; var k = catKey(r.category); count[k] = (count[k] || 0) + 1; if (!spell[k]) spell[k] = c })
       var keys = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1) })
-      var sig = keys.map(function (k) { return spell[k] }).join('|')
+      // CATEGORIES-1202: the categories set up in Catalogue -> Categories come first, by their web address (what the server stores
+      // for a set-up category, typed as its address or either name), named in both languages; then the catalogue's other words
+      var own = setUpCats(), ownSlug = {}
+      own.forEach(function (c) { ownSlug[c.slug] = 1 })
+      keys = keys.filter(function (k) { return !ownSlug[catFold(spell[k])] })
+      var sig = own.map(function (c) { return c.slug + '=' + c.name_en + '=' + c.name_ar }).join('|') + '#' + keys.map(function (k) { return spell[k] }).join('|')
       if (n.catsSig !== sig) {
         n.catsSig = sig; n.cats.textContent = ''
+        own.forEach(function (c) { var o = document.createElement('option'); o.value = c.slug; o.label = lang() === 'ar' ? c.name_ar + ' · ' + c.name_en : c.name_en + ' · ' + c.name_ar; n.cats.appendChild(o) })
         keys.forEach(function (k) { var o = document.createElement('option'); o.value = spell[k]; n.cats.appendChild(o) })
       }
-      // as admin.php store_admin_category compares it: PHP trim() of what is typed, then the column's collation (catKey)
-      var typed = phpTrim(F.cat.value), isNewCat = typed && !count[catKey(typed)]
+      // as admin.php store_admin_category compares it: PHP trim() of what is typed, then the column's collation (catKey); a set-up
+      // category's address or name (trimmed, any case) is that category, not a new word
+      var typed = phpTrim(F.cat.value), low = typed.toLowerCase()
+      var isNewCat = typed && !count[catKey(typed)] && !own.some(function (c) { return low === c.slug || low === c.name_en.toLowerCase() || low === c.name_ar.toLowerCase() })
       n.catNote.hidden = !isNewCat
       setText(n.catNote, isNewCat ? t('catNew', { c: typed }) : '')
     }
@@ -23979,6 +23993,8 @@
     e.preventDefault(); e.returnValue = ''
   })
   window.addEventListener('popstate', soon)
+  // CATEGORIES-1202: the set-up categories arrived or changed: the open editor's suggestions follow
+  window.addEventListener('sporta:admin-categories', function () { if (S.E) schedule() })
   document.addEventListener('submit', function (e) {
     var E = S.E
     if (!E || e.target !== E.form) return
@@ -24044,3 +24060,835 @@
   } catch (e) { /* a page this block does not know: leave it alone */ }
 })()
 /* ===== ADMIN PRODUCT EDITOR 1202 - end ===================================== */
+
+/* ===== ADMIN CATEGORIES - begin ==============================================
+ * 24. The categories setup (owner request 2026-12-02: "make catogories setup at backends"; the contract is CATEGORIES-1202.md).
+ *
+ * BEFORE: a product's category is free text (products.category). The compiled shop hard-codes four filters on /shop (Women, Men,
+ * Hoodies & Jackets, Accessories) with fixed names; a word the owner types for a new kind of product gets no filter, no Arabic name and
+ * no place in any list, and nothing in /backends says which categories exist.
+ *
+ * WHAT THIS BLOCK DOES. A "Categories" button in the Catalogue header (after Prices and Fabric) opens ONE dialog:
+ *   - one row per set-up category, in the owner's order (the order of the shop's filter chips): Up / Down, the web address (the slug:
+ *     what /shop?category= and a product's Category box use), the English and the Arabic name, "Show in shop" (off = no filter chip;
+ *     its products stay listed and reachable), how many products are in it and how many the shop lists, "Built-in" for the shop's own
+ *     four (renamed, reordered and hidden, never removed: the compiled shop filters for them natively);
+ *   - Add category: a new row whose web address is made from the English name until the address is typed in or the row is saved;
+ *   - Remove: only a category of the owner's own that no product carries (one with products says to move them first);
+ *   - Move products: every product of a category to another SAVED category, asked first and written at once (categories_move), and
+ *     only while the list has no unsaved change (the move answers with the list as stored, which replaces the screen);
+ *   - "Used by products, not set up": the words products carry that are not in the list, each with Add to the list and Move products;
+ *   - Save / Cancel: nothing is written before Save (categories_save sends the whole list; the server validates it whole). Cancel, the
+ *     close button and Escape ask first when something was changed; leaving the page asks too. A refused save or move is said in a
+ *     sentence at the foot, where Save is. The server's answer replaces the list, so the screen shows what was stored.
+ *   - A built-in category that a stored list lost (the server drops a damaged entry when it reads the list) is put back into the
+ *     draft with its default names and said: without it no save could pass (category_builtin).
+ * FOR THE PRODUCT EDITOR: window.__sportaCategories.list() hands the set-up categories to ADMIN PRODUCT EDITOR 1202, which suggests
+ * them in the Category box. The first call reads them once (GET categories); the event "sporta:admin-categories" says they changed.
+ * BEFORE THE SERVER RELEASE the route answers 404 not_found: the dialog says the server update is needed and offers nothing to edit,
+ * and the editor's suggestions stay as they were.
+ * Reads: GET admin.php?r=categories when the dialog opens (and once when the product editor first asks). Writes: categories_save and
+ * categories_move, only on the owner's click. ADMIN LIVE DATA never polls these routes ("categories" is in its deny list). Text from the
+ * database is set with textContent and input values only. No observer and no interval: the button is checked after a click, a route
+ * change and the tab showing again, the way the price tools check theirs.
+ * Proof: npm run test:admin-categories (the real compiled admin from the live capture, the routes answered in the browser, mutation-checked).
+ * ======================================================================== */
+;(function () {
+  'use strict'
+  try {
+  if (location.pathname.indexOf('/backends') !== 0) return
+  if (window.__sportaCategories) return
+  // what other blocks read: the set-up categories (the product editor's suggestions), null until they have been read
+  var SHARED = { version: 1, list: function () { return setUpList() } }
+  try { Object.defineProperty(window, '__sportaCategories', { value: SHARED, enumerable: false, configurable: false }) } catch (e) { return }
+
+  var API = '/api/admin.php', BTN = 'data-sporta-cat-open', EVT = 'sporta:admin-categories'
+  // the four the compiled shop filters by itself, with the names it ships with (the server's defaults)
+  var BUILTIN = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Hoodies & Jackets', 'هوديز وجواكيت'], accessories: ['Accessories', 'إكسسوارات'] }
+  var BUILTIN_ORDER = ['women', 'men', 'outerwear', 'accessories']
+  var SLUG_RE = /^[a-z0-9][a-z0-9-]{0,39}$/, USED_RE = /^[a-z0-9_-]{1,80}$/, NAME_MAX = 40
+  // control characters (C0, DEL, C1) and the Arabic letters, built from code points: no invisible character in this file
+  var CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(0x1f) + String.fromCharCode(0x7f) + '-' + String.fromCharCode(0x9f) + ']')
+  var ARABIC = new RegExp('[' + String.fromCharCode(0x600) + '-' + String.fromCharCode(0x6ff) + ']'), LATIN = /[A-Za-z]/
+  // a web address inside a sentence is one left-to-right unit; a name is isolated by its own first letter (an English name in an
+  // Arabic sentence, or the other way round, keeps its own direction and does not reorder the words around it)
+  var LRI = String.fromCharCode(0x2066), FSI = String.fromCharCode(0x2068), PDI = String.fromCharCode(0x2069)
+  var STR = {
+    en: {
+      open: 'Categories', title: 'Categories', close: 'Close',
+      intro: 'The categories the shop offers as filters on the Shop page, in this order. A product is in a category when its Category box holds the category\'s web address (or its English or Arabic name). Nothing is saved until you press Save.',
+      loading: 'Reading the categories…', failed: 'Could not read the categories.', retry: 'Try again',
+      missing: 'The server does not have the categories setup yet: it comes with the next server update. Until then the shop keeps its own four categories.',
+      yours: 'Your categories', slug: 'Web address', nameEn: 'English name', nameAr: 'Arabic name', show: 'Show in shop',
+      builtin: 'Built-in', builtinHint: 'One of the shop\'s own four: rename, move or hide it; it cannot be removed.',
+      up: 'Up', down: 'Down', upL: 'Move {c} up', downL: 'Move {c} down',
+      cNone: 'No products yet', cOne: '1 product · {l} shown in the shop', cMany: '{n} products · {l} shown in the shop',
+      cNew: 'New: saved when you press Save', cNewUsed: 'New: {n} products already carry this word',
+      hiddenNote: 'Hidden: no filter for it in the shop; its products stay listed and can be opened.',
+      remove: 'Remove', removeL: 'Remove {c}', rmBlocked: 'It has products: move them to another category before you remove it.',
+      move: 'Move products', moveTo: 'Move the {n} products of {c} to', movePick: 'Choose a category', moveGo: 'Move…', moveCancel: 'Cancel',
+      moveAsk: 'Move {n} products from {a} to {b}? Their Category box will say {s}. This is written at once.', moveYes: 'Yes, move {n} products',
+      moving: 'Moving…', moved: 'Moved {n} products to {c}.', moveDirty: 'Save or cancel your changes before you move products.',
+      moveNone: 'Save another category first: there is nowhere to move them yet.', hiddenTag: '(hidden)',
+      add: 'Add category', addFull: '{n} categories is the most.', added: 'A new category was added at the end of the list.',
+      unsetTitle: 'Used by products, not set up', unsetHint: 'These words are in products\' Category box but not in your list, so the shop shows no filter for them. Add one to the list, or move its products into one of your categories.',
+      spelled: 'Written as: {s}', addThis: 'Add to the list', addBad: 'This word cannot be a web address (English letters, numbers and - only, up to 40 characters): move its products instead.',
+      save: 'Save', saving: 'Saving…', saved: 'Saved.', nothing: 'No changes to save.', cancel: 'Cancel',
+      summary: '{n} categories · {s} shown in the shop', changed: 'Changed, not saved yet.',
+      v_slugEmpty: 'Type a web address.', v_slug: 'Use lower-case English letters, numbers and - only, starting with a letter or a number, at most 40.',
+      v_all: '"all" means every product of the shop: choose another web address.', v_dup: 'Another category already has this web address.',
+      v_nameEn: 'Type the English name.', v_nameAr: 'Type the Arabic name.', v_long: 'At most 40 characters.', v_ctrl: 'Take out the line break or control character.',
+      v_max: '{n} categories is the most: remove one first.', fixFirst: 'Not saved: fix the marked boxes first.',
+      removedNote: '{c} was taken out of the list. Press Save to keep it that way.', posNote: '{c} is now number {i} of {n}.',
+      restored: 'The built-in category {c} was missing from the saved list and is back. Press Save to keep it.',
+      discardTitle: 'Discard your changes?', discardBody: 'You changed the categories. The changes are not saved.', keep: 'Keep editing', discard: 'Discard changes',
+      e_invalid_categories: 'The server did not accept the list. Nothing was changed: close this window, open it again and try once more.',
+      e_invalid_category_slug: 'A web address is not valid (lower-case English letters, numbers and - only). Nothing was changed.',
+      e_duplicate_category: 'Two categories have the same web address. Nothing was changed.',
+      e_invalid_category_name: 'Every category needs an English and an Arabic name of 1 to 40 characters. Nothing was changed.',
+      e_too_many_categories: 'That is more categories than the shop takes. Nothing was changed.',
+      e_reserved_category: '"all" cannot be a web address. Nothing was changed.',
+      e_category_builtin: 'A built-in category cannot be removed (switch "Show in shop" off instead). Nothing was changed.',
+      e_category_in_use: 'A category that still has products cannot be removed: move its products first. Nothing was changed.',
+      e_same_category: 'Choose a different category to move the products to.',
+      e_unknown_category: 'The category to move to is not saved on the server. Save it first, then move.',
+      e_signed_out: 'You were signed out. Sign in again in another tab, then try again: your changes are still here.',
+      e_net: 'The server could not be reached. Nothing was changed.', e_other: 'Not done: the server answered {t}.'
+    },
+    ar: {
+      open: 'الفئات', title: 'الفئات', close: 'إغلاق',
+      intro: 'الفئات التي يعرضها المتجر فلاترَ في صفحة المتجر، بهذا الترتيب. يكون المنتج في فئة عندما يحمل مربع الفئة فيه عنوان الفئة على الويب (أو اسمها الإنجليزي أو العربي). لا يُحفظ شيء قبل الضغط على حفظ.',
+      loading: 'جارٍ قراءة الفئات…', failed: 'تعذّرت قراءة الفئات.', retry: 'حاول مرة أخرى',
+      missing: 'الخادم لا يحتوي على إعداد الفئات بعد: يصل مع تحديث الخادم القادم. حتى ذلك الحين يبقى المتجر على فئاته الأربع.',
+      yours: 'فئاتك', slug: 'عنوان الويب', nameEn: 'الاسم الإنجليزي', nameAr: 'الاسم العربي', show: 'إظهار في المتجر',
+      builtin: 'أساسية', builtinHint: 'إحدى فئات المتجر الأربع: يمكن تغيير اسمها وترتيبها وإخفاؤها، ولا يمكن حذفها.',
+      up: 'أعلى', down: 'أسفل', upL: 'انقل {c} إلى أعلى', downL: 'انقل {c} إلى أسفل',
+      cNone: 'لا منتجات بعد', cOne: 'المنتجات: 1 · المعروضة في المتجر: {l}', cMany: 'المنتجات: {n} · المعروضة في المتجر: {l}',
+      cNew: 'جديدة: تُحفظ عند الضغط على حفظ', cNewUsed: 'جديدة: عدد المنتجات التي تحمل هذه الكلمة: {n}',
+      hiddenNote: 'مخفية: لا فلتر لها في المتجر، ومنتجاتها تبقى معروضة ويمكن فتحها.',
+      remove: 'حذف', removeL: 'حذف {c}', rmBlocked: 'فيها منتجات: انقلها إلى فئة أخرى قبل حذفها.',
+      move: 'نقل المنتجات', moveTo: 'انقل منتجات {c} (العدد: {n}) إلى', movePick: 'اختر فئة', moveGo: 'نقل…', moveCancel: 'إلغاء',
+      moveAsk: 'نقل المنتجات من {a} إلى {b}؟ العدد: {n}. سيصبح مربع الفئة فيها {s}. يُكتب هذا فورًا.', moveYes: 'نعم، انقل المنتجات ({n})',
+      moving: 'جارٍ النقل…', moved: 'نُقلت المنتجات إلى {c}. العدد: {n}.', moveDirty: 'احفظ تغييراتك أو ألغِها قبل نقل المنتجات.',
+      moveNone: 'احفظ فئة أخرى أولًا: لا يوجد مكان تُنقل إليه بعد.', hiddenTag: '(مخفية)',
+      add: 'إضافة فئة', addFull: 'الحد الأقصى للفئات: {n}.', added: 'أُضيفت فئة جديدة في آخر القائمة.',
+      unsetTitle: 'تستخدمها المنتجات وليست في القائمة', unsetHint: 'هذه كلمات في مربع الفئة لبعض المنتجات وليست في قائمتك، فلا يعرض المتجر فلترًا لها. أضف إحداها إلى القائمة، أو انقل منتجاتها إلى إحدى فئاتك.',
+      spelled: 'مكتوبة: {s}', addThis: 'أضف إلى القائمة', addBad: 'لا تصلح هذه الكلمة عنوانًا على الويب (حروف إنجليزية وأرقام و - فقط، حتى 40 حرفًا): انقل منتجاتها بدلًا من ذلك.',
+      save: 'حفظ', saving: 'جارٍ الحفظ…', saved: 'تم الحفظ.', nothing: 'لا توجد تغييرات للحفظ.', cancel: 'إلغاء',
+      summary: 'الفئات: {n} · الظاهرة في المتجر: {s}', changed: 'تغيّرت ولم تُحفظ بعد.',
+      v_slugEmpty: 'اكتب عنوان الويب.', v_slug: 'استخدم حروفًا إنجليزية صغيرة وأرقامًا و - فقط، تبدأ بحرف أو رقم، 40 على الأكثر.',
+      v_all: '"all" تعني كل منتجات المتجر: اختر عنوانًا آخر.', v_dup: 'فئة أخرى تستخدم هذا العنوان.',
+      v_nameEn: 'اكتب الاسم الإنجليزي.', v_nameAr: 'اكتب الاسم العربي.', v_long: '40 حرفًا على الأكثر.', v_ctrl: 'احذف فاصل السطر أو حرف التحكم.',
+      v_max: 'الحد الأقصى للفئات: {n}. احذف واحدة أولًا.', fixFirst: 'لم يُحفظ: صحّح المربعات المحددة أولًا.',
+      removedNote: 'أُخرجت {c} من القائمة. اضغط حفظ لتثبيت ذلك.', posNote: '{c} الآن رقم {i} من {n}.',
+      restored: 'الفئة الأساسية {c} كانت ناقصة من القائمة المحفوظة وأُعيدت. اضغط حفظ لتثبيتها.',
+      discardTitle: 'تجاهل التغييرات؟', discardBody: 'غيّرت الفئات ولم تُحفظ التغييرات.', keep: 'أكمل التعديل', discard: 'تجاهل التغييرات',
+      e_invalid_categories: 'لم يقبل الخادم القائمة. لم يتغير شيء: أغلق هذه النافذة وافتحها من جديد وحاول مرة أخرى.',
+      e_invalid_category_slug: 'أحد عناوين الويب غير صالح (حروف إنجليزية صغيرة وأرقام و - فقط). لم يتغير شيء.',
+      e_duplicate_category: 'فئتان لهما العنوان نفسه. لم يتغير شيء.',
+      e_invalid_category_name: 'تحتاج كل فئة إلى اسم إنجليزي واسم عربي من 1 إلى 40 حرفًا. لم يتغير شيء.',
+      e_too_many_categories: 'هذا أكثر من عدد الفئات الذي يقبله المتجر. لم يتغير شيء.',
+      e_reserved_category: 'لا يصلح "all" عنوانًا. لم يتغير شيء.',
+      e_category_builtin: 'لا يمكن حذف فئة أساسية (أطفئ "إظهار في المتجر" بدلًا من ذلك). لم يتغير شيء.',
+      e_category_in_use: 'لا يمكن حذف فئة ما زالت فيها منتجات: انقل منتجاتها أولًا. لم يتغير شيء.',
+      e_same_category: 'اختر فئة مختلفة لنقل المنتجات إليها.',
+      e_unknown_category: 'الفئة المنقول إليها غير محفوظة على الخادم. احفظها أولًا ثم انقل.',
+      e_signed_out: 'خرجت من الحساب. سجّل الدخول من جديد في نافذة أخرى ثم حاول: تغييراتك ما زالت هنا.',
+      e_net: 'تعذّر الاتصال بالخادم. لم يتغير شيء.', e_other: 'لم يتم: أجاب الخادم {t}.'
+    }
+  }
+
+  // read: the last good answer of the server, sanitised ({ rows, by, max }); draft: the set-up rows as the owner is editing them
+  var S = { read: null, missing: false, asking: false, failAt: 0, lang: 'en', gen: 0,
+    root: null, U: null, R: {}, RU: {}, state: '', draft: null, opener: null, busy: false, tried: false, seq: 0, moving: null,
+    cf: null, cfBack: null, want: null }
+
+  // ---------------------------------------------------------------- helpers
+  function lang() { return (document.documentElement.getAttribute('lang') || '').indexOf('ar') === 0 ? 'ar' : 'en' }
+  function t(k, v) {
+    var L = STR[S.lang] || STR.en
+    var s = L[k] != null ? L[k] : (STR.en[k] != null ? STR.en[k] : '')
+    if (v) for (var x in v) if (Object.prototype.hasOwnProperty.call(v, x)) s = s.split('{' + x + '}').join(String(v[x]))
+    return s
+  }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
+  function btn(text, fn, cls) { var b = el('button', 'scat-btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.addEventListener('click', fn); return b }
+  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^ | $/g, '') }
+  // PHP trim(): the server trims the names this way before it counts them
+  function phpTrim(s) { return String(s == null ? '' : s).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '') }
+  function cps(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) { var d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++ } n++ } return n }
+  function shown(n) { return !!(n && n.getClientRects && n.getClientRects().length) }
+  function setText(n, s) { if (n && n.textContent !== s) n.textContent = s }
+  function setAttr(n, a, v) { if (!n) return; if (v == null) { if (n.hasAttribute(a)) n.removeAttribute(a) } else if (n.getAttribute(a) !== v) n.setAttribute(a, v) }
+  function ltr(s) { return LRI + s + PDI }
+  function iso(s) { return FSI + s + PDI }
+  // the web address a name makes: lower case, every run of other characters one "-", at most 40
+  function slugify(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') }
+  function nonneg(v) { var n = Number(v); return isFinite(n) && n >= 0 ? Math.floor(n) : 0 }
+  function isSet(r) { return r.set_up }
+  function nameOf(d) { var en = phpTrim(d.en), ar = phpTrim(d.ar); return S.lang === 'ar' ? (ar || en) : (en || ar) }
+  function labelOf(slug) {
+    var r = S.read && S.read.by[slug]
+    if (!r || !r.set_up) return slug
+    return (S.lang === 'ar' ? (r.name_ar || r.name_en) : (r.name_en || r.name_ar)) || slug
+  }
+
+  // ---------------------------------------------------------------- the server's answer
+  // categories: [{slug, name_en, name_ar, hidden, set_up, builtin, products: {total, active, listed}, spellings}], limits: {max}
+  function sane(j) {
+    if (!j || typeof j !== 'object' || !Array.isArray(j.categories)) return null
+    var rows = [], by = {}
+    for (var i = 0; i < j.categories.length && rows.length < 300; i++) {
+      var c = j.categories[i]
+      if (!c || typeof c !== 'object' || typeof c.slug !== 'string' || Object.prototype.hasOwnProperty.call(by, c.slug)) continue
+      var up = c.set_up === true
+      if (up ? !SLUG_RE.test(c.slug) : !USED_RE.test(c.slug)) continue
+      var p = c.products && typeof c.products === 'object' ? c.products : {}
+      var r = {
+        slug: c.slug, set_up: up,
+        name_en: typeof c.name_en === 'string' ? c.name_en : c.slug, name_ar: typeof c.name_ar === 'string' ? c.name_ar : '',
+        hidden: c.hidden === true, builtin: up && (c.builtin === true || Object.prototype.hasOwnProperty.call(BUILTIN, c.slug)),
+        products: { total: nonneg(p.total), active: nonneg(p.active), listed: nonneg(p.listed) },
+        spellings: Array.isArray(c.spellings) ? c.spellings.filter(function (x) { return typeof x === 'string' && x !== '' }).slice(0, 12) : []
+      }
+      by[r.slug] = r; rows.push(r)
+    }
+    var max = j.limits && nonneg(j.limits.max) ? Math.min(nonneg(j.limits.max), 200) : 30
+    return { rows: rows, by: by, max: max }
+  }
+  function req(route, body) {
+    var init = { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Sporta-Admin': '1' } }
+    if (body) init.body = JSON.stringify(body)
+    return window.fetch(API + '?r=' + route, init).then(function (res) {
+      return res.json().catch(function () { return null }).then(function (j) { return { status: res.status, ok: res.ok, j: j } })
+    }, function () { return { status: 0, ok: false, j: null } })
+  }
+  function missingRoute(x) { return x.status === 404 && !!x.j && x.j.error === 'not_found' }
+  function errorText(x) {
+    if (x.status === 0) return t('e_net')
+    if (x.status === 401 || x.status === 403) return t('e_signed_out')
+    var code = x.j && typeof x.j.error === 'string' ? x.j.error.slice(0, 60) : ''
+    if (code && Object.prototype.hasOwnProperty.call(STR.en, 'e_' + code)) return t('e_' + code)
+    return t('e_other', { t: code || ('HTTP ' + x.status) })
+  }
+  function take(read) {
+    S.read = read
+    try { window.dispatchEvent(new CustomEvent(EVT)) } catch (e) { /* an old browser: the editor reads the list at its next refresh */ }
+  }
+  // for the product editor: the set-up categories in the owner's order, or null (and one read, the first time it is asked)
+  function setUpList() {
+    if (!S.read) { ask(); return null }
+    return S.read.rows.filter(isSet).map(function (r) { return { slug: r.slug, name_en: r.name_en, name_ar: r.name_ar, hidden: r.hidden } })
+  }
+  function ask() {
+    if (S.asking || S.missing || S.read || (S.failAt && Date.now() - S.failAt < 60000)) return
+    S.asking = true
+    req('categories').then(function (x) {
+      try {
+        S.asking = false
+        var r = x.ok ? sane(x.j) : null
+        if (r) { if (!S.read) take(r) }
+        else if (missingRoute(x)) S.missing = true
+        else S.failAt = Date.now()
+      } catch (e) { /* the editor simply suggests what it suggested before */ }
+    })
+  }
+
+  // ---------------------------------------------------------------- the draft
+  function mk(slug, en, ar, hidden, saved) { return { k: ++S.seq, slug: slug, en: en, ar: ar, hidden: !!hidden, saved: saved, locked: saved, auto: false, touched: {} } }
+  function fromRead() {
+    S.draft = S.read.rows.filter(isSet).map(function (r) { return mk(r.slug, r.name_en, r.name_ar, r.hidden, true) })
+    var back = []
+    BUILTIN_ORDER.forEach(function (s) {
+      if (S.draft.some(function (d) { return d.slug === s })) return
+      var d = mk(s, BUILTIN[s][0], BUILTIN[s][1], false, false); d.locked = true
+      S.draft.push(d); back.push(d)
+    })
+    return back
+  }
+  function dirty() {
+    if (!S.read || !S.draft) return false
+    var base = S.read.rows.filter(isSet)
+    if (base.length !== S.draft.length) return true
+    for (var i = 0; i < base.length; i++) {
+      var b = base[i], d = S.draft[i]
+      if (b.slug !== d.slug || b.name_en !== phpTrim(d.en) || b.name_ar !== phpTrim(d.ar) || b.hidden !== d.hidden) return true
+    }
+    return false
+  }
+  function builtinRow(d) { return d.locked && Object.prototype.hasOwnProperty.call(BUILTIN, d.slug) }
+  // the server's row for this web address: a saved category's own, or the products that already carry a new one's word
+  function infoOf(d) { var r = S.read && S.read.by[d.slug]; return r || null }
+  function removable(d) {
+    if (builtinRow(d)) return false
+    var info = infoOf(d)
+    return !(d.saved && info && info.products.total > 0)
+  }
+  // the server's rules, checked before Save: per row {slug, en, ar} messages
+  function check() {
+    var errs = {}, seen = {}, count = 0
+    S.draft.forEach(function (d) {
+      var e = {}, s = d.slug
+      if (!s) e.slug = t('v_slugEmpty')
+      else if (s === 'all') e.slug = t('v_all')
+      else if (!SLUG_RE.test(s)) e.slug = t('v_slug')
+      else if (Object.prototype.hasOwnProperty.call(seen, s)) e.slug = t('v_dup')
+      seen[s] = true
+      ;[['en', 'v_nameEn'], ['ar', 'v_nameAr']].forEach(function (p) {
+        var v = phpTrim(d[p[0]])
+        if (!v) e[p[0]] = t(p[1])
+        else if (cps(v) > NAME_MAX) e[p[0]] = t('v_long')
+        else if (CTRL.test(v)) e[p[0]] = t('v_ctrl')
+      })
+      if (e.slug || e.en || e.ar) { errs[d.k] = e; count++ }
+    })
+    return { errs: errs, count: count, tooMany: S.draft.length > S.read.max }
+  }
+  function payload() {
+    return { list: S.draft.map(function (d) { return { slug: d.slug, name_en: phpTrim(d.en), name_ar: phpTrim(d.ar), hidden: !!d.hidden } }) }
+  }
+
+  // ---------------------------------------------------------------- the dialog
+  function openDialog(opener) {
+    if (S.root) return
+    S.lang = lang(); S.opener = opener; S.draft = null; S.tried = false; S.moving = null; S.busy = false; S.state = 'loading'
+    build()
+    document.addEventListener('keydown', onKey, true)
+    draw()
+    S.U.title.focus()
+    load()
+  }
+  function load() {
+    var my = ++S.gen
+    S.state = 'loading'; S.moving = null; draw()
+    req('categories').then(function (x) {
+      try {
+        if (my !== S.gen || !S.root) return
+        var r = x.ok ? sane(x.j) : null
+        if (r) {
+          take(r); S.missing = false; S.state = 'ready'
+          var back = fromRead()
+          draw()
+          if (back.length) note(t('restored', { c: back.map(function (d) { return iso(nameOf(d)) }).join(', ') }), 'bad')
+        } else if (missingRoute(x)) { S.missing = true; S.state = 'missing'; draw() }
+        else { S.state = 'failed'; draw(); note(errorText(x), 'bad') }
+      } catch (e) { /* the dialog stays as it is */ }
+    })
+  }
+  function build() {
+    styleOnce()
+    var root = S.root = el('div', 'scat-root'); root.setAttribute('data-scat-root', '1')
+    var dlg = root.appendChild(el('div', 'scat-dlg'))
+    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'scat-title'); dlg.setAttribute('aria-describedby', 'scat-intro')
+    dlg.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', S.lang)
+    var head = dlg.appendChild(el('div', 'scat-head'))
+    var title = head.appendChild(el('h2', 'scat-title', t('title'))); title.id = 'scat-title'; title.tabIndex = -1
+    var x = head.appendChild(btn(t('close'), requestClose, 'scat-x')); x.setAttribute('data-scat-f', 'close')
+    dlg.appendChild(el('p', 'scat-intro', t('intro'))).id = 'scat-intro'
+    var body = dlg.appendChild(el('div', 'scat-body')); body.setAttribute('data-scat', 'body')
+    var foot = dlg.appendChild(el('div', 'scat-foot'))
+    var say = foot.appendChild(el('p', 'scat-say')); say.setAttribute('role', 'status'); say.setAttribute('data-scat', 'status')
+    var alert = foot.appendChild(el('p', 'scat-alert')); alert.setAttribute('role', 'alert'); alert.setAttribute('data-scat', 'alert')
+    var sum = foot.appendChild(el('p', 'scat-sum')); sum.setAttribute('data-scat', 'summary')
+    var acts = foot.appendChild(el('div', 'scat-acts'))
+    var cancel = acts.appendChild(btn(t('cancel'), requestClose)); cancel.setAttribute('data-scat-f', 'cancel')
+    var save = acts.appendChild(btn(t('save'), doSave, 'scat-primary')); save.setAttribute('data-scat-f', 'save')
+    S.U = { root: root, dlg: dlg, title: title, x: x, body: body, say: say, alert: alert, sum: sum, cancel: cancel, save: save, add: null, full: null, mvHint: null }
+    document.body.appendChild(root)
+  }
+  // one line at the foot, next to Save: a refusal is an alert, everything else a status
+  function note(text, tone) {
+    var U = S.U
+    if (!U) return
+    var on = tone === 'bad' ? U.alert : U.say, off = tone === 'bad' ? U.say : U.alert
+    off.textContent = ''
+    if (on.textContent === text) { on.textContent = ''; setTimeout(function () { if (S.U === U) on.textContent = text }, 60) }
+    else on.textContent = text
+  }
+  function focusMark() {
+    var a = document.activeElement
+    if (!a || !S.root || !S.U || !S.U.body.contains(a)) return null
+    var row = a.closest('[data-scat-key]'), m = { k: row ? row.getAttribute('data-scat-key') : null, f: a.getAttribute('data-scat-f'), s: null, e: null }
+    try { if (a.tagName === 'INPUT' && a.type === 'text') { m.s = a.selectionStart; m.e = a.selectionEnd } } catch (e) { /* no caret here */ }
+    return m
+  }
+  function restore(mark) {
+    var want = S.want || mark
+    S.want = null
+    if (!want || !S.root) return
+    var scope = want.k != null ? S.U.body.querySelector('[data-scat-key="' + want.k + '"]') : S.U.dlg
+    var pick = function (f) { var n = scope && f ? scope.querySelector('[data-scat-f="' + f + '"]') : null; return n && !n.disabled && shown(n) ? n : null }
+    var n = pick(want.f) || pick(want.alt) || (want.k != null ? pick('en') || pick('show') || pick('mv') : null)
+    if (!n) n = S.U.title
+    n.focus()
+    if (want.s != null && n.tagName === 'INPUT' && n.type === 'text') { try { n.setSelectionRange(want.s, want.e) } catch (e) { /* the caret stays at the end */ } }
+  }
+  function draw() {
+    if (!S.root) return
+    var U = S.U, mark = focusMark()
+    U.body.textContent = ''; S.R = {}; S.RU = {}; U.add = null; U.full = null; U.mvHint = null
+    if (S.state === 'loading') U.body.appendChild(el('p', 'scat-empty', t('loading')))
+    else if (S.state === 'missing') U.body.appendChild(el('p', 'scat-empty scat-warn', t('missing'))).setAttribute('data-scat', 'missing')
+    else if (S.state === 'failed') {
+      U.body.appendChild(el('p', 'scat-empty', t('failed')))
+      U.body.appendChild(btn(t('retry'), load)).setAttribute('data-scat-f', 'retry')
+    } else drawList()
+    refreshState()
+    restore(mark)
+  }
+  function drawList() {
+    var U = S.U
+    var h = U.body.appendChild(el('h3', 'scat-h', t('yours'))); h.id = 'scat-yours'
+    var ol = U.body.appendChild(el('ol', 'scat-list')); ol.setAttribute('aria-labelledby', 'scat-yours'); ol.setAttribute('data-scat', 'list')
+    S.draft.forEach(function (d, i) { ol.appendChild(rowEl(d, i)) })
+    var addRow = U.body.appendChild(el('div', 'scat-addrow'))
+    U.add = addRow.appendChild(btn(t('add'), addNew)); U.add.setAttribute('data-scat-f', 'add')
+    U.full = addRow.appendChild(el('p', 'scat-hint'))
+    U.mvHint = addRow.appendChild(el('p', 'scat-hint'))
+    var unset = S.read.rows.filter(function (r) { return !r.set_up && !S.draft.some(function (d) { return d.locked && d.slug === r.slug }) })
+    if (unset.length) {
+      var sec = U.body.appendChild(el('section', 'scat-unset')); sec.setAttribute('data-scat', 'unset'); sec.setAttribute('aria-labelledby', 'scat-unset-h')
+      sec.appendChild(el('h3', 'scat-h', t('unsetTitle'))).id = 'scat-unset-h'
+      sec.appendChild(el('p', 'scat-hint', t('unsetHint')))
+      var ul = sec.appendChild(el('ul', 'scat-unset-list'))
+      unset.forEach(function (r) { ul.appendChild(unsetEl(r)) })
+    }
+  }
+  function field(grid, label, key, d, dir, lng) {
+    var lab = grid.appendChild(el('label', 'scat-field'))
+    lab.appendChild(el('span', 'scat-lab', label))
+    var inp = lab.appendChild(el('input', 'scat-in'))
+    inp.type = 'text'; inp.value = d[key]; inp.setAttribute('dir', dir); inp.setAttribute('lang', lng); inp.setAttribute('autocomplete', 'off')
+    inp.setAttribute('maxlength', String(NAME_MAX)); inp.setAttribute('data-scat-f', key); inp.setAttribute('aria-describedby', 'scat-m-' + d.k)
+    if (key === 'slug') { inp.setAttribute('spellcheck', 'false'); inp.setAttribute('autocapitalize', 'none') }
+    inp.addEventListener('input', function () {
+      if (key === 'slug') { d.slug = inp.value; d.auto = false }
+      else d[key] = inp.value
+      // a new row's web address follows its English name until the address is typed in
+      if (key === 'en' && d.auto && !d.locked) { d.slug = slugify(inp.value); var R = S.R[d.k]; if (R && R.slug) R.slug.value = d.slug }
+      refreshState()
+    })
+    inp.addEventListener('blur', function () {
+      if (!S.root) return
+      d.touched[key] = true
+      if (key === 'slug' && inp.value) { var s = slugify(inp.value); if (s && s !== inp.value) { inp.value = s; d.slug = s } }
+      refreshState()
+    })
+    return inp
+  }
+  function rowEl(d, i) {
+    var li = el('li', 'scat-row'); li.setAttribute('data-scat-key', String(d.k)); li.setAttribute('data-scat-row', d.slug)
+    var R = S.R[d.k] = { li: li }
+    var top = li.appendChild(el('div', 'scat-top'))
+    R.pos = top.appendChild(el('span', 'scat-pos', String(i + 1))); R.pos.setAttribute('aria-hidden', 'true')
+    R.name = top.appendChild(el('span', 'scat-name')); R.name.id = 'scat-n-' + d.k
+    if (builtinRow(d)) { var bc = top.appendChild(el('span', 'scat-chip', t('builtin'))); bc.title = t('builtinHint'); bc.setAttribute('data-scat', 'builtin') }
+    R.counts = top.appendChild(el('span', 'scat-counts')); R.counts.setAttribute('data-scat', 'counts')
+    var grid = li.appendChild(el('div', 'scat-grid'))
+    if (d.locked) {
+      var f = grid.appendChild(el('div', 'scat-field'))
+      f.appendChild(el('span', 'scat-lab', t('slug')))
+      var sv = f.appendChild(el('span', 'scat-slugv', d.slug)); sv.setAttribute('dir', 'ltr'); sv.setAttribute('data-scat', 'slug')
+    } else R.slug = field(grid, t('slug'), 'slug', d, 'ltr', 'en')
+    R.en = field(grid, t('nameEn'), 'en', d, 'ltr', 'en')
+    R.ar = field(grid, t('nameAr'), 'ar', d, 'rtl', 'ar')
+    var acts = li.appendChild(el('div', 'scat-acts'))
+    var lab = acts.appendChild(el('label', 'scat-check'))
+    var cb = R.show = lab.appendChild(el('input')); cb.type = 'checkbox'; cb.checked = !d.hidden
+    cb.setAttribute('data-scat-f', 'show'); cb.setAttribute('aria-describedby', R.name.id)
+    lab.appendChild(el('span', '', t('show')))
+    cb.addEventListener('change', function () { d.hidden = !cb.checked; refreshState() })
+    R.up = acts.appendChild(btn(t('up'), function () { shift(d, -1) })); R.up.setAttribute('data-scat-f', 'up')
+    R.down = acts.appendChild(btn(t('down'), function () { shift(d, 1) })); R.down.setAttribute('data-scat-f', 'down')
+    var info = infoOf(d)
+    if (d.saved && info && info.set_up && info.products.total > 0) {
+      R.mv = acts.appendChild(btn(t('move'), function () { openMove(d.slug, d.k) })); R.mv.setAttribute('data-scat-f', 'mv'); R.mv.setAttribute('aria-describedby', R.name.id)
+    }
+    if (!builtinRow(d)) { R.rm = acts.appendChild(btn(t('remove'), function () { removeRow(d) }, 'scat-danger')); R.rm.setAttribute('data-scat-f', 'rm') }
+    R.msg = li.appendChild(el('div', 'scat-msg')); R.msg.id = 'scat-m-' + d.k; R.msg.setAttribute('data-scat', 'msg')
+    if (S.moving && S.moving.from === d.slug) li.appendChild(movePanel())
+    return li
+  }
+  function unsetEl(r) {
+    var key = 'u-' + r.slug
+    var li = el('li', 'scat-row scat-used'); li.setAttribute('data-scat-key', key); li.setAttribute('data-scat-used', r.slug)
+    var top = li.appendChild(el('div', 'scat-top'))
+    var sv = top.appendChild(el('span', 'scat-slugv scat-slug-inline', r.slug)); sv.setAttribute('dir', 'ltr'); sv.id = 'scat-u-' + r.slug
+    top.appendChild(el('span', 'scat-counts', countsText(r.products))).setAttribute('data-scat', 'counts')
+    if (r.spellings.length) li.appendChild(el('p', 'scat-hint', t('spelled', { s: r.spellings.map(iso).join(', ') })))
+    var acts = li.appendChild(el('div', 'scat-acts')), ok = SLUG_RE.test(r.slug) && r.slug !== 'all'
+    var a = acts.appendChild(btn(t('addThis'), function () { addUsed(r) })); a.setAttribute('data-scat-f', 'add-used'); a.setAttribute('aria-describedby', sv.id)
+    var U = S.RU[r.slug] = { add: a, ok: ok, mv: null }
+    if (r.products.total > 0) { U.mv = acts.appendChild(btn(t('move'), function () { openMove(r.slug, key) })); U.mv.setAttribute('data-scat-f', 'mv'); U.mv.setAttribute('aria-describedby', sv.id) }
+    if (!ok) li.appendChild(el('p', 'scat-note', t('addBad')))
+    if (S.moving && S.moving.from === r.slug) li.appendChild(movePanel())
+    return li
+  }
+  function countsText(p) {
+    if (!p || !p.total) return t('cNone')
+    return t(p.total === 1 ? 'cOne' : 'cMany', { n: p.total, l: p.listed })
+  }
+  // everything that follows the typed values, without drawing the list again (the caret stays where it is)
+  function refreshState() {
+    var U = S.U
+    if (!S.root || !U) return
+    var ready = S.state === 'ready' && !!S.draft
+    U.save.hidden = !ready
+    if (!ready) { setText(U.sum, ''); return }
+    var c = check(), isDirty = dirty(), n = S.draft.length
+    S.draft.forEach(function (d, i) {
+      var R = S.R[d.k]
+      if (!R) return
+      var nm = nameOf(d) || d.slug || t('slug')
+      setText(R.name, nm); setText(R.pos, String(i + 1))
+      var info = infoOf(d)
+      setText(R.counts, d.saved && info && info.set_up ? countsText(info.products) : (info && !info.set_up && info.products.total ? t('cNewUsed', { n: info.products.total }) : t('cNew')))
+      var e = c.errs[d.k] || {}, lines = []
+      ;['slug', 'en', 'ar'].forEach(function (f) {
+        var m = e[f] && (S.tried || d.touched[f] || (f === 'slug' && d.locked)) ? e[f] : ''
+        if (R[f]) setAttr(R[f], 'aria-invalid', m ? 'true' : null)
+        if (m) lines.push(['scat-err', m])
+      })
+      if (d.hidden) lines.push(['scat-note', t('hiddenNote')])
+      if (R.rm) { R.rm.disabled = !removable(d); setAttr(R.rm, 'aria-label', t('removeL', { c: nm })); if (R.rm.disabled) lines.push(['scat-note', t('rmBlocked')]) }
+      R.up.disabled = i === 0; R.down.disabled = i === n - 1
+      setAttr(R.up, 'aria-label', t('upL', { c: nm })); setAttr(R.down, 'aria-label', t('downL', { c: nm }))
+      if (R.mv) R.mv.disabled = isDirty || S.busy
+      var sig = lines.map(function (l) { return l[0] + l[1] }).join('|')
+      if (R.msg.__sig !== sig) {
+        R.msg.__sig = sig; R.msg.textContent = ''
+        lines.forEach(function (l) { R.msg.appendChild(el('p', l[0], l[1])) })
+      }
+    })
+    Object.keys(S.RU).forEach(function (s) { var u = S.RU[s]; u.add.disabled = !u.ok || n >= S.read.max || S.busy; if (u.mv) u.mv.disabled = isDirty || S.busy })
+    if (U.add) { U.add.disabled = n >= S.read.max || S.busy; setText(U.full, n >= S.read.max ? t('addFull', { n: S.read.max }) : '') }
+    var movable = Object.keys(S.R).some(function (k) { return !!S.R[k].mv }) || Object.keys(S.RU).some(function (k) { return !!S.RU[k].mv })
+    if (U.mvHint) setText(U.mvHint, isDirty && movable ? t('moveDirty') : '')
+    setText(U.sum, t('summary', { n: n, s: S.draft.filter(function (d) { return !d.hidden }).length }) + (isDirty ? ' ' + t('changed') : ''))
+    // Save keeps its focus when there is nothing to save (aria-disabled, not disabled): a press says so
+    setAttr(U.save, 'aria-disabled', isDirty && !S.busy ? null : 'true')
+    var mp = S.root.querySelectorAll('[data-scat-f="mv-go"], [data-scat-f="mv-yes"]')
+    for (var j = 0; j < mp.length; j++) mp[j].disabled = S.busy || isDirty || (mp[j].getAttribute('data-scat-f') === 'mv-go' && !(S.moving && S.moving.to))
+  }
+
+  // ---------------------------------------------------------------- the owner's actions
+  function shift(d, dir) {
+    var i = S.draft.indexOf(d), j = i + dir
+    if (i < 0 || j < 0 || j >= S.draft.length || S.busy) return
+    S.draft.splice(i, 1); S.draft.splice(j, 0, d)
+    S.want = { k: String(d.k), f: dir < 0 ? 'up' : 'down', alt: dir < 0 ? 'down' : 'up' }
+    draw()
+    note(t('posNote', { c: iso(nameOf(d) || d.slug), i: j + 1, n: S.draft.length }), 'ok')
+  }
+  function removeRow(d) {
+    if (!removable(d) || S.busy) return
+    var i = S.draft.indexOf(d)
+    if (i < 0) return
+    S.draft.splice(i, 1)
+    if (S.moving && S.moving.from === d.slug) S.moving = null
+    var next = S.draft[i] || S.draft[i - 1]
+    S.want = next ? { k: String(next.k), f: 'en' } : { k: null, f: 'add' }
+    draw()
+    note(t('removedNote', { c: iso(nameOf(d) || d.slug || t('slug')) }), 'ok')
+  }
+  function addNew() {
+    if (!S.draft || S.draft.length >= S.read.max || S.busy) return
+    var d = mk('', '', '', false, false); d.auto = true
+    S.draft.push(d)
+    S.want = { k: String(d.k), f: 'en' }
+    draw(); note(t('added'), 'ok')
+  }
+  // a word products already carry becomes a set-up category: its web address is that word (fixed), the names are offered from how
+  // it is written (a Latin spelling for English, an Arabic one for Arabic); the empty one is for the owner to type
+  function addUsed(r) {
+    if (!S.draft || S.draft.length >= S.read.max || S.busy || !SLUG_RE.test(r.slug) || r.slug === 'all') return
+    var en = '', ar = ''
+    r.spellings.forEach(function (s) {
+      var v = phpTrim(s)
+      if (!v || cps(v) > NAME_MAX || CTRL.test(v)) return
+      if (!en && LATIN.test(v) && !ARABIC.test(v)) en = v.charAt(0).toUpperCase() + v.slice(1)
+      if (!ar && ARABIC.test(v)) ar = v
+    })
+    if (!en) en = r.slug.charAt(0).toUpperCase() + r.slug.slice(1).replace(/-/g, ' ')
+    var d = mk(r.slug, en, ar, false, false); d.locked = true
+    S.draft.push(d)
+    S.want = { k: String(d.k), f: ar ? 'en' : 'ar' }
+    draw(); note(t('added'), 'ok')
+  }
+  function openMove(from, key) {
+    if (S.busy) return
+    if (dirty()) { note(t('moveDirty'), 'bad'); return }
+    S.moving = { from: from, to: '', ask: false, key: String(key) }
+    S.want = { k: String(key), f: 'mv-to', alt: 'mv-cancel' }
+    draw()
+  }
+  function closeMove() {
+    var m = S.moving
+    S.moving = null
+    if (m) S.want = { k: m.key, f: 'mv' }
+    draw()
+  }
+  function movePanel() {
+    var m = S.moving, r = S.read.by[m.from], n = r ? r.products.total : 0
+    var box = el('div', 'scat-move'); box.setAttribute('data-scat', 'move'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', t('move'))
+    var targets = S.read.rows.filter(function (x) { return x.set_up && x.slug !== m.from })
+    var row = el('div', 'scat-acts')
+    if (!targets.length) {
+      box.appendChild(el('p', 'scat-note', t('moveNone')))
+    } else if (!m.ask) {
+      var lab = box.appendChild(el('label', 'scat-field'))
+      lab.appendChild(el('span', 'scat-lab', t('moveTo', { n: n, c: iso(labelOf(m.from)) })))
+      var sel = lab.appendChild(el('select', 'scat-in')); sel.setAttribute('data-scat-f', 'mv-to')
+      sel.appendChild(new Option(t('movePick'), ''))
+      targets.forEach(function (x) { sel.appendChild(new Option(labelOf(x.slug) + (x.hidden ? ' ' + t('hiddenTag') : ''), x.slug)) })
+      sel.value = m.to
+      var go = row.appendChild(btn(t('moveGo'), function () {
+        if (!m.to || S.busy) return
+        m.ask = true; S.want = { k: m.key, f: 'mv-yes', alt: 'mv-cancel' }; draw()
+      })); go.setAttribute('data-scat-f', 'mv-go'); go.disabled = !m.to
+      sel.addEventListener('change', function () { m.to = sel.value; refreshState() })
+    } else {
+      box.appendChild(el('p', 'scat-ask', t('moveAsk', { n: n, a: iso(labelOf(m.from)), b: iso(labelOf(m.to)), s: ltr(m.to) }))).setAttribute('data-scat', 'ask')
+      row.appendChild(btn(t('moveYes', { n: n }), doMove, 'scat-primary')).setAttribute('data-scat-f', 'mv-yes')
+    }
+    row.appendChild(btn(t('moveCancel'), closeMove)).setAttribute('data-scat-f', 'mv-cancel')
+    box.appendChild(row)
+    return box
+  }
+  function doMove() {
+    var m = S.moving
+    if (!m || !m.to || S.busy || !S.read) return
+    if (dirty()) { note(t('moveDirty'), 'bad'); return }
+    var toName = labelOf(m.to), my = S.gen
+    S.busy = true; note(t('moving'), 'ok'); refreshState()
+    req('categories_move', { from: m.from, to: m.to }).then(function (x) {
+      try {
+        S.busy = false
+        if (!S.root || my !== S.gen) return
+        var read = x.ok ? sane(x.j) : null
+        var done = t('moved', { n: x.j ? nonneg(x.j.moved) : 0, c: iso(toName) })
+        if (read) {
+          take(read); fromRead(); S.moving = null
+          var to = S.draft.filter(function (d) { return d.slug === m.to })[0]
+          S.want = to ? { k: String(to.k), f: 'mv', alt: 'en' } : null
+          draw(); note(done, 'ok')
+        } else if (x.ok) { S.moving = null; load(); note(done, 'ok') }
+        else { refreshState(); note(errorText(x), 'bad') }
+      } catch (e) { /* the dialog stays as it is */ }
+    })
+  }
+  function focusFirstBad(c) {
+    for (var i = 0; i < S.draft.length; i++) {
+      var e = c.errs[S.draft[i].k], R = S.R[S.draft[i].k]
+      if (!e || !R) continue
+      var n = (e.slug && R.slug) || (e.en && R.en) || (e.ar && R.ar) || R.en
+      if (n) { n.focus(); return }
+    }
+  }
+  function doSave() {
+    if (S.busy || S.state !== 'ready' || !S.draft) return
+    if (!dirty()) { note(t('nothing'), 'ok'); return }
+    S.tried = true
+    var c = check()
+    if (c.tooMany) { refreshState(); note(t('v_max', { n: S.read.max }), 'bad'); return }
+    if (c.count) { refreshState(); note(t('fixFirst'), 'bad'); focusFirstBad(c); return }
+    var my = S.gen
+    S.busy = true; note(t('saving'), 'ok'); refreshState()
+    req('categories_save', payload()).then(function (x) {
+      try {
+        S.busy = false
+        if (!S.root || my !== S.gen) return
+        var read = x.ok ? sane(x.j) : null
+        if (read) {
+          take(read); fromRead(); S.tried = false; S.moving = null
+          S.want = { k: null, f: 'save' }
+          draw(); note(t('saved'), 'ok')
+        } else if (x.ok) { load(); note(t('saved'), 'ok') }
+        else { refreshState(); note(errorText(x), 'bad') }
+      } catch (e) { /* the dialog stays as it is */ }
+    })
+  }
+
+  // ---------------------------------------------------------------- closing, the discard question, the keys
+  function requestClose() {
+    if (!S.root) return
+    if (S.state === 'ready' && !S.busy && dirty()) { showConfirm(); return }
+    closeDialog()
+  }
+  function closeDialog() {
+    if (!S.root) return
+    closeConfirm(false)
+    S.gen++
+    if (S.root.parentNode) S.root.parentNode.removeChild(S.root)
+    S.root = null; S.U = null; S.R = {}; S.RU = {}; S.draft = null; S.moving = null; S.busy = false
+    document.removeEventListener('keydown', onKey, true)
+    var o = S.opener && S.opener.isConnected ? S.opener : document.querySelector('[' + BTN + ']')
+    if (o && shown(o)) o.focus()
+  }
+  function showConfirm() {
+    closeConfirm(false)
+    var back = document.activeElement
+    var cf = S.cf = el('div', 'scat-cf-root')
+    var box = cf.appendChild(el('div', 'scat-cf'))
+    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'scat-cf-title'); box.setAttribute('aria-describedby', 'scat-cf-body')
+    box.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); box.setAttribute('lang', S.lang)
+    box.appendChild(el('h2', 'scat-cf-title', t('discardTitle'))).id = 'scat-cf-title'
+    box.appendChild(el('p', 'scat-cf-body', t('discardBody'))).id = 'scat-cf-body'
+    var row = box.appendChild(el('div', 'scat-acts'))
+    var keep = row.appendChild(btn(t('keep'), function () { closeConfirm(true) }, 'scat-primary'))
+    row.appendChild(btn(t('discard'), function () { closeConfirm(false); closeDialog() }, 'scat-danger'))
+    S.cfBack = back
+    S.root.appendChild(cf)
+    keep.focus()
+  }
+  function closeConfirm(refocus) {
+    if (!S.cf) return
+    var back = S.cfBack
+    if (S.cf.parentNode) S.cf.parentNode.removeChild(S.cf)
+    S.cf = null; S.cfBack = null
+    if (refocus && back && back.isConnected) back.focus()
+  }
+  function focusables(root) {
+    return Array.prototype.filter.call(root.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'), shown)
+  }
+  function trap(root, e) {
+    var list = focusables(root)
+    if (!list.length) return
+    var first = list[0], last = list[list.length - 1], a = document.activeElement
+    if (!root.contains(a) || list.indexOf(a) < 0) {
+      // focus outside, or on the title (not a Tab stop): the first or last stop in the Tab's direction
+      e.preventDefault(); (e.shiftKey ? last : first).focus(); return
+    }
+    if (e.shiftKey && a === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus() }
+  }
+  function onKey(e) {
+    if (!S.root) return
+    if (S.cf) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeConfirm(true) }
+      else if (e.key === 'Tab') trap(S.cf, e)
+      return
+    }
+    if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) {
+      e.preventDefault(); e.stopPropagation()
+      if (S.moving) closeMove(); else requestClose()
+      return
+    }
+    if (e.key === 'Tab') trap(S.U.dlg, e)
+  }
+
+  // ---------------------------------------------------------------- the button in the Catalogue header (after Prices and Fabric)
+  function heading() {
+    var hs = document.querySelectorAll('.admin-page h1')
+    for (var i = 0; i < hs.length; i++) if (/^(Catalogue|الكتالوج)$/.test(clean(hs[i].textContent)) && shown(hs[i])) return hs[i]
+    return null
+  }
+  function ensure() {
+    try {
+      var h = heading(), have = document.querySelectorAll('[' + BTN + ']'), i
+      if (!h) { for (i = 0; i < have.length; i++) if (!S.root || have[i] !== S.opener) have[i].remove(); return }
+      var head = h.closest('.admin-page-header') || h.parentElement
+      if (!head) return
+      var mine = null
+      for (i = 0; i < have.length; i++) { if (!mine && have[i].parentNode === head) mine = have[i]; else if (!S.root || have[i] !== S.opener) have[i].remove() }
+      var label = (STR[lang()] || STR.en).open
+      if (!mine) {
+        styleOnce()
+        // the Prices button's own classes and its four inline properties (its classes alone do not fix the box: test:admin-buttons [6])
+        mine = el('button', 'scat-open rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700', label)
+        mine.type = 'button'; mine.setAttribute(BTN, '1'); mine.setAttribute('aria-haspopup', 'dialog')
+        mine.style.whiteSpace = 'nowrap'; mine.style.flexShrink = '0'; mine.style.height = '2.5rem'; mine.style.lineHeight = '1.25rem'
+        mine.addEventListener('click', function () { openDialog(mine) })
+      } else setText(mine, label)
+      var a = head.querySelector(':scope > [data-sporta-fab-open]') || head.querySelector(':scope > [data-sporta-prices-open]')
+      if (a) { if (a.nextSibling !== mine) head.insertBefore(mine, a.nextSibling) }
+      else if (mine.parentNode !== head) head.appendChild(mine)
+    } catch (e) { /* a page this block does not know: leave it alone */ }
+  }
+  function soon(e) {
+    if (e && e.target && S.root && S.root.contains(e.target)) return
+    ensure(); setTimeout(ensure, 150); setTimeout(ensure, 500); setTimeout(ensure, 1200); setTimeout(ensure, 2500)
+  }
+
+  // ---------------------------------------------------------------- the look
+  var DARK = ':is(html.dark,html[data-theme="dark"]) '
+  var CSS = [
+    // the admin's own `.admin-shell .admin-page :where(button, .btn)` rule sets .7rem: the shared button radius is .75rem (test:admin-buttons [5])
+    '.admin-shell .admin-page .scat-open{border-radius:.75rem}',
+    '.scat-root{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);font-size:.875rem;line-height:1.45}',
+    '.scat-root [hidden]{display:none!important}',
+    '.scat-dlg{box-sizing:border-box;display:flex;flex-direction:column;width:min(54rem,100%);max-height:calc(100vh - 2rem);background:#fff;color:#0f172a;border-radius:1rem;box-shadow:0 20px 50px rgba(15,23,42,.3);overflow:hidden}',
+    '.scat-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem .25rem}',
+    '.scat-title{margin:0;font-size:1.25rem;font-weight:800}.scat-title:focus{outline:none}',
+    '.scat-intro{margin:0;padding:0 1.25rem .75rem;color:#475569}',
+    '.scat-body{flex:1 1 auto;min-height:6rem;overflow:auto;padding:0 1.25rem .75rem}',
+    '.scat-h{margin:.5rem 0;font-size:1rem;font-weight:800}',
+    '.scat-list,.scat-unset-list{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}',
+    '.scat-row{min-width:0;padding:.75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff}',
+    '.scat-top{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;margin-bottom:.5rem}',
+    '.scat-pos{display:inline-flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;border-radius:999px;background:#e2e8f0;color:#0f172a;font-size:.8125rem;font-weight:800}',
+    '.scat-name{min-width:0;font-weight:800;overflow-wrap:anywhere}',
+    '.scat-chip{padding:.125rem .5rem;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:.75rem;font-weight:700}',
+    '.scat-counts{color:#475569;font-size:.8125rem}',
+    '.scat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem .75rem}',
+    '.scat-field{display:flex;flex-direction:column;gap:.25rem;min-width:0}',
+    '.scat-lab{color:#475569;font-size:.75rem;font-weight:700}',
+    '.scat-in{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem .75rem;border:1px solid #64748b;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
+    '.scat-in[aria-invalid="true"]{border-color:#b91c1c;box-shadow:0 0 0 1px #b91c1c}',
+    '.scat-slugv{box-sizing:border-box;display:flex;align-items:center;min-height:2.75rem;padding:0 .75rem;border:1px dashed #94a3b8;border-radius:.75rem;background:#f8fafc;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}',
+    '.scat-slug-inline{display:inline-flex;min-height:2rem}',
+    '.scat-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.5rem}',
+    '.scat-check{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .25rem;font-weight:700;cursor:pointer}',
+    '.scat-check input{width:1.25rem;height:1.25rem;margin:0;accent-color:#4f46e5}',
+    '.scat-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;min-width:2.75rem;padding:0 .875rem;border:1px solid #64748b;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
+    '.scat-btn:disabled,.scat-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}',
+    '.scat-primary{border-color:#9a452c;background:#9a452c;color:#fff}',
+    '.scat-danger{border-color:#be123c;color:#9f1239}',
+    '.scat-msg{display:grid;gap:.25rem;margin-top:.5rem}.scat-msg:empty{display:none}',
+    '.scat-err{margin:0;color:#b91c1c;font-size:.8125rem;font-weight:700}',
+    '.scat-note,.scat-hint{margin:0;color:#475569;font-size:.8125rem}.scat-hint{margin-top:.25rem}.scat-hint:empty{display:none}',
+    '.scat-move{margin-top:.75rem;padding:.75rem;border:1px solid #c7d2fe;border-radius:.75rem;background:#eef2ff}',
+    '.scat-ask{margin:0 0 .25rem;font-weight:700}',
+    '.scat-addrow{margin:.75rem 0}',
+    '.scat-unset{margin-top:1rem;padding-top:.75rem;border-top:1px solid #e2e8f0}',
+    '.scat-empty{margin:1rem 0;color:#334155}.scat-warn{color:#92400e;font-weight:700}',
+    '.scat-foot{display:grid;gap:.25rem;padding:.75rem 1.25rem 1rem;border-top:1px solid #e2e8f0}',
+    '.scat-say,.scat-alert,.scat-sum{margin:0}.scat-say:empty,.scat-alert:empty{display:none}',
+    '.scat-say{color:#166534;font-weight:700}.scat-alert{color:#b91c1c;font-weight:700}.scat-sum{color:#475569}',
+    '.scat-foot .scat-acts{justify-content:flex-end;margin-top:.25rem}',
+    '.scat-root :focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
+    '.scat-cf-root{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55)}',
+    '.scat-cf{box-sizing:border-box;width:min(100%,26rem);padding:1.25rem;border-radius:1rem;background:#fff;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.3)}',
+    '.scat-cf-title{margin:0;font-size:1.0625rem;font-weight:800}.scat-cf-body{margin:.5rem 0 1rem;color:#334155}',
+    '.scat-cf .scat-acts{justify-content:flex-end}',
+    '@media (max-width:480px){.scat-root{padding:.5rem}.scat-dlg{max-height:calc(100vh - 1rem)}.scat-head,.scat-intro,.scat-body,.scat-foot{padding-inline:.875rem}}',
+    DARK + '.scat-dlg,' + DARK + '.scat-cf{background:#0f172a;color:#e2e8f0}',
+    DARK + '.scat-row{background:#111827;border-color:#475569}',
+    DARK + '.scat-in{background:#1e293b;color:#f1f5f9;border-color:#94a3b8}',
+    DARK + '.scat-slugv{background:#1e293b;color:#f1f5f9;border-color:#64748b}',
+    DARK + '.scat-btn{background:#1e293b;color:#f1f5f9;border-color:#94a3b8}',
+    DARK + '.scat-primary{background:#9a452c;border-color:#fdba74;color:#fff}',
+    DARK + '.scat-danger{color:#fda4af;border-color:#fb7185}',
+    DARK + ':is(.scat-intro,.scat-counts,.scat-lab,.scat-note,.scat-hint,.scat-sum,.scat-cf-body){color:#cbd5e1}',
+    DARK + '.scat-pos{background:#334155;color:#f1f5f9}',
+    DARK + '.scat-chip{background:#1e1b4b;color:#c7d2fe}',
+    DARK + ':is(.scat-err,.scat-alert){color:#fca5a5}',
+    DARK + '.scat-say{color:#86efac}',
+    DARK + '.scat-warn{color:#fcd34d}',
+    DARK + '.scat-empty{color:#e2e8f0}',
+    DARK + '.scat-move{background:#1e1b4b;border-color:#6366f1}',
+    DARK + ':is(.scat-unset,.scat-foot){border-color:#334155}',
+    DARK + '.scat-root :focus-visible{outline-color:#a5b4fc}'
+  ].join('\n')
+  function styleOnce() { if (document.getElementById('scat-style')) return; var s = el('style'); s.id = 'scat-style'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s) }
+
+  // No timer loop and no observer: the header is checked after a click, a route change, the tab showing again, and once the page is up.
+  document.addEventListener('click', soon, true)
+  window.addEventListener('popstate', soon)
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) soon() })
+  // the browser's own "leave this page?" while the dialog holds something unsaved (one listener for the page's life)
+  window.addEventListener('beforeunload', function (e) { try { if (S.root && S.state === 'ready' && dirty()) { e.preventDefault(); e.returnValue = '' } } catch (x) { /* never block leaving over a bug */ } })
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { soon() }, { once: true }); else setTimeout(soon, 600)
+  } catch (e) { /* a page this block does not know: leave it alone */ }
+})()
+/* ===== ADMIN CATEGORIES - end ================================================ */

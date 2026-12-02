@@ -429,6 +429,8 @@ $activityActions = [
     // writes their row itself, and listing them too wrote every change twice (AUTH-06).
     'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save',
     'site_icon_save', 'site_icon_reset', 'catalogue_settings_save',
+    // The owner's categories (categories.php): the list saved, and products moved from one category to another.
+    'categories_save', 'categories_move',
     // A photograph renamed or removed from the shop's folder is an administrator change.
     'photo_rename', 'photo_delete',
 ];
@@ -1658,10 +1660,19 @@ function store_admin_switch(array $b, string $key, ?bool $absent = null): bool {
 // (a discount rule: a category no product carries would never apply, and the admin
 // would show the rule as live) an unknown category is refused. Without it (a product,
 // which may open a new category) the typed text is kept, trimmed.
+//
+// CATEGORIES-1202: a value equal (trimmed, ignoring case) to a SET-UP category's slug, English name or Arabic name
+// (categories.php; the four built-ins when the owner has saved nothing) is that category: a product stores its SLUG,
+// the key the shop's filter chips and /shop?category= use. A discount rule is matched by exact string against the
+// products' own spelling (store_discounts_for), so for a rule the slug is settled below to the spelling the products
+// carry, the same way a typed spelling always was.
 function store_admin_category(PDO $db, mixed $typed, bool $mustExist): ?string {
     $t = trim(store_input_string($typed, 'category', 400));
     if ($t === '') return null;
-    $q = $db->prepare('select category from products where category = ? group by category order by count(*) desc limit 1');
+    $setUp = store_categories_match($db, $t);
+    if ($setUp !== null && !$mustExist) return $setUp;
+    if ($setUp !== null) $t = $setUp;
+    $q =$db->prepare('select category from products where category = ? group by category order by count(*) desc limit 1');
     $q->execute([$t]);
     $found = $q->fetchColumn();
     if ($found !== false && $found !== null && $found !== '') return (string)$found;
@@ -3265,6 +3276,25 @@ if ($r === 'catalogue_settings_save' && $method === 'POST') {
     if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') store_fail('bad_request', 403);
     if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) store_fail('request_too_large', 413);
     store_out(store_catalogue_save($db, store_body(65536)));
+}
+
+// THE OWNER'S CATEGORIES (categories.php, settings row `categories`; CATEGORIES-1202.md). The read carries every set-up category in the owner's order
+// with its product counts (total, switched on, listed by the shop's own rule) and the stored spellings that fold to it, then the categories products
+// carry that are not set up. The save takes the whole list, all or nothing (400 with a token for the first bad entry, 409 category_builtin /
+// category_in_use for a built-in or a category with products left out). The move gives every product of one category another, in one
+// transaction. Admin-only (session + X-Sporta-Admin, like every route here), JSON only, and logged by the shutdown hook ($activityActions).
+if ($r === 'categories' && $method === 'GET') {
+    store_out(store_categories_admin($db));
+}
+if ($r === 'categories_save' && $method === 'POST') {
+    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') store_fail('bad_request', 403);
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) store_fail('request_too_large', 413);
+    store_out(store_categories_save($db, store_body(65536)));
+}
+if ($r === 'categories_move' && $method === 'POST') {
+    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') store_fail('bad_request', 403);
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 4096) store_fail('request_too_large', 413);
+    store_out(store_categories_move($db, store_body(4096)));
 }
 
 // THE SITE ICON (favicon), attached to the SEO screen and kept in the database (site-icon.php). The read carries no picture data: the screen shows the

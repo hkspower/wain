@@ -153,7 +153,10 @@ function store_catalogue_known(PDO $db): array {
     return [$products, $cats];
 }
 
-function store_catalogue_category_names(string $slug): array {
+/** A category's two names: the owner's (CATEGORIES-1202: $owner is store_categories_owner()['names'], slug => {ar, en}) first, then this file's own
+ *  map, then the slug made readable. */
+function store_catalogue_category_names(string $slug, ?array $owner = null): array {
+    if (isset($owner[$slug]['ar'], $owner[$slug]['en'])) return ['ar' => (string)$owner[$slug]['ar'], 'en' => (string)$owner[$slug]['en']];
     if (isset(STORE_CATALOGUE_CATEGORY_NAMES[$slug])) return ['ar' => STORE_CATALOGUE_CATEGORY_NAMES[$slug][0], 'en' => STORE_CATALOGUE_CATEGORY_NAMES[$slug][1]];
     $en = ucfirst(str_replace(['-', '_'], ' ', $slug));
     return ['ar' => $en, 'en' => $en];   // never empty: an unknown category reads the same in both languages
@@ -230,22 +233,31 @@ function store_catalogue_load(PDO $db): array {
         $sizes[$slug][$size] = ($sizes[$slug][$size] ?? false) || (bool)$v['in_stock'];
     }
     return ['rows' => $rows, 'settings' => $settings, 'sizes' => $sizes,
-        'photos' => store_catalogue_photo_files(array_fill_keys(array_column($rows, 'slug'), true)), 'known' => [$knownProducts, $knownCategories]];
+        'photos' => store_catalogue_photo_files(array_fill_keys(array_column($rows, 'slug'), true)), 'known' => [$knownProducts, $knownCategories],
+        // the owner's categories (categories.php): their names, and their order once the owner has saved one
+        'owner' => store_categories_owner($db)];
 }
 
-/** The catalogue's categories in the owner's order (hidden ones left out): the owner's list first, then the default order, then the rest by name.
- *  @param list<string> $present category slugs that have a product */
-function store_catalogue_category_order(array $present, array $settings): array {
+/** The catalogue's categories in the owner's order (hidden ones left out): the catalogue's own list first, then the owner's category order
+ *  (CATEGORIES-1202, $ownerOrder: empty until the owner saves the categories setup), then the default order, then the rest by name. The catalogue's
+ *  own hidden list is the only one that hides a category here (a category the owner hides from the shop's filters stays in the catalogue).
+ *  @param list<string> $present category slugs that have a product
+ *  @param list<string> $ownerOrder the owner's category slugs, in order */
+function store_catalogue_category_order(array $present, array $settings, array $ownerOrder = []): array {
     $present = array_values(array_unique($present));
     $hidden = array_fill_keys($settings['hidden_categories'], true);
     $order = [];
-    foreach (array_merge($settings['categories_order'], STORE_CATALOGUE_DEFAULT_ORDER) as $slug) {
+    $lead = array_merge($settings['categories_order'], STORE_CATALOGUE_DEFAULT_ORDER);
+    if ($ownerOrder !== []) array_splice($lead, count($settings['categories_order']), 0, $ownerOrder);
+    foreach ($lead as $slug) {
         if (in_array($slug, $present, true) && !isset($order[$slug])) $order[$slug] = true;
     }
     $rest = array_values(array_filter($present, static fn (string $s): bool => !isset($order[$s])));
     sort($rest, SORT_STRING);
     foreach ($rest as $slug) $order[$slug] = true;
-    return array_values(array_filter(array_keys($order), static fn (string $s): bool => !isset($hidden[$s])));
+    // strval: a category that is a number ("2024") is an int KEY of $order, and the strict string signatures downstream refused it (a 500 for the
+    // whole catalogue; found by test:categories, 2026-12-02)
+    return array_values(array_filter(array_map('strval', array_keys($order)), static fn (string $s): bool => !isset($hidden[$s])));
 }
 
 /** One product as the page sees it (and its sort keys, removed before output). */
@@ -333,7 +345,8 @@ function store_catalogue_build(PDO $db, ?array $load = null): array {
         $featuredSort[$slug] = (int)($row['featured_sort'] ?? 0);
         $items[] = $p;
     }
-    $order = store_catalogue_category_order(array_column($items, 'category'), $s);
+    $owner = $load['owner'] ?? ['order' => [], 'names' => []];
+    $order = store_catalogue_category_order(array_column($items, 'category'), $s, $owner['order']);
     $catPos = array_flip($order);
     usort($items, static function (array $a, array $b) use ($pinnedPos, $catPos, $featuredSort): int {
         return [$a['pinned'] ? 0 : 1, $pinnedPos[$a['slug']] ?? 0, $a['featured'] ? 0 : 1, $a['featured'] ? $featuredSort[$a['slug']] : 0, $catPos[$a['category']] ?? 999, store_catalogue_sort_name($a), $a['slug']]
@@ -347,7 +360,7 @@ function store_catalogue_build(PDO $db, ?array $load = null): array {
     }
     $categories = [];
     foreach ($order as $slug) {
-        $n = store_catalogue_category_names($slug);
+        $n = store_catalogue_category_names($slug, $owner['names']);
         $categories[] = ['slug' => $slug, 'name_ar' => $n['ar'], 'name_en' => $n['en'], 'count' => $counts[$slug] ?? 0];
     }
     $brands = [];
@@ -434,8 +447,8 @@ function store_catalogue_admin(PDO $db): array {
             'pinned' => isset($pinned[$slug]), 'in_catalogue' => isset($inCatalogue[$slug])];
     }
     $categories = [];
-    foreach (store_catalogue_category_order(array_keys($catCounts), ['hidden_categories' => []] + $s) as $slug) {
-        $n = store_catalogue_category_names($slug);
+    foreach (store_catalogue_category_order(array_map('strval', array_keys($catCounts)), ['hidden_categories' => []] + $s, $load['owner']['order']) as $slug) {
+        $n = store_catalogue_category_names($slug, $load['owner']['names']);
         $categories[] = ['slug' => $slug, 'name_ar' => $n['ar'], 'name_en' => $n['en'], 'count' => $catCounts[$slug], 'hidden' => isset($hiddenCat[$slug])];
     }
     $o = STORE_CATALOGUE_ORIGIN . '/catalogue';

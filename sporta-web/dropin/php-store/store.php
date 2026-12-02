@@ -4406,6 +4406,8 @@ require_once __DIR__ . '/seo-config.php';
 require_once __DIR__ . '/site-icon.php';
 // The live catalogue (/catalogue, the PDF, the crawler's JSON-LD): one builder and the owner's settings row, no migration: catalogue.php.
 require_once __DIR__ . '/catalogue.php';
+// The owner's categories (names, order, shown or hidden; settings row `categories`, no migration): categories.php (CATEGORIES-1202).
+require_once __DIR__ . '/categories.php';
 
 // ------------------------------------------------- device passcode (quick unlock)
 //
