@@ -19,7 +19,7 @@ The contract the three parts are built to. Nothing here is deployed; no migratio
 `settings` row `categories`, value JSON `{"list": [{"slug": "women", "name_en": "Women", "name_ar": "نساء", "hidden": false}, ...]}`.
 The array order is the owner's order.
 
-- `slug`: `^[a-z0-9][a-z0-9-]{0,39}$`, unique, not `all`.
+- `slug`: `^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$` (no trailing hyphen), unique, not `all`.
 - `name_en`, `name_ar`: trimmed, 1-40 characters, no control characters; both required.
 - `hidden`: boolean (true = not offered as a filter in the shop; products stay listed and reachable).
 - At most 30 entries.

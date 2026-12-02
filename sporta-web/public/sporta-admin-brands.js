@@ -23345,7 +23345,7 @@
   }
   // CATEGORIES-1202: the categories the owner set up (ADMIN CATEGORIES reads them the first time they are asked for; none until then,
   // nor before the server has the route), and the category a stored word belongs to (catalogue.php store_catalogue_category_slug)
-  function setUpCats() { try { var C = window.__sportaCategories, l = C && C.list ? C.list() : null; return Array.isArray(l) ? l : [] } catch (e) { return [] } }
+  function setUpCats() { try { var C = window.__sportaAdminCategories, l = C && C.list ? C.list() : null; return Array.isArray(l) ? l : [] } catch (e) { return [] } }
   function catFold(s) { var v = String(s == null ? '' : s).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, ''); return v === '' ? 'other' : v.slice(0, 40) }
   function setText(n, s) { if (n && n.textContent !== s) n.textContent = s }
   function setAttr(n, a, v) { if (!n) return; if (v == null) { if (n.hasAttribute(a)) n.removeAttribute(a) } else if (n.getAttribute(a) !== v) n.setAttribute(a, v) }
@@ -24086,7 +24086,7 @@
  *     sentence at the foot, where Save is. The server's answer replaces the list, so the screen shows what was stored.
  *   - A built-in category that a stored list lost (the server drops a damaged entry when it reads the list) is put back into the
  *     draft with its default names and said: without it no save could pass (category_builtin).
- * FOR THE PRODUCT EDITOR: window.__sportaCategories.list() hands the set-up categories to ADMIN PRODUCT EDITOR 1202, which suggests
+ * FOR THE PRODUCT EDITOR: window.__sportaAdminCategories.list() hands the set-up categories to ADMIN PRODUCT EDITOR 1202, which suggests
  * them in the Category box. The first call reads them once (GET categories); the event "sporta:admin-categories" says they changed.
  * BEFORE THE SERVER RELEASE the route answers 404 not_found: the dialog says the server update is needed and offers nothing to edit,
  * and the editor's suggestions stay as they were.
@@ -24100,10 +24100,11 @@
   'use strict'
   try {
   if (location.pathname.indexOf('/backends') !== 0) return
-  if (window.__sportaCategories) return
+  // (not window.__sportaCategories: that one is the storefront block's of sporta-features.js, which /backends loads too, first)
+  if (window.__sportaAdminCategories) return
   // what other blocks read: the set-up categories (the product editor's suggestions), null until they have been read
   var SHARED = { version: 1, list: function () { return setUpList() } }
-  try { Object.defineProperty(window, '__sportaCategories', { value: SHARED, enumerable: false, configurable: false }) } catch (e) { return }
+  try { Object.defineProperty(window, '__sportaAdminCategories', { value: SHARED, enumerable: false, configurable: false }) } catch (e) { return }
 
   var API = '/api/admin.php', BTN = 'data-sporta-cat-open', EVT = 'sporta:admin-categories'
   // the four the compiled shop filters by itself, with the names it ships with (the server's defaults)
@@ -24718,7 +24719,10 @@
   // ---------------------------------------------------------------- closing, the discard question, the keys
   function requestClose() {
     if (!S.root) return
-    if (S.state === 'ready' && !S.busy && dirty()) { showConfirm(); return }
+    // a save or move is still on its way: the dialog stays until its answer is shown (closing it now drops the answer,
+    // and the product editor's categories would stay stale); the status line says what is happening
+    if (S.busy) return
+    if (S.state === 'ready' && dirty()) { showConfirm(); return }
     closeDialog()
   }
   function closeDialog() {

@@ -603,7 +603,7 @@ const MUTANTS = [
     (js) => scen({ js }, async (t) => { await openDlg(t); return clean(await D(t)).rows[4].rm === 'on' })],
   ['Move products on while the list is changed', M('if (R.mv) R.mv.disabled = isDirty || S.busy', 'if (R.mv) R.mv.disabled = S.busy'),
     (js) => scen({ js }, async (t) => { await openDlg(t); await type(row(t, 0).locator('[data-scat-f="en"]'), 'Ladies'); return clean(await D(t)).rows[0].mv === 'on' })],
-  ['no discard question', M("if (S.state === 'ready' && !S.busy && dirty()) { showConfirm(); return }", ''),
+  ['no discard question', M("if (S.state === 'ready' && dirty()) { showConfirm(); return }", ''),
     (js) => scen({ js }, async (t) => { await openDlg(t); await type(row(t, 0).locator('[data-scat-f="en"]'), 'Ladies'); await press(foot(t, 'cancel')); return !(await t.page.evaluate(() => !!document.querySelector('.scat-root [role="alertdialog"]'))) })],
   ['the missing route read as a failure', M("function missingRoute(x) { return x.status === 404 && !!x.j && x.j.error === 'not_found' }", 'function missingRoute(x) { return false }'),
     (js) => scen({ js, mode: 'missing' }, async (t) => { await openDlg(t); return !/does not have the categories setup yet/.test(clean(await D(t)).body) })],

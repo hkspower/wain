@@ -27,7 +27,8 @@ const STORE_CATEGORIES_MAX = 30;
 const STORE_CATEGORIES_NAME_MAX = 40;
 const STORE_CATEGORIES_SLUG_MAX = 40;
 // A slug the owner may give a category (no underscore: the shop's address and the chips use it as is).
-const STORE_CATEGORIES_SLUG_RE = '/^[a-z0-9][a-z0-9-]{0,39}$/D';
+// no trailing hyphen: the membership rule (store_catalogue_category_slug) trims one, so 'kids-' could never hold a product
+const STORE_CATEGORIES_SLUG_RE = '/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/D';
 // Any slug a product's category can fold to (store_catalogue_category_slug(): [a-z0-9_-], never a leading "-", at most 40): what `from` of a move may be.
 const STORE_CATEGORIES_FOLD_RE = '/^[a-z0-9_][a-z0-9_-]{0,39}$/D';
 // "all" is the shop's own "everything" chip and /shop?category=all.
