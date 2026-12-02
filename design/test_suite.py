@@ -514,7 +514,9 @@ def shorthand_checks():
     the `nokha1-admin-*` storage keys the console migrates old records FROM —
     renaming those would strand real data."""
     S = "identity"
-    allowed = re.compile(r"nokha1\.html|nokha1-admin-|\^\(nokhatha\|nokha1|/nokha1 stays")
+    # Only the two sanctioned uses. .htaccess is NOT one of them: the rule
+    # for it was loosened once to pass, and the shorthand stayed in the rewrite.
+    allowed = re.compile(r"nokha1\.html|nokha1-admin-")
     offenders = []
     for f in sorted(ROOT.glob("*")) + sorted((ROOT.parent / "design").rglob("*")):
         if not f.is_file() or f.suffix in (".png", ".woff2", ".ico", ".pdf"):

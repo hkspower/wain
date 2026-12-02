@@ -70,11 +70,11 @@ AddType font/woff2               .woff2
 
   # ---- Extensionless URLs for the products living inside the company site ----
   # /nokhatha -> nokhatha.html, /nizam -> nizam.html, /admin -> admin.html.
-  # /nokha1 stays only so links published before the rename keep resolving.
   # Rewritten, not redirected, so the address bar keeps the clean form.
+  # The retired name keeps only its stub file (nokha1.html); it has no clean URL.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^(nokhatha|nokha1|nizam|admin|safi|xbrl|delivery)/?$ $1.html [L]
+  RewriteRule ^(nokhatha|nizam|admin|safi|xbrl|delivery)/?$ $1.html [L]
 
   # ---- Canonical host: send the bare domain to www ----
   RewriteCond %{HTTP_HOST} ^almuhallab-code\.com$ [NC]
