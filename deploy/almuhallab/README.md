@@ -173,3 +173,14 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 - **Arrows.** Link arrows are drawn in the icons' own line (a mask, mirrored for English), not the text characters ← and →, which came from each device's system font.
 - **Alignment.** The feature-card numbers on the service pages sit at the start of each card in Arabic too; the section strip's first link lines up with the page text on tablets; the compact bar's lettering is centred with the language switch.
 - **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
+
+## Logo palette, a tag that clears the heading, and swatches on phones (2 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-layout-fdf11729.zip` | `index.html`, the four service pages, `404.html`, `site-v200.css` (`?v=20261202-lock11`), `sw.js` (cache `almuhallab-v214-lock11`) | `fdf11729aa11c2ffe33b27871a33ceef18d5d68e12208d51ff48851d0c1fd07a` |
+
+- **The logo page's sample palette** swaps the sand (#F6F0EA) and tan (#C9A27E) swatches for neutral greys (#E4E4E4 and #9E9E9E). The brand brown and the surfaces are unchanged.
+- **The "مثال" tag** no longer covers the heading of the logo mock. Both top cells start 56px lower at every width; it overlapped from about 900px to 1040px as well as on phones.
+- **Swatches** go two by two below 520px. Four labels were wider than a phone's drawing, and in the right-to-left row the overflow ran off the left edge.
+- **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
