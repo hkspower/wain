@@ -98,48 +98,48 @@ export const PARTS: Part[] = [
   // therefore could not tell you were unreachable. The drift risk that
   // buys is covered instead by an assertion, in check-catalogue.mjs,
   // that these ids and engines.ts agree in both directions.
-  { id: "engine-i4-16", cat: "engine", name: "Sadu 1.6 VTC · I4", ar: "سدو ١٫٦", price: 900, desc: "4 cylinders, 1.6L, 8,400 rpm. Dead below half revs, then it screams — keep it on the cam or it does nothing at all" },
-  { id: "engine-i4-20t", cat: "engine", name: "Bahri 2.0T · I4", ar: "بحري ٢٫٠ تيربو", price: 2200, desc: "4 cylinders, 2.0L, 6,800 rpm. A hard shove through the middle of every gear and nothing left up top" },
-  { id: "engine-f6-25", cat: "engine", name: "Nejma 2.5 · F6", ar: "نجمة ٢٫٥", price: 3800, desc: "6 cylinders, 2.5L, 7,800 rpm. Pulls from the middle and keeps going — and sits lower in the car than anything else here" },
-  { id: "engine-i6-30tt", cat: "engine", name: "Sahil 3.0 TT · I6", ar: "ساحل ٣٫٠", price: 5200, desc: "6 cylinders, 3.0L, 7,000 rpm. Flat as a table from 2,000 to the limiter — no gear is the wrong gear" },
-  { id: "engine-v8-57", cat: "engine", name: "Ghazi 5.7 · V8", ar: "غازي ٥٫٧", price: 6500, desc: "8 cylinders, 5.7L, 6,200 rpm. Torque from idle, done by 6,200, and it lopes at every traffic light on the corniche" },
+  { id: "engine-i4-16", cat: "engine", name: "Sadu 1.6 VTC · I4", ar: "سدو ١٫٦", price: 900, desc: "1.6 four to 8,400 rpm. −7% power, 42 kg lighter: a touch more grip and bite. Dead until the cam wakes." },
+  { id: "engine-i4-20t", cat: "engine", name: "Bahri 2.0T · I4", ar: "بحري ٢٫٠ تيربو", price: 2200, desc: "2.0 turbo four to 6,800. The 1.00× power benchmark, zero mass tax. Big shove mid-gear, flat up top." },
+  { id: "engine-f6-25", cat: "engine", name: "Nejma 2.5 · F6", ar: "نجمة ٢٫٥", price: 3800, desc: "2.5 flat-six to 7,800. +5% power, +12 kg (−0.3% grip/braking). Pulls from mid-revs to the limiter." },
+  { id: "engine-i6-30tt", cat: "engine", name: "Sahil 3.0 TT · I6", ar: "ساحل ٣٫٠", price: 5200, desc: "3.0 twin-turbo six to 7,000. +10% power, +48 kg (−1.2% grip/braking). Flat torque, any gear works." },
+  { id: "engine-v8-57", cat: "engine", name: "Ghazi 5.7 · V8", ar: "غازي ٥٫٧", price: 5000, desc: "5.7 V8 to 6,200. +12% power, but +115 kg costs 2.9% grip and braking. Torque from idle, lopey idle." },
   // 34,000 KD, against 6,500 for the engine under it and 6,000 for the
   // cheapest car in the showroom. That is the intended shape of it: this
   // is a race engine, it costs more than most of the cars it could go
   // in, and nothing else in the catalogue is within five times of it.
-  { id: "engine-v8-40fp", cat: "engine", name: "Saqr 4.0 FP · V8", ar: "صقر ٤٫٠", price: 34000, desc: "8 cylinders, 4.0L, 9,000 rpm. Flat-plane: nothing under 6,500, then the whole dial goes red and it screams to nine" },
+  { id: "engine-v8-40fp", cat: "engine", name: "Saqr 4.0 FP · V8", ar: "صقر ٤٫٠", price: 34000, desc: "4.0 flat-plane V8 to 9,000. +30% power, +42 kg (−1% grip/braking). Nothing under 6,500, then it shrieks." },
   // Aspiration — exclusive; the heart of the build
-  { id: "turbo", cat: "aspiration", name: "Turbo Kit", ar: "تيربو", price: 1200, desc: "+25% power on boost, +20 km/h governor, blow-off on lift" },
-  { id: "supercharger", cat: "aspiration", name: "Supercharger", ar: "سوبرتشارجر", price: 1500, desc: "+30% power everywhere, +14 km/h governor, whine included" },
-  { id: "twin-turbo", cat: "aspiration", name: "Twin Turbo", ar: "تيربو مزدوج", price: 2800, desc: "+45% on full boost, fast spool, +40 km/h governor" },
+  { id: "turbo", cat: "aspiration", name: "Turbo Kit", ar: "تيربو", price: 900, desc: "Up to +25% power once boost builds, +20 km/h on the governor. Pssh on every lift." },
+  { id: "supercharger", cat: "aspiration", name: "Supercharger", ar: "سوبرتشارجر", price: 1500, desc: "+30% power at every rev, no lag, +14 km/h on the governor. The whine comes free." },
+  { id: "twin-turbo", cat: "aspiration", name: "Twin Turbo", ar: "تيربو مزدوج", price: 2800, desc: "Up to +45% on full boost, spools ~1.7× faster than the single, +40 km/h on the governor." },
   // Internals — additive, always active once owned
-  { id: "ecu", cat: "internals", name: "ECU Tune", ar: "برمجة", price: 400, desc: "+8% power" },
+  { id: "ecu", cat: "internals", name: "ECU Tune", ar: "برمجة", price: 550, desc: "+8% power from a remap. Stacks with every other part, always on." },
   // Exhaust — exclusive tiers. Every one of them is audible before it is
   // visible, which is the point of buying one.
-  { id: "exhaust", cat: "exhaust", name: "Sport Cat-Back", ar: "دبة رياضية", price: 350, desc: "+7% power. Drops the voice and lets it bark on a lift" },
-  { id: "exhaust-square", cat: "exhaust", name: "Square Twin-Tip", ar: "دبة مربعة", price: 520, desc: "+8% power. Two squared-off tips — a different car from behind" },
-  { id: "exhaust-race", cat: "exhaust", name: "Race Straight-Pipe", ar: "دبة سباق", price: 900, desc: "+11% power. No silencer left: raw, loud, and it spits flame" },
-  { id: "exhaust-twin", cat: "exhaust", name: "Twin-Tube Split", ar: "دبة مزدوجة", price: 1350, desc: "+12% power. One straight-through split into four: two tubes a side, and it barks" },
-  { id: "exhaust-ti", cat: "exhaust", name: "Titanium Quad", ar: "دبة تيتانيوم", price: 1800, desc: "+14% power. Four burnt-blue tips and a hard metallic rasp" },
+  { id: "exhaust", cat: "exhaust", name: "Sport Cat-Back", ar: "دبة رياضية", price: 350, desc: "+7% power. Deeper voice, louder (×1.3), and it pops when you lift." },
+  { id: "exhaust-square", cat: "exhaust", name: "Square Twin-Tip", ar: "دبة مربعة", price: 420, desc: "+8% power. Two square tips, a bit louder than the sport can (×1.35). Looks mean from behind." },
+  { id: "exhaust-race", cat: "exhaust", name: "Race Straight-Pipe", ar: "دبة سباق", price: 900, desc: "+11% power. No silencer: raw rasp, ×1.7 louder, and the biggest pops after titanium. Spits flame." },
+  { id: "exhaust-twin", cat: "exhaust", name: "Twin-Tube Split", ar: "دبة مزدوجة", price: 1050, desc: "+12% power. Four tips, two a side. Sharp, high bark (loud ×1.6, pop ×2)." },
+  { id: "exhaust-ti", cat: "exhaust", name: "Titanium Quad", ar: "دبة تيتانيوم", price: 1800, desc: "+14% power, the most of any exhaust. Four burnt-blue tips, loudest and rawest rasp (×2.3)." },
   // Intake — exclusive tiers. The basic one is free and comes fitted to
   // every new car, so the very first thing a player sees in the shop is
   // something they already own rather than a wall of things they cannot
   // afford. It also gives the Cold Intake something to be better THAN,
   // which a lone 250 KD part never had.
-  { id: "intake-basic", cat: "intake", name: "Panel Filter", ar: "فلتر عادي", price: 0, desc: "+2% power. The basic panel filter, fitted from new — yours already" },
-  { id: "intake", cat: "intake", name: "Cold Intake", ar: "فلتر مفتوح", price: 250, desc: "+5% power. Open cone, cold feed, and an induction growl you can hear" },
+  { id: "intake-basic", cat: "intake", name: "Panel Filter", ar: "فلتر عادي", price: 0, desc: "+2% power. The stock panel filter, already fitted and yours for free." },
+  { id: "intake", cat: "intake", name: "Cold Intake", ar: "فلتر مفتوح", price: 250, desc: "+5% power, 3 points more than the stock filter. Open cone and a growl you can hear." },
   // Brakes — exclusive tiers
-  { id: "brakes-sport", cat: "brakes", name: "Sport Brakes", ar: "بريكات رياضية", price: 500, desc: "Braking 26 → 32" },
-  { id: "brakes-race", cat: "brakes", name: "Racing Brakes", ar: "بريكات سباق", price: 1000, desc: "Braking 26 → 38" },
-  { id: "brakes-carbon", cat: "brakes", name: "Carbon Ceramic", ar: "بريكات سيراميك", price: 1800, desc: "Braking 26 → 44" },
+  { id: "brakes-sport", cat: "brakes", name: "Sport Brakes", ar: "بريكات رياضية", price: 500, desc: "+6 braking on top of your car's own, fade resistance ×1.4, ABS kept." },
+  { id: "brakes-race", cat: "brakes", name: "Racing Brakes", ar: "بريكات سباق", price: 1000, desc: "+12 braking on top of your car's own, fade ×2.1, but NO ABS: push too hard and the wheels lock." },
+  { id: "brakes-carbon", cat: "brakes", name: "Carbon Ceramic", ar: "بريكات سيراميك", price: 1800, desc: "+18 braking on top of your car's own, fade ×3.4, the heat never wins. No ABS: you are the anti-lock." },
   // Tyres — exclusive tiers (grip + curve stability)
-  { id: "tires-sport", cat: "tires", name: "Sport Tyres", ar: "تواير رياضية", price: 400, desc: "More grip, calmer sweepers" },
-  { id: "tires-race", cat: "tires", name: "Racing Tyres", ar: "تواير سباق", price: 900, desc: "Serious grip" },
-  { id: "tires-slick", cat: "tires", name: "Slicks", ar: "سليك", price: 1600, desc: "Maximum grip, glued to the corniche" },
-  { id: "tires-drift", cat: "tires", name: "Drift Tyres", ar: "تواير تفحيط", price: 1100, desc: "Less grip on purpose: bigger angles, slower to snap back, more style points" },
+  { id: "tires-sport", cat: "tires", name: "Sport Tyres", ar: "تواير رياضية", price: 400, desc: "+1.5 grip and 14% less slide in long bends. A calmer car on the sweepers." },
+  { id: "tires-race", cat: "tires", name: "Racing Tyres", ar: "تواير سباق", price: 900, desc: "+3 grip and 27% less slide. Serious bite through every corner." },
+  { id: "tires-slick", cat: "tires", name: "Slicks", ar: "سليك", price: 1600, desc: "+4.5 grip and 41% less slide, the most there is. Glued to the corniche." },
+  { id: "tires-drift", cat: "tires", name: "Drift Tyres", ar: "تواير تفحيط", price: 1100, desc: "−1.2 grip and 10% more slide on purpose, with 45% more drift angle. Built for style points." },
   // Gearbox — exclusive. The same engine, geared for a different fight.
-  { id: "gearbox-close", cat: "gearbox", name: "Close-Ratio Box", ar: "قير قصير", price: 1400, desc: "+20% acceleration, 16 km/h off the governor — for the corniche, not the straight" },
-  { id: "gearbox-tall", cat: "gearbox", name: "Tall Final Drive", ar: "قير طويل", price: 1400, desc: "−12% acceleration for 16 km/h more governor — for the long inland run" },
+  { id: "gearbox-close", cat: "gearbox", name: "Close-Ratio Box", ar: "قير قصير", price: 2600, desc: "×1.2 acceleration at every speed, but the governor drops 16 km/h. Made for the corniche." },
+  { id: "gearbox-tall", cat: "gearbox", name: "Tall Final Drive", ar: "قير طويل", price: 900, desc: "−12% acceleration for +16 km/h on the governor. For the long inland run." },
   // Differential — exclusive. One axle, one diff.
   //
   // What is on sale here is a TRADE, not a ladder of strictly better
@@ -157,29 +157,29 @@ export const PARTS: Part[] = [
   // to 100. Selling that as "far less wheelspin off the line" with no
   // condition attached, which is what the old single LSD said, is a
   // 1300 KD part that does nothing for the player most likely to buy it.
-  { id: "diff-open", cat: "diff", name: "Open Diff", ar: "دفرنس عادي", price: 0, desc: "What the car came with. One wheel takes the power and lights up; the other one waits. Free, fitted, and the thing every diff below is an argument with" },
-  { id: "diff-spool", cat: "diff", name: "Welded Spool", ar: "دفرنس ملحوم", price: 900, desc: "Welded solid: both wheels turn together, always. The most drive you can buy and the cheapest — and the axle now fights every corner, so the nose washes wide unless you are sideways. Worth it once the engine can out-pull the tyres; before that, nothing" },
-  { id: "lsd", cat: "diff", name: "Limited-Slip Diff", ar: "دفرنس", price: 1300, desc: "Locks under power and frees off it: both rear tyres pull, and a slide you can steer. Modest next to the spool, and it does not cost you the corner. Worth it once the engine can out-pull the tyres; before that, nothing" },
-  { id: "diff-clutch", cat: "diff", name: "Clutch-Pack LSD", ar: "دفرنس كلتشات", price: 2400, desc: "Adjustable plates: nearly the spool's drive with none of its manners, and it helps the car rotate on the way out instead of pushing. The dear one, and the only one with no downside. Worth it once the engine can out-pull the tyres; before that, nothing" },
+  { id: "diff-open", cat: "diff", name: "Open Diff", ar: "دفرنس عادي", price: 0, desc: "Stock diff: 1.00× traction, 1.00× understeer. One wheel spins, the other waits. Free and fitted." },
+  { id: "diff-spool", cat: "diff", name: "Welded Spool", ar: "دفرنس ملحوم", price: 900, desc: "+34% traction, but 55% more understeer. Only pays once the engine out-pulls the tyres." },
+  { id: "lsd", cat: "diff", name: "Limited-Slip Diff", ar: "دفرنس", price: 1300, desc: "+16% traction and 5% less understeer. A slide you can steer. Pays once power beats grip." },
+  { id: "diff-clutch", cat: "diff", name: "Clutch-Pack LSD", ar: "دفرنس كلتشات", price: 2400, desc: "+30% traction and 15% less understeer, no downside. Pays once the engine out-pulls the tyres." },
   // Chassis — additive, always active once fitted. These are the parts
   // that argue with the tire model rather than the engine.
-  { id: "coilovers", cat: "chassis", name: "Coilovers", ar: "مساعدات", price: 900, desc: "Stiffer platform: the nose still turns in under heavy braking" },
-  { id: "cage", cat: "chassis", name: "Roll Cage", ar: "قفص حماية", price: 1500, desc: "Rigid shell: contact costs far less speed and SP — the price is a little weight" },
-  { id: "rack", cat: "chassis", name: "Quick Steering Rack", ar: "دركسون سريع", price: 700, desc: "Faster hands: the car answers the wheel almost immediately" },
+  { id: "coilovers", cat: "chassis", name: "Coilovers", ar: "مساعدات", price: 900, desc: "+0.4 grip, 45% less understeer under braking, less body roll. The nose turns in, even on the brakes." },
+  { id: "cage", cat: "chassis", name: "Roll Cage", ar: "قفص حماية", price: 1100, desc: "Shrugs off 55% of crash damage, speed and SP lost. +0.3 grip, but −3% power from the weight." },
+  { id: "rack", cat: "chassis", name: "Quick Steering Rack", ar: "دركسون سريع", price: 700, desc: "Steering answers 1.4× faster: 127 ms to bite instead of 177. Quick hands, quick car." },
   // Extras — additive
-  { id: "weight", cat: "extras", name: "Weight Reduction", ar: "تخفيف الوزن", price: 800, desc: "+10% power, +3 braking" },
-  { id: "nos", cat: "extras", name: "NOS Kit", ar: "نيترو", price: 1000, desc: "Hold N for a 3-second shove; recharges slowly" },
-  { id: "spoiler", cat: "extras", name: "GT Wing", ar: "جناح", price: 300, desc: "Downforce: steadier at speed" },
-  { id: "gold-rims", cat: "extras", name: "Gold Rims", ar: "رنجات ذهب", price: 600, desc: "Pure Salmiya energy" },
-  { id: "stickers", cat: "extras", name: "Rally Sticker Pack", ar: "ملصقات", price: 450, desc: "Door roundels, beltline stripes, hood decal, a flag on the fender" },
-  { id: "sticker-full", cat: "extras", name: "Full-Length Side Graphic", ar: "ملصق جانبي كامل", price: 380, desc: "One sticker from the nose to the tail, cut to follow the body. Sits under the rally pack, so the two can be worn together" },
+  { id: "weight", cat: "extras", name: "Weight Reduction", ar: "تخفيف الوزن", price: 1300, desc: "Less car to move: +10% power, +3 braking, and the brakes take 15% more heat before they fade." },
+  { id: "nos", cat: "extras", name: "NOS Kit", ar: "نيترو", price: 1000, desc: "Hold N: +14 m/s² of shove for up to 3 s. The bottle takes about 17 s to refill." },
+  { id: "spoiler", cat: "extras", name: "GT Wing", ar: "جناح", price: 300, desc: "+0.8 m/s² downforce at 250 km/h, growing with speed. +0.1 grip, 8% less slide." },
+  { id: "gold-rims", cat: "extras", name: "Gold Rims", ar: "رنجات ذهب", price: 600, desc: "Gold wheels, pure Salmiya energy. Cosmetic: they change nothing about how the car drives." },
+  { id: "stickers", cat: "extras", name: "Rally Sticker Pack", ar: "ملصقات", price: 450, desc: "Rally livery: door roundels, stripes, bonnet decal, fender flag. Cosmetic." },
+  { id: "sticker-full", cat: "extras", name: "Full-Length Side Graphic", ar: "ملصق جانبي كامل", price: 380, desc: "One graphic, nose to tail, cut to the body. Works with the rally pack too. Cosmetic." },
   // Tyre sidewall lettering. Its own slot, so it survives a change of
   // compound — and purely cosmetic, which the descriptions say out loud
   // rather than leaving a player to work out what they bought in a shop
   // where the part above it buys real grip.
-  { id: "sidewall-rwl", cat: "sidewall", name: "Raised White Letters", ar: "حروف بيضاء بارزة", price: 220, desc: "The street look, twice around each sidewall. Cosmetic — it changes nothing about how the car drives" },
-  { id: "sidewall-retro", cat: "sidewall", name: "Amber Sidewall Lettering", ar: "حروف كهرمانية", price: 240, desc: "The retro fitment, in amber. Cosmetic" },
-  { id: "sidewall-moulded", cat: "sidewall", name: "Moulded Lettering", ar: "حروف مصبوبة", price: 120, desc: "Unpainted, the way a tyre leaves the mould — there in the rubber, catching the light and nothing else. Cosmetic" },
+  { id: "sidewall-rwl", cat: "sidewall", name: "Raised White Letters", ar: "حروف بيضاء بارزة", price: 220, desc: "Raised white letters, twice round each tyre. Cosmetic: grip comes from the compound." },
+  { id: "sidewall-retro", cat: "sidewall", name: "Amber Sidewall Lettering", ar: "حروف كهرمانية", price: 240, desc: "Retro lettering in amber on every sidewall. Cosmetic: no change to grip." },
+  { id: "sidewall-moulded", cat: "sidewall", name: "Moulded Lettering", ar: "حروف مصبوبة", price: 120, desc: "Unpainted letters in the rubber, catching the light. Cosmetic, and the cheapest lettering." },
   // Headlamps. Exclusive, because a lamp is either tinted, missing or
   // neither — you cannot smoke a headlight you have taken out.
   //
@@ -187,10 +187,10 @@ export const PARTS: Part[] = [
   // housings come out and something else goes in the hole. That is why
   // they cost what they do, and why they change the car's front end on
   // every silhouette rather than restyling the lamp it was drawn with.
-  { id: "lamps-smoked", cat: "lamps", name: "Smoked Headlights", ar: "شمعات مدخنة", price: 550, desc: "Tinted lenses. Two dark slots by day, a dull amber at night — and the beam dims with them" },
-  { id: "lamps-single", cat: "lamps", name: "One-Eye Delete", ar: "شمعة وحدة", price: 700, desc: "One headlight out, mesh screen over the hole. The car really does run on one beam" },
-  { id: "lamps-round", cat: "lamps", name: "Round Headlights", ar: "شمعات دائرية", price: 900, desc: "Seven-inch round lamps in chrome rings, cut into the nose. The oldest face there is, and it fits every shell in the fleet" },
-  { id: "lamps-laser", cat: "lamps", name: "Laser Line", ar: "خط ليزر", price: 1600, desc: "One cold white line across the whole nose, with a hotter filament inside it. Nothing else on the face" },
+  { id: "lamps-smoked", cat: "lamps", name: "Smoked Headlights", ar: "شمعات مدخنة", price: 550, desc: "Tinted lenses: dark by day, dull amber at night, and your beam drops to 75% of its light." },
+  { id: "lamps-single", cat: "lamps", name: "One-Eye Delete", ar: "شمعة وحدة", price: 700, desc: "One headlight out, mesh over the hole. You really do drive the night on one beam." },
+  { id: "lamps-round", cat: "lamps", name: "Round Headlights", ar: "شمعات دائرية", price: 900, desc: "Seven-inch round lamps in chrome rings. A new old-school face that fits every car. Looks only." },
+  { id: "lamps-laser", cat: "lamps", name: "Laser Line", ar: "خط ليزر", price: 1600, desc: "One cold white light bar across the nose. A new face. Beam reach comes from the bulbs." },
   // What is behind the lens. NOT cosmetic: the game runs from midnight to
   // ten to six and on most of the lap the only light is the one the car
   // is carrying, so how far the beam throws is how far ahead you can read
@@ -202,85 +202,85 @@ export const PARTS: Part[] = [
   // on the way. None of them changes how the car drives. A fourth roll
   // was cut for looking identical to one of these — see the note in
   // src/game/tint.ts before adding one.
-  { id: "film-dyed", cat: "film", name: "Dyed Film", ar: "فيلم ملوّن", price: 180, desc: "The cheap roll. Dye in the adhesive: flat, a touch warm, and never quite neutral — this is the film that goes purple in a Gulf summer. Cosmetic" },
-  { id: "film-carbon", cat: "film", name: "Carbon Film", ar: "فيلم كاربون", price: 520, desc: "Carbon instead of dye. Properly dark, stays charcoal, no metal in it — the cabin disappears behind it. Cosmetic" },
-  { id: "film-mirror", cat: "film", name: "Mirrored Film", ar: "فيلم عاكس", price: 950, desc: "Metallised: it throws the light back instead of soaking it up, so the glass comes out brighter than bare and all anyone sees in it is the street behind them. Cosmetic" },
+  { id: "film-dyed", cat: "film", name: "Dyed Film", ar: "فيلم ملوّن", price: 180, desc: "Cheapest tint, any darkness. Flat and a bit warm, and it goes purple in the summer. Cosmetic." },
+  { id: "film-carbon", cat: "film", name: "Carbon Film", ar: "فيلم كاربون", price: 520, desc: "Properly dark, stays charcoal, no metal. The cabin disappears behind it. Cosmetic." },
+  { id: "film-mirror", cat: "film", name: "Mirrored Film", ar: "فيلم عاكس", price: 950, desc: "Metallised mirror tint: the glass shows the street behind you, not the cabin. Cosmetic." },
 
-  { id: "bulb-halogen", cat: "bulbs", name: "Halogen Bulbs", ar: "شمعات هالوجين", price: 90, desc: "The filament the car left the showroom with. Warm, and warm is the light that cuts through dust and rain — the cheapest way back if the white beams are not for you" },
-  { id: "bulb-xenon", cat: "bulbs", name: "Xenon HID", ar: "زينون", price: 520, desc: "4300K discharge arc — whiter than halogen, a quarter more reach, and the blue flicker as it strikes. Bi-xenon: the main beam is the same lamp with a shutter dropped" },
-  { id: "bulb-led", cat: "bulbs", name: "LED Conversion", ar: "تحويل إل إي دي", price: 850, desc: "Cool white at 5800K, half again the light and 45% more reach. You see the corner earlier" },
-  { id: "bulb-laser", cat: "bulbs", name: "Laser High Beam", ar: "إضاءة ليزر", price: 2400, desc: "6500K, nearly twice the throw of halogen — and a tighter cone, because a beam that went further AND wider would be free light. On main beam above 60 km/h the laser module lights: over 450 m down the middle of the road" },
+  { id: "bulb-halogen", cat: "bulbs", name: "Halogen Bulbs", ar: "شمعات هالوجين", price: 90, desc: "Factory 3200K warm filament. Base reach (1.0×), 1.6× on main beam. The cheap way back." },
+  { id: "bulb-xenon", cat: "bulbs", name: "Xenon HID", ar: "زينون", price: 520, desc: "4300K xenon: 1.2× the light, 1.25× the reach, 1.65× on main beam. Flickers blue as it strikes." },
+  { id: "bulb-led", cat: "bulbs", name: "LED Conversion", ar: "تحويل إل إي دي", price: 850, desc: "5800K cool white: 1.35× the light, 45% more reach, 1.75× on main beam. Instant on." },
+  { id: "bulb-laser", cat: "bulbs", name: "Laser High Beam", ar: "إضاءة ليزر", price: 2400, desc: "6500K: 1.9× reach, a tighter cone. On main beam above 60 km/h the laser lights for 2.6× reach." },
   // Paint — exclusive, equip freely once owned
-  { id: "paint-white", cat: "paint", name: "Factory Finish", ar: "لون الوكالة", price: 0, desc: "The colour it left the showroom in" },
-  { id: "paint-black", cat: "paint", name: "Midnight Black", ar: "أسود", price: 150, desc: "" },
+  { id: "paint-white", cat: "paint", name: "Factory Finish", ar: "لون الوكالة", price: 0, desc: "The car's own factory colour. Free. Cosmetic." },
+  { id: "paint-black", cat: "paint", name: "Midnight Black", ar: "أسود", price: 150, desc: "Midnight black, full respray. Cosmetic: no effect on speed or grip." },
   // Eight found in the gaps by tools/paint-space.mjs — see the note on
   // PAINTS in paints.ts. Priced the way the wall already prices: quiet
   // colours at 200, the ones bought to be seen at 300.
-  { id: "paint-molasses", cat: "paint", name: "Date Molasses", ar: "دبسي", price: 200, desc: "" },
-  { id: "paint-mudbrick", cat: "paint", name: "Old Town Beige", ar: "طيني", price: 200, desc: "" },
-  { id: "paint-diver", cat: "paint", name: "Pearl Diver Green", ar: "أخضر الغوص", price: 250, desc: "" },
-  { id: "paint-sage", cat: "paint", name: "Sage", ar: "مريمي", price: 200, desc: "" },
-  { id: "paint-indigo", cat: "paint", name: "Dawn Indigo", ar: "نيلي", price: 250, desc: "" },
-  { id: "paint-mauve", cat: "paint", name: "Ash Mauve", ar: "بنفسجي رمادي", price: 200, desc: "" },
-  { id: "paint-violet", cat: "paint", name: "Neon Violet", ar: "بنفسجي نيون", price: 300, desc: "" },
-  { id: "paint-signal", cat: "paint", name: "Signal Green", ar: "أخضر إشارة", price: 300, desc: "" },
-  { id: "paint-red", cat: "paint", name: "Falcon Red", ar: "أحمر", price: 150, desc: "" },
-  { id: "paint-gold", cat: "paint", name: "Desert Gold", ar: "ذهبي", price: 250, desc: "" },
-  { id: "paint-teal", cat: "paint", name: "Towers Teal", ar: "فيروزي", price: 200, desc: "" },
-  { id: "paint-silver", cat: "paint", name: "Corniche Silver", ar: "فضي", price: 150, desc: "" },
-  { id: "paint-gunmetal", cat: "paint", name: "Gunmetal", ar: "رصاصي", price: 200, desc: "" },
-  { id: "paint-navy", cat: "paint", name: "Deep Navy", ar: "كحلي", price: 200, desc: "" },
-  { id: "paint-orange", cat: "paint", name: "Sunset Orange", ar: "برتقالي", price: 250, desc: "" },
-  { id: "paint-purple", cat: "paint", name: "Salmiya Purple", ar: "بنفسجي", price: 250, desc: "" },
-  { id: "paint-lime", cat: "paint", name: "Acid Lime", ar: "ليموني", price: 300, desc: "" },
-  { id: "paint-sand", cat: "paint", name: "Desert Sand", ar: "رملي", price: 200, desc: "" },
-  { id: "paint-maroon", cat: "paint", name: "Maroon", ar: "عنابي", price: 200, desc: "" },
+  { id: "paint-molasses", cat: "paint", name: "Date Molasses", ar: "دبسي", price: 200, desc: "Deep date-molasses brown, full respray. Cosmetic." },
+  { id: "paint-mudbrick", cat: "paint", name: "Old Town Beige", ar: "طيني", price: 200, desc: "Old-town mudbrick beige, full respray. Cosmetic." },
+  { id: "paint-diver", cat: "paint", name: "Pearl Diver Green", ar: "أخضر الغوص", price: 250, desc: "Pearl-diver green, full respray. Cosmetic." },
+  { id: "paint-sage", cat: "paint", name: "Sage", ar: "مريمي", price: 200, desc: "Soft sage green, full respray. Cosmetic." },
+  { id: "paint-indigo", cat: "paint", name: "Dawn Indigo", ar: "نيلي", price: 250, desc: "Dawn indigo, full respray. Cosmetic." },
+  { id: "paint-mauve", cat: "paint", name: "Ash Mauve", ar: "بنفسجي رمادي", price: 200, desc: "Ash mauve, full respray. Cosmetic." },
+  { id: "paint-violet", cat: "paint", name: "Neon Violet", ar: "بنفسجي نيون", price: 300, desc: "Neon violet, bought to be seen. Cosmetic." },
+  { id: "paint-signal", cat: "paint", name: "Signal Green", ar: "أخضر إشارة", price: 300, desc: "Signal green, loud on purpose. Cosmetic." },
+  { id: "paint-red", cat: "paint", name: "Falcon Red", ar: "أحمر", price: 150, desc: "Falcon red, full respray. Cosmetic." },
+  { id: "paint-gold", cat: "paint", name: "Desert Gold", ar: "ذهبي", price: 250, desc: "Desert gold, full respray. Cosmetic." },
+  { id: "paint-teal", cat: "paint", name: "Towers Teal", ar: "فيروزي", price: 200, desc: "Towers teal, full respray. Cosmetic." },
+  { id: "paint-silver", cat: "paint", name: "Corniche Silver", ar: "فضي", price: 150, desc: "Corniche silver, full respray. Cosmetic." },
+  { id: "paint-gunmetal", cat: "paint", name: "Gunmetal", ar: "رصاصي", price: 200, desc: "Gunmetal grey, full respray. Cosmetic." },
+  { id: "paint-navy", cat: "paint", name: "Deep Navy", ar: "كحلي", price: 200, desc: "Deep navy, full respray. Cosmetic." },
+  { id: "paint-orange", cat: "paint", name: "Sunset Orange", ar: "برتقالي", price: 250, desc: "Sunset orange, full respray. Cosmetic." },
+  { id: "paint-purple", cat: "paint", name: "Salmiya Purple", ar: "بنفسجي", price: 250, desc: "Salmiya purple, full respray. Cosmetic." },
+  { id: "paint-lime", cat: "paint", name: "Acid Lime", ar: "ليموني", price: 300, desc: "Acid lime, bought to be seen. Cosmetic." },
+  { id: "paint-sand", cat: "paint", name: "Desert Sand", ar: "رملي", price: 200, desc: "Desert sand, full respray. Cosmetic." },
+  { id: "paint-maroon", cat: "paint", name: "Maroon", ar: "عنابي", price: 200, desc: "Maroon, full respray. Cosmetic." },
   // The rest of the booth. Every one of these had to clear a CIEDE2000
   // floor against every colour already here before it was allowed in —
   // see tests/paints.mjs. Two of them did not on the first try: the
   // yellow was nine units from Desert Gold and the coral nine from
   // Sunset Orange, which is one colour sold twice.
-  { id: "paint-slate", cat: "paint", name: "Slate Grey", ar: "رمادي", price: 200, desc: "" },
-  { id: "paint-bronze", cat: "paint", name: "Bronze", ar: "برونزي", price: 200, desc: "" },
-  { id: "paint-olive", cat: "paint", name: "Olive Drab", ar: "زيتي", price: 200, desc: "" },
-  { id: "paint-palm", cat: "paint", name: "Palm Green", ar: "أخضر النخل", price: 250, desc: "" },
-  { id: "paint-gulf", cat: "paint", name: "Gulf Blue", ar: "أزرق الخليج", price: 250, desc: "" },
-  { id: "paint-mint", cat: "paint", name: "Mint", ar: "نعناعي", price: 250, desc: "" },
-  { id: "paint-ice", cat: "paint", name: "Ice Blue", ar: "ثلجي", price: 250, desc: "" },
-  { id: "paint-rose", cat: "paint", name: "Rose", ar: "وردي", price: 250, desc: "" },
-  { id: "paint-coral", cat: "paint", name: "Coral", ar: "مرجاني", price: 250, desc: "" },
-  { id: "paint-yellow", cat: "paint", name: "Sun Yellow", ar: "أصفر", price: 250, desc: "" },
+  { id: "paint-slate", cat: "paint", name: "Slate Grey", ar: "رمادي", price: 200, desc: "Slate grey, full respray. Cosmetic." },
+  { id: "paint-bronze", cat: "paint", name: "Bronze", ar: "برونزي", price: 200, desc: "Bronze, full respray. Cosmetic." },
+  { id: "paint-olive", cat: "paint", name: "Olive Drab", ar: "زيتي", price: 200, desc: "Olive drab, full respray. Cosmetic." },
+  { id: "paint-palm", cat: "paint", name: "Palm Green", ar: "أخضر النخل", price: 250, desc: "Palm green, full respray. Cosmetic." },
+  { id: "paint-gulf", cat: "paint", name: "Gulf Blue", ar: "أزرق الخليج", price: 250, desc: "Gulf blue, full respray. Cosmetic." },
+  { id: "paint-mint", cat: "paint", name: "Mint", ar: "نعناعي", price: 250, desc: "Mint, full respray. Cosmetic." },
+  { id: "paint-ice", cat: "paint", name: "Ice Blue", ar: "ثلجي", price: 250, desc: "Ice blue, full respray. Cosmetic." },
+  { id: "paint-rose", cat: "paint", name: "Rose", ar: "وردي", price: 250, desc: "Rose, full respray. Cosmetic." },
+  { id: "paint-coral", cat: "paint", name: "Coral", ar: "مرجاني", price: 250, desc: "Coral, full respray. Cosmetic." },
+  { id: "paint-yellow", cat: "paint", name: "Sun Yellow", ar: "أصفر", price: 250, desc: "Sun yellow, full respray. Cosmetic." },
   // Finish — exclusive, and orthogonal to colour. Any colour can be had
   // in any of the three.
-  { id: "finish-gloss", cat: "finish", name: "Gloss Lacquer", ar: "لمعة", price: 0, desc: "Clearcoat over metallic base — the way it left the showroom" },
-  { id: "finish-satin", cat: "finish", name: "Satin / Low Gloss", ar: "نص لمعة", price: 700, desc: "A soft sheen instead of a mirror. Reflections spread out and follow the curve of a panel rather than skipping across it" },
-  { id: "finish-matte", cat: "finish", name: "Matte Wrap", ar: "مطفي", price: 1100, desc: "No clearcoat at all. Reads as pigment, and the shape of the bodywork does all the work" },
+  { id: "finish-gloss", cat: "finish", name: "Gloss Lacquer", ar: "لمعة", price: 0, desc: "Mirror clearcoat over any colour, the showroom finish. Free. Cosmetic." },
+  { id: "finish-satin", cat: "finish", name: "Satin / Low Gloss", ar: "نص لمعة", price: 700, desc: "Soft satin sheen. Reflections spread and follow the panels. Works on any colour. Cosmetic." },
+  { id: "finish-matte", cat: "finish", name: "Matte Wrap", ar: "مطفي", price: 1100, desc: "Flat matte, no clearcoat: just pigment and the shape of the body. Cosmetic." },
   // Underglow — exclusive
-  { id: "glow-none", cat: "glow", name: "No Underglow", ar: "بدون", price: 0, desc: "" },
-  { id: "glow-cyan", cat: "glow", name: "Cyan Glow", ar: "سماوي", price: 200, desc: "" },
-  { id: "glow-green", cat: "glow", name: "Green Glow", ar: "أخضر", price: 200, desc: "" },
-  { id: "glow-purple", cat: "glow", name: "Purple Glow", ar: "بنفسجي", price: 200, desc: "" },
-  { id: "glow-red", cat: "glow", name: "Red Glow", ar: "أحمر", price: 200, desc: "" },
-  { id: "glow-amber", cat: "glow", name: "Amber Glow", ar: "كهرماني", price: 200, desc: "" },
-  { id: "glow-pink", cat: "glow", name: "Pink Glow", ar: "زهري", price: 200, desc: "" },
-  { id: "glow-white", cat: "glow", name: "White Glow", ar: "أبيض", price: 250, desc: "" },
+  { id: "glow-none", cat: "glow", name: "No Underglow", ar: "بدون", price: 0, desc: "No underglow: the road stays dark under the car. Free." },
+  { id: "glow-cyan", cat: "glow", name: "Cyan Glow", ar: "سماوي", price: 200, desc: "Cyan neon under the car. Cosmetic." },
+  { id: "glow-green", cat: "glow", name: "Green Glow", ar: "أخضر", price: 200, desc: "Green neon under the car. Cosmetic." },
+  { id: "glow-purple", cat: "glow", name: "Purple Glow", ar: "بنفسجي", price: 200, desc: "Purple neon under the car. Cosmetic." },
+  { id: "glow-red", cat: "glow", name: "Red Glow", ar: "أحمر", price: 200, desc: "Red neon under the car. Cosmetic." },
+  { id: "glow-amber", cat: "glow", name: "Amber Glow", ar: "كهرماني", price: 200, desc: "Amber neon under the car. Cosmetic." },
+  { id: "glow-pink", cat: "glow", name: "Pink Glow", ar: "زهري", price: 200, desc: "Pink neon under the car. Cosmetic." },
+  { id: "glow-white", cat: "glow", name: "White Glow", ar: "أبيض", price: 250, desc: "Bright white neon under the car. Cosmetic." },
   // Engine covers — exclusive. The cam cover is the only part of an
   // engine anybody outside the car ever sees, and buying one cuts the
   // vents in the bonnet that let you see it: a cover under a sealed
   // bonnet is money spent on a thing that is not there.
-  { id: "cover-none", cat: "cover", name: "Stock Cover", ar: "غطاء عادي", price: 0, desc: "Black plastic, bonnet shut over it" },
-  { id: "cover-red", cat: "cover", name: "Crackle Red", ar: "أحمر مجعد", price: 350, desc: "Wrinkle-finish red, and vents cut in the bonnet to see it through" },
-  { id: "cover-blue", cat: "cover", name: "Cobalt Cover", ar: "أزرق", price: 350, desc: "" },
-  { id: "cover-black", cat: "cover", name: "Wrinkle Black", ar: "أسود مجعد", price: 300, desc: "" },
-  { id: "cover-gold", cat: "cover", name: "Gold Cam Cover", ar: "ذهبي", price: 450, desc: "" },
-  { id: "cover-alloy", cat: "cover", name: "Polished Alloy", ar: "ألمنيوم ملمع", price: 400, desc: "" },
-  { id: "cover-green", cat: "cover", name: "Racing Green Cover", ar: "أخضر", price: 350, desc: "" },
+  { id: "cover-none", cat: "cover", name: "Stock Cover", ar: "غطاء عادي", price: 0, desc: "Black plastic, bonnet sealed over it. Free." },
+  { id: "cover-red", cat: "cover", name: "Crackle Red", ar: "أحمر مجعد", price: 350, desc: "Crackle-red cam cover, with vents cut in the bonnet to show it off. Cosmetic." },
+  { id: "cover-blue", cat: "cover", name: "Cobalt Cover", ar: "أزرق", price: 350, desc: "Cobalt cam cover, shown through new bonnet vents. Cosmetic." },
+  { id: "cover-black", cat: "cover", name: "Wrinkle Black", ar: "أسود مجعد", price: 300, desc: "Wrinkle-black cam cover, shown through new bonnet vents. Cosmetic." },
+  { id: "cover-gold", cat: "cover", name: "Gold Cam Cover", ar: "ذهبي", price: 450, desc: "Gold cam cover, shown through new bonnet vents. Cosmetic." },
+  { id: "cover-alloy", cat: "cover", name: "Polished Alloy", ar: "ألمنيوم ملمع", price: 400, desc: "Polished alloy cam cover, shown through new bonnet vents. Cosmetic." },
+  { id: "cover-green", cat: "cover", name: "Racing Green Cover", ar: "أخضر", price: 350, desc: "Racing-green cam cover, shown through new bonnet vents. Cosmetic." },
   // Carbon — exclusive, and the only mod in the game that is bought for
   // what it TAKES OFF the car. Every car can wear it; nothing is
   // reserved for a class.
-  { id: "carbon-none", cat: "carbon", name: "Steel Panels", ar: "حديد", price: 0, desc: "What it left the factory with" },
-  { id: "carbon-panels", cat: "carbon", name: "Carbon Package", ar: "باكيج كاربون", price: 1800, desc: "Dry carbon bonnet, boot lid and mirror caps — 22 kg off the car, and the weave shows" },
-  { id: "carbon-full", cat: "carbon", name: "Full Dry Carbon", ar: "كاربون كامل", price: 3200, desc: "The package plus the roof skin and every aero panel — 38 kg off, most of it high up where it matters most" },
+  { id: "carbon-none", cat: "carbon", name: "Steel Panels", ar: "حديد", price: 0, desc: "Factory steel panels. No weight saved. Free." },
+  { id: "carbon-panels", cat: "carbon", name: "Carbon Package", ar: "باكيج كاربون", price: 700, desc: "Carbon bonnet, boot and mirror caps: 22 kg off, about +1.6% power, braking and grip. Weave on show." },
+  { id: "carbon-full", cat: "carbon", name: "Full Dry Carbon", ar: "كاربون كامل", price: 1300, desc: "The package plus roof and aero panels: 38 kg off, about +2.7% power, braking and grip." },
 ];
 
 /**
@@ -1970,9 +1970,9 @@ export function computeEffects(
   // past sport is a decision about who is modulating the brakes, you or
   // the car — which is the only reason the cheaper part stays on the list.
   let hasAbs = true;
-  if (eq.brakes === "brakes-sport") { brakeForce = 32; brakeThermalMult = 1.4; }
-  else if (eq.brakes === "brakes-race") { brakeForce = 38; brakeThermalMult = 2.1; hasAbs = false; }
-  else if (eq.brakes === "brakes-carbon") { brakeForce = 44; brakeThermalMult = 3.4; hasAbs = false; }
+  if (eq.brakes === "brakes-sport") { brakeForce += 6; brakeThermalMult = 1.4; }
+  else if (eq.brakes === "brakes-race") { brakeForce += 12; brakeThermalMult = 2.1; hasAbs = false; }
+  else if (eq.brakes === "brakes-carbon") { brakeForce += 18; brakeThermalMult = 3.4; hasAbs = false; }
   if (has("weight")) {
     // Less car to stop: the same pads bite harder and heat slower.
     brakeForce += 3;
@@ -2227,4 +2227,58 @@ export function computeEffects(
     /** How much of the bodywork is cloth rather than steel. */
     carbon: carbonLevel,
   };
+}
+
+/**
+ * The part a slot falls back to when what is in it comes off. These came
+ * with the car (see freshBuild), so they cannot be removed, only
+ * replaced: a car without an intake or a differential does not roll.
+ */
+export const SLOT_STOCK: Readonly<Partial<Record<ExclusiveCat, string>>> = {
+  intake: "intake-basic",
+  diff: "diff-open",
+  paint: "paint-white",
+  glow: "glow-none",
+};
+
+/** True for a part that came with the car and can only be replaced. */
+export function isStockPart(id: string): boolean {
+  return Object.values(SLOT_STOCK).includes(id);
+}
+
+/**
+ * Fit (on) or take off (off) an OWNED part in an exclusive slot. Taking
+ * a part off puts the slot's stock part back where there is one, and
+ * leaves the slot empty where there is not. A stock part cannot come
+ * off. Mutates the build; returns whether anything changed.
+ */
+export function fitPart(build: CarBuild, p: Part, on: boolean): boolean {
+  if (!EXCLUSIVE_CATS.has(p.cat) || !build.owned.includes(p.id)) return false;
+  const key = p.cat as ExclusiveCat;
+  if (on) {
+    if (build.equipped[key] === p.id) return false;
+    build.equipped[key] = p.id;
+    return true;
+  }
+  if (build.equipped[key] !== p.id || isStockPart(p.id)) return false;
+  const stock = SLOT_STOCK[key];
+  if (stock && build.owned.includes(stock)) build.equipped[key] = stock;
+  else delete build.equipped[key];
+  return true;
+}
+
+/**
+ * The numbers the car on the ramp WOULD race with if this part were
+ * fitted (on) or taken off (off). Pure: works on a copy of the build,
+ * so the shop can show a before/after without spending anything. It
+ * runs the same computeEffects the race does, so mass tax, lightness
+ * and every other multiplier are in it.
+ */
+export function previewEffects(g: GarageState, carId: string, p: Part, on = true): TuneEffects {
+  const b = buildOf(g, carId);
+  const next: CarBuild = { ...b, owned: [...b.owned], equipped: { ...b.equipped } };
+  if (on && !next.owned.includes(p.id)) next.owned.push(p.id);
+  if (EXCLUSIVE_CATS.has(p.cat)) fitPart(next, p, on);
+  else if (!on) next.owned = next.owned.filter((id) => id !== p.id);
+  return computeEffects({ ...g, builds: { ...g.builds, [carId]: next } }, carId);
 }
