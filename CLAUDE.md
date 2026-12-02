@@ -1499,3 +1499,19 @@ Owner: "make full improve sporta ai to answar all question". Still a rule engine
 - **Open:** brands are listed only from products tagged with a brand (untagged shop = "I do not have a list of brands here"); no voice for the new answers; fewer hand-off e-mails (more questions are answered instead of passed on); account questions about Google sign-in, the 12-character rule and the verification e-mail are not answered; a product named beside a policy question gets the policy answer without the product cards; an English delivery-time text for a governorate must be saved in /backends -> Shipping or the English answer says to ask. A language model (`ai_key`) remains the route to "every question".
 - **Mistake to know:** one `POST` was sent by mistake to the live `api.php?r=assistant` during this work (one chat message, no order, no data changed); live probes are read-only and this broke that rule once.
 - Tooling: `scripts/assistant-ask.mjs` (ask the engine on the rig, `--file`, `--json`, `--sql` to try other settings), `scripts/assistant-regression.mjs` (the corpus).
+
+## Session record (2026-12-02: admin on a phone, Inventory redesign) — built, NOT deployed
+
+- **PHONE 1202** (`sporta-admin-knet.css`, owner: "add mobile page at backends", option 1 = phone layout of the existing admin): input borders 4.8:1,
+  a visible focus ring on every control, scroll margins so a focused control is not drawn under the tab bar / status chip, the brand mark on #b34d00,
+  44 px swatch chips. From `scripts/admin-mobile-scan.mjs` run read-only on the live admin. Left: dialogs without `role="dialog"` (compiled markup), English
+  labels on the Arabic admin, 18 px inline links, save buttons below the fold in the Slides / Discounts forms.
+- **INVENTORY 1202** (`sporta-admin-knet.css`, owner: "re design invertory layout ux ui backends"): CSS only, the compiled markup is untouched. The page grid
+  shows header, totals, search + filters, the list, and the expenses form LAST; desktop header on one row; phone actions as a 2-column grid; the search box one
+  line again (it was drawn 352 px tall); phone/tablet filters in one row; phone cards put the stock state and Adjust on one row; the desktop table fits its box
+  (13rem product column, tighter padding) and the Adjust column is sticky at the end edge. Measured on the LIVE screen with the branch CSS put in place in the
+  browser (`scripts/live-admin-inventory-probe.mjs`, `ADDON_SRC`, read-only, sample data): phone 390 px first card y 2,582 -> about 1,000, header actions
+  410 -> 237 px, toolbar 631 -> 178 px, card 275 -> 245 px; tablet 820 px search 360 -> 47 px, toolbar 489 -> 182 px; desktop 1280 px list y 1,172 -> 598,
+  table 1,034 px in a 937 px box -> 937 (no sideways scroll), rows 95 -> 104 px (the narrower product column wraps the name). Suites: admin-light 49,
+  admin-polish 681, admin-payments 136, admin-inventory-editor 60, 0 FAIL; `test:admin-inventory-photos` cannot start here (its Playwright wants a browser
+  build that is not installed; fails the same without this change). Release: `--only sporta-admin-knet.css` (both sections ride together); not seen by eye.
