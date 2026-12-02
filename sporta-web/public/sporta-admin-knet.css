@@ -1444,36 +1444,42 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   .admin-shell .admin-content .inventory-heading__actions > .inventory-live-status { order: 99; flex-basis: auto; margin-inline-start: auto; font-size: .75rem; }
 }
 
-/* [inv-3] [inv-4] [inv-6] */
+/* [inv-3] phone header: the compiled build stacks the actions with a stronger rule, hence the longer selector and !important */
 @media (max-width: 767px) {
-  .admin-shell .admin-content .inventory-heading__actions {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: stretch;
+  .admin-shell .admin-content .inventory-page .inventory-heading > .inventory-heading__actions {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem !important; align-items: stretch;
   }
-  .admin-shell .admin-content .inventory-heading__actions > :is(.inventory-refresh, .spt-pe-open) {
-    width: 100%; min-width: 0; min-height: 2.75rem; margin: 0; padding-inline: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .admin-shell .admin-content .inventory-page .inventory-heading__actions > :is(.inventory-refresh, .spt-pe-open) {
+    width: 100% !important; min-width: 0 !important; min-height: 2.75rem; margin: 0 !important; padding-inline: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .admin-shell .admin-content .inventory-heading__actions > .inventory-live-status { grid-column: 1 / -1; order: 99; flex-basis: auto; }
+  .admin-shell .admin-content .inventory-page .inventory-heading__actions > .inventory-live-status { grid-column: 1 / -1; order: 99; flex-basis: auto; }
+}
 
-  .admin-shell .admin-content .inventory-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-  .admin-shell .admin-content .inventory-toolbar > * { flex: 0 0 auto; min-width: 0; }
-  .admin-shell .admin-content .inventory-toolbar > .inventory-search { height: auto; min-height: 2.75rem; align-items: center; }
+/* [inv-4] [inv-6] phones and tablets (the build shows the card list up to 1023 px) */
+@media (max-width: 1023px) {
+  .admin-shell .admin-content .inventory-toolbar { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .admin-shell .admin-content .inventory-toolbar > * { min-width: 0; }
+  .admin-shell .admin-content .inventory-toolbar > .inventory-search { height: auto !important; min-height: 2.75rem; align-items: center; }
   .admin-shell .admin-content .inventory-toolbar > .inventory-results { justify-self: end; }
-  .admin-shell .admin-content .inventory-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  .admin-shell .admin-content .inventory-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: .5rem; }
   .admin-shell .admin-content .inventory-filter-grid select { min-width: 0; width: 100%; text-overflow: ellipsis; padding-inline-end: 1.75rem; }
 
   .admin-shell .admin-content .inventory-card {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; row-gap: .625rem;
+    display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; row-gap: .625rem;
   }
   .admin-shell .admin-content .inventory-card > * { grid-column: 1 / -1; min-width: 0; }
   .admin-shell .admin-content .inventory-card > .inventory-card__stock { grid-column: 1; grid-row: 2; }
   .admin-shell .admin-content .inventory-card > .inventory-card__stock > .inventory-stock-badge { width: auto; max-width: 100%; justify-self: start; align-self: start; }
-  .admin-shell .admin-content .inventory-card > .inventory-adjust-button--wide { grid-column: 2; grid-row: 2; width: auto; padding-inline: 1rem; white-space: nowrap; }
+  .admin-shell .admin-content .inventory-card > .inventory-adjust-button--wide { grid-column: 2; grid-row: 2; width: auto !important; padding-inline: 1rem; white-space: nowrap; }
   .admin-shell .admin-content .inventory-card > .inventory-card__metrics { grid-row: 3; margin: 0; }
 }
 
 /* [inv-5] */
 @media (min-width: 768px) {
   .admin-shell .admin-content .inventory-table { min-width: 0 !important; width: 100%; table-layout: auto; }
+  .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td) { min-width: 0 !important; white-space: normal; }
+  .admin-shell .admin-content .inventory-table .inventory-product-cell { max-width: 15rem; }
+  .admin-shell .admin-content .inventory-table :is(.inventory-ledger-mini, .inventory-value-missing, .inventory-sku) { white-space: normal; overflow-wrap: anywhere; }
   .admin-shell .admin-content .inventory-table > tbody > tr > td { padding-block: .625rem !important; vertical-align: middle; }
   .admin-shell .admin-content .inventory-table .inventory-ledger-mini { line-height: 1.3; }
   .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td):last-child {
