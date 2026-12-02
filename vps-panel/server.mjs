@@ -23,6 +23,10 @@ const API_BASE = (process.env.VPS_API_BASE || "https://developers.hostinger.com/
 const ACTIONS = new Set(["start", "stop", "restart"]);
 const ID_RE = /^\d{1,12}$/;
 
+// Host-header allowlist. A DNS-rebinding page (evil.example resolving to
+// 127.0.0.1) still sends Host: evil.example, so it is refused here.
+const LOCAL_HOST_RE = /^(127\.0\.0\.1|localhost)(:\d{1,5})?$/;
+
 export function createPanel({ token, apiBase = API_BASE, fetchImpl = fetch } = {}) {
   if (!token || !token.trim()) throw new Error("HOSTINGER_API_TOKEN is not set");
 
@@ -43,6 +47,17 @@ export function createPanel({ token, apiBase = API_BASE, fetchImpl = fetch } = {
       res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       res.end(JSON.stringify(obj));
     };
+
+    // 1. Host must be this machine. Blocks DNS rebinding.
+    if (!LOCAL_HOST_RE.test(req.headers.host || "")) return send(403, { error: "bad_host" });
+
+    // 2. State changes need a custom header. A cross-site page cannot add it
+    //    without a CORS preflight, and this server never answers one, so the
+    //    browser refuses to send the POST at all. Plain "simple" requests
+    //    (a form, a link, an <img>) have no way to set it.
+    if (req.method === "POST" && req.headers["x-panel"] !== "1") {
+      return send(403, { error: "missing_panel_header" });
+    }
 
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
       const html = await readFile(path.join(HERE, "index.html"));

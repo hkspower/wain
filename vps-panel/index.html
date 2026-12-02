@@ -88,7 +88,7 @@
     if (action === "stop" && !confirm(`إيقاف ${vm.hostname}؟ ما يوقف الفاتورة.`)) return;
     say(`${label}… ${vm.hostname}`);
     try {
-      const r = await fetch(`/api/vms/${vm.id}/${action}`, { method: "POST" });
+      const r = await fetch(`/api/vms/${vm.id}/${action}`, { method: "POST", headers: { "X-Panel": "1" } });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
       say(`أُرسل: ${label} — ${vm.hostname}. حدّث بعد دقيقة للتأكد.`);
     } catch (e) {

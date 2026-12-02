@@ -66,15 +66,67 @@ await check("detail returns the summary for one VM", async () => {
 });
 
 await check("restart is proxied as POST and reports 202", async () => {
-  const r = await fetch(`${p}/api/vms/2058651/restart`, { method: "POST" });
+  const r = await fetch(`${p}/api/vms/2058651/restart`, { method: "POST", headers: { "X-Panel": "1" } });
   assert.equal(r.status, 202);
   assert.deepEqual(await r.json(), { ok: true, action: "restart" });
   assert.ok(calls.includes("POST /virtual-machines/2058651/restart Bearer tok-123"));
 });
 
 await check("upstream error passes its status through", async () => {
-  const r = await fetch(`${p}/api/vms/999/start`, { method: "POST" });
+  const r = await fetch(`${p}/api/vms/999/start`, { method: "POST", headers: { "X-Panel": "1" } });
   assert.equal(r.status, 404);
+});
+
+// Raw http so we control the Host header (fetch will not let us set it).
+function raw({ method, path: pth, headers = {} }) {
+  const u = new URL(p);
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: u.hostname, port: u.port, method, path: pth, headers }, (res) => {
+      let data = ""; res.on("data", (c) => (data += c)); res.on("end", () => resolve({ status: res.statusCode, data }));
+    });
+    req.on("error", reject); req.end();
+  });
+}
+
+await check("DNS rebinding: a foreign Host header is refused on GET", async () => {
+  const before = calls.length;
+  const r = await raw({ method: "GET", path: "/api/vms", headers: { Host: "evil.example" } });
+  assert.equal(r.status, 403);
+  assert.equal(calls.length, before, "must not reach upstream");
+  const page = await raw({ method: "GET", path: "/", headers: { Host: "evil.example:8787" } });
+  assert.equal(page.status, 403);
+});
+
+await check("DNS rebinding: a foreign Host header is refused on POST", async () => {
+  const before = calls.length;
+  const r = await raw({ method: "POST", path: "/api/vms/2058651/restart", headers: { Host: "evil.example", "X-Panel": "1" } });
+  assert.equal(r.status, 403);
+  assert.equal(calls.length, before);
+});
+
+await check("localhost and 127.0.0.1 hosts are accepted", async () => {
+  const port = new URL(p).port;
+  assert.equal((await raw({ method: "GET", path: "/api/vms", headers: { Host: `localhost:${port}` } })).status, 200);
+  assert.equal((await raw({ method: "GET", path: "/api/vms", headers: { Host: "127.0.0.1" } })).status, 200);
+});
+
+await check("cross-site POST without X-Panel is refused and never reaches upstream", async () => {
+  const before = calls.length;
+  // What a hostile page's simple POST looks like: no custom header, foreign Origin.
+  const r = await raw({ method: "POST", path: "/api/vms/2058651/stop", headers: { Origin: "https://evil.example" } });
+  assert.equal(r.status, 403);
+  assert.equal(JSON.parse(r.data).error, "missing_panel_header");
+  assert.equal(calls.length, before);
+});
+
+await check("a POST with X-Panel from the panel's own page still works", async () => {
+  const r = await raw({ method: "POST", path: "/api/vms/2058651/restart", headers: { "X-Panel": "1" } });
+  assert.equal(r.status, 202);
+});
+
+await check("the page's own script sends X-Panel on every POST", async () => {
+  const html = await (await fetch(`${p}/`)).text();
+  assert.match(html, /method: "POST", headers: \{ "X-Panel": "1" \}/);
 });
 
 await check("GET on an action is refused (no state change by link)", async () => {
@@ -83,7 +135,7 @@ await check("GET on an action is refused (no state change by link)", async () =>
 });
 
 await check("destructive recreate is not exposed", async () => {
-  const r = await fetch(`${p}/api/vms/2058651/recreate`, { method: "POST" });
+  const r = await fetch(`${p}/api/vms/2058651/recreate`, { method: "POST", headers: { "X-Panel": "1" } });
   assert.equal(r.status, 404);
 });
 
