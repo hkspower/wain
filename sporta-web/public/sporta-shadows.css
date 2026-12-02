@@ -2276,9 +2276,11 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
   border-radius: 16px;
   transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
 }
-:root .storefront-root .product-grid-card .catalog-card-image {
+:root .storefront-root .product-grid-card .catalog-card-image,
+:root .storefront-root .product-grid-card .catalog-card-image > a > .image-loading-skeleton {
   border: 0 !important;
-  border-radius: 0 !important;
+  /* concentric with the card (SHAPE-1111: an inner box's corner is the outer one minus the padding between them, here none) */
+  border-radius: 16px !important;
 }
 @media (hover: hover) and (pointer: fine) {
   :root .storefront-root .product-grid-card:hover {

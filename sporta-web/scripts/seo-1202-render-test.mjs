@@ -193,11 +193,12 @@ const checks = {
   async aboutFaq(feat = FEAT, quiet = false) {
     const { ctx, page } = await open('/about', { wait: 3500 }, feat)
     const faq = () => page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).find((t) => t.indexOf('FAQPage') >= 0) || '')
-    const t1 = await faq()
+    // what the ABOUT block does with live brand names: another block rewrites the FAQ script after this one fixed it
+    const t1 = await page.evaluate(() => { const s = [...document.querySelectorAll('script[type="application/ld+json"]')].find((x) => x.textContent.indexOf('FAQPage') >= 0); if (!s) return ''; s.textContent = s.textContent.replace('FAQPage', 'FAQPage').replace(/"text":"/, '"text":"PROBE-EDIT '); return s.textContent })
     await page.evaluate(() => { window.dispatchEvent(new Event('sporta:content')) })
     await page.waitForTimeout(400)
     const t2 = await faq()
-    const ok = t1 !== '' && t2 === t1
+    const ok = t1 !== '' && /PROBE-EDIT/.test(t1) && t2 === t1
     if (!quiet) is(ok, '/about: a later re-fix keeps the FAQ structured data the ABOUT block wrote (it is not put back to the build\u2019s words)', t1 === t2 ? '' : 'changed')
     await ctx.close()
     return ok
@@ -322,7 +323,7 @@ const MUT = [
   ['the policy is kept while returns are off', 'if (!rules || !rules.on) { delete o.hasMerchantReturnPolicy; changed = true }', 'if (!rules) { delete o.hasMerchantReturnPolicy; changed = true }', 'j', async (f) => !(await checks.returnsOff(f, true))],
   ['server blocks are edited too', "if (node.hasAttribute('data-sporta-ssr-product') || node.hasAttribute('data-sporta-ssr-catalogue')) return", '', 'j', async (f) => !(await checks.ssrUntouched(f, true))],
   ['a late content answer is not applied', "window.addEventListener('sporta:content', function () { try { refixAll() } catch (e) { /* the blocks stay as they are */ } })", '', 'j', async (f) => !(await checks.lateContent(f, true))],
-  ['each fix starts from the edited text, not the app’s', "var raw = original && original.has(node) ? original.get(node) : (node.textContent || '')", "var raw = node.textContent || ''", 'j', async (f) => !(await checks.lateContent(f, true))],
+  ['each fix starts from the edited text, not the app’s', "var raw = original && original.has(node) ? original.get(node) : cur", "var raw = cur", 'j', async (f) => !(await checks.lateContent(f, true))],
   ['the not-found words are not emptied', "main.setAttribute('data-sporta-cat', '1')\n      quiet()", "main.setAttribute('data-sporta-cat', '1')", 'cat', async (f) => !(await checks.catalogue(f, true))],
   ['what React writes again is not emptied', 'quietMo.observe(main, { childList: true, subtree: true, characterData: true })', 'quietMo.observe(main, { childList: true })', 'cat', async (f) => !(await checks.catalogueSwitch(f, true))],
   ['leaving does not give the words back', "if (e[0].isConnected && e[0].nodeValue === '') e[0].nodeValue = e[1]", 'void e', 'cat', async (f) => !(await checks.leave(f, true))],

@@ -107,7 +107,7 @@ for (const [w, lang] of CASES) {
   const ar = lang === 'ar'
   is(M.length >= 4 && [SALE, SOLD, ONE].every((s) => by(s)), `${tag}: the cards under test are in the first row(s)`, M.map((c) => c.slug).slice(0, 4).join(' '))
   // [pk-1]
-  is(M.every((c) => c.cardPad === '0px' && c.imgBorder === '0px' && c.imgRadius === '0px'), `${tag} [pk-1]: no card padding, no line and no corner on the photo frame`, `${M[0].cardPad} ${M[0].imgBorder} ${M[0].imgRadius}`)
+  is(M.every((c) => c.cardPad === '0px' && c.imgBorder === '0px' && c.imgRadius === '16px'), `${tag} [pk-1]: no card padding, no line on the photo frame, its corner the card's own (concentric)`, `${M[0].cardPad} ${M[0].imgBorder} ${M[0].imgRadius}`)
   is(M.every((c) => Math.abs(c.img.x - c.card.x) <= 1.5 && Math.abs(c.img.w - c.card.w) <= 3 && Math.abs(c.img.y - c.card.y) <= 1.5), `${tag} [pk-1]: the photo runs to the card's edges`, `card ${M[0].card.w} photo ${M[0].img.w}`)
   is(M.every((c) => c.cardRadius === '16px'), `${tag} [pk-1]: the card keeps its 16px corner`)
   // [pk-2] [pk-3]
@@ -165,7 +165,7 @@ const cssCut = (from, to = '') => { const i = CSS.indexOf(from, CSS.indexOf('PRO
 const jsCut = (from, to, start) => { const i = FEAT.indexOf(from, FEAT.indexOf(start)); return i < 0 ? null : FEAT.slice(0, i) + to + FEAT.slice(i + from.length) }
 const one = async (opts, w, lang) => { const o = await open(w, lang, opts); const M = await measure(o.page); await o.ctx.close(); return M }
 const MUT = [
-  ['[pk-1] the photo keeps its inner frame', { css: cssCut(':root .storefront-root .product-grid-card .catalog-card-image {\n  border: 0 !important;\n  border-radius: 0 !important;\n}') }, (M) => M[0].imgBorder !== '0px' || M[0].imgRadius !== '0px'],
+  ['[pk-1] the photo keeps its inner frame', { css: cssCut('  border: 0 !important;\n  /* concentric') }, (M) => M[0].imgBorder !== '0px'],
   ['[pk-1] the card keeps its padding', { css: cssCut('  padding: 0 !important;\n  overflow: hidden;') }, (M) => M[0].cardPad !== '0px'],
   ['[pk-4] the sizes line may wrap', { css: cssCut('  white-space: nowrap;\n  color: #5b6573 !important;', '  color: #5b6573 !important;') }, (M) => M.some((c) => c.sizes.ws !== 'nowrap')],
   ['[pk-5] the price line is shown twice again', { css: cssCut('.catalog-card-info > .price-card:not(:has(> s)) {', '.catalog-card-info > .price-card.zz-never {') }, (M) => M.some((c) => c.btn && c.slug !== SALE && c.pc.box.w > 1.5)],
