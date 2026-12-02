@@ -147,3 +147,15 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 - **The 404 page** is white, on the site stylesheet.
 - **Files.** Every file is `0644`, so the deployer keeps the modes.
 - **Not in this zip.** `almuhallab-social-card-v2-1200x630.png` still shows the old mark on the server, and `logo-amber-terminal.png` remains there, no longer referenced.
+
+
+## The top bar with the full logo, and the compact bar on scroll (2 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-topbar-30043de5.zip` | `index.html`, the four service pages, `404.html` (its own script is now allowed by its policy), `site-v200.css` (`?v=20261202-lock6`), `sw.js` (cache `almuhallab-v208-lock6`), `service-shared-v2.js`, `matrix-hero.js`, `topbar.js` (new), `favicon.svg`, `apple-touch-icon.png`, `logo-masthead.png`, `logo-topbar.png` (new) | `30043de5d583506240477363f59d9b15e73ef6c728d16f65021d135983d75227` |
+
+- **The top bar** shows the full logo, tagline included, at the top of the page: 128px tall on desktop, 112px on tablets and 96px on phones.
+- **On scroll** the bar shrinks to 64px and the cropped wordmark replaces the full logo. The thresholds are 60px down and 24px up, so the bar cannot flicker at the edge.
+- **Anchors** clear the tall bar at the top (136px scroll margin) and the compact bar once scrolled (80px).
+- **Files** are `0644`, so the deployer keeps the modes.
