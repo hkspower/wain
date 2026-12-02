@@ -23186,8 +23186,14 @@
  *      note when a new one is typed.
  *   5. A refused Save: the notice is brought into view, and a raw server token is explained in a sentence, with "Show the field".
  *   6. Unsaved changes: Cancel, the close button and Escape ask first when something was changed ("Discard your changes?", the changed
- *      fields named), and leaving the page asks too. Ctrl/Cmd+S saves. The modal is a dialog (role, aria-modal, its title), focus moves
- *      into it when it opens, Tab stays in it, and focus goes back to the button that opened it.
+ *      fields named), and leaving the page asks too. Ctrl/Cmd+S saves (by the key, so the Arabic keyboard layout works too). The modal is
+ *      a dialog (role, aria-modal, its title), focus moves into it when it opens, Tab stays in it, and focus goes back to the button that
+ *      opened it (after a save, which draws the list again, to the saved product's new Edit button). Escape in a box with a browser
+ *      pop-up (suggestions, a date picker, a select) is left to that box; an editor left mounted on a hidden screen takes no key.
+ * REVIEW (2026-12-02, an independent four-lens review, every finding checked by a skeptic): 16 defects found and fixed here, among them
+ * a same-day sale refused after editing only its start (the dates are now put into the form's state in one format when it opens),
+ * live regions that spoke on every key (now one status voice that speaks when a state changes), Arabic paths drawn with the "/" at the
+ * wrong end (isolated as left-to-right units), and the category compared the way the database compares it.
  * DATA: the catalogue rows come from the screen's own products_all read (a fetch wrapper keeps a copy, as ADMIN HIDDEN PRODUCTS does);
  * one GET of the same route only when the editor opens and no copy was seen. Nothing is written by this block. createElement and
  * textContent only. One MutationObserver, created once, watches only the open editor (and its parent, to see it close).
@@ -23211,12 +23217,12 @@
       vSlugEmpty: 'Type a web name in English letters or numbers, for example team-hoodie.',
       vSlugLong: 'The web name can be at most 80 characters (this one makes {n}). Type a shorter web name.',
       vSlugTaken: 'Another product already uses the web name {s}.',
-      slugMove: 'Changing the web name moves this product from /product/{o} to /product/{n}. Links, shares and search results that use the old address stop working.',
-      slugPhoto: 'Its photo is found by the web name ({o}.jpg and so on; no main image path is set), so the shop will hide the product until a photo is set below.',
-      slugUndo: 'Keep /product/{o}',
+      slugMove: 'Changing the web name moves this product from {o} to {n}. Links, shares and search results that use the old address stop working.',
+      slugPhoto: 'Its photo is found by the web name ({f} and so on; no main image path is set), so the shop will hide the product until a photo is set below.',
+      slugUndo: 'Keep {o}',
       catNew: 'New category: no product uses "{c}" yet. Shop filters and discount rules match this exact word.',
       vSale: 'The sale price must be lower than the regular price ({p} KWD).', vBig: 'A price can be at most 9999999.999 KWD.',
-      vLink: 'Use a path on this site, like /images/products/name.jpg (English letters, numbers and - _ . / only, no spaces).',
+      vLink: 'Use a path on this site, like {ex} (English letters, numbers and - _ . / only, no spaces).',
       vSort: 'Use a whole number from 0 to 100000.',
       sortHint: 'Featured products show on the home page in this order, 0 first. The order is used only when the box is ticked.',
       dFrom: 'Sale starts (Kuwait time)', dTo: 'Sale ends (Kuwait time)', dClear: 'Clear dates',
@@ -23229,6 +23235,7 @@
       listed: 'Listed in the shop',
       onSaleHint: '"On sale" means listed in the shop. For a discount, use the sale price above.',
       hidden: 'Shoppers cannot see this product now: {r}. It is switched on and appears by itself once that is fixed.',
+      hiddenOn: 'After you save, shoppers will still not see this product: {r}. It appears by itself once that is fixed.',
       r_photo: 'no photo', r_sku: 'no size (SKU) in Inventory', r_price: 'no price', r_name: 'no name', goPhotos: 'Go to photos',
       newNote: 'The shop lists a product once it has a name, a price above zero, a photo and at least one size. Add its sizes in Inventory after saving.',
       discardTitle: 'Discard your changes?', discardBody: 'You changed: {f}. They are not saved.', keep: 'Keep editing', discard: 'Discard changes',
@@ -23241,7 +23248,7 @@
       e_brand_slug_too_long: 'This brand\'s web name is longer than 64 characters, so a product cannot use it. Shorten it in Brands.',
       e_invalid_featured_sort: 'Featured order must be a whole number from 0 to 100000.',
       e_invalid_date: 'A sale date is not a real date. Check the sale dates.',
-      e_invalid_link: 'An image path is not a path on this site. Use one like /images/products/name.jpg.',
+      e_invalid_link: 'An image path is not a path on this site. Use one like {ex}.',
       e_product_not_found: 'This product no longer exists (it was removed in another tab). Close the editor; the list reloads.',
       e_invalid_product_id: 'This product no longer exists (it was removed in another tab). Close the editor; the list reloads.',
       e_not_signed_in: 'You were signed out. Sign in again in a new tab, then press Save here: your changes are still in this form.',
@@ -23254,12 +23261,12 @@
       vSlugEmpty: 'اكتب اسم الرابط بحروف إنجليزية أو أرقام، مثل team-hoodie.',
       vSlugLong: 'اسم الرابط 80 حرفًا على الأكثر (هذا يصبح {n}). اكتب اسمًا أقصر.',
       vSlugTaken: 'منتج آخر يستخدم اسم الرابط {s}.',
-      slugMove: 'تغيير اسم الرابط ينقل هذا المنتج من /product/{o} إلى /product/{n}. الروابط والمشاركات ونتائج البحث التي تستخدم العنوان القديم تتوقف عن العمل.',
-      slugPhoto: 'صورته تُعرف من اسم الرابط ({o}.jpg وما شابه؛ لا يوجد مسار صورة رئيسية)، لذلك سيخفي المتجر المنتج حتى تُضاف صورة في الأسفل.',
-      slugUndo: 'أبقِ /product/{o}',
+      slugMove: 'تغيير اسم الرابط ينقل هذا المنتج من {o} إلى {n}. الروابط والمشاركات ونتائج البحث التي تستخدم العنوان القديم تتوقف عن العمل.',
+      slugPhoto: 'صورته تُعرف من اسم الرابط ({f} وما شابه؛ لا يوجد مسار صورة رئيسية)، لذلك سيخفي المتجر المنتج حتى تُضاف صورة في الأسفل.',
+      slugUndo: 'أبقِ {o}',
       catNew: 'تصنيف جديد: لا يوجد منتج يستخدم "{c}" بعد. فلاتر المتجر وقواعد الخصم تطابق هذه الكلمة كما هي.',
       vSale: 'يجب أن يكون سعر التخفيض أقل من السعر العادي ({p} د.ك).', vBig: 'السعر 9999999.999 د.ك على الأكثر.',
-      vLink: 'استخدم مسارًا في هذا الموقع، مثل /images/products/name.jpg (حروف إنجليزية وأرقام و - _ . / فقط، بلا مسافات).',
+      vLink: 'استخدم مسارًا في هذا الموقع، مثل {ex} (حروف إنجليزية وأرقام و - _ . / فقط، بلا مسافات).',
       vSort: 'استخدم عددًا صحيحًا من 0 إلى 100000.',
       sortHint: 'تظهر المنتجات المميزة في الصفحة الرئيسية بهذا الترتيب، 0 أولًا. يُستخدم الترتيب فقط عند تحديد المربع.',
       dFrom: 'بداية التخفيض (بتوقيت الكويت)', dTo: 'نهاية التخفيض (بتوقيت الكويت)', dClear: 'امسح التواريخ',
@@ -23272,6 +23279,7 @@
       listed: 'معروض في المتجر',
       onSaleHint: '"On sale" تعني أن المنتج معروض في المتجر. للخصم استخدم سعر التخفيض في الأعلى.',
       hidden: 'لا يرى المتسوقون هذا المنتج الآن: {r}. هو مفعّل ويظهر وحده عند إصلاح ذلك.',
+      hiddenOn: 'بعد الحفظ لن يرى المتسوقون هذا المنتج أيضًا: {r}. يظهر وحده عند إصلاح ذلك.',
       r_photo: 'بلا صورة', r_sku: 'بلا مقاس (SKU) في المخزون', r_price: 'بلا سعر', r_name: 'بلا اسم', goPhotos: 'اذهب إلى الصور',
       newNote: 'يعرض المتجر المنتج عندما يكون له اسم وسعر أكبر من صفر وصورة ومقاس واحد على الأقل. أضف مقاساته من المخزون بعد الحفظ.',
       discardTitle: 'تجاهل التغييرات؟', discardBody: 'غيّرت: {f}. لم تُحفظ.', keep: 'أكمل التعديل', discard: 'تجاهل التغييرات',
@@ -23284,7 +23292,7 @@
       e_brand_slug_too_long: 'اسم رابط هذه العلامة أطول من 64 حرفًا فلا يمكن لمنتج استخدامه. اختصره من شاشة العلامات.',
       e_invalid_featured_sort: 'ترتيب التمييز عدد صحيح من 0 إلى 100000.',
       e_invalid_date: 'أحد تاريخي التخفيض غير صحيح. راجع التاريخين.',
-      e_invalid_link: 'أحد مسارات الصور ليس مسارًا في هذا الموقع. استخدم مسارًا مثل /images/products/name.jpg.',
+      e_invalid_link: 'أحد مسارات الصور ليس مسارًا في هذا الموقع. استخدم مسارًا مثل {ex}.',
       e_product_not_found: 'هذا المنتج لم يعد موجودًا (حُذف من نافذة أخرى). أغلق المحرر وستُحدَّث القائمة.',
       e_invalid_product_id: 'هذا المنتج لم يعد موجودًا (حُذف من نافذة أخرى). أغلق المحرر وستُحدَّث القائمة.',
       e_not_signed_in: 'خرجت من الحساب. سجّل الدخول من جديد في نافذة أخرى ثم اضغط حفظ هنا: تغييراتك ما زالت في هذا النموذج.',
@@ -23295,7 +23303,7 @@
   var ERR_FIELD = { too_long_desc_en: 'descEn', too_long_desc_ar: 'descAr', too_long_category: 'cat', too_long_name_en: 'nameEn', too_long_name_ar: 'nameAr',
     unknown_brand: 'brand', brand_slug_too_long: 'brand', invalid_featured_sort: 'sort', invalid_date: 'kwFrom', invalid_link: 'image' }
 
-  var S = { rows: null, asked: false, E: null, own: false, lastClick: null, frame: 0 }
+  var S = { rows: null, asked: false, E: null, own: false, lastClick: null, frame: 0, back: null }
   var C = { root: null }   // the "Discard your changes?" dialog
   var rawFetch = window.fetch
 
@@ -23318,6 +23326,19 @@
   function codePoints(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) { var d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++ } n++ } return n }
   // the compiled form's own web-name rule (api chunk) = store_slug() of admin.php
   function slugify(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') }
+  // A path or a web name inside an Arabic sentence is one left-to-right unit (isolates U+2066 ... U+2069), or the leading "/" lands at
+  // the wrong end ("product/x/"). Plain characters, not markup: the same words go into the browser's validation bubble.
+  var LRI = String.fromCharCode(0x2066), PDI = String.fromCharCode(0x2069), EX = '/images/products/name.jpg'
+  function ltr(s) { return lang() === 'ar' ? LRI + s + PDI : s }
+  // the category as the database compares it (utf8mb4_unicode_ci, PAD SPACE): case and accents do not count, trailing spaces do not
+  // count, spaces inside the word DO count. MARKS = the combining accents U+0300-U+036F (built from code points: no invisible
+  // character in this file)
+  var MARKS = new RegExp('[' + String.fromCharCode(0x300) + '-' + String.fromCharCode(0x36f) + ']', 'g')
+  function catKey(s) {
+    var v = String(s == null ? '' : s).replace(/ +$/, '')
+    try { v = v.normalize('NFD').replace(MARKS, '') } catch (e) { /* an old browser: case only */ }
+    return v.toLowerCase()
+  }
   function setText(n, s) { if (n && n.textContent !== s) n.textContent = s }
   function setAttr(n, a, v) { if (!n) return; if (v == null) { if (n.hasAttribute(a)) n.removeAttribute(a) } else if (n.getAttribute(a) !== v) n.setAttribute(a, v) }
   function shown(n) { return !!(n && n.getClientRects && n.getClientRects().length) }
@@ -23335,6 +23356,15 @@
     msg = msg || ''
     if (c.__speMsg !== msg) { c.__speMsg = msg; try { c.setCustomValidity(msg) } catch (e) { /* not a form control */ } }
     setAttr(c, 'aria-invalid', msg ? 'true' : null)
+  }
+  // say `text` once, when the state named `key` moves to `state` (never for the state the editor opened in, never twice in a row)
+  function speak(E, key, state, text) {
+    if (!E.said || !E.n.say) return
+    var known = Object.prototype.hasOwnProperty.call(E.said, key), was = E.said[key]
+    E.said[key] = state
+    if (!known || was === state || !text) return
+    E.n.say.textContent = ''
+    setTimeout(function () { if (E.n.say) E.n.say.textContent = text }, 60)   // a fresh text node, so a repeated sentence is read again
   }
   function describe(c, id) {
     if (!c) return
@@ -23430,6 +23460,11 @@
     return c.value
   }
   function labelOf(c) {
+    // named as the owner sees them: the switch that replaced the "On sale" pill, the Kuwait-time date boxes in place of the hidden UTC ones
+    var E0 = S.E
+    if (E0 && c === E0.F.active) return t('listed')
+    if (E0 && c === E0.F.from) return t('dFrom')
+    if (E0 && c === E0.F.to) return t('dTo')
     var l = c.closest('label')
     if (l) { var sp = l.querySelector(':scope > span'); var s = clean(sp ? sp.textContent : l.textContent); if (s) return s }
     if (c.closest('.admin-gallery-path-row')) return t('images')
@@ -23480,6 +23515,13 @@
     // save went through. An empty box is written into the form's state as the empty string the form expects: one input event with a
     // value, then one with none (React reports a change only when the value moves), before the opening values are recorded.
     if (F.sale.value === '') { setValue(F.sale, '1'); setValue(F.sale, '') }
+    // THE SALE DATES ARE PUT INTO THE FORM'S STATE IN ONE FORMAT. products_all sends '2026-12-10 20:59:00' and the form keeps that text,
+    // while the browser shows (and this block reads) '2026-12-10T20:59'. The form's Save compares the two texts as strings, and a space
+    // sorts before "T": after an edit of the start alone, a same-day window ('2026-12-10 20:59:00' <= '2026-12-10T14:00') was refused as
+    // "The sale end must be later than the sale start." Both boxes are written in the T form, minutes only (a stored :59 seconds would
+    // also be a step mismatch in a hidden box, which blocks Save with nothing to point at): an empty value, then the value, so React
+    // reports the change whatever it last recorded. Before the opening values are taken, so it is not an unsaved change.
+    ;['from', 'to'].forEach(function (k) { var ms = parseDT(F[k].value); if (ms != null) { setValue(F[k], ''); setValue(F[k], fmtDT(ms)) } })
     E.base = snapshot(form)
     mo.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] })
     if (ov && ov.parentNode) mo.observe(ov.parentNode, { childList: true })
@@ -23499,8 +23541,29 @@
     mo.disconnect()
     closeConfirm(false)
     if (E && E.opener && E.opener.isConnected) {
+      S.back = null
       var a = document.activeElement
       if (!a || a === document.body || !a.isConnected || (E.overlay && !E.overlay.isConnected)) E.opener.focus()
+    } else if (S.back) {
+      // A SAVE REPLACES THE LIST. The compiled screen reloads its products after a save and draws every row again, so the Edit button
+      // that opened the editor is gone. The new row of the same product (its web name as it was sent) gets the focus once it is drawn.
+      ;[150, 500, 1200, 2500, 5000].forEach(function (ms) { setTimeout(refocus, ms) })
+    }
+  }
+  function refocus() {
+    var B = S.back
+    if (S.E || !B) return
+    if (Date.now() > B.until) { S.back = null; return }
+    var a = document.activeElement
+    if (a && a !== document.body && a.isConnected) { S.back = null; return }   // the owner has moved on: leave their focus alone
+    var rows = document.querySelectorAll('tr, article.m-row')
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]
+      if (!shown(r)) continue
+      var named = Array.prototype.some.call(r.querySelectorAll('td, p, span'), function (x) { return x.children.length === 0 && clean(x.textContent) === B.slug })
+      if (!named) continue
+      var bs = r.querySelectorAll('button')
+      for (var j = 0; j < bs.length; j++) if (/^Edit( product)?$/.test(clean(bs[j].textContent))) { S.back = null; bs[j].focus(); return }
     }
   }
 
@@ -23516,6 +23579,10 @@
       F.pill.parentNode.appendChild(n.sw)
     }
     if (!n.band || !n.band.isConnected) { n.band = el('div', 'spe-band'); n.band.hidden = true; F.head.parentNode.insertBefore(n.band, F.head.nextSibling) }
+    // ONE voice for a screen reader. The counters, the web-name note and the sale line change with every key; they are read with
+    // their box (aria-describedby) and are not live. This node speaks only when a state changes (a description goes over 280, the web
+    // name will move or is refused, the sale's state), with the sentence of that moment.
+    if (!n.say || !n.say.isConnected) { n.say = el('div', 'spe-sr'); n.say.setAttribute('role', 'status'); form.appendChild(n.say); E.said = {} }
     var activeLabel = F.active.closest('label')
     if (!n.onHint || !n.onHint.isConnected) {
       n.onHint = el('p', 'spe-hint'); n.onHint.id = 'spe-onhint'
@@ -23526,14 +23593,14 @@
     ;['en', 'ar'].forEach(function (l) {
       var box = l === 'en' ? F.descEn : F.descAr, key = 'cnt' + l
       if (n[key] && n[key].isConnected) return
-      n[key] = el('div', 'spe-count'); n[key].id = 'spe-cnt-' + l; n[key].setAttribute('aria-live', 'polite')
+      n[key] = el('div', 'spe-count'); n[key].id = 'spe-cnt-' + l
       var lab = box.closest('label'); lab.parentNode.insertBefore(n[key], lab.nextSibling)
       describe(box, n[key].id)
     })
     // 4. the notes under the web name / category row, and the category suggestions
     if (!n.under || !n.under.isConnected) {
       n.under = el('div', 'spe-under')
-      n.slugNote = n.under.appendChild(el('div', 'spe-note')); n.slugNote.id = 'spe-slugnote'; n.slugNote.hidden = true; n.slugNote.setAttribute('aria-live', 'polite')
+      n.slugNote = n.under.appendChild(el('div', 'spe-note')); n.slugNote.id = 'spe-slugnote'; n.slugNote.hidden = true
       n.slugText = n.slugNote.appendChild(el('p', 'spe-ntext'))
       n.slugPhoto = n.slugNote.appendChild(el('p', 'spe-ntext')); n.slugPhoto.hidden = true
       n.slugUndo = n.slugNote.appendChild(el('button', 'spe-btn')); n.slugUndo.type = 'button'
@@ -23570,7 +23637,7 @@
       }
       n.kwFrom = mk('from', 'spe-dfrom', t('dFrom')); n.kwTo = mk('to', 'spe-dto', t('dTo'))
       n.dHint = n.dates.appendChild(el('p', 'spe-dhint', t('dHint'))); n.dHint.id = 'spe-dhint'
-      n.dStat = n.dates.appendChild(el('p', 'spe-dstat')); n.dStat.id = 'spe-dstat'; n.dStat.setAttribute('aria-live', 'polite')
+      n.dStat = n.dates.appendChild(el('p', 'spe-dstat')); n.dStat.id = 'spe-dstat'
       n.dClear = n.dates.appendChild(el('button', 'spe-btn spe-clear', t('dClear'))); n.dClear.type = 'button'
       n.dClear.addEventListener('click', function () { var E2 = S.E; if (!E2) return; E2.n.kwFrom.value = ''; E2.n.kwTo.value = ''; fromKuwait('both'); E2.n.kwFrom.focus() })
       sortLab.parentNode.insertBefore(n.dates, sortLab)
@@ -23601,12 +23668,13 @@
     setAttr(n.sw, 'aria-checked', on ? 'true' : 'false')
     setText(n.swText, t('listed'))
     setText(n.onHint, t('onSaleHint'))
-    // the band: what keeps a switched-on product out of the shop (as last saved), or what a new one needs
+    // the band: what keeps a switched-on product out of the shop (as last saved), or what a new one needs. products_all gives the reasons
+    // for every row, so a product that is OFF and is being switched on here is told too ("after you save, shoppers will still not see it")
     var row = E.isNew ? null : rowBySlug(E.origSlug), bandText = '', tone = 'warn', photo = false
     if (E.isNew) { bandText = t('newNote'); tone = 'info' }
-    else if (on && row && Number(row.active) === 1 && Array.isArray(row.hidden_reasons) && row.hidden_reasons.length) {
+    else if (on && row && Array.isArray(row.hidden_reasons) && row.hidden_reasons.length) {
       var rs = row.hidden_reasons.filter(function (k) { return /^(photo|sku|price|name)$/.test(k) })
-      if (rs.length) { bandText = t('hidden', { r: rs.map(function (k) { return t('r_' + k) }).join(', ') }); photo = rs.indexOf('photo') >= 0 }
+      if (rs.length) { bandText = t(Number(row.active) === 1 ? 'hidden' : 'hiddenOn', { r: rs.map(function (k) { return t('r_' + k) }).join(', ') }); photo = rs.indexOf('photo') >= 0 }
     }
     if (n.band.__text !== bandText + tone + photo) {
       n.band.__text = bandText + tone + photo
@@ -23632,6 +23700,7 @@
       setAttr(out, 'data-state', state)
       setText(out, state === 'bad' ? t('countBad', { n: len, k: len - DESC_MAX }) : state === 'kept' ? t('countKept', { n: len }) : t('count', { n: len }))
       invalid(box, state === 'bad' ? t('vDesc', { n: len }) : '')
+      speak(E, 'desc' + l, state, state === 'bad' ? t('vDesc', { n: len }) : '')
     })
     // the web name, as the form will send it: slugify(web name || English name)
     var raw = F.slug.value ? F.slug.value : F.nameEn.value
@@ -23639,31 +23708,37 @@
     if (clean(F.nameEn.value) || F.slug.value) {
       if (!slug) msg = t('vSlugEmpty')
       else if (slug.length > SLUG_MAX) msg = t('vSlugLong', { n: slug.length })
-      else if (S.rows && slug !== E.origSlug && rowBySlug(slug)) msg = t('vSlugTaken', { s: slug })
+      else if (S.rows && slug !== E.origSlug && rowBySlug(slug)) msg = t('vSlugTaken', { s: ltr(slug) })
     }
     invalid(F.slug, msg)
     if (!E.isNew && E.origSlug && slug && slug !== E.origSlug && !msg) move = true
     var origRow = rowBySlug(E.origSlug)
-    var photoBySlug = move && origRow && !clean(origRow.image) && !clean(origRow.images) && !clean(F.image.value)
+    // the photo really is a file named after the old web name only when the row has none in its columns, the shop does find one
+    // (no "photo" in hidden_reasons), and this edit adds none (main path or a gallery row)
+    var galleryNow = Array.prototype.some.call(form.querySelectorAll('.admin-gallery-path-row input'), function (c) { return !!clean(c.value) })
+    var photoBySlug = move && origRow && !clean(origRow.image) && !clean(origRow.images) && !clean(F.image.value) && !galleryNow
+      && Array.isArray(origRow.hidden_reasons) && origRow.hidden_reasons.indexOf('photo') < 0
     n.slugNote.hidden = !(msg || move)
     setAttr(n.slugNote, 'data-tone', msg ? 'bad' : 'warn')
-    setText(n.slugText, msg || (move ? t('slugMove', { o: E.origSlug, n: slug }) : ''))
+    setText(n.slugText, msg || (move ? t('slugMove', { o: ltr('/product/' + E.origSlug), n: ltr('/product/' + slug) }) : ''))
     n.slugPhoto.hidden = !photoBySlug
-    setText(n.slugPhoto, photoBySlug ? t('slugPhoto', { o: E.origSlug }) : '')
+    setText(n.slugPhoto, photoBySlug ? t('slugPhoto', { f: ltr(E.origSlug + '.jpg') }) : '')
     n.slugUndo.hidden = !(move || (msg && !E.isNew && E.origSlug && slug !== E.origSlug))
-    setText(n.slugUndo, t('slugUndo', { o: E.origSlug }))
+    // words only while it is shown: a hidden note named by aria-describedby still gives its text to the box's description
+    setText(n.slugUndo, n.slugUndo.hidden ? '' : t('slugUndo', { o: ltr('/product/' + E.origSlug) }))
+    speak(E, 'slug', msg ? 'bad' : (move ? 'move' : 'ok'), msg || (move ? t('slugMove', { o: ltr('/product/' + E.origSlug), n: ltr('/product/' + slug) }) : ''))
     // the category: suggestions from the catalogue, and a note for a new word
     if (S.rows) {
       var count = {}, spell = {}
-      S.rows.forEach(function (r) { var c = clean(r && r.category); if (!c) return; var k = c.toLowerCase(); count[k] = (count[k] || 0) + 1; if (!spell[k]) spell[k] = c })
+      S.rows.forEach(function (r) { var c = clean(r && r.category); if (!c) return; var k = catKey(r.category); count[k] = (count[k] || 0) + 1; if (!spell[k]) spell[k] = c })
       var keys = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1) })
       var sig = keys.map(function (k) { return spell[k] }).join('|')
       if (n.catsSig !== sig) {
         n.catsSig = sig; n.cats.textContent = ''
         keys.forEach(function (k) { var o = document.createElement('option'); o.value = spell[k]; n.cats.appendChild(o) })
       }
-      // utf8mb4_unicode_ci: case and trailing spaces do not count (admin.php store_admin_category)
-      var typed = clean(F.cat.value), isNewCat = typed && !count[typed.toLowerCase()]
+      // as admin.php store_admin_category compares it: PHP trim() of what is typed, then the column's collation (catKey)
+      var typed = phpTrim(F.cat.value), isNewCat = typed && !count[catKey(typed)]
       n.catNote.hidden = !isNewCat
       setText(n.catNote, isNewCat ? t('catNew', { c: typed }) : '')
     }
@@ -23678,12 +23753,13 @@
     // image paths (the main one and every gallery row)
     var linkMsg = ''
     var paths = [F.image].concat(Array.prototype.slice.call(form.querySelectorAll('.admin-gallery-path-row input')))
-    paths.forEach(function (c) { var v = clean(c.value); var bad = !!v && !LINK.test(v); invalid(c, bad ? t('vLink') : ''); if (bad && c === F.image) linkMsg = t('vLink') })
+    // PHP trim() as the server's store_internal_href does: a no-break space at the end is kept there, and refused
+    paths.forEach(function (c) { var v = phpTrim(c.value); var bad = v !== '' && !LINK.test(v); invalid(c, bad ? t('vLink', { ex: ltr(EX) }) : ''); if (bad && c === F.image) linkMsg = t('vLink', { ex: ltr(EX) }) })
     n.linkNote.hidden = !linkMsg
     setText(n.linkNote, linkMsg)
-    // featured order
-    var sv = F.sort.value
-    invalid(F.sort, sv !== '' && (!/^\d{1,6}$/.test(sv) || Number(sv) > SORT_MAX) && !F.sort.validity.badInput ? t('vSort') : '')
+    // featured order: the number the form sends (Number(...)), which must be a whole number 0-100000 ("5.0", "1e3" and "007" are fine)
+    var sv = F.sort.value, sn = Number(sv)
+    invalid(F.sort, sv !== '' && !(Number.isInteger(sn) && sn >= 0 && sn <= SORT_MAX) && !F.sort.validity.badInput ? t('vSort') : '')
     // the sale dates
     syncDates(E)
     // a refused Save
@@ -23696,9 +23772,9 @@
     var E = S.E
     if (!E) return
     var F = E.F, n = E.n
-    // both boxes are written in one format, so the form's own text comparison (end > start) compares like with like
+    // the box that was edited (both, for "Clear dates"); the other one is already in the T form since the editor opened (open())
     ;['from', 'to'].forEach(function (k) {
-      if (which !== 'both' && which !== k && !(parseDT(F[k].value) != null && F[k].value.indexOf('T') < 0)) return
+      if (which !== 'both' && which !== k) return
       var box = k === 'from' ? n.kwFrom : n.kwTo
       if (box.validity && box.validity.badInput) return   // still being typed: the browser holds an incomplete date
       var kw = box.value, ms = parseDT(kw)
@@ -23742,6 +23818,8 @@
     n.dStat.hidden = !stat
     setAttr(n.dStat, 'data-tone', tone || null)
     setText(n.dStat, stat)
+    // spoken when the sale's state changes (backwards, ended, scheduled, running, none), not on every minute typed
+    speak(E, 'dates', off ? 'off' : (backwards ? 'bad' : (tone || 'none') + (a != null && a > now ? 'soon' : '')), stat)
   }
 
   // ------------------------------------------------------------------ a refused Save
@@ -23762,7 +23840,9 @@
     // the compiled screen says its own sentence for the tokens it knows; a bare token is explained here
     if (/^[a-z][a-z0-9_]{2,60}$/.test(tok)) {
       var help = el('div', 'spe-errhelp')
-      help.appendChild(el('p', 'spe-ntext', STR.en['e_' + tok] ? t('e_' + tok) : t('e_generic', { t: tok })))
+      // an alert the first time this token is shown: a screen reader hears the sentence right after the compiled "Not saved, <token>"
+      if (first) help.setAttribute('role', 'alert')
+      help.appendChild(el('p', 'spe-ntext', STR.en['e_' + tok] ? t('e_' + tok, { ex: ltr(EX) }) : t('e_generic', { t: tok })))
       var target = ERR_FIELD[tok]
       if (target) {
         var gb = help.appendChild(el('button', 'spe-btn', t('goField'))); gb.type = 'button'
@@ -23854,24 +23934,41 @@
   document.addEventListener('keydown', function (e) {
     var E = S.E
     if (!E) return
+    // Ctrl/Cmd+S by the KEY, whatever the keyboard layout: with the Arabic layout on, e.key is the Arabic letter of that key, and the
+    // browser's own "Save page as" would open. A Latin layout (Dvorak, AZERTY) is read by the letter it types.
+    var k = e.key || ''
+    var isSave = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === 's' || k === 'S' || (!/^[A-Za-z]$/.test(k) && (e.code === 'KeyS' || e.keyCode === 83)))
+    // an editor that is still mounted but hidden (the owner went to another screen: the compiled admin hides screens, it does not
+    // unmount them) takes no key at all
+    if (!E.form.isConnected || !shown(E.form)) return
+    if (isSave) e.preventDefault()                      // never the browser's "Save page as" while the editor is open
     if (C.root) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeConfirm(true) }
       else if (e.key === 'Tab') trap(C.root, e)
       return
     }
-    if (!E.form.isConnected || e.isComposing) return
-    // only keys pressed in the editor (or with focus lost to the page): another dialog on top keeps its own keys
+    if (e.isComposing) return
+    // only keys pressed in the editor (or with focus lost to the page, or on the save bar that mirrors Save): another dialog on top
+    // keeps its own keys
     var tg = e.target
-    if (!(E.overlay && (E.overlay.contains(tg) || tg === document.body || tg === document.documentElement))) return
-    if (e.key === 'Escape' && !e.defaultPrevented) {
-      var lb = E.form.querySelector('.admin-image-lightbox')
-      e.preventDefault()
-      if (lb) lb.click(); else E.F.cancel.click()     // the click goes through the same "discard?" question
+    var inEditor = E.overlay && (E.overlay.contains(tg) || tg === document.body || tg === document.documentElement)
+    if (isSave) {
+      if ((inEditor || (tg && tg.closest && tg.closest('[data-sporta-savebar]'))) && !E.F.save.disabled) { if (E.form.requestSubmit) E.form.requestSubmit(E.F.save); else E.F.save.click() }
       return
     }
-    if ((e.key === 's' || e.key === 'S') && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+    if (!inEditor) return
+    if (e.key === 'Escape' && !e.defaultPrevented) {
+      // a box that may have the browser's own pop-up open (suggestions, a date picker, a select) keeps its Escape (Safari and Firefox
+      // hand it to the page first)
+      var tag = tg.tagName
+      if (tag === 'SELECT' || (tag === 'INPUT' && (tg.hasAttribute('list') || /^(date|datetime-local|time|month|week)$/.test(tg.type)))) return
+      var lb = E.form.querySelector('.admin-image-lightbox')
       e.preventDefault()
-      if (!E.F.save.disabled) { if (E.form.requestSubmit) E.form.requestSubmit(E.F.save); else E.F.save.click() }
+      if (lb) { lb.click(); return }
+      var from = document.activeElement
+      E.F.cancel.click()                                // the click goes through the same "discard?" question
+      // "Keep editing" brings the caret back to where the owner was typing, not to Cancel at the bottom of the form
+      if (C.root && from && from !== E.F.cancel && E.overlay.contains(from) && from.isConnected) C.back = from
       return
     }
     if (e.key === 'Tab' && E.overlay) trap(E.overlay, e)
@@ -23882,10 +23979,17 @@
     e.preventDefault(); e.returnValue = ''
   })
   window.addEventListener('popstate', soon)
-  document.addEventListener('submit', function (e) { if (S.E && e.target === S.E.form) { setTimeout(ensure, 0); setTimeout(ensure, 600) } }, true)
+  document.addEventListener('submit', function (e) {
+    var E = S.E
+    if (!E || e.target !== E.form) return
+    // where focus goes back if this save succeeds (the list is drawn again): the product's web name as the form sends it
+    S.back = { slug: slugify(E.F.slug.value ? E.F.slug.value : E.F.nameEn.value), until: Date.now() + 8000 }
+    setTimeout(ensure, 0); setTimeout(ensure, 600)
+  }, true)
 
   // ------------------------------------------------------------------ the look
   var CSS = '[data-spe-hide],[data-spe][hidden]{display:none!important}'
+    + '.spe-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
     + '.admin-editor-modal[data-spe-on] .admin-editor-status{display:none!important}'
     + '.admin-editor-modal[data-spe-on] h3[tabindex="-1"]:focus{outline:none;box-shadow:none}'
     + '.spe-listed{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.25rem .875rem .25rem .375rem;border:1px solid #94a3b8;border-radius:999px;background:#fff;color:#334155;font:inherit;font-size:.8125rem;font-weight:700;line-height:1.2;cursor:pointer}'

@@ -47,7 +47,8 @@ const ROWS = () => [
   { id: 4, slug: 'air-max', name_en: 'Air Max', name_ar: 'اير ماكس', desc_en: null, desc_ar: null, price: '39.000', sale_price: '30.000', sale_starts_at: '2026-12-10 15:00:00', sale_ends_at: null, featured: 0, featured_sort: 0, category: 'shoes', brand_slug: null, image: null, images: null, active: 1, listed: true, hidden_reasons: [] },
   { id: 3, slug: 'long-desc-hoodie', name_en: 'Team Hoodie', name_ar: 'هودي الفريق', desc_en: LONG, desc_ar: 'وصف.', price: '24.000', sale_price: null, sale_starts_at: null, sale_ends_at: null, featured: 0, featured_sort: 0, category: 'tops', brand_slug: null, image: null, images: null, active: 1, listed: true, hidden_reasons: [] },
   { id: 2, slug: 'hidden-cap', name_en: 'Team Cap', name_ar: 'قبعة مخفية', desc_en: 'Cap.', desc_ar: 'قبعة.', price: '5.000', sale_price: null, sale_starts_at: null, sale_ends_at: null, featured: 0, featured_sort: 0, category: 'caps', brand_slug: null, image: null, images: null, active: 0, listed: false, hidden_reasons: ['photo'] },
-  { id: 1, slug: 'run-shorts', name_en: 'Run Shorts', name_ar: 'شورت الجري', desc_en: 'Light shorts.', desc_ar: 'شورت خفيف.', price: '11.250', sale_price: null, sale_starts_at: null, sale_ends_at: null, featured: 0, featured_sort: 0, category: 'shorts', brand_slug: null, image: null, images: '/images/products/run-shorts-aaaa000001.jpg', active: 1, listed: true, hidden_reasons: [] },
+  { id: 1, slug: 'run-shorts', name_en: 'Run Shorts', name_ar: 'شورت الجري', desc_en: 'Light shorts.', desc_ar: 'شورت خفيف.', price: '11.250', sale_price: null, sale_starts_at: null, sale_ends_at: null, featured: 0, featured_sort: 0, category: 'men tops', brand_slug: null, image: null, images: '/images/products/run-shorts-aaaa000001.jpg', active: 1, listed: true, hidden_reasons: [] },
+  { id: 7, slug: 'evening-tee', name_en: 'Evening Tee', name_ar: 'تيشيرت المساء', desc_en: 'One evening only.', desc_ar: 'مساء واحد.', price: '12.000', sale_price: '9.000', sale_starts_at: '2026-12-10 15:00:00', sale_ends_at: '2026-12-10 20:59:00', featured: 0, featured_sort: 0, category: 'tops', brand_slug: null, image: '/images/products/evening-tee.jpg', images: null, active: 1, listed: true, hidden_reasons: [] },
 ]
 
 // ------------------------------------------------------------------------------------------------------------- the harness
@@ -177,6 +178,17 @@ head('Opening: a dialog, focus, the listed switch, the band')
     is(f.band === null, 'a listed product gets no band')
   })
   await scen({}, async (t) => {
+    await openEditor(t, 'hidden-cap')
+    let f = await F(t)
+    is(f.sw.checked === 'false' && f.band === null, 'a switched-off product: no band while it stays off')
+    await t.page.click('.spe-listed'); await sleep(250)
+    f = await F(t)
+    is(f.band && /After you save, shoppers will still not see this product: no photo/.test(f.band.text), 'switching it ON here: told that the shop will still hide it (no photo)', JSON.stringify(f.band))
+    await t.page.evaluate(() => document.querySelector('.admin-editor-actions button[type="button"]').click()); await sleep(300)
+    const c = await t.page.evaluate(() => (document.querySelector('.spe-cf') || {}).textContent || '')
+    is(/You changed: Listed in the shop\./.test(c), 'the discard question names the switch as the owner sees it ("Listed in the shop", not "On sale")', c)
+  })
+  await scen({}, async (t) => {
     await t.page.keyboard.press('Escape')   // nothing open: the key does nothing
     await openNew(t)
     const f = await F(t)
@@ -234,12 +246,13 @@ head('Web name and category')
   await scen({}, async (t) => {
     await openEditor(t, 'vanquish-tee-white')
     let f = await F(t)
-    is(f.cats.join('|') === 'shoes|tops|caps|shorts' && f.catList === 'spe-cats', 'the category box suggests the categories the catalogue uses, most used first', f.cats.join('|'))
+    is(f.cats.join('|') === 'tops|shoes|caps|men tops' && f.catList === 'spe-cats', 'the category box suggests the categories the catalogue uses, most used first', f.cats.join('|'))
     is(f.slugNote === null, 'no web-name note while it is unchanged')
     await fill(t, 'Web name', 'vanquish-tee-white-2')
     f = await F(t)
     is(f.slugNote && f.slugNote.tone === 'warn' && /from \/product\/vanquish-tee-white to \/product\/vanquish-tee-white-2/.test(f.slugNote.text), 'changing it warns: the old address and the new one', JSON.stringify(f.slugNote))
-    is(/the shop will hide the product until a photo is set/.test(f.slugNote.text), 'and, for a product whose photo is found by its web name, that the shop will hide it')
+    is(!/the shop will hide the product/.test(f.slugNote.text), 'no "photo found by the web name" sentence for a product that has no photo at all (hidden_reasons has "photo")')
+    is(await t.page.evaluate(() => document.querySelector('#spe-slugnote button').textContent) === 'Keep /product/vanquish-tee-white', 'the note offers the old web name back')
     await t.page.click('#spe-slugnote button'); await sleep(200)
     f = await F(t)
     is(f.slug === 'vanquish-tee-white' && f.slugNote === null, '"Keep /product/..." puts the old web name back', f.slug)
@@ -261,6 +274,21 @@ head('Web name and category')
     await fill(t, 'Category', 'SHOES')
     f = await F(t)
     is(f.catNote === '', 'a known one in other letters is not (the database matches it without case)')
+    await fill(t, 'Category', 'Mén Tops  ')
+    f = await F(t)
+    is(f.catNote === '', 'nor one with an accent and trailing spaces (the column\'s collation ignores both)', f.catNote)
+    await fill(t, 'Category', 'men  tops')
+    f = await F(t)
+    is(/New category: no product uses "men  tops"/.test(f.catNote), 'two spaces inside the word ARE a new category (the collation counts them)', f.catNote)
+    await fill(t, 'Category', 'tops')
+  })
+  await scen({}, async (t) => {
+    await openEditor(t, 'air-max')
+    await fill(t, 'Web name', 'air-max-classic')
+    const f = await F(t)
+    is(f.slugNote && /\(air-max\.jpg and so on; no main image path is set\), so the shop will hide the product until a photo is set below/.test(f.slugNote.text), 'a product whose photo is a file named after its web name: renaming it warns that the shop will hide it', JSON.stringify(f.slugNote))
+    await fill(t, 'Main image path', '/images/products/air-max.jpg')
+    is(!/the shop will hide the product/.test((await F(t)).slugNote.text), 'and the warning goes once a main image path is given in the same edit')
   })
 }
 
@@ -286,8 +314,11 @@ head('Prices, image paths, featured order')
     await fill(t, 'Featured order', '1.5')
     f = await F(t)
     is(!f.sortValid && !(await save(t)), 'featured order 1.5: Save stops (the server answers invalid_featured_sort)')
-    await fill(t, 'Featured order', '2')
+    await fill(t, 'Featured order', '5.0')
+    f = await F(t)
+    is(f.sortValid, 'featured order 5.0 is fine: the form sends the number 5')
     is(await save(t), 'with every box right, Save sends the product')
+    is(posts(t).at(-1).b.featured_sort === 5, 'and featured_sort goes out as the whole number 5', JSON.stringify(posts(t).at(-1).b.featured_sort))
   })
 }
 
@@ -323,6 +354,16 @@ head('Sale dates in Kuwait time')
     is(f.kwOff && /Add a sale price first/.test(f.dHint), 'no sale price: the dates are off and say why', f.dHint)
   })
   await scen({}, async (t) => {
+    await openEditor(t, 'evening-tee')
+    await t.page.fill('#spe-dfrom', '2026-12-10T17:00'); await sleep(200)
+    const f = await F(t)
+    is(f.dTone === 'ok' && f.kwTo === '2026-12-10T23:59', 'a one-evening sale stored in the database format: only its start is moved (to 17:00 Kuwait)', f.dStat)
+    is(await save(t), 'Save sends it (the compiled form compared "2026-12-10 20:59:00" with "2026-12-10T14:00" as text and refused it)')
+    const b = (posts(t).at(-1) || {}).b || {}
+    is(b.sale_starts_at === '2026-12-10T14:00' && b.sale_ends_at === '2026-12-10T20:59', 'both dates go out in one format, the end unchanged', JSON.stringify([b.sale_starts_at, b.sale_ends_at]))
+    is(await t.page.evaluate(() => !document.querySelector('form.admin-editor-modal .admin-notice--error')), 'no "Not saved" notice')
+  })
+  await scen({}, async (t) => {
     await openEditor(t, 'air-max')
     const f = await F(t)
     is(f.kwFrom === '2026-12-10T18:00' && f.dTone === 'ok' && /Scheduled: the sale starts Thu, 10 Dec 2026, 18:00/.test(f.dStat), 'a start with no end: scheduled', f.dStat)
@@ -338,6 +379,7 @@ head('A refused Save is shown and explained')
     await save(t); await sleep(600)
     const f = await F(t)
     is(f.errHelp && /The category is longer than 40 characters/.test(f.errHelp.text) && f.errHelp.btn, 'a raw token gets a sentence and "Show the field"', JSON.stringify(f.errHelp))
+    is(await t.page.evaluate(() => document.querySelector('.spe-errhelp').getAttribute('role') === 'alert'), 'and that sentence is an alert (a screen reader hears it after "Not saved")')
     const seen = await t.page.evaluate(() => { const f = document.querySelector('form.admin-editor-modal'), n = f.querySelector('.admin-notice--error'); const a = f.getBoundingClientRect(), b = n.getBoundingClientRect(); return b.top >= a.top - 1 && b.bottom <= a.bottom + 1 })
     is(seen, 'the "Not saved" notice is brought into view (it is drawn at the top, Save at the bottom)')
     await t.page.click('.spe-errhelp button'); await sleep(400)
@@ -400,6 +442,63 @@ head('Unsaved changes, Escape, Tab, leaving the page')
   })
 }
 
+head('Keys: Escape in a box with a pop-up, Keep editing, Ctrl+S on the Arabic layout, a hidden editor, focus after a save')
+{
+  await scen({}, async (t) => {
+    await openEditor(t, 'vanquish-tee-white')
+    await fill(t, 'Name (English)', 'Vanquish Tee White 2')
+    // Escape in Category (it has suggestions): the box keeps the key, the editor neither closes nor asks
+    await t.page.evaluate(() => [...document.querySelectorAll('form.admin-editor-modal label > span')].find((s) => s.textContent.trim() === 'Category').parentNode.querySelector('input').focus())
+    await t.page.keyboard.press('Escape'); await sleep(250)
+    is(await t.page.evaluate(() => !!document.querySelector('form.admin-editor-modal') && !document.querySelector('.spe-cf')), 'Escape in Category (a box with suggestions) is left to the box: no question, the editor stays')
+    // Escape from a name box with changes: the question; Keep editing brings the caret back to that box
+    await t.page.evaluate(() => [...document.querySelectorAll('form.admin-editor-modal label > span')].find((s) => s.textContent.trim() === 'Name (English)').parentNode.querySelector('input').focus())
+    await t.page.keyboard.press('Escape'); await sleep(250)
+    await t.page.click('.spe-cf-keep'); await sleep(200)
+    is(await t.page.evaluate(() => document.activeElement === [...document.querySelectorAll('form.admin-editor-modal label > span')].find((s) => s.textContent.trim() === 'Name (English)').parentNode.querySelector('input')), '"Keep editing" after Escape puts the caret back in the box being typed in (not on Cancel)')
+    // Ctrl+S with the Arabic layout: e.key is the Arabic letter, the key is KeyS
+    const r = await t.page.evaluate(() => { const ev = new KeyboardEvent('keydown', { key: 'س', code: 'KeyS', keyCode: 83, ctrlKey: true, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(ev); return ev.defaultPrevented })
+    await sleep(800)
+    is(r && posts(t).length === 1, 'Ctrl+S with the Arabic keyboard layout saves (and the browser\'s "Save page as" is held back)', JSON.stringify([r, posts(t).length]))
+  })
+  await scen({ save: { status: 400, body: { error: 'not_in_this_test' } } }, async (t) => {
+    await openEditor(t, 'vanquish-tee-white')
+    await fill(t, 'Sale price (KWD)', '8')
+    await nav(t.page, 'Orders'); await sleep(700)
+    const hidden = await t.page.evaluate(() => { const f = document.querySelector('form.admin-editor-modal'); return !!f && f.getClientRects().length === 0 })
+    await t.page.evaluate(() => document.body.focus())
+    await t.page.keyboard.press('Control+s'); await sleep(700)
+    await t.page.keyboard.press('Escape'); await sleep(300)
+    is(hidden && posts(t).length === 0 && !(await t.page.evaluate(() => !!document.querySelector('.spe-cf'))), 'an editor left behind on another screen (mounted, hidden) takes no key: Ctrl+S saves nothing, Escape asks nothing', JSON.stringify([hidden, posts(t).length]))
+  })
+  await scen({}, async (t) => {
+    await openEditor(t, 'vanquish-tee-white')
+    await fill(t, 'Sale price (KWD)', '8')
+    await t.page.keyboard.press('Control+s')
+    await t.page.waitForFunction(() => !document.querySelector('form.admin-editor-modal'), null, { timeout: 5000 }).catch(() => {})
+    let ok = false
+    for (let i = 0; i < 30 && !ok; i++) { await sleep(200); ok = await t.page.evaluate(() => { const a = document.activeElement, r = a && a.closest('tr, article.m-row'); return !!r && /^Edit( product)?$/.test(a.textContent.trim()) && [...r.querySelectorAll('td, p, span')].some((n) => n.textContent.trim() === 'vanquish-tee-white') }) }
+    is(ok, 'after a successful save (the list is drawn again) focus lands on the saved product\'s new Edit button', await t.page.evaluate(() => document.activeElement.tagName + ' ' + document.activeElement.textContent.trim().slice(0, 30)))
+  })
+  await scen({}, async (t) => {
+    await openEditor(t, 'vanquish-tee-white')
+    const live = await t.page.evaluate(() => ['#spe-cnt-en', '#spe-slugnote', '#spe-dstat'].map((s) => { const n = document.querySelector(s); return n && n.getAttribute('aria-live') }))
+    is(live.every((x) => x === null), 'the counters, the web-name note and the sale line are not live regions (they changed with every key)', JSON.stringify(live))
+    const undo0 = await t.page.evaluate(() => document.querySelector('#spe-slugnote button').textContent)
+    is(undo0 === '', 'the hidden web-name note gives the box no words ("Keep /product/..." only while it shows)', JSON.stringify(undo0))
+    await fill(t, 'Description (English)', 'x'.repeat(279)); await sleep(150)
+    await fill(t, 'Description (English)', 'x'.repeat(281)); await sleep(300)
+    const said = await t.page.evaluate(() => document.querySelector('form.admin-editor-modal .spe-sr[role="status"]').textContent)
+    is(/Shorten this description to 280 characters or less \(it has 281\)/.test(said), 'one status voice says it once, when the description goes over 280', said)
+  })
+  await scen({ lang: 'ar' }, async (t) => {
+    await openEditor(t, 'vanquish-tee-white')
+    await fill(t, 'Web name', 'vanquish-new')
+    const txt = await t.page.evaluate(() => document.querySelector('#spe-slugnote .spe-ntext').textContent)
+    is(txt.includes('\u2066/product/vanquish-tee-white\u2069') && txt.includes('\u2066/product/vanquish-new\u2069'), 'Arabic: each path is one left-to-right unit (the "/" stays at its start)', JSON.stringify(txt.slice(0, 80)))
+  })
+}
+
 // ===================================================================================================== 8. writes nothing, Brands left alone
 head('The block writes nothing, and leaves other editors alone')
 {
@@ -454,6 +553,14 @@ const mutate = (from, to) => {
   return SRC.slice(0, B0) + BLOCK.replace(from, to) + SRC.slice(B1)
 }
 const MUTANTS = [
+  ['category matched after squeezing its spaces', "var typed = phpTrim(F.cat.value), isNewCat = typed && !count[catKey(typed)]", "var typed = phpTrim(F.cat.value), isNewCat = typed && !count[catKey(typed.replace(/ +/g, ' '))]", async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Category', 'men  tops'); return (await F(t)).catNote === '' })],
+  ['featured order read as typed text', 'invalid(F.sort, sv !== \'\' && !(Number.isInteger(sn) && sn >= 0 && sn <= SORT_MAX)', "invalid(F.sort, sv !== '' && !(/^\\d{1,6}$/.test(sv) && sn <= SORT_MAX)", async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Featured order', '5.0'); return !(await F(t)).sortValid })],
+  ['dates left in the database format', ";['from', 'to'].forEach(function (k) { var ms = parseDT(F[k].value); if (ms != null) { setValue(F[k], ''); setValue(F[k], fmtDT(ms)) } })", '', async (js) => scen({ js }, async (t) => { await openEditor(t, 'evening-tee'); await t.page.fill('#spe-dfrom', '2026-12-10T17:00'); await sleep(200); return !(await save(t)) })],
+  ['Ctrl+S by the letter only', "(k === 's' || k === 'S' || (!/^[A-Za-z]$/.test(k) && (e.code === 'KeyS' || e.keyCode === 83)))", "(k === 's' || k === 'S')", async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Sale price (KWD)', '8'); await t.page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'س', code: 'KeyS', keyCode: 83, ctrlKey: true, bubbles: true, cancelable: true }))); await sleep(700); return posts(t).length === 0 })],
+  ['no focus after a save', ';[150, 500, 1200, 2500, 5000].forEach(function (ms) { setTimeout(refocus, ms) })', '', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Sale price (KWD)', '8'); await t.page.keyboard.press('Control+s'); await sleep(3000); return !(await t.page.evaluate(() => /^Edit( product)?$/.test(document.activeElement.textContent.trim()))) })],
+  ['Escape taken from a box with a pop-up', "if (tag === 'SELECT' || (tag === 'INPUT' && (tg.hasAttribute('list') || /^(date|datetime-local|time|month|week)$/.test(tg.type)))) return", '', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await t.page.evaluate(() => [...document.querySelectorAll('form.admin-editor-modal label > span')].find((s) => s.textContent.trim() === 'Category').parentNode.querySelector('input').focus()); await t.page.keyboard.press('Escape'); await sleep(300); return !(await t.page.evaluate(() => !!document.querySelector('form.admin-editor-modal'))) })],
+  ['no warning when switching on a hidden product', "else if (on && row && Array.isArray(row.hidden_reasons) && row.hidden_reasons.length) {", "else if (on && row && Number(row.active) === 1 && Array.isArray(row.hidden_reasons) && row.hidden_reasons.length) {", async (js) => scen({ js }, async (t) => { await openEditor(t, 'hidden-cap'); await t.page.click('.spe-listed'); await sleep(250); return (await F(t)).band === null })],
+  ['keys taken by a hidden editor', 'if (!E.form.isConnected || !shown(E.form)) return', 'if (!E.form.isConnected) return', async (js) => scen({ js, save: { status: 400, body: { error: 'not_in_this_test' } } }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Sale price (KWD)', '8'); await nav(t.page, 'Orders'); await sleep(700); await t.page.evaluate(() => document.body.focus()); await t.page.keyboard.press('Control+s'); await sleep(700); return posts(t).length > 0 })],
   ['no custom validity (Save is not stopped)', "try { c.setCustomValidity(msg) } catch (e) { /* not a form control */ }", '', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Description (English)', 'x'.repeat(300)); return await save(t) })],
   ['the empty sale box left as null', "if (F.sale.value === '') { setValue(F.sale, '1'); setValue(F.sale, '') }", '', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); return !(await save(t)) })],
   ['no Kuwait offset', 'KW = 3 * 3600000', 'KW = 0', async (js) => scen({ js }, async (t) => { await openEditor(t, 'air-max-90'); await t.page.fill('#spe-dfrom', '2026-12-10T18:00'); await sleep(200); return (await F(t)).utcFrom !== '2026-12-10T15:00' })],
@@ -466,7 +573,7 @@ const MUTANTS = [
   ['the switch presses nothing', 'if (S.E && S.E.F.active.isConnected) S.E.F.active.click()', '', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await t.page.click('.spe-listed'); await sleep(250); return (await F(t)).box === true })],
   ['no hidden band', "if (rs.length) { bandText =", "if (false) { bandText =", async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); return (await F(t)).band === null })],
   ['the slug is not checked against the catalogue', 'else if (S.rows && slug !== E.origSlug && rowBySlug(slug)) msg', 'else if (false) msg', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Web name', 'air-max-90'); return await save(t) })],
-  ['no image-path rule', 'var bad = !!v && !LINK.test(v)', 'var bad = false', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Main image path', '/images/products/my photo.jpg'); return await save(t) })],
+  ['no image-path rule', "var bad = v !== '' && !LINK.test(v)", 'var bad = false', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Main image path', '/images/products/my photo.jpg'); return await save(t) })],
   ['dates written as typed (no UTC)', 'var utc = kw === \'\' ? \'\' : (ms == null ? null : fmtDT(ms - KW))', 'var utc = kw', async (js) => scen({ js }, async (t) => { await openEditor(t, 'air-max-90'); await t.page.fill('#spe-dfrom', '2026-12-10T18:00'); await sleep(200); return (await F(t)).utcFrom === '2026-12-10T18:00' })],
 ]
 for (const [name, from, to, run] of MUTANTS) {

@@ -1515,3 +1515,28 @@ Owner: "make full improve sporta ai to answar all question". Still a rule engine
   table 1,034 px in a 937 px box -> 937 (no sideways scroll), rows 95 -> 104 px (the narrower product column wraps the name). Suites: admin-light 49,
   admin-polish 681, admin-payments 136, admin-inventory-editor 60, 0 FAIL; `test:admin-inventory-photos` cannot start here (its Playwright wants a browser
   build that is not installed; fails the same without this change). Release: `--only sporta-admin-knet.css` (both sections ride together); not seen by eye.
+- **Correction:** `public/sporta-admin-knet.css` is GENERATED from `addons-src/sporta-admin-knet.css` (`npm run build:addon-css`; drift guard
+  `node scripts/build-addon-css.mjs --check`). PHONE 1202 and INVENTORY 1202 were first written into the generated file; they now live in the source
+  and the file is rebuilt (`test:addon-css-slim` 84, `test:admin-buttons` drift check green). Edit the source, never `public/`.
+- **ADMIN PRODUCT EDITOR 1202** (owner: "improve product editor"), last block of `sporta-admin-brands.js` (both names), add-on only, no API, no migration.
+  **Live defect it fixes: the live Catalogue editor cannot save a product that has no sale price** (products_all sends `sale_price: null`, the compiled
+  form reads Number(null) = 0 and answers "Enter a sale price greater than 0.000 KWD" at the TOP of the form, out of view); the block writes the empty
+  string the form expects when it opens. Also: server limits checked as you type with the browser's own validation (descriptions 280 code points with
+  the stored-and-unchanged exception, names, web name incl. 80 / empty / taken, prices, image path pattern, featured order), sale dates typed in KUWAIT
+  time (the compiled boxes took UTC with no word; hidden, kept in sync, both put into one format at open so a same-day window is not refused), listed
+  switch in the header + "hidden from the shop" band (hidden_reasons), web-name change warning with undo, category suggestions + new-category note
+  (database collation), refused-save notice brought into view and explained, discard question on Cancel / close / Escape, Ctrl/Cmd+S (any layout),
+  dialog semantics, focus in / trapped / returned (after a save to the new Edit button). Independent review (28 agents): 16 distinct defects confirmed and
+  fixed. Proof: `npm run test:admin-product-editor` (135, real compiled admin from the live mirror, 22 mutants; gate minOk 135), admin-js-audit 50
+  (MutationObserver bound 18 -> 19 with the reason), js-guard 46, admin-price-tools 120, admin-live-data 83, admin-loader, photo-uploader 263, admin-fabric 50.
+  `test:admin-remove-product` cannot launch here (its `chromium.launch()` wants a headless shell that is not installed). Release when the owner says
+  "deploy": both brands names (`--only sporta-admin-brands.js,sporta-admin-brands.full.js`); READ the plan's live -> release bytes (the live full.js
+  differs from the branch's by other undeployed blocks too: a trimmed snapshot may be needed).
+- **SHARE 1202** (`sporta-product-fix.css`, owner: "check product page alligment"): the black Share / Copy link button showed no words on the LIVE
+  product page (MONO-1112 painted its two spans #171a1e on #000, 1.2:1); the spans now take the button's white. `npm run test:product-share-ink` (21,
+  one mutant). Scan: `PRODUCT-ALIGN-SCAN-2026-12-02.md` (64 page states, no sideways scroll, one column edge for every part; small findings left for the
+  owner, incl. the centred title among start-aligned lines). Not deployed; `sporta-product-fix.css` also carries other undeployed sections.
+- **Live mirror for the real-app suites:** `scripts/live-mirror.mjs` (read-only fetch job on the VPS, `PART=k/n` per run because the job-log API
+  drops the oldest lines past about 1 MB; `--unpack <logs...> scratchpad/scan-words/live`). `test:product-ux-1120` fails 13 checks on TODAY's mirror
+  identically with and without SHARE 1202 (it was written for the 2026-11-03 capture: "Cheetahs", a sold-out product and the Vanquish plate are not in
+  today's 32 listed products): update its data, not the CSS.
