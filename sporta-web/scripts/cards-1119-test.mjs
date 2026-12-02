@@ -78,7 +78,10 @@ const MEASURE = () => {
       tagDir: tag ? getComputedStyle(tag).direction : '', tagBidi: tag ? getComputedStyle(tag).unicodeBidi : '',
       tagBottomGap: tr && fr ? fr.b - tr.b : null, tagStartGap: tr && fr ? (rtl ? fr.r - tr.r : tr.l - fr.l) : null, tagInside: !!(tr && fr && tr.l >= fr.l - 0.5 && tr.r <= fr.r + 0.5 && tr.t >= fr.t - 0.5 && tr.b <= fr.b + 0.5),
       tagOverlap: tr ? Math.max(heart ? hit(tr, rect(heart)) : 0, add && add.getClientRects().length ? hit(tr, rect(add)) : 0) : 0,
-      priceTop: price ? rect(price).t : null, priceColor: pc ? pc.color : '', priceLines: price ? Math.round(rect(price).h / (parseFloat(pc.lineHeight) || 20)) : 0,
+      priceTop: price ? rect(price).t : null,
+      // PRODUCT CARD 1202: the price a shopper sees is in the add button when it carries one (the price line is then hidden from the eye),
+      // and every button sits on the card's foot line; a card with no button shows its price line there instead
+      foot: (() => { const ab = c.querySelector('.sporta-add-out__btn:not(.hidden)'), ap = ab && ab.querySelector('.sporta-add-out__price'); return ap && ab.getClientRects().length ? rect(ab).b : (price ? rect(price).b : null) })(), priceColor: pc ? pc.color : '', priceLines: price ? Math.round(rect(price).h / (parseFloat(pc.lineHeight) || 20)) : 0,
       sameLine: !!(s && price && price.firstChild && Math.abs(rect(s).t - rect(price).t) < 6),
       sSize: sc ? parseFloat(sc.fontSize) : 0, sThick: sc ? sc.textDecorationThickness : '', sColor: sc ? sc.color : '',
       heartOpacity: heart ? getComputedStyle(heart).opacity : null, heartColor: heart ? getComputedStyle(heart).color : '',
@@ -102,7 +105,8 @@ const CHECK = {
   tag: (m) => { const sc = m.cards.filter((c) => c.sale && !c.sold); return sc.length >= 3 && sc.every((c) => c.tags === 1 && c.tagInFrame && c.tagPos === 'absolute' && c.tagInside && !c.tagInPrice && c.tagOverlap === 0 && c.tagBottomGap >= 4 && c.tagBottomGap <= 14 && c.tagStartGap >= 4 && c.tagStartGap <= 14) },
   tagRtl: (m) => m.cards.filter((c) => c.sale && !c.sold).every((c) => c.tagDir === 'ltr' && /^[−-]\d+[%٪]$/.test(c.tagText)),
   noTagSold: (m) => { const c = m.cards.find((x) => x.sale && x.sold); return !!c && c.tagDisplay === 'none' },
-  align: (m) => rows(m.cards).filter((r) => r.length > 1 && r.some((c) => c.sale)).every((r) => Math.max(...r.map((c) => c.priceTop)) - Math.min(...r.map((c) => c.priceTop)) <= 1),
+  // [pc-2]'s aim (a sale card's price level with its neighbours') is held since PRODUCT CARD 1202 by the foot line: the visible prices of a row end together
+  align: (m) => rows(m.cards).filter((r) => r.length > 1 && r.some((c) => c.sale)).every((r) => Math.max(...r.map((c) => c.foot)) - Math.min(...r.map((c) => c.foot)) <= 2),
   heart: (m) => m.cards.length >= 8 && m.cards.every((c) => c.heartOpacity === '1'),
   soldGrey: (m) => { const s = m.cards.filter((c) => c.sold); return s.length >= 2 && s.every((c) => c.priceColor === 'rgb(89, 101, 113)') && ratio(rgb('rgb(89, 101, 113)'), [255, 255, 255]) >= 4.5 },
   stockInk: (m) => { const p = m.cards.find((c) => !c.sold && !c.sale), s = m.cards.find((c) => !c.sold && c.sale); return !!p && !!s && p.priceColor === 'rgb(23, 26, 30)' && s.priceColor === 'rgb(179, 77, 0)' },
@@ -131,7 +135,7 @@ for (const [w, lang] of CONFIGS) {
   is(CHECK.stockInk(m), `${tag}: an in-stock price stays ink and an in-stock sale price the deep orange`)
   is(CHECK.struck(m), `${tag}: the struck price is 13px or more with a 1px line`, JSON.stringify(m.cards.filter((c) => c.sale).map((c) => [c.sSize, c.sThick])))
   if (w >= 768) is(CHECK.oneLine(m), `${tag}: the current and struck price share one line (the tag is no longer in the row)`)
-  if (w < 640) is(CHECK.align(m), `${tag}: in every row with a sale card the prices start at the same height`, JSON.stringify(rows(m.cards).map((r) => r.map((c) => Math.round(c.priceTop)))))
+  if (w < 640) is(CHECK.align(m), `${tag}: in every row with a sale card the visible prices end on the same line (the card's foot, PRODUCT CARD 1202)`, JSON.stringify(rows(m.cards).map((r) => r.map((c) => Math.round(c.foot)))))
   is(CHECK.noScroll(m) && CHECK.heights(m), `${tag}: no sideways scroll, equal card heights in a row`, `${m.over}px`)
   is(errs.length === 0, `${tag}: no page error`, errs.join(' | '))
 }
@@ -181,7 +185,8 @@ const block = (css, n) => {
 const MUT = [
   ['pc-1 the tag placement', { css: block(CSS, 1) }, { w: 390, lang: 'en' }, CHECK.tag],
   ['pc-1 the sold-out tag rule', { css: CSS.replace(/(\.catalog-card-image > \[data-sporta-off\] \{\n  display: none;\n\})/, '/* cut */') }, { w: 390, lang: 'en' }, CHECK.noTagSold],
-  ['pc-2 the phone price alignment', { css: block(CSS, 2) }, { w: 390, lang: 'ar' }, CHECK.align],
+  // pc-2 is no longer the rule that levels the prices: PRODUCT CARD 1202 puts the visible price in the button on the card's foot line
+  // ([pk-6]); its mutant is test:product-card-1202's "the buttons do not line up at the foot".
   ['pc-3 the heart at rest', { css: block(CSS, 3) }, { w: 1280, lang: 'en' }, CHECK.heart],
   ['pc-4 the sold-out grey', { css: block(CSS, 4) }, { w: 390, lang: 'en' }, CHECK.soldGrey],
   ['pc-5 the struck price', { css: block(CSS, 5) }, { w: 390, lang: 'en' }, CHECK.struck],

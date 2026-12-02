@@ -94,6 +94,8 @@ const checks = {
       is(res.avail, 'product with sizes in stock: availability InStock (from the public stock list)', String(r.o.availability))
       is(res.days, 'its return policy says the owner’s window: 2 days, finite window', JSON.stringify(r.rp))
       is(r.rp && r.rp.applicableCountry === 'KW', '... for Kuwait', r.rp && r.rp.applicableCountry)
+      is(r.rp && !('returnFees' in r.rp) && !('returnMethod' in r.rp), '... and only what the server head says too (no "free", no "by mail": no setting backs them)', JSON.stringify(r.rp))
+      is(!('priceValidUntil' in r.o) && !('shippingDetails' in r.o), 'no "valid for a year" date and no flat 1 KWD / 0-1 day delivery (the build\u2019s, not the owner\u2019s)', Object.keys(r.o).join(','))
       is(r.p && r.p.brand && r.p.brand.name && !/^sporta$/i.test(r.p.brand.name), 'the brand is the plate’s maker, not "SPORTA"', r.p && r.p.brand && r.p.brand.name)
       is(r.o.price === '10.000' && r.o.priceCurrency === 'KWD', 'the price is the app’s own (10.000 KWD)', `${r.o.price} ${r.o.priceCurrency}`)
       const settled = counts.stock
@@ -156,11 +158,14 @@ const checks = {
   },
   async lateContent(feat = FEAT, quiet = false) {
     const { ctx, page } = await open('/product/cagliari-calcio-sweatshirt-navy', { content: { delay: 2500, body: withReturns({ window_days: 3 }) }, wait: 0 }, feat)
-    const early = await product(page)
+    // wait for the app's Product block itself (the content answer is held 2.5 s), so "no policy" is read on a block that exists
+    let early = await product(page)
+    for (let i = 0; i < 40 && early.n === 0; i++) { await page.waitForTimeout(50); early = await product(page) }
     await page.waitForTimeout(3500)
     const late = await product(page)
-    const ok = !early.rp && late.rp && late.rp.merchantReturnDays === 3
+    const ok = early.n === 1 && !early.rp && late.rp && late.rp.merchantReturnDays === 3
     if (!quiet) {
+      is(early.n === 1, 'before the window is known: the app\u2019s Product block is already there', String(early.n))
       is(!early.rp, 'before the window is known: no return policy (never the build’s 14)', JSON.stringify(early.rp))
       is(late.rp && late.rp.merchantReturnDays === 3, 'when the content answers late: the policy appears with the owner’s window (3)', JSON.stringify(late.rp))
     }
@@ -182,6 +187,18 @@ const checks = {
     const now = await page.evaluate(() => document.getElementById('ssr-probe').textContent)
     const ok = now === text
     if (!quiet) is(ok, 'a block the server wrote (data-sporta-ssr-catalogue) is left exactly as the server wrote it')
+    await ctx.close()
+    return ok
+  },
+  async aboutFaq(feat = FEAT, quiet = false) {
+    const { ctx, page } = await open('/about', { wait: 3500 }, feat)
+    const faq = () => page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).find((t) => t.indexOf('FAQPage') >= 0) || '')
+    const t1 = await faq()
+    await page.evaluate(() => { window.dispatchEvent(new Event('sporta:content')) })
+    await page.waitForTimeout(400)
+    const t2 = await faq()
+    const ok = t1 !== '' && t2 === t1
+    if (!quiet) is(ok, '/about: a later re-fix keeps the FAQ structured data the ABOUT block wrote (it is not put back to the build\u2019s words)', t1 === t2 ? '' : 'changed')
     await ctx.close()
     return ok
   },
@@ -282,6 +299,7 @@ await checks.contentAbsent()
 await checks.lateContent()
 await checks.keptCopy()
 await checks.ssrUntouched()
+await checks.aboutFaq()
 head('the shop list and the store block')
 await checks.shopList()
 head('/catalogue')
@@ -297,6 +315,8 @@ function cut(from, to, region) {
   return FEAT.slice(0, i) + to + FEAT.slice(i + from.length)
 }
 const MUT = [
+  ['a later edit by another block is put back to the app\u2019s words', "if (original && original.has(node) && cur !== original.get(node) && cur !== (written && written.get(node))) original.set(node, cur)", '', 'j', async (f) => !(await checks.aboutFaq(f, true))],
+  ['the build\u2019s "valid for a year" date stays', "if ('priceValidUntil' in o) { delete o.priceValidUntil; changed = true }", '', 'j', async (f) => { const { ctx, page } = await open('/product/cagliari-calcio-sweatshirt-navy', {}, f); const r = await product(page); await ctx.close(); return 'priceValidUntil' in r.o }],
   ['the stock list no longer decides availability', "if (stock && stock.__ok && slug) {", 'if (false) {', 'j', async (f) => !(await checks.inStockDays(f, true)).avail],
   ['the owner’s window is no longer written', 'pol.merchantReturnDays = rules.days; changed = true', 'changed = changed', 'j', async (f) => !(await checks.inStockDays(f, true)).days],
   ['the policy is kept while returns are off', 'if (!rules || !rules.on) { delete o.hasMerchantReturnPolicy; changed = true }', 'if (!rules) { delete o.hasMerchantReturnPolicy; changed = true }', 'j', async (f) => !(await checks.returnsOff(f, true))],

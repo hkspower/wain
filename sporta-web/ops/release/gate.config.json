@@ -2493,7 +2493,11 @@
       "triggers": [
         "@storefront-js",
         "@storefront-css",
-        "@storefront-src"
+        "@storefront-src",
+        "dropin/php-store/sitemap-products.php",
+        "dropin/php-store/sitemap-index.php",
+        "public/sitemap-pages.xml",
+        "dropin/php-store/.htaccess"
       ]
     },
     {
@@ -3721,6 +3725,22 @@
         "@php-all",
         "@rig",
         "@htaccess"
+      ],
+      "note": "needs the rig AND a built dist/ (bash scripts/sandbox.sh builds it): the mutants copy dist/index.html and the database-down check reads dist/llms.txt"
+    },
+    {
+      "name": "product-card-1202",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 1500,
+      "minOk": 128,
+      "parse": "auto",
+      "measuredSec": 300,
+      "quick": false,
+      "note": "needs the live capture (scripts/live-mirror.mjs); SKIPs without it",
+      "triggers": [
+        "public/sporta-features.js",
+        "public/sporta-shadows.css"
       ]
     }
   ],

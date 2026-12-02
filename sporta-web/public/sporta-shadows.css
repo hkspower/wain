@@ -2250,6 +2250,150 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
 }
 /* ==== end CATEGORY WHITE FRAME 1125 */
 
+/* ==== PRODUCT CARD 1202 (2026-12-02, owner: "build cards" -> "Product cards"; script: sporta-features.js ADD OUTSIDE PHOTO 1124 and CARD
+ *      SIZES 1202; proof: npm run test:product-card-1202) ================================================================================
+ * One card for every product grid (the shop, the home rails, "Complete the look"), on top of the owner's earlier choices, which stay:
+ * the add button under the photo (1124), full width with the price inside it (1125), no heart on the photo (1125), centred text
+ * (CENTER-1118), the sale tag on the photo (1119), the 16px corner. What the measured card (live capture, real photos, 390 and 1280 px)
+ * did wrong, and what changes:
+ *  [pk-1] the photo sat in a second framed box (1px line, 10px corner) inside the card's own 6px padding: two borders round one picture.
+ *         The photo now runs to the card's edges and the card's own corner clips it; the hover lifts the card (a mouse only).
+ *  [pk-2] the text part gets even inner padding (it touched the card's line at 2px on the sides).
+ *  [pk-3] the name is one weight heavier and the same size on every grid.
+ *  [pk-4] the sizes in stock, under the name (CARD SIZES 1202): one quiet line, the same height on every card (empty when there is
+ *         nothing to say), never wraps.
+ *  [pk-5] the price was written twice, once on its own line and again in the button. While the button shows it, the line is hidden
+ *         from the eye (kept for a screen reader: it holds the "was -> now" words of a sale); on a sale the line shows only the struck
+ *         list price, small, right above the button; a card with no button (sold out) keeps the whole line.
+ *  [pk-6] the button: its words and the price on ONE line, centred like the rest of the card (a phone puts the price under the words),
+ *         at the foot of the card, so the buttons of a row line up whatever the name and the sale line take (the old copy repeated three
+ *         amounts on a sale and ran out of the card).
+ * Logical properties and direction-neutral values only; no new request (the sizes come with the stock list, see the script). */
+/* [pk-1] */
+:root .storefront-root .product-grid-card {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 16px;
+  transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+}
+:root .storefront-root .product-grid-card .catalog-card-image {
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .product-grid-card:hover {
+    box-shadow: 0 .75rem 1.75rem rgba(23, 26, 30, .10) !important;
+    border-color: rgba(23, 26, 30, .18) !important;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root .storefront-root .product-grid-card:hover { transform: translateY(-2px); }
+}
+/* [pk-2] */
+:root .storefront-root .product-grid-card .catalog-card-info {
+  padding: .625rem .75rem .75rem !important;
+  gap: .25rem;
+}
+@media (max-width: 639px) {
+  :root .storefront-root .product-grid-card .catalog-card-info { padding: .5rem .5rem .625rem !important; }
+}
+/* [pk-3] */
+:root .storefront-root .product-grid-card .catalog-card-name {
+  font-size: .875rem;
+  font-weight: 600 !important;
+  line-height: 1.35;
+}
+/* [pk-4] */
+:root .storefront-root .product-grid-card .sporta-card-sizes {
+  margin: 0;
+  min-height: 1.25rem;
+  overflow: hidden;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: .02em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #5b6573 !important;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+html[data-theme="dark"] .storefront-root .product-grid-card .sporta-card-sizes { color: #a8b3c0 !important; }
+/* [pk-5] */
+:root .storefront-root .product-grid-card:has(.sporta-add-out__btn:not(.hidden) .sporta-add-out__price) .catalog-card-info > .price-card:not(:has(> s)) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  max-height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+:root .storefront-root .product-grid-card:has(.sporta-add-out__btn:not(.hidden) .sporta-add-out__price) .catalog-card-info > .price-card:has(> s) {
+  justify-content: center;
+  min-height: 0;
+  margin: 0 !important;
+  font-size: 0 !important;
+  line-height: 1.125rem;
+}
+:root .storefront-root .product-grid-card:has(.sporta-add-out__btn:not(.hidden) .sporta-add-out__price) .catalog-card-info > .price-card:has(> s) > s {
+  font-size: .8125rem !important;   /* PRODUCT CARDS 1119 [pc-5]: the struck price is 13px */
+}
+/* [pk-6] */
+:root .storefront-root .product-grid-card .catalog-card-info {
+  flex: 1 1 auto;
+}
+:root .storefront-root .product-grid-card .sporta-add-out {
+  margin-top: auto;
+  padding-top: .375rem;
+}
+/* a sold-out card has no button (the shop's own is hidden, so is its copy): the empty row takes no room, and the (grey) price takes the
+   button's place at the foot, on the same line as its neighbours' buttons */
+:root .storefront-root .product-grid-card .sporta-add-out:not(:has(.sporta-add-out__btn:not(.hidden))) {
+  display: none;
+}
+:root .storefront-root .product-grid-card:not(:has(.sporta-add-out__btn:not(.hidden))) .catalog-card-info > .price-card {
+  margin-top: auto !important;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+}
+:root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  justify-content: center;
+  column-gap: .375rem;
+  row-gap: 0;
+  padding: .5rem .625rem;
+  text-align: center;
+  /* the shop's round "+" slid up 4px and faded in on hover from 1024px (lg:translate-y-1 / lg:opacity-0); the full-width button is
+     always there, at rest, on the foot line */
+  translate: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+:root .storefront-root .product-grid-card .sporta-add-out__label { font-weight: 600; }
+:root .storefront-root .product-grid-card .sporta-add-out__price { font-weight: 800; }
+:root .storefront-root .product-grid-card .sporta-add-out__was {
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1px;
+  opacity: .72;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 639px) {
+  :root .storefront-root .product-grid-card .sporta-add-out__label { flex-basis: 100%; }
+}
+/* ==== end PRODUCT CARD 1202 */
+
 /* ==== ICON SET (2026-11-11, owner: "build full new set icons sporta style") =====================================
  * One custom Sporta icon set replaces the glyphs the shopper sees. GENERATED by scripts/build-iconset.mjs from the
  * hand-drawn sources in /brand/iconset/*.svg (preview: /brand/iconset/preview.html): edit a source, run the script,

@@ -320,10 +320,10 @@ is(iPrd > 0 && /RewriteCond %\{DOCUMENT_ROOT\}\/api\/sitemap-products\.php -f\s*
 is(iIdx < iGuard && iPrd < iGuard, 'both sitemap rules come BEFORE the "real files always win" guard, so the PHP generator beats the static file')
 is(lineOf(/sitemap-pages\.xml/) === -1, '.htaccess has no rule for /sitemap-pages.xml: it is the static file in the web root (no PHP generator, no database)')
 const apiHt = read(join(STORE, '.htaccess'))
-is(/<FilesMatch "\^sitemap-\(index\|products\)\\\.php\$">\s*\n\s*Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" "expr=%\{REQUEST_STATUS\} == 200 \|\| %\{REQUEST_STATUS\} == 304"/.test(apiHt),
-  'api/.htaccess: the two PHP sitemaps get public max-age=3600 + swr=86400 on 200/304 only (errors stay no-store)')
+is(/<FilesMatch "\^\(sitemap-\(index\|products\)\|llms\)\\\.php\$">\s*\n\s*Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" "expr=%\{REQUEST_STATUS\} == 200 \|\| %\{REQUEST_STATUS\} == 304"/.test(apiHt),
+  'api/.htaccess: the two PHP sitemaps (and llms.php, SEO-1202) get public max-age=3600 + swr=86400 on 200/304 only (errors stay no-store)')
 is(/<FilesMatch "\^\(config\\\.php[^"]*seo-runtime\\\.php/.test(apiHt), 'api/.htaccess denies seo-runtime.php (the include) by name')
-is(!/sitemap-(index|products)\\?\.php/.test(apiHt.replace(/<FilesMatch "\^sitemap-\(index\|products\)\\\.php\$">[\s\S]*?<\/FilesMatch>/, '')),
+is(!/sitemap-(index|products)\\?\.php/.test(apiHt.replace(/<FilesMatch "\^\(sitemap-\(index\|products\)\|llms\)\\\.php\$">[\s\S]*?<\/FilesMatch>/, '')),
   'api/.htaccess: the sitemap scripts are not denied anywhere (they must be reachable through the rewrite)')
 is(/^\s*<FilesMatch "\\\.\(xml\|txt\|webmanifest\|json\)\$">\s*$/m.test(htaccess), 'root .htaccess: static *.xml gets the one-hour tier')
 

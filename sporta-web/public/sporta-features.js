@@ -248,8 +248,9 @@
     // skipped where the browser lacks it).
     var opts = { credentials: 'same-origin' }
     try { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(20000) } catch (e) {}
-    fetch('/api/api.php?r=stock', opts)
-      .then(function (r) { return r.ok ? r.json() : null })
+    // PRODUCT CARD 1202: the page's one shared stock read (defined by CARD SIZES 1202, further down this file, before any of this runs),
+    // so a product page asks once for the size buttons, the related cards and the structured data together
+    ;(window.__sportaStockShared ? window.__sportaStockShared.get() : fetch('/api/api.php?r=stock', opts).then(function (r) { return r.ok ? r.json() : null }))
       .then(function (j) {
         var rows = Array.isArray(j) ? j : (j && j.stock) || []
         var map = {}
@@ -3066,18 +3067,35 @@
     window.__sportaAddOut = 1
     var CARD = '.storefront-root .product-grid-card', ORIG = '.catalog-card-image > .catalog-card-add', MOVED = 'data-sporta-add-moved', ROW = 'sporta-add-out'
     var timer = 0
-    // The price the card shows now: the .price-card text without any struck-through (old) price. '' when there is none.
+    // The prices the card shows: `now` = the amount the shop charges (the .price-card's own text), `was` = the struck list price of a
+    // sale ('' when there is none). PRODUCT CARD 1202: a sale card's .price-card also holds the struck <s> and a screen-reader line
+    // ("10.000 -> 8.000"), and the old reader took every element without a line-through CLASS, so the button read
+    // "8.000 10.000 10.000 -> 8.000" and ran out of the card. Only the direct text is the current price now.
+    var squash = function (s) { return String(s || '').replace(/\s+/g, ' ').trim() }
     var priceOf = function (card) {
       var pc = card.querySelector('.catalog-card-info .price-card')
-      if (!pc) return ''
-      var out = []
+      if (!pc) return { now: '', was: '' }
+      var now = '', was = ''
       for (var k = 0; k < pc.childNodes.length; k++) {
         var n = pc.childNodes[k]
-        if (n.nodeType === 3) { out.push(n.textContent); continue }
-        if (n.nodeType === 1 && !/line-through/.test(n.className || '')) out.push(n.textContent)
+        if (n.nodeType === 3) { now += n.textContent; continue }
+        if (n.nodeType !== 1) continue
+        if (/^(S|DEL)$/.test(n.tagName) || /line-through/.test(n.className || '')) { if (!was) was = n.textContent; continue }
+        if (/(^|\s)sr-only(\s|$)/.test(n.className || '')) continue
+        now += ' ' + n.textContent
       }
-      if (!out.length) out.push(pc.textContent)
-      return out.join(' ').replace(/\s+/g, ' ').trim()
+      now = squash(now); was = squash(was)
+      if (!now) now = squash(pc.textContent)
+      return { now: now, was: was && was !== now ? was : '' }
+    }
+    // The words on the button stay the owner's "Add to bag" (1125). The shop's own button is NAMED for what a tap does first ("Choose
+    // size — <name>" for a product with sizes), so the copy's name starts with the written words and then says that (WCAG 2.5.3: what is
+    // read out begins with what is written; the old copy was written "Add to bag" and named "Choose size").
+    var WORDS = { ar: 'أضف إلى الحقيبة', en: 'Add to bag' }
+    var nameOf = function (orig, words) {
+      var al = squash(orig.getAttribute('aria-label'))
+      if (!al) return words
+      return al.toLowerCase().indexOf(words.toLowerCase()) === 0 ? al : words + ' — ' + al
     }
     var sig = function (b) { return [b.className, b.getAttribute('aria-label') || '', b.disabled ? '1' : '0', b.innerHTML.length, b.innerHTML.slice(0, 60)].join('|') }
     var run = function () {
@@ -3092,16 +3110,20 @@
         orig.setAttribute(MOVED, '1')
         if (!row) { row = document.createElement('div'); row.className = ROW; info.appendChild(row) }
         var copy = row.firstChild
-        var price = priceOf(card)
-        if (copy && copy.getAttribute('data-sporta-add-sig') === sig(orig) + '|' + price) continue
+        var ar = document.documentElement.getAttribute('lang') === 'ar'
+        var price = priceOf(card), words = ar ? WORDS.ar : WORDS.en
+        var key = sig(orig) + '|' + price.now + '|' + words
+        if (copy && copy.getAttribute('data-sporta-add-sig') === key) continue
         var fresh = orig.cloneNode(true)
-        fresh.removeAttribute(MOVED); fresh.removeAttribute('id'); fresh.setAttribute('data-sporta-add-sig', sig(orig) + '|' + price)
+        fresh.removeAttribute(MOVED); fresh.removeAttribute('id'); fresh.setAttribute('data-sporta-add-sig', key)
         fresh.className = fresh.className.replace(/(^|\s)(absolute|bottom-2|end-2)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim() + ' sporta-add-out__btn'
-        // A full-width button: the label, then the price inside it (the same words and the same figure the card shows).
-        var lab = document.createElement('span'); lab.className = 'sporta-add-out__label'; lab.textContent = (document.documentElement.getAttribute('lang') === 'ar') ? 'أضف إلى الحقيبة' : 'Add to bag'
+        // A full-width button: the words, then the price the shop charges (PRODUCT CARD 1202: the current price only; a sale's struck list
+        // price stays on the card's price line, which sporta-shadows.css shows for a sale and hides from the eye otherwise).
+        var lab = document.createElement('span'); lab.className = 'sporta-add-out__label'; lab.textContent = words
         fresh.textContent = ''
         fresh.appendChild(lab)
-        if (price) { var pr = document.createElement('span'); pr.className = 'sporta-add-out__price'; pr.textContent = price; fresh.appendChild(pr) }
+        if (price.now) { var pr = document.createElement('span'); pr.className = 'sporta-add-out__price'; pr.textContent = price.now; fresh.appendChild(pr) }
+        fresh.setAttribute('aria-label', nameOf(orig, words))
         fresh.setAttribute('tabindex', '0')
         // Look the card up at tap time: React can replace the card node on a re-render, and the one captured here would be stale.
         fresh.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); var art = e.currentTarget.closest(CARD), o = art && art.querySelector(ORIG); if (o && !o.disabled) o.click() })
@@ -3117,6 +3139,127 @@
   } catch (e) {}
 })()
 /* ===== ADD OUTSIDE PHOTO 1124 - end ========================================= */
+
+/* ===== CARD SIZES 1202 (2026-12-02, owner: "build cards"; styles: PRODUCT CARD 1202 in sporta-shadows.css; proof: npm run test:product-card-1202) ====
+ * Under the name of every product card (the shop, the home rails, "Complete the look"): the sizes the shop has IN STOCK, read from the
+ * public stock list the size buttons read (api.php?r=stock, one GET per page that has a card, again at most once a minute). A run of three
+ * or more neighbouring sizes is written as a range ("S–XL"), the rest one by one ("S · L · 2XL"); a one-size product says
+ * "One size"; a sold-out product (the card says so itself) and a product with no size rows get an empty line, so every card of a row keeps
+ * the same height. One <p> of ours per card, put after React's name link (no React node is moved, removed or re-texted), rewritten only when
+ * its words change. Not on /backends. */
+;(function () {
+  'use strict'
+  try {
+    if (location.pathname.indexOf('/backends') === 0 || window.__sportaCardSizes) return
+    window.__sportaCardSizes = 1
+    var CARD = '.storefront-root .product-grid-card', CLS = 'sporta-card-sizes'
+    var LADDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
+    var FOLD = { XXL: '2XL', XXXL: '3XL' }
+    var stock = null, stockAt = 0, loading = false, timer = 0
+    // ONE stock read for the add-ons of a page (this block and JSONLD-1202 both need it): a promise for the rows (null when the list did
+    // not answer), asked again at most once a minute. Non-enumerable, defined once.
+    if (!window.__sportaStockShared) {
+      var shared = { at: 0, p: null }
+      try {
+        Object.defineProperty(window, '__sportaStockShared', { value: { get: function () {
+          if (shared.p && Date.now() - shared.at < 60000) return shared.p
+          shared.at = Date.now()
+          var opts = { credentials: 'same-origin', cache: 'no-store' }
+          try { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(20000) } catch (e) {}
+          shared.p = fetch('/api/api.php?r=stock', opts).then(function (r) { return r.ok ? r.json() : null }).then(function (j) { return Array.isArray(j) ? j : null }, function () { return null })
+          return shared.p
+        } } })
+      } catch (e) { /* the blocks ask on their own */ }
+    }
+    function load() {
+      if (loading || (stock && Date.now() - stockAt < 60000)) return
+      loading = true
+      var ask = window.__sportaStockShared ? window.__sportaStockShared.get() : fetch('/api/api.php?r=stock', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null })
+      ask
+        .then(function (rows) {
+          var map = Object.create(null)
+          if (Array.isArray(rows)) rows.forEach(function (v) {
+            if (!v || typeof v.slug !== 'string' || typeof v.size !== 'string') return
+            var s = v.size.trim().toUpperCase(); s = FOLD[s] || s
+            var e = map[v.slug] || (map[v.slug] = Object.create(null))
+            e[s] = e[s] === true || v.in_stock === true || (v.in_stock == null && Number(v.stock) > 0)
+          })
+          // a list that did not answer leaves every line empty (no claim), and is asked again after a minute
+          stock = Array.isArray(rows) ? map : (stock || Object.create(null)); stockAt = Date.now()
+        })
+        .catch(function () { stock = stock || Object.create(null); stockAt = Date.now() })
+        .then(function () { loading = false; later() })
+    }
+    /** The words for one product, or '' (nothing to say). */
+    function words(slug, ar) {
+      var e = stock[slug]
+      if (!e) return ''
+      var have = Object.keys(e).filter(function (k) { return e[k] === true })
+      if (!have.length) return ''
+      if (have.length === 1 && have[0] === 'ONE') return ar ? 'مقاس واحد' : 'One size'
+      var idx = have.map(function (k) { return LADDER.indexOf(k) }).filter(function (i) { return i >= 0 }).sort(function (a, b) { return a - b })
+      var parts = [], i = 0
+      while (i < idx.length) {
+        var j = i
+        while (j + 1 < idx.length && idx[j + 1] === idx[j] + 1) j++
+        if (j - i >= 2) parts.push(LADDER[idx[i]] + '–' + LADDER[idx[j]])
+        else for (var k = i; k <= j; k++) parts.push(LADDER[idx[k]])
+        i = j + 1
+      }
+      // sizes outside the ladder (a shoe size, a free-text size) after it, in their own order
+      have.filter(function (k) { return LADDER.indexOf(k) < 0 && k !== 'ONE' }).sort().forEach(function (k) { parts.push(k) })
+      return parts.join(' · ')
+    }
+    function slugOf(card) {
+      var a = card.querySelector('a[href^="/product/"]')
+      var m = a && /^\/product\/([^/?#]+)/.exec(a.getAttribute('href') || '')
+      try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return '' }
+    }
+    function run() {
+      timer = 0
+      var cards = document.querySelectorAll(CARD)
+      if (!cards.length) return
+      if (!stock || Date.now() - stockAt >= 60000) load()
+      var ar = document.documentElement.getAttribute('lang') === 'ar'
+      for (var c = 0; c < cards.length; c++) {
+        var card = cards[c], info = card.querySelector('.catalog-card-info')
+        if (!info) continue
+        var link = info.querySelector(':scope > a[href^="/product/"]')
+        var p = info.querySelector(':scope > .' + CLS)
+        if (!p) {
+          p = document.createElement('p'); p.className = CLS
+          if (link && link.parentNode === info) info.insertBefore(p, link.nextSibling); else info.insertBefore(p, info.firstChild)
+        }
+        var w = stock ? words(slugOf(card), ar) : ''
+        var key = (ar ? 'ar|' : 'en|') + w
+        if (p.getAttribute('data-k') === key) continue
+        p.setAttribute('data-k', key)
+        p.textContent = ''
+        if (w) {
+          // what it is, for a screen reader; the eye reads the sizes under the name
+          var sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ar ? 'المقاسات المتوفرة: ' : 'Sizes in stock: '
+          var v = document.createElement('span'); v.textContent = w
+          // Latin size names read left to right in both languages; "One size" in Arabic is Arabic
+          v.setAttribute('dir', /[؀-ۿ]/.test(w) ? 'rtl' : 'ltr')
+          p.appendChild(sr); p.appendChild(v)
+        }
+      }
+    }
+    function later() { if (!timer) timer = window.requestAnimationFrame ? window.requestAnimationFrame(run) : setTimeout(run, 16) }
+    function start() {
+      run()
+      if (window.MutationObserver) {
+        new MutationObserver(function (list) {
+          // our own <p> changing is not news
+          for (var i = 0; i < list.length; i++) { var t = list[i].target; if (!(t.nodeType === 1 && t.closest && t.closest('.' + CLS)) && !(t.parentNode && t.parentNode.closest && t.parentNode.closest('.' + CLS))) { later(); return } }
+        }).observe(document.body, { childList: true, subtree: true })
+        new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
+  } catch (e) {}
+})()
+/* ===== CARD SIZES 1202 - end ================================================= */
 
 /* ===== PRODUCT ACTIONS 1120 (2026-11-19, owner: "full improve product page ux ui"; styles: PRODUCT UX 1120 in sporta-product-fix.css; proof: npm run test:product-ux-1120) ====
  * Two quiet actions under the reassurance panel of a product page (Delivery / Payment / Returns):
@@ -4349,6 +4492,7 @@
     if (window.__sportaLdFix) return
     window.__sportaLdFix = true
     var original = typeof WeakMap === 'function' ? new WeakMap() : null
+    var written = typeof WeakMap === 'function' ? new WeakMap() : null
     var stock = null, stockAt = 0, stockLoading = false   // stock: slug -> { any: bool } once the list has answered; {} when it could not be read
     var POLICY = 'MerchantReturnPolicy'
     function pageSlug() { var m = /^\/product\/([^/?#]+)\/?$/.exec(location.pathname); try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return '' } }
@@ -4371,10 +4515,10 @@
     function loadStock() {
       if (stockLoading || (stock && Date.now() - stockAt < 60000)) return
       stockLoading = true
+      // the page's one shared stock read (CARD SIZES 1202 defines it), else a read of its own
       var opts = { credentials: 'same-origin', cache: 'no-store' }
       try { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(20000) } catch (e) {}
-      fetch('/api/api.php?r=stock', opts)
-        .then(function (r) { return r.ok ? r.json() : null })
+      ;(window.__sportaStockShared ? window.__sportaStockShared.get() : fetch('/api/api.php?r=stock', opts).then(function (r) { return r.ok ? r.json() : null }))
         .then(function (rows) {
           // a map with no prototype (a slug named like an Object method is still just a key); __ok marks a list that answered
           var map = Object.create(null)
@@ -4396,7 +4540,11 @@
     function fix(node) {
       // the blocks the SERVER wrote (seo-page.php: the product before the app replaces it, the catalogue's list) already say only what the shop knows
       if (node.hasAttribute('data-sporta-ssr-product') || node.hasAttribute('data-sporta-ssr-catalogue')) return
-      var raw = original && original.has(node) ? original.get(node) : (node.textContent || '')
+      // Another block may rewrite a script after this one fixed it (ABOUT puts the live brand names into the FAQ answer): text that is
+      // neither the app's original nor what this block last wrote is the new original, so a later re-fix never writes the old words back.
+      var cur = node.textContent || ''
+      if (original && original.has(node) && cur !== original.get(node) && cur !== (written && written.get(node))) original.set(node, cur)
+      var raw = original && original.has(node) ? original.get(node) : cur
       if (raw.indexOf('@type') < 0) return
       var doc = null
       try { doc = JSON.parse(raw) } catch (e) { return }
@@ -4429,6 +4577,11 @@
             if (want && o.availability !== want) { o.availability = want; changed = true }
             if (!want && 'availability' in o) { delete o.availability; changed = true }
           } else if (o.availability === 'https://schema.org/InStock') { delete o.availability; changed = true }
+          // JSONLD-1202 (review, 2026-12-02): two more claims of the build that nothing the owner sets backs, and that the server's head does
+          // not make: a price "valid until" a year from today (also during a sale that ends sooner) and a flat 1 KWD / 0-1 day delivery (the
+          // owner's shipping settings give areas their own fee and a free-delivery threshold). No claim rather than a wrong one.
+          if ('priceValidUntil' in o) { delete o.priceValidUntil; changed = true }
+          if ('shippingDetails' in o) { delete o.shippingDetails; changed = true }
         }
         // JSONLD-1202: the owner's return window, or no return policy while returns are off or the window is not known yet
         if (o.hasMerchantReturnPolicy) {
@@ -4440,6 +4593,9 @@
               if (!pol || pol['@type'] !== POLICY) continue
               if (pol.merchantReturnDays !== rules.days) { pol.merchantReturnDays = rules.days; changed = true }
               if (pol.returnPolicyCategory !== 'https://schema.org/MerchantReturnFiniteReturnWindow') { pol.returnPolicyCategory = 'https://schema.org/MerchantReturnFiniteReturnWindow'; changed = true }
+              // the same policy the server's head describes: the window and the country; "free" and "by mail" are the build's words, not a setting
+              if ('returnFees' in pol) { delete pol.returnFees; changed = true }
+              if ('returnMethod' in pol) { delete pol.returnMethod; changed = true }
             }
           }
         }
@@ -4452,6 +4608,7 @@
       // Always from the app's own text: what nothing changes is written back as the app wrote it.
       var next = changed ? JSON.stringify(doc) : raw
       if (node.textContent !== next) node.textContent = next
+      if (written) written.set(node, next)
       if (wantStock) loadStock()
     }
     refixAll()
