@@ -111,3 +111,25 @@ Checked on Apache 2.4.58 with the live `.htaccess` over HTTPS: 65 checks of the 
 - **Still 404 until supplied:** `sporta-logo.png`, `sporta-og-image.png` and `wain-preview.jpg`. No copy exists in the repo or its history.
 
 Checked before packing, in Chromium: no contrast failures, no warm surfaces, no horizontal scroll at 390px or 1440px, no small targets, no unnamed controls, no JavaScript errors. The worker activates with all 16 files cached.
+
+
+## Corrections to the locked-identity entry above (2 December)
+
+- **File modes.** `almuhallab-locked-dea35dc4.zip` carried no Unix file modes. The deployer wrote its
+  16 files as `0600`, owned by root, and Apache runs as `www-data`, so the home page and the service
+  pages returned 403 from 07:56 UTC until the modes were corrected on the server at 07:58 UTC.
+  `almuhallab-locked-75e75aa0.zip` has the same 16 files, byte-identical, with mode `0644`, and
+  supersedes `dea35dc4`. The server already has the `0644` modes, so it was not applied again.
+- **Files the server already had.** The entry above said the service worker precaches 17 files that
+  are not on the server, and that install fails on one 404. That was wrong. The server holds them:
+  `icon-v2*`, `favicon-v2.svg`, `apple-touch-icon-v2.png`, Chakra Petch, JetBrains Mono, Cairo Latin,
+  `cairo-600.woff2`, `wain-logo.svg`, `sporta-logo.png`, `sporta-og-image.png` and `wain-preview.jpg`.
+  The repo does not carry them, which is why a check against the repo alone looked like a gap.
+  The three images listed as still 404 return 200.
+- **Fonts no longer used.** The stylesheet no longer references Chakra Petch, JetBrains Mono or Cairo
+  Latin, and the server still has them. English text now falls back to the system face and the mono
+  labels to the system monospace. Restoring the rules is a stylesheet change and needs its own deploy;
+  the owner decides which fonts stay.
+- **`wain-logo.svg` replaced.** The deploy replaced the server's previous `wain-logo.svg` (1,460 bytes,
+  viewBox `0 0 128 128`) with `brand-source/wain-logo.svg` (viewBox `0 0 120 120`). The previous file is
+  in the deployer snapshot `almuhallab-20261202-105637.tgz`.
