@@ -3136,7 +3136,8 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
 {
   const LRM = '‎'
   const MASKED = ['SP order, card 4111 1111 1111 1111', `4111${LRM} 1111${LRM} 1111${LRM} 1111`, '4111,1111,1111,1111', '4111a1111b1111c1111', '4111 1111 1111 1111 1111', '4111 1111 1111 1111 1111 1111',
-                  '٤١١١،١١١١،١١١١،١١١١', '4111-1111-1111-1111 charged twice', '4111​1111​1111​1111', '4111 1111 1111 1111 1111 1111 1111']
+                  '٤١١١،١١١١،١١١١،١١١١', '4111-1111-1111-1111 charged twice', '4111​1111​1111​1111', '4111 1111 1111 1111 1111 1111 1111',
+                  'sp4111111111111111', 'SP4111-1111-1111-1111', 'wasp4111111111111111', 'SP5111 1111 1111 1111 and 4111 1111 1111 1111']
   const R = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, MASKED)
   MASKED.forEach((m, i) => is(!/1111|١١١١/.test(R[i]) && /card number removed/.test(R[i]), `masked in full: ${JSON.stringify(m)}`, R[i]))
   // review 2026-11-26 finding 2: an all-digit order number written right before the phone on it is not a card

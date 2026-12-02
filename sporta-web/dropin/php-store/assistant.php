@@ -5735,7 +5735,9 @@ function assistant_redact(string $s): string
     // run may be up to 31 digits, so a number written as five groups is masked whole and leaves no trailing group.
     // An order number ("SP" then digits) is not the start of a card: "SP26112600011 55512345" (the order and the phone on it)
     // read as one 21-digit run and was masked whole, so the order could not be looked up (review 2026-11-26, finding 2).
-    $s = preg_replace('/(?<![\p{Nd}])(?<![Ss][Pp])(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,30}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
+    // Only a number SHAPED like an order number is let through: "SP" then 8 to 13 digits in one run. A card glued to "sp"
+    // (16 digits, or groups of four) is still masked whole (review 2026-12-02).
+    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{8,13}(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,30}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
     // A security code, a PIN or a one-time code, with its digits.
     //
     // The keyword is matched on the customer's OWN spelling, so the Arabic is written for both: «كلمة السر» (ta marbuta) as well
