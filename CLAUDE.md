@@ -1540,3 +1540,25 @@ Owner: "make full improve sporta ai to answar all question". Still a rule engine
   drops the oldest lines past about 1 MB; `--unpack <logs...> scratchpad/scan-words/live`). `test:product-ux-1120` fails 13 checks on TODAY's mirror
   identically with and without SHARE 1202 (it was written for the 2026-11-03 capture: "Cheetahs", a sold-out product and the Vanquish plate are not in
   today's 32 listed products): update its data, not the CSS.
+
+## Session record (2026-12-02: "check seo") — built, NOT deployed
+
+- **Scan:** `sporta-web/SEO-SCAN-2026-12-02.md` (5 read-only VPS probes: robots, sitemaps, the SEO card, server HTML `scripts/live-seo-deep-probe.mjs`,
+  and the RENDERED page as Googlebot smartphone `scripts/live-seo-render-probe.mjs`; scratch projects deleted). Healthy: robots, sitemaps (86 entries all
+  200, hreflang), canonicals, noindex on private pages, real 404s. Findings S-01..S-14 in the report.
+- **Live facts:** the owner's return window setting is **2 days**, while the compiled build hard-codes **14 days** in its Product JSON-LD and in at least
+  seven fixed sentences (product page, checkout list, /about FAQ + its FAQ JSON-LD, terms, returns intro). **Owner decision (S-08) before deploying the
+  JSON-LD fix**: set 14 in /backends -> Returns, or keep 2 and have the fixed sentences swapped too. The rendered Product block of the build is what Google
+  reads (the app removes `script[data-sporta-ssr-product]` and writes its own, `data-route`).
+- **SEO-1202 (built):** `seo-page.php` product head (og:image = the product photo; Product JSON-LD photos, tagged active brand, stock state, NewCondition,
+  priceValidUntil = sale's last day in Kuwait, owner's return window; read through `catalogue.php` `store_catalogue_product_page`); `sporta-features.js`
+  JSONLD-1202 inside the JSONLD-1117 block (availability from `?r=stock`, merchantReturnDays from the SITE CONTENT kept copy + `sporta:content` event,
+  server blocks skipped, every fix restarts from the app's original text) and CATALOGUE-1118 `quiet()`/`unquiet()` (the hidden "Page not found" words
+  emptied on /catalogue: it had two h1); NEW `dropin/php-store/llms.php` + root `.htaccess` rewrite `/llms.txt` (listed products, sale / sold-out marks,
+  the owner's window; static `llms.txt` is the fallback and names no window); `sitemap-products.php` lists /catalogue only while `sitemap-pages.xml`
+  lacks it. Release: `--only .htaccess,api,sporta-features.js` (both `.htaccess` and `api/` together); API release = review gate; no migration.
+- **Proof:** `test:seo-1202-server` 47 (rig, 9 mutants), `test:seo-1202-render` 43 (live capture, 9 mutants), `test:sitemap-check` 129 / 3 GAP,
+  `test:htaccess-rules` 907 ok / 0 FAIL (apache2 had to be installed in this container: `apt-get install -y apache2`), `test:product-listing` 55,
+  `test:catalogue-api` 201, `test:about-page` 354, `test:meta-1117` 35, `test:json-ld` 23, `test:catalogue-seo` 32, `test:site-icon` 71.
+  `test:catalogue-page` stops at the same check with and without this change: it expects the 2026-11-03 capture's 46 products (today's has 32).
+- **Mistake to know:** a scratch `php -S 127.0.0.1:8398` left running made `test:catalogue-api` fail (that suite's port); kill scratch servers.
