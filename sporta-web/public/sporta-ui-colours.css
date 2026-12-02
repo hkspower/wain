@@ -294,12 +294,12 @@ html:not(.dark):not([data-theme="dark"]) .admin-login .admin-login__form-panel :
    sold-out card's band, which `.bg-ink` does not match: its label was ink on ink, 1.18:1; PRODUCTS-GRID-SCAN-2026-11-18.md G-01.) */
 :where(html:not(.dark):not([data-theme="dark"])) :is(.storefront-root, .cart-drawer) :is(
     .app-header, .app-footer, .bg-ink, [class*="bg-ink"], [class*="bg-slate-9"], [class*="bg-black"], .bg-brand-dark,
-    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge,
+    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge, .catalog-filter.is-active,
     .campaign-category__content, .category-tile__content, .support-page__primary
   ):not(svg),
 :where(html:not(.dark):not([data-theme="dark"])) :is(.storefront-root, .cart-drawer) :is(
     .app-header, .app-footer, .bg-ink, [class*="bg-ink"], [class*="bg-slate-9"], [class*="bg-black"], .bg-brand-dark,
-    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge,
+    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge, .catalog-filter.is-active,
     .campaign-category__content, .category-tile__content, .support-page__primary
   ) :not(svg, svg *, [role="alert"], [role="alert"] *) {
   color: #ffffff !important;

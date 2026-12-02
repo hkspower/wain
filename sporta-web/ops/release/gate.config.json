@@ -3733,7 +3733,7 @@
       "needs": "browser",
       "parallelSafe": false,
       "timeoutSec": 1500,
-      "minOk": 128,
+      "minOk": 133,
       "parse": "auto",
       "measuredSec": 300,
       "quick": false,

@@ -142,6 +142,10 @@ for (const [w, lang] of CASES) {
   const foots = row.map((c) => c.btn ? c.btn.box.b : c.pc.box.b)
   is(row.length >= 2 && foots.every((y) => Math.abs(y - foots[0]) <= 2.5), `${tag} [pk-6]: every button of the first row ends on the same line (a sold-out price on that line)`, foots.map(Math.round).join(','))
   is(btns.every((c) => c.btn.name.indexOf(words) === 0 && c.btn.name.length > words.length), `${tag} [pk-6]: the button's name starts with its written words`, btns[0].btn.name.slice(0, 60))
+  // the selected category chip: the shop's "all text near-black" rule (sporta-ui-colours.css) once painted its label ink on its own ink fill
+  // (invisible: "All" / "الكل" read as an empty dark block, live on /shop 2026-12-02); the label must be white on the ink fill
+  const chip = await page.evaluate(() => { const e = document.querySelector('.storefront-root button.catalog-filter.is-active'); if (!e) return null; const c = getComputedStyle(e); return { t: e.textContent.trim(), color: c.color, bg: c.backgroundColor } })
+  is(chip && chip.t && chip.color === 'rgb(255, 255, 255)' && chip.bg === 'rgb(23, 26, 30)', `${tag}: the selected category chip's label is white on its ink fill`, chip && `${chip.t}: ${chip.color} on ${chip.bg}`)
   // the page
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   is(over <= 0, `${tag}: no sideways scroll`, String(over))
