@@ -1364,3 +1364,49 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   .admin-shell .admin-content :is(button, select, input, a, label, summary).min-h-11,
   .admin-shell :is(input, select, textarea).min-h-11 { min-height: max(40px, 2.4rem) !important; }
 }
+
+/* ===== PHONE 1202: the admin on a phone (owner: "add mobile page at backends", option 1 = the phone layout of /backends).
+ * Found by admin-mobile-scan.mjs on the LIVE /backends at 390 x 844, light, 2026-12-02 (every screen, its forms, the menu sheet):
+ *  - 218 field edges at 1:1 to 2.5:1 (WCAG 1.4.11 wants 3:1 for the box of an input): the border is darker now (#6b7280, 4.8:1).
+ *  - 97 fixed or sticky layers, and 35 controls hidden under the tab bar or the status chip, and focus rings that were a colour change
+ *    only (13+ on buttons, 13 on inputs): a visible ring on every focused control, and a scroll margin so a focused control is never
+ *    drawn under the bars.
+ *  - the brand mark "S" was white on #d9640c (3.63:1): the mark takes the darker orange (#b34d00, 5.28:1), the same step the shop uses.
+ *  - the swatch chips were 39 px wide: 44 px. (The 18 px inline links are NOT changed here: a 44 px box would move the text in the paragraph they sit in.)
+ *  - the inventory table's actions column was off-screen and its first column was not sticky: the scroll box now says it scrolls.
+ * Scoped to phones (max-width 767px) except the focus ring and the mark, which hold at every width. Not done here (markup or copy, the
+ * owner's): the dialogs without role="dialog" and aria-modal (five of them, compiled build), the English labels on an Arabic page (LANG),
+ * the hidden sr-only texts without a title, and the tall modals (Slides, Discounts) whose save button sits below the fold. */
+
+.admin-shell :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #b34d00;
+  outline-offset: 2px;
+}
+.admin-shell .m-header__mark,
+.admin-shell span.m-header__mark { background-color: #b34d00 !important; }
+.admin-shell .admin-content,
+.admin-shell .m-sheet,
+.admin-shell .admin-editor-modal,
+.admin-shell [role="dialog"] { scroll-padding-top: 5rem; scroll-padding-bottom: 6.5rem; }
+
+@media (max-width: 767px) {
+  .admin-shell :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) {
+    border-color: #6b7280;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .admin-shell .sie-in { width: 100%; }
+  .admin-shell .m-tabbar,
+  .admin-shell .sal-chip,
+  .admin-shell .sal-btn { scroll-margin-bottom: 6.5rem; }
+  .admin-shell .spn-chip,
+  .admin-shell .spn-file,
+  .admin-shell input.spn-file,
+  .admin-shell input[type="file"]:not(.sr-only) { min-width: 44px; min-height: 44px; }
+  .admin-shell .sie-ov .sie-body { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .admin-shell .sie-ov .sie-table td:last-child,
+  .admin-shell .sie-ov .sie-table th:last-child { scroll-margin-inline: 1rem; }
+  .admin-shell .theme-editor__preview-stage,
+  .admin-shell .topbar-editor__preview-stage { overflow-x: auto; }
+}
