@@ -208,11 +208,17 @@ const FAST = "falcon-720";
 console.log("=== NEW MODS, MEASURED ===\n");
 
 // 1. Limited-slip differential — less wheelspin, quicker launch
-await strip();
-const baseLaunch = await measure([], {}, "launch");
-await strip();
-const lsdLaunch = await measure(["lsd"], {}, "launch");
-console.log(`LSD          wheelspin ${baseLaunch.spinPeak} -> ${lsdLaunch.spinPeak} m/s², 0-100 ${baseLaunch.t100}s -> ${lsdLaunch.t100}s  ` +
+const LSD_CAR = process.env.LSD_CAR ?? "anniversary-30";
+// On a car with the power to spin its wheels. The starter makes too
+// little to break traction at all (0 m/s² of wheelspin), so a diff has
+// nothing to fix on it — which is what the part's own description says —
+// and measuring there read 0 -> 0 and called the part broken. The diff is
+// an exclusive slot, so it is equipped as well as owned.
+await strip(LSD_CAR);
+const baseLaunch = await measure([], { diff: "diff-open" }, "launch");
+await strip(LSD_CAR);
+const lsdLaunch = await measure(["lsd"], { diff: "lsd" }, "launch");
+console.log(`LSD          [${LSD_CAR}] wheelspin ${baseLaunch.spinPeak} -> ${lsdLaunch.spinPeak} m/s², 0-100 ${baseLaunch.t100}s -> ${lsdLaunch.t100}s  ` +
   check(lsdLaunch.spinPeak < baseLaunch.spinPeak - 0.3, "LSD did not reduce wheelspin") + " " +
   check(lsdLaunch.t100 < baseLaunch.t100, "LSD did not improve the launch"));
 

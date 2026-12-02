@@ -639,7 +639,8 @@ export interface EngineEvents {
   onDefeat(rival: RivalDef): void;
   onChampion(): void;
   /** Fired when a full lap is completed, with the lap time in ms. */
-  onLap?(ms: number): void;
+  /** cleanKd: KD paid for a lap with no contact and no spin, or 0. */
+  onLap?(ms: number, cleanKd?: number): void;
   /** The needle has just arrived on the limiter. One event per arrival,
    *  not one per frame while it sits there — the shell answers this
    *  with a vibration, and a pad asked to rumble sixty times a second
@@ -872,6 +873,8 @@ const HIGH_REV_SHAKE = 0.055;
 /** Open-road drift pay: points per KD, and the most one slide pays. */
 const DRIFT_KD_PER = 50;
 const DRIFT_KD_MAX = 60;
+/** KD for a full lap with no contact and no spin, outside a battle. */
+const CLEAN_LAP_KD = 100;
 /** Skid marks: how many quads the road remembers, and a mark's width (m). */
 const SKID_QUADS = 900;
 const SKID_WIDTH = 0.2;
@@ -1557,6 +1560,8 @@ export class GameEngine {
   }
   /** Seconds the readout lingers after the slide ends. */
   private driftFlash = 0;
+  /** A wall, a car or a spin since the start line: no clean-lap pay. */
+  private lapDirty = false;
   /** KD the last banked slide paid on the open road; 0 once a new one starts. */
   private driftKd = 0;
   /** Rubber laid on the road by sliding tyres: a ring of quads, oldest
@@ -6136,7 +6141,7 @@ export class GameEngine {
     // its cornering speed in the wet than a road car, which is right and
     // falls out of the ordering rather than needing a rule.
     const grip = gripAtSpeed(
-      this.tune.gripAccel * this.wx.gripMult,
+      this.tune.gripAccel * HANDLING.cornerGripScale * this.wx.gripMult,
       this.tune.downforce,
       p.speed
     );
@@ -6297,6 +6302,7 @@ export class GameEngine {
     p.speed *= 1 - dr.scrubRate * latAvail * dt;
     if (dr.jolt > 0) this.shake = Math.max(this.shake, dr.jolt);
     if (dr.spun) {
+      this.lapDirty = true;
       // Losing it is an event, not a slow fade — the camera and the tires
       // both say so, and the run that was building is gone.
       this.shake = Math.max(this.shake, 0.55);
@@ -6425,6 +6431,7 @@ export class GameEngine {
         if (hit.spin) spinFromImpact(this.ds, hit.yaw);
         else this.driftYaw += hit.kick;
         this.events.onBump();
+        this.lapDirty = true;
         if (this.inBattle) this.bstat.contacts++;
         this.spawnSparks(side, hit.severity);
         this.sound?.scrape(hit.severity);
@@ -6446,8 +6453,12 @@ export class GameEngine {
       if (this.lapDistance >= this.track.length * 0.995) {
         const ms = now - this.lapStartAt;
         recordLap(ms);
-        this.events.onLap?.(ms);
+        // A lap with no contact and no spin pays, on the open road.
+        const cleanKd = !this.lapDirty && !this.inBattle ? CLEAN_LAP_KD : 0;
+        if (cleanKd) addKd(cleanKd);
+        this.events.onLap?.(ms, cleanKd);
       }
+      this.lapDirty = false;
       this.lapStartAt = now;
       this.lapDistance = 0;
     }
@@ -6654,6 +6665,7 @@ export class GameEngine {
           else this.driftYaw = this.driftYaw * 0.25 + hit.kick;
           breakChain(this.ds);
           this.events.onBump();
+          this.lapDirty = true;
           if (this.inBattle) this.bstat.contacts++;
           this.spawnSparks(shove, sev);
           this.sound?.bump(0.5 + sev);

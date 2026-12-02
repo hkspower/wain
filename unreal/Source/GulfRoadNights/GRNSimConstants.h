@@ -19,7 +19,7 @@ namespace GRNHandling
 	constexpr float ThrustK = 19.f;
 	constexpr float DragA = 0.0012f;
 	constexpr float DragB = 1.2f;
-	constexpr float SteerSmoothRate = 13.f;
+	constexpr float SteerSmoothRate = 14.3f;
 	constexpr float ShiftUpTime = 0.22f;
 	constexpr float ShiftDownTime = 0.14f;
 	constexpr float ShiftTorqueCut = 0.18f;
@@ -125,7 +125,8 @@ namespace GRNHandling
 	constexpr float TrailBrakeK = 0.6f;
 	constexpr float PowerCircleK = 0.45f;
 	constexpr float LatDemandSpeed = 40.f;
-	constexpr float UndersteerK = 0.35f;
+	constexpr float UndersteerK = 0.315f;
+	constexpr float CornerGripScale = 1.04f;
 	constexpr float CornerScrubK = 0.3f;
 	constexpr float CornerScrubSpeed = 40.f;
 	constexpr float PowerOverSpin = 1.2f;
@@ -191,7 +192,7 @@ namespace GRNExact
 	constexpr double ThrustK = 19;
 	constexpr double DragA = 0.0012;
 	constexpr double DragB = 1.2;
-	constexpr double SteerSmoothRate = 13;
+	constexpr double SteerSmoothRate = 14.3;
 	constexpr double ShiftUpTime = 0.22;
 	constexpr double ShiftDownTime = 0.14;
 	constexpr double ShiftTorqueCut = 0.18;
@@ -297,7 +298,8 @@ namespace GRNExact
 	constexpr double TrailBrakeK = 0.6;
 	constexpr double PowerCircleK = 0.45;
 	constexpr double LatDemandSpeed = 40;
-	constexpr double UndersteerK = 0.35;
+	constexpr double UndersteerK = 0.315;
+	constexpr double CornerGripScale = 1.04;
 	constexpr double CornerScrubK = 0.3;
 	constexpr double CornerScrubSpeed = 40;
 	constexpr double PowerOverSpin = 1.2;

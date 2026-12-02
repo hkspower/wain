@@ -44,7 +44,7 @@ export const HANDLING = {
    * moves where the friction circle bites and how easily a flick reads
    * as a feint.
    */
-  steerSmoothRate: 13,
+  steerSmoothRate: 14.3,
   /**
    * The shift, which this model did not have.
    *
@@ -444,7 +444,11 @@ export const HANDLING = {
    *  are the same two tyres only on a front-driver. */
   powerCircleK: 0.45,
   latDemandSpeed: 40,
-  understeerK: 0.35,
+  understeerK: 0.315,
+  /** Cornering grip, as a multiple of what the car's own figure gives.
+   *  Applied where the lateral grip is read (engine.ts), so the cards
+   *  and the brake and traction ceilings are untouched. */
+  cornerGripScale: 1.04,
   /** Front tires scrub speed when held near the cornering limit. */
   cornerScrubK: 0.3,
   cornerScrubSpeed: 40,
