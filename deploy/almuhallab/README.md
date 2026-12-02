@@ -159,3 +159,17 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 - **On scroll** the bar shrinks to 64px and the cropped wordmark replaces the full logo. The thresholds are 60px down and 24px up, so the bar cannot flicker at the edge.
 - **Anchors** clear the tall bar at the top (136px scroll margin) and the compact bar once scrolled (80px).
 - **Files** are `0644`, so the deployer keeps the modes.
+
+## Icons, the home-screen manifest, and alignment fixes (2 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-icons-f16b00d9.zip` | `index.html`, the four service pages, `404.html`, `site-v200.css` (`?v=20261202-lock9`), `sw.js` (cache `almuhallab-v211-lock9`), `favicon.svg` (new tile), `manifest.webmanifest` (new), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (new) | `f16b00d976f8ba686c5ece56543708079fc6c7e3956e39cd924209ebf9154d42` |
+
+- **Favicon.** The astrolabe is white on the masthead brown, in a rounded tile, with its line weights 1.3× for 16px. It is visible on light and dark browser tabs; the old brown-on-transparent mark nearly disappeared on dark tabs.
+- **Home screen.** Every page links the `apple-touch-icon.png` and a `manifest.webmanifest` with 192px, 512px and maskable 512px icons. The home page and 404 page allow `manifest-src 'self'` in their policy; the service pages already did.
+- **Feature icons.** The «مُختبَر لا موصوف» icon is a clipboard with a tick; «يعمل بلا إنترنت» is Wi-Fi with a slash. The speech bubble for «عربي أولاً» is unchanged.
+- **Stroke weight.** Line icons draw 1.75px lines at every size (`vector-effect: non-scaling-stroke`), where they varied from 1.5px to 2.1px.
+- **Arrows.** Link arrows are drawn in the icons' own line (a mask, mirrored for English), not the text characters ← and →, which came from each device's system font.
+- **Alignment.** The feature-card numbers on the service pages sit at the start of each card in Arabic too; the section strip's first link lines up with the page text on tablets; the compact bar's lettering is centred with the language switch.
+- **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
