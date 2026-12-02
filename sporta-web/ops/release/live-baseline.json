@@ -25,8 +25,8 @@
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de"
       },
       "dropin/php-store/assistant.php": {
-        "ref": "7107b603",
-        "deploy": "deploy-20261126T165631Z-cfd4668"
+        "ref": "adc5c95f",
+        "deploy": "deploy-20261202T040659Z-b0507de"
       },
       "dropin/php-store/assistant-faq.php": {
         "ref": "7107b603",
