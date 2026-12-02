@@ -13,6 +13,8 @@ import Link from "next/link";
  */
 type Tab = "shouq" | "salem";
 
+const LINK = "inline-flex min-h-tap items-center px-4 text-sm font-semibold text-sea-700 underline";
+
 export default function CallCenter() {
   const [tab, setTab] = useState<Tab>("shouq");
   const tabs: { id: Tab; label: string }[] = [
@@ -54,7 +56,7 @@ export default function CallCenter() {
           <h2 className="font-display text-2xl font-bold text-ink-900">شوق — دليلتك في الكويت</h2>
           <p className="text-ink-600">كلّمها، وتدوّر لك وين تطلع.</p>
           <ShouqCallButton size="call" />
-          <Link href="/search" className="inline-flex min-h-tap items-center px-4 text-sm font-semibold text-sea-700 underline">
+          <Link href="/search" className={LINK}>
             أو ابحث بالكتابة
           </Link>
         </div>
@@ -65,6 +67,12 @@ export default function CallCenter() {
           <SalemChat inline />
         </div>
       )}
+
+      <div className="mt-6 text-center">
+        <Link href="/explore" className={LINK}>
+          تصفّح كل الأماكن
+        </Link>
+      </div>
     </div>
   );
 }

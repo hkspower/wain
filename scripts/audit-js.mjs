@@ -118,8 +118,15 @@ for (const f of all) {
    (176.01K against 176K). The sweep's own cost is what the rise pays for: the
    accessibility labels and roles on the rating and price badges, and the
    shared helpers (foldWords, fromArabicDigits) that replaced copies in the
-   same modules. Nothing was lazy-loaded to make the number fit. */
-const BUDGET_KB = 177;
+   same modules. Nothing was lazy-loaded to make the number fit.
+
+   177 → 178 on 2 December, deliberately and once, by the owner's answer.
+   /callcenter sat at exactly 177.0K, and the owner's link from it to /explore
+   («تصفّح كل الأماكن») took it over by a fraction of a kilobyte. Embedding the
+   explore list instead was tried first and measured: next/dynamic still
+   counted it here, and a runtime import() would have hidden it, which the
+   paragraph above rules out. The owner chose the link and the rise. */
+const BUDGET_KB = 178;
 routes.sort((a, b) => b.gz - a.gz);
 for (const r of routes) {
   if (r.gz / 1024 > BUDGET_KB) err(`${r.route} ships ${kb(r.gz)} of JS, over the ${BUDGET_KB}K budget`);
