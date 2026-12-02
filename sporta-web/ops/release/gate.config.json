@@ -2245,7 +2245,7 @@
       "needs": "rig",
       "parallelSafe": false,
       "timeoutSec": 600,
-      "minOk": 1,
+      "minOk": 24,
       "parse": "auto",
       "measured": false,
       "quick": false,
