@@ -499,10 +499,10 @@ public static class GRNData
         public const float HeadingClamp = 0.45f;
         public const float RoadWheelLock = 0.52f;
         public const float FlashRangeM = 60f;
-        public const float DriftMinSpeed = 14f;
+        public const float DriftMinSpeed = 11.1f;
         public const float DriftAngleBase = 0.38f;
         public const float DriftAngleSpeedK = 0.28f;
-        public const float DriftEngageRate = 3.4f;
+        public const float DriftEngageRate = 4.1f;
         public const float DriftRecoverRate = 2.3f;
         public const float DriftYawClamp = 0.75f;
         public const float DriftLatScrub = 0.5f;
@@ -511,9 +511,9 @@ public static class GRNData
         public const float DriftRecoverCounterK = 3.2f;
         public const float DriftOverRotate = 0.42f;
         public const float DriftCounterRate = 2.6f;
-        public const float DriftCriticalAngle = 0.72f;
-        public const float DriftRunawayRate = 1.6f;
-        public const float DriftSpinAngle = 1.05f;
+        public const float DriftCriticalAngle = 0.82f;
+        public const float DriftRunawayRate = 1.2f;
+        public const float DriftSpinAngle = 1.15f;
         public const float DriftSpinTripRate = 0.05f;
         public const float DriftSpinEntryRate = 2.6f;
         public const float DriftSpinEntrySpeedK = 5f;
@@ -670,10 +670,10 @@ public static class GRNData
         public const double HeadingClamp = 0.45;
         public const double RoadWheelLock = 0.52;
         public const double FlashRangeM = 60;
-        public const double DriftMinSpeed = 14;
+        public const double DriftMinSpeed = 11.1;
         public const double DriftAngleBase = 0.38;
         public const double DriftAngleSpeedK = 0.28;
-        public const double DriftEngageRate = 3.4;
+        public const double DriftEngageRate = 4.1;
         public const double DriftRecoverRate = 2.3;
         public const double DriftYawClamp = 0.75;
         public const double DriftLatScrub = 0.5;
@@ -682,9 +682,9 @@ public static class GRNData
         public const double DriftRecoverCounterK = 3.2;
         public const double DriftOverRotate = 0.42;
         public const double DriftCounterRate = 2.6;
-        public const double DriftCriticalAngle = 0.72;
-        public const double DriftRunawayRate = 1.6;
-        public const double DriftSpinAngle = 1.05;
+        public const double DriftCriticalAngle = 0.82;
+        public const double DriftRunawayRate = 1.2;
+        public const double DriftSpinAngle = 1.15;
         public const double DriftSpinTripRate = 0.05;
         public const double DriftSpinEntryRate = 2.6;
         public const double DriftSpinEntrySpeedK = 5;
@@ -991,16 +991,16 @@ public static class GRNData
         new Part { Id = "engine-i4-20t", Cat = "engine", Price = 2200 },
         new Part { Id = "engine-f6-25", Cat = "engine", Price = 3800 },
         new Part { Id = "engine-i6-30tt", Cat = "engine", Price = 5200 },
-        new Part { Id = "engine-v8-57", Cat = "engine", Price = 6500 },
+        new Part { Id = "engine-v8-57", Cat = "engine", Price = 5000 },
         new Part { Id = "engine-v8-40fp", Cat = "engine", Price = 34000 },
-        new Part { Id = "turbo", Cat = "aspiration", Price = 1200 },
+        new Part { Id = "turbo", Cat = "aspiration", Price = 900 },
         new Part { Id = "supercharger", Cat = "aspiration", Price = 1500 },
         new Part { Id = "twin-turbo", Cat = "aspiration", Price = 2800 },
-        new Part { Id = "ecu", Cat = "internals", Price = 400 },
+        new Part { Id = "ecu", Cat = "internals", Price = 550 },
         new Part { Id = "exhaust", Cat = "exhaust", Price = 350 },
-        new Part { Id = "exhaust-square", Cat = "exhaust", Price = 520 },
+        new Part { Id = "exhaust-square", Cat = "exhaust", Price = 420 },
         new Part { Id = "exhaust-race", Cat = "exhaust", Price = 900 },
-        new Part { Id = "exhaust-twin", Cat = "exhaust", Price = 1350 },
+        new Part { Id = "exhaust-twin", Cat = "exhaust", Price = 1050 },
         new Part { Id = "exhaust-ti", Cat = "exhaust", Price = 1800 },
         new Part { Id = "intake-basic", Cat = "intake", Price = 0 },
         new Part { Id = "intake", Cat = "intake", Price = 250 },
@@ -1011,16 +1011,16 @@ public static class GRNData
         new Part { Id = "tires-race", Cat = "tires", Price = 900 },
         new Part { Id = "tires-slick", Cat = "tires", Price = 1600 },
         new Part { Id = "tires-drift", Cat = "tires", Price = 1100 },
-        new Part { Id = "gearbox-close", Cat = "gearbox", Price = 1400 },
-        new Part { Id = "gearbox-tall", Cat = "gearbox", Price = 1400 },
+        new Part { Id = "gearbox-close", Cat = "gearbox", Price = 2600 },
+        new Part { Id = "gearbox-tall", Cat = "gearbox", Price = 900 },
         new Part { Id = "diff-open", Cat = "diff", Price = 0 },
         new Part { Id = "diff-spool", Cat = "diff", Price = 900 },
         new Part { Id = "lsd", Cat = "diff", Price = 1300 },
         new Part { Id = "diff-clutch", Cat = "diff", Price = 2400 },
         new Part { Id = "coilovers", Cat = "chassis", Price = 900 },
-        new Part { Id = "cage", Cat = "chassis", Price = 1500 },
+        new Part { Id = "cage", Cat = "chassis", Price = 1100 },
         new Part { Id = "rack", Cat = "chassis", Price = 700 },
-        new Part { Id = "weight", Cat = "extras", Price = 800 },
+        new Part { Id = "weight", Cat = "extras", Price = 1300 },
         new Part { Id = "nos", Cat = "extras", Price = 1000 },
         new Part { Id = "spoiler", Cat = "extras", Price = 300 },
         new Part { Id = "gold-rims", Cat = "extras", Price = 600 },
@@ -1090,8 +1090,8 @@ public static class GRNData
         new Part { Id = "cover-alloy", Cat = "cover", Price = 400 },
         new Part { Id = "cover-green", Cat = "cover", Price = 350 },
         new Part { Id = "carbon-none", Cat = "carbon", Price = 0 },
-        new Part { Id = "carbon-panels", Cat = "carbon", Price = 1800 },
-        new Part { Id = "carbon-full", Cat = "carbon", Price = 3200 },
+        new Part { Id = "carbon-panels", Cat = "carbon", Price = 700 },
+        new Part { Id = "carbon-full", Cat = "carbon", Price = 1300 },
     };
 
     /// <summary>Every colour a car can be sprayed.</summary>

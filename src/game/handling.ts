@@ -116,10 +116,10 @@ export const HANDLING = {
   /** Metres: how close you must be to flash a challenge. */
   flashRangeM: 60,
 
-  driftMinSpeed: 14,
+  driftMinSpeed: 11.1,
   driftAngleBase: 0.38,
   driftAngleSpeedK: 0.28,
-  driftEngageRate: 3.4,
+  driftEngageRate: 4.1,
   driftRecoverRate: 2.3,
   /** The old hard ceiling on drift angle.
    *
@@ -155,16 +155,16 @@ export const HANDLING = {
    *  a slide must always be catchable by a driver who reacts. */
   driftCounterRate: 2.6,
   /** Beyond this angle (rad) the slide accelerates itself. */
-  driftCriticalAngle: 0.72,
+  driftCriticalAngle: 0.82,
   /** How hard it runs away past critical, per rad of excess. */
-  driftRunawayRate: 1.6,
+  driftRunawayRate: 1.2,
   /** Past this angle (rad) it is a spin and no input will save it —
    *  provided the car is still being rotated further out. Angle alone is
    *  not enough: a spin ends with the body normalised to where it is
    *  actually pointing, which is often still well past this, and on that
    *  rule alone the car tripped straight into another spin and then
    *  another. What makes it a spin is that it is still going. */
-  driftSpinAngle: 1.05,
+  driftSpinAngle: 1.15,
   /** rad/s of yaw, in the direction the body is already out, under which
    *  a big angle is a car sitting sideways rather than one leaving. */
   driftSpinTripRate: 0.05,

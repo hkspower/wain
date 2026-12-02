@@ -1898,7 +1898,7 @@ function raceCut(): { w: number; h: number } | null {
               ? `SPUN OUT ${d.drift.deg}°`
               : d.drift.active
                 ? `DRIFT ${d.drift.deg}°${chain}`
-                : `DRIFT +${Math.round(d.drift.score)}${chain}`;
+                : `DRIFT +${Math.round(d.drift.score)}${chain}${d.drift.kd ? `  +${d.drift.kd} KD` : ""}`;
           }
           // A drawn bar rather than a run of pipe characters. The scale
           // is the same fourteen steps it always was; it is just no
