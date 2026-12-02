@@ -179,11 +179,15 @@ export default function MediaUploader({
               <li key={p.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
                 <img src={p.preview} alt="" className="size-full object-cover" />
+                {/* Shown on touch, at the 40px touch floor: hover never comes
+                    on a phone, so the × was invisible there while its 28px
+                    corner still deleted the photo on a stray tap (UX survey
+                    M3, 26 November). */}
                 <button
                   type="button"
                   onClick={() => removePhoto(p.id)}
                   aria-label={`احذف ${p.file.name}`}
-                  className="absolute end-1 top-1 grid size-7 place-items-center rounded-full bg-ink-900/80 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                  className="absolute end-1 top-1 grid size-7 place-items-center rounded-full bg-ink-900/80 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-tap pointer-coarse:opacity-100"
                 >
                   <IconClose className="size-3.5" />
                 </button>

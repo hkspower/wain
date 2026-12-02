@@ -201,7 +201,18 @@ export default function AddBusinessClient() {
           </Link>
           <button
             type="button"
-            onClick={() => { setV(EMPTY); setDone(false); }}
+            // The whole draft, not just the fields: the logo and photos used to
+            // survive, drawn from revoked preview URLs as broken images and sent
+            // again with the next registration (UX survey M2, 26 November).
+            onClick={() => {
+              setV(EMPTY);
+              setLogo(null);
+              setPhotos([]);
+              setErrors({});
+              setFailure("");
+              setUploading("");
+              setDone(false);
+            }}
             className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
           >
             سجّل مكان ثاني
