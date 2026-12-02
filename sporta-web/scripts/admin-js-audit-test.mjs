@@ -103,7 +103,9 @@ head('5. observers and listeners are created once')
   // Any further observer must raise this bound on purpose, with a reason.
   // 2026-11-22: the bound is 18. The ADMIN INVENTORY PRODUCT EDITOR block adds one (it keeps its "Edit product" button in the Inventory header, one
   // cheap check per DOM change), and the ADMIN OVERVIEW CARDS AR block adds one (it translates the Overview cards when the page is redrawn).
-  is(mo <= 18, `MutationObserver count did not grow (${mo}; the bound was 15, +1 for the ADMIN INVENTORY PHOTOS block, +1 for the product editor's header button, +1 for the Overview cards)`)
+  // 2026-12-02: 19. The ADMIN PRODUCT EDITOR 1202 block adds one, created once at boot and observing ONLY the open Catalogue product
+  // editor (and its parent, to see it close); it is disconnected when the editor closes, so an idle page has nothing observed by it.
+  is(mo <= 19, `MutationObserver count did not grow (${mo}; the bound was 15, +1 for the ADMIN INVENTORY PHOTOS block, +1 for the product editor's header button, +1 for the Overview cards, +1 for the Catalogue product editor)`)
   // every observer is created in a start() / boot() / one-time position, never inside a click or input handler
   const inHandler = lines(BR, /addEventListener\('(click|input|change|keydown)'.*new MutationObserver/)
   is(inHandler.length === 0, 'no observer is created inside an event handler')

@@ -286,7 +286,8 @@
     "test:admin-hidden-products": "node scripts/admin-hidden-products-test.mjs",
     "test:multi-replica": "node scripts/multi-replica-test.mjs",
     "test:admin-overview-cards-ar": "node scripts/admin-overview-cards-ar-test.mjs",
-    "test:card-size-picker": "node scripts/card-size-picker-test.mjs"
+    "test:card-size-picker": "node scripts/card-size-picker-test.mjs",
+    "test:admin-product-editor": "node scripts/admin-product-editor-test.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

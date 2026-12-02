@@ -270,7 +270,8 @@
       "admin-inventory-photos",
       "admin-inventory-product-editor",
       "admin-fabric",
-      "admin-catalogue-settings"
+      "admin-catalogue-settings",
+      "admin-product-editor"
     ],
     "storefront": [
       "xss-htaccess",
@@ -3139,6 +3140,21 @@
       "parse": "auto",
       "measuredSec": 47,
       "quick": false,
+      "triggers": [
+        "@admin-addon",
+        "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "admin-product-editor",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 1200,
+      "minOk": 103,
+      "parse": "auto",
+      "measuredSec": 420,
+      "quick": false,
+      "note": "needs the live mirror (scripts/live-mirror.mjs); SKIPs without it",
       "triggers": [
         "@admin-addon",
         "public/sporta-admin-brands.full.js"

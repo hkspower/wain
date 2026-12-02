@@ -23142,3 +23142,798 @@
   } catch (e) { /* a page this block does not know: leave it alone */ }
 })()
 /* ===== ADMIN KNET RESOURCE KEY - end ===================================== */
+
+/* ===== ADMIN PRODUCT EDITOR 1202 - begin =====================================
+ * 23. The Catalogue product editor, safer and clearer (owner request 2026-12-02: "improve product editor").
+ *
+ * MEASURED FIRST on the live compiled editor (scripts/live-admin-editor-probe.mjs on the VPS, then the same build from the live
+ * mirror, scripts/live-mirror.mjs, whose Catalog chunk holds the editor's source): one long form (1,785 px tall at 1280 px wide,
+ * 2,256 px on a phone) whose rules are not the server's and whose answers land where nobody looks:
+ *   - A PRODUCT WITH NO SALE PRICE CANNOT BE SAVED AT ALL: products_all sends sale_price null, the form keeps it, and its Save reads
+ *     Number(null) = 0 as a sale price of zero ("Enter a sale price greater than 0.000 KWD, or leave it empty.") unless the owner types
+ *     into the empty sale box and clears it again. This block writes the empty string the form expects when the editor opens;
+ *   - a description can be typed to 4,000 characters; product_save refuses one over 280 that differs from the stored text
+ *     ("too_long_desc_en"), and the screen shows that raw token;
+ *   - every refusal ("Not saved") is drawn at the TOP of the form while Save sits at the bottom: after a refused Save the owner
+ *     sees nothing happen;
+ *   - Sale starts / Sale ends are sent exactly as typed and the shop reads them as UTC (store_datetime, store_window_open); no word
+ *     says so, so a sale typed for 18:00 Kuwait starts at 21:00;
+ *   - the "On sale" box at the very bottom is the LISTED switch (products.active), not a discount, next to a "Sale price" field;
+ *   - changing the web name moves the product to a new address (old links 404, no redirect) and, for a product whose photo is
+ *     found by its web name (no main image path), leaves the photo behind, so the shop hides the product (product-listable.php);
+ *   - a long English name with an empty web name makes a web name over 80 characters, an Arabic-only English name makes none,
+ *     an image path with a space or an Arabic letter, a featured order of 1.5: each is refused by the server after Save;
+ *   - Cancel and the close button throw every edit away without a word; Escape does nothing; focus stays on the list behind the
+ *     modal, and the modal is not a dialog to a screen reader.
+ *
+ * WHAT THIS BLOCK DOES. It never re-renders, replaces or reorders the compiled form: every value still goes through the form's own
+ * React state (a value is written with the native setter and an "input" event, the way the "% off" box of ADMIN PRICE TOOLS does), and
+ * Save is still the form's own submit. It ADDS:
+ *   1. Limits the server enforces, checked as the owner types, with the browser's own validation (setCustomValidity): Save stops at the
+ *      field with a message instead of a refusal at the top. Descriptions (280 characters, counted the way PHP mb_strlen counts, after
+ *      the server's trim; a longer text that is unchanged since it was opened passes, as on the server), names (not blank), web name
+ *      (at most 80 characters after it is made url-safe, not empty, not another product's), regular and sale price (sale below
+ *      regular, at most 9999999.999), image paths (the server's store_internal_href pattern), featured order (whole number 0-100000),
+ *      sale dates (end after start). A counter under each description.
+ *   2. Sale dates in KUWAIT time. The two compiled date boxes stay in the form, hidden; two boxes of this block show and take Kuwait
+ *      time and write UTC (3 hours earlier, Kuwait has no daylight saving) into them. A line says what the sale does now (scheduled,
+ *      running, ended, no dates), and "Clear dates".
+ *   3. The listed switch in the header ("Listed in the shop", role=switch, in place of the "On sale" pill), which presses the compiled box, and a line
+ *      under that box saying what it means. A band under the header when the product is switched on but the shop hides it (the
+ *      `hidden_reasons` of products_all: no photo, no size, no price, no name), and for a new product what it needs to be listed.
+ *   4. The web name: a warning when it changes (the new address, old links stop working, the photo found by the old name), with a
+ *      button that puts the old one back. The category: the categories the catalogue already uses as suggestions (a datalist) and a
+ *      note when a new one is typed.
+ *   5. A refused Save: the notice is brought into view, and a raw server token is explained in a sentence, with "Show the field".
+ *   6. Unsaved changes: Cancel, the close button and Escape ask first when something was changed ("Discard your changes?", the changed
+ *      fields named), and leaving the page asks too. Ctrl/Cmd+S saves. The modal is a dialog (role, aria-modal, its title), focus moves
+ *      into it when it opens, Tab stays in it, and focus goes back to the button that opened it.
+ * DATA: the catalogue rows come from the screen's own products_all read (a fetch wrapper keeps a copy, as ADMIN HIDDEN PRODUCTS does);
+ * one GET of the same route only when the editor opens and no copy was seen. Nothing is written by this block. createElement and
+ * textContent only. One MutationObserver, created once, watches only the open editor (and its parent, to see it close).
+ * Proof: npm run test:admin-product-editor (the real compiled admin from the live mirror; mutation-checked).
+ * ======================================================================== */
+;(function () {
+  'use strict'
+  try {
+  if (location.pathname.indexOf('/backends') !== 0) return
+  if (window.__sportaProductEditor) return
+  try { Object.defineProperty(window, '__sportaProductEditor', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+
+  var DESC_MAX = 280, SLUG_MAX = 80, SORT_MAX = 100000, PRICE_MAX = 9999999.999, KW = 3 * 3600000
+  // store_internal_href: a path on this site, one slash, then at most 180 of these characters (no space, no letter outside A-Z)
+  var LINK = /^\/(?![\/\\])[A-Za-z0-9\/_\-\?=&%\.#]{0,180}$/
+  var STR = {
+    en: {
+      count: '{n} / 280 characters', countBad: '{n} / 280: {k} too many. The shop saves at most 280 characters.',
+      countKept: '{n} characters, saved before the 280 limit. Kept as it is; an edit must bring it to 280 or less.',
+      vDesc: 'Shorten this description to 280 characters or less (it has {n}).', vName: 'Enter a name.',
+      vSlugEmpty: 'Type a web name in English letters or numbers, for example team-hoodie.',
+      vSlugLong: 'The web name can be at most 80 characters (this one makes {n}). Type a shorter web name.',
+      vSlugTaken: 'Another product already uses the web name {s}.',
+      slugMove: 'Changing the web name moves this product from /product/{o} to /product/{n}. Links, shares and search results that use the old address stop working.',
+      slugPhoto: 'Its photo is found by the web name ({o}.jpg and so on; no main image path is set), so the shop will hide the product until a photo is set below.',
+      slugUndo: 'Keep /product/{o}',
+      catNew: 'New category: no product uses "{c}" yet. Shop filters and discount rules match this exact word.',
+      vSale: 'The sale price must be lower than the regular price ({p} KWD).', vBig: 'A price can be at most 9999999.999 KWD.',
+      vLink: 'Use a path on this site, like /images/products/name.jpg (English letters, numbers and - _ . / only, no spaces).',
+      vSort: 'Use a whole number from 0 to 100000.',
+      sortHint: 'Featured products show on the home page in this order, 0 first. The order is used only when the box is ticked.',
+      dFrom: 'Sale starts (Kuwait time)', dTo: 'Sale ends (Kuwait time)', dClear: 'Clear dates',
+      dHint: 'Typed in Kuwait time. The shop stores it 3 hours earlier (UTC).', dNeedSale: 'Add a sale price first: the dates belong to the sale.',
+      dNone: 'No dates: the sale price applies from when you save until you clear it.',
+      dSoon: 'Scheduled: the sale starts {a}.', dSoonEnd: 'Scheduled: the sale runs from {a} to {b}.',
+      dNow: 'Running now; it ends {b}.', dNowOpen: 'Running now, with no end date.',
+      dPast: 'This sale ended {b}: shoppers see the regular price. Change the dates or clear the sale price.',
+      vDates: 'The sale must end after it starts.',
+      listed: 'Listed in the shop',
+      onSaleHint: '"On sale" means listed in the shop. For a discount, use the sale price above.',
+      hidden: 'Shoppers cannot see this product now: {r}. It is switched on and appears by itself once that is fixed.',
+      r_photo: 'no photo', r_sku: 'no size (SKU) in Inventory', r_price: 'no price', r_name: 'no name', goPhotos: 'Go to photos',
+      newNote: 'The shop lists a product once it has a name, a price above zero, a photo and at least one size. Add its sizes in Inventory after saving.',
+      discardTitle: 'Discard your changes?', discardBody: 'You changed: {f}. They are not saved.', keep: 'Keep editing', discard: 'Discard changes',
+      images: 'Product images', goField: 'Show the field',
+      e_too_long_desc_en: 'The English description is longer than 280 characters. Shorten it and save again.',
+      e_too_long_desc_ar: 'The Arabic description is longer than 280 characters. Shorten it and save again.',
+      e_too_long_category: 'The category is longer than 40 characters.',
+      e_too_long_name_en: 'The English name is longer than 160 characters.', e_too_long_name_ar: 'The Arabic name is longer than 160 characters.',
+      e_unknown_brand: 'The chosen brand no longer exists. Pick another brand, or none.',
+      e_brand_slug_too_long: 'This brand\'s web name is longer than 64 characters, so a product cannot use it. Shorten it in Brands.',
+      e_invalid_featured_sort: 'Featured order must be a whole number from 0 to 100000.',
+      e_invalid_date: 'A sale date is not a real date. Check the sale dates.',
+      e_invalid_link: 'An image path is not a path on this site. Use one like /images/products/name.jpg.',
+      e_product_not_found: 'This product no longer exists (it was removed in another tab). Close the editor; the list reloads.',
+      e_invalid_product_id: 'This product no longer exists (it was removed in another tab). Close the editor; the list reloads.',
+      e_not_signed_in: 'You were signed out. Sign in again in a new tab, then press Save here: your changes are still in this form.',
+      e_generic: 'The server did not accept the save ({t}).'
+    },
+    ar: {
+      count: '{n} / 280 حرفًا', countBad: '{n} / 280: زيادة {k}. يحفظ المتجر 280 حرفًا على الأكثر.',
+      countKept: '{n} حرفًا، حُفظ قبل حد 280. يبقى كما هو؛ وأي تعديل يجب أن يجعله 280 حرفًا أو أقل.',
+      vDesc: 'اختصر هذا الوصف إلى 280 حرفًا أو أقل (فيه الآن {n}).', vName: 'اكتب اسمًا.',
+      vSlugEmpty: 'اكتب اسم الرابط بحروف إنجليزية أو أرقام، مثل team-hoodie.',
+      vSlugLong: 'اسم الرابط 80 حرفًا على الأكثر (هذا يصبح {n}). اكتب اسمًا أقصر.',
+      vSlugTaken: 'منتج آخر يستخدم اسم الرابط {s}.',
+      slugMove: 'تغيير اسم الرابط ينقل هذا المنتج من /product/{o} إلى /product/{n}. الروابط والمشاركات ونتائج البحث التي تستخدم العنوان القديم تتوقف عن العمل.',
+      slugPhoto: 'صورته تُعرف من اسم الرابط ({o}.jpg وما شابه؛ لا يوجد مسار صورة رئيسية)، لذلك سيخفي المتجر المنتج حتى تُضاف صورة في الأسفل.',
+      slugUndo: 'أبقِ /product/{o}',
+      catNew: 'تصنيف جديد: لا يوجد منتج يستخدم "{c}" بعد. فلاتر المتجر وقواعد الخصم تطابق هذه الكلمة كما هي.',
+      vSale: 'يجب أن يكون سعر التخفيض أقل من السعر العادي ({p} د.ك).', vBig: 'السعر 9999999.999 د.ك على الأكثر.',
+      vLink: 'استخدم مسارًا في هذا الموقع، مثل /images/products/name.jpg (حروف إنجليزية وأرقام و - _ . / فقط، بلا مسافات).',
+      vSort: 'استخدم عددًا صحيحًا من 0 إلى 100000.',
+      sortHint: 'تظهر المنتجات المميزة في الصفحة الرئيسية بهذا الترتيب، 0 أولًا. يُستخدم الترتيب فقط عند تحديد المربع.',
+      dFrom: 'بداية التخفيض (بتوقيت الكويت)', dTo: 'نهاية التخفيض (بتوقيت الكويت)', dClear: 'امسح التواريخ',
+      dHint: 'تُكتب بتوقيت الكويت ويحفظها المتجر قبلها بثلاث ساعات (UTC).', dNeedSale: 'أضف سعر التخفيض أولًا: التواريخ للتخفيض.',
+      dNone: 'بلا تواريخ: يُطبّق سعر التخفيض من وقت الحفظ حتى تمسحه.',
+      dSoon: 'مجدول: يبدأ التخفيض {a}.', dSoonEnd: 'مجدول: يستمر التخفيض من {a} إلى {b}.',
+      dNow: 'يعمل الآن؛ وينتهي {b}.', dNowOpen: 'يعمل الآن بلا تاريخ نهاية.',
+      dPast: 'انتهى هذا التخفيض {b}: يرى المتسوقون السعر العادي. غيّر التواريخ أو امسح سعر التخفيض.',
+      vDates: 'يجب أن ينتهي التخفيض بعد أن يبدأ.',
+      listed: 'معروض في المتجر',
+      onSaleHint: '"On sale" تعني أن المنتج معروض في المتجر. للخصم استخدم سعر التخفيض في الأعلى.',
+      hidden: 'لا يرى المتسوقون هذا المنتج الآن: {r}. هو مفعّل ويظهر وحده عند إصلاح ذلك.',
+      r_photo: 'بلا صورة', r_sku: 'بلا مقاس (SKU) في المخزون', r_price: 'بلا سعر', r_name: 'بلا اسم', goPhotos: 'اذهب إلى الصور',
+      newNote: 'يعرض المتجر المنتج عندما يكون له اسم وسعر أكبر من صفر وصورة ومقاس واحد على الأقل. أضف مقاساته من المخزون بعد الحفظ.',
+      discardTitle: 'تجاهل التغييرات؟', discardBody: 'غيّرت: {f}. لم تُحفظ.', keep: 'أكمل التعديل', discard: 'تجاهل التغييرات',
+      images: 'صور المنتج', goField: 'اعرض الحقل',
+      e_too_long_desc_en: 'الوصف الإنجليزي أطول من 280 حرفًا. اختصره واحفظ من جديد.',
+      e_too_long_desc_ar: 'الوصف العربي أطول من 280 حرفًا. اختصره واحفظ من جديد.',
+      e_too_long_category: 'التصنيف أطول من 40 حرفًا.',
+      e_too_long_name_en: 'الاسم الإنجليزي أطول من 160 حرفًا.', e_too_long_name_ar: 'الاسم العربي أطول من 160 حرفًا.',
+      e_unknown_brand: 'العلامة المختارة لم تعد موجودة. اختر علامة أخرى أو لا شيء.',
+      e_brand_slug_too_long: 'اسم رابط هذه العلامة أطول من 64 حرفًا فلا يمكن لمنتج استخدامه. اختصره من شاشة العلامات.',
+      e_invalid_featured_sort: 'ترتيب التمييز عدد صحيح من 0 إلى 100000.',
+      e_invalid_date: 'أحد تاريخي التخفيض غير صحيح. راجع التاريخين.',
+      e_invalid_link: 'أحد مسارات الصور ليس مسارًا في هذا الموقع. استخدم مسارًا مثل /images/products/name.jpg.',
+      e_product_not_found: 'هذا المنتج لم يعد موجودًا (حُذف من نافذة أخرى). أغلق المحرر وستُحدَّث القائمة.',
+      e_invalid_product_id: 'هذا المنتج لم يعد موجودًا (حُذف من نافذة أخرى). أغلق المحرر وستُحدَّث القائمة.',
+      e_not_signed_in: 'خرجت من الحساب. سجّل الدخول من جديد في نافذة أخرى ثم اضغط حفظ هنا: تغييراتك ما زالت في هذا النموذج.',
+      e_generic: 'لم يقبل الخادم الحفظ ({t}).'
+    }
+  }
+  // which field a refusal token points at (the "Show the field" button)
+  var ERR_FIELD = { too_long_desc_en: 'descEn', too_long_desc_ar: 'descAr', too_long_category: 'cat', too_long_name_en: 'nameEn', too_long_name_ar: 'nameAr',
+    unknown_brand: 'brand', brand_slug_too_long: 'brand', invalid_featured_sort: 'sort', invalid_date: 'kwFrom', invalid_link: 'image' }
+
+  var S = { rows: null, asked: false, E: null, own: false, lastClick: null, frame: 0 }
+  var C = { root: null }   // the "Discard your changes?" dialog
+  var rawFetch = window.fetch
+
+  function lang() { return (document.documentElement.getAttribute('lang') || '').indexOf('ar') === 0 ? 'ar' : 'en' }
+  function t(k, v) {
+    var L = STR[lang()] || STR.en
+    var s = L[k] != null ? L[k] : (STR.en[k] != null ? STR.en[k] : '')
+    if (v) for (var x in v) if (Object.prototype.hasOwnProperty.call(v, x)) s = s.split('{' + x + '}').join(String(v[x]))
+    return s
+  }
+  // every node of this block is marked (data-spe); words in Arabic read right to left inside the admin's left-to-right form (not the boxes)
+  function el(tag, cls, text) {
+    var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; n.setAttribute('data-spe', '1')
+    if (tag !== 'input' && lang() === 'ar') { n.setAttribute('lang', 'ar'); n.setAttribute('dir', 'rtl') }
+    return n
+  }
+  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^ | $/g, '') }
+  // PHP trim(): only these six characters, so a no-break space at the end still counts (mb_strlen counts it)
+  function phpTrim(s) { return String(s == null ? '' : s).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '') }
+  function codePoints(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) { var d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++ } n++ } return n }
+  // the compiled form's own web-name rule (api chunk) = store_slug() of admin.php
+  function slugify(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') }
+  function setText(n, s) { if (n && n.textContent !== s) n.textContent = s }
+  function setAttr(n, a, v) { if (!n) return; if (v == null) { if (n.hasAttribute(a)) n.removeAttribute(a) } else if (n.getAttribute(a) !== v) n.setAttribute(a, v) }
+  function shown(n) { return !!(n && n.getClientRects && n.getClientRects().length) }
+  function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) { return false } }
+  // a value into a React-controlled box: the native setter, then the "input" event React listens to
+  function setValue(input, value) {
+    var proto = input.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype
+    var set = Object.getOwnPropertyDescriptor(proto, 'value').set
+    S.own = true
+    try { set.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })) } finally { S.own = false }
+  }
+  // the browser's own validation: Save stops at the field and shows the message there
+  function invalid(c, msg) {
+    if (!c) return
+    msg = msg || ''
+    if (c.__speMsg !== msg) { c.__speMsg = msg; try { c.setCustomValidity(msg) } catch (e) { /* not a form control */ } }
+    setAttr(c, 'aria-invalid', msg ? 'true' : null)
+  }
+  function describe(c, id) {
+    if (!c) return
+    var ids = (c.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
+    if (ids.indexOf(id) < 0) { ids.push(id); c.setAttribute('aria-describedby', ids.join(' ')) }
+  }
+
+  // ------------------------------------------------------------------ the catalogue rows (the screen's own products_all read)
+  function take(rows) { if (Array.isArray(rows)) { S.rows = rows; schedule() } }
+  function nop() { /* a failed copy is not an error to show */ }
+  if (rawFetch) window.fetch = function (input) {
+    var p = rawFetch.apply(this, arguments)
+    try {
+      var url = typeof input === 'string' ? input : (input && input.url) || ''
+      var method = String((arguments[1] && arguments[1].method) || (input && input.method) || 'GET').toUpperCase()
+      if (method === 'GET' && /\/admin\.php\?r=products_all(?:&[^#]*)?$/.test(url)) p.then(function (r) { if (r && r.ok) r.clone().json().then(take, nop) }, nop)
+    } catch (e) { /* the page must never notice this */ }
+    return p
+  }
+  function askRows() {
+    if (S.rows || S.asked || !rawFetch) return
+    S.asked = true
+    rawFetch('/api/admin.php?r=products_all', { credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Sporta-Admin': '1' } })
+      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json() }).then(take, nop)
+  }
+  function rowBySlug(slug) {
+    if (!S.rows || !slug) return null
+    for (var i = 0; i < S.rows.length; i++) if (S.rows[i] && S.rows[i].slug === slug) return S.rows[i]
+    return null
+  }
+
+  // ------------------------------------------------------------------ the compiled form, found by its own words
+  function byLabel(form, text) {
+    var spans = form.querySelectorAll('label > span')
+    for (var i = 0; i < spans.length; i++) {
+      if (clean(spans[i].textContent) !== text) continue
+      var c = spans[i].parentNode.querySelector('input, textarea, select')
+      if (c) return c
+    }
+    return null
+  }
+  function boxByText(form, text, direct) {
+    var ls = form.querySelectorAll('label')
+    for (var i = 0; i < ls.length; i++) {
+      if (direct && ls[i].parentNode !== form) continue
+      var cb = ls[i].querySelector('input[type="checkbox"]')
+      if (cb && clean(ls[i].textContent) === text) return cb
+    }
+    return null
+  }
+  function findForm() {
+    var fs = document.querySelectorAll('form.admin-editor-modal')
+    for (var i = 0; i < fs.length; i++) {
+      var f = fs[i]
+      if (f.classList.contains('admin-brand-editor')) continue
+      var h = f.querySelector('.admin-editor-modal__header h3')
+      var title = h ? clean(h.textContent) : ''
+      if ((title === 'Edit product' || title === 'Add a product') && byLabel(f, 'Regular price (KWD)')) return f
+    }
+    return null
+  }
+  function fields(form) {
+    var head = form.querySelector('header.admin-editor-modal__header'), acts = form.querySelector('.admin-editor-actions')
+    var F = {
+      head: head, title: head && head.querySelector('h3'), pill: head && head.querySelector('.admin-editor-status'),
+      close: head && head.querySelector('button[aria-label="Close"]'),
+      cancel: acts && acts.querySelector('button[type="button"]'), save: acts && acts.querySelector('button[type="submit"]'),
+      nameEn: byLabel(form, 'Name (English)'), nameAr: byLabel(form, 'Name (Arabic)'), slug: byLabel(form, 'Web name'), cat: byLabel(form, 'Category'),
+      brand: byLabel(form, 'Brand'), descEn: byLabel(form, 'Description (English)'), descAr: byLabel(form, 'Description (Arabic)'),
+      price: byLabel(form, 'Regular price (KWD)'), sale: byLabel(form, 'Sale price (KWD)'), sort: byLabel(form, 'Featured order'),
+      from: byLabel(form, 'Sale starts'), to: byLabel(form, 'Sale ends'), image: byLabel(form, 'Main image path'),
+      featured: boxByText(form, 'Feature this product on the home page', false), active: boxByText(form, 'On sale', true)
+    }
+    for (var k in F) if (!F[k]) return null   // a form this block does not know: leave it alone
+    return F
+  }
+
+  // ------------------------------------------------------------------ what changed since the editor opened
+  function controls(form) {
+    return Array.prototype.filter.call(form.querySelectorAll('input, textarea, select'), function (c) {
+      return c.type !== 'file' && !c.closest('[data-spe]') && !c.closest('[data-sporta-pct-box]')
+    })
+  }
+  function parseDT(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(s || ''))
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null
+  }
+  function p2(n) { return (n < 10 ? '0' : '') + n }
+  function fmtDT(ms) { var d = new Date(ms); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) }
+  function valueOf(c) {
+    if (c.type === 'checkbox' || c.type === 'radio') return c.checked ? '1' : '0'
+    if (c.type === 'datetime-local') { var ms = parseDT(c.value); return ms == null ? c.value : String(ms) }
+    return c.value
+  }
+  function labelOf(c) {
+    var l = c.closest('label')
+    if (l) { var sp = l.querySelector(':scope > span'); var s = clean(sp ? sp.textContent : l.textContent); if (s) return s }
+    if (c.closest('.admin-gallery-path-row')) return t('images')
+    return clean(c.getAttribute('aria-label') || c.name || '')
+  }
+  function snapshot(form) { return controls(form).map(function (c) { return { c: c, v: valueOf(c) } }) }
+  function changed(E) {
+    var now = controls(E.form), out = [], seen = {}
+    var add = function (s) { if (s && !seen[s]) { seen[s] = 1; out.push(s) } }
+    if (now.length !== E.base.length) add(t('images'))
+    for (var i = 0; i < E.base.length; i++) {
+      var b = E.base[i]
+      if (!b.c.isConnected) { add(labelOf(b.c) || t('images')); continue }
+      // a select is filled in after the form opens (the brand list arrives later): until the owner touches it, its value is the opening value
+      if (b.c.tagName === 'SELECT' && E.touched.indexOf(b.c) < 0) { b.v = valueOf(b.c); continue }
+      if (valueOf(b.c) !== b.v) add(labelOf(b.c))
+    }
+    return out
+  }
+
+  // ------------------------------------------------------------------ open / close
+  var mo = new MutationObserver(function () { schedule() })
+  function schedule() { if (S.frame) return; S.frame = window.requestAnimationFrame(function () { S.frame = 0; try { ensure() } catch (e) { /* leave the page alone */ } }) }
+  function ensure() {
+    var form = findForm()
+    if (S.E && (!S.E.form.isConnected || S.E.form !== form)) close()
+    if (form && !S.E) open(form)
+    if (S.E) refresh()
+  }
+  function soon() { ensure(); setTimeout(ensure, 0); setTimeout(ensure, 150); setTimeout(ensure, 500) }
+  function open(form) {
+    var F = fields(form)
+    if (!F) return
+    var E = S.E = { form: form, F: F, overlay: form.parentElement, n: {}, touched: [], bypass: false, err: '', base: null, kw: { from: null, to: null },
+      isNew: clean(F.title.textContent) === 'Add a product',
+      opener: S.lastClick && S.lastClick.isConnected && !form.contains(S.lastClick) ? S.lastClick : null,
+      origSlug: F.slug.value, origDesc: { en: F.descEn.value, ar: F.descAr.value } }
+    styleOnce()
+    var ov = E.overlay
+    if (ov && ov !== document.body) {
+      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true')
+      if (!F.title.id) F.title.id = 'spe-title'
+      ov.setAttribute('aria-labelledby', F.title.id)
+    }
+    // THE COMPILED FORM CANNOT SAVE A PRODUCT THAT HAS NO SALE PRICE. products_all sends sale_price null, the form keeps that null in
+    // its state, and its Save reads Number(null) = 0 as a sale price of zero: "Not saved: Enter a sale price greater than 0.000 KWD, or
+    // leave it empty." (the live build's own code, Catalog chunk). The owner had to type into the empty sale box and clear it before any
+    // save went through. An empty box is written into the form's state as the empty string the form expects: one input event with a
+    // value, then one with none (React reports a change only when the value moves), before the opening values are recorded.
+    if (F.sale.value === '') { setValue(F.sale, '1'); setValue(F.sale, '') }
+    E.base = snapshot(form)
+    mo.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] })
+    if (ov && ov.parentNode) mo.observe(ov.parentNode, { childList: true })
+    askRows()
+    build(E)
+    refresh()
+    // focus into the dialog: the title of an existing product (a screen reader reads "Edit product"), the first box of a new one
+    var a = document.activeElement
+    if (!ov || !ov.contains(a)) {
+      if (E.isNew) F.nameEn.focus({ preventScroll: true })
+      else { F.title.setAttribute('tabindex', '-1'); F.title.focus({ preventScroll: true }) }
+    }
+  }
+  function close() {
+    var E = S.E
+    S.E = null
+    mo.disconnect()
+    closeConfirm(false)
+    if (E && E.opener && E.opener.isConnected) {
+      var a = document.activeElement
+      if (!a || a === document.body || !a.isConnected || (E.overlay && !E.overlay.isConnected)) E.opener.focus()
+    }
+  }
+
+  // ------------------------------------------------------------------ the parts this block adds (made once per editor)
+  function build(E) {
+    var F = E.F, n = E.n, form = E.form
+    setAttr(form, 'data-spe-on', '1')
+    // 3. the listed switch in the header, in place of the "On sale / Off sale" pill (hidden by the style while the switch is there)
+    if (!n.sw || !n.sw.isConnected) {
+      n.sw = el('button', 'spe-listed'); n.sw.type = 'button'; n.sw.setAttribute('role', 'switch')
+      n.sw.appendChild(el('span', 'spe-track')).setAttribute('aria-hidden', 'true'); n.swText = n.sw.appendChild(el('span', 'spe-lbl'))
+      n.sw.addEventListener('click', function () { if (S.E && S.E.F.active.isConnected) S.E.F.active.click() })
+      F.pill.parentNode.appendChild(n.sw)
+    }
+    if (!n.band || !n.band.isConnected) { n.band = el('div', 'spe-band'); n.band.hidden = true; F.head.parentNode.insertBefore(n.band, F.head.nextSibling) }
+    var activeLabel = F.active.closest('label')
+    if (!n.onHint || !n.onHint.isConnected) {
+      n.onHint = el('p', 'spe-hint'); n.onHint.id = 'spe-onhint'
+      activeLabel.parentNode.insertBefore(n.onHint, activeLabel.nextSibling)
+      describe(F.active, 'spe-onhint')
+    }
+    // 1. counters under the descriptions (outside the label, so they are not part of the box's name)
+    ;['en', 'ar'].forEach(function (l) {
+      var box = l === 'en' ? F.descEn : F.descAr, key = 'cnt' + l
+      if (n[key] && n[key].isConnected) return
+      n[key] = el('div', 'spe-count'); n[key].id = 'spe-cnt-' + l; n[key].setAttribute('aria-live', 'polite')
+      var lab = box.closest('label'); lab.parentNode.insertBefore(n[key], lab.nextSibling)
+      describe(box, n[key].id)
+    })
+    // 4. the notes under the web name / category row, and the category suggestions
+    if (!n.under || !n.under.isConnected) {
+      n.under = el('div', 'spe-under')
+      n.slugNote = n.under.appendChild(el('div', 'spe-note')); n.slugNote.id = 'spe-slugnote'; n.slugNote.hidden = true; n.slugNote.setAttribute('aria-live', 'polite')
+      n.slugText = n.slugNote.appendChild(el('p', 'spe-ntext'))
+      n.slugPhoto = n.slugNote.appendChild(el('p', 'spe-ntext')); n.slugPhoto.hidden = true
+      n.slugUndo = n.slugNote.appendChild(el('button', 'spe-btn')); n.slugUndo.type = 'button'
+      n.slugUndo.addEventListener('click', function () { var E2 = S.E; if (!E2) return; setValue(E2.F.slug, E2.origSlug); E2.F.slug.focus(); refresh() })
+      n.catNote = n.under.appendChild(el('div', 'spe-note')); n.catNote.id = 'spe-catnote'; n.catNote.hidden = true; n.catNote.setAttribute('data-tone', 'info')
+      var catLab = F.cat.closest('label'); catLab.parentNode.insertBefore(n.under, catLab.nextSibling)
+      describe(F.slug, 'spe-slugnote'); describe(F.cat, 'spe-catnote')
+    }
+    if (!n.cats || !n.cats.isConnected) { n.cats = el('datalist'); n.cats.id = 'spe-cats'; form.appendChild(n.cats); n.catsSig = '' }
+    setAttr(F.cat, 'list', 'spe-cats')
+    // prices and the image path: an inline line under the field (the native bubble says it again at Save)
+    if (!n.priceNote || !n.priceNote.isConnected) {
+      n.priceNote = el('p', 'spe-err'); n.priceNote.id = 'spe-pricenote'; n.priceNote.hidden = true; n.priceNote.setAttribute('aria-live', 'polite')
+      var saleLab = F.sale.closest('label'); saleLab.parentNode.insertBefore(n.priceNote, saleLab.nextSibling)
+      describe(F.sale, 'spe-pricenote'); describe(F.price, 'spe-pricenote')
+    }
+    if (!n.linkNote || !n.linkNote.isConnected) {
+      n.linkNote = el('p', 'spe-err'); n.linkNote.id = 'spe-linknote'; n.linkNote.hidden = true; n.linkNote.setAttribute('aria-live', 'polite')
+      var imgLab = F.image.closest('label'); imgLab.parentNode.insertBefore(n.linkNote, imgLab.nextSibling)
+      describe(F.image, 'spe-linknote')
+    }
+    // 2. the sale dates in Kuwait time, before "Featured order"; the compiled UTC boxes stay in the form, hidden
+    var sortLab = F.sort.closest('label')
+    if (!n.dates || !n.dates.isConnected) {
+      n.dates = el('div', 'spe-dates')
+      var mk = function (key, id, text) {
+        var lab = n.dates.appendChild(el('label', 'block'))
+        var sp = lab.appendChild(el('span', 'mb-1.5 block text-xs font-bold text-slate-600', text)); sp.id = id + '-l'
+        var inp = lab.appendChild(el('input', F.from.className)); inp.type = 'datetime-local'; inp.id = id; inp.setAttribute('data-spe-kw', key)
+        inp.setAttribute('aria-describedby', 'spe-dhint spe-dstat')
+        inp.addEventListener('input', function () { fromKuwait(key) })
+        inp.addEventListener('change', function () { fromKuwait(key) })
+        return inp
+      }
+      n.kwFrom = mk('from', 'spe-dfrom', t('dFrom')); n.kwTo = mk('to', 'spe-dto', t('dTo'))
+      n.dHint = n.dates.appendChild(el('p', 'spe-dhint', t('dHint'))); n.dHint.id = 'spe-dhint'
+      n.dStat = n.dates.appendChild(el('p', 'spe-dstat')); n.dStat.id = 'spe-dstat'; n.dStat.setAttribute('aria-live', 'polite')
+      n.dClear = n.dates.appendChild(el('button', 'spe-btn spe-clear', t('dClear'))); n.dClear.type = 'button'
+      n.dClear.addEventListener('click', function () { var E2 = S.E; if (!E2) return; E2.n.kwFrom.value = ''; E2.n.kwTo.value = ''; fromKuwait('both'); E2.n.kwFrom.focus() })
+      sortLab.parentNode.insertBefore(n.dates, sortLab)
+      E.kw = { from: null, to: null }
+    }
+    setAttr(F.from.closest('label'), 'data-spe-hide', '1'); setAttr(F.to.closest('label'), 'data-spe-hide', '1')
+    // featured order: the server takes a whole number 0-100000; the tick box stands beside it, the hint under both
+    setAttr(F.sort, 'step', '1'); setAttr(F.sort, 'max', String(SORT_MAX))
+    var featLab = F.featured.closest('label')
+    setAttr(featLab, 'data-spe-pair', '1')
+    if (!n.sortHint || !n.sortHint.isConnected) {
+      n.sortHint = el('p', 'spe-sorthint', t('sortHint')); n.sortHint.id = 'spe-sorthint'
+      featLab.parentNode.insertBefore(n.sortHint, featLab.nextSibling)
+      describe(F.sort, 'spe-sorthint'); describe(F.featured, 'spe-sorthint')
+    }
+  }
+
+  // ------------------------------------------------------------------ keeping it current
+  function refresh() {
+    var E = S.E
+    if (!E) return
+    if (!E.form.isConnected) { close(); return }
+    build(E)
+    var F = E.F, n = E.n, form = E.form
+    // the listed switch
+    var on = !!F.active.checked
+    // a switch: one constant name (the words on it), the state in aria-checked and the knob
+    setAttr(n.sw, 'aria-checked', on ? 'true' : 'false')
+    setText(n.swText, t('listed'))
+    setText(n.onHint, t('onSaleHint'))
+    // the band: what keeps a switched-on product out of the shop (as last saved), or what a new one needs
+    var row = E.isNew ? null : rowBySlug(E.origSlug), bandText = '', tone = 'warn', photo = false
+    if (E.isNew) { bandText = t('newNote'); tone = 'info' }
+    else if (on && row && Number(row.active) === 1 && Array.isArray(row.hidden_reasons) && row.hidden_reasons.length) {
+      var rs = row.hidden_reasons.filter(function (k) { return /^(photo|sku|price|name)$/.test(k) })
+      if (rs.length) { bandText = t('hidden', { r: rs.map(function (k) { return t('r_' + k) }).join(', ') }); photo = rs.indexOf('photo') >= 0 }
+    }
+    if (n.band.__text !== bandText + tone + photo) {
+      n.band.__text = bandText + tone + photo
+      n.band.textContent = ''
+      n.band.hidden = !bandText
+      n.band.setAttribute('data-tone', tone)
+      if (bandText) {
+        n.band.appendChild(el('p', 'spe-ntext', bandText))
+        if (photo) {
+          var gb = n.band.appendChild(el('button', 'spe-btn', t('goPhotos'))); gb.type = 'button'
+          gb.addEventListener('click', function () { var E2 = S.E; if (!E2) return; E2.F.image.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); E2.F.image.focus({ preventScroll: true }) })
+        }
+      }
+    }
+    // names: the server trims and refuses an empty one
+    invalid(F.nameEn, F.nameEn.value && !clean(F.nameEn.value) ? t('vName') : '')
+    invalid(F.nameAr, F.nameAr.value && !clean(F.nameAr.value) ? t('vName') : '')
+    // descriptions
+    ;['en', 'ar'].forEach(function (l) {
+      var box = l === 'en' ? F.descEn : F.descAr, out = n['cnt' + l]
+      var now = phpTrim(box.value), len = codePoints(now), kept = now === phpTrim(E.origDesc[l])
+      var state = len > DESC_MAX ? (kept ? 'kept' : 'bad') : 'ok'
+      setAttr(out, 'data-state', state)
+      setText(out, state === 'bad' ? t('countBad', { n: len, k: len - DESC_MAX }) : state === 'kept' ? t('countKept', { n: len }) : t('count', { n: len }))
+      invalid(box, state === 'bad' ? t('vDesc', { n: len }) : '')
+    })
+    // the web name, as the form will send it: slugify(web name || English name)
+    var raw = F.slug.value ? F.slug.value : F.nameEn.value
+    var slug = slugify(raw), msg = '', move = false
+    if (clean(F.nameEn.value) || F.slug.value) {
+      if (!slug) msg = t('vSlugEmpty')
+      else if (slug.length > SLUG_MAX) msg = t('vSlugLong', { n: slug.length })
+      else if (S.rows && slug !== E.origSlug && rowBySlug(slug)) msg = t('vSlugTaken', { s: slug })
+    }
+    invalid(F.slug, msg)
+    if (!E.isNew && E.origSlug && slug && slug !== E.origSlug && !msg) move = true
+    var origRow = rowBySlug(E.origSlug)
+    var photoBySlug = move && origRow && !clean(origRow.image) && !clean(origRow.images) && !clean(F.image.value)
+    n.slugNote.hidden = !(msg || move)
+    setAttr(n.slugNote, 'data-tone', msg ? 'bad' : 'warn')
+    setText(n.slugText, msg || (move ? t('slugMove', { o: E.origSlug, n: slug }) : ''))
+    n.slugPhoto.hidden = !photoBySlug
+    setText(n.slugPhoto, photoBySlug ? t('slugPhoto', { o: E.origSlug }) : '')
+    n.slugUndo.hidden = !(move || (msg && !E.isNew && E.origSlug && slug !== E.origSlug))
+    setText(n.slugUndo, t('slugUndo', { o: E.origSlug }))
+    // the category: suggestions from the catalogue, and a note for a new word
+    if (S.rows) {
+      var count = {}, spell = {}
+      S.rows.forEach(function (r) { var c = clean(r && r.category); if (!c) return; var k = c.toLowerCase(); count[k] = (count[k] || 0) + 1; if (!spell[k]) spell[k] = c })
+      var keys = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1) })
+      var sig = keys.map(function (k) { return spell[k] }).join('|')
+      if (n.catsSig !== sig) {
+        n.catsSig = sig; n.cats.textContent = ''
+        keys.forEach(function (k) { var o = document.createElement('option'); o.value = spell[k]; n.cats.appendChild(o) })
+      }
+      // utf8mb4_unicode_ci: case and trailing spaces do not count (admin.php store_admin_category)
+      var typed = clean(F.cat.value), isNewCat = typed && !count[typed.toLowerCase()]
+      n.catNote.hidden = !isNewCat
+      setText(n.catNote, isNewCat ? t('catNew', { c: typed }) : '')
+    }
+    // prices
+    var pr = F.price.value === '' ? null : Number(F.price.value), sp = F.sale.value === '' ? null : Number(F.sale.value)
+    var priceMsg = pr != null && isFinite(pr) && pr > PRICE_MAX ? t('vBig') : ''
+    var saleMsg = sp != null && isFinite(sp) && sp > PRICE_MAX ? t('vBig')
+      : (sp != null && isFinite(sp) && pr != null && isFinite(pr) && pr > 0 && sp > 0 && sp >= pr ? t('vSale', { p: pr.toFixed(3) }) : '')
+    invalid(F.price, priceMsg); invalid(F.sale, saleMsg)
+    n.priceNote.hidden = !(priceMsg || saleMsg)
+    setText(n.priceNote, priceMsg || saleMsg)
+    // image paths (the main one and every gallery row)
+    var linkMsg = ''
+    var paths = [F.image].concat(Array.prototype.slice.call(form.querySelectorAll('.admin-gallery-path-row input')))
+    paths.forEach(function (c) { var v = clean(c.value); var bad = !!v && !LINK.test(v); invalid(c, bad ? t('vLink') : ''); if (bad && c === F.image) linkMsg = t('vLink') })
+    n.linkNote.hidden = !linkMsg
+    setText(n.linkNote, linkMsg)
+    // featured order
+    var sv = F.sort.value
+    invalid(F.sort, sv !== '' && (!/^\d{1,6}$/.test(sv) || Number(sv) > SORT_MAX) && !F.sort.validity.badInput ? t('vSort') : '')
+    // the sale dates
+    syncDates(E)
+    // a refused Save
+    errorHelp(E)
+  }
+
+  // ------------------------------------------------------------------ sale dates: Kuwait in this block, UTC in the form
+  function toKuwait(utc) { var ms = parseDT(utc); return ms == null ? '' : fmtDT(ms + KW) }
+  function fromKuwait(which) {
+    var E = S.E
+    if (!E) return
+    var F = E.F, n = E.n
+    // both boxes are written in one format, so the form's own text comparison (end > start) compares like with like
+    ;['from', 'to'].forEach(function (k) {
+      if (which !== 'both' && which !== k && !(parseDT(F[k].value) != null && F[k].value.indexOf('T') < 0)) return
+      var box = k === 'from' ? n.kwFrom : n.kwTo
+      if (box.validity && box.validity.badInput) return   // still being typed: the browser holds an incomplete date
+      var kw = box.value, ms = parseDT(kw)
+      var utc = kw === '' ? '' : (ms == null ? null : fmtDT(ms - KW))
+      if (utc == null) return
+      if (F[k].value !== utc) setValue(F[k], utc)
+      E.kw[k] = F[k].value
+    })
+    refresh()
+  }
+  function when(ms) {
+    try {
+      return new Date(ms).toLocaleString(lang() === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kuwait' })
+    } catch (e) { return fmtDT(ms + KW).replace('T', ' ') }
+  }
+  function syncDates(E) {
+    var F = E.F, n = E.n
+    // the form's boxes changed by something else (opening, a reload of the row): show them in Kuwait time
+    ;['from', 'to'].forEach(function (k) {
+      if (E.kw[k] === F[k].value) return
+      E.kw[k] = F[k].value
+      var box = k === 'from' ? n.kwFrom : n.kwTo
+      var want = toKuwait(F[k].value)
+      if (box.value !== want && document.activeElement !== box) box.value = want
+    })
+    var off = !!F.from.disabled
+    if (n.kwFrom.disabled !== off) n.kwFrom.disabled = off
+    if (n.kwTo.disabled !== off) n.kwTo.disabled = off
+    if (n.dClear.disabled !== off) n.dClear.disabled = off
+    setText(n.dHint, off ? t('dNeedSale') : t('dHint'))
+    var a = parseDT(F.from.value), b = parseDT(F.to.value), now = Date.now(), stat = '', tone = ''
+    // the form refuses an end at or before the start (sale_ends_at <= sale_starts_at)
+    var backwards = a != null && b != null && b <= a
+    invalid(n.kwTo, !off && backwards ? t('vDates') : '')
+    if (off) stat = ''
+    else if (backwards) { stat = t('vDates'); tone = 'bad' }
+    else if (a == null && b == null) stat = t('dNone')
+    else if (b != null && b < now) { stat = t('dPast', { b: when(b) }); tone = 'warn' }
+    else if (a != null && a > now) { stat = b != null ? t('dSoonEnd', { a: when(a), b: when(b) }) : t('dSoon', { a: when(a) }); tone = 'ok' }
+    else { stat = b != null ? t('dNow', { b: when(b) }) : t('dNowOpen'); tone = 'ok' }
+    n.dStat.hidden = !stat
+    setAttr(n.dStat, 'data-tone', tone || null)
+    setText(n.dStat, stat)
+  }
+
+  // ------------------------------------------------------------------ a refused Save
+  function errorHelp(E) {
+    var notice = E.form.querySelector('.admin-notice--error')
+    var body = notice && notice.querySelector('.mt-1')
+    var tok = body ? clean(body.textContent) : ''
+    if (!notice) {
+      if (E.n.err && E.n.err.isConnected) E.n.err.parentNode.removeChild(E.n.err)
+      E.err = ''
+      return
+    }
+    if (tok === E.err && E.n.err && E.n.err.isConnected && E.n.err.previousSibling === notice) return
+    var first = tok !== E.err
+    E.err = tok
+    if (E.n.err && E.n.err.isConnected) E.n.err.parentNode.removeChild(E.n.err)
+    E.n.err = null
+    // the compiled screen says its own sentence for the tokens it knows; a bare token is explained here
+    if (/^[a-z][a-z0-9_]{2,60}$/.test(tok)) {
+      var help = el('div', 'spe-errhelp')
+      help.appendChild(el('p', 'spe-ntext', STR.en['e_' + tok] ? t('e_' + tok) : t('e_generic', { t: tok })))
+      var target = ERR_FIELD[tok]
+      if (target) {
+        var gb = help.appendChild(el('button', 'spe-btn', t('goField'))); gb.type = 'button'
+        gb.addEventListener('click', function () {
+          var E2 = S.E; if (!E2) return
+          var f = target === 'kwFrom' ? E2.n.kwFrom : E2.F[target]
+          if (f) { f.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); f.focus({ preventScroll: true }) }
+        })
+      }
+      notice.parentNode.insertBefore(help, notice.nextSibling)
+      E.n.err = help
+    }
+    // the notice is drawn at the top of a form that scrolls: bring it into view (Save stays where it is, at the bottom)
+    if (first) { try { notice.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }) } catch (e) { notice.scrollIntoView() } }
+  }
+
+  // ------------------------------------------------------------------ "Discard your changes?"
+  function focusables(root) {
+    return Array.prototype.filter.call(root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'), shown)
+  }
+  function trap(root, e) {
+    var list = focusables(root)
+    if (!list.length) return
+    var first = list[0], last = list[list.length - 1], a = document.activeElement
+    if (!root.contains(a)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return }
+    if (list.indexOf(a) < 0) {
+      // focus on something Tab does not stop at (the title, given focus when the editor opened): the next stop in its direction, wrapping
+      var after = list.filter(function (n) { return a.compareDocumentPosition(n) & 4 }), before = list.filter(function (n) { return a.compareDocumentPosition(n) & 2 })
+      e.preventDefault()
+      if (e.shiftKey) (before.length ? before[before.length - 1] : last).focus(); else (after.length ? after[0] : first).focus()
+      return
+    }
+    if (e.shiftKey && a === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus() }
+  }
+  function showConfirm(E, button, list) {
+    closeConfirm(false)
+    var root = C.root = el('div', 'spe-cf-root')
+    var dlg = root.appendChild(el('div', 'spe-cf'))
+    dlg.setAttribute('role', 'alertdialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'spe-cf-title'); dlg.setAttribute('aria-describedby', 'spe-cf-body')
+    dlg.setAttribute('dir', lang() === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', lang())
+    dlg.appendChild(el('h2', 'spe-cf-title', t('discardTitle'))).id = 'spe-cf-title'
+    dlg.appendChild(el('p', 'spe-cf-body', t('discardBody', { f: list.join(', ') }))).id = 'spe-cf-body'
+    var row = dlg.appendChild(el('div', 'spe-cf-row'))
+    var keep = row.appendChild(el('button', 'spe-cf-keep', t('keep'))); keep.type = 'button'
+    var drop = row.appendChild(el('button', 'spe-cf-drop', t('discard'))); drop.type = 'button'
+    keep.addEventListener('click', function () { closeConfirm(true) })
+    drop.addEventListener('click', function () {
+      var E2 = S.E
+      closeConfirm(false)
+      if (!E2 || !button.isConnected) return
+      E2.bypass = true
+      try { button.click() } finally { E2.bypass = false }
+    })
+    root.addEventListener('click', function (e) { if (e.target === root) closeConfirm(true) })
+    C.back = button
+    document.body.appendChild(root)
+    keep.focus()
+  }
+  function closeConfirm(refocus) {
+    if (!C.root) return
+    var back = C.back
+    if (C.root.parentNode) C.root.parentNode.removeChild(C.root)
+    C.root = null; C.back = null
+    if (refocus && back && back.isConnected) back.focus()
+  }
+
+  // ------------------------------------------------------------------ listeners (made once)
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null
+    var E = S.E
+    if (b && !(E && E.overlay && E.overlay.contains(b)) && !(C.root && C.root.contains(b))) S.lastClick = b
+    soon()
+    if (!E || E.bypass || !b || C.root) return
+    if (b !== E.F.cancel && b !== E.F.close) return
+    var list = changed(E)
+    if (!list.length) return
+    // the compiled Cancel / close would drop the edits now: ask first (this listener runs before React's, which is on its root)
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation()
+    showConfirm(E, b, list)
+  }, true)
+  function track(e) {
+    var E = S.E
+    if (!E || S.own || !e.isTrusted || !E.form.contains(e.target)) return
+    if (E.touched.indexOf(e.target) < 0) E.touched.push(e.target)
+  }
+  document.addEventListener('input', function (e) { track(e); if (S.E && S.E.form.contains(e.target)) schedule() }, true)
+  document.addEventListener('change', function (e) { track(e); if (S.E && S.E.form.contains(e.target)) schedule() }, true)
+  document.addEventListener('keydown', function (e) {
+    var E = S.E
+    if (!E) return
+    if (C.root) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeConfirm(true) }
+      else if (e.key === 'Tab') trap(C.root, e)
+      return
+    }
+    if (!E.form.isConnected || e.isComposing) return
+    // only keys pressed in the editor (or with focus lost to the page): another dialog on top keeps its own keys
+    var tg = e.target
+    if (!(E.overlay && (E.overlay.contains(tg) || tg === document.body || tg === document.documentElement))) return
+    if (e.key === 'Escape' && !e.defaultPrevented) {
+      var lb = E.form.querySelector('.admin-image-lightbox')
+      e.preventDefault()
+      if (lb) lb.click(); else E.F.cancel.click()     // the click goes through the same "discard?" question
+      return
+    }
+    if ((e.key === 's' || e.key === 'S') && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      e.preventDefault()
+      if (!E.F.save.disabled) { if (E.form.requestSubmit) E.form.requestSubmit(E.F.save); else E.F.save.click() }
+      return
+    }
+    if (e.key === 'Tab' && E.overlay) trap(E.overlay, e)
+  }, true)
+  window.addEventListener('beforeunload', function (e) {
+    var E = S.E
+    if (!E || !E.form.isConnected || !changed(E).length) return
+    e.preventDefault(); e.returnValue = ''
+  })
+  window.addEventListener('popstate', soon)
+  document.addEventListener('submit', function (e) { if (S.E && e.target === S.E.form) { setTimeout(ensure, 0); setTimeout(ensure, 600) } }, true)
+
+  // ------------------------------------------------------------------ the look
+  var CSS = '[data-spe-hide],[data-spe][hidden]{display:none!important}'
+    + '.admin-editor-modal[data-spe-on] .admin-editor-status{display:none!important}'
+    + '.admin-editor-modal[data-spe-on] h3[tabindex="-1"]:focus{outline:none;box-shadow:none}'
+    + '.spe-listed{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.25rem .875rem .25rem .375rem;border:1px solid #94a3b8;border-radius:999px;background:#fff;color:#334155;font:inherit;font-size:.8125rem;font-weight:700;line-height:1.2;cursor:pointer}'
+    + '.spe-track{position:relative;flex:none;width:2.25rem;height:1.25rem;border-radius:999px;background:#64748b;transition:background-color .15s}'
+    + '.spe-track::after{content:"";position:absolute;top:.125rem;inset-inline-start:.125rem;width:1rem;height:1rem;border-radius:50%;background:#fff;transition:inset-inline-start .15s}'
+    + '.spe-listed[aria-checked="true"]{border-color:#818cf8;background:#eef2ff;color:#312e81}.spe-listed[aria-checked="true"] .spe-track{background:#4f46e5}'
+    + '.spe-listed[aria-checked="true"] .spe-track::after{inset-inline-start:1.125rem}'
+    + '@media (prefers-reduced-motion:reduce){.spe-track,.spe-track::after{transition:none}}'
+    + '.spe-band{margin:0 0 .75rem;padding:.625rem .875rem;border:1px solid #fcd34d;border-inline-start:4px solid #b45309;border-radius:.75rem;background:#fffbeb;color:#78350f;font-size:.875rem;line-height:1.45}'
+    + '.spe-band[data-tone="info"]{border-color:#c7d2fe;border-inline-start-color:#4f46e5;background:#eef2ff;color:#1e1b4b}'
+    + '.spe-ntext{margin:0}.spe-ntext+.spe-ntext{margin-top:.375rem}'
+    + '.spe-btn{display:inline-flex;align-items:center;min-height:2.75rem;margin-top:.5rem;padding:.375rem .875rem;border:1px solid currentColor;border-radius:.75rem;background:transparent;color:inherit;font:inherit;font-size:.8125rem;font-weight:700;cursor:pointer}'
+    + '.spe-btn[disabled]{opacity:.45;cursor:not-allowed}'
+    + '.spe-count,.spe-under,.spe-dates,.spe-sorthint,.spe-err{grid-column:1/-1}'
+    + '.spe-count{margin:-.375rem 0 0;font-size:.75rem;color:#475569;text-align:end}.spe-count[data-state="bad"]{color:#b91c1c;font-weight:700}.spe-count[data-state="kept"]{color:#92400e;font-weight:600}'
+    + '.spe-under{display:grid;gap:.5rem}'
+    + '.spe-note{padding:.5rem .75rem;border:1px solid #fcd34d;border-radius:.75rem;background:#fffbeb;color:#78350f;font-size:.8125rem;line-height:1.45}'
+    + '.spe-note[data-tone="bad"]{border-color:#fca5a5;background:#fef2f2;color:#991b1b}.spe-note[data-tone="info"]{border-color:#cbd5e1;background:#f8fafc;color:#334155}'
+    + '.spe-err{margin:-.25rem 0 0;font-size:.8125rem;font-weight:700;color:#b91c1c}'
+    + '.spe-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem;padding:.75rem;border:1px solid #cbd5e1;border-radius:.75rem}'
+    + '.spe-dhint,.spe-dstat{grid-column:1/-1;margin:0;font-size:.8125rem;line-height:1.45;color:#475569}'
+    + '.spe-dstat[data-tone="ok"]{color:#3730a3;font-weight:700}.spe-dstat[data-tone="warn"]{color:#92400e;font-weight:700}.spe-dstat[data-tone="bad"]{color:#b91c1c;font-weight:700}'
+    + '.spe-clear{justify-self:start;margin-top:0}'
+    + '.spe-hint,.spe-sorthint{margin:.25rem 0 0;font-size:.75rem;line-height:1.45;color:#475569}'
+    + '@media (min-width:640px){label[data-spe-pair]{grid-column:auto!important}}'
+    + '.spe-errhelp{margin:.5rem 0 .75rem;padding:.5rem .75rem;border:1px solid #fca5a5;border-radius:.75rem;background:#fef2f2;color:#991b1b;font-size:.875rem;font-weight:600;line-height:1.45}'
+    + '.admin-editor-modal[data-spe-on] [aria-invalid="true"]{border-color:#dc2626!important;box-shadow:0 0 0 1px #dc2626}'
+    + '.spe-cf-root{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55)}'
+    + '.spe-cf{width:min(100%,26rem);padding:1.25rem;border-radius:1rem;background:#fff;color:#171a1e;box-shadow:0 20px 50px rgba(0,0,0,.3)}'
+    + '.spe-cf-title{margin:0;font-size:1.0625rem;font-weight:800}.spe-cf-body{margin:.5rem 0 1rem;color:#334155;font-size:.875rem;line-height:1.5}'
+    + '.spe-cf-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}'
+    + '.spe-cf-row button{min-height:2.75rem;padding:.5rem 1rem;border-radius:.75rem;font:inherit;font-size:.875rem;font-weight:700;cursor:pointer}'
+    + '.spe-cf-keep{border:1px solid #4f46e5;background:#4f46e5;color:#fff}.spe-cf-drop{border:1px solid #b91c1c;background:#fff;color:#991b1b}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-listed{background:#0f172a;color:#e2e8f0;border-color:#64748b}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-listed[aria-checked="true"]{background:#1e1b4b;color:#e0e7ff;border-color:#818cf8}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-band,:is(html.dark,html[data-theme="dark"]) .spe-note{background:#3a2a10;color:#fde68a;border-color:#a16207}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-band[data-tone="info"],:is(html.dark,html[data-theme="dark"]) .spe-note[data-tone="info"]{background:#1e1b4b;color:#e0e7ff;border-color:#4f46e5}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-note[data-tone="bad"],:is(html.dark,html[data-theme="dark"]) .spe-errhelp{background:#450a0a;color:#fecaca;border-color:#b91c1c}'
+    + ':is(html.dark,html[data-theme="dark"]) :is(.spe-count,.spe-dhint,.spe-dstat,.spe-hint,.spe-sorthint){color:#cbd5e1}'
+    + ':is(html.dark,html[data-theme="dark"]) :is(.spe-count[data-state="bad"],.spe-err,.spe-dstat[data-tone="bad"]){color:#fca5a5}'
+    + ':is(html.dark,html[data-theme="dark"]) :is(.spe-count[data-state="kept"],.spe-dstat[data-tone="warn"]){color:#fcd34d}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-dstat[data-tone="ok"]{color:#c7d2fe}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-dates{border-color:#475569}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-cf{background:#0f172a;color:#e2e8f0}:is(html.dark,html[data-theme="dark"]) .spe-cf-body{color:#cbd5e1}'
+    + ':is(html.dark,html[data-theme="dark"]) .spe-cf-drop{background:#0f172a;color:#fca5a5;border-color:#f87171}'
+  function styleOnce() { if (document.getElementById('spe-style')) return; var s = document.createElement('style'); s.id = 'spe-style'; s.textContent = CSS; document.head.appendChild(s) }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon, { once: true }); else setTimeout(soon, 600)
+  } catch (e) { /* a page this block does not know: leave it alone */ }
+})()
+/* ===== ADMIN PRODUCT EDITOR 1202 - end ===================================== */
