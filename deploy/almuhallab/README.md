@@ -96,3 +96,18 @@ current worker.
 - The bars and bodies of the dark screens (terminal, browser, chat) line up.
 
 Checked on Apache 2.4.58 with the live `.htaccess` over HTTPS: 65 checks of the site, 146 checks of the pages, and a re-measure at 11 widths (no page overflows at any of them).
+
+
+## The locked identity, a service worker that installs, and fonts that ship (2 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-locked-dea35dc4.zip` | `index.html`, the four service pages, `404.html`, `site-v200.css` (`?v=20261202-lock1`), `sw.js` (cache `almuhallab-v203-lock1`), `favicon.svg`, `wain-logo.svg`, `apple-touch-icon.png`, `fonts/` (Cairo 400, 500, 700, 800 and its licence) | `dea35dc48229bc3c8fdb89f31e3a9153143e63415bb309b974763a8351f90431` |
+
+- **The masthead is brown again** (`#6f3f1c`) with white ink, the boum mark and the المهلب lockup. Surfaces below are white, the footer a cool grey, and `theme-color` and `color-scheme` are the locked values. Nothing on the five pages is cream or dark.
+- **The service worker's precache lists only files on the server.** The previous list named 17 files that are not in any deploy zip, and install fails on a single 404, so the worker could not activate. The new list holds 16 files, each checked on disk and in a browser.
+- **Fonts.** `cairo-600` is served by the 500 file, as the locked rule says. The Cairo Latin file and the Chakra Petch and JetBrains Mono files are removed; none is in the repo or its history. Their text falls back to Cairo or the system monospace.
+- **Icons.** The apple-touch icon is the locked square mark on brown. `icon-v2` links point to `favicon.svg`.
+- **Still 404 until supplied:** `sporta-logo.png`, `sporta-og-image.png` and `wain-preview.jpg`. No copy exists in the repo or its history.
+
+Checked before packing, in Chromium: no contrast failures, no warm surfaces, no horizontal scroll at 390px or 1440px, no small targets, no unnamed controls, no JavaScript errors. The worker activates with all 16 files cached.
