@@ -48,6 +48,21 @@ export default function SearchClient() {
   // Shared between the map and the list: pointing at either end highlights the
   // other, so the two read as one view of the same results.
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
+  /* The place the share panel acts on, apart from the one under the pointer.
+     They were one state, so on a desktop every row and pin the mouse crossed
+     moved «رسّلها للربع» and «غيّر» to that place, and leaving it dropped the
+     panel back to the first result (UX survey M1, 26 November). Hover still
+     lights the row and its pin; only a choice moves the panel: her «رسّلها»,
+     a chip in the panel, or a pin tapped where there is no hover. */
+  const [planSlug, setPlanSlug] = useState<string | null>(null);
+  const pick = useCallback((slug: string | null) => {
+    setActiveSlug(slug);
+    setPlanSlug(slug);
+  }, []);
+  const mapActive = useCallback((slug: string | null) => {
+    setActiveSlug(slug);
+    if (slug && window.matchMedia("(hover: none)").matches) setPlanSlug(slug);
+  }, []);
   const inputRef = useRef<HTMLInputElement>(null);
   // The one map is drawn into whichever slot the screen has: a bar under the
   // result count on a phone, the sticky column from lg. A portal rather than
@@ -224,6 +239,12 @@ export default function SearchClient() {
       if (value) {
         sessionStorage.removeItem("wain:asked");
         setAsked(value);
+        /* A follow-up from the call's bar is a same-route push, so the page
+           kept the old scroll and the new answer opened mid-list, with her
+           card scrolled off the top (UX survey M21, 26 November). Her card
+           sits under the box, so the top of the page is where it is. */
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
       }
     } catch {
       /* private mode — no echo */
@@ -341,10 +362,20 @@ export default function SearchClient() {
    */
   const choose = useCallback(
     (i: number) => {
+      /* Enter acts on what is typed (UX survey M16, 26 November). While the
+         list is still the previous query's, it opened one of those; and on a
+         phone the keyboard's «بحث» key opened the first place and skipped the
+         list it had just asked for. Now a stale list is left alone, and a
+         touch screen only puts the keyboard away so the results show. */
+      if (q.trim() !== deferredQ.trim()) return;
+      if (window.matchMedia("(pointer: coarse)").matches) {
+        (document.activeElement as HTMLElement | null)?.blur();
+        return;
+      }
       const target = hits[i]?.doc.url;
       if (target) router.push(target);
     },
-    [hits, router]
+    [hits, router, q, deferredQ]
   );
   const { active, onKeyDown } = useListboxKeys({
     count: hits.length,
@@ -476,15 +507,16 @@ export default function SearchClient() {
               // chat is her second, and his agent is told what she found.
               const slugs = hitPlaces.map((p) => p.slug);
               const fromCall = !!asked && asked.trim() === deferredQ.trim();
+              const chosen = planSlug ?? activeSlug;
               writeJob(fromCall ? "shouq-call" : "shouq-answer", {
                 asked: deferredQ,
                 shown: slugs.slice(0, 8),
                 ranked: slugs,
-                picked: activeSlug && slugs.includes(activeSlug) ? activeSlug : null,
+                picked: chosen && slugs.includes(chosen) ? chosen : null,
               });
             }}
             onShare={(slug) => {
-              setActiveSlug(slug);
+              pick(slug);
               const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
               document.getElementById("share-plan")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
             }}
@@ -605,8 +637,8 @@ export default function SearchClient() {
                   answer; this acts on it. */}
               <SearchPlan
                 places={hitPlaces}
-                activeSlug={activeSlug}
-                onActiveSlug={setActiveSlug}
+                activeSlug={planSlug}
+                onActiveSlug={pick}
               />
             </div>
           ) : settling ? (
@@ -660,7 +692,7 @@ export default function SearchClient() {
       )}
       {showResults && wide && wideSlot &&
         createPortal(
-          <SearchMap places={hitPlaces} active={activeSlug} onActive={setActiveSlug} tall />,
+          <SearchMap places={hitPlaces} active={activeSlug} onActive={mapActive} tall />,
           wideSlot
         )}
       {showResults && !wide && phoneSlot &&
@@ -668,7 +700,7 @@ export default function SearchClient() {
           <PhoneMap
             places={hitPlaces}
             active={activeSlug}
-            onActive={setActiveSlug}
+            onActive={mapActive}
             open={mapOpen}
             onOpen={setMapOpen}
           />,

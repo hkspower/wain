@@ -169,7 +169,7 @@ export default function PlaceMapFrame({
       ref={frameRef}
       data-map-frame=""
       style={f ? { aspectRatio: String(f.aspect) } : undefined}
-      className="relative w-full bg-sand-100"
+      className="relative isolate w-full bg-sand-100"
     >
       {/* Open the connection to the third-party basemap — DNS, TCP, TLS —
           while the page is still parsing, rather than when the iframe appears.

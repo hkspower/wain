@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import CategoryIcon from "@/components/CategoryIcon";
 import { IconCompass, IconSearch } from "@/components/icons";
@@ -37,12 +37,30 @@ export default function ExploreClient() {
     categories.some((c) => c.id === initial) ? (initial as CategoryId) : "all"
   );
 
+  /* The address carries the filter, so the way back from a place lands on
+     the same list: it used to read ?category and ?q once and never write
+     them, and «رجوع» from a place opened /explore unfiltered (UX survey M13,
+     26 November). replaceState, not a navigation: typing must not add
+     history entries or re-render the route. */
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const q = query.trim();
+    if (q) url.searchParams.set("q", q);
+    else url.searchParams.delete("q");
+    if (category !== "all") url.searchParams.set("category", category);
+    else url.searchParams.delete("category");
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [query, category]);
+
   const filtered = useMemo(() => {
     const q = normalise(query);
     return places.filter((place) => {
       const matchesCategory = category === "all" || place.category === category;
+      /* The category's own names too: the box found nothing for «قهوة» or
+         «مطاعم», the words on the chips right under it (UX survey M24). */
+      const cat = categories.find((c) => c.id === place.category);
       const haystack = normalise(
-        `${place.nameAr} ${place.name} ${place.areaAr} ${place.area} ${place.taglineAr}`
+        `${place.nameAr} ${place.name} ${place.areaAr} ${place.area} ${place.taglineAr} ${cat ? `${cat.ar} ${cat.en}` : ""}`
       );
       return matchesCategory && (q === "" || haystack.includes(q));
     });
