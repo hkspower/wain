@@ -7,6 +7,8 @@
 // Output, per viewport (1280x900 and 390x844): a skeleton of the Inventory screen (tag.classes [w x h @ x,y] "text"),
 // printed as chunks "SKEL <vp> <i>/<n> <json>", then "FACTS <vp> <json>" (page width, sideways scroll, tables, tiles,
 // buttons, headings) and the screen's sticky/fixed layers. Ends with PROBE_DONE.
+// ADDON_SRC=<url of a sporta-admin-knet.css> measures the page twice: with the live file ("live") and with that file put in its
+// place IN THE BROWSER ("branch"); NOSKEL=1 leaves the skeleton out. The server is never written to.
 import { chromium } from 'playwright'
 const B = process.env.BASEURL || 'https://www.sporta.com.kw'
 const pub = async (r) => { try { return await (await fetch(B + '/api/api.php?r=' + r)).json() } catch (e) { return [] } }
@@ -65,16 +67,36 @@ const FACTS = () => {
     fixed: [...document.querySelectorAll('body *')].filter((e) => { const p = getComputedStyle(e).position; return (p === 'fixed' || p === 'sticky') && vis(e) }).map((e) => e.tagName.toLowerCase() + '.' + (typeof e.className === 'string' ? e.className.split(' ').slice(0, 3).join('.') : '') + ' ' + getComputedStyle(e).position + ' h' + Math.round(e.getBoundingClientRect().height)).slice(0, 12),
   }
 }
+const POS = () => {
+  const one = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.top + scrollY), Math.round(r.height)] }
+  const wrap = document.querySelector('.inventory-table-wrap'), tbl = document.querySelector('.inventory-table')
+  const lastBtn = document.querySelector('.inventory-table tbody tr td:last-child button')
+  const card = document.querySelector('article.inventory-card')
+  return {
+    heading: one('.inventory-heading'), actions: one('.inventory-heading__actions'), stats: one('.inventory-stats'), toolbar: one('.inventory-toolbar'),
+    search: one('.inventory-search'), list: one('.inventory-table-wrap') || one('.inventory-mobile-list'), finance: one('.inventory-finance'),
+    table: tbl && wrap && tbl.getBoundingClientRect().width > 0 ? { tableW: Math.round(tbl.getBoundingClientRect().width), boxW: Math.round(wrap.clientWidth), scrolls: wrap.scrollWidth > wrap.clientWidth + 1,
+      adjustRight: lastBtn ? Math.round(lastBtn.getBoundingClientRect().right) : null, boxRight: Math.round(wrap.getBoundingClientRect().right),
+      rowH: Math.round((document.querySelector('.inventory-table tbody tr') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height) } : null,
+    card: card ? { h: Math.round(card.getBoundingClientRect().height), adjust: (() => { const b = card.querySelector('.inventory-adjust-button'); if (!b) return null; const r = b.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) })(),
+      badge: (() => { const b = card.querySelector('.inventory-stock-badge'); if (!b) return null; const r = b.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) })(),
+      overflow: card.scrollWidth > card.clientWidth + 1 } : null,
+    buttons: [...document.querySelectorAll('.inventory-heading__actions > button')].map((b) => { const r = b.getBoundingClientRect(); return b.textContent.trim().slice(0, 14) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + '@' + Math.round(r.left) + ',' + Math.round(r.top + scrollY) + (b.scrollWidth > b.clientWidth + 1 ? ' CUT' : '') }),
+    hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  }
+}
+const ADDON = process.env.ADDON_SRC ? await (await fetch(process.env.ADDON_SRC)).text() : null
 const emit = (tag, s) => { const n = Math.ceil(s.length / 3500); for (let i = 0; i < n; i++) console.log(tag + ' ' + (i + 1) + '/' + n + ' ' + s.slice(i * 3500, (i + 1) * 3500)) }
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
-for (const [vw, vh] of [[1280, 900], [390, 844]]) {
+for (const mode of ADDON ? ['live', 'branch'] : ['live']) for (const [vw, vh] of [[1280, 900], [390, 844], [820, 1180]]) {
   const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, hasTouch: vw < 600, colorScheme: 'light', locale: 'en-US', reducedMotion: 'reduce' })
   const pg = await ctx.newPage()
   const unknown = new Set()
   await pg.route('**/*', (route) => {
     const req = route.request(), u = new URL(req.url())
     if (u.origin !== new URL(B).origin) return route.continue()
+    if (mode === 'branch' && u.pathname === '/sporta-admin-knet.css') return route.fulfill({ status: 200, contentType: 'text/css; charset=utf-8', body: ADDON })
     if (u.pathname.includes('/api/admin')) { const r = u.searchParams.get('r') || ''
       if (req.method() !== 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' })
       if (!(r in MOCK)) unknown.add(r)
@@ -82,7 +104,7 @@ for (const [vw, vh] of [[1280, 900], [390, 844]]) {
     if (req.method() !== 'GET' && req.method() !== 'HEAD') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' })
     return route.continue()
   })
-  const VP = vw + 'x' + vh
+  const VP = mode + ' ' + vw + 'x' + vh
   await pg.goto(B + '/backends?tab=inventory&lang=en', { waitUntil: 'networkidle', timeout: 60000 })
   await pg.waitForTimeout(2500)
   let onInv = await pg.evaluate(() => /inventory|stock/i.test((document.querySelector('main h1, main h2') || {}).textContent || ''))
@@ -91,8 +113,8 @@ for (const [vw, vh] of [[1280, 900], [390, 844]]) {
     await pg.waitForTimeout(2500)
   }
   console.log('NAV ' + VP + ' url=' + pg.url() + ' h=' + (await pg.evaluate(() => ((document.querySelector('main h1, main h2') || {}).textContent || '').trim().slice(0, 40))) + ' unmocked=' + [...unknown].join(','))
-  emit('SKEL ' + VP, JSON.stringify(await pg.evaluate(SKEL, 'main')))
-  console.log('FACTS ' + VP + ' ' + JSON.stringify(await pg.evaluate(FACTS)))
+  if (process.env.NOSKEL !== '1') { emit('SKEL ' + VP, JSON.stringify(await pg.evaluate(SKEL, 'main'))); console.log('FACTS ' + VP + ' ' + JSON.stringify(await pg.evaluate(FACTS))) }
+  console.log('POS ' + VP + ' ' + JSON.stringify(await pg.evaluate(POS)))
   await ctx.close()
 }
 await browser.close()

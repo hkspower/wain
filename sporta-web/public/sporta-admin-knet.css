@@ -1410,3 +1410,75 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   .admin-shell .theme-editor__preview-stage,
   .admin-shell .topbar-editor__preview-stage { overflow-x: auto; }
 }
+
+/* ===== INVENTORY 1202: the Inventory screen redesigned for the job it is opened for (owner: "re design invertory layout ux ui
+ * backends"). Measured on the LIVE screen first (scripts/live-admin-inventory-probe.mjs, read-only, sample data, 2026-12-02):
+ *  - phone 390 px: seven full-width buttons stacked (410 px), five stat tiles, then the 919 px expenses form, so the first product
+ *    card started at y = 2,582 (three screens down); the search box was drawn 352 px tall (a column flex gave it a flex-basis);
+ *  - desktop 1280 px: the table was 1,034 px wide in a 939 px box, so the Adjust buttons were cut off at the box's edge and the
+ *    list started at y = 1,172, under the expenses form; "Edit product" sat alone on a second header line.
+ * What changes (CSS only; the compiled markup is untouched, so nothing a script or a test reads moves in the DOM):
+ *  [inv-1] the page (a one-column grid) shows its parts in working order: header, totals, search and filters, the list, and the
+ *          expenses form LAST (setting expenses is the rare job; finding a size and adjusting it is the daily one). Anything an
+ *          add-on inserts keeps its own place between the header and the expenses form.
+ *  [inv-2] desktop header: the six actions and "Edit product" on one row, the "Updated" time at the end of that row.
+ *  [inv-3] phone header: the actions as a two-column grid of 44 px buttons (about 200 px instead of 410), the time under them.
+ *  [inv-4] the search box is one 44 px line again on a phone; on a phone the three filters share one row.
+ *  [inv-5] desktop table: fits its box (no sideways scroll at 1280), tighter rows, and the Adjust column stays in view (sticky at
+ *          the end edge) whenever the table does have to scroll (tablets).
+ *  [inv-6] phone cards: the stock state and the Adjust button share one row, so every card is shorter.
+ * Not changed: the numbers, the words, the order of the buttons, the expenses form itself, the dark theme's colours. */
+
+/* [inv-1] */
+.admin-shell .admin-content .inventory-page > * { order: 2; }
+.admin-shell .admin-content .inventory-page > .inventory-heading { order: 0; }
+.admin-shell .admin-content .inventory-page > .inventory-stats { order: 1; }
+.admin-shell .admin-content .inventory-page > .inventory-toolbar { order: 2; }
+.admin-shell .admin-content .inventory-page > :is(.inventory-table-wrap, .inventory-mobile-list) { order: 3; }
+.admin-shell .admin-content .inventory-page > .inventory-finance { order: 9; }
+
+/* [inv-2] */
+@media (min-width: 768px) {
+  .admin-shell .admin-content .inventory-heading__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .admin-shell .admin-content .inventory-heading__actions > :is(.inventory-refresh, .spt-pe-open) { min-height: 2.75rem; padding-inline: .875rem; white-space: nowrap; margin: 0; }
+  .admin-shell .admin-content .inventory-heading__actions > .inventory-live-status { order: 99; flex-basis: auto; margin-inline-start: auto; font-size: .75rem; }
+}
+
+/* [inv-3] [inv-4] [inv-6] */
+@media (max-width: 767px) {
+  .admin-shell .admin-content .inventory-heading__actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: stretch;
+  }
+  .admin-shell .admin-content .inventory-heading__actions > :is(.inventory-refresh, .spt-pe-open) {
+    width: 100%; min-width: 0; min-height: 2.75rem; margin: 0; padding-inline: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .admin-shell .admin-content .inventory-heading__actions > .inventory-live-status { grid-column: 1 / -1; order: 99; flex-basis: auto; }
+
+  .admin-shell .admin-content .inventory-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .admin-shell .admin-content .inventory-toolbar > * { flex: 0 0 auto; min-width: 0; }
+  .admin-shell .admin-content .inventory-toolbar > .inventory-search { height: auto; min-height: 2.75rem; align-items: center; }
+  .admin-shell .admin-content .inventory-toolbar > .inventory-results { justify-self: end; }
+  .admin-shell .admin-content .inventory-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  .admin-shell .admin-content .inventory-filter-grid select { min-width: 0; width: 100%; text-overflow: ellipsis; padding-inline-end: 1.75rem; }
+
+  .admin-shell .admin-content .inventory-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; row-gap: .625rem;
+  }
+  .admin-shell .admin-content .inventory-card > * { grid-column: 1 / -1; min-width: 0; }
+  .admin-shell .admin-content .inventory-card > .inventory-card__stock { grid-column: 1; grid-row: 2; }
+  .admin-shell .admin-content .inventory-card > .inventory-card__stock > .inventory-stock-badge { width: auto; max-width: 100%; justify-self: start; align-self: start; }
+  .admin-shell .admin-content .inventory-card > .inventory-adjust-button--wide { grid-column: 2; grid-row: 2; width: auto; padding-inline: 1rem; white-space: nowrap; }
+  .admin-shell .admin-content .inventory-card > .inventory-card__metrics { grid-row: 3; margin: 0; }
+}
+
+/* [inv-5] */
+@media (min-width: 768px) {
+  .admin-shell .admin-content .inventory-table { min-width: 0 !important; width: 100%; table-layout: auto; }
+  .admin-shell .admin-content .inventory-table > tbody > tr > td { padding-block: .625rem !important; vertical-align: middle; }
+  .admin-shell .admin-content .inventory-table .inventory-ledger-mini { line-height: 1.3; }
+  .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td):last-child {
+    position: sticky; inset-inline-end: 0; z-index: 1; background-color: var(--ak-surface, #ffffff);
+    box-shadow: -1px 0 0 var(--ak-line, #e2e8f0);
+  }
+  :root[dir="rtl"] .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td):last-child { box-shadow: 1px 0 0 var(--ak-line, #e2e8f0); }
+}
