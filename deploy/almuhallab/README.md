@@ -184,3 +184,15 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 - **The "مثال" tag** no longer covers the heading of the logo mock. Both top cells start 56px lower at every width; it overlapped from about 900px to 1040px as well as on phones.
 - **Swatches** go two by two below 520px. Four labels were wider than a phone's drawing, and in the right-to-left row the overflow ran off the left edge.
 - **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
+
+## The .htaccess: the retired shorthand removed, and the HTTP/3 header kept (2 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-htaccess-21e936a0.zip` | `.htaccess` only | `21e936a0082de829ede7245abc5408a8285d329ce04a751793e8f7845a008b12` |
+
+- **The shorthand** leaves the extensionless rewrite rule and its comment. Its stub file `nokha1.html` is the only reference left, as the project rules allow.
+- **Visible change:** `/nokha1` with no extension now shows the 404 page, which links back to the portal. `/nokha1.html` still redirects.
+- **HTTP/3 header kept** (`Alt-Svc: h3=":443"`) at the owner's choice. It only helps if the host serves HTTP/3. Check with `design/check-http3.sh` from your own machine; if it reports no h3, delete the block.
+- **This is the first zip with a dotfile.** The deployer copies by rsync, which includes it, but the apply log is the check: it should read `applied 1 files`.
+- **File** is `0644`, so the deployer keeps the mode.
