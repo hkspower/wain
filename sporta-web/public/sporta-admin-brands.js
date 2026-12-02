@@ -23753,8 +23753,9 @@
       }
       // as admin.php store_admin_category compares it: PHP trim() of what is typed, then the column's collation (catKey); a set-up
       // category's address or name (trimmed, any case) is that category, not a new word
-      var typed = phpTrim(F.cat.value), low = typed.toLowerCase()
-      var isNewCat = typed && !count[catKey(typed)] && !own.some(function (c) { return low === c.slug || low === c.name_en.toLowerCase() || low === c.name_ar.toLowerCase() })
+      var typed = phpTrim(F.cat.value), isNewCat = typed && !count[catKey(typed)]
+      var low = typed.toLowerCase()
+      if (isNewCat && own.some(function (c) { return low === c.slug || low === c.name_en.toLowerCase() || low === c.name_ar.toLowerCase() })) isNewCat = false
       n.catNote.hidden = !isNewCat
       setText(n.catNote, isNewCat ? t('catNew', { c: typed }) : '')
     }
@@ -24496,7 +24497,7 @@
     R.ar = field(grid, t('nameAr'), 'ar', d, 'rtl', 'ar')
     var acts = li.appendChild(el('div', 'scat-acts'))
     var lab = acts.appendChild(el('label', 'scat-check'))
-    var cb = R.show = lab.appendChild(el('input')); cb.type = 'checkbox'; cb.checked = !d.hidden
+    var cb = R.show = lab.appendChild(el('input')); cb.type = 'checkbox'; cb.setAttribute('role', 'switch'); cb.checked = !d.hidden
     cb.setAttribute('data-scat-f', 'show'); cb.setAttribute('aria-describedby', R.name.id)
     lab.appendChild(el('span', '', t('show')))
     cb.addEventListener('change', function () { d.hidden = !cb.checked; refreshState() })
@@ -24549,11 +24550,14 @@
       ;['slug', 'en', 'ar'].forEach(function (f) {
         var m = e[f] && (S.tried || d.touched[f] || (f === 'slug' && d.locked)) ? e[f] : ''
         if (R[f]) setAttr(R[f], 'aria-invalid', m ? 'true' : null)
+        // while a save or a move is on its way the row is held: its answer replaces the list, and a word typed now would be lost
+        if (R[f]) R[f].readOnly = S.busy
         if (m) lines.push(['scat-err', m])
       })
       if (d.hidden) lines.push(['scat-note', t('hiddenNote')])
-      if (R.rm) { R.rm.disabled = !removable(d); setAttr(R.rm, 'aria-label', t('removeL', { c: nm })); if (R.rm.disabled) lines.push(['scat-note', t('rmBlocked')]) }
-      R.up.disabled = i === 0; R.down.disabled = i === n - 1
+      R.show.disabled = S.busy
+      if (R.rm) { var canRm = removable(d); R.rm.disabled = !canRm || S.busy; setAttr(R.rm, 'aria-label', t('removeL', { c: nm })); if (!canRm) lines.push(['scat-note', t('rmBlocked')]) }
+      R.up.disabled = i === 0 || S.busy; R.down.disabled = i === n - 1 || S.busy
       setAttr(R.up, 'aria-label', t('upL', { c: nm })); setAttr(R.down, 'aria-label', t('downL', { c: nm }))
       if (R.mv) R.mv.disabled = isDirty || S.busy
       var sig = lines.map(function (l) { return l[0] + l[1] }).join('|')
@@ -24808,7 +24812,7 @@
     } catch (e) { /* a page this block does not know: leave it alone */ }
   }
   function soon(e) {
-    if (e && e.target && S.root && S.root.contains(e.target)) return
+    if (e && e.target && e.target.nodeType === 1 && S.root && S.root.contains(e.target)) return
     ensure(); setTimeout(ensure, 150); setTimeout(ensure, 500); setTimeout(ensure, 1200); setTimeout(ensure, 2500)
   }
 

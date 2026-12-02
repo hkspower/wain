@@ -66,11 +66,11 @@ async function open(path, opts = {}, featuresText = FEAT) {
     window.__cls = 0
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value }).observe({ type: 'layout-shift', buffered: true }) } catch (e) { /* none */ }
     // every painted frame: the chip row's height and the chips a shopper sees, recorded each time it changes (from the row's first frame)
-    window.__rowStates = []; window.__dbg = 1
+    window.__rowStates = []
     const tick = () => {
       const row = document.querySelector('.catalog-page .catalog-filters')
       if (row) {
-        const vis = [...row.children].filter((b) => b.getClientRects().length > 0).map((b) => b.textContent.trim() + (window.__dbg ? "~" + Math.round(b.getBoundingClientRect().width) + "~" + getComputedStyle(b).fontSize + "~" + b.className.slice(-14) : "")).sort().join("|")
+        const vis = [...row.children].filter((b) => b.getClientRects().length > 0).map((b) => b.textContent.trim()).sort().join('|')
         const s = Math.round(row.getBoundingClientRect().height) + ':' + vis
         if (window.__rowStates[window.__rowStates.length - 1] !== s) window.__rowStates.push(s)
       }
@@ -83,9 +83,10 @@ async function open(path, opts = {}, featuresText = FEAT) {
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)))
   await page.route(/\/sporta-features\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: featuresText }))
-  await page.route(/\/api\/api\.php\?r=products(&|$)/, (r) => { counts.products++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(opts.products || PRODS) }) })
-  await page.route(/\/api\/api\.php\?r=content(&|$)/, (r) => {
+  await page.route(/\/api\/api\.php\?r=products(&|$)/, async (r) => { counts.products++; if (opts.productsDelay) await new Promise((ok) => setTimeout(ok, opts.productsDelay)); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(opts.products || PRODS) }) })
+  await page.route(/\/api\/api\.php\?r=content(&|$)/, async (r) => {
     counts.content++
+    if (opts.contentDelay) await new Promise((ok) => setTimeout(ok, opts.contentDelay))
     const c = opts.content === undefined ? WITH : opts.content
     if (c === 'absent') return r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"not_found"}' })
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(c) })
@@ -288,7 +289,7 @@ const checks = {
   },
   /** A kept copy with categories, then an answer without them (a server without the setting): the build's words come back. */
   async oldServer(feat = FEAT, quiet = false) {
-    const { ctx, page } = await open('/shop', { kept: WITH, listed: { 'socks-pack': 3 }, content: CONTENT }, feat)
+    const { ctx, page } = await open('/shop', { kept: WITH, listed: { 'socks-pack': 3 }, content: CONTENT, contentDelay: 1500, wait: 3500 }, feat)
     const r = await read(page)
     const ok = same(r.order, BUILD_AR) && r.ours.length === 0 && !/nth-child/.test(r.styleRules)
     if (!quiet) is(ok, 'a kept copy with categories, then an answer without them: the build’s five chips and words again', r.order.join(' | '))
@@ -299,18 +300,20 @@ const checks = {
    *  with or without this block), so the chips are measured where they are: the row's height and the chips it shows, every painted frame from
    *  the row's first one. A returning visitor (kept copy + remembered list) must see ONE state: the final chips in the first frame. */
   async shift(feat = FEAT, quiet = false) {
-    const warm = await open('/shop', { kept: WITH, listed: { 'socks-pack': 3 }, wait: 3000 }, feat)
+    const warm = await open('/shop', { kept: WITH, listed: { 'socks-pack': 3 }, productsDelay: 1200, wait: 3500 }, feat)
     const w = await read(warm.page)
     await warm.ctx.close()
-    const cold = await open('/shop', { wait: 3000 }, feat)
+    const cold = await open('/shop', { productsDelay: 1200, wait: 3500 }, feat)
     const c = await read(cold.page)
     await cold.ctx.close()
-    const ok = w.rowStates.length === 1
+    // the chips a shopper sees, frame by frame (the row's height also changes when the shop's web font replaces the fallback: that is the
+    // build's own, measured on its own page too, so heights are printed, not judged)
+    const chipsOf = (st) => [...new Set(st.map((s) => s.slice(s.indexOf(':') + 1)))]
+    const ok = chipsOf(w.rowStates).length === 1
     if (!quiet) {
       is(same(w.order, OWNER_AR), 'returning visitor: the owner’s chips', w.order.join(' | '))
-      is(ok, 'returning visitor: the chip row is final in its first painted frame (no shift from the chips)', w.rowStates.join(' -> '))
-      const hs = c.rowStates.map((s) => +s.split(':')[0])
-      is(c.rowStates.length <= 3 && Math.max(...hs) - Math.min(...hs) <= 52, 'first visit (names from the answer, the chip after the product list): the row changes at most twice, by one line at most',
+      is(ok, 'returning visitor: the chips are final in the row’s first painted frame (none appears, goes or is renamed later)', w.rowStates.join(' -> '))
+      is(chipsOf(c.rowStates).length <= 3, 'first visit (names from the content answer, the custom chip after the product list): the chips change at most twice',
         c.rowStates.join(' -> '))
       console.log(`     (page layout shift, build cards included: returning ${w.cls.toFixed(4)}, first visit ${c.cls.toFixed(4)})`)
     }
@@ -331,7 +334,6 @@ head('language, an older server, layout shift')
 await checks.language()
 await checks.oldServer()
 await checks.shift()
-if (process.env.NOMUT) { await browser.close(); await srv.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0) }
 
 head('mutations (each rule cut from a copy of sporta-features.js turns its check red)')
 const R = { cat: FEAT.indexOf('CATEGORIES-1202 (2026-12-02'), meta: FEAT.indexOf('/* ===== META-1117 - the description'), site: FEAT.indexOf('/* ===== SITE CONTENT - begin') }
@@ -343,7 +345,7 @@ function cut(from, to, region) {
 const MUT = [
   ['SITE CONTENT keeps no categories', 'if (cats.length) out.categories = cats', '', 'site', async (f) => !(await checks.owner(f, true)).names],
   ['the owner’s names are not written', 'texts.set(t, { orig: rec ? rec.orig : t.nodeValue, written: want })\n        t.nodeValue = want', '', 'cat', async (f) => !(await checks.owner(f, true)).names],
-  ['the owner’s order is not applied', "'{order:' + at + '}'", "'{}'", 'cat', async (f) => !(await checks.owner(f, true)).order],
+  ['the owner’s order is not applied', "'{order:' + at(BUILTIN[b]) + '}'", "'{}'", 'cat', async (f) => !(await checks.owner(f, true)).order],
   ['a hidden built-in is shown', "'{display:none !important}'", "'{}'", 'cat', async (f) => !(await checks.owner(f, true)).hidden],
   ['a custom category with no listed product gets a chip', 'listed[cats[i].slug] > 0', 'true', 'cat', async (f) => !(await checks.owner(f, true)).noEmpty],
   ['the other cards are not hidden', "[data-sporta-cat-out]{display:none !important}", '[data-sporta-cat-out]{}', 'cat', async (f) => !(await checks.direct(f, true))],
@@ -353,7 +355,7 @@ const MUT = [
   ['the All chip is not put back', "if (el.getAttribute('aria-pressed') !== 'true') el.setAttribute('aria-pressed', 'true')", '', 'cat', async (f) => !(await checks.custom(f, true)).backAll],
   ['the cards are not given back', "else if (c.hasAttribute('data-sporta-cat-out')) c.removeAttribute('data-sporta-cat-out')", '', 'cat', async (f) => !(await checks.custom(f, true)).backCards],
   ['the build’s names are not put back', 'if (!e) { if (rec) { t.nodeValue = rec.orig; texts.delete(t) } continue }', 'if (!e) continue', 'cat', async (f) => !(await checks.oldServer(f, true))],
-  ['a language switch is not followed', "mo.observe(document.body, { childList: true, subtree: true, characterData: true })\n      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })", 'mo.observe(document.body, { childList: true, subtree: true })', 'cat', async (f) => !(await checks.language(f, true)).order],
+  ['the page\u2019s language is not followed', "function lang() { return /^en/i.test(document.documentElement.getAttribute('lang') || '') ? 'en' : 'ar' }", "function lang() { return 'ar' }", 'cat', async (f) => !(await checks.language(f, true)).order],
   ['the chips are not drawn in the first frame (remembered list ignored)', 'if (!listed) listed = readListed()', '', 'cat', async (f) => !(await checks.shift(f, true))],
   ['META-1117 ignores the owner’s names', "var label = typeof own === 'string' && own ? own : (", 'var label = (', 'meta', async (f) => !(await checks.builtinHeading(f, true))],
   ['META-1117 does not give the heading back', "if (w.h1 && w.h1.isConnected && (w.h1.textContent || '') === w.text) w.h1.textContent = w.orig", '', 'meta', async (f) => !(await checks.custom(f, true)).backHeading],

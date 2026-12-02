@@ -625,7 +625,7 @@ const MUTANTS = [
     (js) => scen({ js, delay: 1500 }, async (t) => { await openEditor(t, 'tops-one'); await sleep(2200); return !(await sugg(t)).opts.includes('women=Women · نساء') })],
   ['the editor does not list the set-up categories', mutate(E0, E1, 'own.forEach(function (c) { var o = document.createElement(\'option\'); o.value = c.slug;', 'own.slice(0, 0).forEach(function (c) { var o = document.createElement(\'option\'); o.value = c.slug;'),
     (js) => scen({ js }, async (t) => { await openEditor(t, 'tops-one'); return !(await sugg(t)).opts.includes('women=Women · نساء') })],
-  ['the editor calls a set-up name new', mutate(E0, E1, "&& !own.some(function (c) { return low === c.slug || low === c.name_en.toLowerCase() || low === c.name_ar.toLowerCase() })", ''),
+  ['the editor calls a set-up name new', mutate(E0, E1, "if (isNewCat && own.some(function (c) { return low === c.slug || low === c.name_en.toLowerCase() || low === c.name_ar.toLowerCase() })) isNewCat = false", ''),
     (js) => scen({ js }, async (t) => { await openEditor(t, 'tops-one'); await catBox(t).fill('نساء'); await sleep(200); return (await sugg(t)).note !== '' })],
   ['the floating Save bar covers the foot', M("foot.setAttribute('data-sporta-nobar', '1')", 'void foot'),
     (js) => scen({ js }, async (t) => { await openDlg(t); await type(row(t, 1).locator('[data-scat-f="ar"]'), 'شباب'); await sleep(250); await press(foot(t, 'cancel')); return !(await t.page.evaluate(() => !!document.querySelector('.scat-root [role="alertdialog"]'))) })],
