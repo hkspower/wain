@@ -371,9 +371,12 @@ const CODE_ONLY_PAGES = ['/catalogue']
 is(sortj(seoPagePaths.filter((p) => !CODE_ONLY_PAGES.includes(p))) === sortj(seoCfgPaths) && CODE_ONLY_PAGES.every((p) => seoPagePaths.includes(p) && !seoCfgPaths.includes(p)),
   'seo-page.php indexable pages == STORE_SEO_PAGE_PATHS + the code-only /catalogue', seoPagePaths.join(' '))
 is(sortj(genPaths) === sortj(pagePaths), 'generator pages == committed sitemap-pages.xml', genPaths.join(' '))
-// /catalogue is listed by the PHP products sitemap (it is dated by the products it shows), so the static pages file does not need it
+// SEO-1202: /catalogue is in the static pages file since 2026-11-19; the PHP products sitemap lists it (first, dated by the newest product) ONLY while
+// that file does not, so the index never names it twice (the live scan of 2026-12-02 found it in both children)
 const inProductsPhp = read(join(STORE, 'sitemap-products.php'))
-is(/sporta_sitemap_url_pair\(SPORTA_SITEMAP_ORIGIN \. '\/catalogue'/.test(inProductsPhp), '/catalogue is listed by sitemap-products.php (first, dated by the newest product)')
+is(/sporta_sitemap_url_pair\(SPORTA_SITEMAP_ORIGIN \. '\/catalogue'/.test(inProductsPhp) && /!sporta_sitemap_pages_list\('\/catalogue'\)/.test(inProductsPhp),
+  'sitemap-products.php lists /catalogue (first, dated by the newest product) only while sitemap-pages.xml does not')
+is(/<loc>https:\/\/www\.sporta\.com\.kw\/catalogue<\/loc>/.test(read(join(PUB, 'sitemap-pages.xml'))), 'the committed sitemap-pages.xml lists /catalogue (so the live products sitemap leaves it out)')
 const missing = seoPagePaths.filter((p) => !genPaths.includes(p) && p !== '/catalogue')
 if (missing.length) gap(`the generator and the committed sitemap-pages.xml lack ${missing.join(', ')}, which seo-page.php serves as an INDEXABLE page (and the live sitemap lists)`,
   '`npm run seo` is part of `npm run release`; shipping its sitemap-pages.xml over the live file would drop it')
@@ -644,8 +647,11 @@ http_response_code(404); echo 'nf';
   is(sortj(apiSlugs) === sortj(active), 'GET api.php?r=products returns the 11 active products (the reference list)', String(apiSlugs.length))
   is(sortj(decoded) === sortj(apiSlugs.filter(routable)), 'sitemap products == the API products the page router can answer, slug for slug (decoded)', `${decoded.length} products, ${prI.urls.length} URLs`)
   is(!decoded.some((s) => !routable(s)) && apiSlugs.some((s) => !routable(s)), 'a slug the router cannot answer (space, &, <, quotes, %, +, Arabic) is in the shop but NOT in the sitemap')
-  is(prI.urls.length === 2 * apiSlugs.filter(routable).length + 2, 'URL count = 2 x listed products + the /catalogue pair (the Arabic address and the ?lang=en address of each)')
-  is(catUrls.length === 2 && catUrls[0].loc === `${ORIGIN}/catalogue` && catUrls[1].loc === `${ORIGIN}/catalogue?lang=en` && prI.urls[0].loc === `${ORIGIN}/catalogue`, '/catalogue and /catalogue?lang=en are listed, first, with the same hreflang trio as every other page', catUrls.map((u) => u.loc).join(' '))
+  is(prI.urls.length === 2 * apiSlugs.filter(routable).length, 'URL count = 2 x listed products (the Arabic address and the ?lang=en address of each)')
+  // SEO-1202: this site ships the committed sitemap-pages.xml, which lists /catalogue: the products file leaves it out, so the index names it ONCE
+  const pgUrls = inspectUrlset(pgR.body).urls.map((u) => u.loc)
+  is(catUrls.length === 0 && pgUrls.includes(`${ORIGIN}/catalogue`) && pgUrls.includes(`${ORIGIN}/catalogue?lang=en`),
+    '/catalogue is listed once across the index: in sitemap-pages.xml, not again in sitemap-products.xml', `products ${catUrls.length}, pages ${pgUrls.filter((u) => /catalogue/.test(u)).length}`)
   is(!decoded.includes(slugs.hidden) && !decoded.includes(slugs.hidden2) && !/hidden-product/.test(prR.body), 'inactive (hidden) products are absent')
   is(decoded.includes(slugs.hb) && !/hidden-brand|Hidden/.test(prR.body), 'a product of a HIDDEN brand stays listed (the brand is not the product) and the brand never appears')
   is(prI.urls.every((u) => u.loc.startsWith(`${ORIGIN}/product/`) || /^https:\/\/www\.sporta\.com\.kw\/catalogue(\?lang=en)?$/.test(u.loc)), 'every loc is https://www.sporta.com.kw/product/... or the /catalogue page')
@@ -744,7 +750,7 @@ http_response_code(404); echo 'nf';
     const got = [...new Set(rr.urls.filter((u) => u.loc.includes('/product/')).map((u) => decodeURIComponent(new URL(u.loc).pathname.slice('/product/'.length))))]
     is(sortj(got) === sortj(['plain-shirt']), 'default rules: only the product with a size row AND a photo is in the sitemap (the others are hidden)', got.join(', ') || 'none')
     const rr2 = inspectUrlset((await get(A, '/sitemap-products.xml')).body)
-    is(new Set(rr2.urls.map((u) => u.loc)).size === 2 * apiSlugs.filter(routable).length + 2, 'and with both switches off (the other instances) every active product the router can answer is still listed, as before (plus the /catalogue pair)')
+    is(new Set(rr2.urls.map((u) => u.loc)).size === 2 * apiSlugs.filter(routable).length, 'and with both switches off (the other instances) every active product the router can answer is still listed, as before')
     sql('sitemapchk', "delete from product_variants where sku in ('SMK-PLAIN-M', 'SMK-RED-M')")
   }
 
@@ -774,6 +780,19 @@ http_response_code(404); echo 'nf';
   const downIdx = await get(D, '/sitemap.xml')
   is(downIdx.status === 200 && !inspectIndex(downIdx.body).problems.length, 'database down: the index is still valid (products child without lastmod)')
 
+  // SEO-1202: a web root whose page sitemap is absent (or an older build's, without /catalogue) still gets /catalogue from the products file, first
+  {
+    const siteP = mkSite('siteP', { statics: false })
+    const Pp = await serve(5, siteP, cfg('p', DB_PORT, 'sitemapchk'))
+    const pp = inspectUrlset((await get(Pp, '/sitemap-products.xml')).body)
+    is(pp.urls.length === 2 * apiSlugs.filter(routable).length + 2 && pp.urls[0].loc === `${ORIGIN}/catalogue` && pp.urls[1].loc === `${ORIGIN}/catalogue?lang=en`,
+      'no page sitemap beside it: /catalogue and /catalogue?lang=en are listed first in the products file, with the same hreflang trio', `${pp.urls.length} URLs, first ${pp.urls[0] && pp.urls[0].loc}`)
+    writeFileSync(join(siteP, 'sitemap-pages.xml'), read(join(PUB, 'sitemap-pages.xml')).replace(/<url>\s*<loc>https:\/\/www\.sporta\.com\.kw\/catalogue(\?lang=en)?<\/loc>[\s\S]*?<\/url>\s*/g, ''))
+    const po = inspectUrlset((await get(Pp, '/sitemap-products.xml')).body)
+    is(po.urls[0] && po.urls[0].loc === `${ORIGIN}/catalogue` && po.urls.length === 2 * apiSlugs.filter(routable).length + 2,
+      'a page sitemap WITHOUT /catalogue (an older build): the products file lists it', `${po.urls.length} URLs`)
+  }
+
   const siteN = mkSite('siteN', { statics: false })
   const N = await serve(3, siteN, cfg('n', 3394, 'sitemapchk'))
   const none = await get(N, '/sitemap-products.xml')
@@ -796,7 +815,9 @@ http_response_code(404); echo 'nf';
       ['without the 503 for an empty catalogue', 'sitemap-products.php', "if ($rows === []) {", 'if (false) {', null],
       ['without the photo-exists check (a stale path is advertised)', 'sitemap-products.php', " && is_file($root . $one)", '',
         (b) => !/gone-0a1b2c3d4e/.test(b)],
-      ['without the ETag', 'sitemap-products.php', 'sporta_seo_send_validated(sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, true));', 'echo sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, true);', null],
+      ['without the ETag', 'sitemap-products.php', "sporta_seo_send_validated(sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, !sporta_sitemap_pages_list('/catalogue')));", "echo sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, !sporta_sitemap_pages_list('/catalogue'));", null],
+      ['listing /catalogue in both sitemaps again', 'sitemap-products.php', "$images, !sporta_sitemap_pages_list('/catalogue')));", '$images, true));',
+        (b) => !/<loc>https:\/\/www\.sporta\.com\.kw\/catalogue<\/loc>/.test(b)],
     ]
     let n = 10
     for (const [label, file, from, to, ok2] of cuts) {

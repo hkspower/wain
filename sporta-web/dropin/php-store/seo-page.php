@@ -155,6 +155,54 @@ function sporta_seo_meta(array $route, string $lang, array $payload, ?array $pro
     ];
 }
 
+/** SEO-1202: the Product JSON-LD a crawler reads before any script runs (WhatsApp, Facebook and X previews, Bing, AI crawlers; Google renders the
+ *  page and reads the app's own block, which sporta-features.js JSONLD-1202 holds to the same rules). Every claim comes from the shop's own data
+ *  (store_catalogue_product_page) and is LEFT OUT when the shop does not know it:
+ *    image   the photos of the product that exist (main first, at most 10), after the owner's own share image for it when one is set; never the
+ *            generic share card;
+ *    brand   the active brand the product is tagged with, in the page's language (the other language when that name is empty); none without a
+ *            tag: the shop is the seller, not the maker (BRAND-1118);
+ *    offers  the price checkout charges (KWD, 3 decimals; the sale price while a sale runs), new condition; InStock while a size is in stock,
+ *            OutOfStock when every size is sold out, nothing when the product has no size rows; priceValidUntil = the sale's last day in Kuwait
+ *            while a sale with an end date runs; the owner's return window while returns are switched on (no policy while they are off or the
+ *            rules could not be read: no claim rather than a wrong one).
+ *  @return array<string, mixed> */
+function sporta_seo_product_schema(array $product, array $meta, string $lang): array {
+    $ar = $lang === 'ar';
+    $name = sporta_seo_text($product[$ar ? 'name_ar' : 'name_en'] ?? '', 160);
+    if ($name === '') $name = sporta_seo_text($product[$ar ? 'name_en' : 'name_ar'] ?? '', 160);
+    $schema = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $name, 'description' => $meta['description'], 'url' => $meta['canonical']];
+    $images = [];
+    if ($meta['image'] !== SPORTA_SEO_ORIGIN . '/og-image.png') $images[] = $meta['image'];
+    foreach ((array)($product['images'] ?? []) as $path) {
+        $clean = store_seo_image_path($path);
+        if ($clean !== '') $images[] = SPORTA_SEO_ORIGIN . $clean;
+    }
+    $images = array_slice(array_values(array_unique($images)), 0, 10);
+    if ($images !== []) $schema['image'] = count($images) === 1 ? $images[0] : $images;
+    $brand = sporta_seo_text($product[$ar ? 'brand_name_ar' : 'brand_name_en'] ?? '', 120);
+    if ($brand === '') $brand = sporta_seo_text($product[$ar ? 'brand_name_en' : 'brand_name_ar'] ?? '', 120);
+    if ($brand !== '') $schema['brand'] = ['@type' => 'Brand', 'name' => $brand];
+    if (is_numeric($product['price'] ?? null) && (float)$product['price'] > 0) {
+        $offer = ['@type' => 'Offer', 'priceCurrency' => 'KWD', 'price' => number_format((float)$product['price'], 3, '.', ''),
+            'url' => $meta['canonical'], 'itemCondition' => 'https://schema.org/NewCondition'];
+        if (!empty($product['stock_known'])) {
+            $offer['availability'] = !empty($product['in_stock']) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
+        }
+        // The sale ends at a UTC instant; its last valid moment, read in Kuwait (UTC+3, no daylight saving), is the last day of the sale price.
+        $end = $product['sale_ends_at'] ?? null;
+        $ts = is_string($end) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/D', $end) ? strtotime($end . ' UTC') : false;
+        if (is_int($ts) && $ts > 0) $offer['priceValidUntil'] = gmdate('Y-m-d', $ts - 1 + 3 * 3600);
+        $rules = $product['returns'] ?? null;
+        if (is_array($rules) && ($rules['allow_return'] ?? false) === true && is_int($rules['window_days'] ?? null) && $rules['window_days'] >= 1) {
+            $offer['hasMerchantReturnPolicy'] = ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'KW',
+                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => $rules['window_days']];
+        }
+        $schema['offers'] = $offer;
+    }
+    return $schema;
+}
+
 function sporta_seo_render(string $html, array $meta, string $lang, ?array $payload, ?array $product = null, ?array $icon = null, ?array $catalogue = null): string {
     // The built shell still contains home metadata. Remove only SEO tags so
     // crawlers never have to guess which duplicate title/canonical wins.
@@ -216,21 +264,8 @@ function sporta_seo_render(string $html, array $meta, string $lang, ?array $payl
             . json_encode($payload, $jsonFlags) . '</script>';
     }
     if ($product !== null) {
-        $schema = [
-            '@context' => 'https://schema.org', '@type' => 'Product',
-            'name' => sporta_seo_text($product[$lang === 'ar' ? 'name_ar' : 'name_en'] ?? '', 160),
-            'description' => $meta['description'], 'url' => $meta['canonical'],
-        ];
-        if ($meta['image'] !== SPORTA_SEO_ORIGIN . '/og-image.png') $schema['image'] = $meta['image'];
-        if (is_numeric($product['price'] ?? null)) {
-            $schema['offers'] = [
-                '@type' => 'Offer', 'priceCurrency' => 'KWD',
-                'price' => number_format((float)$product['price'], 3, '.', ''),
-                'url' => $meta['canonical'],
-            ];
-        }
         $tags[] = '<script type="application/ld+json" data-sporta-ssr-product="true">'
-            . json_encode($schema, $jsonFlags) . '</script>';
+            . json_encode(sporta_seo_product_schema($product, $meta, $lang), $jsonFlags) . '</script>';
     }
     // /catalogue: CollectionPage + ItemList of the same products and order as ?r=catalogue (store_catalogue_jsonld; nothing when the shop lists none)
     if ($catalogue !== null) {
@@ -254,27 +289,23 @@ function sporta_seo_serve(): void {
     $db = $route['kind'] !== 'missing' ? sporta_seo_db() : null;
     if ($db !== null && $route['kind'] === 'product') {
         try {
-            $q = $db->prepare('select slug, name_en, name_ar, desc_en, desc_ar, image, images, price,
-                                     sale_price, sale_starts_at, sale_ends_at
-                                from products where slug = ? and active = 1 limit 1');
-            $q->execute([$route['slug']]);
-            $product = $q->fetch() ?: null;
-            // A product the shop does not list (no name, price, SKU or photo: product-listable.php) has no page: the crawler gets the same 404 the app shows.
-            if ($product !== null) {
-                require_once __DIR__ . '/product-listable.php';
-                if (store_filter_listable($db, [$product]) === []) $product = null;
-            }
+            // SEO-1202: the catalogue's own reading of the product (catalogue.php): the listing rule (no name, price, SKU or photo = no page: the crawler
+            // gets the same 404 the app shows), the price checkout charges (the sale price while a sale runs), the photos that exist, the sizes' stock
+            // state and the brand. The page head's og:image and the Product JSON-LD below say what this says, and nothing it does not know.
+            $product = store_catalogue_product_page($db, $route['slug']);
             if ($product === null) {
                 $route['kind'] = 'missing';
                 $route['status'] = 404;
-            } else {
-                // The raw list price can differ from the live sale price.
-                // Product structured data must quote the amount checkout uses.
-                $product['price'] = store_kwd(store_effective_price($product)['fils']);
             }
         } catch (Throwable $e) {
             error_log('Sporta SEO product unavailable: ' . get_class($e));
             $db = null;
+            $product = null;
+        }
+        // The owner's return rules (settings.returns_policy, the same read /returns and the order lookup use). A failed read costs the JSON-LD its
+        // return policy, never the page: no policy is claimed rather than a wrong one.
+        if ($product !== null && $db !== null) {
+            try { $product['returns'] = store_returns_rules($db); } catch (Throwable $e) { error_log('Sporta SEO returns unavailable: ' . get_class($e)); }
         }
     }
     if ($db !== null && $route['kind'] !== 'missing') {

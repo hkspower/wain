@@ -14,6 +14,7 @@
 - Country: Kuwait (serves Kuwait; Middle East/GCC customers can order via WhatsApp)
 - Website: https://www.sporta.com.kw
 - Shop: https://www.sporta.com.kw/shop
+- Catalogue (every current product, with a PDF): https://www.sporta.com.kw/catalogue
 - Instagram: https://www.instagram.com/sporta.kw
 - TikTok: https://www.tiktok.com/@sporta.kw
 - WhatsApp / Phone: +965 2209 1914 (https://wa.me/96522091914)
@@ -23,8 +24,8 @@
 - Currency: KWD (Kuwaiti Dinar, 3 decimal places)
 - Payment: available methods are shown at checkout
 - Delivery: within 24 hours inside Kuwait · KWD 1 delivery
-- Returns & exchange: within 14 days, subject to the published policy and product exclusions
-- Returns & exchange requests: https://www.sporta.com.kw/returns (select items, sent via WhatsApp)
+- Returns & exchange: subject to the published policy and product exclusions
+- Returns & exchange requests: https://www.sporta.com.kw/returns
 
 ## Categories
 - Women (نسائي): seamless sets, leggings, sports bras, crop tees, zip tops

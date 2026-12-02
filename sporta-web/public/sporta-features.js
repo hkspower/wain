@@ -4333,19 +4333,80 @@
  * an InStock availability is dropped (an OutOfStock is kept, because the shop only writes it when it knows), and the
  * two store facts that move with the catalogue and the payment settings are dropped. It edits the script text only:
  * nothing is shown, no request is made, and a script with no such claim is left as it is. */
+/* JSONLD-1202 (2026-12-02, owner: "check seo"): Google renders the page, so the block it reads is the app's, after this one. The live render scan found
+ * two claims the shop cannot keep and one it could make: every product's return policy said 14 days (hard-coded in the build) while the owner's
+ * return window (/backends -> Returns, settings.returns_policy) said 2, and the rule above dropped InStock from EVERY product, so a product with sizes
+ * in stock showed no stock state at all. Now, on top of the rules above:
+ *   - availability comes from the shop's own public stock list (api.php?r=stock, the list the size buttons read): InStock while a size of the product
+ *     is in stock, OutOfStock when every size is sold out, no claim when the product has no size rows; until that list has answered (or if it
+ *     cannot be read) the rule above stands (InStock dropped, OutOfStock kept). One GET per product page, at most one a minute.
+ *   - a MerchantReturnPolicy says the owner's window (merchantReturnDays) while returns are switched on, and is removed while they are off, or
+ *     while the window is not known yet (the SITE CONTENT block's kept copy of api.php?r=content: no request of this block's own).
+ * The app's own text is kept per script (a WeakMap) and every fix starts again from it, so a late answer (the stock list, the fresh content) is
+ * applied by writing the block again, never by editing an edited copy. Same rules as the head the server writes (seo-page.php SEO-1202). */
 ;(function () {
   try {
     if (window.__sportaLdFix) return
     window.__sportaLdFix = true
+    var original = typeof WeakMap === 'function' ? new WeakMap() : null
+    var stock = null, stockAt = 0, stockLoading = false   // stock: slug -> { any: bool } once the list has answered; {} when it could not be read
+    var POLICY = 'MerchantReturnPolicy'
+    function pageSlug() { var m = /^\/product\/([^/?#]+)\/?$/.exec(location.pathname); try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return '' } }
+    function urlSlug(u) {
+      var m = /\/product\/([^/?#]+)/.exec(String(u || ''))
+      try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return '' }
+    }
+    // An Offer names its product by its own url, else by the url of the Product it belongs to (the shop list's offers carry none), else the page's
+    function offerSlug(o, around) { return urlSlug(o && o.url) || around || pageSlug() }
+    // The owner's returns rules as SITE CONTENT keeps them (sanitised there; checked again here): null when not known yet.
+    function returns() {
+      try {
+        var c = JSON.parse(localStorage.getItem('sporta_content_v1') || 'null'), r = c && c.returns
+        if (!r || typeof r !== 'object') return null
+        var d = r.window_days
+        if (typeof d !== 'number' || d % 1 !== 0 || d < 1 || d > 60) return null
+        return { days: d, on: r.allow_return !== false }
+      } catch (e) { return null }
+    }
+    function loadStock() {
+      if (stockLoading || (stock && Date.now() - stockAt < 60000)) return
+      stockLoading = true
+      var opts = { credentials: 'same-origin', cache: 'no-store' }
+      try { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(20000) } catch (e) {}
+      fetch('/api/api.php?r=stock', opts)
+        .then(function (r) { return r.ok ? r.json() : null })
+        .then(function (rows) {
+          // a map with no prototype (a slug named like an Object method is still just a key); __ok marks a list that answered
+          var map = Object.create(null)
+          if (Array.isArray(rows)) rows.forEach(function (v) {
+            if (!v || typeof v.slug !== 'string' || v.slug === '__ok') return
+            var e = map[v.slug] || (map[v.slug] = { any: false })
+            if (v.in_stock === true || (v.in_stock == null && Number(v.stock) > 0)) e.any = true
+          })
+          map.__ok = Array.isArray(rows)
+          stock = map; stockAt = Date.now()
+        })
+        .catch(function () { stock = Object.create(null); stockAt = Date.now() })
+        .then(function () { stockLoading = false; refixAll() })
+    }
+    function refixAll() {
+      var scripts = document.querySelectorAll('script[type="application/ld+json"]')
+      for (var s = 0; s < scripts.length; s++) fix(scripts[s])
+    }
     function fix(node) {
-      var raw = node.textContent || ''
+      // the blocks the SERVER wrote (seo-page.php: the product before the app replaces it, the catalogue's list) already say only what the shop knows
+      if (node.hasAttribute('data-sporta-ssr-product') || node.hasAttribute('data-sporta-ssr-catalogue')) return
+      var raw = original && original.has(node) ? original.get(node) : (node.textContent || '')
       if (raw.indexOf('@type') < 0) return
       var doc = null
       try { doc = JSON.parse(raw) } catch (e) { return }
+      if (original && !original.has(node)) original.set(node, raw)
+      var rules = returns(), wantStock = false
       var changed = false
-      ;(function walk(o) {
+      ;(function walk(o, around) {
         if (!o || typeof o !== 'object') return
-        if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) walk(o[i]); return }
+        if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) walk(o[i], around); return }
+        if (o['@type'] === 'Product') around = urlSlug(o.url) || around
         // BRAND-1118 (owner: "dont use sporta as product brand"): the build writes brand "SPORTA" for every product whose English name holds no known
         // maker. The shop is the seller, not the maker: the product's real brand (the one its page shows) replaces it, or the claim is dropped.
         if (o['@type'] === 'Product' && o.brand) {
@@ -4358,17 +4419,44 @@
             changed = true
           }
         }
-        if (o['@type'] === 'Offer' && o.availability === 'https://schema.org/InStock') { delete o.availability; changed = true }
+        if (o['@type'] === 'Offer') {
+          var slug = offerSlug(o, around)
+          if (slug) wantStock = true
+          if (stock && stock.__ok && slug) {
+            // JSONLD-1202: the shop's own stock state, or no claim when the product has no size rows
+            var st = Object.prototype.hasOwnProperty.call(stock, slug) ? stock[slug] : null
+            var want = st ? (st.any ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock') : null
+            if (want && o.availability !== want) { o.availability = want; changed = true }
+            if (!want && 'availability' in o) { delete o.availability; changed = true }
+          } else if (o.availability === 'https://schema.org/InStock') { delete o.availability; changed = true }
+        }
+        // JSONLD-1202: the owner's return window, or no return policy while returns are off or the window is not known yet
+        if (o.hasMerchantReturnPolicy) {
+          var pols = Array.isArray(o.hasMerchantReturnPolicy) ? o.hasMerchantReturnPolicy : [o.hasMerchantReturnPolicy]
+          if (!rules || !rules.on) { delete o.hasMerchantReturnPolicy; changed = true }
+          else {
+            for (var q = 0; q < pols.length; q++) {
+              var pol = pols[q]
+              if (!pol || pol['@type'] !== POLICY) continue
+              if (pol.merchantReturnDays !== rules.days) { pol.merchantReturnDays = rules.days; changed = true }
+              if (pol.returnPolicyCategory !== 'https://schema.org/MerchantReturnFiniteReturnWindow') { pol.returnPolicyCategory = 'https://schema.org/MerchantReturnFiniteReturnWindow'; changed = true }
+            }
+          }
+        }
         if (o['@type'] === 'OnlineStore') {
           if ('priceRange' in o) { delete o.priceRange; changed = true }
           if ('paymentAccepted' in o) { delete o.paymentAccepted; changed = true }
         }
-        for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) walk(o[k])
-      })(doc)
-      if (changed) node.textContent = JSON.stringify(doc)
+        for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) walk(o[k], around)
+      })(doc, '')
+      // Always from the app's own text: what nothing changes is written back as the app wrote it.
+      var next = changed ? JSON.stringify(doc) : raw
+      if (node.textContent !== next) node.textContent = next
+      if (wantStock) loadStock()
     }
-    var scripts = document.querySelectorAll('script[type="application/ld+json"]')
-    for (var s = 0; s < scripts.length; s++) fix(scripts[s])
+    refixAll()
+    // A late answer is applied by writing the blocks again: the fresh returns rules (SITE CONTENT keeps them and says so) and the stock list (above).
+    window.addEventListener('sporta:content', function () { try { refixAll() } catch (e) { /* the blocks stay as they are */ } })
     // The route writes its own script into <head> after the page is up: fix it as it arrives.
     if (document.head && window.MutationObserver) {
       new MutationObserver(function (list) {
@@ -5171,11 +5259,38 @@
       ensureLink('alternate', 'ar', bare)
       ensureLink('alternate', 'x-default', bare)
     }
+    // SEO-1202 (live render scan 2026-12-02): the app's hidden "Page not found" section still held its words, so the rendered /catalogue had TWO <h1>,
+    // the first "الصفحة غير موجودة" / "Page not found", which is what a search engine's soft-404 check looks for in a 200 page. The section stays (React
+    // keeps its own tree: no element is removed, moved or re-classed) but its text nodes are emptied (nodeValue only, the way SITE CONTENT writes text)
+    // and given back when the visitor leaves /catalogue while the section is still on the page. A dedicated observer (only on /catalogue) empties what
+    // React writes into it again, e.g. on a language switch.
+    var emptied = [], quietMo = null
+    function quiet() {
+      var main = document.getElementById('main')
+      if (!main) return
+      for (var c = main.firstElementChild; c; c = c.nextElementSibling) {
+        if (c.id === 'sporta-catalogue') continue
+        var w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT, null), t
+        while ((t = w.nextNode())) if (t.nodeValue !== '') { emptied.push([t, t.nodeValue]); t.nodeValue = '' }
+      }
+      if (emptied.length > 400) emptied = emptied.filter(function (e) { return e[0].isConnected })
+      if (!quietMo) {
+        quietMo = new MutationObserver(function () { try { if (isPage()) quiet() } catch (e) { /* ignore */ } })
+        quietMo.observe(main, { childList: true, subtree: true, characterData: true })
+      }
+    }
+    function unquiet() {
+      if (quietMo) { quietMo.disconnect(); quietMo = null }
+      // only text that is still on the page and still empty: what React has since rewritten or removed is React's
+      for (var i = emptied.length - 1; i >= 0; i--) { var e = emptied[i]; if (e[0].isConnected && e[0].nodeValue === '') e[0].nodeValue = e[1] }
+      emptied = []
+    }
     function mount() {
       var main = document.getElementById('main')
       if (!main) return
       addStyle('sporta-cat-hide-css', 'main[data-sporta-cat]>:not(#sporta-catalogue){display:none!important}#sporta-catalogue{min-height:70vh}')
       main.setAttribute('data-sporta-cat', '1')
+      quiet()
       var host = document.getElementById('sporta-catalogue')
       if (!host) { host = document.createElement('div'); host.id = 'sporta-catalogue'; main.appendChild(host) }
       if (host.getAttribute('data-ready')) return
@@ -5211,6 +5326,7 @@
     }
     function unmount() {
       failedAt = 0; tries = 0
+      unquiet()
       var main = document.getElementById('main'); if (main) main.removeAttribute('data-sporta-cat')
       if (page) { try { page.destroy() } catch (e) { /* gone anyway */ } page = null }
       var host = document.getElementById('sporta-catalogue'); if (host) host.remove()

@@ -163,6 +163,10 @@ Options -Indexes
   RewriteRule ^sitemap\.xml$ /api/sitemap-index.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/sitemap-products.php -f
   RewriteRule ^sitemap-products\.xml$ /api/sitemap-products.php [END]
+  # SEO-1202: /llms.txt is written from the live shop (the listed products, the owner's return window); the static llms.txt beside it is the
+  # fallback when the database cannot be read, the same pattern as the product sitemap.
+  RewriteCond %{DOCUMENT_ROOT}/api/llms.php -f
+  RewriteRule ^llms\.txt$ /api/llms.php [END]
 
   # Initial HTML metadata must describe the requested route even for crawlers
   # that do not run React. A missing PHP drop-in still leaves the static shell.

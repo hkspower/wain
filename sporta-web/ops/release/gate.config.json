@@ -2486,7 +2486,7 @@
       "needs": "none",
       "parallelSafe": true,
       "timeoutSec": 120,
-      "minOk": 121,
+      "minOk": 129,
       "parse": "auto",
       "measuredSec": 10,
       "quick": true,
@@ -3691,6 +3691,36 @@
       "triggers": [
         "public/sporta-catalogue.js",
         "scripts/lib/qr-spike.mjs"
+      ]
+    },
+    {
+      "name": "seo-1202-render",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 1500,
+      "minOk": 43,
+      "parse": "auto",
+      "measuredSec": 420,
+      "quick": false,
+      "note": "needs the live capture (scripts/live-mirror.mjs); SKIPs without it",
+      "triggers": [
+        "public/sporta-features.js",
+        "public/sporta-catalogue.js"
+      ]
+    },
+    {
+      "name": "seo-1202-server",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "minOk": 47,
+      "parse": "auto",
+      "measuredSec": 60,
+      "quick": false,
+      "triggers": [
+        "@php-all",
+        "@rig",
+        "@htaccess"
       ]
     }
   ],

@@ -23,8 +23,8 @@
 - Currency: KWD (Kuwaiti Dinar, 3 decimal places)
 - Payment: available methods are shown at checkout
 - Delivery: within 24 hours inside Kuwait · KWD 1 delivery
-- Returns & exchange: within 14 days, subject to the published policy and product exclusions
-- Returns & exchange requests: https://www.sporta.com.kw/returns.html (select items, sent via WhatsApp)
+- Returns & exchange: subject to the published policy and product exclusions
+- Returns & exchange requests: https://www.sporta.com.kw/returns.html
 
 ## Categories
 - Women (نسائي): seamless sets, leggings, sports bras, crop tees, zip tops

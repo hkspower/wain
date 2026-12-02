@@ -179,6 +179,9 @@ function buildTree(patchFile) {
   writeFileSync(join(www, 'api/seo-page.php'), "<?php header('Content-Type: text/html; charset=utf-8'); echo 'SEO-PAGE-STUB';\n")
   writeFileSync(join(www, 'api/sitemap-index.php'), "<?php header('Content-Type: application/xml; charset=utf-8'); echo '<sitemapindex/>';\n")
   writeFileSync(join(www, 'api/sitemap-products.php'), "<?php header('Content-Type: application/xml; charset=utf-8'); echo '<urlset/>';\n")
+  // api/llms.php (SEO-1202) would serve /llms.txt from the database; without one it falls back to the static file with no ETag. The sections that
+  // measure the STATIC llms.txt (its tier, its ETag, its type) need the static file, so the real script is taken out here; section 8 puts a stand-in in.
+  rmSync(join(www, 'api/llms.php'), { force: true })
 
   // Hashed Vite output, a font, fixed-name images (the cache tiers).
   put(join(www, 'assets/index-CuCZhORW.js'), 'console.log(1)\n'.repeat(200))
@@ -1076,10 +1079,21 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('sitemap index with a query', '/sitemap.xml?x=1', { s: 200, body: /sitemapindex/ })
   await run('sitemap path is case-sensitive', '/Sitemap.xml', { s: 404 })
   await run('no sitemap.xml.gz (the .gz class is denied)', '/sitemap.xml.gz', { s: [403, 404] })
+  // SEO-1202: /llms.txt is written by api/llms.php from the live shop when that script is there (the static file is the fallback, section 9).
+  // Earlier sections ran with no llms.php (the static file and its own tier); from here a stand-in prints a marker.
+  writeFileSync(join(www, 'api/llms.php'), "<?php header('Content-Type: text/plain; charset=utf-8'); echo 'LLMS-STUB';\n")
+  await run('llms.txt is the api script when it is there', '/llms.txt', { s: 200, body: /LLMS-STUB/, h: { 'content-type': /^text\/plain; charset=utf-8$/i, 'cache-control': /^public, max-age=3600, stale-while-revalidate=86400$/ } })
+  await run('llms.txt with a query is still the api script', '/llms.txt?x=1', { s: 200, body: /LLMS-STUB/ })
+  await run('llms.txt path is case-sensitive', '/LLMS.txt', { s: 404 })
+  await run('llms.txt on the bare domain', '/llms.txt', { s: 301, loc: 'https://www.sporta.com.kw/llms.txt' }, { host: 'sporta.com.kw' })
+  await run('the script itself answers at its own path too (like the sitemap scripts)', '/api/llms.php', { s: 200, body: /LLMS-STUB/ })
+  // the stand-in goes again: the static file's own checks (its ETag tier, its type) run in other sections and must keep reading the static file
+  rmSync(join(www, 'api/llms.php'), { force: true })
+  await run('without llms.php the static llms.txt is served again', '/llms.txt', { s: 200, nobody: /LLMS-STUB/, body: /Sporta/ })
 
   // ------------------------------------------------------------ 9 static fallback (no seo-page.php)
   section('9 Static layout: the same routes when api/seo-page.php and the sitemap scripts are absent (DB-down / first upload)')
-  for (const f of ['seo-page', 'sitemap-index', 'sitemap-products']) rmSync(join(www, 'api', `${f}.php`), { force: true })
+  for (const f of ['seo-page', 'sitemap-index', 'sitemap-products', 'llms']) rmSync(join(www, 'api', `${f}.php`), { force: true })
   const shellRoute = { s: 200, body: /id="root"/, nobody: /SEO-PAGE-STUB/, h: { 'cache-control': /^no-cache, stale-while-revalidate=60$/, 'content-type': /^text\/html/ } }
   await run('home', '/', shellRoute)
   for (const p of [...SPA_FIXED, ...SPA_BACKLOG, ...SPA_PARAM, ...SPA_ADMIN]) await run('static shell', p, shellRoute)
@@ -1089,6 +1103,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   check(h1(sg, 'content-encoding') === 'gzip', 'static /shop is gzip-compressed', h1(sg, 'content-encoding') || 'none')
   await run('static sitemap index', '/sitemap.xml', { s: 200, body: /<(sitemapindex|urlset)/, h: { 'content-type': /xml/ } })
   await run('static product sitemap', '/sitemap-products.xml', { s: 200, body: /<urlset/ })
+  await run('static llms.txt (no llms.php)', '/llms.txt', { s: 200, body: /Sporta/, nobody: /LLMS-STUB/, h: { 'content-type': /^text\/plain/i } })
   for (const p of ['/backends', '/backends/orders']) {
     const r = await req(p)
     check(/noindex/.test(h1(r, 'x-robots-tag')), `${p} (static shell) says noindex in a header, not only in robots.txt`, h1(r, 'x-robots-tag') || 'no X-Robots-Tag', 'htaccess-12')

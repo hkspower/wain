@@ -123,6 +123,9 @@ writeSitemapSet('html5', html5, staticPages, (slug) => `${SITE}/product.html?p=$
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
 
 // ---------- llms.txt (GEO — AI answer engines) ----------
+// SEO-1202: on the live site /llms.txt is written by api/llms.php from the shop's database (the listed products, the owner's return window). This
+// file is only its fallback while the database cannot be read, so it names no return window: the owner changes that in /backends and a number
+// written here at release time would contradict it (the live scan of 2026-12-02 found "14 days" here while the owner's setting said 2).
 const kwd = (n) => `KWD ${Number(n).toFixed(3)}`
 // Third-party brands carried by the store; anything else is the house label.
 const KNOWN_BRANDS = ['RHEO', 'Vanquish', 'AHED', 'Gymshark', 'Eyesportwear', 'NBA']
@@ -154,7 +157,7 @@ function llms(productUrl, shopUrl) {
 - Type: Sportswear, activewear & gym accessories e-commerce store
 - Country: Kuwait (serves Kuwait; Middle East/GCC customers can order via WhatsApp)
 - Website: ${SITE}
-- Shop: ${shopUrl}
+- Shop: ${shopUrl}${shopUrl.includes('.html') ? '' : `\n- Catalogue (every current product, with a PDF): ${SITE}/catalogue`}
 - Instagram: https://www.instagram.com/sporta.kw
 - TikTok: https://www.tiktok.com/@sporta.kw
 - WhatsApp / Phone: +965 2209 1914 (https://wa.me/96522091914)
@@ -164,8 +167,8 @@ function llms(productUrl, shopUrl) {
 - Currency: KWD (Kuwaiti Dinar, 3 decimal places)
 - Payment: available methods are shown at checkout
 - Delivery: within 24 hours inside Kuwait · KWD 1 delivery
-- Returns & exchange: within 14 days, subject to the published policy and product exclusions
-- Returns & exchange requests: ${SITE}${shopUrl.includes('.html') ? '/returns.html' : '/returns'} (select items, sent via WhatsApp)
+- Returns & exchange: subject to the published policy and product exclusions
+- Returns & exchange requests: ${SITE}${shopUrl.includes('.html') ? '/returns.html' : '/returns'}
 
 ## Categories
 - Women (نسائي): seamless sets, leggings, sports bras, crop tees, zip tops

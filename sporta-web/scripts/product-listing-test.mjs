@@ -175,7 +175,11 @@ head('every public reader of the catalogue goes through the rule')
   is(/store_filter_listable\(\$db,/.test(block(api, "if ($r === 'brands')", "if ($r === 'stock')")) && /\$n < 1\) continue/.test(block(api, "if ($r === 'brands')", "if ($r === 'stock')")), 'r=brands: counts only listed products and leaves a brand with none out')
   is(/store_listable_slugs\(\$db\)/.test(block(api, "if ($r === 'stock')", "if ($r === 'status')")), 'r=stock: only the variants of listed products')
   is(/store_filter_listable\(\$db, \$rows\)/.test(block(ass, 'function assistant_catalogue', 'assistant_vocab()')) && /p\.image, p\.images/.test(block(ass, 'function assistant_catalogue', 'assistant_vocab()')), 'the assistant recommends only listed products (and reads their photo columns)')
-  is(/store_filter_listable\(\$db, \[\$product\]\) === \[\]/.test(seo) && /image, images, price/.test(seo), 'the SEO product head: an unlisted product is the same 404 the app shows')
+  // SEO-1202: the product head reads the product through the catalogue's own reader (catalogue.php store_catalogue_product_page), which applies the rule
+  const pageReader = block(read('catalogue.php'), 'function store_catalogue_product_page', 'function store_catalogue_sort_name')
+  is(/\$product = store_catalogue_product_page\(\$db, \$route\['slug'\]\)/.test(seo) && /if \(\$product === null\) \{\s*\$route\['kind'\] = 'missing';\s*\$route\['status'\] = 404;/.test(seo)
+    && /store_filter_listable\(\$db, \[\$row\]\) === \[\]\) return null/.test(pageReader) && /p\.image, p\.images/.test(pageReader),
+    'the SEO product head: an unlisted product is the same 404 the app shows (through the catalogue’s reader, which reads the photo columns)')
   is(/store_product_sku_slugs\(\$db/.test(site) && /store_product_listable\(\$r, \$photos, \$skus\)/.test(site), 'the sitemap: the same rule, with the SKU list')
   const lines = block(store, 'function store_price_lines', '// A datetime from the admin')
   is(/trim\(\(string\)\$prod\['name_en'\]\) === '' && trim\(\(string\)\$prod\['name_ar'\]\) === ''\) store_fail\('unavailable_'/.test(lines) && /\(float\)\$prod\['price'\] <= 0\) store_fail\('unavailable_'/.test(lines), 'the order path refuses a nameless or free product named by hand (unavailable_<slug>)')
