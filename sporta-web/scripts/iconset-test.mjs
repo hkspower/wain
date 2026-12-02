@@ -189,8 +189,10 @@ async function suite(onCss, label, pages = PAGES, widths = WIDTHS, quiet = false
         const inFixed = clip.fixed; delete clip.fixed
         // a fixed bar (the phone buy bar sits over y 827-900 of the 900px viewport) can lie on top of the glyph's place in the
         // shot; it is not what is measured, so fixed elements that do not hold this glyph are hidden (no layout change)
-        await A.p.evaluate((i) => { const s = document.querySelectorAll('body svg')[i]; document.querySelectorAll('body *').forEach((e) => { if (getComputedStyle(e).position === 'fixed' && !e.contains(s)) e.style.setProperty('visibility', 'hidden', 'important') }) }, a.idx)
+        await A.p.evaluate((i) => { const s = document.querySelectorAll('body svg')[i]; document.querySelectorAll('body *').forEach((e) => { if (getComputedStyle(e).position === 'fixed' && !e.contains(s)) { e.style.setProperty('visibility', 'hidden', 'important'); e.setAttribute('data-iconset-hid', '') } }) }, a.idx)
         const P = png(await A.p.screenshot({ fullPage: !inFixed, clip }))
+        // put back what was hidden: the next glyph may be inside one of those fixed elements (the Add button over the bar)
+        await A.p.evaluate(() => document.querySelectorAll('[data-iconset-hid]').forEach((e) => { e.style.removeProperty('visibility'); e.removeAttribute('data-iconset-hid') }))
         // ink = pixels that differ clearly from the background at the box corner (the glyph never reaches a corner)
         const corner = P.at(0, 0); let ink = 0
         for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const q = P.at(x, y); if (Math.abs(q.r - corner.r) + Math.abs(q.g - corner.g) + Math.abs(q.b - corner.b) > 60) ink++ }
