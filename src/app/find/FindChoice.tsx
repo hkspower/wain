@@ -153,7 +153,10 @@ export default function FindChoice() {
               heading names him now, which is what the pill was there to do,
               and two «دليلك/دليلتك في الكويت» pills a screen apart read as a
               repeat rather than as two people. */}
-          <h2 className="text-on-photo animate-reveal-up font-display text-4xl font-bold text-sea-300 [animation-delay:580ms] sm:text-5xl">
+          {/* sea-200, one shade lighter than sea-300: over the brightest part
+              of the photo sea-300 measured under 3:1, the large-text floor
+              (UX survey M26, 26 November). */}
+          <h2 className="text-on-photo animate-reveal-up font-display text-4xl font-bold text-sea-200 [animation-delay:580ms] sm:text-5xl">
             {/* One string, not «ل» then {SALEM_NAME}: that made two text
                 nodes, and Safari shapes each text node on its own, so the ل
                 stood unjoined in front of سالم — «اكتب ل سالم» at 48px

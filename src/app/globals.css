@@ -201,7 +201,8 @@ html[data-call-bar] [data-salem-frame] {
    browser tab this is what the bar's own classes already say. A touch screen
    only, as the tab bar's own rule below. */
 @media (pointer: coarse) {
-  html:has(#salem-q:focus) #wain-ai-bar {
+  html:has(#salem-q:focus) #wain-ai-bar,
+  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) #wain-ai-bar {
     bottom: 0;
     padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
   }
@@ -244,8 +245,25 @@ nav.app-chrome {
   min-height: calc(4.25rem + env(safe-area-inset-bottom));
 }
 @media (pointer: coarse) {
-  html:has(#salem-q:focus) nav.app-chrome {
+  html:has(#salem-q:focus) nav.app-chrome,
+  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) nav.app-chrome {
     display: none;
+  }
+}
+
+/* Any text field, not only سالم's box: on /search and /explore the bar rode up
+   on top of the Android keyboard the same way (UX survey M14, 26 November).
+   Checkboxes, radios, files and buttons bring up no keyboard, so they keep it.
+
+   And where a link to a section or keyboard focus lands: under the floating
+   back button at the top (0.5rem + 44px + the inset) and, on a phone, under
+   the tab bar at the bottom (UX survey M7). */
+html {
+  scroll-padding-top: calc(3.75rem + env(safe-area-inset-top));
+}
+@media (max-width: 639.98px) {
+  html {
+    scroll-padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   }
 }
 

@@ -1692,6 +1692,31 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
   }, [phase]);
 
   /**
+   * And somewhere sensible when the sheet goes. Closing it, or shrinking it to
+   * the bar, removed the focused element with it, so focus fell to the body
+   * and the next Tab left the page (UX survey M15, 26 November). Only on that
+   * transition, never on a page's first render: a page that took focus on
+   * load would move a screen reader for no reason. The bar's first button when
+   * there is a bar, else the launcher the call came from, else the page.
+   */
+  const lastPhase = useRef<Phase>(phase);
+  useEffect(() => {
+    const was = lastPhase.current;
+    lastPhase.current = phase;
+    const sheetWas = was !== "idle" && was !== "answered";
+    if (!sheetWas || (phase !== "idle" && phase !== "answered")) return;
+    const held = document.activeElement;
+    if (held && held !== document.body) return;
+    const target =
+      (phase === "answered" ? document.querySelector<HTMLElement>("#wain-ai-bar button") : null) ??
+      document.querySelector<HTMLElement>("[data-shouq-launcher]") ??
+      document.querySelector<HTMLElement>("main");
+    if (!target) return;
+    if (target.tagName === "MAIN" && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+  }, [phase]);
+
+  /**
    * The bar belongs to the page the answer landed on. A caller who taps a
    * result and leaves /search is done with the call; a bar that followed them
    * round the site would be a call nobody is on.
@@ -1872,7 +1897,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         id="wain-ai-bar"
         role="region"
         aria-label={`${WAIN_AI_COPY.centre} — ${copy.name}`}
-        className="fixed inset-x-0 bottom-0 z-[60] border-t border-line bg-white px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-md max-sm:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] standalone:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] standalone:pb-2"
+        className="fixed inset-x-0 bottom-0 z-[60] border-t border-line bg-white px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-md max-sm:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-sm:pb-2 standalone:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] standalone:pb-2"
       >
         <div className="mx-auto flex max-w-2xl items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
@@ -2239,7 +2264,22 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
 
             <p className="mt-3 text-center text-2xs leading-relaxed text-ink-500">
               {copy.micNote}{" "}
-              <Link href="/privacy" className="underline hover:text-coral-700">
+              {/* It navigated under the sheet, so the tap looked like nothing
+                  (UX survey M10, 26 November). On a call it opens beside the
+                  call, which must not hang up for it; otherwise the sheet
+                  closes first, so the page it opens is the one you see. */}
+              <Link
+                href="/privacy"
+                className="underline hover:text-coral-700"
+                onClick={(e) => {
+                  if (inCall(phaseRef.current)) {
+                    e.preventDefault();
+                    window.open("/privacy/", "_blank", "noopener");
+                    return;
+                  }
+                  closeSheet();
+                }}
+              >
                 الخصوصية
               </Link>
             </p>

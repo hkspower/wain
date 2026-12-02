@@ -206,6 +206,10 @@ function sidewaysRoom(): number {
 }
 
 export default function SalemChat({ inline = false }: { inline?: boolean } = {}) {
+  /* On the full-screen /salem the rows centre a 42rem column with padding
+     of 50% − 21rem. Inline, in /callcenter's narrow column, that padding went
+     negative and every row touched the box's edge (UX survey M5). */
+  const wide = inline ? "" : "md:px-[calc(50%-21rem)]";
   const [free, setFree] = useState(FREE);
   const freeRef = useRef(FREE);
   const [status, setStatus] = useState<SalemStatus>(FREE ? "connected" : "connecting");
@@ -410,6 +414,11 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
   // and the page behind it does not scroll.
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // Inline, on /callcenter, the chat is a box in a page that must still
+    // scroll, and it is not fixed, so a `top` would only shift it. Locking the
+    // page there made the box unreachable on a short or sideways phone (UX
+    // survey M4, 26 November).
+    if (inline) return;
     const root = document.documentElement;
     const before = root.style.overflow;
     root.style.overflow = "hidden";
@@ -428,7 +437,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
       vv?.removeEventListener("resize", fit);
       vv?.removeEventListener("scroll", fit);
     };
-  }, []);
+  }, [inline]);
 
   useEffect(() => {
     void loadIndex().catch(() => {
@@ -1174,7 +1183,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           window, her replies against one edge, the visitor's against the
           other, and a 1200px input box (7 October). The bars stay full
           width; only what is in them lines up. */}
-      <header className="flex shrink-0 items-center gap-3 border-b border-white/10 bg-sea-950 px-4 py-3 md:px-[calc(50%-21rem)]">
+      <header className={`flex shrink-0 items-center gap-3 border-b border-white/10 bg-sea-950 px-4 py-3 ${wide}`}>
         {/* In the header, not floating: this page is one fixed frame, so the
             header never scrolls away and a floating circle would sit on his
             portrait. Opened from a shared link, there is no page of ours
@@ -1250,7 +1259,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
         onTouchStart={() => { followUntilRef.current = 0; }}
         onPointerDown={() => { followUntilRef.current = 0; }}
         onKeyDown={() => { followUntilRef.current = 0; }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-[calc(50%-21rem)]"
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 ${wide}`}
       >
       <div ref={contentRef} className="space-y-3">
         {messages.map((m, i) => {
@@ -1333,7 +1342,12 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           return (
             <div key={i} data-line={i} className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               {m.role !== "user" && <ReplyFace />}
+              {/* dir="auto": a message typed in Latin letters or Arabizi
+                  («ok thx!») is laid out left to right inside the bubble, so
+                  its punctuation is not flung to the wrong end (UX survey M11,
+                  26 November). The bubble's own side does not change. */}
               <p
+                dir="auto"
                 className={`animate-bubble-in max-w-[80%] whitespace-pre-line wrap-anywhere rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   m.role === "user" ? "rounded-ee-md bg-sea-600 text-white" : "rounded-es-md bg-white text-ink-900"
                 }`}
@@ -1429,7 +1443,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           frame's fixed rows needed 218px of 200, the box was clipped and the
           conversation was its own padding. It is on screen before anything is
           typed, every time, which is when it is the consent. */}
-      <p className="shrink-0 border-t border-white/10 bg-sea-950 px-4 pt-2 text-xs text-sand-200 md:px-[calc(50%-21rem)] [@media(max-height:299px)]:[html:has(#salem-q:focus)_&]:hidden">
+      <p className={`shrink-0 border-t border-white/10 bg-sea-950 px-4 pt-2 text-xs text-sand-200 [@media(max-height:299px)]:[html:has(#salem-q:focus)_&]:hidden ${wide}`}>
         {free ? WAIN_AI_CHAT_COPY.freeNotice : WAIN_AI_RECORDING.chatNotice}{" "}
         <Link href="/privacy/#wain-ai" className="inline-flex min-h-tap items-center font-semibold text-white underline underline-offset-2">
           {WAIN_AI_RECORDING.chatNoticeLink}
@@ -1442,13 +1456,14 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           the tab bar has stepped aside (see the frame). */}
       <form
         onSubmit={send}
-        className="flex shrink-0 items-stretch gap-2 bg-sea-950 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] standalone:pb-3 standalone:pointer-coarse:has-[#salem-q:focus]:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-[calc(50%-21rem)]"
+        className={`flex shrink-0 items-stretch gap-2 bg-sea-950 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] standalone:pb-3 standalone:pointer-coarse:has-[#salem-q:focus]:pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${wide}`}
       >
         <label htmlFor="salem-q" className="sr-only">
           {WAIN_AI_CHAT_COPY.placeholder}
         </label>
         <input
           id="salem-q"
+          dir="auto"
           // «إرسال» on the iPhone keyboard's key, not a bare return: iOS names
           // the key from a form's action, and this form has none (8 October).
           enterKeyHint="send"
