@@ -7,21 +7,26 @@
 // the shell links, and the PUBLIC api answers the storefront reads (`api/api.php?r=<route>` saved as `api/<route>.json`).
 //
 // Output: "CAP mirror.json <i>/<n> <base64 of gzip>" lines of 6000 characters (the Hostinger job log keeps 300 entries), then
-// MIRROR_DONE <files> <bytes>. Unpack with:  node scripts/live-mirror.mjs --unpack <saved log or transcript> <out-dir>
+// MIRROR_DONE <files> <bytes>. Unpack with:  node scripts/live-mirror.mjs --unpack <log> [<log of the next CHUNKS range> ...] <out-dir>
 import { gzipSync, gunzipSync } from 'node:zlib'
 
 if (process.argv[2] === '--unpack') {
   const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs')
   const { join, dirname } = await import('node:path')
-  const [src, out] = process.argv.slice(3)
-  if (!src || !out) { console.error('usage: live-mirror.mjs --unpack <log> <out-dir>'); process.exit(2) }
-  const text = readFileSync(src, 'utf8')
-  const runs = text.split('MIRROR_DONE').filter((r) => r.includes('CAP mirror.json '))
-  if (!runs.length) { console.error('no mirror run in ' + src); process.exit(1) }
+  const args = process.argv.slice(3), out = args.pop()
+  if (!args.length || !out) { console.error('usage: live-mirror.mjs --unpack <log> [<log> ...] <out-dir>'); process.exit(2) }
+  // several logs (one per CHUNKS range) are joined only when every run printed the same payload hash
+  const text = args.map((f) => readFileSync(f, 'utf8')).join('\n')
+  const shas = new Set([...text.matchAll(/MIRROR_FILES \d+ bytes \d+ chunks \d+ sha256 ([0-9a-f]{64})/g)].map((m) => m[1]))
+  if (shas.size > 1) { console.error('the logs are from different payloads: ' + [...shas].join(' ')); process.exit(1) }
   const parts = new Map(); let n = 0
-  for (const m of runs[runs.length - 1].matchAll(/CAP mirror\.json (\d+)\/(\d+) ([A-Za-z0-9+/=]+)/g)) { n = Number(m[2]); parts.set(Number(m[1]), m[3]) }
+  for (const m of text.matchAll(/CAP mirror\.json (\d+)\/(\d+) ([A-Za-z0-9+/=]+)/g)) { n = Number(m[2]); parts.set(Number(m[1]), m[3]) }
+  if (!n) { console.error('no mirror chunks in the logs'); process.exit(1) }
   for (let i = 1; i <= n; i++) if (!parts.has(i)) { console.error('missing chunk ' + i + '/' + n); process.exit(1) }
-  const bundle = JSON.parse(gunzipSync(Buffer.from([...Array(n)].map((_, i) => parts.get(i + 1)).join(''), 'base64')).toString('utf8'))
+  const payload = Buffer.from([...Array(n)].map((_, i) => parts.get(i + 1)).join(''), 'base64')
+  const { createHash } = await import('node:crypto')
+  if (shas.size === 1 && createHash('sha256').update(payload).digest('hex') !== [...shas][0]) { console.error('payload hash does not match'); process.exit(1) }
+  const bundle = JSON.parse(gunzipSync(payload).toString('utf8'))
   let count = 0
   for (const [name, b64] of Object.entries(bundle.files)) {
     if (name.includes('..') || name.startsWith('/')) continue
@@ -68,8 +73,14 @@ for (const r of ROUTES) {
   const buf = await get('/api/api.php?r=' + encodeURIComponent(r))
   if (buf && /^\s*[[{]/.test(buf.toString('utf8', 0, 64))) keep('api/' + r + '.json', buf)
 }
-const b64 = gzipSync(Buffer.from(JSON.stringify({ at: new Date().toISOString(), base: B, files }), 'utf8'), { level: 9 }).toString('base64')
+// The job log API also drops the OLDEST lines once the answer passes about 1 MB, so a large mirror is read in parts:
+// CHUNKS=1-100 in one run, CHUNKS=101-207 in the next. The payload is deterministic (the date only, files in fetch order,
+// gzip level 9), and every run prints its sha256, so two runs can be joined only when they printed the same one.
+const payload = gzipSync(Buffer.from(JSON.stringify({ at: new Date().toISOString().slice(0, 10), base: B, files }), 'utf8'), { level: 9 })
+const { createHash } = await import('node:crypto')
+const b64 = payload.toString('base64')
 const n = Math.ceil(b64.length / 6000)
-console.log(`MIRROR_FILES ${Object.keys(files).length} bytes ${bytes} chunks ${n}`)
-for (let i = 0; i < n; i++) console.log('CAP mirror.json ' + (i + 1) + '/' + n + ' ' + b64.slice(i * 6000, (i + 1) * 6000))
+const [lo, hi] = (process.env.CHUNKS || '1-' + n).split('-').map(Number)
+console.log(`MIRROR_FILES ${Object.keys(files).length} bytes ${bytes} chunks ${n} sha256 ${createHash('sha256').update(payload).digest('hex')}`)
+for (let i = Math.max(0, lo - 1); i < Math.min(n, hi); i++) console.log('CAP mirror.json ' + (i + 1) + '/' + n + ' ' + b64.slice(i * 6000, (i + 1) * 6000))
 console.log(`MIRROR_DONE ${Object.keys(files).length} ${bytes}`)
