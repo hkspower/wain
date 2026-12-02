@@ -204,6 +204,19 @@ export default function PrivacyPage() {
             أي معلومة خاصة. وقبل ما تبدأ المكالمة تطلع لك شروط الخدمة توافق
             عليها بنفسك، وفوق خانة الكتابة عند سالم سطر يقول نفس الشي.
           </p>
+          {/* report_gap (docs/agent-live/tools/report_gap.json) posts from
+              ElevenLabs' servers to the owner's n8n webhook, which writes a
+              row to a data table. It was not disclosed here until now. The
+              masking of digits and addresses lives in wain-api.php's
+              gap_report, which that path does not use, so nothing below says
+              masked; retention in n8n is not stated anywhere in the repository. */}
+          <p>
+            وإذا شوق ما قدرت تجاوبك — مثلاً عن مكان ما عندنا — تسجّل سؤالك
+            عند المالك عشان يزيد المكان. يروح السؤال وكل اللي قلته فيه لخدمة{" "}
+            <strong className="text-ink-900">n8n</strong> اللي نستخدمها،
+            ويتحفظ هناك في جدول. ولو قلت اسمك أو رقمك بالسؤال، ينسجل معه.
+            ما نرسله لأي طرف ثاني.
+          </p>
           <p>
             إذا ما كانت خدمة المحادثة مفعّلة، الزر يستخدم{" "}
             <strong className="text-ink-900">التعرف على الصوت في متصفحك</strong>:
