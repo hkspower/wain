@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { assetUrl } from "@/game/cdn";
 import {
   CARS,
@@ -15,6 +15,11 @@ import {
   Part,
   computeEffects,
   getCar,
+  GLOW_COLORS,
+  isStockPart,
+  previewEffects,
+  SLOT_STOCK,
+  type TuneEffects,
   lockedBy,
   lockedByCar,
   rivalsBeaten,
@@ -33,7 +38,8 @@ import {
 import CrewBuilder from "@/components/CrewBuilder";
 import { haptic, HAPTIC, loadSettings } from "@/game/settings";
 import { playSfx } from "@/game/sfx";
-import { ICONS } from "./Icons";
+import { COVER_HEX } from "@/game/paints";
+import { ICONS, type IconName } from "./Icons";
 import { num } from "@/game/format";
 
 /**
@@ -50,42 +56,42 @@ import { num } from "@/game/format";
 
 type Tab = "showroom" | "performance" | "style";
 
-const PERFORMANCE_CATS: Array<{ cat: string; label: string }> = [
-  { cat: "engine", label: "ENGINE — THE BLOCK ITSELF · المكينة" },
-  { cat: "aspiration", label: "FORCED INDUCTION · التيربو" },
-  { cat: "intake", label: "INTAKE · الفلتر" },
-  { cat: "internals", label: "INTERNALS · القطع الداخلية" },
-  { cat: "exhaust", label: "EXHAUST · الدبة" },
-  { cat: "brakes", label: "BRAKES · البريكات" },
-  { cat: "tires", label: "TYRES · التواير" },
-  { cat: "gearbox", label: "GEARBOX · القير" },
+const PERFORMANCE_CATS: Array<{ cat: string; label: string; short: string }> = [
+  { cat: "engine", label: "ENGINE — THE BLOCK ITSELF · المكينة", short: "ENGINE" },
+  { cat: "aspiration", label: "FORCED INDUCTION · التيربو", short: "INDUCTION" },
+  { cat: "intake", label: "INTAKE · الفلتر", short: "INTAKE" },
+  { cat: "internals", label: "INTERNALS · القطع الداخلية", short: "INTERNALS" },
+  { cat: "exhaust", label: "EXHAUST · الدبة", short: "EXHAUST" },
+  { cat: "brakes", label: "BRAKES · البريكات", short: "BRAKES" },
+  { cat: "tires", label: "TYRES · التواير", short: "TYRES" },
+  { cat: "gearbox", label: "GEARBOX · القير", short: "GEARBOX" },
   // The diff left the chassis section and became a slot of its own: one
   // axle takes one differential, and a welded spool and a clutch pack
   // are opposite answers rather than two parts to own at once. Directly
   // under TIRES on purpose — what the diff does is decide how much of
   // the engine the tires get, so the two are read together.
-  { cat: "diff", label: "DIFFERENTIAL · الدفرنس" },
-  { cat: "chassis", label: "CHASSIS · الهيكل" },
-  { cat: "extras", label: "EXTRAS & NOS · الإضافات" },
+  { cat: "diff", label: "DIFFERENTIAL · الدفرنس", short: "DIFF" },
+  { cat: "chassis", label: "CHASSIS · الهيكل", short: "CHASSIS" },
+  { cat: "extras", label: "EXTRAS & NOS · الإضافات", short: "EXTRAS" },
 ];
-const STYLE_CATS: Array<{ cat: string; label: string }> = [
-  { cat: "paint", label: "PAINT · الصبغ" },
-  { cat: "finish", label: "FINISH · اللمعة" },
-  { cat: "carbon", label: "CARBON · الكاربون" },
-  { cat: "cover", label: "ENGINE COVER · غطاء المكينة" },
-  { cat: "lamps", label: "HEADLIGHTS · الشمعات" },
+const STYLE_CATS: Array<{ cat: string; label: string; short: string }> = [
+  { cat: "paint", label: "PAINT · الصبغ", short: "PAINT" },
+  { cat: "finish", label: "FINISH · اللمعة", short: "FINISH" },
+  { cat: "carbon", label: "CARBON · الكاربون", short: "CARBON" },
+  { cat: "cover", label: "ENGINE COVER · غطاء المكينة", short: "COVER" },
+  { cat: "lamps", label: "HEADLIGHTS · الشمعات", short: "LAMPS" },
   // The lens and the source are two different purchases: a smoked lens
   // dims whatever is behind it.
-  { cat: "bulbs", label: "BULBS · اللمبات" },
-  { cat: "glow", label: "UNDERGLOW · الليتات" },
+  { cat: "bulbs", label: "BULBS · اللمبات", short: "BULBS" },
+  { cat: "glow", label: "UNDERGLOW · الليتات", short: "GLOW" },
   // Sidewall lettering sits under STYLE rather than under TYRES: the
   // compound is a performance part, and this is what the tyre says on
   // the side of it.
-  { cat: "sidewall", label: "TYRE LETTERING · حروف التواير" },
+  { cat: "sidewall", label: "TYRE LETTERING · حروف التواير", short: "LETTERING" },
   // The roll, above the slider that cuts it. Buying a film is what lets
   // the car be tinted at all; how dark stays free, because darkness is
   // a continuum and a shop is not.
-  { cat: "film", label: "WINDOW FILM · فيلم الزجاج" },
+  { cat: "film", label: "WINDOW FILM · فيلم الزجاج", short: "FILM" },
 ];
 
 /**
@@ -119,15 +125,15 @@ const DRIVE_COPY: Record<string, { tag: string; what: string }> = {
  *  that pins at 100% two thirds of the way up the range stops being a
  *  comparison. */
 const SPECS = [
-  { key: "power", label: "POWER", min: 0.8, max: 3.2 },
+  { key: "power", label: "POWER", short: "PWR", min: 0.8, max: 3.2 },
   // Inverted on the bar, because less is better and a meter that grows
   // as a car gets slower is a meter read backwards. The band is the
   // roster's own: the free car is eleven and a half seconds, the
   // homologation special is two and a half.
-  { key: "launch", label: "0-100", min: 12, max: 2, invert: true },
-  { key: "top", label: "TOP SPEED", min: 170, max: 460 },
-  { key: "brakes", label: "BRAKES", min: 20, max: 50 },
-  { key: "grip", label: "GRIP", min: 8, max: 24 },
+  { key: "launch", label: "0-100", short: "0-100", min: 12, max: 2, invert: true },
+  { key: "top", label: "TOP SPEED", short: "TOP", min: 170, max: 460 },
+  { key: "brakes", label: "BRAKES", short: "BRK", min: 20, max: 50 },
+  { key: "grip", label: "GRIP", short: "GRIP", min: 8, max: 24 },
 ] as const;
 
 /**
@@ -153,32 +159,163 @@ function topSpeedKmh(power: number, governorKmh: number): number {
   return Math.min(lo * 3.6, governorKmh);
 }
 
+type SpecKey = (typeof SPECS)[number]["key"];
+
+/** The five numbers the spec bars show, for any set of effects — the
+ *  build as it stands, or the build with a part on it that has not
+ *  been bought yet. */
+function specsOf(fx: TuneEffects): Record<SpecKey, number> {
+  // Effective power counts the blower at full boost — what you feel
+  const power = fx.accelMult * (1 + fx.boostMult);
+  return {
+    power,
+    // What THIS build does to a hundred, not what the card says. The card
+    // is the stock car; the point of a garage is that the number moves.
+    launch: zeroTo100For(fx),
+    top: topSpeedKmh(power, fx.topSpeedKmh),
+    brakes: fx.brakeForce,
+    grip: fx.gripAccel,
+  };
+}
+
+const SPEC_FMT: Record<SpecKey, (v: number) => string> = {
+  power: (v) => `${v.toFixed(2)}×`,
+  launch: (v) => `${v.toFixed(1)}s`,
+  top: (v) => `${Math.round(v)} km/h`,
+  brakes: (v) => String(Math.round(v)),
+  grip: (v) => v.toFixed(1),
+};
+const SPEC_DELTA: Record<SpecKey, (v: number) => string> = {
+  power: (v) => v.toFixed(2),
+  launch: (v) => `${v.toFixed(1)}s`,
+  top: (v) => String(Math.round(v)),
+  brakes: (v) => String(Math.round(v)),
+  grip: (v) => v.toFixed(1),
+};
+
+const frac = (v: number, min: number, max: number) =>
+  Math.min(1, Math.max(0, (v - min) / (max - min)));
+
 function StatBar({
   label,
+  short,
   value,
   display,
   min,
   max,
+  next,
+  delta,
 }: {
   label: string;
+  short?: string;
   value: number;
   display: string;
   min: number;
   max: number;
+  /** A preview: what the bar would read with the selected part. */
+  next?: number;
+  delta?: string;
 }) {
-  const pct = Math.round(Math.min(1, Math.max(0, (value - min) / (max - min))) * 100);
+  const pct = Math.round(frac(value, min, max) * 100);
+  const nextPct = next === undefined ? pct : Math.round(frac(next, min, max) * 100);
+  const better = next !== undefined && frac(next, min, max) > frac(value, min, max);
+  const lo = Math.min(pct, nextPct);
   return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <span className="grn-label text-2xs">{label}</span>
-        <span className="grn-display tnum text-xs text-white/85">{display}</span>
+    <div className="min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-1">
+        <span className="grn-label truncate text-2xs">
+          {short ? (
+            <>
+              <span className="sm:hidden">{short}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </>
+          ) : (
+            label
+          )}
+        </span>
+        <span className="grn-display tnum truncate text-2xs text-white/85 sm:text-xs">
+          {display}
+          {delta && (
+            <span className={`ms-1 ${better ? "text-emerald-300" : "text-red-300"}`}>{delta}</span>
+          )}
+        </span>
       </div>
-      <div className="grn-meter mt-0.5 h-2">
+      <div className="grn-meter relative mt-0.5 h-2">
         <div
-          className="xp-fill h-full bg-gradient-to-r from-sodium-500 to-sodium-400"
-          style={{ width: `${pct}%` }}
+          className="xp-fill absolute inset-y-0 start-0 bg-gradient-to-r from-sodium-500 to-sodium-400"
+          style={{ width: `${lo}%` }}
         />
+        {nextPct !== pct && (
+          <div
+            className={`absolute inset-y-0 ${better ? "bg-emerald-400/70" : "bg-red-400/60"}`}
+            style={{ insetInlineStart: `${lo}%`, width: `${Math.abs(nextPct - pct)}%` }}
+          />
+        )}
       </div>
+    </div>
+  );
+}
+
+/** What a category looks like when its part has no picture yet. */
+const CAT_ICON: Record<string, IconName> = {
+  engine: "gear",
+  internals: "gear",
+  gearbox: "gear",
+  aspiration: "flash",
+  extras: "flash",
+  exhaust: "streak",
+  paint: "paint",
+  finish: "paint",
+  carbon: "paint",
+  cover: "paint",
+  film: "paint",
+  sidewall: "paint",
+  lamps: "star",
+  bulbs: "star",
+  glow: "star",
+};
+
+/**
+ * The picture at the top of a part card. /parts/<id>.webp when there is
+ * one; until it has loaded — or if there is none — a colour swatch for
+ * the parts that are a colour, and the category's icon for the rest. The
+ * fallback is drawn first and the picture only covers it once it has
+ * actually arrived, so a missing file is never a broken image.
+ */
+function PartThumb({ p, swatch, big }: { p: Part; swatch?: number; big?: boolean }) {
+  const [loaded, setLoaded] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth > 0) setLoaded(true);
+  }, []);
+  const Ico = ICONS[CAT_ICON[p.cat] ?? "wrench"];
+  return (
+    <div
+      className={`relative flex items-center justify-center overflow-hidden rounded-lg bg-gradient-to-b from-white/[0.06] to-transparent ${
+        big ? "aspect-[5/1] sm:aspect-[16/9]" : "aspect-[3/1]"
+      }`}
+      aria-hidden
+    >
+      {!loaded &&
+        (swatch !== undefined ? (
+          <span
+            className={`rounded-full border border-white/40 shadow-[0_0_24px_-4px_rgba(255,255,255,0.25)] ${big ? "size-14 sm:size-20" : "size-10"}`}
+            style={{ backgroundColor: `#${swatch.toString(16).padStart(6, "0")}` }}
+          />
+        ) : (
+          <Ico size={big ? 44 : 28} className="text-white/35" />
+        ))}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ref}
+        src={assetUrl(`/parts/${p.id}.webp`)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        className={`absolute inset-0 size-full object-contain ${loaded ? "" : "invisible"}`}
+      />
     </div>
   );
 }
@@ -190,13 +327,17 @@ interface Props {
   /** Sell an owned car back to the dealer — see sellCar in mods.ts for
    *  the rules; the shop only draws them. */
   onSellCar(id: string): void;
+  /** Buy a part (it is fitted as it is bought). Only called for a part
+   *  not owned yet: the shop selects first, then buys. */
   onBuyPart(p: Part, carId: string): void;
+  /** Fit or take off a part already owned. Never spends. */
+  onFitPart(p: Part, carId: string, on: boolean): void;
   /** Window tint for one car, 0-100. Free and instant: it is a slider,
    *  not a purchase, so it does not go through onBuyPart. */
   onTint(carId: string, pct: number): void;
 }
 
-export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart, onTint }: Props) {
+export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart, onFitPart, onTint }: Props) {
   const [tab, setTab] = useState<Tab>("showroom");
   // Selling is the one destructive act in this shop, so it takes two
   // taps: the first arms the button and shows the money, the second is
@@ -219,13 +360,68 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
     if (!garage.cars.includes(ramp)) setRamp(garage.car);
   }, [garage.cars, garage.car, ramp]);
 
+  // The part in the detail panel. Selecting is free; buying is the
+  // second action, on the panel or on the same card again.
+  const [sel, setSel] = useState<string | null>(null);
+  const selRef = useRef<string | null>(null);
+  useEffect(() => {
+    selRef.current = sel;
+  }, [sel]);
+  useEffect(() => setSel(null), [ramp, tab]);
+
+  // Escape / Back closes the panel first, then the garage.
+  const back = useCallback(() => {
+    if (selRef.current) setSel(null);
+    else onClose();
+  }, [onClose]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [back]);
+
+  // Gamepad: the D-pad and stick move focus the way the arrow keys do,
+  // A presses what has focus, B is Back. Polled only while the garage is
+  // open, with edge detection so a held button is one press.
+  useEffect(() => {
+    let raf = 0;
+    const prev: Record<string, boolean> = {};
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const pad = Array.from(pads ?? []).find((g) => g && g.connected);
+      if (!pad) return;
+      const b = (i: number) => !!pad.buttons[i]?.pressed;
+      const ax = pad.axes[0] ?? 0;
+      const ay = pad.axes[1] ?? 0;
+      const now: Record<string, boolean> = {
+        ArrowUp: b(12) || ay < -0.6,
+        ArrowDown: b(13) || ay > 0.6,
+        ArrowLeft: b(14) || ax < -0.6,
+        ArrowRight: b(15) || ax > 0.6,
+        a: b(0),
+        b: b(1),
+      };
+      for (const k of Object.keys(now)) {
+        if (now[k] && !prev[k]) {
+          const el = document.activeElement as HTMLElement | null;
+          if (k === "b") back();
+          else if (k === "a") {
+            if (el && el !== document.body) el.click();
+          } else if (!el || el === document.body) {
+            document.querySelector<HTMLElement>("[data-garage-tab][aria-selected='true']")?.focus();
+          } else {
+            el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+          }
+        }
+        prev[k] = now[k];
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [back]);
 
   // The crew this save flies. Read after mount, not during render: it
   // lives in localStorage and the garage is server-rendered first.
@@ -246,26 +442,21 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
   // tint never cost anybody anything.
   const filmOn = !!build.equipped.film;
   const stockEngine = getEngine(car.engine);
-  // Effective power counts the blower at full boost — what you feel
-  const power = fx.accelMult * (1 + fx.boostMult);
-  const top = topSpeedKmh(power, fx.topSpeedKmh);
-  // What THIS build does to a hundred, not what the card says. The card
-  // is the stock car; the point of a garage is that the number moves.
-  const launch = zeroTo100For(fx);
-  const specValues = {
-    power,
-    launch,
-    top,
-    brakes: fx.brakeForce,
-    grip: fx.gripAccel,
-  };
-  const specDisplay = {
-    power: `${power.toFixed(2)}×`,
-    launch: `${launch.toFixed(1)}s`,
-    top: `${Math.round(top)} km/h`,
-    brakes: String(Math.round(fx.brakeForce)),
-    grip: fx.gripAccel.toFixed(1),
-  };
+  const specValues = specsOf(fx);
+
+  const selPart = sel ? PARTS.find((p) => p.id === sel) ?? null : null;
+  const selOwned = !!selPart && build.owned.includes(selPart.id);
+  const selExclusive = !!selPart && EXCLUSIVE_CATS.has(selPart.cat);
+  const selEquipped =
+    !!selPart && selExclusive && build.equipped[selPart.cat as keyof typeof build.equipped] === selPart.id;
+  // Before/after: with the part on if it is not on, or off if it is —
+  // the same computeEffects the race runs, on a copy of the build.
+  const preview = useMemo(() => {
+    if (!selPart) return null;
+    if (selEquipped && isStockPart(selPart.id)) return null;
+    if (selOwned && !selExclusive) return null;
+    return specsOf(previewEffects(garage, ramp, selPart, !selEquipped));
+  }, [garage, ramp, selPart, selEquipped, selOwned, selExclusive]);
 
   const pick = (t: Tab) => {
     haptic(HAPTIC.tap, loadSettings().haptics);
@@ -273,6 +464,99 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
     setSelling(null);
     setTab(t);
   };
+
+  const TABS = ["showroom", "performance", "style"] as const;
+  // Arrow keys over the card grid: left/right walk the cards in reading
+  // order (mirrored in RTL), up/down jump to the nearest card in the row
+  // above or below, measured on screen so it follows the real columns.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const onTabKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const i = TABS.indexOf(tab);
+    let next: Tab | null = null;
+    if (e.key === "ArrowRight") next = TABS[(i + (rtl ? -1 : 1) + 3) % 3];
+    else if (e.key === "ArrowLeft") next = TABS[(i + (rtl ? 1 : -1) + 3) % 3];
+    else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      scrollRef.current?.querySelector<HTMLElement>("[data-part], button")?.focus();
+      return;
+    }
+    if (!next) return;
+    e.preventDefault();
+    pick(next);
+    const to = next;
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(`[data-garage-tab='${to}']`)?.focus()
+    );
+  };
+
+  const onGridKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const from = e.target as HTMLElement;
+    if (!from.dataset?.part || !e.key.startsWith("Arrow")) return;
+    const cards = Array.from(
+      scrollRef.current?.querySelectorAll<HTMLElement>("[data-part]") ?? []
+    );
+    const i = cards.indexOf(from);
+    if (i < 0) return;
+    let target: HTMLElement | undefined;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const rtl = getComputedStyle(from).direction === "rtl";
+      target = cards[i + ((e.key === "ArrowRight") !== rtl ? 1 : -1)];
+    } else {
+      const r = from.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const down = e.key === "ArrowDown";
+      let best = Infinity;
+      for (const c of cards) {
+        const cr = c.getBoundingClientRect();
+        if (down ? cr.top < r.bottom - 2 : cr.bottom > r.top + 2) continue;
+        const score = Math.abs(cr.top - r.top) * 4 + Math.abs(cr.left + cr.width / 2 - cx);
+        if (score < best) {
+          best = score;
+          target = c;
+        }
+      }
+      if (!target && !down) {
+        e.preventDefault();
+        document.querySelector<HTMLElement>("[data-garage-tab][aria-selected='true']")?.focus();
+        return;
+      }
+    }
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
+    target.scrollIntoView({ block: "nearest" });
+  };
+
+  /** The second action on a part: buy it, or fit the one you own. */
+  const commit = (p: Part) => {
+    const owned = build.owned.includes(p.id);
+    if (!owned) {
+      if (garage.kd < p.price) return;
+      haptic(HAPTIC.reward, loadSettings().haptics);
+      playSfx("ui-confirm", 0.6);
+      onBuyPart(p, ramp);
+    } else if (EXCLUSIVE_CATS.has(p.cat)) {
+      haptic(HAPTIC.tap, loadSettings().haptics);
+      playSfx("ui-confirm", 0.5);
+      onFitPart(p, ramp, true);
+    }
+  };
+  const remove = (p: Part) => {
+    haptic(HAPTIC.tap, loadSettings().haptics);
+    playSfx("ui-tap", 0.5);
+    onFitPart(p, ramp, false);
+  };
+
+  /** Is this slot running something other than what the car came with? */
+  const slotModified = (cat: string) => {
+    if (EXCLUSIVE_CATS.has(cat)) {
+      const id = build.equipped[cat as keyof typeof build.equipped];
+      return !!id && !isStockPart(id) && !id.endsWith("-none");
+    }
+    return PARTS.some((p) => p.cat === cat && build.owned.includes(p.id));
+  };
+
 
   /**
    * Which machine the parts are going on.
@@ -304,60 +588,84 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
             }`}
           >
             {c.name}
-            {garage.car === c.id && <span className="ml-1 text-2xs opacity-70">· driving</span>}
+            {garage.car === c.id && <span className="ms-1 text-2xs opacity-70">· driving</span>}
           </button>
         ))}
       </div>
     </div>
   );
 
+  const swatchOf = (p: Part): number | undefined =>
+    p.cat === "paint"
+      ? p.id === "paint-white"
+        ? car.color // factory finish: whatever this machine left the lot in
+        : PAINT_COLORS[p.id]
+      : p.cat === "glow"
+        ? GLOW_COLORS[p.id]
+        : p.cat === "cover"
+          ? COVER_HEX[p.id]
+          : undefined;
+
   const partCard = (p: Part) => {
     const owned = build.owned.includes(p.id);
+    const exclusive = EXCLUSIVE_CATS.has(p.cat);
     const equipped =
-      EXCLUSIVE_CATS.has(p.cat) &&
-      build.equipped[p.cat as keyof typeof build.equipped] === p.id;
+      exclusive && build.equipped[p.cat as keyof typeof build.equipped] === p.id;
     const affordable = garage.kd >= p.price;
-    const swatch =
-      p.cat === "paint"
-        ? p.id === "paint-white"
-          ? car.color // factory finish: whatever this machine left the lot in
-          : PAINT_COLORS[p.id]
-        : undefined;
+    const selected = sel === p.id;
+    const status = equipped
+      ? "equipped"
+      : owned
+        ? exclusive
+          ? "owned"
+          : "installed"
+        : affordable
+          ? `${num(p.price)} KD`
+          : `${num(p.price)} KD, need ${num(p.price - garage.kd)} more`;
     return (
       <button
         key={p.id}
-        onClick={() => onBuyPart(p, ramp)}
-        disabled={!owned && !affordable}
-        className={`grn-panel tap p-3.5 text-left transition ${
+        data-part={p.id}
+        onClick={() => {
+          if (selected) commit(p);
+          else {
+            haptic(HAPTIC.tap, loadSettings().haptics);
+            playSfx("ui-tap", 0.4);
+            setSel(p.id);
+            // On a phone the sheet covers the lower half of the screen:
+            // bring the card above it so a second tap can reach it.
+            const el = document.querySelector<HTMLElement>(`[data-part='${p.id}']`);
+            if (el && window.innerWidth < 640 && el.getBoundingClientRect().bottom > window.innerHeight * 0.4) {
+              requestAnimationFrame(() => el.scrollIntoView({ block: "start", behavior: "smooth" }));
+            }
+          }
+        }}
+        aria-disabled={!owned && !affordable ? true : undefined}
+        aria-pressed={selected}
+        aria-label={`${p.name}, ${status}`}
+        className={`grn-panel tap scroll-mt-14 p-3 text-start transition focus-visible:outline-2 focus-visible:outline-gulf-300 ${
+          selected ? "ring-2 ring-gulf-300/80 " : ""
+        }${
           equipped
             ? "border-sodium-400/80 bg-sodium-500/10 shadow-[0_0_30px_-10px_rgba(245,165,36,0.7)]"
             : owned
               ? "border-emerald-400/45 hover:border-emerald-400/70"
               : affordable
                 ? "hover:border-white/30 hover:bg-white/[0.09]"
-                : "cursor-not-allowed opacity-45"
+                : "border-white/5"
         }`}
       >
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="grn-display flex items-center gap-2 text-lg leading-tight">
-            {swatch !== undefined && (
-              <span
-                className="inline-block size-4 shrink-0 rounded-full border border-white/40"
-                style={{ backgroundColor: `#${swatch.toString(16).padStart(6, "0")}` }}
-              />
-            )}
-            {p.name}
-          </span>
+        <PartThumb p={p} swatch={swatchOf(p)} />
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <span className="grn-display text-lg leading-tight">{p.name}</span>
           <span className="grn-ar text-sm text-white/60" lang="ar">{p.ar}</span>
         </div>
-        {p.desc && <div className="mt-1.5 text-xs leading-5 text-white/55">{p.desc}</div>}
-        <div className="grn-label mt-2.5 text-2xs">
+        {p.desc && <div className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{p.desc}</div>}
+        <div className="grn-label mt-2 text-2xs">
           {equipped ? (
             <span className="text-sodium-400">Equipped ✓</span>
           ) : owned ? (
-            <span className="text-emerald-300">
-              {EXCLUSIVE_CATS.has(p.cat) ? "Owned — tap to equip" : "Installed ✓"}
-            </span>
+            <span className="text-emerald-300">{exclusive ? "Owned" : "Installed ✓"}</span>
           ) : affordable ? (
             <span className="grn-display text-base tracking-normal text-gulf-300">
               {num(p.price)} KD
@@ -368,10 +676,200 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
               <span className="tnum">{num(p.price - garage.kd)}</span> more
             </span>
           )}
+          {selected && !equipped && (owned ? exclusive : affordable) && (
+            <span className="ms-2 text-gulf-300">· tap again to {owned ? "equip" : "buy"}</span>
+          )}
         </div>
       </button>
     );
   };
+
+  /** Sticky chips to jump between the sections of a long room. A dot
+   *  marks a slot running something other than what the car came with. */
+  const chipBar = (cats: Array<{ cat: string; short: string }>) => (
+    <nav
+      aria-label="Categories"
+      className="grn-scroll sticky top-0 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-white/10 bg-night-950/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
+    >
+      {cats.map(({ cat, short }) => {
+        const mod = slotModified(cat);
+        return (
+          <button
+            key={cat}
+            onClick={() =>
+              document
+                .getElementById(`gcat-${cat}`)
+                ?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+            aria-label={mod ? `${short}, modified` : short}
+            className="grn-btn tap relative shrink-0 border border-white/15 px-2.5 py-1.5 text-2xs text-white/75 hover:bg-white/10"
+          >
+            {short}
+            {mod && (
+              <span className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-sodium-400" />
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const section = ({ cat, label }: { cat: string; label: string }) => (
+    <div key={cat} id={`gcat-${cat}`} className="mt-5 scroll-mt-14">
+      <h3 className="grn-label border-b border-white/10 pb-2 text-xs">{label}</h3>
+      {cat === "engine" && (
+        // Every other slot is empty until you buy something.
+        // This one never is — the car arrived with an engine
+        // in it — so the shop has to say which, or a player
+        // cannot tell what they are being offered instead of.
+        <p className="mt-2 text-xs leading-5 text-white/74">
+          {car.name} came with the{" "}
+          <span className="text-white/80">
+            {stockEngine.name.endsWith(layoutTag(stockEngine)) ? stockEngine.name : `${stockEngine.name} · ${layoutTag(stockEngine)}`}
+          </span>{" "}
+          — {stockEngine.cylinders} cylinders,{" "}
+          {num(stockEngine.redlineRpm)} rpm. Buy
+          nothing here and that is what you race. Every engine
+          makes the same power on average; where it makes it is
+          the whole decision.
+        </p>
+      )}
+      {cat === "diff" && (
+        // Which wheels drive was never printed anywhere in this game,
+        // and it is the single biggest thing deciding whether a car can
+        // use its engine — see DRIVE_SHARE. Here rather than beside the
+        // engine, because a differential and a drivetrain are one
+        // conversation: what actually reaches the road.
+        <p className="mt-2 text-xs leading-5 text-white/74">
+          {car.name} drives its{" "}
+          <span className="text-white/80">{DRIVE_COPY[fx.drive].tag}</span> —{" "}
+          {DRIVE_COPY[fx.drive].what} Nothing in this section changes that;
+          what it changes is how much of the engine those wheels can take.
+        </p>
+      )}
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {PARTS.filter((p) => p.cat === cat).map(partCard)}
+      </div>
+    </div>
+  );
+
+  /** The detail panel: a bottom sheet on a phone, a side panel wider. */
+  const detail = selPart && (() => {
+    const p = selPart;
+    const affordable = garage.kd >= p.price;
+    const stockId = SLOT_STOCK[p.cat as keyof typeof SLOT_STOCK];
+    const stockName =
+      stockId && stockId !== p.id ? PARTS.find((x) => x.id === stockId)?.name : undefined;
+    const changed =
+      !!preview && SPECS.some((sp) => Math.abs(preview[sp.key] - specValues[sp.key]) > 1e-3);
+    return (
+      <div
+        role="dialog"
+        aria-label={p.name}
+        className="absolute inset-x-0 bottom-0 z-30 max-h-[58vh] overflow-y-auto rounded-t-2xl border-t border-white/15 bg-night-950/95 p-4 pb-[calc(var(--safe-b)+1rem)] text-start shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.7)] backdrop-blur-md sm:inset-y-0 sm:start-auto sm:end-0 sm:max-h-none sm:w-96 sm:rounded-none sm:border-s sm:border-t-0"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="grn-label text-2xs text-gulf-400">
+              {[...PERFORMANCE_CATS, ...STYLE_CATS].find((c) => c.cat === p.cat)?.short ?? p.cat}
+            </div>
+            <div className="grn-display text-2xl leading-tight">{p.name}</div>
+            <div className="grn-ar text-sm text-white/60" lang="ar">{p.ar}</div>
+          </div>
+          <button
+            onClick={() => setSel(null)}
+            aria-label="Close"
+            className="grn-btn tap shrink-0 border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10"
+          >
+            ✕
+          </button>
+        </div>
+        <div className="mt-3">
+          <PartThumb key={p.id} p={p} swatch={swatchOf(p)} big />
+        </div>
+        {p.desc && <p className="mt-3 text-sm leading-6 text-white/74">{p.desc}</p>}
+        {preview && changed && (
+          <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.03] p-3">
+            <div className="grn-label mb-2 text-2xs text-white/66">
+              {selEquipped
+                ? `If removed${stockName ? ` (back to ${stockName})` : ""}`
+                : "With this part fitted"}
+            </div>
+            <div className="grid gap-y-2">
+              {SPECS.map((sp) => {
+                const a = specValues[sp.key];
+                const b = preview[sp.key];
+                const d = b - a;
+                const shown = SPEC_DELTA[sp.key](Math.abs(d)) !== SPEC_DELTA[sp.key](0);
+                // Only the numbers this part moves: five bars where one
+                // changes buries the one.
+                if (!shown) return null;
+                return (
+                  <StatBar
+                    key={sp.key}
+                    label={sp.label}
+                    value={a}
+                    next={b}
+                    display={`${SPEC_FMT[sp.key](a)}${shown ? ` → ${SPEC_FMT[sp.key](b)}` : ""}`}
+                    delta={shown ? `${d > 0 ? "+" : "−"}${SPEC_DELTA[sp.key](Math.abs(d))}` : undefined}
+                    min={sp.min}
+                    max={sp.max}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {preview && !changed && (
+          <p className="mt-3 text-xs leading-5 text-white/66">
+            No change to the five numbers: this one is about looks or feel.
+          </p>
+        )}
+        <div className="sticky -bottom-4 -mx-4 mt-4 flex flex-wrap items-center gap-2 bg-night-950/95 px-4 py-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0">
+          {!selOwned ? (
+            <button
+              onClick={() => commit(p)}
+              aria-disabled={!affordable ? true : undefined}
+              className={`grn-btn tap flex-1 px-5 py-2.5 text-sm ${
+                affordable
+                  ? "grn-btn-primary"
+                  : "cursor-not-allowed border border-white/15 text-white/60"
+              }`}
+            >
+              {affordable ? `BUY — ${num(p.price)} KD` : `NEED ${num(p.price - garage.kd)} MORE KD`}
+            </button>
+          ) : selExclusive && !selEquipped ? (
+            <button
+              onClick={() => commit(p)}
+              className="grn-btn grn-btn-primary tap flex-1 px-5 py-2.5 text-sm"
+            >
+              EQUIP
+            </button>
+          ) : selEquipped && !isStockPart(p.id) ? (
+            <button
+              onClick={() => remove(p)}
+              className="grn-btn tap flex-1 border border-red-400/50 px-5 py-2.5 text-sm text-red-200 hover:bg-red-500/15"
+            >
+              REMOVE{stockName ? ` — back to ${stockName}` : ""}
+            </button>
+          ) : selEquipped ? (
+            <p className="flex-1 text-xs leading-5 text-white/66">
+              Came with the car: it cannot come off, only be replaced by
+              another part in this slot.
+            </p>
+          ) : (
+            <p className="flex-1 text-xs leading-5 text-emerald-300">Installed ✓ — always on.</p>
+          )}
+          <button
+            onClick={() => setSel(null)}
+            className="grn-btn tap border border-white/15 px-4 py-2.5 text-sm text-white/65 hover:bg-white/10"
+          >
+            BACK
+          </button>
+        </div>
+      </div>
+    );
+  })();
 
   return (
     <div className="screen-in garage-backdrop absolute inset-0 z-20 flex flex-col">
@@ -388,7 +886,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <div className="text-right">
+            <div className="text-end">
               <div className="grn-label text-2xs">Balance</div>
               <div className="grn-display tnum text-xl italic leading-tight text-sodium-400 [text-shadow:0_0_18px_rgba(245,165,36,0.5)]">
                 {num(garage.kd)} KD
@@ -429,13 +927,14 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                 )}
               </span>
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
+            <div className="mt-1.5 grid grid-cols-5 gap-x-2 sm:mt-2 sm:gap-x-4">
               {SPECS.map((sp) => (
                 <StatBar
                   key={sp.key}
                   label={sp.label}
+                  short={sp.short}
                   value={specValues[sp.key]}
-                  display={specDisplay[sp.key]}
+                  display={SPEC_FMT[sp.key](specValues[sp.key])}
                   min={sp.min}
                   max={sp.max}
                 />
@@ -445,7 +944,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
         </div>
 
         {/* Rooms */}
-        <div className="mx-auto mt-2.5 flex w-full max-w-4xl gap-1.5" role="tablist">
+        <div className="mx-auto mt-2.5 flex w-full max-w-4xl gap-1.5" role="tablist" onKeyDown={onTabKey}>
           {(
             [
               ["showroom", "SHOWROOM", "car"],
@@ -456,7 +955,9 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
             <button
               key={t}
               role="tab"
+              data-garage-tab={t}
               aria-selected={tab === t}
+              tabIndex={tab === t ? 0 : -1}
               onClick={() => pick(t)}
               className={`grn-btn tap flex-1 px-2 py-2.5 text-xs tracking-[0.08em] ${
                 tab === t
@@ -476,10 +977,19 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
         </div>
       </div>
 
-      {/* Scrolling room content */}
+      {/* Scrolling room content, and the detail panel over it */}
+      <div className="relative flex min-h-0 flex-1">
       <div
         key={tab}
-        className="grn-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(var(--safe-b)+1.5rem)] pt-4 sm:px-6"
+        ref={scrollRef}
+        onKeyDown={onGridKey}
+        className={`grn-scroll min-h-0 w-full flex-1 overflow-y-auto px-4 sm:px-6 ${
+          tab === "showroom" ? "pt-4" : "pt-0"
+        } ${
+          selPart
+            ? "pb-[60vh] sm:pe-[25rem] sm:pb-[calc(var(--safe-b)+1.5rem)]"
+            : "pb-[calc(var(--safe-b)+1.5rem)]"
+        }`}
       >
         <div className="mx-auto w-full max-w-4xl">
           {tab === "showroom" && (
@@ -525,7 +1035,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                             onBuyCar(c.id);
                           }}
                           disabled={!owned && (!affordable || shut)}
-                          className={`grn-panel tap p-3.5 text-left transition ${
+                          className={`grn-panel tap p-3.5 text-start transition ${
                             driving
                               ? "border-sodium-400/80 bg-sodium-500/10 shadow-[0_0_30px_-10px_rgba(245,165,36,0.7)]"
                               : owned
@@ -686,65 +1196,21 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
 
           {tab === "performance" && (
             <div key="performance" className="reveal">
-              {rampPicker}
+              {chipBar(PERFORMANCE_CATS)}
+              <div className="pt-3">{rampPicker}</div>
               <p className="max-w-2xl text-sm leading-6 text-white/74">
-                Parts here change how the car drives — most move the spec bars
-                above the moment they bolt on. Tap an equipped part to run stock
-                in that slot.
+                Parts here change how the car drives. Tap a part to see what
+                it does to the numbers before you pay; tap it again, or use
+                the panel, to buy or fit it.
               </p>
-              {PERFORMANCE_CATS.map(({ cat, label }) => (
-                <div key={cat} className="mt-5">
-                  <h3 className="grn-label border-b border-white/10 pb-2 text-xs">
-                    {label}
-                  </h3>
-                  {cat === "engine" && (
-                    // Every other slot is empty until you buy something.
-                    // This one never is — the car arrived with an engine
-                    // in it — so the shop has to say which, or a player
-                    // cannot tell what they are being offered instead of.
-                    <p className="mt-2 text-xs leading-5 text-white/74">
-                      {car.name} came with the{" "}
-                      <span className="text-white/80">
-                        {stockEngine.name.endsWith(layoutTag(stockEngine)) ? stockEngine.name : `${stockEngine.name} · ${layoutTag(stockEngine)}`}
-                      </span>{" "}
-                      — {stockEngine.cylinders} cylinders,{" "}
-                      {num(stockEngine.redlineRpm)} rpm. Buy
-                      nothing here and that is what you race. Every engine
-                      makes the same power on average; where it makes it is
-                      the whole decision.
-                    </p>
-                  )}
-                  {cat === "diff" && (
-                    // Which wheels drive was never printed anywhere in
-                    // this game, and it used to cost nothing: the
-                    // traction cap ignored the drivetrain entirely. It
-                    // does not now — see DRIVE_SHARE — and it is the
-                    // single biggest thing deciding whether a car can
-                    // use its engine, so the shop has to say it out
-                    // loud. Here rather than beside the engine, because
-                    // a differential and a drivetrain are one
-                    // conversation: what actually reaches the road.
-                    <p className="mt-2 text-xs leading-5 text-white/74">
-                      {car.name} drives its{" "}
-                      <span className="text-white/80">
-                        {DRIVE_COPY[fx.drive].tag}
-                      </span>{" "}
-                      — {DRIVE_COPY[fx.drive].what} Nothing in this section
-                      changes that; what it changes is how much of the
-                      engine those wheels can take.
-                    </p>
-                  )}
-                  <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {PARTS.filter((p) => p.cat === cat).map(partCard)}
-                  </div>
-                </div>
-              ))}
+              {PERFORMANCE_CATS.map(section)}
             </div>
           )}
 
           {tab === "style" && (
             <div key="style" className="reveal">
-              {rampPicker}
+              {chipBar(STYLE_CATS)}
+              <div className="pt-3">{rampPicker}</div>
               <p className="max-w-2xl text-sm leading-6 text-white/74">
                 Zero horsepower, maximum presence. Paint and glow apply the
                 moment you equip them.
@@ -849,16 +1315,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                 )}
               </div>
 
-              {STYLE_CATS.map(({ cat, label }) => (
-                <div key={cat} className="mt-5">
-                  <h3 className="grn-label border-b border-white/10 pb-2 text-xs">
-                    {label}
-                  </h3>
-                  <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {PARTS.filter((p) => p.cat === cat).map(partCard)}
-                  </div>
-                </div>
-              ))}
+              {STYLE_CATS.map(section)}
 
               {/* Window tint — a slider under a shelf.
                   The FILM is the purchase, on the shelf above; this is
@@ -915,6 +1372,8 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
             </div>
           )}
         </div>
+      </div>
+      {detail}
       </div>
     </div>
   );
