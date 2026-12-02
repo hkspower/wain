@@ -84,6 +84,11 @@
   .campaign-home .home-feature-item { justify-content: center; }
   /* [fb-3] */
   .campaign-home .home-feature-item > div { min-width: 9.25rem; }
+  /* [fb-4] FEATURES BAND 1202 (owner, 2026-12-02: "fix مميزات سبورتا ux ui"): 9.25rem is a little over the longest ENGLISH line, but Arabic's
+   * longest line ("الدفع عند الاستلام", 110px at 390px) is far shorter, so the Arabic cards' words sat 19-36px off the card's centre (the box
+   * was centred, the words start-aligned inside a box 54px wider than them). The floor is a little over the longest Arabic line (8.25rem = 132px at 390px; the widest line is 110px in the shop font and 131px in a fallback font, which the suite uses): the widest
+   * card is centred to the pixel, the others by half the difference; the tiles still stand in one column. English is unchanged (6-24px). */
+  :root[lang="ar"] .campaign-home .home-feature-item > div { min-width: 8.25rem; }
 }
 @media (max-width: 719.98px), (min-width: 960px) {
   /* [fb-2] */

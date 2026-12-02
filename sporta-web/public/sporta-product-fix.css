@@ -1253,3 +1253,73 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
   text-align: center;
 }
 /* ===== PLATE NOTE 1124 - end ===== */
+
+/* ===== ADD STYLE 1202 (owner, 2026-12-02: "improve add to cart style": bag icon and added feedback, a bolder phone bar, the desktop
+ * button like the phone's) ===============================================================================================================
+ * Add is ONE button on every width: the near-black fill (#171a1e) with the logo-orange label (#FF7B17, 7.2:1), the look BUYBAR-1202 gave the
+ * phone bar; from 768px it was the orange fill, so the page said "Add" in two voices. Buy now stays the quiet outlined button beside it.
+ *  - [as-1] from 768px: the near-black fill, the label back to the orange over sporta-ui-colours.css's near-black-text !important (same
+ *    trick as BUYBAR-1118b), the hover step #2b3138, an inner orange ring for the keyboard. Not on the disabled or "in your bag" states
+ *    ([u3-2], [u3-3] keep their neutral fill) and not on "added" ([as-3]).
+ *  - [as-2] "Choose size" carries the ruler of the shop's icon set before its words (the Add state already carries the bag): a mask in
+ *    currentColor, so it follows the label's colour; no image request, no layout shift beyond the icon's own 1.125rem + .5rem.
+ *  - [as-3] "added": the orange fill with the near-black label and check (the inverse of the resting button), and the check pops in
+ *    (.32s, one keyframe set; none with reduced motion). It was a near-black fill with a white label, which is the resting look now.
+ *  - [as-4] a press scales the button to .98 (the bundle's .2s colour transition is already off while a state shows, [u3-3]).
+ *  - [as-5] the phone bar's label is .9375rem (was .875) so the one control of the bar reads first.
+ * Everything here is scoped to .product-purchase-row > .btn-primary (the Add button; the inline Buy now is a .btn-ghost). */
+@media screen and (min-width: 768px) {
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]) {   /* [as-1] */
+    background: #171a1e;
+    color: #ff7b17 !important;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:hover:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]) {
+    background: #2b3138;
+  }
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:focus-visible {
+    outline: 2px solid #ff7b17;
+    outline-offset: -4px;
+  }
+}
+.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="pick"]::before {   /* [as-2] */
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-inline-end: .5rem;
+  background: currentColor;
+  -webkit-mask: var(--sig-ruler) center / contain no-repeat;
+          mask: var(--sig-ruler) center / contain no-repeat;
+}
+.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"],
+.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"]:hover:not(:disabled):not([aria-disabled="true"]) {   /* [as-3] */
+  background: #ff7b17 !important;
+  color: #171a1e !important;
+  box-shadow: none;
+  --sporta-u3-check: #171a1e;
+}
+@keyframes sporta-as-pop {
+  0% { transform: rotate(45deg) scale(.3); opacity: 0; }
+  55% { transform: rotate(45deg) scale(1.25); opacity: 1; }
+  100% { transform: rotate(45deg) scale(1); opacity: 1; }
+}
+.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"]::before {
+  animation: sporta-as-pop .32s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"]::before {
+    animation: none;
+  }
+}
+.storefront-root .catalog-product-page .product-purchase-row > .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {   /* [as-4] */
+  transform: scale(.98);
+}
+@media screen and (max-width: 767px) {
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state]::after {   /* [as-5] */
+    font-size: .9375rem;
+  }
+}
+/* ===== end ADD STYLE 1202 */
