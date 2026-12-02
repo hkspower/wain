@@ -49,7 +49,7 @@ export default function CallCenter() {
           role="tabpanel"
           id="cc-panel-shouq"
           aria-labelledby="cc-tab-shouq"
-          className="mt-4 flex flex-col items-center gap-6 rounded-3xl bg-white p-6 text-center shadow-xs"
+          className="mt-4 flex flex-col items-center gap-6 rounded-3xl bg-white p-4 text-center shadow-xs sm:p-5"
         >
           <h2 className="font-display text-2xl font-bold text-ink-900">شوق — دليلتك في الكويت</h2>
           <p className="text-ink-600">كلّمها، وتدوّر لك وين تطلع.</p>
