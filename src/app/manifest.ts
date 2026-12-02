@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "وين؟ — وين الطلعة اليوم؟",
     short_name: "وين؟",
-    description: "أقرب الأماكن حواليك في الكويت.",
+    description: "أحلى الأماكن في الكويت.",
     start_url: "/",
     scope: "/",
     display: "standalone",

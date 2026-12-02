@@ -69,14 +69,17 @@ export const metadata: Metadata = {
     default: "وين؟ — وين الطلعة اليوم؟",
     template: "%s | وين؟",
   },
+  // It said «أقرب الأماكن حواليك» here, in the share text and in the
+  // manifest, long after the dial stopped ranking places by distance: the
+  // site never reads your position (UX survey M9, 26 November).
   description:
-    "وين يجاوب على سؤال الطلعة: أقرب الأماكن حواليك في الكويت — معالم، مطاعم، قهوة، شواطئ وأسواق.",
+    "وين يجاوب على سؤال الطلعة: أحلى الأماكن في الكويت — معالم، مطاعم، قهوة، شواطئ وأسواق.",
   keywords: ["الكويت", "وين", "طلعة", "مطاعم الكويت", "أماكن", "معالم الكويت", "Kuwait"],
   alternates: { canonical: "/" },
   openGraph: {
     ...OG_BASE,
     title: "وين؟ — وين الطلعة اليوم؟",
-    description: "أقرب الأماكن حواليك في الكويت — معالم، مطاعم، قهوة، شواطئ وأسواق.",
+    description: "أحلى الأماكن في الكويت — معالم، مطاعم، قهوة، شواطئ وأسواق.",
     url: "/",
     type: "website",
     images: [OG_DEFAULT_IMAGE],
@@ -84,7 +87,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "وين؟ — وين الطلعة اليوم؟",
-    description: "أقرب الأماكن حواليك في الكويت.",
+    description: "أحلى الأماكن في الكويت.",
     images: ["/og.jpg"],
   },
   // The home-screen icon is the PNG, never the SVG: iOS has no SVG support for
