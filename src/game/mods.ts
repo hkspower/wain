@@ -782,6 +782,13 @@ export interface CarModel {
    */
   rims?: WheelFinish;
   /**
+   * Rim diameter in inches, when this car runs a bigger wheel than its
+   * body style's default (cars.ts RIM_INCH_BY_STYLE). The tyre's outside
+   * size never changes — a bigger rim means a thinner sidewall — so the
+   * arches, ride height and skid marks are untouched.
+   */
+  rimInch?: number;
+  /**
    * A livery the car was painted with, as opposed to stickers bought
    * for it. The rally pack is a garage part and stays one; this is for
    * the machine that only comes one way.
@@ -988,6 +995,7 @@ export const CARS: CarModel[] = [
   },
   {
     id: "sahara-v12",
+    rimInch: 20,
     // A grand tourer: fast, and not trying to break your neck about it.
     zeroTo100s: 3.2,
     // Fine slats behind chrome — the grand tourer of the three wedges.
@@ -1012,6 +1020,7 @@ export const CARS: CarModel[] = [
   },
   {
     id: "falcon-720",
+    rimInch: 20,
     zeroTo100s: 3.4,
     // Two heavy blades, painted surround: the blunt one.
     face: { w: 1.24, h: 0.16, pattern: "bar", pitch: 0.075, surround: "body", lower: true },
@@ -1035,6 +1044,7 @@ export const CARS: CarModel[] = [
   },
   {
     id: "storm-s8",
+    rimInch: 21,
     // A supercar-class saloon carries saloon weight.
     zeroTo100s: 3.8,
     style: "super",
@@ -1852,6 +1862,8 @@ export interface TuneEffects {
    *  kit implies. A bought set of gold rims still wins over it — see
    *  cars.ts, where the order is argued. */
   rims?: WheelFinish;
+  /** Rim diameter in inches, when the record overrides the style's. */
+  rimInch?: number;
   /** A livery the car was built wearing, as opposed to a sticker pack
    *  bought for it. */
   livery?: Livery;
@@ -2197,6 +2209,7 @@ export function computeEffects(
     tint: FILM_OF_PART[eq.film ?? ""] ? clampTint(build.tint) : car.glass?.tint ?? 0,
     tintFilm: FILM_OF_PART[eq.film ?? ""] ?? car.glass?.film,
     rims: car.rims,
+    rimInch: car.rimInch,
     livery: car.livery,
     trike: car.trike,
     face: car.face,

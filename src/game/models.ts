@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { assetUrl } from "./cdn";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { crownFor, crownShell, TIRE_HALF_W, TIRE_RADIUS, WHEEL_R_K, WHEEL_W_K, tyreBandFor, type BodyStyle } from "./cars";
+import { crownFor, crownShell, remapRimRadius, shrinkLugs, TIRE_HALF_W, TIRE_RADIUS, WHEEL_R_K, WHEEL_W_K, tyreBandFor, type BodyStyle } from "./cars";
 
 // Blender-authored graphics.
 //
@@ -552,6 +552,27 @@ export function upgradeCarShells(group: THREE.Group, style: BodyStyle): void {
  * which it is; the outboard-face parts are mirrored for the left side.
  */
 const fittedWheelGeo = new WeakSet<THREE.BufferGeometry>();
+/**
+ * The fitted authored wheel, refitted to one car's rim (cars.ts
+ * rimScaleFor) with its nuts brought down to size: one clone per shared
+ * part and rim scale, made once, never the shared geometry itself.
+ */
+const rimVariants = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>>();
+function rimVariant(geo: THREE.BufferGeometry, slot: string, k: number): THREE.BufferGeometry {
+  if (k === 1 && slot !== "lugs") return geo;
+  let byK = rimVariants.get(geo);
+  if (!byK) rimVariants.set(geo, (byK = new Map()));
+  const key = String(k);
+  let out = byK.get(key);
+  if (!out) {
+    out = geo.clone();
+    if (slot === "lugs") shrinkLugs(out);
+    remapRimRadius(out, k);
+    if (slot === "tire" && k !== 1) out.computeVertexNormals();
+    byK.set(key, out);
+  }
+  return out;
+}
 
 export function upgradeWheels(group: THREE.Group): void {
   const wanted = new Set<number>();
@@ -592,7 +613,10 @@ export function upgradeWheels(group: THREE.Group): void {
         // ...and with the half width it now HAS, not the one it was
         // authored at, or the sidewall bands land off the edge of the map.
         if (slot === "tire") addTireUvs(geo, TIRE_HALF_W);
-        mesh.geometry = (mesh.userData.wheelSide as number) < 0 ? mirrorX(geo) : geo;
+        // This car's rim inside the same tyre, after the UVs so the
+        // sidewall texture squeezes with the sidewall.
+        const fitted = rimVariant(geo, slot, (group.userData.rimK as number | undefined) ?? 1);
+        mesh.geometry = (mesh.userData.wheelSide as number) < 0 ? mirrorX(fitted) : fitted;
         // Sidewall lettering follows the tyre it is on: refit the band to
         // the authored rubber, which is shaped differently from the
         // lathed tyre it was first laid on.

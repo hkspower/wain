@@ -93,6 +93,9 @@ export interface CarColors {
   /** The wheel the car was DELIVERED on, when it came with its own.
    *  Absent means the kit decides. See wheelFinishFor for the order. */
   rims?: WheelFinish;
+  /** Rim diameter in inches, when the car record overrides its style's
+   *  default (RIM_INCH_BY_STYLE). See rimScaleFor. */
+  rimInch?: number;
   /** This car's own front face. Absent falls back to the silhouette's,
    *  which is what traffic and any caller that predates this gets. */
   face?: FaceSpec;
@@ -3376,6 +3379,124 @@ const lipGeo = new THREE.TorusGeometry(
   0.195 * WHEEL_R_K, 0.014 * WHEEL_R_K, 6, 40
 );
 lipGeo.rotateY(Math.PI / 2);
+
+/**
+ * Rim size per car, with the tyre's outside size held.
+ *
+ * Every car rolled on one wheel: a lip about 17 inches across and a tall
+ * sidewall, the right look for a 90s coupe and a toy one on a modern
+ * supercar, which runs 20-21 inch rims on rubber not much taller than a
+ * finger. The fix cannot be a bigger WHEEL — TIRE_RADIUS is the contract
+ * the arches, ride height, skid marks and the Demon's wells are cut to
+ * (see SECTION_R) — so it is a bigger RIM inside the same tyre: the rim,
+ * spokes, disc and nuts grow by k and the sidewall gives up the room.
+ *
+ * LIP_R is the visible rim edge the authored and procedural wheels are
+ * drawn at, BEAD_R where the tyre meets it; both fitted, in metres.
+ */
+const LIP_R = (0.195 + 0.014) * WHEEL_R_K;
+const BEAD_R = 0.218 * WHEEL_R_K;
+const LIP_INCH = (2 * LIP_R) / 0.0254;
+/** The thinnest sidewall allowed, in metres: about a 25-profile tyre. */
+const MIN_SIDEWALL = 0.09;
+
+/** Rim diameter by body style, in inches. Period coupes, hatches and the
+ *  saloon stay on the wheel they had (about 17); the GT-R steps to 18 and
+ *  the mid-engine super to 20. A record's rimInch overrides this. */
+export const RIM_INCH_BY_STYLE: Record<BodyStyle, number> = {
+  sedan: 17, hatch: 17, pony: 17, rx7: 17, zx: 17, gtr: 18, super: 20, pickup: 17, suv: 17,
+};
+
+/**
+ * The rim scale for a car: 1 is the wheel as authored. Within 2% of 1 is
+ * treated as 1, so cars that already sit on the right rim keep exactly
+ * the geometry they had. The Black Demon keeps its own wheels — its rear
+ * wheels are a different size again, and tests/demon.mjs measures them.
+ */
+export function rimScaleFor(colors: CarColors): number {
+  if (colors.livery === "demon") return 1;
+  const inch = colors.rimInch ?? (colors.style ? RIM_INCH_BY_STYLE[colors.style] : LIP_INCH);
+  const k = Math.min(inch / LIP_INCH, (TIRE_RADIUS - MIN_SIDEWALL) / BEAD_R);
+  return Math.abs(k - 1) < 0.02 ? 1 : Math.round(k * 1000) / 1000;
+}
+
+/**
+ * Remap a wheel part to a rim k times larger inside the same tyre. Axle
+ * along X, radius in YZ. Anything inside the bead scales by k; the tyre
+ * from the bead out is squeezed between the new bead and an unchanged
+ * tread, so the outermost point stays at TIRE_RADIUS to the millimetre.
+ * Mutates the geometry: pass a clone of a shared one.
+ */
+export function remapRimRadius(geo: THREE.BufferGeometry, k: number): void {
+  if (k === 1) return;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const newBead = BEAD_R * k;
+  const squeeze = (TIRE_RADIUS - newBead) / (TIRE_RADIUS - BEAD_R);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i), z = pos.getZ(i);
+    const r = Math.hypot(y, z);
+    if (r < 1e-6) continue;
+    const r2 = r <= BEAD_R ? r * k : newBead + (r - BEAD_R) * squeeze;
+    pos.setY(i, (y * r2) / r);
+    pos.setZ(i, (z * r2) / r);
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+}
+
+/**
+ * Shrink each wheel nut toward its own centre. The nuts were drawn about
+ * 40% too big for a road wheel, and they arrive merged into one mesh, so
+ * they are told apart by angle: vertices around the axle fall into one
+ * cluster per nut, and each cluster shrinks about its mean in YZ.
+ * Mutates the geometry: pass a clone of a shared one.
+ */
+export function shrinkLugs(geo: THREE.BufferGeometry, f = 0.6): void {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const BINS = 72;
+  const binOf = new Int32Array(pos.count);
+  const used = new Array<boolean>(BINS).fill(false);
+  for (let i = 0; i < pos.count; i++) {
+    const a = Math.atan2(pos.getZ(i), pos.getY(i));
+    const b = ((Math.floor(((a + Math.PI) / (2 * Math.PI)) * BINS) % BINS) + BINS) % BINS;
+    binOf[i] = b;
+    used[b] = true;
+  }
+  // Runs of occupied bins are one nut each; a run may wrap past bin 0.
+  const label = new Int32Array(BINS).fill(-1);
+  let start = used.findIndex((u, i) => u && !used[(i + BINS - 1) % BINS]);
+  if (start < 0) return; // every bin used: no gaps, nothing to separate
+  let n = -1;
+  for (let j = 0; j < BINS; j++) {
+    const b = (start + j) % BINS;
+    if (!used[b]) continue;
+    if (!used[(b + BINS - 1) % BINS]) n++;
+    label[b] = n;
+  }
+  const sy = new Float64Array(n + 1), sz = new Float64Array(n + 1), cnt = new Float64Array(n + 1);
+  for (let i = 0; i < pos.count; i++) {
+    const c = label[binOf[i]];
+    sy[c] += pos.getY(i); sz[c] += pos.getZ(i); cnt[c]++;
+  }
+  for (let i = 0; i < pos.count; i++) {
+    const c = label[binOf[i]];
+    const cy = sy[c] / cnt[c], cz = sz[c] / cnt[c];
+    pos.setY(i, cy + (pos.getY(i) - cy) * f);
+    pos.setZ(i, cz + (pos.getZ(i) - cz) * f);
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+}
+
+/** Spokes on a silver or gold alloy, by body style: five on the street
+ *  cars, six on the GT-R, the super and the trucks. Bronze and black are
+ *  six and steel is none whatever the car (buildWheel). The authored
+ *  wheel files come in five and six. */
+const SPOKES_BY_STYLE: Record<BodyStyle, number> = {
+  sedan: 5, hatch: 5, pony: 5, rx7: 5, zx: 5, gtr: 6, super: 6, pickup: 6, suv: 6,
+};
 /**
  * Wheel arches.
  *
@@ -6602,8 +6723,8 @@ function wheelFace(nSpokes: number, side: number): { alloy: THREE.BufferGeometry
   return out;
 }
 
-function heroWheelParts(nSpokes: number, side: number) {
-  const key = `${nSpokes}|${side}`;
+function heroWheelParts(nSpokes: number, side: number, k = 1) {
+  const key = `${nSpokes}|${side}|${k}`;
   let parts = heroWheelCache.get(key);
   if (parts) return parts;
 
@@ -6633,14 +6754,26 @@ function heroWheelParts(nSpokes: number, side: number) {
       )
     );
   }
+  const lugs = mergeGeometries(lugParts)!;
+  shrinkLugs(lugs);
   parts = {
     tire,
     barrel: rimGeo,
     alloy,
     rotor: at(discGeo, -side * 0.055 * WHEEL_W_K),
-    lugs: mergeGeometries(lugParts)!,
+    lugs,
   };
   if (face.vents) parts.vents = face.vents;
+  // A bigger rim inside the same tyre: every part on clones, never the
+  // shared module geometry.
+  if (k !== 1) {
+    for (const name of Object.keys(parts)) {
+      const g = name === "tire" || name === "lugs" ? parts[name] : parts[name].clone();
+      remapRimRadius(g, k);
+      if (name === "tire") g.computeVertexNormals();
+      parts[name] = g;
+    }
+  }
   heroWheelCache.set(key, parts);
   return parts;
 }
@@ -6653,6 +6786,10 @@ function buildWheel(
     spokeMat?: THREE.MeshStandardMaterial;
     /** Sidewall lettering, if the player has bought any. */
     sticker?: TyreSticker;
+    /** Rim scale inside the same tyre (rimScaleFor). Hero wheels only. */
+    rimK?: number;
+    /** Body style, which picks the spoke count on a silver or gold alloy. */
+    style?: BodyStyle;
   }
 ): THREE.Group {
   const steel = finish === "steel";
@@ -6664,7 +6801,8 @@ function buildWheel(
   // Six straight spokes on the forged bronze wheel, five on the street
   // cast — and none on steel, which is a pressed disc with vent slots
   // (wheelFace), not a spoke pattern at all.
-  const nSpokes = finish === "bronze" || finish === "black" ? 6 : steel ? 0 : 5;
+  const nSpokes = finish === "bronze" || finish === "black" ? 6 : steel ? 0
+    : opts?.style ? SPOKES_BY_STYLE[opts.style] : 5;
   const w = new THREE.Group();
   // Spin, steer and camber are three writes on this one node; the order
   // they compose in is what keeps the spin on the axle. See suspension.ts.
@@ -6673,7 +6811,7 @@ function buildWheel(
   if (detailed) {
     // One mesh per material, each tagged for the authored swap. The
     // geometries are shared module-level merges — never dispose them.
-    const parts = heroWheelParts(nSpokes, side);
+    const parts = heroWheelParts(nSpokes, side, opts?.rimK ?? 1);
     // Rotors get a per-wheel clone: they glow with brake heat, and the
     // shared material would light up the whole fleet at once.
     const rotorMat = discMat.clone();
@@ -8774,6 +8912,10 @@ export function createCar(colors: CarColors): THREE.Group {
       ];
   /** How many of the above steer. The rest drive. */
   const frontCount = colors.trike ? 1 : 2;
+  // The rim inside the tyre, by style or the car's own record. Published
+  // so models.ts fits the authored wheel to the same rim when it lands.
+  const rimK = rimScaleFor(colors);
+  group.userData.rimK = rimK;
   for (const [wx, wz, rMul] of layout) {
     const wheelFinish = wheelFinishFor(colors, kit);
     // A wheel on the centreline has no side of its own, and a face built
@@ -8784,6 +8926,8 @@ export function createCar(colors: CarColors): THREE.Group {
     const wheel = buildWheel(wheelFinish, Math.sign(wx) || 1, {
       sticker: colors.tyreSticker,
       detailed: !colors.simple,
+      rimK,
+      style,
       // A bought finish overrides the material; a hubcap does not take
       // one, because the point of it is that nothing was bought.
       spokeMat: wheelFinish === "steel" ? undefined : spokeLocal,
