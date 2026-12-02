@@ -133,3 +133,17 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 - **`wain-logo.svg` replaced.** The deploy replaced the server's previous `wain-logo.svg` (1,460 bytes,
   viewBox `0 0 128 128`) with `brand-source/wain-logo.svg` (viewBox `0 0 120 120`). The previous file is
   in the deployer snapshot `almuhallab-20261202-105637.tgz`.
+
+
+## The astrolabe mark, the new home copy and the matrix effect (2 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-astrolabe-62907010.zip` | `index.html`, the four service pages, `404.html`, `site-v200.css` (`?v=20261202-lock4`), `sw.js` (cache `almuhallab-v206-lock4`), `service-shared-v2.js` (`?v=20261202-js2`), `matrix-hero.js` (new), `favicon.svg`, `apple-touch-icon.png` | `62907010392aed9190ab3c375ad3f1addecd2512995799fc18e5f20fdd7905ec` |
+
+- **The mark.** The astrolabe from `design/brand` (the Main artboard, which the canvas recommends) replaces the boum in the masthead, the footer lockup, the 404 page and the tab icon. The apple-touch icon is the astrolabe in white on the brand brown. The structured data's logo points at `apple-touch-icon.png`.
+- **The home copy.** The company page's copy, mapped onto the current layout. The English versions are the author's translation and need a native read.
+- **The matrix effect.** A canvas behind the home hero, in brand brown on white. It stops under reduced motion and while the hero is off screen or the tab is hidden.
+- **The 404 page** is white, on the site stylesheet.
+- **Files.** Every file is `0644`, so the deployer keeps the modes.
+- **Not in this zip.** `almuhallab-social-card-v2-1200x630.png` still shows the old mark on the server, and `logo-amber-terminal.png` remains there, no longer referenced.
