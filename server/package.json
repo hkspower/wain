@@ -1,0 +1,20 @@
+{
+  "name": "gulf-road-nights-backend",
+  "private": true,
+  "type": "module",
+  "description": "Accounts, garage, career, leaderboards and crews in PostgreSQL. See BACKEND.md.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "migrate": "node -e \"import('./backend/db.mjs').then(async m=>{const db=await m.openDb();await m.migrate(db);await db.close()})\""
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
+  }
+}

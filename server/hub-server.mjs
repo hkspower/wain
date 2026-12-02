@@ -49,7 +49,28 @@ const MAX_CHAT = 200;
 // One HTTP server hosts both: REST for the Unreal client (and any other
 // engine) and the WebSocket upgrade for the live cruise.
 const http = await import("node:http");
-const httpServer = http.createServer((req, res) => handleRest(req, res));
+// The persistent backend (accounts, garage, career, leaderboards, crews,
+// referrals in Postgres; see BACKEND.md) answers its own /api/v1/... paths
+// first. It is only loaded when DATABASE_URL (or BACKEND_PGLITE) is set:
+// without it the hub runs exactly as it always has. If it is configured
+// but cannot start, the hub refuses to start rather than silently serving
+// the JSON ledger while players think they are saving.
+let backend = null;
+if (process.env.DATABASE_URL || process.env.BACKEND_PGLITE) {
+  const { startBackend } = await import("./backend/index.mjs");
+  backend = await startBackend();
+  console.log("[hub] persistent backend on /api/v1 (Postgres)");
+}
+const httpServer = http.createServer((req, res) => {
+  if (!backend) return handleRest(req, res);
+  backend.handle(req, res).then(
+    (done) => { if (!done) return handleRest(req, res); },
+    (err) => {
+      console.warn(`[hub] backend error: ${err?.code || ""} ${err?.message || err}`);
+      if (!res.headersSent) { res.writeHead(500, { "Content-Type": "application/json" }); res.end('{"error":"internal"}'); }
+    }
+  );
+});
 // maxPayload, because the default is 100 MB.
 //
 // The biggest message this protocol has is a crew badge and a 200
@@ -788,7 +809,10 @@ const TRUST_PROXY = process.env.HUB_TRUST_PROXY === "1";
 
 function clientIp(req) {
   if (TRUST_PROXY) {
-    const fwd = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+    // Rightmost entry: the one our own proxy appended. Entries to its left
+    // are whatever the client sent and must not key lockouts.
+    const parts = String(req.headers["x-forwarded-for"] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+    const fwd = parts.at(-1);
     if (fwd) return fwd.slice(0, 64);
   }
   return String(req.socket?.remoteAddress ?? "?").slice(0, 64);
@@ -1457,7 +1481,10 @@ function shutdown(signal) {
     try { client.close(1001, "hub restarting"); } catch {}
   }
   wss.close();
-  httpServer.close(() => process.exit(0));
+  httpServer.close(() => {
+    if (backend) backend.close().catch(() => {}).finally(() => process.exit(0));
+    else process.exit(0);
+  });
   // A socket that will not close does not get to hold the deploy
   // hostage: the supervisor's own kill timeout is usually 10 s, and
   // exiting cleanly at 3 beats being SIGKILLed at 10.
