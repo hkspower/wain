@@ -48,6 +48,7 @@ import {
   GarageState,
   CarBuild,
   editBuild,
+  fitPart,
   buildOf,
   PARTS,
   clampTint,
@@ -1401,6 +1402,15 @@ function raceCut(): { w: number; h: number } | null {
       if (build.equipped[key] === p.id) delete build.equipped[key];
       else build.equipped[key] = p.id;
     }
+    saveGarage(g);
+    setGarage(g);
+  }, []);
+
+  /** Fit or take off a part already owned, for the car on the ramp.
+   *  The garage's explicit Equip / Remove buttons; never spends. */
+  const fitOwned = useCallback((p: Part, carId: string, on: boolean) => {
+    const g = loadGarage();
+    if (!fitPart(editBuild(g, carId), p, on)) return;
     saveGarage(g);
     setGarage(g);
   }, []);
@@ -4727,6 +4737,7 @@ function raceCut(): { w: number; h: number } | null {
           onBuyCar={buyOrDrive}
           onSellCar={onSellCar}
           onBuyPart={buyOrEquip}
+          onFitPart={fitOwned}
           onTint={setTint}
         />
       )}

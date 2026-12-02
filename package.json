@@ -239,6 +239,7 @@
     "shots:glasshouse": "node tools/shots/glasshouse.mjs",
     "shots:driverfit": "node tools/shots/driverfit.mjs",
     "shots:thumbs": "node tools/shots/cardthumbs.mjs",
+    "shot:parts": "node tools/shots/parts.mjs",
     "hud:type": "node tools/shots/hudtype.mjs",
     "export:film": "node tools/shots/exportfilm.mjs",
     "film:map": "node tools/shots/maptour.mjs",
