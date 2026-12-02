@@ -494,6 +494,8 @@ export interface HudData {
     active: boolean;
     chain: number;
     spinning: boolean;
+    /** KD the last banked slide paid on the open road, or 0. */
+    kd: number;
   } | null;
   /** Brake state the driver needs to see: locked wheels, ABS, fade. */
   brakes: { lock: number; fade: number; abs: boolean };
@@ -867,6 +869,12 @@ const HIGH_REV_FROM = 0.82;
  *  louder to go. */
 const HIGH_REV_SHAKE = 0.055;
 
+/** Open-road drift pay: points per KD, and the most one slide pays. */
+const DRIFT_KD_PER = 50;
+const DRIFT_KD_MAX = 60;
+/** Skid marks: how many quads the road remembers, and a mark's width (m). */
+const SKID_QUADS = 900;
+const SKID_WIDTH = 0.2;
 const BACKFIRE_LIFT_RATE = 6;
 /** One lift, one bang. Seconds. */
 const BACKFIRE_LOCKOUT = 0.25;
@@ -1549,6 +1557,14 @@ export class GameEngine {
   }
   /** Seconds the readout lingers after the slide ends. */
   private driftFlash = 0;
+  /** KD the last banked slide paid on the open road; 0 once a new one starts. */
+  private driftKd = 0;
+  /** Rubber laid on the road by sliding tyres: a ring of quads, oldest
+   *  overwritten first. */
+  private skidMesh: THREE.Mesh | null = null;
+  private skidPos: Float32Array | null = null;
+  private skidHead = 0;
+  private skidLast: Array<{ x: number; y: number; z: number; on: boolean }> = [];
 
   // Pre-battle rival cinematic: wall-clock start for the camera timeline,
   // world in slow motion underneath. Null when not playing.
@@ -4082,6 +4098,12 @@ export class GameEngine {
     this.smokeFx?.dispose();
     this.dustFx?.dispose();
     this.flameFx?.dispose();
+    if (this.skidMesh) {
+      this.scene.remove(this.skidMesh);
+      this.skidMesh.geometry.dispose();
+      (this.skidMesh.material as THREE.Material).dispose();
+      this.skidMesh = null;
+    }
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);
@@ -6286,9 +6308,20 @@ export class GameEngine {
     if (!dr.spinning && Math.abs(bk.rotate) > 0.05) {
       this.heading += bk.yaw * dt;
     }
-    if (dr.gained > 0) this.driftFlash = 1.2;
+    if (dr.gained > 0) { this.driftFlash = 1.2; this.driftKd = 0; }
     else if (this.driftFlash > 0) this.driftFlash -= dt;
     if (dr.banked > 0 && this.inBattle) this.bstat.driftScore += dr.banked;
+    // Out on the open road a banked slide pays: 1 KD per DRIFT_KD_PER
+    // points, capped per slide so one endless drift is not a salary. In
+    // a battle the same points go to the result screen instead.
+    if (dr.banked > 0 && !this.inBattle && !this.cine) {
+      const kd = Math.min(DRIFT_KD_MAX, Math.floor(dr.banked / DRIFT_KD_PER));
+      if (kd > 0) {
+        addKd(kd);
+        this.driftKd = kd;
+        this.driftFlash = Math.max(this.driftFlash, 1.8);
+      }
+    }
     // ...and the same points count towards the online run when there was
     // somebody alongside. `besideRemote` is last frame's answer by the
     // time this reads it, which is the difference between a slide that
@@ -8081,6 +8114,12 @@ export class GameEngine {
           hubs[i].set(px + fwd.x * along + sx * across, wR, pz + fwd.z * along + sz * across);
         }
       }
+      // Rubber on the road. The rears mark in a slide; all four in a spin
+      // or with the wheels locked.
+      if (!burnout) {
+        const allFour = this.ds.spinT > 0 || locked;
+        for (let i = allFour ? 0 : nf; i < nHub; i++) this.laySkid(i, hubs[i].x, hubs[i].y - wR + 0.012, hubs[i].z);
+      }
       // Time-budgeted so density is refresh-rate independent. A spin is
       // four tyres sliding rather than two, so it pours accordingly —
       // this is the difference between a slide and having lost it, and
@@ -8093,7 +8132,7 @@ export class GameEngine {
       // number in the air (153 against 147), each of them denser. If a
       // spin's heading stops reading, 75 is the next step down. The
       // tier's budget scales all three rates (applySmokeBudget).
-      this.smokeAcc += (spinning ? 90 : Math.abs(this.driftYaw) > 0.4 ? 72 : 50) * this.smokeBudget * dt;
+      this.smokeAcc += (spinning ? 90 : Math.abs(this.driftYaw) > 0.4 ? 90 : 62) * this.smokeBudget * dt;
       const spawn = Math.floor(this.smokeAcc);
       this.smokeAcc -= spawn;
       const out = Math.sign(this.driftYaw) || 1;
@@ -8338,6 +8377,8 @@ export class GameEngine {
     }
 
     this.flameFx.update(dt, { drag: 3.2, gravity: -1.2 });
+    // A tyre that has stopped sliding lifts its pen.
+    if (!drifting) for (const l of this.skidLast) l.on = false;
 
     // --- Brake rotors glow with the heat they are actually absorbing.
     // Energy in scales with pedal pressure and road speed; it radiates
@@ -8366,6 +8407,41 @@ export class GameEngine {
    * The player's driver, solved from the real inputs. The head looks
    * where the car is going, not where it is pointing.
    */
+  /** One more quad of rubber behind wheel i, from where it last was. */
+  private laySkid(i: number, x: number, y: number, z: number): void {
+    while (this.skidLast.length <= i) this.skidLast.push({ x: 0, y: 0, z: 0, on: false });
+    const last = this.skidLast[i];
+    const dx = x - last.x, dz = z - last.z;
+    const d = Math.hypot(dx, dz);
+    // A jump (a reset, a teleport) starts a new mark rather than a streak.
+    if (!last.on || d > 3) { last.x = x; last.y = y; last.z = z; last.on = true; return; }
+    if (d < 0.25) return;
+    if (!this.skidMesh) {
+      this.skidPos = new Float32Array(SKID_QUADS * 18);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(this.skidPos, 3));
+      const mat = new THREE.MeshBasicMaterial({
+        name: "skid-mark", color: 0x050505, transparent: true, opacity: 0.55,
+        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      });
+      this.skidMesh = new THREE.Mesh(geo, mat);
+      this.skidMesh.frustumCulled = false;
+      this.skidMesh.renderOrder = 1;
+      this.scene.add(this.skidMesh);
+    }
+    const hx = (-dz / d) * (SKID_WIDTH / 2), hz = (dx / d) * (SKID_WIDTH / 2);
+    const p = this.skidPos!;
+    const o = this.skidHead * 18;
+    const v = [
+      last.x - hx, last.y, last.z - hz, last.x + hx, last.y, last.z + hz, x + hx, y, z + hz,
+      last.x - hx, last.y, last.z - hz, x + hx, y, z + hz, x - hx, y, z - hz,
+    ];
+    for (let k = 0; k < 18; k++) p[o + k] = v[k];
+    this.skidHead = (this.skidHead + 1) % SKID_QUADS;
+    (this.skidMesh.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    last.x = x; last.y = y; last.z = z;
+  }
+
   private updateDriver(dt: number): void {
     const rig = this.carBody.userData.driver as DriverRig | undefined;
     if (!rig) return;
@@ -9331,6 +9407,7 @@ export class GameEngine {
               active: Math.abs(this.driftYaw) > 0.14,
               chain: this.ds.chain,
               spinning: this.ds.spinT > 0,
+              kd: this.driftKd,
             }
           : null,
       brakes: {

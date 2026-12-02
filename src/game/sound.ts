@@ -1780,7 +1780,7 @@ export class SoundEngine {
     const grip = wetGripMult(wet); // 1 dry, 0.65 under standing water
     // Four tyres instead of two, so a spin is louder than the drift it
     // came out of even as its pitch falls.
-    const tyreSqueal = skid * (0.2 + yaw * 0.18) * (1 + spin * 0.5) * synthShare * grip;
+    const tyreSqueal = skid * (0.25 + yaw * 0.24) * (1 + spin * 0.5) * synthShare * grip;
     this.skidGain.gain.setTargetAtTime(tyreSqueal, t, 0.05);
     // Roughness climbs with the slide: a gentle scrub barely buzzes, a
     // full slide tears. The modulation adds to the carrier's own gain, so
