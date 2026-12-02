@@ -247,6 +247,51 @@
   }
 }
 
+/* BUYBAR-1202 (owner, 2026-12-02: "fix add to cart not buynow"): on a phone the fixed bar is Add to bag, not Buy now. The bundle's own
+ * Add button (same node, same click handler, its own "Choose size" / "Sold out" states) is placed over the bar where Buy now was, in the
+ * same near-black pill with the logo-orange label (BUYBAR-1118b's look); Buy now is not shown on a phone (the node stays, hidden). The
+ * row keeps the "Quantity" caption and the stepper. From 768px nothing changes (the bar is hidden there, the row carries Add). */
+@media screen and (max-width: 767px) {
+  .storefront-root .catalog-product-page .action-bar > .btn-primary {
+    display: none !important;
+  }
+  /* the bar keeps its 73px sheet (it took its height from Buy now): 12px above the pill, the 48px pill, 13px below */
+  .storefront-root .catalog-product-page .action-bar {
+    min-height: calc(3rem + .75rem + max(.8125rem, env(safe-area-inset-bottom, 0px)));
+  }
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary {
+    position: fixed;
+    z-index: 61;
+    inset-inline-start: var(--sporta-bar-s, 1rem);
+    inset-inline-end: var(--sporta-bar-e, 1rem);
+    bottom: max(.8125rem, env(safe-area-inset-bottom, 0px));
+    width: auto !important;
+    min-height: 3rem;
+    margin: 0;
+    justify-content: center;
+    border: 0;
+    border-radius: .75rem;
+    background: #171a1e;
+    color: #ff7b17 !important;
+    font-weight: 800;
+    box-shadow: none;
+  }
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:hover:not(:disabled) {
+    background: #2b3138;
+  }
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:focus-visible {
+    outline: 2px solid #ff7b17;
+    outline-offset: -4px;
+  }
+  html[data-theme="dark"] .storefront-root .catalog-product-page .product-purchase-row > .btn-primary {
+    box-shadow: inset 0 0 0 1.5px #ff7b17;
+  }
+  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:disabled {
+    background: #e4ded3;
+    color: #3b4048 !important;
+  }
+}
+
 /* [u3-2] Unavailable. The bundle fades the whole button to opacity .5: the label ("Sold out") fell to 3.0:1 (measured, opacity-aware) on the pale
  * orange. Now a flat neutral with the label at 7:1 and no shadow; still disabled, still not-allowed. Light and dark. */
 .catalog-product-page :is(.product-purchase-row, .action-bar) > .btn-primary:disabled {
