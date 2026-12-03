@@ -7962,9 +7962,15 @@ export function createCar(colors: CarColors): THREE.Group {
     /** One lens, with its housing behind it and its projector in it. */
     const lamp = (cx: number, cy: number, w: number, h: number, round = false) => {
       const fz = faceAt(cx, cy);
+      // Rounded lenses and housings. A lamp was a flat rectangle with a
+      // 20 mm corner, which is what made every face read as a bar or a
+      // pill. The corner now grows with the lamp, up to a real dome-edge
+      // radius. roundedBox grows the shape by its radius on every side, so
+      // the box is shrunk by the same amount: the visible size is unchanged.
+      const hR = Math.min(0.045, Math.min(w + 0.06, h + 0.05) * 0.42);
       const pod = round
         ? new THREE.Mesh(new THREE.CylinderGeometry(w / 2 + 0.022, w / 2 + 0.022, 0.07, 20), housingMat)
-        : new THREE.Mesh(roundedBox(w + 0.06, h + 0.05, 0.07, 0.03), housingMat);
+        : new THREE.Mesh(roundedBox(w + 0.12 - 2 * hR, h + 0.11 - 2 * hR, 0.09, hR), housingMat);
       if (round) pod.rotation.x = Math.PI / 2;
       pod.position.set(cx, cy, fz - 0.05);
       pod.name = "lamp-housing";
@@ -7973,9 +7979,10 @@ export function createCar(colors: CarColors): THREE.Group {
         addLampDelete(cx, cy, fz - 0.03, w, h);
         return;
       }
+      const lR = Math.min(0.04, Math.min(w, h) * 0.42);
       const lens = round
         ? new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2 * 0.96, 0.06, 20), headMat)
-        : new THREE.Mesh(roundedBox(w, h, 0.065, 0.02), headMat);
+        : new THREE.Mesh(roundedBox(w + 0.04 - 2 * lR, h + 0.04 - 2 * lR, 0.08, lR), headMat);
       if (round) lens.rotation.x = Math.PI / 2;
       lens.position.set(cx, cy, fz - 0.026);
       lens.name = "lamp-lens";
