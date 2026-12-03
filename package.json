@@ -1,6 +1,8 @@
 {
   "name": "wain",
   "version": "1.0.0",
+  "license": "UNLICENSED",
+  "author": "Night Racers",
   "private": true,
   "description": "Wain (وين) — Discover where to go in Kuwait. A modern place-discovery app.",
   "scripts": {

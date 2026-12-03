@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SITE } from "@/lib/site";
+import { SITE, copyrightLine } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -30,7 +30,7 @@ export default function Footer() {
         </div>
 
         <p className="mt-8 text-center text-xs text-white/70">
-          © {new Date().getFullYear()} {SITE.name}. Made with ❤️ in Kuwait 🇰🇼
+          {copyrightLine()} Made with ❤️ in Kuwait 🇰🇼
         </p>
       </div>
     </footer>

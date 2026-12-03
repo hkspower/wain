@@ -42,6 +42,7 @@ import { padBrand, padLayout, padLabel, type PadBrand } from "@/game/pads";
 import { VIEWS, viewSpec } from "@/game/views";
 import { crewInitials, teamLogoDataUrl, type TeamLogo } from "@/game/teams";
 import { num } from "@/game/format";
+import { copyrightLine } from "@/lib/site";
 import {
   EXCLUSIVE_CATS,
   Part,
@@ -4723,6 +4724,8 @@ function raceCut(): { w: number; h: number } | null {
               ))}
             </div>
 
+            <p className="grn-label pb-2 text-center text-2xs text-white/60">{copyrightLine()}</p>
+
             <div className="h-10" />
           </div>
         </div>
@@ -4986,6 +4989,7 @@ function raceCut(): { w: number; h: number } | null {
             Tip: flash your headlights three times behind a rival to start a
             battle — the trailing car loses SP.
           </p>
+          <p className="mt-4 text-center text-2xs text-white/50">{copyrightLine()}</p>
         </div>
       )}
 
