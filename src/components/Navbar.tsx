@@ -12,16 +12,16 @@ const links = [
 
 export default function Navbar() {
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-night-900/80 backdrop-blur-md">
       <nav className="site-container site-nav">
         <Link href="/" className="flex items-center gap-2">
           <span className="grid size-9 place-items-center rounded-xl bg-brand-600 text-lg text-white shadow-sm">
             📍
           </span>
-          <span className="text-xl font-extrabold tracking-tight text-slate-900">
-            Wain<span className="text-brand-600">?</span>
+          <span className="text-xl font-extrabold tracking-tight text-white">
+            Wain<span className="text-brand-400">?</span>
           </span>
-          <span className="hidden text-sm font-medium text-slate-600 sm:inline" dir="rtl" lang="ar">
+          <span className="hidden text-sm font-medium text-white/70 sm:inline" dir="rtl" lang="ar">
             وين؟
           </span>
         </Link>
@@ -32,7 +32,7 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-white/70 transition hover:bg-night-700 hover:text-white"
             >
               {link.label}
             </Link>

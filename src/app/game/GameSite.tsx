@@ -109,7 +109,7 @@ export default function GameSite({
                 typographic error this project treats as absolute. The
                 string here is localized rather than bilingual, so the
                 fix is on the element, not a span inside it. */}
-            <span className={`grn-label rounded-full border border-white/15 bg-white/5 px-3 py-1 text-2xs text-white/70 ${arc}`}>
+            <span className={`grn-label rounded-full border border-white/15 bg-night-900/5 px-3 py-1 text-2xs text-white/70 ${arc}`}>
               🌙 {t({ en: "The Gulf Road, after midnight", ar: "شارع الخليج، بعد منتصف الليل" })}
             </span>
             <LangSwitch lang={lang} onChange={choose} />
@@ -240,7 +240,7 @@ export default function GameSite({
             {DISTRICTS.map((d, i) => (
               <li
                 key={d.en}
-                className="rounded-lg border border-white/12 bg-white/5 px-3 py-1.5 text-sm text-white/75"
+                className="rounded-lg border border-white/12 bg-night-900/5 px-3 py-1.5 text-sm text-white/75"
               >
                 <span className="me-1.5 text-white/35">{fmt(i + 1, lang)}</span>
                 {t(d)}
@@ -419,7 +419,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
         onClick={() => onChange("en")}
         aria-pressed={lang === "en"}
         className={`px-3 py-1.5 font-semibold transition ${
-          lang === "en" ? "bg-white text-night-950" : "text-white/60 hover:text-white"
+          lang === "en" ? "bg-night-900 text-night-950" : "text-white/60 hover:text-white"
         }`}
       >
         English
@@ -430,7 +430,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
         aria-pressed={lang === "ar"}
         lang="ar"
         className={`grn-ar px-3 py-1.5 font-semibold transition ${
-          lang === "ar" ? "bg-white text-night-950" : "text-white/60 hover:text-white"
+          lang === "ar" ? "bg-night-900 text-night-950" : "text-white/60 hover:text-white"
         }`}
       >
         العربية
