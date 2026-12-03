@@ -808,7 +808,7 @@ head('H. public/config.js — runtime config the browser reads')
     'a wrong value edited into config.js sends the shopper (with the order number and language) to that origin; CSP connect-src stops the API ones; navigation is not covered')
   const ht = readFileSync(join(WEB, 'public', '.htaccess'), 'utf8')
   const csp = (ht.match(/Header set Content-Security-Policy "([^"]*)"/) ?? [])[1] ?? ''
-  is(/connect-src 'self'(;|$)/.test(csp), "CSP connect-src is 'self': a foreign phpApiUrl cannot be fetched")
+  is(/connect-src 'self'( https:\/\/[^;]*)?(;|$)/.test(csp) && !/connect-src [^;]*\*/.test(csp), "CSP connect-src is 'self' plus the ad-pixel hosts: a foreign phpApiUrl cannot be fetched")
   is(/form-action 'self' https:\/\/kpay\.com\.kw https:\/\/kpaytest\.com\.kw/.test(csp), 'CSP form-action allows only self and the two KNET hosts')
   const scriptSrc = (csp.match(/script-src ([^;]*)/) ?? [])[1] ?? ''
   is(!/'unsafe-inline'|'unsafe-eval'/.test(scriptSrc), 'CSP script-src has no unsafe-inline / unsafe-eval: a javascript: value cannot run', scriptSrc.slice(0, 80))

@@ -2319,12 +2319,17 @@ const STORE_CONTENT_MAX_OVERRIDES = 300;
 const STORE_CONTENT_MAX_BYTES = 60000;
 const STORE_CONTENT_CONTACT_KEYS = [
     'phone', 'whatsapp', 'email', 'address_en', 'address_ar', 'instagram', 'tiktok', 'snapchat', 'x',
-    'google_ads_id', 'google_ads_label',
+    'google_ads_id', 'google_ads_label', 'meta_pixel_id', 'tiktok_pixel_id',
 ];
 // Google Ads (owner, 2026-12-03: "add google ads setup", store the ID only): the conversion account ID ("AW-" and 6 to 12 digits) and
 // the conversion label. Stored for the day the owner decides on consent; NO tag is loaded from them by this release.
 const STORE_GOOGLE_ADS_ID_RE = '/^AW-[0-9]{6,12}$/D';
 const STORE_GOOGLE_ADS_LABEL_RE = '/^[A-Za-z0-9_\\-]{4,40}$/D';
+// Paid-social pixels (owner, 2026-12-03: "make sponsor setup social media"): the Meta Pixel ID is 15 or 16 digits, the
+// TikTok Pixel code is 20 upper-case letters or digits. Stored here; the storefront loads a pixel only after the shopper
+// accepts cookies (sporta-features.js PIXELS-1203), so a stored ID alone sends nothing.
+const STORE_META_PIXEL_RE = '/^[0-9]{15,16}$/D';
+const STORE_TIKTOK_PIXEL_RE = '/^[A-Z0-9]{20}$/D';
 // Digits (Western or Arabic-Indic) next to a Kuwaiti-dinar mark, either side.
 const STORE_CONTENT_PRICE_RE = '/(?:[0-9\x{0660}-\x{0669}][0-9\x{0660}-\x{0669}.,\x{066B}\x{066C}]*[\s\x{00A0}\x{202F}]*(?:KWD|K\.?\s?D\.?|\x{062F}\.?\s?\x{0643}\.?)(?![A-Za-z\x{0600}-\x{06FF}]))|(?:(?<![A-Za-z\x{0600}-\x{06FF}])(?:KWD|K\.?\s?D\.?|\x{062F}\.?\s?\x{0643}\.?)[\s\x{00A0}\x{202F}]*[0-9\x{0660}-\x{0669}])/iu';
 
@@ -2430,6 +2435,13 @@ function store_content_contact(mixed $raw): array {
     // When the save does not send the ID at all, the stored ID is merged in by store_site_content_save, which checks again.
     if ($glabel !== '' && $gid === '' && is_array($raw) && array_key_exists('google_ads_id', $raw)) store_fail('google_ads_label_needs_id');
     $out['google_ads_label'] = $glabel;
+    // Paid-social pixels: digits only (the Meta ID is sent as typed without spaces), upper-case code for TikTok.
+    $meta = preg_replace('/[\s\-]/', '', store_ascii_digits(store_input_string($raw['meta_pixel_id'] ?? null, 'contact_meta_pixel_id', 32))) ?? '';
+    if ($meta !== '' && !preg_match(STORE_META_PIXEL_RE, $meta)) store_fail('invalid_contact_meta_pixel_id');
+    $out['meta_pixel_id'] = $meta;
+    $tt = strtoupper(trim(store_input_string($raw['tiktok_pixel_id'] ?? null, 'contact_tiktok_pixel_id', 32)));
+    if ($tt !== '' && !preg_match(STORE_TIKTOK_PIXEL_RE, $tt)) store_fail('invalid_contact_tiktok_pixel_id');
+    $out['tiktok_pixel_id'] = $tt;
     return $out;
 }
 
@@ -2460,6 +2472,8 @@ function store_site_content(PDO $db): array {
     // A stored Google Ads value that does not match its rule is read as empty (a row edited by hand is never shown as an ID).
     if (!preg_match(STORE_GOOGLE_ADS_ID_RE, $contact['google_ads_id'])) $contact['google_ads_id'] = '';
     if (!preg_match(STORE_GOOGLE_ADS_LABEL_RE, $contact['google_ads_label'])) $contact['google_ads_label'] = '';
+    if (!preg_match(STORE_META_PIXEL_RE, $contact['meta_pixel_id'])) $contact['meta_pixel_id'] = '';
+    if (!preg_match(STORE_TIKTOK_PIXEL_RE, $contact['tiktok_pixel_id'])) $contact['tiktok_pixel_id'] = '';
     $v = $raw['v'] ?? 0;
     return ['v' => is_int($v) && $v > 0 ? $v : 0, 'overrides' => $overrides, 'contact' => $contact, 'share' => store_content_share_read($raw['share'] ?? null)];
 }
@@ -2531,9 +2545,10 @@ function store_site_content_save(PDO $db, array $body): array {
     $contact = store_content_contact($body['contact'] ?? null);
     // A save that does not carry the Google Ads keys (the text editor and older screens do not send them) keeps the stored ones.
     $sentContact = is_array($body['contact'] ?? null) ? $body['contact'] : [];
-    if (!array_key_exists('google_ads_id', $sentContact) || !array_key_exists('google_ads_label', $sentContact)) {
+    $pixelKeys = ['google_ads_id', 'google_ads_label', 'meta_pixel_id', 'tiktok_pixel_id'];
+    if (array_diff($pixelKeys, array_keys($sentContact)) !== []) {
         $storedContact = store_site_content($db)['contact'];
-        foreach (['google_ads_id', 'google_ads_label'] as $k) {
+        foreach ($pixelKeys as $k) {
             if (!array_key_exists($k, $sentContact)) $contact[$k] = $storedContact[$k] ?? '';
         }
         if ($contact['google_ads_label'] !== '' && $contact['google_ads_id'] === '') store_fail('google_ads_label_needs_id');

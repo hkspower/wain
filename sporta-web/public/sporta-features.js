@@ -6549,3 +6549,121 @@
   } catch (e) {}
 })()
 /* ===== ACCOUNT 1120 - end ===== */
+
+/* ===== PIXELS-1203 (2026-12-03, owner: "make sponsor setup social media at backends", then "yes both": pixels need the store
+ * ID setting AND a consent step). The shop's Meta Pixel and TikTok Pixel IDs come from the same content document as the
+ * Google Ads ID (api.php?r=content, contact.meta_pixel_id / contact.tiktok_pixel_id). NOTHING is sent to a social network
+ * until the shopper accepts. A decision is kept in localStorage 'sporta_pixels' ('yes' or 'no'); a declined shop loads
+ * nothing and makes no request. Scripts come from connect.facebook.net and analytics.tiktok.com, which the page's Content
+ * Security Policy allows only for this block (public/.htaccess). No inline script: every script is a script element with a
+ * src, the Meta queue and the TikTok queue are stubs made here with plain DOM calls. Never on /backends. Proof: npm run
+ * test:pixels-1203. */
+;(function () {
+  'use strict'
+  try {
+  if (window.__sportaPixels1203) return
+  window.__sportaPixels1203 = 1
+  if (!document.head || !window.fetch) return
+  if (/^\/backends/.test(location.pathname)) return
+
+  var KEY = 'sporta_pixels'
+  var META_RE = /^[0-9]{15,16}$/
+  var TIKTOK_RE = /^[A-Z0-9]{20}$/
+  var loaded = false
+
+  function decision() { try { var v = window.localStorage.getItem(KEY); return v === 'yes' || v === 'no' ? v : '' } catch (e) { return '' } }
+  function remember(v) { try { window.localStorage.setItem(KEY, v) } catch (e) { /* private window: the choice holds for this visit only */ } }
+
+  function script(src) {
+    var s = document.createElement('script')
+    s.src = src
+    s.async = true
+    s.referrerPolicy = 'no-referrer-when-downgrade'
+    document.head.appendChild(s)
+  }
+
+  function loadMeta(id) {
+    // Meta's queue: calls made before fbevents.js arrives are kept and replayed by it.
+    if (!window.fbq) {
+      var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }
+      if (!window._fbq) window._fbq = n
+      n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []
+    }
+    window.fbq('init', id)
+    window.fbq('track', 'PageView')
+    script('https://connect.facebook.net/en_US/fbevents.js')
+  }
+
+  function loadTikTok(id) {
+    // TikTok's queue: the events script reads the array named ttq and replays what was pushed before it arrived.
+    var q = window.ttq = window.ttq || []
+    q.push(['page'])
+    script('https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=' + encodeURIComponent(id) + '&lib=ttq')
+  }
+
+  function load(contact) {
+    if (loaded) return
+    loaded = true
+    if (contact.meta && META_RE.test(contact.meta)) loadMeta(contact.meta)
+    if (contact.tiktok && TIKTOK_RE.test(contact.tiktok)) loadTikTok(contact.tiktok)
+  }
+
+  function banner(contact) {
+    var ar = (document.documentElement.lang || '').indexOf('ar') === 0
+    var box = document.createElement('div')
+    box.setAttribute('data-sporta-pixels', '')
+    box.setAttribute('role', 'dialog')
+    box.setAttribute('aria-label', ar ? 'ملفات تتبّع الإعلانات' : 'Ad measurement cookies')
+    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#14120f;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:14px/1.5 system-ui,sans-serif;direction:' + (ar ? 'rtl' : 'ltr') + ';box-shadow:0 -4px 16px rgba(0,0,0,.18)'
+    var text = document.createElement('span')
+    text.style.cssText = 'flex:1 1 220px;min-width:0'
+    text.textContent = ar
+      ? 'نستخدم ملفات تتبّع من فيسبوك وتيك توك لقياس الإعلانات. تقبل أو ترفض؟'
+      : 'We use Facebook and TikTok tracking to measure our ads. Accept or decline?'
+    var btnStyle = 'min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #fff'
+    var no = document.createElement('button')
+    no.type = 'button'
+    no.style.cssText = btnStyle + ';background:transparent;color:#fff'
+    no.textContent = ar ? 'أرفض' : 'Decline'
+    var yes = document.createElement('button')
+    yes.type = 'button'
+    yes.style.cssText = btnStyle + ';background:#ff7b17;color:#000;border-color:#ff7b17'
+    yes.textContent = ar ? 'أقبل' : 'Accept'
+    function close() { if (box.parentNode) box.parentNode.removeChild(box) }
+    yes.addEventListener('click', function () { remember('yes'); close(); load(contact) })
+    no.addEventListener('click', function () { remember('no'); close() })
+    box.appendChild(text); box.appendChild(no); box.appendChild(yes)
+    document.body.appendChild(box)
+  }
+
+  function start() {
+    var d = decision()
+    if (d === 'no') return
+    if (d === 'yes') {
+      // The IDs are needed now: one read of the same document the rest of the storefront reads.
+      fetch('/api/api.php?r=content', { credentials: 'omit', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null })
+        .then(function (j) {
+          var c = j && j.contact ? j.contact : {}
+          var contact = { meta: String(c.meta_pixel_id || ''), tiktok: String(c.tiktok_pixel_id || '') }
+          if (contact.meta || contact.tiktok) load(contact)
+        })
+        .catch(function () { /* no network: no pixel, no error shown */ })
+      return
+    }
+    fetch('/api/api.php?r=content', { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null })
+      .then(function (j) {
+        var c = j && j.contact ? j.contact : {}
+        var contact = { meta: String(c.meta_pixel_id || ''), tiktok: String(c.tiktok_pixel_id || '') }
+        // No pixel configured: nothing to accept, so no banner.
+        if ((contact.meta && META_RE.test(contact.meta)) || (contact.tiktok && TIKTOK_RE.test(contact.tiktok))) banner(contact)
+      })
+      .catch(function () { /* no network: no banner */ })
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
+  else start()
+  } catch (e) {}
+})()
+/* ===== PIXELS-1203 - end ===== */

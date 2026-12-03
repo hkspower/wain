@@ -810,12 +810,13 @@ async function runChecks({ www, hashes, indexHtml }) {
   const csp = h1(home, 'content-security-policy')
   const cd = parseCsp(csp)
   const sc = cd.get('script-src') ?? []
-  check(!sc.includes("'unsafe-inline'") && !sc.includes("'unsafe-eval'") && !sc.some((t) => /^(https?:|\*|data:)/.test(t)), "CSP script-src: no 'unsafe-inline', no 'unsafe-eval', no host or scheme source", sc.join(' ').slice(0, 80) + '...')
+  // The only host sources are the two ad pixels (PIXELS-1203, loaded only after the shopper accepts): nothing else may be added.
+  check(!sc.includes("'unsafe-inline'") && !sc.includes("'unsafe-eval'") && !sc.some((t) => /^(\*|data:)/.test(t)) && sc.filter((t) => /^https?:/.test(t)).sort().join() === 'https://analytics.tiktok.com,https://connect.facebook.net', "CSP script-src: no 'unsafe-inline', no 'unsafe-eval', no wildcard; the only host sources are the two pixel hosts", sc.join(' ').slice(0, 80) + '...')
   check(hashes.every((h) => sc.includes(h)) && hashes.length > 0, `CSP script-src carries the sha256 of every inline script of index.html (${hashes.length})`)
   check(!/__SCRIPT_HASHES__/.test(csp), 'CSP has no unreplaced placeholder')
   check(['default-src', 'base-uri', 'object-src', 'frame-ancestors', 'form-action', 'connect-src', 'upgrade-insecure-requests'].every((d) => cd.has(d)), 'CSP names default-src, base-uri, object-src, frame-ancestors, form-action, connect-src, upgrade-insecure-requests')
   check(cd.get('object-src')?.join() === "'none'" && cd.get('frame-ancestors')?.join() === "'self'" && cd.get('base-uri')?.join() === "'self'", "CSP object-src 'none', frame-ancestors 'self', base-uri 'self'")
-  check((cd.get('connect-src') ?? []).join() === "'self'", "CSP connect-src is 'self' only (the whole backend is /api)")
+  check((cd.get('connect-src') ?? []).join(' ') === "'self' https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://mcs.tiktokw.us", "CSP connect-src is 'self' plus the four ad-pixel hosts only (the whole backend is /api)")
   for (const [name, p] of [['/api', '/api/zz-ok.php'], ['/knet', '/knet/zz-ok.php'], ['/backends', '/backends'], ['404 shell', '/nope']]) {
     const r = await req(p)
     check(h1(r, 'content-security-policy') === csp, `CSP on ${name} is the same policy as the storefront's`, '')

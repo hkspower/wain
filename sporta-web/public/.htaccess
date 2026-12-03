@@ -473,7 +473,7 @@ FileETag MTime Size
   # use.typekit.net serves the licensed Adobe font CSS and font files;
   # p.typekit.net is the empty CSS import Adobe includes in each published kit;
   # form-action lists the KNET gateway in case pay.php ever posts a form.
-  Header set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; img-src 'self' data:; font-src 'self' https://use.typekit.net; style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net; script-src 'self' __SCRIPT_HASHES__; connect-src 'self'; form-action 'self' https://kpay.com.kw https://kpaytest.com.kw; upgrade-insecure-requests"
+  Header set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; img-src 'self' data: https://www.facebook.com; font-src 'self' https://use.typekit.net; style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net; script-src 'self' __SCRIPT_HASHES__ https://connect.facebook.net https://analytics.tiktok.com; connect-src 'self' https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://mcs.tiktokw.us; form-action 'self' https://kpay.com.kw https://kpaytest.com.kw; upgrade-insecure-requests"
   Header set Cross-Origin-Resource-Policy "same-origin"
 </IfModule>
 

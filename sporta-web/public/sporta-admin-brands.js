@@ -16584,8 +16584,140 @@
     return pane
   }
 
+  // ------------------------------------------------------------ sponsored (PAID 1203)
+  // Owner (2026-12-03: "make sponsor setup social media at backends", then "yes both"): the paid-social setup in one tab.
+  // The Meta and TikTok pixel IDs are saved in the content document (contact.meta_pixel_id / tiktok_pixel_id, one
+  // content_save like the accounts). A pixel loads on the storefront ONLY after the shopper accepts (sporta-features.js
+  // PIXELS-1203). The paid-link builder reuses buildLink (utm_medium=paid_social). Nothing is sent to a network from here.
+  var PIXEL_KEYS = [
+    ['meta_pixel_id', 'Meta Pixel ID', /^[0-9]{15,16}$/, 'Facebook and Instagram ads: 15 or 16 digits, from Meta Events Manager.'],
+    ['tiktok_pixel_id', 'TikTok Pixel ID', /^[A-Z0-9]{20}$/, 'TikTok Ads Manager: 20 capital letters or digits.']
+  ]
+  var PAID_NETS = [['meta', 'Meta (Facebook and Instagram)', 'facebook'], ['tiktok', 'TikTok', 'tiktok'], ['snapchat', 'Snapchat', 'snapchat']]
+  var PIXEL_CODES = { invalid_contact_meta_pixel_id: 'The Meta Pixel ID is not valid. It is 15 or 16 digits.', invalid_contact_tiktok_pixel_id: 'The TikTok Pixel ID is not valid. It is 20 capital letters or digits.' }
+  var P = { draft: null, err: {}, saving: false, net: 'meta', path: '/shop', campaign: 'sponsored', ad: '', sel: null, script: '' }
+  function pixelDraftFromDoc() { return { meta_pixel_id: storedOf('meta_pixel_id'), tiktok_pixel_id: storedOf('tiktok_pixel_id') } }
+  function pixelValue(k, raw) {
+    var v = String(raw == null ? '' : raw).replace(/[\s\-]/g, '')
+    return k === 'tiktok_pixel_id' ? v.toUpperCase() : v
+  }
+  /** The paid link for the chosen network, path, campaign and ad. '' while a field is missing or not valid. */
+  function paidUrl() {
+    var net = PAID_NETS.filter(function (n) { return n[0] === P.net })[0]
+    if (!net || !utmValue(P.campaign)) return ''
+    return buildLink(P.path, 'ar', { source: net[2], medium: 'paid_social', campaign: utmValue(P.campaign), content: utmValue(P.ad) })
+  }
+  function savePixels() {
+    if (P.saving || S.docState !== 'ready' || !P.draft) return
+    var contact = {}, bad = 0, changed = false
+    Object.keys(S.doc.contact).forEach(function (k) { contact[k] = S.doc.contact[k] })
+    P.err = {}
+    PIXEL_KEYS.forEach(function (d) {
+      var v = pixelValue(d[0], P.draft[d[0]])
+      if (v && !d[2].test(v)) { P.err[d[0]] = d[1] + ' is not valid. ' + d[3]; bad++ }
+      if (v !== storedOf(d[0])) changed = true
+      contact[d[0]] = v
+    })
+    if (bad) { renderPaid(); setNote('Fix the pixel ID marked below. Nothing was sent.', true); return }
+    if (!changed) { setNote('Nothing changed, so nothing was sent.', false); return }
+    P.saving = true; setNote('Saving…', false); renderPaid()
+    request('content_save', { v: S.doc.v, overrides: S.doc.overrides, contact: contact }).then(function (r) {
+      P.saving = false
+      if (r.ok && r.body && typeof r.body === 'object' && Array.isArray(r.body.overrides)) {
+        adoptDoc(r.body); P.draft = pixelDraftFromDoc(); P.script = ''
+        setNote('Saved. A pixel loads for a shopper only after they accept cookies on the storefront.', false)
+        renderPaid(); return
+      }
+      var code = token(r.body)
+      if (r.status === 409 && code === 'content_changed') { setNote(MSG.content_changed, true); S.docState = 'idle'; loadDoc(true); return }
+      if (PIXEL_CODES[code]) P.err[code.indexOf('meta') >= 0 ? 'meta_pixel_id' : 'tiktok_pixel_id'] = PIXEL_CODES[code]
+      setNote(PIXEL_CODES[code] || failText(r), true); renderPaid()
+    })
+  }
+  function checkPixelScript() {
+    P.script = 'checking'; renderPaid()
+    return getSite('/sporta-features.js').then(function (r) {
+      P.script = r.ok && /PIXELS-1203/.test(r.text) ? 'ok' : 'missing'
+      renderPaid()
+    })
+  }
+  function buildPaid() {
+    var pane = el('section', 'ssoc-pane ssoc-paid'), wrap = el('div', 'ssoc-paid-wrap')
+    var h = el('h2', 'ssoc-h2', 'Sponsored posts and ads'), lead = el('p', 'ssoc-lead', 'Set up the ad pixels once, then build a link for each paid post or ad. Shoppers see the pixel only after they accept cookies. Nothing is posted or sent from here.')
+    add(wrap, h, lead)
+    // 1. The pixels
+    var pix = el('div', 'ssoc-card'); pix.appendChild(el('h3', 'ssoc-h3', '1. Ad pixels'))
+    R.pixInputs = {}
+    PIXEL_KEYS.forEach(function (d) {
+      var inp = el('input', 'ssoc-input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('inputmode', 'text'); inp.dir = 'ltr'
+      inp.addEventListener('input', function () { if (!P.draft) P.draft = pixelDraftFromDoc(); P.draft[d[0]] = inp.value; delete P.err[d[0]] })
+      R.pixInputs[d[0]] = inp
+      var err = el('p', 'ssoc-err'); err.id = 'ssoc-err-' + d[0]; err.setAttribute('role', 'alert'); err.hidden = true
+      inp.setAttribute('aria-describedby', err.id)
+      R.pixInputs[d[0] + '_err'] = err
+      add(pix, fld(d[1], inp), el('p', 'ssoc-hint', d[3]), err)
+    })
+    R.pixSave = btn('ssoc-btn--primary', 'Save pixels', function () { savePixels() })
+    add(pix, R.pixSave)
+    // 2. The paid link
+    var link = el('div', 'ssoc-card'); link.appendChild(el('h3', 'ssoc-h3', '2. Link for a paid post or ad'))
+    var net = el('select', 'ssoc-input'); PAID_NETS.forEach(function (n) { var o = el('option', '', n[1]); o.value = n[0]; net.appendChild(o) })
+    net.addEventListener('change', function () { P.net = net.value; renderPaid() })
+    R.netSel = net
+    var path = el('input', 'ssoc-input'); path.type = 'text'; path.dir = 'ltr'; path.autocomplete = 'off'
+    path.addEventListener('input', function () { P.path = path.value; renderPaid() }); R.pathIn = path
+    var camp = el('input', 'ssoc-input'); camp.type = 'text'; camp.dir = 'ltr'; camp.autocomplete = 'off'
+    camp.addEventListener('input', function () { P.campaign = camp.value; renderPaid() }); R.campIn = camp
+    var ad = el('input', 'ssoc-input'); ad.type = 'text'; ad.dir = 'ltr'; ad.autocomplete = 'off'
+    ad.addEventListener('input', function () { P.ad = ad.value; renderPaid() }); R.adIn = ad
+    var out = el('input', 'ssoc-input'); out.type = 'text'; out.readOnly = true; out.dir = 'ltr'; R.outIn = out
+    var copy = btn('ssoc-btn', 'Copy link', function () {
+      var u = paidUrl(); if (!u) return
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { setNote('Link copied.', false) }, function () { out.select(); setNote('Select the link and copy it.', false) })
+      else { out.select(); setNote('Select the link and copy it.', false) }
+    })
+    R.copyBtn = copy
+    R.linkHint = el('p', 'ssoc-hint')
+    add(link, fld('Network', net), fld('Page or product path', path, el('span', 'ssoc-hint', ' e.g. /shop or /product/slug')), fld('Campaign name', camp), fld('Ad or post name (optional)', ad), fld('Link', out), copy, R.linkHint)
+    // 3. The checklist
+    var chk = el('div', 'ssoc-card'); chk.appendChild(el('h3', 'ssoc-h3', '3. Checklist')); R.checkList = el('ul', 'ssoc-checks')
+    R.checkBtn = btn('ssoc-btn', 'Check the storefront script', function () { checkPixelScript() })
+    add(chk, R.checkList, R.checkBtn)
+    add(wrap, pix, link, chk)
+    pane.appendChild(wrap)
+    return pane
+  }
+  function renderPaid() {
+    if (!R.pixInputs) return
+    if (S.docState === 'ready' && !P.draft) P.draft = pixelDraftFromDoc()
+    if (P.draft) PIXEL_KEYS.forEach(function (d) { if (R.pixInputs[d[0]].value !== String(P.draft[d[0]] || '') && document.activeElement !== R.pixInputs[d[0]]) R.pixInputs[d[0]].value = P.draft[d[0]] || '' })
+    PIXEL_KEYS.forEach(function (d) {
+      var e = R.pixInputs[d[0] + '_err']; e.textContent = P.err[d[0]] || ''; e.hidden = !P.err[d[0]]
+      R.pixInputs[d[0]].setAttribute('aria-invalid', P.err[d[0]] ? 'true' : 'false')
+    })
+    R.pixSave.disabled = P.saving || S.docState !== 'ready'
+    R.pixSave.textContent = P.saving ? 'Saving…' : 'Save pixels'
+    if (R.netSel.value !== P.net) R.netSel.value = P.net
+    if (R.pathIn.value !== P.path && document.activeElement !== R.pathIn) R.pathIn.value = P.path
+    if (R.campIn.value !== P.campaign && document.activeElement !== R.campIn) R.campIn.value = P.campaign
+    if (R.adIn.value !== P.ad && document.activeElement !== R.adIn) R.adIn.value = P.ad
+    var u = paidUrl()
+    R.outIn.value = u
+    R.copyBtn.disabled = !u
+    R.linkHint.textContent = u ? 'Put this link in the post or the ad. Clicks and orders carry the campaign tags.' : 'Fill in the path and the campaign name to get the link.'
+    var items = []
+    PIXEL_KEYS.forEach(function (d) {
+      var s = storedOf(d[0])
+      items.push([d[1], s && d[2].test(s) ? 'Saved' : 'Not set'])
+    })
+    items.push(['Shoppers accept cookies first', 'The question appears on the storefront only when a pixel ID is saved.'])
+    items.push(['Storefront script', P.script === 'ok' ? 'Loaded (consent step present)' : P.script === 'missing' ? 'Not found: the storefront does not ask yet' : P.script === 'checking' ? 'Checking…' : 'Not checked yet'])
+    R.checkList.textContent = ''
+    items.forEach(function (it) { var li = el('li', 'ssoc-check', it[0] + ': ' + it[1]); R.checkList.appendChild(li) })
+  }
+
   // ------------------------------------------------------------------- panel
-  var TABS = [['accounts', 'Accounts'], ['studio', 'Post studio'], ['image', 'Share image'], ['links', 'Link builder'], ['checks', 'Checks'], ['needs', 'Not built yet']]
+  var TABS = [['accounts', 'Accounts'], ['studio', 'Post studio'], ['image', 'Share image'], ['links', 'Link builder'], ['paid', 'Sponsored'], ['checks', 'Checks'], ['needs', 'Not built yet']]
   function build() {
     var sec = el('section', 'admin-page ssoc'); sec.setAttribute(PAGE, ''); sec.setAttribute('aria-labelledby', 'ssoc-title'); sec.hidden = true
     var wrap = el('div', 'ssoc-wrap admin-page-layout')
@@ -16608,7 +16740,7 @@
       })
       R.tabBtn[t[0]] = b; R.tabs.appendChild(b)
     })
-    R.panes = { accounts: buildAccounts(), studio: buildStudio(), image: buildImage(), links: buildLinks(), checks: buildChecks(), needs: buildNeeds() }
+    R.panes = { accounts: buildAccounts(), studio: buildStudio(), image: buildImage(), links: buildLinks(), paid: buildPaid(), checks: buildChecks(), needs: buildNeeds() }
     R.prodBar = buildProdBar()
     add(wrap, head, R.status, R.tabs, R.prodBar)
     TABS.forEach(function (t) { var p = R.panes[t[0]]; p.setAttribute('aria-labelledby', 'ssoc-tab-' + t[0]); p.hidden = true; wrap.appendChild(p) })
@@ -16629,6 +16761,7 @@
       if (S.prodState === 'idle') loadProducts(); else { renderProdBar(); renderStudio(); renderImage() }
     }
     if (k === 'links') { R.lbPath.value = S.lb.path; renderLinks() }
+    if (k === 'paid') { if (S.docState === 'idle') loadDoc(false).then(function () { renderPaid() }); renderPaid() }
     if (k === 'checks') renderChecks()
   }
   function mount() {
