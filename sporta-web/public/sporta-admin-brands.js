@@ -13418,7 +13418,11 @@
     '.spt-ipv-sub{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;color:#64748b;overflow-wrap:anywhere}',
     '.spt-ipv-img{display:block;max-width:100%;max-height:70vh;margin:0 auto;object-fit:contain}',
     '.spt-ipv-none{padding:3rem 1rem;border-radius:.75rem;background:#f8fafc;text-align:center;color:#64748b}',
-    '.spt-ipv-close{min-height:2.75rem;min-width:2.75rem;padding:0 1rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}'
+    '.spt-ipv-close{min-height:2.75rem;min-width:2.75rem;padding:0 1rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
+    // PLACEHOLDER STOCK band (see flatBand): a warning above the Inventory table, read-only.
+    '.admin-shell .admin-page .spt-flat{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #fcd34d;border-radius:.75rem;background:#fffbeb;color:#78350f;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
+    '.spt-flat-title{margin:0 0 .25rem;font-weight:800}',
+    '.spt-flat-list{margin:0;padding-inline-start:1.25rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;overflow-wrap:anywhere}'
   ].join('\n')
 
   var maps = null, loading = null, loadedAt = 0, lastTry = 0, cache = {}, preview = null
@@ -13448,7 +13452,15 @@
           var x = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s+([\d,]+)\s*$/.exec(l)
           if (x && /\b320\b/.test(x[2])) small[x[1]] = true
         })
-        maps = { bySku: bySku, prod: prod, small: small }
+        // PLACEHOLDER STOCK: a product whose sizes all show the same count above zero (two or more sizes). Read only.
+        var bySlug = {}
+        v.rows.forEach(function (r) { if (r && r.slug) { var s = String(r.slug); (bySlug[s] = bySlug[s] || []).push(Number(r.stock) || 0) } })
+        var flat = []
+        Object.keys(bySlug).sort().forEach(function (s) {
+          var a = bySlug[s]
+          if (a.length >= 2 && a[0] > 0 && a.every(function (n) { return n === a[0] })) flat.push({ slug: s, n: a[0], sizes: a.length })
+        })
+        maps = { bySku: bySku, prod: prod, small: small, flat: flat }
         cache = {}
         loadedAt = Date.now()
         return true
@@ -13564,11 +13576,35 @@
     }
     return null
   }
+  /** PLACEHOLDER STOCK band: above the Inventory table, one line per product whose sizes all show the same count (owner request
+   *  2026-11-22: "flag placeholder stock in /backends"). Read only: the counts are not changed and nothing is saved. */
+  function flatBand(inv) {
+    var old = document.getElementById('spt-flat-band')
+    var list = maps.flat || []
+    if (!list.length) { if (old) old.parentNode.removeChild(old); return }
+    styleOnce()
+    var key = list.map(function (x) { return x.slug + ':' + x.n + ':' + x.sizes }).join('|')
+    if (old && old.getAttribute('data-key') === key) {
+      if (old.nextSibling !== inv.table) inv.table.parentNode.insertBefore(old, inv.table)
+      return
+    }
+    if (old) old.parentNode.removeChild(old)
+    var band = el('div', 'spt-flat')
+    band.id = 'spt-flat-band'
+    band.setAttribute('data-key', key)
+    band.setAttribute('role', 'note')
+    band.appendChild(el('p', 'spt-flat-title', list.length + (list.length === 1 ? ' product has' : ' products have') + ' the same count in every size. Check these are real counts, not placeholders.'))
+    var ul = el('ul', 'spt-flat-list')
+    list.forEach(function (x) { ul.appendChild(el('li', null, x.slug + ': ' + x.n + ' in each of ' + x.sizes + ' sizes')) })
+    band.appendChild(ul)
+    inv.table.parentNode.insertBefore(band, inv.table)
+  }
   function decorate() {
     var inv = findInventory()
     if (!inv) return
     if (!maps || Date.now() - loadedAt > REFRESH_MS) reload()
     if (!maps) return
+    try { flatBand(inv) } catch (e) { /* the band is extra: the table still gets its photos */ }
     var slots = []
     var trs = inv.table.querySelectorAll('tbody tr')
     for (var i = 0; i < trs.length; i++) {
