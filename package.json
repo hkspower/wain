@@ -105,6 +105,7 @@
     "test:audio-quality": "node tests/audio-quality.mjs",
     "test:blacks": "node tests/blacks.mjs",
     "test:shine": "node tests/shine.mjs",
+    "test:sharecard": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/sharecard.mjs",
     "test:stripes": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/stripes.mjs",
     "test:bulbs": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/bulbs.mjs",
     "test:body": "node tests/body.mjs",
