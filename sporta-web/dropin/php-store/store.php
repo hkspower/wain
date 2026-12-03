@@ -4258,7 +4258,7 @@ function store_review_sig(string $trackId): string {
 // The construction used before 2026-12-03: the same HMAC keyed on the raw cron_key. Review links
 // already sent in e-mail carry it, so it is still ACCEPTED (never issued) so those links keep working.
 // It proves the same thing the new one does (the shop issued the link), so accepting it is no weaker
-// than before the change. It is safe to drop once no link sent before 2026-12-03 can still be opened.
+// than before the change. Review links never expire, so this stays until the owner sets a date (suggested: 2027-01-31) after which it can be removed.
 function store_review_sig_legacy(string $trackId): string {
     $cfg = store_config();
     return substr(hash_hmac('sha256', 'review' . "\0" . $trackId, (string)($cfg['cron_key'] ?? '')), 0, 32);
@@ -4330,7 +4330,7 @@ function store_invoice_key(string $trackId, ?int $now = null): ?string {
 }
 
 // The signature used before 2026-12-03 (the same HMAC keyed on the raw cron_key). Keys already in customers' hands carry it,
-// so it is still ACCEPTED on read until its own expiry (at most the 7-day TTL). It is never issued.
+// so it is still ACCEPTED on read until its own expiry (at most the 7-day TTL, which makes this sunset automatic). It is never issued.
 function store_invoice_sig_legacy(string $trackId, int $exp): string {
     $cfg = store_config();
     return substr(hash_hmac('sha256', 'invoice' . "\0" . $trackId . "\0" . $exp, (string)($cfg['cron_key'] ?? '')), 0, 32);
@@ -4359,6 +4359,12 @@ function store_invoice_limited_name(string $name): string {
 // The order a review link points at, or null. Only real, non-cancelled orders
 // can be reviewed: there is nothing to say about an order that never happened,
 // and a cancelled one would be a code for no purchase.
+// A query or body value as text: a string is trimmed, anything else (an array from ?t[]=, a number, null) is an empty string,
+// so a crafted request gets a refusal and never a PHP warning from a cast.
+function store_text_arg(mixed $v): string {
+    return is_string($v) ? trim($v) : "";
+}
+
 function store_review_order(PDO $db, string $trackId, string $token): ?array {
     if ($trackId === '' || !store_review_token_ok($trackId, $token)) return null;
     $q = $db->prepare('select o.id, o.track_id, o.customer_name, o.customer_lang,
