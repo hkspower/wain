@@ -8792,10 +8792,18 @@ export function createCar(colors: CarColors): THREE.Group {
   // the same 90 mm of stalk whatever its width. Over-mirror width is
   // what a driver actually has to thread through a gap, and it was the
   // widest thing on every car in the fleet.
+  // The housing sits out on a short stalk from the door, as a real one
+  // does. Before, the box was stuck straight to the flank with no stalk,
+  // and it was 160 mm long: the scan read it as a block on the bodyside.
+  const MIRROR_STALK = 0.075;
   for (const sxSign of [-1, 1]) {
-    const mirror = new THREE.Mesh(roundedBox(0.16, 0.1, 0.2, 0.035), bodyMat);
-    mirror.position.set(sxSign * (flankX + d.mirror[0]), d.mirror[1], d.mirror[2]);
+    const housingX = flankX + d.mirror[0] + MIRROR_STALK;
+    const mirror = new THREE.Mesh(roundedBox(0.13, 0.085, 0.17, 0.03), bodyMat);
+    mirror.position.set(sxSign * housingX, d.mirror[1], d.mirror[2]);
     group.add(mirror);
+    const stalk = new THREE.Mesh(new THREE.BoxGeometry(MIRROR_STALK + 0.02, 0.028, 0.03), bodyMat);
+    stalk.position.set(sxSign * (flankX + (MIRROR_STALK + 0.02) / 2 - 0.01), d.mirror[1] - 0.02, d.mirror[2]);
+    group.add(stalk);
   }
 
   // Wheels with arches; fronts steer, all spin (engine drives userData.wheels)
@@ -9789,7 +9797,10 @@ export function createCar(colors: CarColors): THREE.Group {
         [0.34, -0.14],
         [0.47, -0.22],
       ]) {
-        const canard = new THREE.Mesh(roundedBox(0.3, 0.018, 0.18, 0.007), carbonMat);
+        // A real canard is a thin plate on a short strut. The plate was
+        // 18 mm thick and stood on nothing, which is what the scan read
+        // as a thick slab floating off the bumper.
+        const canard = new THREE.Mesh(roundedBox(0.3, 0.008, 0.18, 0.003), carbonMat);
         // On the bumper's own corner, not at the sedan's old 0.85 —
         // which is 190 mm inside the front of a zx and hangs off a
         // hatch. A canard bites the air coming off the corner; put it
@@ -9798,6 +9809,10 @@ export function createCar(colors: CarColors): THREE.Group {
         canard.rotation.z = sxSign * 0.3;
         canard.rotation.x = -0.25;
         group.add(canard);
+        // Runs from 120 mm under the plate up to it.
+        const strut = new THREE.Mesh(roundedBox(0.014, 0.12, 0.014, 0.004), carbonMat);
+        strut.position.set(sxSign * (flankX - 0.06), cy - 0.06, d.nose + cz);
+        group.add(strut);
       }
     }
 
