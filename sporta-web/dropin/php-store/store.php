@@ -4294,10 +4294,14 @@ function customer_verify_ready(PDO $db): bool {
 // verifies (fail closed: the order number still opens the limited invoice).
 const STORE_INVOICE_KEY_TTL = 7 * 86400;
 
+// 2026-12-03 (owner: "make invoice key", answer "keep it, make it safe"): the invoice key is signed with a key of its OWN,
+// derived from the cron key by a purpose label, so the cron secret is never used directly to sign a customer's link and a
+// key made for one purpose cannot be replayed as another. Still bound to the order number and the expiry (7 days). Keys
+// issued before this change stop working within a week, which is the TTL.
 function store_invoice_sig(string $trackId, int $exp): string {
     $cfg = store_config();
-    return substr(hash_hmac('sha256', 'invoice' . "\0" . $trackId . "\0" . $exp,
-                            (string)($cfg['cron_key'] ?? '')), 0, 32);
+    $own = hash_hmac('sha256', 'sporta-invoice-key-v1', (string)($cfg['cron_key'] ?? ''), true);
+    return substr(hash_hmac('sha256', 'invoice' . "\0" . $trackId . "\0" . $exp, $own), 0, 32);
 }
 
 function store_invoice_key(string $trackId, ?int $now = null): ?string {
