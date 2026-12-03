@@ -5,8 +5,6 @@ declare(strict_types=1);
 // account is identified by its database ID; a guest is identified only by the
 // phone captured with an order. Matching phone strings never merge the two.
 function crm_parse_key(string $key): ?array {
-    // REVIEW 2026-12-03 (major 3): crm_contacts.contact_key and crm_notes.contact_key are varchar(40); a longer e-mail key failed the insert.
-    if (strlen($key) > 40) return null;
     if (preg_match('/^account:([1-9][0-9]{0,17})$/D', $key, $m)) {
         $id = filter_var($m[1], FILTER_VALIDATE_INT);
         return $id === false ? null : ['source' => 'account', 'id' => $id, 'key' => $key];
@@ -450,6 +448,9 @@ function crm_detail(PDO $db, string $key, int $ordersPage, int $notesPage): ?arr
 function crm_save_input(array $body): array {
     $key = $body['key'] ?? null;
     if (!is_string($key) || crm_parse_key($key) === null) return ['error' => 'invalid_contact'];
+    // REVIEW 2026-12-03 (major 3): crm_contacts.contact_key is varchar(40): a longer key is refused here, before the insert. Reads are not
+    // affected: an e-mail contact that orders created can be listed and opened whatever its key length.
+    if (strlen($key) > 40) return ['error' => 'invalid_contact'];
     $name = $body['display_name'] ?? '';
     if (!is_string($name)) return ['error' => 'invalid_name'];
     $name = trim($name);
@@ -481,6 +482,7 @@ function crm_note_input(array $body): array {
     $key = $body['key'] ?? null;
     $note = $body['note'] ?? null;
     if (!is_string($key) || crm_parse_key($key) === null) return ['error' => 'invalid_contact'];
+    if (strlen($key) > 40) return ['error' => 'invalid_contact']; // crm_notes.contact_key is varchar(40) too
     if (!is_string($note)) return ['error' => 'invalid_note'];
     $note = trim($note);
     if (mb_strlen($note) < 2 || mb_strlen($note) > 2000 || preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u', $note)) return ['error' => 'invalid_note'];
