@@ -125,6 +125,8 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
   description: SITE.description,
+  creator: SITE.name,
+  publisher: SITE.name,
   keywords: ["Night Racers", "racing game", "night racing", "Kuwait", "Gulf Road", "arcade racer"],
 };
 
