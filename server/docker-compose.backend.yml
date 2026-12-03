@@ -1,4 +1,4 @@
-# The hub + its Postgres, for the VPS (srv2058651.hstgr.cloud) behind the
+# The hub + its Postgres, for the VPS (www.nightracergame.com) behind the
 # existing Traefik. Run from the repository root:
 #
 #   docker compose -f server/docker-compose.backend.yml up -d --build
@@ -21,9 +21,9 @@
 #
 # Postgres publishes no port and sits on a private network the proxy
 # cannot see. Traefik reaches only the hub, on:
-#   Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/api`)   REST (old + /api/v1 backend)
-#   Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/hub`)   the live-cruise WebSocket
-# Point the web client at it with NEXT_PUBLIC_HUB_WS=wss://srv2058651.hstgr.cloud/hub
+#   Host(`www.nightracergame.com`) && PathPrefix(`/api`)   REST (old + /api/v1 backend)
+#   Host(`www.nightracergame.com`) && PathPrefix(`/hub`)   the live-cruise WebSocket
+# Point the web client at it with NEXT_PUBLIC_HUB_WS=wss://www.nightracergame.com/hub
 # (the hub's WebSocket server accepts any path, so no prefix strip is needed).
 #
 # TRAEFIK_NETWORK is the external Docker network your Traefik container is
@@ -111,7 +111,7 @@ services:
       DATABASE_USER: gulf_app
       DATABASE_NAME: gulf
       DATABASE_PASSWORD_FILE: /run/gulf-app/app_password
-      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-https://srv2058651.hstgr.cloud}
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-https://www.nightracergame.com}
       # One proxy (Traefik) in front: the client IP is the rightmost
       # X-Forwarded-For entry, the one Traefik appended.
       BACKEND_TRUST_PROXY: "1"
@@ -136,13 +136,13 @@ services:
       traefik.enable: "true"
       traefik.docker.network: ${TRAEFIK_NETWORK:-traefik}
       traefik.http.services.gulf-hub.loadbalancer.server.port: "8787"
-      traefik.http.routers.gulf-api.rule: Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/api`)
+      traefik.http.routers.gulf-api.rule: Host(`www.nightracergame.com`) && PathPrefix(`/api`)
       traefik.http.routers.gulf-api.priority: "3000"
       traefik.http.routers.gulf-api.entrypoints: websecure
       traefik.http.routers.gulf-api.tls: "true"
       traefik.http.routers.gulf-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.gulf-api.service: gulf-hub
-      traefik.http.routers.gulf-ws.rule: Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/hub`)
+      traefik.http.routers.gulf-ws.rule: Host(`www.nightracergame.com`) && PathPrefix(`/hub`)
       traefik.http.routers.gulf-ws.priority: "3000"
       traefik.http.routers.gulf-ws.entrypoints: websecure
       traefik.http.routers.gulf-ws.tls: "true"

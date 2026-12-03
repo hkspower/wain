@@ -170,9 +170,9 @@ otherwise. SMTP values are never logged or returned.
   internal network.
 - Traefik (external network `${TRAEFIK_NETWORK:-traefik}`, entrypoint
   `websecure`, resolver `letsencrypt`, priority 3000) routes
-  `Host(srv2058651.hstgr.cloud) && PathPrefix(/api)` and `PathPrefix(/hub)`
+  `Host(www.nightracergame.com) && PathPrefix(/api)` and `PathPrefix(/hub)`
   to the hub. Build the web client with
-  `NEXT_PUBLIC_HUB_WS=wss://srv2058651.hstgr.cloud/hub`.
+  `NEXT_PUBLIC_HUB_WS=wss://www.nightracergame.com/hub`.
 - `backup` runs `pg_dump -Fc` nightly at 03:17 UTC into the `pg-backups`
   volume and keeps 14 days. Restore:
   `docker compose -f server/docker-compose.backend.yml exec -T db sh -c 'pg_restore -U gulf_admin -d gulf --clean --role=gulf_app' < file.dump`.
