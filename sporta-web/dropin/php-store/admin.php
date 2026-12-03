@@ -580,6 +580,9 @@ if (in_array($r, ['mfa_start', 'mfa_confirm', 'mfa_cancel'], true) && $method ==
 // They are never silently joined by matching phone or email strings.
 if (in_array($r, ['crm_list', 'crm_detail', 'crm_save', 'crm_create', 'crm_note'], true)) {
     require_once __DIR__ . '/crm.php';
+    // REVIEW 2026-12-03 (blocker 2): the CRM reads orders.customer_email, which the applied migrations do not create. Until the owner
+    // applies it (a backup first), the CRM says so plainly instead of failing with a 500 on every route.
+    if (!store_column_exists($db, 'orders', 'customer_email')) store_fail('crm_schema_missing', 503);
     $isWrite = in_array($r, ['crm_save', 'crm_create', 'crm_note'], true);
     if ($method !== ($isWrite ? 'POST' : 'GET')) store_fail('method_not_allowed', 405);
     store_throttle($db, $isWrite ? 'crm_write' : 'crm_read', $isWrite ? 30 : 60, 60);
@@ -2621,7 +2624,11 @@ if ($r === 'accounts_report') {
         $from = sprintf('%04d-%02d-01', $y, $m);
         $to = (new DateTimeImmutable($from))->modify('last day of this month')->format('Y-m-d');
         $out = xbrl_build($db, $from, $to, $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
-        $months[] = ['month' => $m, 'from' => $from, 'to' => $to, 'values' => $out['values']];
+        // REVIEW 2026-12-03 (major 4): Inventories is the stock on hand TODAY, not at the end of each month, so it is not a monthly
+        // figure. It stays in the year total below, where InventoriesAsOf says when it was counted.
+        $monthValues = $out['values'];
+        unset($monthValues['Inventories'], $monthValues['InventoriesAsOf'], $monthValues['InventoriesAtPeriodEnd']);
+        $months[] = ['month' => $m, 'from' => $from, 'to' => $to, 'values' => $monthValues];
     }
     $yearOut = xbrl_build($db, sprintf('%04d-01-01', $y), sprintf('%04d-12-31', $y), $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
     store_out(['year' => $y, 'basis' => 'before_expenses', 'months' => $months, 'year_total' => $yearOut['values']]);

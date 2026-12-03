@@ -5,6 +5,8 @@ declare(strict_types=1);
 // account is identified by its database ID; a guest is identified only by the
 // phone captured with an order. Matching phone strings never merge the two.
 function crm_parse_key(string $key): ?array {
+    // REVIEW 2026-12-03 (major 3): crm_contacts.contact_key and crm_notes.contact_key are varchar(40); a longer e-mail key failed the insert.
+    if (strlen($key) > 40) return null;
     if (preg_match('/^account:([1-9][0-9]{0,17})$/D', $key, $m)) {
         $id = filter_var($m[1], FILTER_VALIDATE_INT);
         return $id === false ? null : ['source' => 'account', 'id' => $id, 'key' => $key];

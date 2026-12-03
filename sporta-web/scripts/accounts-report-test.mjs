@@ -41,6 +41,9 @@ await sql("insert into orders (track_id, customer_account_id, customer_name, cus
 const after = await admin('accounts_report&year=2026')
 const m = after.body?.months ?? []
 is(m.length === 12, 'twelve months come back, January to December', `${m.length} months`)
+// REVIEW 2026-12-03 (major 4): Inventories is the stock on hand TODAY, so it is not a monthly figure. It stays in the year total.
+is(m.every((x) => !('Inventories' in (x.values ?? {})) && !('InventoriesAsOf' in (x.values ?? {}))), 'no month carries the stock on hand (it is today\'s figure, not the month end)')
+is('Inventories' in (after.body?.year_total ?? {}), 'the year total still carries the stock, labelled by its date')
 const marchAfter = m[2]?.values?.Revenue ?? NaN
 const aprilAfter = m[3]?.values?.Revenue ?? NaN
 is(Math.abs((marchAfter - marchBefore) - 10) < 0.0005, 'the paid March order (10.000 subtotal, no discount) adds 10.000 to March revenue', `${marchBefore} -> ${marchAfter}`)
