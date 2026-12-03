@@ -3748,18 +3748,23 @@ function assistant_recommend(PDO $db, array $cfg, string $message, bool $ar): ar
 function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
 {
     $low = mb_strtolower($message);
-    $asks = preg_match('/\b(made of|material|fabric|what is|what\'s|about|describe|description|details?)\b/u', $low) === 1
-        || preg_match('/(مصنوع|مصنوعة|قماش|خامة|خامه|وصف|تفاصيل|ايش|وش |شو |ما هو|ماهو|ما هي|عن )/u', $low) === 1;
+    // Only words that ask about the PRODUCT ITSELF. "about", "what is" and "عن" are too broad: they turned an order complaint, or a
+    // policy question that names a product, into a product answer (review of 2026-12-03).
+    $asks = preg_match('/\b(made of|material|fabric|describe|description|details?)\b/u', $low) === 1
+        || preg_match('/(مصنوع|مصنوعة|قماش|خامة|خامه|وصف|تفاصيل)/u', $low) === 1;
     if (!$asks) return null;
-    $best = null; $bestLen = 0;
+    // The full name (with its colour) beats the base name (without it). A question that names only the piece matches the base name.
+    $best = null; $bestLen = 0; $bestFull = false;
     foreach ((assistant_catalogue($db)['rows'] ?? []) as $p) {
         foreach (['name_en', 'name_ar'] as $k) {
-            // The name before its colour ("Cagliari Calcio Sweatshirt - Navy" -> "cagliari calcio sweatshirt"): the question names the piece, not the colour.
-            $full = trim((string) $p[$k]);
-            $base = preg_split('/\s(?:[\x{2014}\x{2013}\-]|\x{FFFD})\s/u', $full)[0] ?? $full;
-            $name = mb_strtolower(trim($base));
-            if (mb_strlen($name) >= 4 && mb_strlen($name) > $bestLen && mb_strpos($low, $name) !== false) {
-                $best = $p; $bestLen = mb_strlen($name);
+            $full = mb_strtolower(trim((string) $p[$k]));
+            $base = mb_strtolower(trim(preg_split('/\s(?:[\x{2014}\x{2013}\-]|\x{FFFD})\s/u', (string) $p[$k])[0] ?? ''));
+            $isFull = mb_strlen($full) >= 4 && mb_strpos($low, $full) !== false;
+            $isBase = mb_strlen($base) >= 4 && mb_strpos($low, $base) !== false;
+            if (!$isFull && !$isBase) continue;
+            $len = $isFull ? mb_strlen($full) : mb_strlen($base);
+            if ($best === null || ($isFull && !$bestFull) || ($isFull === $bestFull && $len > $bestLen)) {
+                $best = $p; $bestLen = $len; $bestFull = $isFull;
             }
         }
     }
@@ -5219,8 +5224,9 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     // stays a hello, while «عندكم شي للبنات؟» is the women's shelf.
     // A TOPIC OF THE KNOWLEDGE LAYER is answered there, from the owner's settings, whatever the intent it kept
     // (assistant-faq.php). [reply, data, missed]: `missed` keeps the shop told about a brand it does not carry.
-    // A NAMED PRODUCT's own text comes before the generic topics (a "what is it made of" about a product is that product's fabric).
-    if ($intent !== 'greeting' && $intent !== 'thanks') {
+    // A NAMED PRODUCT's own text comes before the generic topics, but only for an info or search question, and only when the topic
+    // is about the product itself (fabric, features, description). Never a policy, an order or a complaint (review of 2026-12-03).
+    if ($reply === null && ($intent === 'info' || $intent === 'search') && ($topic === null || in_array($topic, ['fabric', 'features', 'description'], true))) {
         $pd = assistant_product_detail($db, $message, $ar);
         if ($pd !== null) { $reply = $pd[0]; $data = $pd[1]; }
     }

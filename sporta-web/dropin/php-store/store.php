@@ -2426,6 +2426,8 @@ function store_content_contact(mixed $raw): array {
     $out['google_ads_id'] = $gid;
     $glabel = trim(store_input_string($raw['google_ads_label'] ?? null, 'contact_google_ads_label', 64));
     if ($glabel !== '' && !preg_match(STORE_GOOGLE_ADS_LABEL_RE, $glabel)) store_fail('invalid_contact_google_ads_label');
+    // A label without its account ID would be an orphan that the storefront can never use (review 2026-12-03).
+    if ($glabel !== '' && $gid === '') store_fail('google_ads_label_needs_id');
     $out['google_ads_label'] = $glabel;
     return $out;
 }
