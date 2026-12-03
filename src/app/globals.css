@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #effaf8;
-  --color-brand-100: #d7f2ec;
-  --color-brand-200: #b3e4db;
-  --color-brand-300: #80cfc4;
-  --color-brand-400: #4db3a8;
-  --color-brand-500: #2e978e;
-  --color-brand-600: #217972;
-  --color-brand-700: #1e615d;
-  --color-brand-800: #1c4e4c;
-  --color-brand-900: #1b4140;
-  --color-brand-950: #0a2625;
+  --color-brand-50: #1a0607;
+  --color-brand-100: #2a0a0d;
+  --color-brand-200: #4d1116;
+  --color-brand-300: #7a1a22;
+  --color-brand-400: #ff4d57;
+  --color-brand-500: #f43f4a;
+  --color-brand-600: #e11d2e;
+  --color-brand-700: #b91c26;
+  --color-brand-800: #7f1219;
+  --color-brand-900: #4a0a10;
+  --color-brand-950: #220508;
 
   --color-sand-50: #fdf9f0;
   --color-sand-100: #faf0db;
@@ -172,11 +172,12 @@ html {
 }
 
 body {
-  @apply bg-white text-slate-800 antialiased;
+  @apply bg-night-950 text-white antialiased;
+  color-scheme: dark;
 }
 
 ::selection {
-  @apply bg-brand-200 text-brand-900;
+  @apply bg-brand-600 text-white;
 }
 
 /* Night Racer — collision feedback shake */

@@ -9,17 +9,17 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+      <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
         What is Wain?
       </h1>
 
-      <div className="mt-8 space-y-6 text-lg leading-relaxed text-slate-600">
+      <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/70">
         <p>
-          <strong className="text-slate-900">Wain</strong>{" "}
+          <strong className="text-white">Wain</strong>{" "}
           (<span dir="rtl" lang="ar">وين</span>) means <em>&ldquo;where?&rdquo;</em> in Kuwaiti
           Arabic — as in the question asked in every family WhatsApp group, every
           Thursday night, since the dawn of time:{" "}
-          <strong className="text-brand-700">wain nrooh? — where shall we go?</strong>
+          <strong className="text-brand-400">wain nrooh? — where shall we go?</strong>
         </p>
         <p>
           Wain answers that question. It&apos;s a curated guide to the best of
@@ -40,10 +40,10 @@ export default function AboutPage() {
           { emoji: "✨", title: "Quality over quantity", text: "Every place earns its spot." },
           { emoji: "🗣️", title: "Bilingual", text: "English and Arabic, side by side." },
         ].map((item) => (
-          <div key={item.title} className="rounded-2xl border border-slate-100 bg-slate-50/50 p-5">
+          <div key={item.title} className="rounded-2xl border border-white/10 bg-night-800/50 p-5">
             <span className="text-2xl">{item.emoji}</span>
-            <h2 className="mt-2 font-bold text-slate-900">{item.title}</h2>
-            <p className="mt-1 text-sm text-slate-500">{item.text}</p>
+            <h2 className="mt-2 font-bold text-white">{item.title}</h2>
+            <p className="mt-1 text-sm text-white/60">{item.text}</p>
           </div>
         ))}
       </div>
