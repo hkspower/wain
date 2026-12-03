@@ -13629,12 +13629,42 @@
       box.appendChild(band)
     }
   }
+  /** The Inventory rows (and the phone cards) A to Z by the product's English name, the sizes of one product kept together in the
+   *  order the screen gave them (owner request 2026-12-03: "arrange inventory by names"). Only the ORDER of existing nodes is
+   *  changed: nothing is created, removed, or edited, and a list already in order is not touched, so the observer settles. */
+  function sortByName(inv) {
+    if (!maps) return
+    var tb = inv.table.tBodies && inv.table.tBodies[0]
+    if (tb) {
+      var rows = [].slice.call(tb.querySelectorAll('tr'))
+      var keyed = rows.map(function (tr, i) {
+        var c = tr.children, sku = c.length > inv.sku ? clean(c[inv.sku].textContent) : ''
+        var v = maps.bySku[sku]
+        return { node: tr, name: v ? v.name.toLowerCase() : '￿', i: i }
+      })
+      var sorted = keyed.slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : a.i - b.i })
+      if (!sorted.every(function (x, k) { return x.node === rows[k] })) sorted.forEach(function (x) { tb.appendChild(x.node) })
+    }
+    if (inv.list) {
+      var cards = [].slice.call(inv.list.querySelectorAll('.m-row'))
+      if (cards.length) {
+        var parent = cards[0].parentNode
+        var ck = cards.map(function (card, i) {
+          var mono = card.querySelector('.font-mono'), v = mono ? maps.bySku[clean(mono.textContent)] : null
+          return { node: card, name: v ? v.name.toLowerCase() : '￿', i: i }
+        })
+        var csorted = ck.slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : a.i - b.i })
+        if (!csorted.every(function (x, k) { return x.node === cards[k] })) csorted.forEach(function (x) { parent.appendChild(x.node) })
+      }
+    }
+  }
   function decorate() {
     var inv = findInventory()
     if (!inv) return
     if (!maps || Date.now() - loadedAt > REFRESH_MS) reload()
     if (!maps) return
     try { flatBand(inv) } catch (e) { /* the band is extra: the table still gets its photos */ }
+    try { sortByName(inv) } catch (e) { /* the order is extra: the rows stay as the screen drew them */ }
     var slots = []
     var trs = inv.table.querySelectorAll('tbody tr')
     for (var i = 0; i < trs.length; i++) {
