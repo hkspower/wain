@@ -3259,6 +3259,7 @@ function assistant_catalogue(PDO $db): array
     $rows = $db->query(
         'select p.id, p.slug, p.name_en, p.name_ar, p.price, p.sale_price, p.sale_starts_at, p.sale_ends_at,
                 p.category, p.featured, p.featured_sort, p.created_at, p.brand_slug, p.image, p.images,
+                p.desc_en, p.desc_ar,
                 b.name_en as brand_en, b.name_ar as brand_ar,
                 (select count(*) from product_variants v where v.slug = p.slug) as nvar,
                 (select group_concat(v.size) from product_variants v where v.slug = p.slug and v.stock > 0) as sizes
@@ -3269,6 +3270,13 @@ function assistant_catalogue(PDO $db): array
     // Only what the shop lists (name, price, SKU, photo: product-listable.php): the assistant must not recommend a card the shopper cannot open.
     require_once __DIR__ . '/product-listable.php';
     $rows = store_filter_listable($db, $rows);
+    // The fabric (products.fabric, added by fabric.mysql.sql): read only when the column exists, in its own literal query.
+    if (store_column_exists($db, 'products', 'fabric')) {
+        $fab = [];
+        foreach ($db->query('select slug, fabric from products')->fetchAll() as $f) $fab[(string) $f['slug']] = $f['fabric'];
+        foreach ($rows as &$p) $p['fabric'] = $fab[(string) $p['slug']] ?? null;
+        unset($p);
+    }
     $stop = assistant_vocab()['stop'];
     $brands = [];
     $brandToks = [];
@@ -3732,6 +3740,46 @@ function assistant_recommend(PDO $db, array $cfg, string $message, bool $ar): ar
 // one that had not started, one above the list price — and flag it "sale",
 // a number the shop would not charge. A row without the window columns would
 // silently bring that back (a missing key reads as "no bound"), so it refuses.
+// PRODUCT DETAILS (owner, 2026-12-03: "add products data at sporta ai", answer "word to word"): a question about a NAMED
+// product ("what is the Air Max made of", "ايش مواد الكوفية") gets the owner's own description of that product, quoted
+// exactly as it is saved in the shop's own language, and its fabric when one is recorded. A product with no text says so
+// and points to WhatsApp; nothing is written by the assistant. Returns [reply, data] or null when the message is not
+// a question about one product.
+function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
+{
+    $low = mb_strtolower($message);
+    $asks = preg_match('/\b(made of|material|fabric|what is|what\'s|about|describe|description|details?)\b/u', $low) === 1
+        || preg_match('/(مصنوع|مصنوعة|قماش|خامة|خامه|وصف|تفاصيل|ايش|وش |شو |ما هو|ماهو|ما هي|عن )/u', $low) === 1;
+    if (!$asks) return null;
+    $best = null; $bestLen = 0;
+    foreach ((assistant_catalogue($db)['rows'] ?? []) as $p) {
+        foreach (['name_en', 'name_ar'] as $k) {
+            // The name before its colour ("Cagliari Calcio Sweatshirt - Navy" -> "cagliari calcio sweatshirt"): the question names the piece, not the colour.
+            $full = trim((string) $p[$k]);
+            $base = preg_split('/\s(?:[\x{2014}\x{2013}\-]|\x{FFFD})\s/u', $full)[0] ?? $full;
+            $name = mb_strtolower(trim($base));
+            if (mb_strlen($name) >= 4 && mb_strlen($name) > $bestLen && mb_strpos($low, $name) !== false) {
+                $best = $p; $bestLen = mb_strlen($name);
+            }
+        }
+    }
+    if ($best === null) return null;
+    $desc = trim((string) ($ar ? $best['desc_ar'] : $best['desc_en']));
+    $fabric = trim((string) ($best['fabric'] ?? ''));
+    $name = $ar ? $best['name_ar'] : $best['name_en'];
+    if ($desc === '' && $fabric === '') {
+        $reply = $ar
+            ? 'ما عندي وصف مكتوب لـ ' . $name . ' هنا. اسأل على واتساب وبنجاوبك.'
+            : 'I do not have a written description for ' . $name . ' here. Ask us on WhatsApp and we will answer.';
+    } else {
+        $lines = [];
+        if ($desc !== '') $lines[] = $desc;
+        if ($fabric !== '') $lines[] = ($ar ? 'القماش: ' : 'Fabric: ') . $fabric;
+        $reply = implode("\n", $lines);
+    }
+    return [$reply, assistant_products_payload($db, [$best], $ar)];
+}
+
 function assistant_products_payload(PDO $db, array $rows, bool $ar): array
 {
     return [
@@ -5171,7 +5219,12 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     // stays a hello, while «عندكم شي للبنات؟» is the women's shelf.
     // A TOPIC OF THE KNOWLEDGE LAYER is answered there, from the owner's settings, whatever the intent it kept
     // (assistant-faq.php). [reply, data, missed]: `missed` keeps the shop told about a brand it does not carry.
-    if (function_exists('assistant_faq_answer')) {
+    // A NAMED PRODUCT's own text comes before the generic topics (a "what is it made of" about a product is that product's fabric).
+    if ($intent !== 'greeting' && $intent !== 'thanks') {
+        $pd = assistant_product_detail($db, $message, $ar);
+        if ($pd !== null) { $reply = $pd[0]; $data = $pd[1]; }
+    }
+    if ($reply === null && function_exists('assistant_faq_answer')) {
         $known = $topic !== null ? assistant_faq_answer($db, $cfg, $topic, $ar, $message) : null;
         // …and two of the old subjects are said better when the message asks about the RULE (assistant_faq_reword).
         $known ??= assistant_faq_reword($db, $cfg, $intent, $topic, $ar, $message);
