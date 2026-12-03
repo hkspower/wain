@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SITE } from "@/lib/site";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Team,
@@ -257,7 +258,7 @@ export default function HubLobby() {
       <div className="mx-auto max-w-5xl px-6 py-8">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-sm text-white/74 transition hover:text-white">
-            ← Wain?
+            ← {SITE.name}
           </Link>
           <Link href="/race" className="text-sm text-white/74 transition hover:text-white">
             Solo mode →
