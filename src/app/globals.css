@@ -1594,12 +1594,12 @@ html[data-cluster-theme="neon"] .tach-cluster {
 .site-menu-button {
   cursor: pointer;
   list-style: none;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 0.5rem;
   padding: 0.4rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #334155;
+  color: #fff;
 }
 .site-menu-button::-webkit-details-marker { display: none; }
 .site-menu-panel {
@@ -1610,9 +1610,9 @@ html[data-cluster-theme="neon"] .tach-cluster {
   display: grid;
   min-width: 12rem;
   gap: 0.125rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 0.75rem;
-  background: #fff;
+  background: #0d0d0f;
   padding: 0.5rem;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
 }
@@ -1620,9 +1620,9 @@ html[data-cluster-theme="neon"] .tach-cluster {
   border-radius: 0.5rem;
   padding: 0.6rem 0.75rem;
   font-size: 0.95rem;
-  color: #334155;
+  color: rgb(255 255 255 / 0.85);
 }
-.site-menu-link:hover { background: #f8fafc; color: #0f172a; }
+.site-menu-link:hover { background: #1d1d20; color: #fff; }
 @media (max-width: 639px) {
   .site-nav-links { display: none; }
   .site-menu { display: block; }

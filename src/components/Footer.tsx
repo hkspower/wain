@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITE } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -7,12 +8,12 @@ export default function Footer() {
         <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-base text-white">
-              📍
+              🏁
             </span>
             <span className="font-bold text-white">
-              Wain<span className="text-brand-400">?</span>
+              Night<span className="text-brand-400">Racers</span>
             </span>
-            <span className="text-sm text-white/70">— wain nrooh? where shall we go?</span>
+            <span className="text-sm text-white/70">— {SITE.tagline}</span>
           </div>
 
           <div className="flex items-center gap-6 text-sm text-white/60">
@@ -29,7 +30,7 @@ export default function Footer() {
         </div>
 
         <p className="mt-8 text-center text-xs text-white/70">
-          © {new Date().getFullYear()} Wain. Made with ❤️ in Kuwait 🇰🇼
+          © {new Date().getFullYear()} {SITE.name}. Made with ❤️ in Kuwait 🇰🇼
         </p>
       </div>
     </footer>

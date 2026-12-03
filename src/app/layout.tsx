@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import type { Metadata } from "next";
 import {
   Plus_Jakarta_Sans,
@@ -120,12 +121,11 @@ const alexandria = Alexandria({
 
 export const metadata: Metadata = {
   title: {
-    default: "Wain? — Discover where to go in Kuwait",
-    template: "%s | Wain?",
+    default: `${SITE.name} — ${SITE.tagline}`,
+    template: `%s | ${SITE.name}`,
   },
-  description:
-    "Wain (وين) answers the eternal question: wain nrooh? Discover the best landmarks, food, beaches, shopping, and culture across Kuwait.",
-  keywords: ["Kuwait", "places", "things to do", "wain", "discover", "travel"],
+  description: SITE.description,
+  keywords: ["Night Racers", "racing game", "night racing", "Kuwait", "Gulf Road", "arcade racer"],
 };
 
 export default function RootLayout({
