@@ -1,7 +1,7 @@
 // The .htaccess that ships to the asset host's document root.
 //
-// nr.mawsoool.com is a Hostinger subdomain whose document root is a
-// directory INSIDE the parent site's — public_html/Nr — and on this host
+// www.nightracergame.com serves the assets from its document root, a
+// directory INSIDE the hosting account's site — public_html/Nr — and on this host
 // (LiteSpeed) a subdomain rooted below public_html does not read the
 // parent's .htaccess; wainkw.com's own config records exactly that for
 // its staging subdomain. So this file is self-contained: everything the
@@ -28,7 +28,7 @@
 // credentials, and the game fetches them from a different origin. Range
 // is allowed and exposed because <audio> seeks by byte range.
 
-export const NR_HTACCESS = `# nr.mawsoool.com — Night Racer static assets.
+export const NR_HTACCESS = `# www.nightracergame.com — Night Racer static assets.
 # Written by scripts/lib/nr-htaccess.mjs; deployed by npm run deploy:assets.
 # Public files, no credentials, served cross-origin to the game.
 

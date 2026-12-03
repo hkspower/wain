@@ -8,7 +8,7 @@
 // so the dev server, the Capacitor bundle and the Electron build keep
 // loading from their own public/ exactly as before.
 //
-// Set it — `NEXT_PUBLIC_ASSET_BASE=https://nr.mawsoool.com` at build
+// Set it — `NEXT_PUBLIC_ASSET_BASE=https://www.nightracergame.com` at build
 // time, the same way NEXT_PUBLIC_HUB_WS points at the hub (net.ts) — and
 // the web build fetches the same paths from that host instead. Next
 // inlines the value at build time, which is why it is read through a
@@ -37,7 +37,7 @@ export function resolveAssetBase(raw: string | undefined): string {
  *  literal member access. */
 export const ASSET_BASE = resolveAssetBase(process.env.NEXT_PUBLIC_ASSET_BASE);
 
-/** `/models/x.glb` → `https://nr.mawsoool.com/models/x.glb`, or the path
+/** `/models/x.glb` → `https://www.nightracergame.com/models/x.glb`, or the path
  *  unchanged when there is no base. */
 export function assetUrl(path: string, base: string = ASSET_BASE): string {
   return base + (path.startsWith("/") ? path : "/" + path);

@@ -36,7 +36,7 @@ Point clients elsewhere with `NEXT_PUBLIC_HUB_WS=wss://your-server:8787` at buil
 The web build can load its static assets — the car models, music, voice lines, effects and card images under `public/` — from a separate host instead of its own origin:
 
 ```bash
-NEXT_PUBLIC_ASSET_BASE=https://nr.mawsoool.com npm run build   # the production web build
+NEXT_PUBLIC_ASSET_BASE=https://www.nightracergame.com npm run build   # the production web build
 npm run deploy:assets                                           # mirror public/ to that host
 ```
 

@@ -169,7 +169,7 @@ const check = (c, m) => { if (!c) fail.push(m); };
 }
 
 // --- 7. The assets can come from another host, and by default do not --
-// NEXT_PUBLIC_ASSET_BASE points the web build at nr.mawsoool.com. Two
+// NEXT_PUBLIC_ASSET_BASE points the web build at www.nightracergame.com. Two
 // things have to be true of it: unset, every URL is the root-relative
 // path it always was (the mobile bundle and the Steam build depend on
 // that), and set, every asset reference actually goes through it — a
@@ -178,18 +178,18 @@ const check = (c, m) => { if (!c) fail.push(m); };
 {
   check(resolveAssetBase(undefined) === "" && resolveAssetBase("") === "" && resolveAssetBase("  ") === "",
     "an unset base must resolve to the same origin");
-  check(resolveAssetBase("https://nr.mawsoool.com/") === "https://nr.mawsoool.com",
+  check(resolveAssetBase("https://www.nightracergame.com/") === "https://www.nightracergame.com",
     "a trailing slash must be stripped, or every URL carries a double slash");
-  check(resolveAssetBase("nr.mawsoool.com") === "", "a bare host is not a base — it must fall back, not build garbage");
-  check(resolveAssetBase("ftp://nr.mawsoool.com") === "", "only http(s) is a base");
+  check(resolveAssetBase("www.nightracergame.com") === "", "a bare host is not a base — it must fall back, not build garbage");
+  check(resolveAssetBase("ftp://www.nightracergame.com") === "", "only http(s) is a base");
   check(assetUrl("/models/car-gtr.glb", "") === "/models/car-gtr.glb",
     "with no base the path must come back byte for byte");
-  check(assetUrl("/models/car-gtr.glb?v=abc", "https://nr.mawsoool.com") === "https://nr.mawsoool.com/models/car-gtr.glb?v=abc",
+  check(assetUrl("/models/car-gtr.glb?v=abc", "https://www.nightracergame.com") === "https://www.nightracergame.com/models/car-gtr.glb?v=abc",
     "the base is prepended to the path, query and all");
-  check(assetUrl("cars/x.webp", "https://nr.mawsoool.com") === "https://nr.mawsoool.com/cars/x.webp",
+  check(assetUrl("cars/x.webp", "https://www.nightracergame.com") === "https://www.nightracergame.com/cars/x.webp",
     "a path without a leading slash still joins cleanly");
   check(assetHintOrigin("") === null, "no hint for the same-origin default");
-  check(assetHintOrigin("https://nr.mawsoool.com/Nr") === "https://nr.mawsoool.com",
+  check(assetHintOrigin("https://www.nightracergame.com/Nr") === "https://www.nightracergame.com",
     "the hint is the origin, not the base's path");
   check(assetHintOrigin("http://localhost:3000") === null, "no hint for a host that needs no lookup");
 

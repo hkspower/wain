@@ -1,4 +1,4 @@
-// Mirror public/ to the asset host — nr.mawsoool.com, document root Nr/.
+// Mirror public/ to the asset host — www.nightracergame.com, document root Nr/.
 //
 //   npm run deploy:assets -- --dry-run          what would be uploaded
 //   npm run deploy:assets -- --only=radio       one family, e.g. to probe
@@ -77,7 +77,7 @@ const HTACCESS_ONLY = flag("--htaccess-only");
 const ONLY = (opt("--only") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
 const REMOTE_DIR = (process.env.NR_REMOTE_DIR || "Nr").replace(/^\/+|\/+$/g, "");
-const PUBLIC_BASE = (process.env.NR_PUBLIC_BASE || "https://nr.mawsoool.com").replace(/\/+$/, "");
+const PUBLIC_BASE = (process.env.NR_PUBLIC_BASE || "https://www.nightracergame.com").replace(/\/+$/, "");
 const LOCK_PATH = "scripts/lib/nr-assets.lock.json";
 const CONCURRENCY = 3;
 
