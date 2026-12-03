@@ -282,7 +282,17 @@ function sporta_seo_render(string $html, array $meta, string $lang, ?array $payl
         $ld = store_catalogue_jsonld($catalogue, $lang, $meta['title'], $meta['description']);
         if ($ld !== null) $tags[] = '<script type="application/ld+json" data-sporta-ssr-catalogue="true">' . json_encode($ld, $jsonFlags) . '</script>';
     }
-    return str_replace('</head>', implode("\n    ", $tags) . "\n  </head>", $html);
+    $html = str_replace('</head>', implode("\n    ", $tags) . "\n  </head>", $html);
+    // THE PAGE HEADING (2026-12-03, owner: "fix google index issues", answer "yes h1"): the app draws each page's heading after
+    // JavaScript runs, so the HTML the server sends had no <h1> on any page and a crawler that does not run scripts saw none.
+    // A visually hidden <h1> with the page's own title (in the page's language, already used for <title>) goes at the start of
+    // the app root. The app replaces the root's contents when it loads, so the heading is only there before that, and it is
+    // not drawn (sporta-shadows.css, .sporta-ssr-h1). It carries the same words as <title>, so it is not hidden text.
+    $heading = trim((string) preg_replace('/\s*[—–-]\s*(?:Sporta|سبورتا)\s*$/u', '', (string) $meta['title']));
+    if ($heading !== '' && preg_match('~<div id="root"[^>]*>~i', $html)) {
+        $html = preg_replace('~(<div id="root"[^>]*>)~i', '$1<h1 class="sporta-ssr-h1">' . $esc($heading) . '</h1>', $html, 1) ?? $html;
+    }
+    return $html;
 }
 
 function sporta_seo_serve(): void {
