@@ -55,7 +55,7 @@ DP_ICON = 630
 # One cover per thing the company actually does or runs. The title under the
 # circle is set in Instagram itself; these names are the file names.
 COVERS = [
-    ("about",      "i-sail",       "من نحن"),
+    ("about",      "i-mark",       "من نحن"),
     ("services",   "i-blocks",     "خدماتنا"),
     ("web",        "i-globe",      "المواقع"),
     ("apps",       "i-phone",      "التطبيقات"),
@@ -137,8 +137,8 @@ def main() -> int:
         (OUT / f"{name}.svg").write_text(svg)
         written.append((name, title))
 
-    # the profile picture — the square boum, the company's own mark
-    dp_vb, dp_body = symbols["i-sail"]
+    # the profile picture — the astrolabe, the company's mark
+    dp_vb, dp_body = symbols["i-mark"]
     (OUT / "profile-dp.svg").write_text(dp_svg(dp_vb, dp_body))
 
     # Render to PNG through the same Chromium the rest of design/ uses. SVG in,
@@ -150,7 +150,9 @@ def main() -> int:
         print("playwright missing — SVGs written, PNGs skipped")
         return 0
 
-    chrome = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+    # the Chromium this container ships, or the one the notes name, whichever is installed
+    CHROMES = ("/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome")
+    chrome = next((c for c in CHROMES if Path(c).exists()), CHROMES[0])
     with sync_playwright() as pw:
         br = pw.chromium.launch(executable_path=chrome)
         pg = br.new_context(viewport={"width": SIZE, "height": SIZE},
