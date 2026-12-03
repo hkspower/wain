@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function Footer() {
   return (
     <footer className="border-t border-slate-100 bg-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="site-container site-footer">
         <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
           <div className="flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-base text-white">

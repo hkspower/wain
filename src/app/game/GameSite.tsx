@@ -169,7 +169,7 @@ export default function GameSite({
       </section>
 
       {/* ---------------------------------------------------- PILLARS */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-section">
         <div className="grid gap-5 sm:grid-cols-2">
           {PILLARS.map((p) => (
             <div
@@ -185,7 +185,7 @@ export default function GameSite({
       </section>
 
       {/* ---------------------------------------------------- GALLERY */}
-      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      <section className="site-section site-section--flush-bottom">
         <SectionHead title={t(LABELS.gallery)} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GALLERY.map((shot, i) => (
@@ -214,8 +214,8 @@ export default function GameSite({
       </section>
 
       {/* ------------------------------------------------------- ROAD */}
-      <section className="border-y border-white/10 bg-night-900">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-band">
+        <div className="site-section">
           <SectionHead title={t(ROAD.heading)} />
           <p className="max-w-3xl leading-7 text-white/70">{t(ROAD.body)}</p>
 
@@ -251,7 +251,7 @@ export default function GameSite({
       </section>
 
       {/* ------------------------------------------------------ FLEET */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-section">
         <SectionHead title={t(FLEET.heading)} />
         <p className="max-w-3xl leading-7 text-white/70">{t(FLEET.body)}</p>
 
@@ -300,8 +300,8 @@ export default function GameSite({
       </section>
 
       {/* ----------------------------------------------------- RIVALS */}
-      <section className="border-y border-white/10 bg-night-900">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-band">
+        <div className="site-section">
           <SectionHead title={t(RIVALS_SECTION.heading)} />
           <p className="max-w-3xl leading-7 text-white/70">{t(RIVALS_SECTION.body)}</p>
 
@@ -341,7 +341,7 @@ export default function GameSite({
       </section>
 
       {/* ---------------------------------------------------- LENGTHS */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-section">
         <SectionHead title={t(LENGTHS.heading)} />
         <p className="max-w-3xl leading-7 text-white/70">{t(LENGTHS.body)}</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -359,8 +359,8 @@ export default function GameSite({
       </section>
 
       {/* ------------------------------------------------------ HOWTO */}
-      <section className="border-y border-white/10 bg-night-900">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-band">
+        <div className="site-section">
           <SectionHead title={t(HOWTO.heading)} />
           <div className="grid gap-5 sm:grid-cols-3">
             {HOWTO.steps.map((s) => (
