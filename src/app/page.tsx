@@ -57,7 +57,7 @@ export default function HomePage() {
       </section>
 
       {/* Categories */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-section">
         <div className="mb-8 flex items-end justify-between">
           <div>
             <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
@@ -83,7 +83,7 @@ export default function HomePage() {
 
       {/* Featured */}
       <section className="bg-slate-50/70">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <div className="site-section">
           <div className="mb-8 flex items-end justify-between">
             <div>
               <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
@@ -107,7 +107,7 @@ export default function HomePage() {
       </section>
 
       {/* How it works */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section className="site-section">
         <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">
           How Wain works
         </h2>

@@ -13,7 +13,7 @@ const links = [
 export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/80 backdrop-blur-md">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <nav className="site-container site-nav">
         <Link href="/" className="flex items-center gap-2">
           <span className="grid size-9 place-items-center rounded-xl bg-brand-600 text-lg text-white shadow-sm">
             📍
@@ -26,7 +26,8 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        {/* Desktop: the row of links. Phone: the menu below takes its place. */}
+        <div className="site-nav-links">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -36,12 +37,24 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
-          <Link
-            href="/explore"
-            className="ml-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
-          >
+        </div>
+
+        <div className="site-nav-end">
+          <Link href="/explore" className="site-cta">
             Find a place
           </Link>
+          {/* A details element opens with no script, so the menu works before
+              anything has loaded. Shown on phones only (see globals.css). */}
+          <details className="site-menu">
+            <summary className="site-menu-button">Menu</summary>
+            <div className="site-menu-panel">
+              {links.map((link) => (
+                <Link key={link.href} href={link.href} className="site-menu-link">
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </details>
         </div>
       </nav>
     </header>
