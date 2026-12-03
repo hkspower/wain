@@ -1016,6 +1016,17 @@ html[data-sporta-route="product"] .boot-hero { display: none !important; }
 }
 .sporta-back:focus-visible { outline: 2px solid #b34d00; outline-offset: 3px; }
 
+/* [back-6] The page's own text link in the product page's main column (the compiled "mt-4 inline-block font-semibold text-brand
+ * underline" link, 83 x 28 px on a phone): a 44 px hit area by padding, with the same margins, so the text does not move. */
+:root[data-sporta-route="product"] .storefront-root main a.mt-4.inline-block.text-brand {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding-block: .5rem;
+  margin-block: calc(1rem - .5rem) -.5rem;
+}
+
 /* [back-5] The arrow: one of the shop's line icons (a mask on a 24-unit grid, 1.5 line, round ends, 20px, drawn in the text colour),
  * mirrored in Arabic: Back points to the START of the line, which is the right in RTL. */
 .sporta-back__icon {
