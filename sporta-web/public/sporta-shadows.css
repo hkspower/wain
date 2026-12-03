@@ -1994,6 +1994,21 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
   margin-block-end: 1rem;
 }
 /* ==== end SHOP CATEGORY CHIPS FULL WIDTH 1124 */
+/* ==== ADD MOTION 1203 (owner, 2026-12-03: "make add to cart motion animation"; script: sporta-features.js flyToBag) ====
+ * The dot that leaves the Add button for the bag icon: the logo orange, 18px, drawn above the header, never clickable. Its path
+ * and timing are in the script (Web Animations); this only gives it its look. */
+.sporta-fly {
+  position: fixed;
+  z-index: 2147483600;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ff7b17;
+  box-shadow: 0 0 0 3px rgba(255, 123, 23, 0.25);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+/* ==== end ADD MOTION 1203 */
 /* ==== PRODUCT CARDS 1119 (2026-11-19, owner: "improve cards style at products grids"; scans: PRODUCTS-GRID-SCAN-2026-11-18.md,
  * CARDS-SCAN-2026-11-18.md; proof: npm run test:cards-1119) =======================================================================
  * The frame of the card (16px radius, 1px border, resting shadow, 4:5 photo, the 44px heart and "+") is the owner's and stays. What

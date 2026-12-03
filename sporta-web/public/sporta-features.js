@@ -1584,10 +1584,36 @@
       if (cart) {
         cart.setAttribute('data-sporta-bump', '')
         setTimeout(function () { cart.removeAttribute('data-sporta-bump') }, 700)
+        // ADD MOTION 1203: a dot leaves the button and arcs into the bag icon (the bag bump above is the landing).
+        try { flyToBag(btn, cart) } catch (e) { /* the motion is extra: the bag still counts */ }
       }
       say(t.added + (name ? ': ' + name : '') + (size ? t.size + size : '') + '. ' + (lang() === 'ar' ? 'في حقيبتك ' + pieces(count) + '.' : pieces(count) + ' in your bag.'))
       showToast(name, count)
       try { if (navigator.vibrate && !reduced()) navigator.vibrate(10) } catch (e) {}
+    }
+    // ADD MOTION 1203 (owner, 2026-12-03: "make add to cart motion animation"): one dot leaves the Add button and arcs into the
+    // bag icon, then shrinks into it. Web Animations only (no timer, no observer), removed when done, skipped with reduced
+    // motion, and drawn outside every app element (aria-hidden, no pointer events).
+    function flyToBag(from, to) {
+      if (!from || !to || reduced() || typeof from.getBoundingClientRect !== 'function' || !document.body.animate) return
+      var a = from.getBoundingClientRect(), b = to.getBoundingClientRect()
+      if (a.width === 0 || b.width === 0) return
+      var ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2
+      var dot = document.createElement('span')
+      dot.className = 'sporta-fly'
+      dot.setAttribute('aria-hidden', 'true')
+      dot.style.left = (ax - 9) + 'px'
+      dot.style.top = (ay - 9) + 'px'
+      document.body.appendChild(dot)
+      var dx = bx - ax, dy = by - ay
+      var anim = dot.animate([
+        { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+        { transform: 'translate(' + (dx * 0.5) + 'px, ' + (dy * 0.5 - 56) + 'px) scale(1.15)', opacity: 1, offset: 0.5 },
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.3)', opacity: 0.3 }
+      ], { duration: 640, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })
+      var gone = function () { if (dot.parentNode) dot.parentNode.removeChild(dot) }
+      anim.onfinish = gone
+      anim.oncancel = gone
     }
     function watch(btn) {
       var before = bag(), n0 = total(before), delays = [50, 120, 250, 450, 800, 1400], i = 0
