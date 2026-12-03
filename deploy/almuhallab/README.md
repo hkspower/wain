@@ -210,3 +210,12 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 - **The home page's header start button** is hidden while the bar is full height, where the hero button is right there. It shows once the bar compacts. At the top, one start-project tab stop is left.
 - **The 404 lead** is capped at 34em, about 664px on desktop.
 - **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
+
+## The logo mock centred in its cells (3 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-centring-a380ece9.zip` | `index.html`, the four service pages, `404.html`, `site-v200.css` (`?v=20261202-lock14`), `sw.js` (cache `almuhallab-v217-lock14`) | `a380ece9be07f8e8b2e621dcd361b0a0dcb5b7a66422ad82e5f8a45edbe78cd4` |
+
+- **The logo mock's mark and heading** sit at the middle of their cells. They were 18px low, because the space the tag needs was added only above them. The same room now sits above and below, and the tag still clears the heading at every width.
+- **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
