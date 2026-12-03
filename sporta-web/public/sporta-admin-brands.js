@@ -22464,7 +22464,7 @@
 
   // ----------------------------------------------------------------------------------------------------- the chip
   var CSS = '.sal-chip{position:fixed;inset-inline-end:.75rem;bottom:.75rem;z-index:40;display:flex;align-items:center;gap:.5rem;max-width:calc(100vw - 1.5rem);padding:.25rem .25rem .25rem .75rem;border-radius:999px;background:#171a1e;color:#fff;font:600 .75rem/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}'
-    + '.sal-dot{width:.5rem;height:.5rem;border-radius:50%;background:#22c55e;flex:none}.sal-chip[data-state="paused"] .sal-dot,.sal-chip[data-state="offline"] .sal-dot{background:#9ca3af}.sal-chip[data-state="fresh"] .sal-dot{background:#f59e0b}'
+    + '.sal-dot{display:none}.sal-dot{width:.5rem;height:.5rem;border-radius:50%;background:#22c55e;flex:none}.sal-chip[data-state="paused"] .sal-dot,.sal-chip[data-state="offline"] .sal-dot{background:#9ca3af}.sal-chip[data-state="fresh"] .sal-dot{background:#f59e0b}'
     + '.sal-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sal-btn{min-height:2.75rem;padding:.25rem .75rem;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}'
     + '.sal-btn:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px}'
   function mkEl(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
