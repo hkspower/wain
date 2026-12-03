@@ -13760,6 +13760,17 @@
     '.spt-pe-actions{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}',
     '.spt-pe-save{box-sizing:border-box;min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.75rem;background:#4f46e5;color:#fff;font:inherit;font-weight:700;cursor:pointer}',
     '.spt-pe-save:disabled{opacity:.6;cursor:progress}',
+    '.spt-pe-sizes{display:flex;flex-direction:column;gap:.5rem;padding-top:.75rem;border-top:1px solid #e2e8f0}',
+    '.spt-pe-sizes-save{box-sizing:border-box;min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.75rem;background:#4f46e5;color:#fff;font:inherit;font-weight:700;cursor:pointer}',
+    '.spt-pe-sizes-save:disabled{opacity:.6;cursor:progress}',
+    '.spt-pe-sizes-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}',
+    '.spt-pe-sizes-msg{margin:0;font-size:.875rem;color:#475569}',
+    '.spt-pe-sizes-msg[data-bad="1"]{color:#b91c1c;font-weight:600}',
+    '.spt-pe-table{width:100%;border-collapse:collapse;font-size:.875rem}',
+    '.spt-pe-table th,.spt-pe-table td{padding:.35rem .4rem;border-bottom:1px solid #e2e8f0;text-align:start;vertical-align:middle}',
+    '.spt-pe-table thead th{font-size:.75rem;font-weight:700;color:#475569}',
+    '.spt-pe-table input{box-sizing:border-box;min-width:0;width:100%;min-height:2.75rem;padding:.4rem .5rem;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;color:#0f172a;font:inherit}',
+    '.spt-pe-size{font-weight:700;white-space:nowrap}',
     '@media (max-width:640px){.spt-pe-form{grid-template-columns:1fr}}'
   ].join('\n')
 
@@ -13772,7 +13783,10 @@
       reqName: 'Enter the English name.', nameLong: 'The name is over 160 characters.', badPrice: 'Enter a price above 0, with at most three decimals.',
       badSale: 'The sale price must be above 0 and below the price, or empty.', descLong: 'The description is over 280 characters.',
       catLong: 'The category is over 40 characters.', saveFail: 'The product was not saved', noAnswer: 'the server did not answer',
-      dirty: 'Close without saving your changes?', noChange: 'Nothing has changed.' },
+      dirty: 'Close without saving your changes?', noChange: 'Nothing has changed.',
+      sizesTitle: 'Sizes and stock', sizesNone: 'This product has no sizes yet. Add sizes in the Catalogue (Add sizes).', sizesFail: 'Could not read the sizes. Try again.',
+      sizesSave: 'Save sizes', sizesSaved: 'Sizes saved.', sizesBad: 'Check the numbers: stock and low level are whole numbers, the cost has up to three decimals.',
+      sizesConflict: 'Changed elsewhere. The sizes were read again: check them and save once more.', colSize: 'Size', colStock: 'Stock', colLow: 'Low at', colCost: 'Cost (KWD)' },
     ar: { button: 'تعديل منتج', pickTitle: 'تعديل منتج', editTitle: 'تعديل المنتج', search: 'ابحث بالاسم أو الرابط', searchLabel: 'ابحث في المنتجات',
       none: 'لا يوجد منتج مطابق.', loading: 'جارٍ التحميل…', readFail: 'تعذّرت قراءة المنتجات. حاول مرة أخرى.', close: 'إغلاق', save: 'حفظ المنتج', saving: 'جارٍ الحفظ…',
       saved: 'تم الحفظ. حدّث صفحة المخزون لرؤية التغيير.', nameEn: 'الاسم (إنجليزي)', nameAr: 'الاسم (عربي)', price: 'السعر (دينار)',
@@ -13781,7 +13795,10 @@
       reqName: 'أدخل الاسم الإنجليزي.', nameLong: 'الاسم أطول من 160 حرفًا.', badPrice: 'أدخل سعرًا أكبر من صفر، بثلاث خانات عشرية كحد أقصى.',
       badSale: 'سعر التخفيض يجب أن يكون أكبر من صفر وأقل من السعر، أو فارغًا.', descLong: 'الوصف أطول من 280 حرفًا.',
       catLong: 'الفئة أطول من 40 حرفًا.', saveFail: 'لم يُحفظ المنتج', noAnswer: 'لم يرد الخادم',
-      dirty: 'إغلاق دون حفظ التغييرات؟', noChange: 'لا توجد تغييرات.' }
+      dirty: 'إغلاق دون حفظ التغييرات؟', noChange: 'لا توجد تغييرات.',
+      sizesTitle: 'المقاسات والمخزون', sizesNone: 'لا توجد مقاسات لهذا المنتج بعد. أضف المقاسات من الكتالوج (إضافة مقاسات).', sizesFail: 'تعذّرت قراءة المقاسات. حاول مرة أخرى.',
+      sizesSave: 'حفظ المقاسات', sizesSaved: 'تم حفظ المقاسات.', sizesBad: 'تحقّق من الأرقام: المخزون والحد الأدنى أرقام صحيحة، والتكلفة حتى ثلاث خانات عشرية.',
+      sizesConflict: 'تغيّر في مكان آخر. أُعيدت قراءة المقاسات: راجعها واحفظ مرة أخرى.', colSize: 'المقاس', colStock: 'المخزون', colLow: 'حد التنبيه', colCost: 'التكلفة (دينار)' }
   }
 
   var picker = null, editor = null
@@ -13975,6 +13992,8 @@
     actions.appendChild(status); actions.appendChild(save)
     form.appendChild(actions)
     body.appendChild(form)
+    var sizes = sizesBlock(row, t)
+    body.appendChild(sizes.node)
 
     function values() {
       var o = {}
@@ -13983,6 +14002,8 @@
     }
     var initial = JSON.stringify(values())
     st.dirty = function () { return JSON.stringify(values()) !== initial }
+    var productDirty = st.dirty
+    st.dirty = function () { return productDirty() || sizes.dirty() }
 
     firstPhoto(photoUrls(row)).then(function (url) {
       if (!pic.isConnected) return
@@ -14058,6 +14079,123 @@
         status.setAttribute('data-bad', '1')
       })
     })
+  }
+
+  // ------------------------------------------------------------- sizes and stock
+  /** PRODUCT SIZES 1203 (owner request 2026-12-03: "make edit product at one setup", option "invetory"). The product's sizes
+   * and stock inside the same dialog. Reads GET admin.php?r=variants and keeps this product's rows (the slug). Saves with the
+   * two writes the Inventory sizes editor uses, one row at a time, each with THAT row's inventory_version: stock first
+   * (inventory_adjust, type count), then cost and low level (inventory_variant_save). Nothing is written while typing.
+   * Adding a size is not here: it stays in the Catalogue ("Add sizes"). Returns { node, dirty }. */
+  var SIZE_ORDER_1203 = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'ONE']
+  function sizeRank(s) { var i = SIZE_ORDER_1203.indexOf(clean(s).toUpperCase()); return i < 0 ? 99 : i }
+  function sizesBlock(row, t) {
+    var sec = el('section', 'spt-pe-sizes')
+    var h = el('h3', 'spt-pe-cap', t.sizesTitle); h.id = 'spt-pe-sizes-h'
+    sec.setAttribute('aria-labelledby', h.id)
+    var box = el('div', 'spt-pe-body', t.loading)
+    var msg = el('p', 'spt-pe-sizes-msg'); msg.setAttribute('role', 'status')
+    var save = el('button', 'spt-pe-sizes-save', t.sizesSave); save.type = 'button'; save.disabled = true
+    var actions = el('div', 'spt-pe-sizes-actions'); actions.appendChild(msg); actions.appendChild(save)
+    sec.appendChild(h); sec.appendChild(box); sec.appendChild(actions)
+    var rows = [], busy = false
+    function note() { return 'Product editor ' + new Date().toISOString().slice(0, 10) }
+    function cellInput(value, label, mode) {
+      var i = el('input'); i.type = 'text'; i.value = value; i.inputMode = mode; i.autocomplete = 'off'; i.setAttribute('aria-label', label)
+      return i
+    }
+    function dirtyRow(x) {
+      return x.stock.value.trim() !== x.init.stock || x.low.value.trim() !== x.init.low || x.cost.value.trim() !== x.init.cost
+    }
+    function dirty() { return rows.some(dirtyRow) }
+    /** What one row would write, from what is typed: null values mean "leave it", bad means a box holds a non-number. */
+    function plan(x) {
+      var s = x.stock.value.trim(), l = x.low.value.trim(), c = x.cost.value.trim().replace(',', '.')
+      var out = { bad: false, stock: null, low: null, cost: null }
+      if (s !== x.init.stock) { if (/^\d{1,6}$/.test(s)) out.stock = Number(s); else out.bad = true }
+      if (l !== x.init.low) { if (/^\d{1,6}$/.test(l)) out.low = Number(l); else out.bad = true }
+      if (c !== x.init.cost) { if (/^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$/.test(c)) out.cost = Number(c).toFixed(3); else out.bad = true }
+      return out
+    }
+    function failOf(r, x) {
+      if (r.status === 409) return t.sizesConflict
+      var code = r.body && r.body.error ? String(r.body.error) : (r.status ? 'HTTP ' + r.status : t.noAnswer)
+      return x.size + ': ' + t.saveFail + ' (' + code + ')'
+    }
+    function writeRow(x) {
+      var p = plan(x)
+      var stockWrite = p.stock === null ? Promise.resolve(null)
+        : call('inventory_adjust', { sku: x.sku, type: 'count', target_stock: p.stock, expected_version: x.version, note: note() })
+      return stockWrite.then(function (r) {
+        if (r && !r.ok) return failOf(r, x)
+        var version = r && r.body && r.body.variant ? (Number(r.body.variant.inventory_version) || x.version) : x.version
+        if (p.low === null && p.cost === null) return null
+        var body = { sku: x.sku, expected_version: version, note: note() }
+        if (p.cost !== null) body.unit_cost_kwd = p.cost
+        if (p.low !== null) body.low_stock_threshold = p.low
+        return call('inventory_variant_save', body).then(function (r2) { return r2.ok ? null : failOf(r2, x) })
+      })
+    }
+    function draw(list) {
+      box.textContent = ''
+      rows = []
+      if (!list.length) { box.appendChild(el('p', 'spt-pe-none', t.sizesNone)); save.disabled = true; return }
+      var table = el('table', 'spt-pe-table'), thead = el('thead'), hr = el('tr'), tb = el('tbody')
+      ;[t.colSize, t.colStock, t.colLow, t.colCost].forEach(function (c) { var th = el('th', '', c); th.setAttribute('scope', 'col'); hr.appendChild(th) })
+      thead.appendChild(hr); table.appendChild(thead); table.appendChild(tb)
+      list.forEach(function (v) {
+        var size = clean(v.size)
+        var init = {
+          stock: String(v.stock == null ? '' : v.stock),
+          low: String(v.low_stock_threshold == null ? '' : v.low_stock_threshold),
+          cost: v.unit_cost_kwd == null || v.unit_cost_kwd === '' ? '' : Number(v.unit_cost_kwd).toFixed(3)
+        }
+        var x = {
+          sku: clean(v.sku), size: size, version: Number(v.inventory_version) || 0, init: init,
+          stock: cellInput(init.stock, t.colStock + ' ' + size, 'numeric'),
+          low: cellInput(init.low, t.colLow + ' ' + size, 'numeric'),
+          cost: cellInput(init.cost, t.colCost + ' ' + size, 'decimal')
+        }
+        var tr = el('tr')
+        tr.appendChild(el('th', 'spt-pe-size', size))
+        ;[x.stock, x.low, x.cost].forEach(function (inp) { var td = el('td'); td.appendChild(inp); tr.appendChild(td) })
+        tb.appendChild(tr)
+        rows.push(x)
+      })
+      box.appendChild(table)
+      save.disabled = false
+    }
+    function read() {
+      box.textContent = t.loading; save.disabled = true
+      return call('variants').then(function (r) {
+        var list = r.ok && Array.isArray(r.body) ? r.body : (r.ok && r.body && Array.isArray(r.body.data) ? r.body.data : null)
+        if (!list) throw new Error('read')
+        draw(list.filter(function (v) { return clean(v.slug) === clean(row.slug) })
+          .sort(function (a, b) { var d = sizeRank(a.size) - sizeRank(b.size); return d || (clean(a.size) < clean(b.size) ? -1 : clean(a.size) > clean(b.size) ? 1 : 0) }))
+      }).catch(function () { box.textContent = t.sizesFail; save.disabled = true })
+    }
+    save.addEventListener('click', function () {
+      if (busy || save.disabled) return
+      var todo = rows.filter(dirtyRow)
+      if (!todo.length) { msg.textContent = t.noChange; msg.removeAttribute('data-bad'); return }
+      if (todo.some(function (x) { return plan(x).bad })) { msg.textContent = t.sizesBad; msg.setAttribute('data-bad', '1'); return }
+      busy = true; save.disabled = true; msg.textContent = t.saving; msg.removeAttribute('data-bad')
+      var fail = '', i = 0
+      function next() {
+        if (i >= todo.length) {
+          busy = false
+          msg.textContent = fail || t.sizesSaved
+          if (fail) msg.setAttribute('data-bad', '1')
+          read()
+          return
+        }
+        var x = todo[i++]
+        writeRow(x).then(function (err) { if (err && !fail) fail = err; next() })
+      }
+      next()
+    })
+    read()
+    return { node: sec, dirty: dirty }
   }
 
   // ------------------------------------------------------------------- start
