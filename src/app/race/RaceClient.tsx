@@ -2159,15 +2159,32 @@ function raceCut(): { w: number; h: number } | null {
       const p = loadRunProgress();
       setRunsDone(QUESTS.filter((q) => questDone(q, p)).length);
     } catch {}
+    // If the hub did not answer earlier in this session, do not ask again:
+    // a closed hub would otherwise log a refused connection on every visit
+    // to the menu. The flag clears as soon as a probe succeeds.
+    const DOWN = "grn-hub-down";
+    let down = false;
+    try { down = sessionStorage.getItem(DOWN) === "1"; } catch {}
     const ctl = new AbortController();
     const kill = setTimeout(() => ctl.abort(), 2000);
-    fetch(`${DEFAULT_HUB_URL.replace(/^ws/, "http")}/api/v1/status`, { signal: ctl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (j && typeof j.online === "number") setOnlineNow(j.online);
-      })
-      .catch(() => {})
-      .finally(() => clearTimeout(kill));
+    if (!down) {
+      fetch(`${DEFAULT_HUB_URL.replace(/^ws/, "http")}/api/v1/status`, { signal: ctl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j && typeof j.online === "number") {
+            setOnlineNow(j.online);
+            try { sessionStorage.removeItem(DOWN); } catch {}
+          } else {
+            try { sessionStorage.setItem(DOWN, "1"); } catch {}
+          }
+        })
+        .catch(() => {
+          try { sessionStorage.setItem(DOWN, "1"); } catch {}
+        })
+        .finally(() => clearTimeout(kill));
+    } else {
+      clearTimeout(kill);
+    }
     return () => {
       clearInterval(t);
       ctl.abort();
