@@ -7,6 +7,7 @@ import { haptic, HAPTIC } from "@/game/settings";
 import { playSfx } from "@/game/sfx";
 import { ICONS, type IconName } from "./Icons";
 import { num } from "@/game/format";
+import { shareCardDataUrl } from "@/game/sharecard";
 
 /**
  * Post-race results sequence.
@@ -62,9 +63,34 @@ interface Props {
   onNext(): void;
   onRetry(): void;
   onGarage(): void;
+  /** The car the player won in, for the share card. Absent: no share button. */
+  share?: { carName: string; carNameAr: string };
 }
 
-export default function Results({ result, haptics, onNext, onRetry, onGarage }: Props) {
+export default function Results({ result, haptics, onNext, onRetry, onGarage, share }: Props) {
+  // The card is a picture of a battle win and nothing more: the car, the word
+  // WON, the day. No name is written unless the player has chosen one, and
+  // nothing is sent anywhere; the file leaves the device only when they share it.
+  const shareResult = async () => {
+    if (!share) return;
+    const url = shareCardDataUrl({
+      kind: "battle",
+      carName: share.carName,
+      carNameAr: share.carNameAr,
+      value: "WON",
+      date: new Date().toISOString().slice(0, 10),
+    });
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], "night-racers.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Night Racers" }).catch(() => {});
+    } else {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "night-racers.png";
+      a.click();
+    }
+  };
   const [beat, setBeat] = useState<Beat>(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const won = result.outcome === "win";
@@ -327,6 +353,14 @@ export default function Results({ result, haptics, onNext, onRetry, onGarage }: 
                 className="grn-btn grn-btn-primary tap min-w-[7.5rem] flex-1 px-4 py-3 text-sm"
               >
                 REMATCH <span className="grn-ar" lang="ar">مرة ثانية</span>
+              </button>
+            )}
+            {won && share && (
+              <button
+                onClick={shareResult}
+                className="grn-btn grn-btn-ghost tap min-w-[6rem] flex-1 px-4 py-3 text-sm"
+              >
+                SHARE <span className="grn-ar" lang="ar">مشاركة</span>
               </button>
             )}
             <button
