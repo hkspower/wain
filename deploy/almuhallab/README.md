@@ -196,3 +196,17 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 - **HTTP/3 header kept** (`Alt-Svc: h3=":443"`) at the owner's choice. It only helps if the host serves HTTP/3. Check with `design/check-http3.sh` from your own machine; if it reports no h3, delete the block.
 - **This is the first zip with a dotfile.** The deployer copies by rsync, which includes it, but the apply log is the check: it should read `applied 1 files`.
 - **File** is `0644`, so the deployer keeps the mode.
+
+## The UX audit fixes: link and label sizes, one start button on the home page, the 404 measure (3 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-ux-142e08f3.zip` | `index.html`, the four service pages, `404.html`, `site-v200.css` (`?v=20261202-lock13`), `sw.js` (cache `almuhallab-v216-lock13`) | `142e08f391e1e428e2f60d78975738085300e6c414370ec2c0e900bc975e9c27` |
+
+- **Inline arrow links** are at least 44px tall. They were 26 to 36px.
+- **Text** is 14px or larger everywhere. The 12px labels (proof-card tags, the footer lockup, the phone toast, the swatch hex labels, the chat confirmation) and the terminal body at phone width are raised to 14px.
+- **Breadcrumb links** are 44px tall, up from 32px.
+- **The EN button** has a 16px label, up from the browser default of 13px.
+- **The home page's header start button** is hidden while the bar is full height, where the hero button is right there. It shows once the bar compacts. At the top, one start-project tab stop is left.
+- **The 404 lead** is capped at 34em, about 664px on desktop.
+- **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
