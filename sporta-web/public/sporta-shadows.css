@@ -1980,12 +1980,13 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
 }
 /* ==== end CATEGORY FULL WIDTH 1124 */
 
-/* ==== SHOP CATEGORY CHIPS FULL WIDTH 1124 (owner: "shop catogory", answered "show the chips again, full width") =========
- * sporta-grid.css hides the shop's category chips (.catalog-filters) by design. The owner asked for them back: this
- * overrides that one rule for the shop page and lets the chip row take the full screen width. Each chip stays a button
- * with its own label and 44 px target; the row wraps on a phone. */
+/* ==== SHOP CATEGORY CHIPS 1124 / 1203 (owner 2026-11-24: "show the chips again, full width"; owner 2026-12-03: "remove filters",
+ * answer "Shop filters") =========
+ * 1203: the chip row is HIDDEN again on /shop (display: none, the same rule as sporta-grid.css). The grid, the brand banner and the
+ * cards do not change. The compiled app keeps its state; nothing is deleted from the page. The full-width layout below is kept so it
+ * can come back with one line (display: flex). Catalogue and admin filters are not touched here. */
 :root .storefront-root .catalog-page .catalog-filters {
-  display: flex !important;
+  display: none !important;
   flex-wrap: wrap;
   gap: .5rem;
   width: 100%;
