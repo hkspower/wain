@@ -219,3 +219,12 @@ Checked before packing, in Chromium: no contrast failures, no warm surfaces, no 
 
 - **The logo mock's mark and heading** sit at the middle of their cells. They were 18px low, because the space the tag needs was added only above them. The same room now sits above and below, and the tag still clears the heading at every width.
 - **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
+
+## The footer on the service pages (3 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-footer-37d087d0.zip` | the four service pages, `sw.js` (cache `almuhallab-v218-lock14`) | `37d087d0576fdae5da09c294f318f9d75e42098dc46a9d9ba6b1ed8a47d242db` |
+
+- **The copyright row** on the service pages now matches the home page in both languages, including "All rights reserved" and "Almuhallab Code".
+- **Files** are `0644`, so the deployer keeps the modes. Nothing is deleted from the site.
