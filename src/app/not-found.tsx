@@ -5,7 +5,7 @@ export default function NotFound() {
     <div className="mx-auto flex max-w-2xl flex-col items-center px-4 py-28 text-center">
       <p className="text-6xl">🧭</p>
       <h1 className="mt-6 text-3xl font-bold text-white">
-        Wain are you going?
+        Wrong turn on the Gulf Road.
       </h1>
       <p className="mt-3 text-white/60">
         This page doesn&apos;t exist — but plenty of great places do.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITE } from "@/lib/site";
 
 const links = [
   { href: "/explore", label: "Explore" },
@@ -16,13 +17,13 @@ export default function Navbar() {
       <nav className="site-container site-nav">
         <Link href="/" className="flex items-center gap-2">
           <span className="grid size-9 place-items-center rounded-xl bg-brand-600 text-lg text-white shadow-sm">
-            📍
+            🏁
           </span>
           <span className="text-xl font-extrabold tracking-tight text-white">
-            Wain<span className="text-brand-400">?</span>
+            Night<span className="text-brand-400">Racers</span>
           </span>
           <span className="hidden text-sm font-medium text-white/70 sm:inline" dir="rtl" lang="ar">
-            وين؟
+            {SITE.nameAr}
           </span>
         </Link>
 
