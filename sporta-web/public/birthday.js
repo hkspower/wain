@@ -134,7 +134,12 @@
   }
 
   // ---- sign-up form -------------------------------------------------------
+  // 2026-12-03 (owner: "fast register", answer "fewer fields"): the sign-up form no longer asks for the birthday. The
+  // birthday is still asked on My account (the panel below), where a customer can add it at any time. Set to true to bring the
+  // sign-up picker back.
+  var SIGNUP_BIRTHDAY = false
   function mountSignup() {
+    if (!SIGNUP_BIRTHDAY) return
     var nameInput = document.getElementById('customer-name')
     if (!nameInput) return
     var form = nameInput.closest('form')
