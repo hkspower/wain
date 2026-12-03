@@ -2179,6 +2179,13 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
   height: 20px;
   stroke-width: 1.5px;
 }
+/* 1203 (owner, 2026-12-03: "use better size", answer "make the clock the same as the icons"): the Kuwait clock face is drawn at the
+ * same 20 px as the account, language and bag icons on every width (it was 34 px on a phone, 41-42 px on tablet and desktop). Its
+ * 44 px / 46 px control box does not change, so the tap target stays. */
+:root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock > svg {
+  width: 20px;
+  height: 20px;
+}
 /* end TOPBAR ICONS 1120 */
 /* ==== TOPBAR ACCOUNT 1120 (2026-11-19, owner: "remove sporta ai icons from topbar put account profile icons"; script: sporta-features.js TOPBAR ACCOUNT; proof: npm run test:topbar-account-1120) ====
  * The Sporta AI button is not shown in the top bar any more and an account icon stands in its place, beside the clock. The AI button
