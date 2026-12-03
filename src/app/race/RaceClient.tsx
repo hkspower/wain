@@ -4585,7 +4585,7 @@ function raceCut(): { w: number; h: number } | null {
 
             {/* Time of day */}
             <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Sky · <span className="grn-ar" lang="ar">السما</span>
+              Sky · <span className="grn-ar" lang="ar">السماء</span>
             </h3>
             {/* Picture */}
             <h3 className="grn-label mt-6 text-xs text-white/70">
