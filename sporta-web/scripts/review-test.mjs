@@ -49,8 +49,11 @@ const unthrottle = () => run('mariadb', ['sporta', '-e', 'delete from rate_limit
 // reads, so the test cannot pass against a server using a different key.
 const CFG = readFileSync(new URL('../dropin/php-store/config.php', import.meta.url), 'utf8')
 const CRON_KEY = /'cron_key'\s*=>\s*'([^']*)'/.exec(CFG)?.[1] ?? ''
+// 2026-12-03: the review token is signed with a key derived from the cron key for this purpose (store_review_sig), the same
+// derivation as the invoice key, so this mirrors the server exactly.
+const REVIEW_KEY = createHmac('sha256', CRON_KEY).update('sporta-review-key-v1').digest()
 const sig = (track) =>
-  createHmac('sha256', CRON_KEY).update(`review\0${track}`).digest('hex').slice(0, 32)
+  createHmac('sha256', REVIEW_KEY).update(`review\0${track}`).digest('hex').slice(0, 32)
 
 const invite = (track, token) =>
   fetch(`${API}/api.php?r=review_invite&o=${encodeURIComponent(track)}&t=${encodeURIComponent(token)}`)

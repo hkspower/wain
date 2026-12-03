@@ -4246,8 +4246,11 @@ function store_review_sig(string $trackId): string {
     $cfg = store_config();
     // 32 hex characters. This gates a 20% code on one order, not a bank
     // transfer; 128 bits is far past what forging it is worth.
-    return substr(hash_hmac('sha256', 'review' . "\0" . $trackId,
-                            (string)($cfg['cron_key'] ?? '')), 0, 32);
+    // 2026-12-03: signed with a key of its own, derived from the cron key by a purpose label (the same as the invoice key),
+    // so the cron secret is never used directly and a review token cannot be replayed as another kind of token. Review
+    // links sent before this change stop working; they must be sent again.
+    $own = hash_hmac('sha256', 'sporta-review-key-v1', (string)($cfg['cron_key'] ?? ''), true);
+    return substr(hash_hmac('sha256', 'review' . "\0" . $trackId, $own), 0, 32);
 }
 
 // Constant-time compare, because a byte-at-a-time strcmp on a signature is a
