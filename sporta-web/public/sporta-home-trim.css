@@ -249,3 +249,16 @@
   }
 }
 /* ==== end HERO FEEL 1119 */
+
+/* ==== HERO DOTS 1203 (owner, 2026-12-03: "scan ux ui", answer "yes"): the hero's dots and its pause button were 42 px on a desktop
+ * (the Tailwind h-10 / w-10 of the build, scaled by the root font), 2 px short of the 44 px target. Set a 44 px floor on touch-size
+ * screens and up; the dots keep their centre, so the row does not move. Phones already measure 44 px and are not changed here. */
+@media (min-width: 768px) {
+  section[aria-roledescription="carousel"] button[class*="group/dot"],
+  section[aria-roledescription="carousel"] button[aria-label="Pause slideshow"],
+  section[aria-roledescription="carousel"] button[aria-label="إيقاف العرض مؤقتًا"] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+/* ==== end HERO DOTS 1203 */
