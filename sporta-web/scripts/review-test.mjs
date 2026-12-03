@@ -287,6 +287,12 @@ head('marking an order DELIVERED asks the customer for a review')
   // And that link actually opens the review page's data.
   const res = await invite(track, stdout.trim() || sig(track))
   is(res.status === 200, 'and it opens', `${res.status}`)
+
+  // A review link e-mailed BEFORE 2026-12-03 carries the old signature (the raw cron key). It must still open.
+  const legacy = createHmac('sha256', CRON_KEY).update(`review\0${track}`).digest('hex').slice(0, 32)
+  is((await invite(track, legacy)).status === 200, 'a link sent before the key change still opens')
+  is((await invite(track, legacy.replace(/.$/, c => (c === '0' ? '1' : '0')))).status === 404,
+     'and a one-character change to the old signature is still refused')
   void id
 }
 

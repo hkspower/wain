@@ -4255,6 +4255,15 @@ function store_review_sig(string $trackId): string {
     return substr(hash_hmac('sha256', 'review' . "\0" . $trackId, $own), 0, 32);
 }
 
+// The construction used before 2026-12-03: the same HMAC keyed on the raw cron_key. Review links
+// already sent in e-mail carry it, so it is still ACCEPTED (never issued) so those links keep working.
+// It proves the same thing the new one does (the shop issued the link), so accepting it is no weaker
+// than before the change. It is safe to drop once no link sent before 2026-12-03 can still be opened.
+function store_review_sig_legacy(string $trackId): string {
+    $cfg = store_config();
+    return substr(hash_hmac('sha256', 'review' . "\0" . $trackId, (string)($cfg['cron_key'] ?? '')), 0, 32);
+}
+
 // Constant-time compare, because a byte-at-a-time strcmp on a signature is a
 // timing oracle. hash_equals costs nothing and removes the question.
 function store_review_token_ok(string $trackId, string $token): bool {
@@ -4263,7 +4272,10 @@ function store_review_token_ok(string $trackId, string $token): bool {
     // of an empty secret — which is to say, forgeable by anyone who reads this
     // file. Fail closed rather than issue codes to strangers.
     if (($cfg['cron_key'] ?? '') === '') return false;
-    return hash_equals(store_review_sig($trackId), $token);
+    // Both are compared in full (no short-circuit on the first), so the time taken does not say which matched.
+    $current = hash_equals(store_review_sig($trackId), $token);
+    $legacy = hash_equals(store_review_sig_legacy($trackId), $token);
+    return $current || $legacy;
 }
 
 // ------------------------------------------- customer email verification
