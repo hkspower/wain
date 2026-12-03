@@ -115,7 +115,7 @@ export default function GameSite({
             <LangSwitch lang={lang} onChange={choose} />
           </div>
 
-          <h1 className="mt-10 text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl">
+          <h1 className="site-h mt-10 text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl">
             {ar ? (
               <span className="grn-ar-display block">{NAME.ar}</span>
             ) : (
@@ -394,7 +394,7 @@ export default function GameSite({
       {/* -------------------------------------------------------- CTA */}
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-steel-800 to-night-900 px-6 py-14 text-center">
-          <h2 className="text-3xl font-bold sm:text-4xl">{t(CTA.heading)}</h2>
+          <h2 className="site-h text-3xl font-bold sm:text-4xl">{t(CTA.heading)}</h2>
           <p className="mx-auto mt-3 max-w-md text-white/60">{t(CTA.body)}</p>
           <Link
             href="/race"
@@ -440,7 +440,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
 }
 
 function SectionHead({ title }: { title: string }) {
-  return <h2 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>;
+  return <h2 className="site-h mb-4 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>;
 }
 
 function Stat({ n, label, small }: { n: string; label: string; small?: boolean }) {

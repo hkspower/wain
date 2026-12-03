@@ -55,7 +55,7 @@ export default async function PlacePage({ params }: Props) {
       {/* Header */}
       <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
             {place.name}
           </h1>
           <p className="mt-1 text-xl text-white/70" dir="rtl" lang="ar">
@@ -79,7 +79,7 @@ export default async function PlacePage({ params }: Props) {
       {/* Info grid */}
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
-          <h2 className="font-bold text-white">✨ Highlights</h2>
+          <h2 className="site-h font-bold text-white">✨ Highlights</h2>
           <ul className="mt-3 space-y-2">
             {place.highlights.map((h) => (
               <li key={h} className="flex items-start gap-2 text-sm text-white/70">
@@ -90,9 +90,9 @@ export default async function PlacePage({ params }: Props) {
           </ul>
         </div>
         <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
-          <h2 className="font-bold text-white">🕐 Best time to visit</h2>
+          <h2 className="site-h font-bold text-white">🕐 Best time to visit</h2>
           <p className="mt-3 text-sm text-white/70">{place.bestTime}</p>
-          <h2 className="mt-6 font-bold text-white">💰 Price level</h2>
+          <h2 className="site-h mt-6 font-bold text-white">💰 Price level</h2>
           <p className="mt-3 text-sm text-white/70">
             {["Budget-friendly", "Moderate", "Treat yourself"][place.priceLevel - 1]}
           </p>
@@ -102,7 +102,7 @@ export default async function PlacePage({ params }: Props) {
       {/* Related */}
       {related.length > 0 && (
         <div className="mt-14">
-          <h2 className="text-2xl font-bold text-white">
+          <h2 className="site-h text-2xl font-bold text-white">
             More {place.category.toLowerCase()}
           </h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -33,7 +33,7 @@ export default function ExploreClient() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
           Explore Kuwait
         </h1>
         <p className="mt-2 text-white/60">
@@ -92,7 +92,7 @@ export default function ExploreClient() {
       ) : (
         <div className="rounded-2xl border border-dashed border-white/15 py-20 text-center">
           <p className="text-4xl">🤷</p>
-          <h2 className="mt-4 text-lg font-bold text-white">No places found</h2>
+          <h2 className="site-h mt-4 text-lg font-bold text-white">No places found</h2>
           <p className="mt-1 text-white/60">
             Try a different search or category — Kuwait has more to offer!
           </p>
