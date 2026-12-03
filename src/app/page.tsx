@@ -14,7 +14,7 @@ export default function HomePage() {
           <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-900 bg-night-900 px-4 py-1.5 text-sm font-medium text-brand-400 shadow-sm">
             🇰🇼 Your guide to Kuwait
           </p>
-          <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">
+          <h1 className="site-h mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">
             Night Racers.{" "}
             <span className="bg-gradient-to-r from-brand-600 to-brand-400 bg-clip-text text-transparent">
               Own the road.
@@ -30,13 +30,13 @@ export default function HomePage() {
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/race"
-              className="rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700"
+              className="site-btn site-btn-primary rounded-xl px-6 py-3"
             >
               Start racing →
             </Link>
             <Link
               href="/about"
-              className="rounded-xl border border-white/15 bg-night-900 px-6 py-3 font-semibold text-white/85 shadow-sm transition hover:border-brand-800 hover:text-brand-400"
+              className="site-btn site-btn-ghost rounded-xl px-6 py-3"
             >
               What is Night Racers?
             </Link>
@@ -60,7 +60,7 @@ export default function HomePage() {
       <section className="site-section">
         <div className="mb-8 flex items-end justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+            <h2 className="site-h text-2xl font-bold text-white sm:text-3xl">
               Browse by mood
             </h2>
             <p className="mt-1 text-white/60">Whatever the plan, there&apos;s a place.</p>
@@ -86,7 +86,7 @@ export default function HomePage() {
         <div className="site-section">
           <div className="mb-8 flex items-end justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-white sm:text-3xl">
+              <h2 className="site-h text-2xl font-bold text-white sm:text-3xl">
                 Featured this week
               </h2>
               <p className="mt-1 text-white/60">The places everyone&apos;s talking about.</p>
@@ -108,7 +108,7 @@ export default function HomePage() {
 
       {/* How it works */}
       <section className="site-section">
-        <h2 className="text-center text-2xl font-bold text-white sm:text-3xl">
+        <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">
           How it works
         </h2>
         <div className="mt-10 grid gap-8 sm:grid-cols-3">
@@ -149,7 +149,7 @@ export default function HomePage() {
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-700 to-brand-500 px-6 py-14 text-center shadow-xl">
           <div className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-night-900/10 blur-2xl" />
           <div className="pointer-events-none absolute -bottom-12 -left-10 size-56 rounded-full bg-brand-600/20 blur-2xl" />
-          <h2 className="text-3xl font-bold text-white sm:text-4xl">
+          <h2 className="site-h text-3xl font-bold text-white sm:text-4xl">
             Ready for the Gulf Road?
           </h2>
           <p className="mx-auto mt-3 max-w-md text-white">

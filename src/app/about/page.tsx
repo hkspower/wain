@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+      <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
         What is Night Racers?
       </h1>
 
@@ -43,7 +43,7 @@ export default function AboutPage() {
         ].map((item) => (
           <div key={item.title} className="rounded-2xl border border-white/10 bg-night-800/50 p-5">
             <span className="text-2xl">{item.emoji}</span>
-            <h2 className="mt-2 font-bold text-white">{item.title}</h2>
+            <h2 className="site-h mt-2 font-bold text-white">{item.title}</h2>
             <p className="mt-1 text-sm text-white/60">{item.text}</p>
           </div>
         ))}
