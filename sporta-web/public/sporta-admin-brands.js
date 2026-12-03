@@ -13422,6 +13422,8 @@
     // PLACEHOLDER STOCK band (see flatBand): a warning above the Inventory table, read-only.
     '.admin-shell .admin-page .spt-flat{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #fcd34d;border-radius:.75rem;background:#fffbeb;color:#78350f;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
     '.spt-flat-title{margin:0 0 .25rem;font-weight:800}',
+    '.admin-shell .admin-page .spt-value{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #e2e8f0;border-radius:.75rem;background:#f8fafc;color:#0f172a;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
+    '.spt-value-amount{display:block;font-size:1.125rem;font-weight:800;font-variant-numeric:tabular-nums}',
     '.spt-flat-list{margin:0;padding-inline-start:1.25rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;overflow-wrap:anywhere}'
   ].join('\n')
 
@@ -13460,7 +13462,17 @@
           var a = bySlug[s]
           if (a.length >= 2 && a[0] > 0 && a.every(function (n) { return n === a[0] })) flat.push({ slug: s, n: a[0], sizes: a.length })
         })
-        maps = { bySku: bySku, prod: prod, small: small, flat: flat }
+        // STOCK VALUE AT COST: stock x the size's unit cost, summed in whole fils (no float drift). A size with no cost is counted
+        // apart, so the total is never presented as complete when it is not.
+        var valueFils = 0, costed = 0, uncosted = 0
+        v.rows.forEach(function (r) {
+          if (!r || !r.sku) return
+          var stock = Number(r.stock) || 0, c = r.unit_cost_kwd
+          if (c == null || c === '' || !isFinite(Number(c))) { uncosted++; return }
+          costed++
+          valueFils += Math.round(stock * Number(c) * 1000)
+        })
+        maps = { bySku: bySku, prod: prod, small: small, flat: flat, value: { fils: valueFils, costed: costed, uncosted: uncosted } }
         cache = {}
         loadedAt = Date.now()
         return true
@@ -13576,28 +13588,46 @@
     }
     return null
   }
-  /** PLACEHOLDER STOCK band: above the Inventory table, one line per product whose sizes all show the same count (owner request
-   *  2026-11-22: "flag placeholder stock in /backends"). Read only: the counts are not changed and nothing is saved. */
+  /** The notes above the Inventory table, in ONE box: the stock value at cost (owner request 2026-12-03: "add to invetory total
+   *  products value"), then the placeholder list (owner request 2026-11-22: "flag placeholder stock in /backends"). Read only: no
+   *  count or cost is changed and nothing is saved. The box is placed directly above the table and rebuilt only when its content
+   *  changes, so the observer does not loop. */
+  function notesBox(inv) {
+    var box = document.getElementById('spt-inv-notes')
+    if (!box) { box = el('div', 'spt-notes'); box.id = 'spt-inv-notes' }
+    if (box.nextSibling !== inv.table) inv.table.parentNode.insertBefore(box, inv.table)
+    return box
+  }
+  function fmtKwd(fils) {
+    var n = (Math.abs(fils) / 1000).toFixed(3).split('.')
+    return (fils < 0 ? '-' : '') + n[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + n[1]
+  }
   function flatBand(inv) {
-    var old = document.getElementById('spt-flat-band')
-    var list = maps.flat || []
-    if (!list.length) { if (old) old.parentNode.removeChild(old); return }
     styleOnce()
-    var key = list.map(function (x) { return x.slug + ':' + x.n + ':' + x.sizes }).join('|')
-    if (old && old.getAttribute('data-key') === key) {
-      if (old.nextSibling !== inv.table) inv.table.parentNode.insertBefore(old, inv.table)
-      return
+    var box = notesBox(inv)
+    var v = maps.value || { fils: 0, costed: 0, uncosted: 0 }
+    var list = maps.flat || []
+    var key = [v.fils, v.costed, v.uncosted, list.map(function (x) { return x.slug + ':' + x.n + ':' + x.sizes }).join('|')].join('#')
+    if (box.getAttribute('data-key') === key) return
+    box.setAttribute('data-key', key)
+    box.textContent = ''
+    var val = el('div', 'spt-value')
+    val.id = 'spt-value'
+    val.setAttribute('role', 'note')
+    val.appendChild(el('p', 'spt-flat-title', 'Stock value at cost'))
+    val.appendChild(el('span', 'spt-value-amount', fmtKwd(v.fils) + ' KWD'))
+    val.appendChild(el('p', null, v.costed + ' sizes counted with a cost' + (v.uncosted ? ', ' + v.uncosted + ' sizes have no cost yet and are not in the total' : '') + '.'))
+    box.appendChild(val)
+    if (list.length) {
+      var band = el('div', 'spt-flat')
+      band.id = 'spt-flat-band'
+      band.setAttribute('role', 'note')
+      band.appendChild(el('p', 'spt-flat-title', list.length + (list.length === 1 ? ' product has' : ' products have') + ' the same count in every size. Check these are real counts, not placeholders.'))
+      var ul = el('ul', 'spt-flat-list')
+      list.forEach(function (x) { ul.appendChild(el('li', null, x.slug + ': ' + x.n + ' in each of ' + x.sizes + ' sizes')) })
+      band.appendChild(ul)
+      box.appendChild(band)
     }
-    if (old) old.parentNode.removeChild(old)
-    var band = el('div', 'spt-flat')
-    band.id = 'spt-flat-band'
-    band.setAttribute('data-key', key)
-    band.setAttribute('role', 'note')
-    band.appendChild(el('p', 'spt-flat-title', list.length + (list.length === 1 ? ' product has' : ' products have') + ' the same count in every size. Check these are real counts, not placeholders.'))
-    var ul = el('ul', 'spt-flat-list')
-    list.forEach(function (x) { ul.appendChild(el('li', null, x.slug + ': ' + x.n + ' in each of ' + x.sizes + ' sizes')) })
-    band.appendChild(ul)
-    inv.table.parentNode.insertBefore(band, inv.table)
   }
   function decorate() {
     var inv = findInventory()
