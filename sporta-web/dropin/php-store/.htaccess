@@ -17,7 +17,7 @@
 # Nothing routes to them: api.php, seo-page.php, the sitemaps and the cron jobs reach them with require, and no client
 # file fetches them (the names in public/ are comments). db-pool.php answered 404 by its own guard; it is listed here too.
 # categories.php (CATEGORIES-1202, 2026-12-02) only defines functions and constants, like catalogue.php.
-<FilesMatch "^(apple-lib|assistant|assistant-faq|categories|dbcenter|dbcenter-manifest|db-pool|fabric|payment-records|photo-library|photo-limits|profiles|support|xbrl)\.php$">
+<FilesMatch "^(ahed-cost|apple-lib|assistant|assistant-faq|birthday-lib|categories|dbcenter|dbcenter-manifest|db-pool|fabric|payment-records|photo-library|photo-limits|profiles|seo-runtime|support|xbrl)\.php$">
   Require all denied
 </FilesMatch>
 
