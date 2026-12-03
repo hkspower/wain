@@ -2319,7 +2319,12 @@ const STORE_CONTENT_MAX_OVERRIDES = 300;
 const STORE_CONTENT_MAX_BYTES = 60000;
 const STORE_CONTENT_CONTACT_KEYS = [
     'phone', 'whatsapp', 'email', 'address_en', 'address_ar', 'instagram', 'tiktok', 'snapchat', 'x',
+    'google_ads_id', 'google_ads_label',
 ];
+// Google Ads (owner, 2026-12-03: "add google ads setup", store the ID only): the conversion account ID ("AW-" and 6 to 12 digits) and
+// the conversion label. Stored for the day the owner decides on consent; NO tag is loaded from them by this release.
+const STORE_GOOGLE_ADS_ID_RE = '/^AW-[0-9]{6,12}$/D';
+const STORE_GOOGLE_ADS_LABEL_RE = '/^[A-Za-z0-9_\\-]{4,40}$/D';
 // Digits (Western or Arabic-Indic) next to a Kuwaiti-dinar mark, either side.
 const STORE_CONTENT_PRICE_RE = '/(?:[0-9\x{0660}-\x{0669}][0-9\x{0660}-\x{0669}.,\x{066B}\x{066C}]*[\s\x{00A0}\x{202F}]*(?:KWD|K\.?\s?D\.?|\x{062F}\.?\s?\x{0643}\.?)(?![A-Za-z\x{0600}-\x{06FF}]))|(?:(?<![A-Za-z\x{0600}-\x{06FF}])(?:KWD|K\.?\s?D\.?|\x{062F}\.?\s?\x{0643}\.?)[\s\x{00A0}\x{202F}]*[0-9\x{0660}-\x{0669}])/iu';
 
@@ -2416,6 +2421,12 @@ function store_content_contact(mixed $raw): array {
     foreach (['instagram', 'tiktok', 'snapchat', 'x'] as $network) {
         $out[$network] = store_content_social($raw[$network] ?? null, $network);
     }
+    $gid = trim(store_input_string($raw['google_ads_id'] ?? null, 'contact_google_ads_id', 32));
+    if ($gid !== '' && !preg_match(STORE_GOOGLE_ADS_ID_RE, $gid)) store_fail('invalid_contact_google_ads_id');
+    $out['google_ads_id'] = $gid;
+    $glabel = trim(store_input_string($raw['google_ads_label'] ?? null, 'contact_google_ads_label', 64));
+    if ($glabel !== '' && !preg_match(STORE_GOOGLE_ADS_LABEL_RE, $glabel)) store_fail('invalid_contact_google_ads_label');
+    $out['google_ads_label'] = $glabel;
     return $out;
 }
 
@@ -2443,6 +2454,9 @@ function store_site_content(PDO $db): array {
         $value = $stored[$key] ?? '';
         $contact[$key] = is_string($value) ? mb_substr($value, 0, 300) : '';
     }
+    // A stored Google Ads value that does not match its rule is read as empty (a row edited by hand is never shown as an ID).
+    if (!preg_match(STORE_GOOGLE_ADS_ID_RE, $contact['google_ads_id'])) $contact['google_ads_id'] = '';
+    if (!preg_match(STORE_GOOGLE_ADS_LABEL_RE, $contact['google_ads_label'])) $contact['google_ads_label'] = '';
     $v = $raw['v'] ?? 0;
     return ['v' => is_int($v) && $v > 0 ? $v : 0, 'overrides' => $overrides, 'contact' => $contact, 'share' => store_content_share_read($raw['share'] ?? null)];
 }
@@ -2511,10 +2525,19 @@ function store_site_content_save(PDO $db, array $body): array {
     $share = array_key_exists('share', $body) && $body['share'] !== null
         ? store_content_share($body['share'])
         : store_site_content($db)['share'];
+    $contact = store_content_contact($body['contact'] ?? null);
+    // A save that does not carry the Google Ads keys (the text editor and older screens do not send them) keeps the stored ones.
+    $sentContact = is_array($body['contact'] ?? null) ? $body['contact'] : [];
+    if (!array_key_exists('google_ads_id', $sentContact) || !array_key_exists('google_ads_label', $sentContact)) {
+        $storedContact = store_site_content($db)['contact'];
+        foreach (['google_ads_id', 'google_ads_label'] as $k) {
+            if (!array_key_exists($k, $sentContact)) $contact[$k] = $storedContact[$k] ?? '';
+        }
+    }
     $value = [
         'v' => 0,
         'overrides' => array_values($kept),
-        'contact' => store_content_contact($body['contact'] ?? null),
+        'contact' => $contact,
         'share' => $share,
     ];
     // Measured with room for the version number, which is filled in below.
