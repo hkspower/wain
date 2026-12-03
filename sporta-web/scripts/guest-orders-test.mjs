@@ -1038,7 +1038,8 @@ await section('7  admin: list, edit, audit trail, CSV export, CRM contacts', asy
     const before = mails().length
     await drainFulfilment()
     const m = mails().slice(before).find((x) => x.text.includes(target.track))
-    is(!!m && m.text.includes(`OLDST${TAG}`) && !m.text.includes(`NEWST${TAG}`), 'proof: the warehouse mail sent after the edit carries the old street', m ? 'old street in mail' : 'no mail')
+    // 2026-12-03 (G5 fixed): the edit rebuilds the unsent picking list, so the mail sent after it carries the new street.
+    is(!!m && m.text.includes(`NEWST${TAG}`) && !m.text.includes(`OLDST${TAG}`), 'proof: the warehouse mail sent after the edit carries the new street', m ? 'mail sent' : 'no mail')
   }
   const nothing = await adm('customer', { method: 'POST', body: { order_id: Number(tRow.id), fields: { amount: 0.001, payment_status: 'paid', customer_account_id: fx6.accId, track_id: 'HACK' + TAG } } })
   const still = await orderRow(target.track)

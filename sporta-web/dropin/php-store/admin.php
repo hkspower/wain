@@ -2340,6 +2340,13 @@ if ($r === 'customer' && $method === 'POST') {
     $args[] = $id;
     $q = $db->prepare('update orders set ' . implode(', ', $sets) . ' where id = ?');
     $q->execute($args);
+    // G5: a picking list not yet sent to the logistics company carries the address it was queued with. Rebuild it from the
+    // order as it now stands (the same builder that queued it), so the courier gets the corrected address. Sent rows are
+    // left alone: their mail has gone and cannot be changed.
+    $fresh = json_encode(store_fulfilment_payload($db, $id), JSON_UNESCAPED_UNICODE);
+    if ($fresh !== false) {
+        $db->prepare('update fulfilment_outbox set payload = ? where order_id = ? and sent_at is null')->execute([$fresh, $id]);
+    }
     if ($q->rowCount() === 0) {
         $exists = $db->prepare('select 1 from orders where id = ?');
         $exists->execute([$id]);
