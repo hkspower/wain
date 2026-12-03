@@ -121,9 +121,19 @@ function sporta_seo_meta(array $route, string $lang, array $payload, ?array $pro
         $name = sporta_seo_text($product[$isArabic ? 'name_ar' : 'name_en'] ?? '', 160);
         $title = ($name !== '' ? $name : ($isArabic ? 'منتج' : 'Product')) . ($isArabic ? ' — سبورتا' : ' — Sporta');
         $description = sporta_seo_text($product[$isArabic ? 'desc_ar' : 'desc_en'] ?? '', 320);
+        // 2026-12-03: a short product text (the shop's own one-line descriptions are often under 60 characters) is
+        // completed with the product's name and price, both from the database. Nothing is invented.
+        $priceText = isset($product['price']) && is_numeric($product['price']) && (float)$product['price'] > 0
+            ? number_format((float)$product['price'], 3, '.', '') : '';
         if ($description === '') $description = $isArabic
             ? 'تسوّق هذا المنتج من سبورتا في الكويت. اطّلع على المقاسات والسعر وخيارات التوصيل.'
             : 'Shop this product at Sporta Kuwait. View sizes, price and delivery choices.';
+        if (mb_strlen($description) < 60 && $name !== '') {
+            $description = $isArabic
+                ? rtrim($description, ' .') . '. تسوّق ' . $name . ' من سبورتا في الكويت' . ($priceText !== '' ? ' بسعر ' . $priceText . ' د.ك' : '') . '، واطّلع على المقاسات وخيارات التوصيل.'
+                : rtrim($description, ' .') . '. Shop ' . $name . ' at Sporta Kuwait' . ($priceText !== '' ? ' for ' . $priceText . ' KWD' : '') . '. View sizes and delivery choices.';
+            $description = sporta_seo_text($description, 320);
+        }
         if (empty($override['image'])) $image = sporta_seo_image($product['image'] ?? '');
     }
     // /catalogue: the owner's own title and intro (settings.catalogue) are the page's wording, so a crawler that runs no script reads them too.
