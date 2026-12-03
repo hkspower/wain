@@ -5023,6 +5023,10 @@ function raceCut(): { w: number; h: number } | null {
             setGarage(loadGarage());
             setGarageOpen(true);
           }}
+          share={(() => {
+            const c = getCar(loadGarage().car);
+            return { carName: c.name, carNameAr: c.ar };
+          })()}
         />
       )}
 
