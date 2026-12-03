@@ -2427,7 +2427,8 @@ function store_content_contact(mixed $raw): array {
     $glabel = trim(store_input_string($raw['google_ads_label'] ?? null, 'contact_google_ads_label', 64));
     if ($glabel !== '' && !preg_match(STORE_GOOGLE_ADS_LABEL_RE, $glabel)) store_fail('invalid_contact_google_ads_label');
     // A label without its account ID would be an orphan that the storefront can never use (review 2026-12-03).
-    if ($glabel !== '' && $gid === '') store_fail('google_ads_label_needs_id');
+    // When the save does not send the ID at all, the stored ID is merged in by store_site_content_save, which checks again.
+    if ($glabel !== '' && $gid === '' && is_array($raw) && array_key_exists('google_ads_id', $raw)) store_fail('google_ads_label_needs_id');
     $out['google_ads_label'] = $glabel;
     return $out;
 }
@@ -2535,6 +2536,7 @@ function store_site_content_save(PDO $db, array $body): array {
         foreach (['google_ads_id', 'google_ads_label'] as $k) {
             if (!array_key_exists($k, $sentContact)) $contact[$k] = $storedContact[$k] ?? '';
         }
+        if ($contact['google_ads_label'] !== '' && $contact['google_ads_id'] === '') store_fail('google_ads_label_needs_id');
     }
     $value = [
         'v' => 0,

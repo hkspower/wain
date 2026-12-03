@@ -290,7 +290,9 @@ function sporta_seo_render(string $html, array $meta, string $lang, ?array $payl
     // not drawn (sporta-shadows.css, .sporta-ssr-h1). It carries the same words as <title>, so it is not hidden text.
     $heading = trim((string) preg_replace('/\s*[—–-]\s*(?:Sporta|سبورتا)\s*$/u', '', (string) $meta['title']));
     if ($heading !== '' && preg_match('~<div id="root"[^>]*>~i', $html)) {
-        $html = preg_replace('~(<div id="root"[^>]*>)~i', '$1<h1 class="sporta-ssr-h1">' . $esc($heading) . '</h1>', $html, 1) ?? $html;
+        // preg_replace_callback, not a replacement string: a "$1" or "\2" in a product name would be read as a back-reference.
+        $h1 = '<h1 class="sporta-ssr-h1">' . $esc($heading) . '</h1>';
+        $html = preg_replace_callback('~(<div id="root"[^>]*>)~i', static fn (array $m): string => $m[1] . $h1, $html, 1) ?? $html;
     }
     return $html;
 }
