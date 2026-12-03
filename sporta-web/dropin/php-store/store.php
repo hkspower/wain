@@ -4250,7 +4250,7 @@ function store_review_sig(string $trackId): string {
     // transfer; 128 bits is far past what forging it is worth.
     // 2026-12-03: signed with a key of its own, derived from the cron key by a purpose label (the same as the invoice key),
     // so the cron secret is never used directly and a review token cannot be replayed as another kind of token. Review
-    // links sent before this change stop working; they must be sent again.
+    // links sent before this change are still accepted (store_review_sig_legacy).
     $own = hash_hmac('sha256', 'sporta-review-key-v1', (string)($cfg['cron_key'] ?? ''), true);
     return substr(hash_hmac('sha256', 'review' . "\0" . $trackId, $own), 0, 32);
 }
@@ -4316,7 +4316,7 @@ const STORE_INVOICE_KEY_TTL = 7 * 86400;
 // 2026-12-03 (owner: "make invoice key", answer "keep it, make it safe"): the invoice key is signed with a key of its OWN,
 // derived from the cron key by a purpose label, so the cron secret is never used directly to sign a customer's link and a
 // key made for one purpose cannot be replayed as another. Still bound to the order number and the expiry (7 days). Keys
-// issued before this change stop working within a week, which is the TTL.
+// issued before this change are still accepted until they expire (store_invoice_sig_legacy).
 function store_invoice_sig(string $trackId, int $exp): string {
     $cfg = store_config();
     $own = hash_hmac('sha256', 'sporta-invoice-key-v1', (string)($cfg['cron_key'] ?? ''), true);
@@ -4329,12 +4329,22 @@ function store_invoice_key(string $trackId, ?int $now = null): ?string {
     return $exp . '.' . store_invoice_sig($trackId, $exp);
 }
 
+// The signature used before 2026-12-03 (the same HMAC keyed on the raw cron_key). Keys already in customers' hands carry it,
+// so it is still ACCEPTED on read until its own expiry (at most the 7-day TTL). It is never issued.
+function store_invoice_sig_legacy(string $trackId, int $exp): string {
+    $cfg = store_config();
+    return substr(hash_hmac('sha256', 'invoice' . "\0" . $trackId . "\0" . $exp, (string)($cfg['cron_key'] ?? '')), 0, 32);
+}
+
 function store_invoice_key_ok(string $trackId, mixed $key, ?int $now = null): bool {
     if (!is_string($key) || $trackId === '' || (string)(store_config()['cron_key'] ?? '') === '') return false;
     if (!preg_match('/^([0-9]{9,11})\.([a-f0-9]{32})$/D', $key, $m)) return false;
     $exp = (int)$m[1];
     if ($exp < ($now ?? time()) || $exp > ($now ?? time()) + STORE_INVOICE_KEY_TTL + 60) return false;
-    return hash_equals(store_invoice_sig($trackId, $exp), $m[2]);
+    // Both are compared in full, so the time taken does not say which one matched.
+    $current = hash_equals(store_invoice_sig($trackId, $exp), $m[2]);
+    $legacy = hash_equals(store_invoice_sig_legacy($trackId, $exp), $m[2]);
+    return $current || $legacy;
 }
 
 // What a caller holding only the order number may see of the buyer: the
