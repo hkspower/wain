@@ -350,9 +350,12 @@ const FLASH_RANGE = 60;
  * the same gesture, and two pulses because that is what a hand on a
  * stalk actually does.
  */
-const FLASH_RISE = 0.035;
+// Snappier than the first cut: the lamp reaches full main beam in about
+// 20 ms and lets go in 90 ms, so each pulse reads as one hit rather than a
+// slow fade on the way out. The hold stays, so it still reads as deliberate.
+const FLASH_RISE = 0.02;
 const FLASH_HOLD = 0.09;
-const FLASH_FALL = 0.13;
+const FLASH_FALL = 0.09;
 /** The second pulse of one press. */
 const FLASH_PULSE_AT = [0, 0.19];
 /** How far past the dipped beam a main beam reaches. Brightness alone
