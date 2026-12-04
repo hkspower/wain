@@ -1832,7 +1832,16 @@
         requestAnimationFrame(function () { tick = false; place(); });
       }
       addEventListener("scroll", onScroll, { passive: true });
+      /* a section reveals by sliding up into place after the scroll that brought
+         it on screen: nothing scrolls when it lands, so the pill was never asked
+         again and could sit on a heading until the next scroll. Re-check when a
+         transition ends. */
+      document.addEventListener("transitionend", onScroll, { passive: true });
       addEventListener("resize", function () { measure(); onScroll(); });
+      /* the pill is measured once and cached, so the measurement has to wait for
+         the Arabic label to be set in Cairo: measured in the fallback face the
+         pill was 5px shorter and a heading grazing its corner went unnoticed. */
+      if (document.fonts) document.fonts.ready.then(function () { measure(); onScroll(); });
       measure(); place();
     })();
 
