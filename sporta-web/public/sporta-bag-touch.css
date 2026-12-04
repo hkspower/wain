@@ -362,6 +362,13 @@ html[dir="ltr"] .purchase-cart .cart-line :is(h3, p)[dir="auto"] {
   min-width: 2.75rem;
 }
 
+/* [menu-lite] Lighter main menu: the tab labels are weight 500 instead of the build's heavier face, with no
+ * letter-spacing change. Size, colour and the 44px hit area are unchanged, so tap targets and contrast hold. */
+.app-header .navbar-secondary ul .navbar-link {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 /* [menu-5] Keyboard focus in the header: a 3px ring in the bright orange (the 2px ring was 6.7:1 against
  * the charcoal already; the thickness is the owner-facing improvement). Icon buttons and the logo draw it
  * outside, 1px off the box: 4px in all, which is exactly the brand row's new 4px padding, so the ring is
