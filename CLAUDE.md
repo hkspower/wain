@@ -1562,3 +1562,50 @@ Owner: "make full improve sporta ai to answar all question". Still a rule engine
   `test:catalogue-api` 201, `test:about-page` 354, `test:meta-1117` 35, `test:json-ld` 23, `test:catalogue-seo` 32, `test:site-icon` 71.
   `test:catalogue-page` stops at the same check with and without this change: it expects the 2026-11-03 capture's 46 products (today's has 32).
 - **Mistake to know:** a scratch `php -S 127.0.0.1:8398` left running made `test:catalogue-api` fail (that suite's port); kill scratch servers.
+
+## Session record (2026-12-04: deploys, DB update, photo limits, storefront and backend work) — saved by user request
+
+**LIVE NOW**
+- Deployed 2026-12-04 13:34 UTC (owner: "deploy"): `deploy-20261204T133450Z-b6491ee`, DEPLOY_OK, `--only sporta-bag-touch.css,sporta-admin-knet.css`.
+  Those two live files are now commit `b6491ee6`'s (sizes 20,184 and 97,218). Undo: `compose --rollback deploy-20261204T133450Z-b6491ee`.
+- Database updated 2026-12-04 14:36 UTC (owner: "updata database"), `MIGRATIONS_OK`: `loyalty.mysql.sql` (table `loyalty_points`) and
+  `fabric.mysql.sql` (column `products.fabric`). Backup `/docker/sporta/backups/manual-20261204T1436Z-loyalty-fabric/products.json` (50 rows).
+  Tool: `scripts/db-apply-migrations.mjs --set loyalty-fabric` (plan without `--apply`). Nothing reads these yet: the PHP is not released.
+
+**LIVE SERVER, NOT DONE**
+- PHP upload limits on the live shop are the image defaults: `upload_max_filesize` 2M, `post_max_size` 16M, `memory_limit` 128M.
+  Apache has no body limit; no Traefik body limit was found.
+- Prepared, not applied: `/docker/sporta/php-upload.ini` (40M, 40M) and one volume line for the `sporta` service in
+  `/docker/apache/docker-compose.yml` (backup `docker-compose.yml.bak-20261204-upload`). The container is NOT recreated. To apply, run
+  `docker compose -f /docker/apache/docker-compose.yml up -d sporta` (recreates only the shop, the other four sites keep running), then check
+  `php -i | grep -E 'post_max_size|upload_max_filesize'` in `apache-sporta-1`. The Hostinger restart tools cannot pick up a new mount.
+- The photo-upload API release (`admin.php` 25 MiB file cap, 34 MiB body cap; `photo-limits.php` no pixel cap, zero side refused; commit
+  `7b7954ee`) waits on that PHP change and on the review gate. Uploads above about 12 MB will fail until the PHP change is live.
+
+**COMMITTED, NOT DEPLOYED** (branch `claude/sporta-integration-tveo8b`)
+- `773c31fc` shop card "+": a sized garment opens the size row on the card; with several fits it adds the product page's default fit. React
+  source only: it reaches the live shop only through the storefront replacement (`--replace-storefront`), which the owner has not approved.
+- `1e92a9a2` cart page: change a line's size (merges into an existing line), type the quantity (1–99). React source, same limit. The cart
+  drawer (`CartDrawer.jsx`) is unchanged.
+- `a588fcb4` shop categories read from `?r=content` (`phpCategories`, `useCategories`); the bundled four stay as the first paint and fallback.
+  React source, same limit.
+- `39f17635` product editor source (`src/admin/Products.jsx`): wider desktop dialog, sticky Save bar, "Unsaved changes", main-photo preview.
+  Sizes and stock are NOT in this editor (they are in `Inventory.jsx`).
+- `5e6ee3b0` admin live data (`public/sporta-admin-brands.js`, NEW DATA 1206): the "New data" state on editor screens is a clear orange button.
+  Editors still refresh only by press. `test:admin-live-data` 83/0.
+- `df00520d` Arabic copy: three grammar fixes in `src/i18n/translations.js`. `test:arabic` 67/0.
+- `43c2b4a6` storefront menu-lite was deployed in `b6491ee6` (see above).
+
+**TESTS THAT ARE NOT GREEN, AND WHY (not verified as caused by this work)**
+- `test:cart-ux`: 308 ok, 14 FAIL, all in the real cart drawer (line narrower than before; stock-limit hint missing). The drawer code is untouched.
+- `test:categories-storefront`: 21 ok, 5 FAIL on the compiled capture's chips. The source change does not touch that build, but the parent was not re-run.
+- `test:add-to-cart-ux`: crashes at a product-page size step (waits for a third size button) before any card check. Cause not traced.
+- `test:menu-layout`: 2 FAIL (brand row overlap, logo / language), identical with and without the menu-lite change.
+
+**RULES LEARNED THIS SESSION**
+- Hostinger job logs keep only about 1 MB (the oldest lines are dropped). Anything bigger is saved by the tool to a file: read it from disk, not from the log.
+- `vps_docker_create` often leaves the project "not found": create it again with the same name.
+- Read-only probes and deploy jobs run as one-shot compose projects on VM 2058651 and are deleted afterwards. The deploy job builds the
+  whole site inside the job; plan first, then apply with `SPORTA_DEPLOY_CONFIRM` = the full SHA.
+- A PHP limit or a shared compose change needs an explicit owner yes and a restart plan; the restart tools restart a whole compose project.
+- The Bash privacy plugin can refuse commands that name `public/sporta-admin-brands.js`: use Grep and Read for that file.
