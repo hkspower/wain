@@ -7034,9 +7034,14 @@ export class GameEngine {
       targetSpeed = gap > 350 ? 18 : gap > 120 ? 26 : 33;
     } else if (r.state === "battle") {
       const gap = this.track.deltaAhead(this.player.s, r.s);
+      // The rival is matched to the player's car. Its own top speed alone
+      // let a rival run away from a slower car, and left a faster one with
+      // nothing to do; capping it at the player's top (plus 2%) keeps every
+      // battle close until the SP decides it.
+      const matchTop = Math.min(top, this.topSpeedRef * 1.02);
       if (gap > 0) {
         // Rival leads: let the player claw back unless they're slow.
-        targetSpeed = top * (gap > 120 ? 0.86 : 0.97);
+        targetSpeed = matchTop * (gap > 120 ? 0.86 : 0.97);
       } else {
         // Chasing — capped below the player's ~92 m/s ceiling so a clean
         // driver can hold a lead against every rival, boss included.
@@ -7059,7 +7064,7 @@ export class GameEngine {
           lat: this.player.lat - r.lat,
           speed: r.speed,
         });
-        targetSpeed = Math.min((top * 1.05) / Math.sqrt(rTow.drag), 90);
+        targetSpeed = Math.min((matchTop * 1.05) / Math.sqrt(rTow.drag), 90);
       }
     } else {
       targetSpeed = Math.max(0, r.speed - 8 * dt); // defeated: pull over
