@@ -2154,8 +2154,8 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   .admin-shell .admin-content :is(input, select, textarea, button) { scroll-margin-bottom: 9rem; }
   .admin-shell .admin-content .admin-returns__cards > * { min-width: 0; max-width: 100%; }
   .admin-shell .admin-content .admin-returns__cards :is(span, small, button, p) { overflow-wrap: anywhere; white-space: normal; }
-  .admin-shell .sie-ov .sie-table { display: block; overflow-x: auto; max-width: 100%; }
-  .admin-shell .sie-ov .sie-table :is(td, th):first-child { position: sticky; inset-inline-start: 0; background: inherit; }
+  .sie-ov .sie-table { display: block; overflow-x: auto; max-width: 100%; }
+  .sie-ov .sie-table :is(td, th):first-child { position: sticky; inset-inline-start: 0; background: inherit; }
   .admin-shell .payment-settings [class*="font-mono"],
   .admin-shell .payment-settings code { overflow-wrap: anywhere; word-break: break-all; }
   .admin-shell .admin-content [class*="font-mono"] { overflow-wrap: anywhere; }
@@ -2330,6 +2330,19 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
 }
 .admin-shell .m-header__mark,
 .admin-shell span.m-header__mark { background-color: #b34d00 !important; }
+/* ===== PHONE FOCUS 1204: the Inventory editor (div.sie-ov) is appended to document.body, OUTSIDE .admin-shell, so the admin-shell
+ * focus ring and field border rules above never reached it (found by admin-inventory-phone-test.mjs, 2026-12-04: its fields kept
+ * the 2.54:1 border and a focused field had only a colour change). The same two rules, scoped to the editor itself. */
+.sie-ov :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #b34d00;
+  outline-offset: 2px;
+}
+.sie-ov :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) {
+  border-color: #6b7280;
+}
+/* CONTRAST 1204: the Support status words on the pending pill were #64748b on #fff1d6 (4.26:1, scan 2026-12-04): slate-600
+ * #475569 on the same pill is 6.8:1. The resolved and closed words keep their own ink (the rules above). */
+.admin-shell .admin-content .support-admin__status { color: #475569; }
 .admin-shell .admin-content,
 .admin-shell .m-sheet,
 .admin-shell .admin-editor-modal,
@@ -2342,7 +2355,7 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
     max-width: 100%;
     box-sizing: border-box;
   }
-  .admin-shell .sie-in { width: 100%; }
+  .sie-in { width: 100%; }
   .admin-shell .m-tabbar,
   .admin-shell .sal-chip,
   .admin-shell .sal-btn { scroll-margin-bottom: 6.5rem; }
@@ -2350,9 +2363,9 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   .admin-shell .spn-file,
   .admin-shell input.spn-file,
   .admin-shell input[type="file"]:not(.sr-only) { min-width: 44px; min-height: 44px; }
-  .admin-shell .sie-ov .sie-body { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .admin-shell .sie-ov .sie-table td:last-child,
-  .admin-shell .sie-ov .sie-table th:last-child { scroll-margin-inline: 1rem; }
+  .sie-ov .sie-body { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .sie-ov .sie-table td:last-child,
+  .sie-ov .sie-table th:last-child { scroll-margin-inline: 1rem; }
   .admin-shell .theme-editor__preview-stage,
   .admin-shell .topbar-editor__preview-stage { overflow-x: auto; }
 }
