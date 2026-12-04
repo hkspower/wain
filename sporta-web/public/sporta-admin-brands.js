@@ -25273,3 +25273,291 @@
   } catch (e) { /* a page this block does not know: leave it alone */ }
 })()
 /* ===== ADMIN CATEGORIES - end ================================================ */
+
+/* ===== ADMIN PRODUCT ON-OFF 1204 - begin ===================================
+ * Owner request 2026-12-04: "add enable and disable products".
+ *
+ * An "Enable / disable products" button in the Catalogue header, beside New product. It opens one list of every product:
+ * its name, its state and one button per row. A product that is on ("Enabled") gets "Disable", which sends
+ * product_active {id, active: false}; a product that is off gets "Enable", which sends product_active {id, active: true}.
+ * A product that is enabled but not in the shop yet says what is missing (the photo or the sizes come from the Catalogue
+ * band), so the owner is not surprised by an "Enabled" that does not show. A search box filters the list.
+ *
+ * READ: GET products_all (the rows the Catalogue already reads: active, listed, hidden_reasons).
+ * WRITE: POST product_active, one product at a time, and nothing else. Every row is read again before its button works,
+ * so a product changed in another tab says so and is not written twice. No storage, no innerHTML, no eval; text is set
+ * with textContent. One 500 ms check to find the Catalogue header, the same pattern as the other header buttons.
+ */
+;(function () {
+  'use strict'
+  try {
+  if (window.__sportaOnOff) return
+  try { Object.defineProperty(window, '__sportaOnOff', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+  var API = '/api/admin.php'
+  var BTN = 'data-spt-onoff-open'
+  var STYLE_ID = 'spt-onoff-style'
+  var CSS = [
+    '.admin-shell .admin-page .spt-onoff-open{font:inherit;font-size:.875rem;font-weight:700;line-height:1.25rem;height:2.5rem;padding:0 1rem;border-radius:.5rem;border:1px solid #475569;background:#fff;color:#1e293b;cursor:pointer;white-space:nowrap;flex-shrink:0}',
+    '.admin-shell .admin-page .spt-onoff-open:hover{background:#f1f5f9}',
+    '.spt-onoff-open:focus-visible,.spt-onoff-btn:focus-visible,.spt-onoff-x:focus-visible,.spt-onoff-search:focus-visible{outline:3px solid #b34d00;outline-offset:2px}',
+    '.spt-onoff-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1e293b}',
+    '.spt-onoff-dlg{box-sizing:border-box;width:min(46rem,100%);max-height:calc(100vh - 2rem);overflow:auto;background:#fff;border-radius:1rem;padding:1.25rem;box-shadow:0 20px 50px rgba(15,23,42,.3)}',
+    '.spt-onoff-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}',
+    '.spt-onoff-title{margin:0;font-size:1.125rem;font-weight:800;color:#0f172a}',
+    '.spt-onoff-x{min-height:2.75rem;min-width:2.75rem;padding:0 .75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer}',
+    '.spt-onoff-intro{margin:.75rem 0;color:#475569}',
+    '.spt-onoff-search{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem .75rem;border:1px solid #6b7280;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
+    '.spt-onoff-count{margin:.5rem 0;color:#475569;font-size:.8125rem}',
+    '.spt-onoff-status{min-height:1.5rem;margin:.5rem 0 0;font-weight:700;color:#166534}',
+    '.spt-onoff-status[data-bad]{color:#9f1239}',
+    '.spt-onoff-list{list-style:none;margin:0;padding:0;border-top:1px solid #e2e8f0}',
+    '.spt-onoff-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .75rem;padding:.75rem 0;border-bottom:1px solid #e2e8f0}',
+    '.spt-onoff-main{min-width:0;flex:1 1 14rem}',
+    '.spt-onoff-name{font-weight:700;color:#0f172a;overflow-wrap:anywhere}',
+    '.spt-onoff-sub{margin-top:.125rem;font-size:.8125rem;color:#475569;overflow-wrap:anywhere}',
+    '.spt-onoff-state{font-weight:700;color:#334155}',
+    '.spt-onoff-state[data-on]{color:#166534}',
+    '.spt-onoff-state[data-off]{color:#9f1239}',
+    '.spt-onoff-btn{min-height:2.75rem;min-width:7rem;padding:0 .875rem;border:1px solid #475569;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
+    '.spt-onoff-btn:disabled{opacity:.6;cursor:progress}',
+    '.spt-onoff-none{padding:1rem 0;color:#475569}',
+    '@media (max-width:480px){.spt-onoff-dlg{padding:1rem}}'
+  ].join('\n')
+  var STR = {
+    en: {
+      open: 'Enable / disable products', title: 'Enable or disable products', close: 'Close',
+      intro: 'A product that is disabled is hidden from the shop and kept with its history. Enable it to show it again. Nothing else changes.',
+      search: 'Search by name or web name', loading: 'Loading the products…', failed: 'The product list could not be loaded. Close this and try again.',
+      count: '{n} products', none: 'No product matches.',
+      on: 'Enabled', off: 'Disabled', shown: 'In the shop', notShown: 'Enabled, not in the shop yet: a photo or a size is missing',
+      disable: 'Disable', enable: 'Enable', working: 'Saving…',
+      done: '{name} is now {state}.', stale: '{name} was changed in another tab. The list is updated; try again if it is still wrong.',
+      e_not_signed_in: 'Your sign-in has expired. Sign in again, then try once more.', r_net: 'Could not reach the server. Nothing was changed.',
+      r_other: 'The server refused it ({token}). Nothing was changed.'
+    },
+    ar: {
+      open: 'تفعيل / إيقاف المنتجات', title: 'تفعيل المنتجات أو إيقافها', close: 'إغلاق',
+      intro: 'المنتج الموقوف يُخفى عن المتجر، ويبقى مع سجله. فعّله لإظهاره من جديد. لا يتغير شيء آخر.',
+      search: 'ابحث بالاسم أو اسم الموقع', loading: 'جارٍ تحميل المنتجات…', failed: 'تعذّر تحميل قائمة المنتجات. أغلق النافذة وحاول مرة أخرى.',
+      count: '{n} منتج', none: 'لا يوجد منتج مطابق.',
+      on: 'مفعّل', off: 'موقوف', shown: 'ظاهر في المتجر', notShown: 'مفعّل، لكنه غير ظاهر في المتجر بعد: صورة أو مقاس ناقص',
+      disable: 'إيقاف', enable: 'تفعيل', working: 'جارٍ الحفظ…',
+      done: 'أصبح {name} {state}.', stale: 'تغيّر {name} في تبويب آخر. تم تحديث القائمة؛ حاول مرة أخرى إن كان الخطأ ما زال قائمًا.',
+      e_not_signed_in: 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى ثم حاول مرة أخرى.', r_net: 'تعذّر الوصول إلى الخادم. لم يتغير شيء.',
+      r_other: 'رفض الخادم الطلب ({token}). لم يتغير شيء.'
+    }
+  }
+  var S = { lang: 'en', rows: null, loaded: false, failed: false, q: '' }
+  var root = null, opener = null, onKey = null
+
+  function t(key, vars) {
+    var s = (STR[S.lang] || STR.en)[key] || STR.en[key] || key
+    if (vars) for (var x in vars) s = s.split('{' + x + '}').join(String(vars[x]))
+    return s
+  }
+  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim() }
+  function shown(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
+  function langOf(node) {
+    var n = node
+    while (n && n.nodeType === 1) { var l = n.getAttribute('lang'); if (l) return l.indexOf('ar') === 0 ? 'ar' : 'en'; n = n.parentElement }
+    return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en'
+  }
+  function nameOf(r) { return (S.lang === 'ar' ? r.name_ar || r.name_en : r.name_en || r.name_ar) || r.slug }
+  function request(route, init) {
+    var o = { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } }
+    if (init) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(init) }
+    return fetch(API + '?r=' + route, o).then(function (res) {
+      return res.json().then(function (b) { return { status: res.status, body: b } }, function () { return { status: res.status, body: null } })
+    }, function () { return { status: 0, body: null } })
+  }
+  function isSignedOut(res) { return res.status === 401 || (res.body && res.body.error === 'not_signed_in') }
+  function reasonText(res) {
+    var tok = res.body && res.body.error
+    if (isSignedOut(res)) return t('e_not_signed_in')
+    if (res.status === 0) return t('r_net')
+    return t('r_other', { token: tok || ('HTTP ' + res.status) })
+  }
+  function setStatus(msg, bad) {
+    var n = root && root.querySelector('[data-spt-onoff="status"]')
+    if (!n) return
+    n.textContent = msg || ''
+    if (bad) n.setAttribute('data-bad', '1'); else n.removeAttribute('data-bad')
+  }
+  function styleOnce() {
+    if (document.getElementById(STYLE_ID)) return
+    var s = document.createElement('style'); s.id = STYLE_ID; s.textContent = CSS
+    document.head.appendChild(s)
+  }
+  function catalogueHeading() {
+    var hs = document.querySelectorAll('.admin-page h1')
+    for (var i = 0; i < hs.length; i++) if (clean(hs[i].textContent) === 'Catalogue' && shown(hs[i])) return hs[i]
+    return null
+  }
+  function ensure() {
+    var h = catalogueHeading()
+    var have = document.querySelector('[' + BTN + ']')
+    if (!h) { if (have) have.remove(); return }
+    var host = h.closest('.admin-page-header') || h.parentElement
+    if (have && have.isConnected && have.parentNode === host) return
+    if (have) have.remove()
+    S.lang = langOf(host)
+    styleOnce()
+    var b = document.createElement('button')
+    b.type = 'button'
+    b.setAttribute(BTN, '1')
+    b.className = 'spt-onoff-open'
+    b.textContent = t('open')
+    b.addEventListener('click', function () { opener = b; openDialog() })
+    b.style.alignSelf = 'center'
+    host.appendChild(b)
+  }
+
+  // ---------------------------------------------------------------- the list
+  function rowState(r) {
+    if (!r.active) return { key: 'off', label: t('off') }
+    if (r.listed) return { key: 'on', label: t('shown') }
+    return { key: 'on', label: t('notShown') }
+  }
+  // products_all answers a bare list (admin.php store_out($rows)); a wrapped {rows: [...]} is accepted too.
+  function rowsOf(body) {
+    if (Array.isArray(body)) return body
+    if (body && Array.isArray(body.rows)) return body.rows
+    return null
+  }
+  function loadRows(keepStatus) {
+    S.loaded = false; S.failed = false; if (!keepStatus) setStatus('')
+    draw()
+    request('products_all').then(function (res) {
+      if (!root) return
+      var rows = rowsOf(res.body)
+      if (res.status !== 200 || !rows) { S.failed = true; S.loaded = true; setStatus(isSignedOut(res) ? t('e_not_signed_in') : t('failed'), true); draw(); return }
+      S.rows = rows.filter(function (r) { return r && typeof r.id !== 'undefined' }).map(function (r) {
+        return { id: r.id, slug: String(r.slug || ''), name_en: r.name_en || '', name_ar: r.name_ar || '', active: Number(r.active) === 1, listed: r.listed === true || Number(r.listed) === 1, busy: false }
+      })
+      S.loaded = true
+      draw()
+    })
+  }
+  function filtered() {
+    var q = clean(S.q).toLowerCase()
+    if (!S.rows) return []
+    return S.rows.filter(function (r) {
+      if (!q) return true
+      return (r.name_en + ' ' + r.name_ar + ' ' + r.slug).toLowerCase().indexOf(q) >= 0
+    })
+  }
+  function draw() {
+    if (!root) return
+    var list = root.querySelector('[data-spt-onoff="list"]')
+    var count = root.querySelector('[data-spt-onoff="count"]')
+    list.textContent = ''
+    if (!S.loaded) { list.appendChild(el('p', 'spt-onoff-none', t('loading'))); count.textContent = ''; return }
+    if (S.failed || !S.rows) { count.textContent = ''; return }
+    var rows = filtered()
+    count.textContent = t('count', { n: rows.length })
+    if (!rows.length) { list.appendChild(el('p', 'spt-onoff-none', t('none'))); return }
+    rows.forEach(function (r) {
+      var li = el('li', 'spt-onoff-row')
+      li.setAttribute('data-spt-onoff-id', String(r.id))
+      var main = el('div', 'spt-onoff-main')
+      main.appendChild(el('div', 'spt-onoff-name', nameOf(r)))
+      main.appendChild(el('div', 'spt-onoff-sub', r.slug))
+      li.appendChild(main)
+      var st = rowState(r)
+      var stateEl = el('span', 'spt-onoff-state', st.label)
+      stateEl.setAttribute(st.key === 'on' ? 'data-on' : 'data-off', '1')
+      li.appendChild(stateEl)
+      var btn = el('button', 'spt-onoff-btn', r.busy ? t('working') : (r.active ? t('disable') : t('enable')))
+      btn.type = 'button'
+      btn.className = 'spt-onoff-btn'
+      btn.disabled = !!r.busy
+      btn.setAttribute('aria-label', (r.active ? t('disable') : t('enable')) + ' ' + nameOf(r))
+      btn.addEventListener('click', function () { toggle(r.id) })
+      li.appendChild(btn)
+      list.appendChild(li)
+    })
+  }
+
+  // ---------------------------------------------------------------- one switch
+  function toggle(id) {
+    var r = S.rows && S.rows.filter(function (x) { return x.id === id })[0]
+    if (!r || r.busy) return
+    var want = !r.active
+    r.busy = true; draw()
+    // Read the row again first: a product switched in another tab is shown as it is now, and nothing is written for it.
+    request('products_all').then(function (rd) {
+      if (!root) return
+      var all = rowsOf(rd.body) || []
+      var fresh = all.filter(function (x) { return x && String(x.id) === String(id) })[0] || null
+      if (rd.status !== 200 || !fresh) { r.busy = false; setStatus(reasonText(rd), true); draw(); return }
+      var nowOn = Number(fresh.active) === 1
+      if (nowOn !== r.active) { r.active = nowOn; r.listed = fresh.listed === true || Number(fresh.listed) === 1; r.busy = false; setStatus(t('stale', { name: nameOf(r) }), true); draw(); return }
+      request('product_active', { id: id, active: want }).then(function (res) {
+        if (!root) return
+        r.busy = false
+        var on = res.body && (res.body.active === 1 || res.body.active === true || res.body.active === '1')
+        if (res.status !== 200 || !res.body || res.body.error || (want ? !on : on)) { setStatus(reasonText(res), true); draw(); return }
+        r.active = want
+        r.listed = want ? r.listed : false
+        setStatus(t('done', { name: nameOf(r), state: want ? t('on') : t('off') }))
+        draw()
+        // Read the list again so every row is the server's; the "is now" line stays put while it loads.
+        loadRows(true)
+      }, function () { r.busy = false; setStatus(t('r_net'), true); draw() })
+    }, function () { r.busy = false; setStatus(t('r_net'), true); draw() })
+  }
+
+  // ---------------------------------------------------------------- the dialog
+  function closeDialog() {
+    if (!root) return
+    root.parentNode && root.parentNode.removeChild(root)
+    root = null
+    if (onKey) { document.removeEventListener('keydown', onKey, true); onKey = null }
+    if (opener && opener.isConnected) opener.focus()
+    opener = null
+  }
+  function openDialog() {
+    if (root) return
+    S.lang = langOf(opener || document.body)
+    S.rows = null; S.q = ''
+    styleOnce()
+    root = el('div', 'spt-onoff-root')
+    root.setAttribute('data-spt-onoff', 'root')
+    var dlg = el('div', 'spt-onoff-dlg')
+    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'spt-onoff-title')
+    dlg.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', S.lang)
+    var head = el('div', 'spt-onoff-head')
+    var title = el('h2', 'spt-onoff-title', t('title')); title.id = 'spt-onoff-title'
+    var x = el('button', 'spt-onoff-x', t('close')); x.type = 'button'; x.className = 'spt-onoff-x'
+    x.addEventListener('click', closeDialog)
+    head.appendChild(title); head.appendChild(x)
+    dlg.appendChild(head)
+    dlg.appendChild(el('p', 'spt-onoff-intro', t('intro')))
+    var search = el('input'); search.type = 'search'; search.className = 'spt-onoff-search'
+    search.placeholder = t('search'); search.setAttribute('aria-label', t('search'))
+    search.addEventListener('input', function () { S.q = search.value; draw() })
+    dlg.appendChild(search)
+    var count = el('p', 'spt-onoff-count'); count.setAttribute('data-spt-onoff', 'count'); count.setAttribute('aria-live', 'polite')
+    dlg.appendChild(count)
+    var status = el('p', 'spt-onoff-status'); status.setAttribute('data-spt-onoff', 'status'); status.setAttribute('role', 'status')
+    dlg.appendChild(status)
+    var list = el('ul', 'spt-onoff-list'); list.setAttribute('data-spt-onoff', 'list')
+    dlg.appendChild(list)
+    root.appendChild(dlg)
+    document.body.appendChild(root)
+    onKey = function (e) {
+      if (e.key === 'Escape' && root) { e.stopPropagation(); closeDialog() }
+    }
+    document.addEventListener('keydown', onKey, true)
+    search.focus()
+    loadRows()
+  }
+
+  function start() {
+    setInterval(function () { if (document.hidden) return; try { ensure() } catch (e) { /* the page keeps working without it */ } }, 500)
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
+  } catch (e) { /* a page this block does not know: leave it alone */ }
+})()
+/* ===== ADMIN PRODUCT ON-OFF 1204 - end ===================================== */

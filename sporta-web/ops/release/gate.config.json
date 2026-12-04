@@ -267,6 +267,8 @@
       "admin-hidden-products",
       "admin-hide-email-hint",
       "admin-inventory-editor",
+      "admin-inventory-phone",
+      "admin-product-onoff",
       "admin-inventory-photos",
       "admin-inventory-product-editor",
       "admin-fabric",
@@ -3504,6 +3506,32 @@
       "triggers": [
         "@admin-addon",
         "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "admin-inventory-phone",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 150,
+      "minOk": 15,
+      "parse": "auto",
+      "measuredSec": 40,
+      "quick": false,
+      "triggers": [
+        "@admin-addon"
+      ]
+    },
+    {
+      "name": "admin-product-onoff",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 200,
+      "minOk": 19,
+      "parse": "auto",
+      "measuredSec": 60,
+      "quick": false,
+      "triggers": [
+        "@admin-addon"
       ]
     },
     {
