@@ -1075,6 +1075,10 @@
       html.scrolled .brand { flex-direction: row; gap: 8px; }
       html.scrolled .brand .logo { width: 30px; height: 32px; }
       html.scrolled .brand .name { font-size: 18px; }
+      /* the text column is as wide as the tagline beneath the name, and the name
+         was centred inside it: in the row it floated ~28px off the mark. Set it
+         against the mark (inline-start, which is the right in RTL). */
+      html.scrolled .brand > div { text-align: start; }
       html.scrolled .brand .en { display: none; }
       nav.site { padding-bottom: 8px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; }
