@@ -47,15 +47,19 @@ if (!exe) {
  *  the width follows it through a uniform scale. The heights are here to
  *  say where the proportions came from. */
 const REAL = {
-  sedan: { name: "a saloon", l: 4.7, w: 1.8, h: 1.47 },
-  zx: { name: "a Z32 300ZX", l: 4.31, w: 1.8, h: 1.26 },
-  gtr: { name: "an R34 Skyline", l: 4.6, w: 1.79, h: 1.36 },
-  rx7: { name: "an FD RX-7", l: 4.3, w: 1.76, h: 1.23 },
-  hatch: { name: "a hot hatch", l: 4.28, w: 1.79, h: 1.47 },
+  // The same reference cars as STYLE_REAL in src/game/cars.ts: the published
+  // length, body width and roof height of one real car per silhouette.
+  sedan: { name: "a Camry XV40 saloon", l: 4.805, w: 1.82, h: 1.47 },
+  zx: { name: "a Z32 300ZX 2+2", l: 4.525, w: 1.8, h: 1.255 },
+  gtr: { name: "an R34 Skyline", l: 4.6, w: 1.785, h: 1.36 },
+  rx7: { name: "an FD RX-7", l: 4.285, w: 1.76, h: 1.23 },
+  hatch: { name: "a Golf Mk4 hatch", l: 4.148, w: 1.735, h: 1.44 },
   // A fourth-generation American pony coupe: very long, very low, and
-  // wide at the hips. The ratio is what matters here — 3.7 long for its
-  // width, where nothing else in this table passes 2.6.
-  pony: { name: "a 90s pony coupe", l: 4.9, w: 1.88, h: 1.32 },
+  // wide at the hips. The ratio is what matters here.
+  pony: { name: "a SN95 Mustang", l: 4.61, w: 1.824, h: 1.345 },
+  pickup: { name: "a Hilux single cab", l: 5.33, w: 1.855, h: 1.795 },
+  super: { name: "a Huracan LP610", l: 4.459, w: 1.924, h: 1.165 },
+  suv: { name: "a Prado 120", l: 4.715, w: 1.875, h: 1.855 },
 };
 
 // How many cars the showroom holds, read from the API rather than typed
