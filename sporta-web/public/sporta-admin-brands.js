@@ -22834,6 +22834,10 @@
     + '.sal-dot{display:none}.sal-dot{width:.5rem;height:.5rem;border-radius:50%;background:#22c55e;flex:none}.sal-chip[data-state="paused"] .sal-dot,.sal-chip[data-state="offline"] .sal-dot{background:#9ca3af}.sal-chip[data-state="fresh"] .sal-dot{background:#f59e0b}'
     + '.sal-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sal-btn{min-height:2.75rem;padding:.25rem .75rem;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}'
     + '.sal-btn:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px}'
+    // NEW DATA 1206: on an editor screen the "New data" state is the one thing to act on, so it is drawn as a clear button: the
+    // logo orange, a 44 px target, and a ring on the chip. The live state is unchanged.
+    + '.sal-chip[data-state="fresh"]{border-color:#f97316;box-shadow:0 0 0 2px #fdba74,0 8px 24px rgba(0,0,0,.25)}'
+    + '.sal-chip[data-state="fresh"] .sal-btn{min-height:2.75rem;padding:.5rem 1rem;border-radius:999px;background:#f97316;color:#111827;font-weight:800;border:0}'
   function mkEl(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
   function timeText() { try { return new Date(checkedAt).toLocaleTimeString(lang() === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) } catch (e) { return '' } }
   var shown0 = ''
