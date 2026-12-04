@@ -2446,3 +2446,8 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   }
   :root[dir="rtl"] .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td):last-child { box-shadow: 1px 0 0 var(--ak-line, #e2e8f0); }
 }
+
+/* ADMIN MENU LITE 1206: the backend menu (the admin sidebar) is lighter: the nav labels drop to weight 500 and the line
+ * icons to a 1.5 stroke. Colours, sizes and the 44px rows are unchanged, so contrast and tap targets hold. */
+.admin-shell .admin-sidebar .admin-nav-item { font-weight: 500; }
+.admin-shell .admin-sidebar .admin-nav-item svg { stroke-width: 1.5; }
