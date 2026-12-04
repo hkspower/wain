@@ -312,7 +312,7 @@
        isolate so the RTL page cannot reorder it. Spacing runs on the 4/8
        rhythm: 8 under the mark, 4 between the lines. */
     .brand { gap: 8px; }
-    .brand .logo { width: 148px; height: 74px; display: block; color: #fff;
+    .brand .logo { width: 68px; height: 74px; display: block; color: #fff;
       transition: width .22s ease, height .22s ease; }
     .brand .name { font-size: 30px; font-weight: 800; color: #fff; line-height: 1.2;
       transition: font-size .22s ease; }
@@ -328,7 +328,7 @@
        company's name is not a masthead. */
     html.scrolled header { padding-top: 8px; }
     html.scrolled .brand { gap: 4px; }
-    html.scrolled .brand .logo { width: 84px; height: 42px; }
+    html.scrolled .brand .logo { width: 39px; height: 42px; }
     html.scrolled .brand .name { font-size: 20px; }
     html.scrolled .brand .en { font-size: 11px; }
     html.scrolled .brand small { max-height: 0; opacity: 0; margin-top: 0; }
@@ -1025,7 +1025,7 @@
       .fcontact a { padding: 10px 0; min-height: 44px; }
     }
     .fbrand .fmark { display: flex; align-items: center; gap: 8px; }
-    .fbrand .logo { width: 36px; height: 36px; color: var(--tint); }
+    .fbrand .logo { width: 33px; height: 36px; color: var(--tint); }
     .fbrand .name { font-weight: 800; color: var(--tint); font-size: 20px; line-height: 1.2; }
     .fbrand p { margin: 12px 0 0; max-width: 30ch; }
 
@@ -1065,7 +1065,7 @@
     /* ═══════ mobile ═══════ */
     @media (max-width: 640px) {
       header { padding: 12px 12px 0; }
-      .brand .logo { width: 116px; height: 58px; }
+      .brand .logo { width: 54px; height: 58px; }
       .brand .name { font-size: 25px; }
       .brand .en { font-size: 12px; letter-spacing: .08em; }
       /* scrolled, the lockup folds to a row — mark beside المهلب — and the
@@ -1073,7 +1073,7 @@
          still stood 220px tall (a third of an SE's screen) because the nav
          wraps to two rows there. The Arabic name never leaves the bar. */
       html.scrolled .brand { flex-direction: row; gap: 8px; }
-      html.scrolled .brand .logo { width: 64px; height: 32px; }
+      html.scrolled .brand .logo { width: 30px; height: 32px; }
       html.scrolled .brand .name { font-size: 18px; }
       html.scrolled .brand .en { display: none; }
       nav.site { padding-bottom: 8px; }
@@ -1144,11 +1144,11 @@
 </head>
 <body id="top">
   <!-- icon sprite: defined once, referenced by <use>, never fetched.
-       The company mark is the Kuwaiti boum, in two fixed forms of one drawing:
-       #i-boum is the wide 2:1 form (masthead, print — the ship at her real
-       proportions), #i-sail the square form for square holes (footer, covers;
-       the tab icon is favicon.svg). Drawn 2026-08-09 from the photograph of
-       the ship, at the owner's direction. -->
+       The company mark is the astrolabe (#i-mark), drawn for the owner's
+       brand. The page draws it in the masthead, the footer and the «made in»
+       line. #i-boum and #i-sail are the retired boum; they stay in the sprite
+       only because the film, the ship animation and the design-system bundle
+       still read them. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-boum" viewBox="0 0 48 24"><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M5.5 18.95C15 19.5 32 19.5 43.4 18.85"/><path fill="currentColor" stroke="none" d="M4.6 12.6C6.3 13.9 8 14.8 9.8 15.15 15 16.4 23 16.5 30.4 15.55 34.6 15 37.7 14.2 40.3 13.2L43.35 6.85 44.35 7.3 41.4 14.4C38.4 18.2 33 20 25.8 20.35 18.4 20.75 11 19.4 7.7 16.7Z"/><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M9.6 16.05C15 17.3 23 17.4 30.3 16.45 34.5 15.9 37.5 15.1 39.6 14.2"/><path fill="none" stroke="currentColor" stroke-width="1.0" stroke-linecap="butt" d="M13 16 14.1 9.23"/><path fill="none" stroke="currentColor" stroke-width="1.0" stroke-linecap="butt" d="M26.8 16.4 28.63 7.79"/><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M7.6 5.2 18.4 11.9M20.5 2.2 35.6 12.6"/><path fill="currentColor" stroke="none" d="M7.6 5.2 18.4 11.9 9.2 13.4Z"/><path fill="currentColor" stroke="none" d="M20.5 2.2 35.6 12.6 23.6 14.4Z"/></symbol><symbol id="i-sail" viewBox="0 0 24 24"><path fill="currentColor" d="M2.4 13.4C3.9 14.6 5.3 15.3 6.9 15.6 10.6 16.3 14.6 16.2 18.4 15.3L20.5 10.4 21.75 10.95 19.6 16.2C17.6 19 14.2 20.2 10.6 20.3 7.3 20.4 5.3 19.5 4.3 17.9Z"/><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="butt" d="M11.6 16.15 12.9 8.8"/><path fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" d="M4.6 3.4 17.2 11.6"/><path fill="currentColor" d="M4.6 3.4 17.2 11.6 6.2 13.6Z"/></symbol>
     <symbol id="i-mark" viewBox="0 0 48 52"> <circle cx="24" cy="4.6" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/> <path d="M24 7.6 V12" fill="none" stroke="currentColor" stroke-width="2.8"/> <circle cx="24" cy="29" r="17" fill="none" stroke="currentColor" stroke-width="3.2"/> <circle cx="24" cy="29" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/> <path d="M11.98 41.02 36.02 16.98" fill="none" stroke="currentColor" stroke-width="3.2"/> <circle cx="24" cy="29" r="2.8" fill="currentColor"/></symbol>
@@ -1195,7 +1195,7 @@
 
   <header>
     <div class="brand">
-      <svg class="logo" viewBox="0 0 48 24" aria-hidden="true"><use href="#i-boum"/></svg>
+      <svg class="logo" viewBox="0 0 48 52" aria-hidden="true"><use href="#i-mark"/></svg>
       <div><span class="name">المهلب</span>
         <span class="en">Almuhallab&nbsp;Code</span>
         <small>شركة برمجة وأنظمة</small></div>
@@ -1681,7 +1681,7 @@
     <div class="fcols">
       <div class="fbrand">
         <div class="fmark">
-          <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sail"/></svg>
+          <svg class="logo" viewBox="0 0 48 52" aria-hidden="true"><use href="#i-mark"/></svg>
           <span class="name">المهلب<br /><small style="font-size:11px;font-weight:600;color:var(--muted)">Almuhallab Code</small></span>
         </div>
         <p>شركة برمجة وأنظمة في الكويت. نبني المواقع وتطبيقات الجوال
@@ -1727,7 +1727,7 @@
     </div>
     <div class="base">
       <span>© <span dir="ltr">2026</span> المهلب كود — Almuhallab Code · جميع الحقوق محفوظة</span>
-      <span class="made"><svg class="ic sm" aria-hidden="true"><use href="#i-sail"/></svg> صُنع في الكويت</span>
+      <span class="made"><svg class="ic sm" aria-hidden="true"><use href="#i-mark"/></svg> صُنع في الكويت</span>
       <a class="top" href="#top"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg> إلى الأعلى</a>
     </div>
   </footer>

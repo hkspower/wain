@@ -2,9 +2,11 @@
 """Build the Almuhallab logo pack — everything a printer, a supplier or a
 partner ever asks for, in one folder.
 
-Every file here is drawn from the page's own sprite (`#i-boum`, `#i-sail` in
-almuhallab/index.html), never redrawn by hand, so the pack cannot drift from
-the mark the site actually flies. Re-run it after any change to the logo:
+Every file here is drawn from the sources the site uses, never redrawn by hand,
+so the pack cannot drift from the mark the site flies: the mark is the
+astrolabe, `#i-mark` in almuhallab/index.html; the wide lockup is the astrolabe
+beside the name, `almuhallab/logo.svg` (built by design/lockup.py); the tab icon
+is `almuhallab/favicon.svg`. Re-run it after any change to the logo:
 
     python3 design/logo_pack.py
 
@@ -20,12 +22,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "almuhallab" / "index.html"
 OUT = ROOT / "design" / "logo-pack"
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+CHROMES = ("/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome")
+CHROME = next((c for c in CHROMES if Path(c).exists()), CHROMES[0])
 
 BROWN = "#6F3F1C"          # --tint-strong, the brand ink
-AMBER = "#e3a556"          # the gradient's light end, logo tile only
 BLACK = "#000000"
 WHITE = "#ffffff"
+
+
+def lockup():
+    """The wide lockup, lifted from almuhallab/logo.svg: its viewBox and its drawing."""
+    src = (ROOT / "almuhallab" / "logo.svg").read_text(encoding="utf-8")
+    m = re.search(r'<svg[^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>', src, re.S)
+    if not m:
+        sys.exit("almuhallab/logo.svg has no viewBox — run design/lockup.py first")
+    return m.group(1), m.group(2)
 
 
 def symbol(sprite_id):
@@ -82,11 +93,11 @@ README = """# حزمة شعار المهلب كود — Almuhallab Code logo pac
 
 | الحالة | الملف |
 |---|---|
-| ترويسة، لافتة، مطبوعات، أي مكان فيه عرض | `svg/boum-wide-brown.svg` |
-| على خلفية بنية أو داكنة | `svg/boum-wide-white.svg` |
-| طباعة بلون واحد، حفر، تطريز، فاكس | `svg/boum-wide-black.svg` |
-| مربع: أيقونة، صورة حساب، غلاف | `svg/boum-square-brown.svg` |
-| أيقونة تبويب المتصفح / تطبيق | `svg/boum-tile.svg` · `ico/almuhallab.ico` |
+| ترويسة، لافتة، مطبوعات، أي مكان فيه عرض | `svg/lockup-brown.svg` |
+| على خلفية بنية أو داكنة | `svg/lockup-white.svg` |
+| طباعة بلون واحد، حفر، تطريز، فاكس | `svg/lockup-black.svg` |
+| العلامة وحدها: أيقونة، صورة حساب، غلاف | `svg/mark-brown.svg` |
+| أيقونة تبويب المتصفح / تطبيق | `svg/tile.svg` · `ico/almuhallab.ico` |
 | من يطلب PNG جاهزاً | `png/` |
 
 **المصدر دائماً هو SVG.** أعطِ المطبعة ملف SVG لا PNG: المتجه يكبر بلا حدود،
@@ -98,7 +109,6 @@ README = """# حزمة شعار المهلب كود — Almuhallab Code logo pac
 |---|---|
 | البني (الحبر الأساسي) | `#6F3F1C` — RGB 111 · 63 · 28 |
 | CMYK تقريبي (طباعة) | 0 · 43 · 75 · 56 |
-| العنبري (طرف التدرّج في المربّع فقط) | `#e3a556` |
 | الأبيض على البني | `#FFFFFF` |
 
 قيمة الـCMYK محسوبة عددياً من الـsRGB بتحويل مباشر، **وليست ملفاً مُدارَ
@@ -110,18 +120,21 @@ README = """# حزمة شعار المهلب كود — Almuhallab Code logo pac
 - **المساحة الحرة**: اترك حول الشعار فراغاً لا يقل عن **ارتفاع الشعار ÷ 4**
   من كل جهة. لا تضع فيه نصاً ولا حدّاً ولا صورة.
 - **الحد الأدنى للشكل العريض**: **90 بكسل عرضاً** على الشاشة، و**20 مم** طباعة.
-  تحته يذوب خط الحزام وخط الماء.
-- **الحد الأدنى للشكل المربع**: **16 بكسل**. هذا الشكل مرسوم خصيصاً ليصمد هناك:
-  هيكل واحد، ساق واحدة، صارٍ واحد، شراع واحد.
-- **تحت 90 بكسل استعمل المربّع، لا تصغير العريض.**
+  تحته يصعب قراءة الاسم.
+- **الحد الأدنى للشكل المربع**: **16 بكسل**. العلامة وحدها تصمد عند هذا الحجم:
+  حلقة كبيرة، وحلقة داخلية، وخط قطري، وحلقة تعليق.
+- **تحت 90 بكسل استعمل المربّع أو العلامة وحدها، لا تصغير العريض.**
 
 ## ما لا يجوز
 
-- لا تُغيّر ألوان الشعار ولا تضع عليه تدرّجاً (عدا ملف `boum-tile.svg` نفسه).
-- لا تُدِر الشعار، ولا تمدّه أو تضغطه — نسبة الشكل العريض **2:1** ثابتة.
+- لا تُغيّر ألوان الشعار ولا تضع عليه تدرّجاً (عدا ملف `tile.svg` نفسه).
+- لا تُدِر الشعار، ولا تمدّه أو تضغطه — نسبة الشكل العريض **145.5 : 52** ونسبة
+  العلامة **48 : 52** ثابتتان.
 - لا تضع الشعار البني على خلفية داكنة؛ استعمل النسخة البيضاء.
-- لا تعِد رسم السفينة. البوم **مدبّب الطرفين** بساق أمامية عالية، وصاريه الطويل
-  **أمام** والقصير خلف، وشراعه لاتيني مائل — أي تغيير في هذا يجعله سفينة أخرى.
+- لا تعِد رسم الأسطرلاب. الحلقة الكبيرة والحلقة الداخلية والخط القطري وحلقة
+  التعليق أجزاؤه؛ أي تغيير في أحدها يجعله شعاراً آخر.
+- لا تعِد كتابة الاسم بخط آخر. الاسم في الملف العريض مرسوم من خط Cairo ومحوّل
+  إلى مسارات، فلا يحتاج الملف إلى خط مثبت.
 - شعار **النوخذة** (المرساة، `almuhallab/icon.svg`) شعار المنتج لا الشركة؛
   لا تستبدل أحدهما بالآخر.
 """
@@ -130,8 +143,8 @@ README = """# حزمة شعار المهلب كود — Almuhallab Code logo pac
 def main():
     from playwright.sync_api import sync_playwright
 
-    wide_vb, wide_paths = symbol("i-boum")
-    sq_vb, sq_paths = symbol("i-sail")
+    wide_vb, wide_paths = lockup()
+    sq_vb, sq_paths = symbol("i-mark")
     tile = (ROOT / "almuhallab" / "favicon.svg").read_text()
 
     for sub in ("svg", "png", "ico"):
@@ -139,11 +152,11 @@ def main():
 
     inks = {"brown": BROWN, "white": WHITE, "black": BLACK}
     for name, colour in inks.items():
-        (OUT / "svg" / f"boum-wide-{name}.svg").write_text(
+        (OUT / "svg" / f"lockup-{name}.svg").write_text(
             svg(wide_vb, wide_paths, colour))
-        (OUT / "svg" / f"boum-square-{name}.svg").write_text(
+        (OUT / "svg" / f"mark-{name}.svg").write_text(
             svg(sq_vb, sq_paths, colour))
-    (OUT / "svg" / "boum-tile.svg").write_text(tile)
+    (OUT / "svg" / "tile.svg").write_text(tile)
 
     written = 7
     with sync_playwright() as p:
@@ -157,12 +170,12 @@ def main():
             for w in (400, 800, 1600):
                 markup = svg(wide_vb, wide_paths, inks[ink])
                 png(page, markup, w, w // 2,
-                    OUT / "png" / f"boum-wide-{w}-{ground}.png", bg, inset=0.06)
+                    OUT / "png" / f"lockup-{w}-{ground}.png", bg, inset=0.06)
                 written += 1
             for s in (16, 32, 64, 128, 256, 512, 1024):
                 markup = svg(sq_vb, sq_paths, inks[ink])
                 png(page, markup, s, s,
-                    OUT / "png" / f"boum-square-{s}-{ground}.png", bg)
+                    OUT / "png" / f"mark-{s}-{ground}.png", bg)
                 written += 1
 
         # the tab/app icon: the gradient tile, at every size Windows asks for

@@ -545,34 +545,24 @@ def identity_checks():
     home = (ROOT / "index.html").read_text()
     logo = (ROOT / "logo.svg").read_text()
 
-    # the mark's own path signature. It lives in three files and they have to
-    # stay one drawing — a favicon that lags a redraw is a second logo
-    SQ_MAST = "M11.6 16.15 12.9 8.8"
-    SQ_HULL = "M2.4 13.4C3.9 14.6 5.3 15.3 6.9 15.6"
-    SQ_SAIL = "M4.6 3.4 17.2 11.6 6.2 13.6Z"
-    W_MAST = "M26.8 16.4 28.63 7.79"
-    W_HULL = "M4.6 12.6C6.3 13.9 8 14.8 9.8 15.15"
-    W_SAIL = "M20.5 2.2 35.6 12.6 23.6 14.4Z"
+    # The mark is the astrolabe, and it lives in four places that have to stay one
+    # drawing: the page's sprite (#i-mark), the lockup (logo.svg), the favicon, and the
+    # generated lockup in the logo pack. A redraw that misses one is a second logo.
+    RING = 'cx="24" cy="29" r="17"'   # the outer ring: the one part every form keeps
     fav = (ROOT / "favicon.svg").read_text()
-    check(S, "the square boum serves the sprite for square holes",
-          'id="i-sail"' in home and SQ_MAST in home and SQ_HULL in home)
-    check(S, "the wide boum is the mark: logo.svg and the #i-boum symbol",
-          'id="i-boum"' in home and W_MAST in logo and W_HULL in logo
-          and W_MAST in home and W_HULL in home)
-    # The boum is the one Kuwaiti dhow that is DOUBLE-ENDED — no transom — and
-    # she is drawn under sail. Bare poles read as a laid-up hull, and a transom
-    # makes her a baghlah. Both were real defects an independent review caught.
-    check(S, "both forms carry a filled lateen sail, not bare poles",
-          W_SAIL in logo and W_SAIL in home and SQ_SAIL in home and SQ_SAIL in fav)
-    check(S, "favicon.svg is the same square drawing as #i-sail, not a second ship",
-          SQ_MAST in fav and SQ_HULL in fav)
-    check(S, "the tall mainmast is forward of the short mizzen, as a boum is rigged",
-          logo.index("M26.8 16.4") > 0 and "M13 16 14.1 9.23" in logo)
-    check(S, "the masthead flies the wide mark; the footer keeps the square",
-          '<use href="#i-boum"/>' in home.split("<footer>")[0].split('class="brand"')[1]
-          and '<use href="#i-sail"/>' in home.split("<footer>")[1])
-    check(S, "the page carries both forms of the mark, not an emoji or a letter",
-          '<use href="#i-boum"/>' in home and '<use href="#i-sail"/>' in home)
+    check(S, "the page carries the astrolabe as its mark (#i-mark)",
+          'id="i-mark"' in home and RING in home)
+    check(S, "the masthead and the footer both fly the astrolabe",
+          '<use href="#i-mark"/>' in home.split("<footer>")[0].split('class="brand"')[1]
+          and '<use href="#i-mark"/>' in home.split("<footer>")[1])
+    check(S, "the page no longer draws the retired boum in its masthead or footer",
+          '<use href="#i-boum"/>' not in home.split("<footer>")[0].split('class="brand"')[1]
+          and '<use href="#i-sail"/>' not in home.split("<footer>")[1])
+    check(S, "the favicon is the astrolabe, not a second ship",
+          RING in fav and "M11.6 16.15" not in fav)
+    check(S, "the wide lockup is the astrolabe beside the name المهلب (logo.svg)",
+          RING in logo and "<title>المهلب</title>" in logo
+          and logo.count("<path") >= 2)
     check(S, "the wordmark is المهلب", '<span class="name">المهلب</span>' in home)
     check(S, "Almuhallab Code sits on its own line beneath المهلب",
           '<span class="en">Almuhallab&nbsp;Code</span>' in home
@@ -930,7 +920,7 @@ def home_checks(pg):
     icons = pg.eval_on_selector_all("main use", "n=>n.length")
     check(S, "the drawn icon set is used throughout", icons >= 14, f"{icons} icons")
     check(S, "the header carries the Almuhallab mark",
-          pg.eval_on_selector("header .logo use", "e=>e.getAttribute('href')") == "#i-boum")
+          pg.eval_on_selector("header .logo use", "e=>e.getAttribute('href')") == "#i-mark")
     check(S, "the wordmark reads المهلب",
           pg.inner_text("header .name").strip() == "المهلب")
     centred = pg.evaluate("""(() => {
@@ -1531,9 +1521,8 @@ def scan_checks(pg, br):
     check(S, "the company favicon is the sail, not the anchor",
           'href="favicon.svg"' in home and 'href="icon.svg"' not in home)
     fav = (ROOT / "favicon.svg").read_text()
-    check(S, "the favicon file draws the boum",
-          "M11.6 16.15 12.9 8.8" in fav
-          and "M2.4 13.4C3.9 14.6 5.3 15.3 6.9 15.6" in fav)
+    check(S, "the favicon file draws the astrolabe",
+          'cx="24" cy="29" r="17"' in fav)
 
     # document structure: exactly one h1 per page
     for f in list(PAGES) + list(STUBS) + ["404.html"]:

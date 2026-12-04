@@ -5,27 +5,28 @@ Every link to the site that lands in WhatsApp, Instagram, LinkedIn or a search
 result's rich preview shows this image. Without it a share is a naked URL, and
 واتساب is the company's main channel — so this is not decoration.
 
-It is drawn from the page's own sprite (the wide boum) and the page's own
-tokens, so it can never drift from the identity: re-run after any change to
-the mark and the card follows.
+It is drawn from the wide lockup in almuhallab/logo.svg (the astrolabe beside
+the name, built by design/lockup.py) and the page's own tokens, so it cannot
+drift from the identity: re-run after any change to the mark and the card follows.
 """
 import pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 OUT = SITE / "og.png"
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+CHROMES = ("/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome")
+CHROME = next((c for c in CHROMES if pathlib.Path(c).exists()), CHROMES[0])
 
 BROWN = "#6f3f1c"
 
 
 def wide_mark() -> str:
-    """Lift the wide boum straight out of the page sprite."""
-    html = (SITE / "index.html").read_text(encoding="utf-8")
-    m = re.search(r'<symbol id="i-boum" viewBox="([^"]+)">(.*?)</symbol>', html, re.S)
+    """The wide lockup: the astrolabe and the name, lifted from almuhallab/logo.svg."""
+    src = (SITE / "logo.svg").read_text(encoding="utf-8")
+    m = re.search(r'<svg[^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>', src, re.S)
     if not m:
-        sys.exit("i-boum symbol not found in index.html — did the mark move?")
-    return f'<svg viewBox="{m.group(1)}" style="width:460px;height:230px;color:#fff">{m.group(2)}</svg>'
+        sys.exit("almuhallab/logo.svg has no viewBox — run design/lockup.py first")
+    return f'<svg viewBox="{m.group(1)}" style="width:560px;height:auto;color:#fff">{m.group(2)}</svg>'
 
 
 def build() -> str:
@@ -39,14 +40,12 @@ def build() -> str:
              font-family:"Cairo",system-ui,sans-serif;
              display:flex; flex-direction:column; align-items:center;
              justify-content:center; gap:26px; }}
-      .name {{ font-size:86px; font-weight:800; line-height:1.25; }}
       .en {{ font-size:34px; font-weight:700; letter-spacing:.14em;
             direction:ltr; unicode-bidi:isolate; }}
       .sub {{ font-size:27px; font-weight:700; color:rgba(255,255,255,.84); }}
       .rule {{ width:132px; height:3px; background:rgba(255,255,255,.42); border-radius:2px; }}
     </style></head><body>
       {wide_mark()}
-      <div class="name">المهلب</div>
       <div class="en">Almuhallab&nbsp;Code</div>
       <div class="rule"></div>
       <div class="sub">شركة برمجة وأنظمة في الكويت</div>
