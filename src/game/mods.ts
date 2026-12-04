@@ -253,6 +253,7 @@ export const PARTS: Part[] = [
   // Finish — exclusive, and orthogonal to colour. Any colour can be had
   // in any of the three.
   { id: "finish-gloss", cat: "finish", name: "Gloss Lacquer", ar: "لمعة", price: 0, desc: "Mirror clearcoat over any colour, the showroom finish. Free. Cosmetic." },
+  { id: "finish-highgloss", cat: "finish", name: "Show Gloss", ar: "لمعة معرض", price: 1500, desc: "A deeper mirror than the showroom gloss: sharper lamp reflections and a hotter shine on every panel. Cosmetic." },
   { id: "finish-satin", cat: "finish", name: "Satin / Low Gloss", ar: "نص لمعة", price: 700, desc: "Soft satin sheen. Reflections spread and follow the panels. Works on any colour. Cosmetic." },
   { id: "finish-matte", cat: "finish", name: "Matte Wrap", ar: "مطفي", price: 1100, desc: "Flat matte, no clearcoat: just pigment and the shape of the body. Cosmetic." },
   // Underglow — exclusive
@@ -531,7 +532,7 @@ export const PAINT_SWATCHES: Array<{
  * roughness and a basecoat roughness, so "low gloss" means something a
  * renderer can act on.
  */
-export type PaintFinish = "gloss" | "satin" | "matte";
+export type PaintFinish = "gloss" | "highgloss" | "satin" | "matte";
 
 export interface FinishSpec {
   clearcoat: number;
@@ -593,7 +594,15 @@ export const FINISHES: Record<PaintFinish, FinishSpec> = {
   // clipped. What High gets — 0.0525, env mip 8 against 7.69 — is
   // predicted from the same arithmetic, not measured. Satin and matte
   // are untouched; their lacquer is far above any floor.
-  gloss: { clearcoat: 1, clearcoatRoughness: 0.045, roughnessAdd: 0, envScale: 1, metalScale: 1 },
+  // Glossier default: the basecoat's roughness comes down by 0.08 (0.24 to
+  // 0.16) and the environment reflects 10% harder, so the lamps and the
+  // buildings sharpen on every free car. Satin and matte add to the same
+  // base, so they keep their own numbers; only gloss moved.
+  gloss: { clearcoat: 1, clearcoatRoughness: 0.045, roughnessAdd: -0.08, envScale: 1.1, metalScale: 1 },
+  // The show lacquer: a mirror over the gloss. The basecoat goes to 0.10
+  // (roughnessAdd -0.14) and the environment reflects 35% harder. The
+  // clearcoat floor is the shader's own, so its roughness is a request.
+  highgloss: { clearcoat: 1, clearcoatRoughness: 0.03, roughnessAdd: -0.14, envScale: 1.35, metalScale: 1 },
   // roughnessAdd 0.16 -> 0.10 and 0.38 -> 0.32: the base they add to
   // (cars.ts PAINT_BASE_ROUGHNESS) went 0.18 -> 0.24 for gloss, and these
   // came down by the same 0.06 so satin still totals 0.34 and matte 0.56,
@@ -605,6 +614,7 @@ export const FINISHES: Record<PaintFinish, FinishSpec> = {
 /** The garage part id for each finish, and back again. */
 export const FINISH_OF_PART: Record<string, PaintFinish> = {
   "finish-gloss": "gloss",
+  "finish-highgloss": "highgloss",
   "finish-satin": "satin",
   "finish-matte": "matte",
 };
