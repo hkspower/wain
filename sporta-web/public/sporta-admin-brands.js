@@ -25561,3 +25561,194 @@
   } catch (e) { /* a page this block does not know: leave it alone */ }
 })()
 /* ===== ADMIN PRODUCT ON-OFF 1204 - end ===================================== */
+
+/* ===== ADMIN LOYALTY 1204 - begin ==========================================
+ * Owner request 2026-12-04: "build my point by spend" (phase 1: earning). A "Loyalty points" button in the Settings header
+ * opens a small dialog: switch points on or off, and the points per 1 KWD paid (0 to 100, whole numbers). Read:
+ * GET loyalty_settings. Write: POST loyalty_settings_save {enabled, earn_per_kwd}, strict on the server (a bad value is
+ * refused, never rounded). Nothing else is written. No storage, no innerHTML; text with textContent. */
+;(function () {
+  'use strict'
+  try {
+  if (window.__sportaLoyaltyAdmin) return
+  try { Object.defineProperty(window, '__sportaLoyaltyAdmin', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+  var API = '/api/admin.php'
+  var BTN = 'data-spt-loy-open'
+  var STYLE_ID = 'spt-loy-style'
+  var CSS = [
+    '.admin-shell .admin-page .spt-loy-open{font:inherit;font-size:.875rem;font-weight:700;line-height:1.25rem;height:2.5rem;padding:0 1rem;border-radius:.5rem;border:1px solid #475569;background:#fff;color:#1e293b;cursor:pointer;white-space:nowrap;flex-shrink:0}',
+    '.spt-loy-open:focus-visible,.spt-loy-x:focus-visible,.spt-loy-input:focus-visible,.spt-loy-save:focus-visible{outline:3px solid #b34d00;outline-offset:2px}',
+    '.spt-loy-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1e293b}',
+    '.spt-loy-dlg{box-sizing:border-box;width:min(30rem,100%);max-height:calc(100vh - 2rem);overflow:auto;background:#fff;border-radius:1rem;padding:1.25rem;box-shadow:0 20px 50px rgba(15,23,42,.3)}',
+    '.spt-loy-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}',
+    '.spt-loy-title{margin:0;font-size:1.125rem;font-weight:800;color:#0f172a}',
+    '.spt-loy-x{min-height:2.75rem;min-width:2.75rem;padding:0 .75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer}',
+    '.spt-loy-intro{margin:.75rem 0;color:#475569}',
+    '.spt-loy-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.75rem 0}',
+    '.spt-loy-input{box-sizing:border-box;width:7rem;min-height:2.75rem;padding:.5rem .75rem;border:1px solid #6b7280;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
+    '.spt-loy-check{min-height:2.75rem;display:flex;align-items:center;gap:.5rem;font-weight:700}',
+    '.spt-loy-save{min-height:2.75rem;padding:0 1rem;border:1px solid #475569;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
+    '.spt-loy-save:disabled{opacity:.6;cursor:progress}',
+    '.spt-loy-status{min-height:1.5rem;margin:.5rem 0 0;font-weight:700;color:#166534}',
+    '.spt-loy-status[data-bad]{color:#9f1239}',
+    '@media (max-width:480px){.spt-loy-dlg{padding:1rem}}'
+  ].join('\n')
+  var STR = {
+    en: { open: 'Loyalty points', title: 'Loyalty points', close: 'Close',
+      intro: 'Customers who sign in earn points on what they pay: one point for each 1 KWD paid, unless you change it here. Points are shown on their account. They cannot be spent yet.',
+      on: 'Points are on', perKwd: 'Points per 1 KWD paid', save: 'Save', saving: 'Saving…',
+      saved: 'Saved. Points per 1 KWD: {n}.', off: 'Points are switched off. No new points are given.',
+      bad: 'Enter a whole number from 0 to 100.', e_not_signed_in: 'Your sign-in has expired. Sign in again.',
+      r_net: 'Could not reach the server. Nothing was changed.', r_other: 'The server refused it ({token}). Nothing was changed.',
+      loadFail: 'The settings could not be read. Close this and try again.' },
+    ar: { open: 'نقاط الولاء', title: 'نقاط الولاء', close: 'إغلاق',
+      intro: 'العميل المسجّل يكسب نقاطًا على ما يدفعه: نقطة واحدة مقابل كل دينار كويتي، إلا إذا غيّرت ذلك هنا. تظهر النقاط في حسابه، ولا يمكن صرفها بعد.',
+      on: 'النقاط مفعّلة', perKwd: 'عدد النقاط لكل دينار كويتي مدفوع', save: 'حفظ', saving: 'جارٍ الحفظ…',
+      saved: 'تم الحفظ. النقاط لكل دينار: {n}.', off: 'النقاط موقوفة. لا تُمنح نقاط جديدة.',
+      bad: 'أدخل رقمًا صحيحًا من 0 إلى 100.', e_not_signed_in: 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى.',
+      r_net: 'تعذّر الوصول إلى الخادم. لم يتغير شيء.', r_other: 'رفض الخادم الطلب ({token}). لم يتغير شيء.',
+      loadFail: 'تعذّرت قراءة الإعدادات. أغلق النافذة وحاول مرة أخرى.' }
+  }
+  var S = { lang: 'en' }
+  var root = null, opener = null, onKey = null
+
+  function t(key, vars) {
+    var s = (STR[S.lang] || STR.en)[key] || STR.en[key] || key
+    if (vars) for (var x in vars) s = s.split('{' + x + '}').join(String(vars[x]))
+    return s
+  }
+  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim() }
+  function shown(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
+  function langOf(node) {
+    var n = node
+    while (n && n.nodeType === 1) { var l = n.getAttribute('lang'); if (l) return l.indexOf('ar') === 0 ? 'ar' : 'en'; n = n.parentElement }
+    return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en'
+  }
+  function request(route, body) {
+    var o = { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } }
+    if (body) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body) }
+    return fetch(API + '?r=' + route, o).then(function (res) {
+      return res.json().then(function (b) { return { status: res.status, body: b } }, function () { return { status: res.status, body: null } })
+    }, function () { return { status: 0, body: null } })
+  }
+  function reasonText(res) {
+    var tok = res.body && res.body.error
+    if (res.status === 401 || tok === 'not_signed_in') return t('e_not_signed_in')
+    if (res.status === 0) return t('r_net')
+    return t('r_other', { token: tok || ('HTTP ' + res.status) })
+  }
+  function setStatus(msg, bad) {
+    var n = root && root.querySelector('[data-spt-loy="status"]')
+    if (!n) return
+    n.textContent = msg || ''
+    if (bad) n.setAttribute('data-bad', '1'); else n.removeAttribute('data-bad')
+  }
+  function styleOnce() {
+    if (document.getElementById(STYLE_ID)) return
+    var s = document.createElement('style'); s.id = STYLE_ID; s.textContent = CSS
+    document.head.appendChild(s)
+  }
+  function settingsHeading() {
+    var hs = document.querySelectorAll('.admin-page h1')
+    for (var i = 0; i < hs.length; i++) if (clean(hs[i].textContent) === 'Settings' && shown(hs[i])) return hs[i]
+    return null
+  }
+  function ensure() {
+    var h = settingsHeading()
+    var have = document.querySelector('[' + BTN + ']')
+    if (!h) { if (have) have.remove(); return }
+    var host = h.closest('.admin-page-header') || h.parentElement
+    if (have && have.isConnected && have.parentNode === host) return
+    if (have) have.remove()
+    S.lang = langOf(host)
+    styleOnce()
+    var b = document.createElement('button')
+    b.type = 'button'
+    b.setAttribute(BTN, '1')
+    b.className = 'spt-loy-open'
+    b.textContent = t('open')
+    b.addEventListener('click', function () { opener = b; openDialog() })
+    b.style.alignSelf = 'center'
+    host.appendChild(b)
+  }
+
+  function closeDialog() {
+    if (!root) return
+    root.parentNode && root.parentNode.removeChild(root)
+    root = null
+    if (onKey) { document.removeEventListener('keydown', onKey, true); onKey = null }
+    if (opener && opener.isConnected) opener.focus()
+    opener = null
+  }
+  function openDialog() {
+    if (root) return
+    S.lang = langOf(opener || document.body)
+    styleOnce()
+    root = el('div', 'spt-loy-root')
+    root.setAttribute('data-spt-loy', 'root')
+    var dlg = el('div', 'spt-loy-dlg')
+    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'spt-loy-title')
+    dlg.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', S.lang)
+    var head = el('div', 'spt-loy-head')
+    var title = el('h2', 'spt-loy-title', t('title')); title.id = 'spt-loy-title'
+    var x = el('button', 'spt-loy-x', t('close')); x.type = 'button'
+    x.addEventListener('click', closeDialog)
+    head.appendChild(title); head.appendChild(x)
+    dlg.appendChild(head)
+    dlg.appendChild(el('p', 'spt-loy-intro', t('intro')))
+    var row = el('div', 'spt-loy-row')
+    var label = el('label', 'spt-loy-check')
+    var on = el('input'); on.type = 'checkbox'; on.setAttribute('data-spt-loy', 'enabled')
+    label.appendChild(on); label.appendChild(document.createTextNode(' ' + t('on')))
+    row.appendChild(label)
+    var perLab = el('label', '', t('perKwd'))
+    var input = el('input', 'spt-loy-input'); input.type = 'text'; input.inputMode = 'numeric'
+    input.setAttribute('data-spt-loy', 'earn'); input.disabled = true
+    perLab.appendChild(document.createElement('br')); perLab.appendChild(input)
+    row.appendChild(perLab)
+    var save = el('button', 'spt-loy-save', t('save')); save.type = 'button'; save.className = 'spt-loy-save'
+    save.disabled = true; save.setAttribute('data-spt-loy', 'save')
+    row.appendChild(save)
+    dlg.appendChild(row)
+    var status = el('p', 'spt-loy-status'); status.setAttribute('data-spt-loy', 'status'); status.setAttribute('role', 'status')
+    dlg.appendChild(status)
+    root.appendChild(dlg)
+    document.body.appendChild(root)
+    onKey = function (e) { if (e.key === 'Escape' && root) { e.stopPropagation(); closeDialog() } }
+    document.addEventListener('keydown', onKey, true)
+
+    on.addEventListener('change', function () { input.disabled = !on.checked; save.disabled = false; setStatus(on.checked ? '' : t('off')) })
+    input.addEventListener('input', function () { save.disabled = false })
+    save.addEventListener('click', function () {
+      var raw = clean(input.value).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632) })
+      var enabled = !!on.checked
+      var n = enabled ? (/^\d{1,3}$/.test(raw) ? parseInt(raw, 10) : NaN) : 0
+      if (enabled && (!(n >= 0 && n <= 100))) { setStatus(t('bad'), true); input.focus(); return }
+      save.disabled = true; save.textContent = t('saving')
+      request('loyalty_settings_save', { enabled: enabled, earn_per_kwd: enabled ? n : (Number(input.value) || 0) }).then(function (res) {
+        if (!root) return
+        save.textContent = t('save')
+        if (res.status !== 200 || !res.body || typeof res.body.earn_per_kwd !== 'number') { save.disabled = false; setStatus(reasonText(res), true); return }
+        setStatus(res.body.enabled ? t('saved', { n: res.body.earn_per_kwd }) : t('off'))
+      })
+    })
+    setStatus('')
+    request('loyalty_settings').then(function (res) {
+      if (!root) return
+      if (res.status !== 200 || !res.body || typeof res.body.earn_per_kwd !== 'number') { setStatus(t('loadFail'), true); return }
+      on.checked = res.body.enabled === true
+      input.value = String(res.body.earn_per_kwd)
+      input.disabled = !on.checked
+      save.disabled = true
+    })
+    on.focus()
+  }
+
+  function start() {
+    setInterval(function () { if (document.hidden) return; try { ensure() } catch (e) { /* the page keeps working without it */ } }, 500)
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
+  } catch (e) { /* a page this block does not know: leave it alone */ }
+})()
+/* ===== ADMIN LOYALTY 1204 - end ===================================== */

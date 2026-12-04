@@ -6667,3 +6667,71 @@
   } catch (e) {}
 })()
 /* ===== PIXELS-1203 - end ===== */
+
+/* ===== LOYALTY 1204 - begin ==================================================
+ * Owner request 2026-12-04: "build my point by spend" (phase 1: earning). A signed-in customer sees their points on /account:
+ * one card above the dashboard, "Your points: N" with the earning rule ("1 point per 1 KWD paid"). Read only: one GET of
+ * customer.php?r=loyalty per visit (the same signed-in check `me` makes). Nothing is spent here. Signed out, switched off,
+ * or the server has no answer: no card. No storage, no innerHTML; text with textContent. */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaLoyalty) return
+    try { Object.defineProperty(window, '__sportaLoyalty', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+    var CARD = 'data-sporta-loyalty'
+    var shown = false, asked = false
+    function api(route) {
+      var c = window.SPORTA_CONFIG, u = c && typeof c.phpApiUrl === 'string' ? c.phpApiUrl.trim() : ''
+      if (!u || /YOUR-PROJECT|your-anon-public-key|PASTE_|CHANGE_ME/.test(u)) u = '/api'
+      return u.replace(/\/*$/, '/') + 'customer.php?r=' + route
+    }
+    function isAr() { return document.documentElement.getAttribute('lang') === 'ar' }
+    function onAccount() { return location.pathname.replace(/\/+$/, '') === '/account' }
+    function anchor() {
+      var m = document.querySelector('main') || document.body
+      return m.querySelector('h1') || null
+    }
+    function draw(data) {
+      if (document.querySelector('[' + CARD + ']')) return
+      var a = anchor()
+      if (!a) return
+      var card = document.createElement('section')
+      card.setAttribute(CARD, '1')
+      card.setAttribute('role', 'status')
+      card.style.cssText = 'margin:.75rem 0;padding:.75rem 1rem;border:1px solid #e2e8f0;border-radius:.75rem;background:#fff;color:#1e293b;font-size:.9375rem'
+      var head = document.createElement('p')
+      head.style.cssText = 'margin:0;font-weight:800'
+      head.textContent = isAr() ? 'نقاطك: ' + data.balance : 'Your points: ' + data.balance
+      var note = document.createElement('p')
+      note.style.cssText = 'margin:.25rem 0 0;font-size:.8125rem;color:#475569'
+      note.textContent = isAr()
+        ? 'تكسب ' + data.earn_per_kwd + ' نقطة مقابل كل دينار كويتي تدفعه.'
+        : 'You earn ' + data.earn_per_kwd + ' point' + (data.earn_per_kwd === 1 ? '' : 's') + ' for each 1 KWD you pay.'
+      card.appendChild(head); card.appendChild(note)
+      a.parentNode.insertBefore(card, a.nextSibling)
+      shown = true
+    }
+    function ask() {
+      if (asked || !onAccount()) return
+      asked = true
+      fetch(api('loyalty'), { method: 'GET', credentials: 'include', cache: 'no-store',
+        headers: { Accept: 'application/json', 'X-Sporta-Customer': '1' } }).then(function (r) {
+        return r.ok ? r.json() : null
+      }).then(function (d) {
+        if (!d || typeof d !== 'object' || d.enabled !== true || typeof d.balance !== 'number') return
+        if (!onAccount()) return
+        draw({ balance: Math.max(0, Math.floor(d.balance)), earn_per_kwd: Math.max(0, Math.floor(Number(d.earn_per_kwd) || 0)) })
+      }).catch(function () { /* no card: the account page works without it */ })
+    }
+    // The account page draws its own dashboard after its own answer; the card is put in once that heading exists.
+    var tries = 0
+    var timer = setInterval(function () {
+      if (!onAccount()) { asked = false; shown = false; return }
+      if (shown) return
+      tries++
+      if (anchor()) { ask(); }
+      if (tries > 60) clearInterval(timer)
+    }, 500)
+  } catch (e) { /* the account page works without the card */ }
+})()
+/* ===== LOYALTY 1204 - end ===== */

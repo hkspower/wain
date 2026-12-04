@@ -269,6 +269,7 @@
       "admin-inventory-editor",
       "admin-inventory-phone",
       "loyalty",
+      "loyalty-ui",
       "admin-product-onoff",
       "admin-inventory-photos",
       "admin-inventory-product-editor",
@@ -3507,6 +3508,19 @@
       "triggers": [
         "@admin-addon",
         "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "loyalty-ui",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 200,
+      "minOk": 15,
+      "parse": "auto",
+      "measuredSec": 40,
+      "quick": false,
+      "triggers": [
+        "@admin-addon"
       ]
     },
     {
