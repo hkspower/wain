@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { fetchAllProducts, fetchBrands, saveProduct, setProductActive, slugify } from './api'
 import { Notice } from './Notice'
 import { IconClose } from '../components/icons'
@@ -291,6 +291,8 @@ function Editor({ product, onClose, onSaved }) {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const brandSlug = form.brand_slug ?? ''
   const brandListed = brands.some((b) => b.slug === brandSlug)
+  // Unsaved changes: the form against the product as it was loaded. Shown next to the buttons, so a closed dialog is not a surprise.
+  const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(toForm(product)), [form, product])
 
   // The web name the save will use. A product that already exists keeps its
   // address, so a change to it is said before the admin saves.
@@ -344,7 +346,7 @@ function Editor({ product, onClose, onSaved }) {
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center sm:p-6">
       <form
         ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        onSubmit={submit} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 focus:outline-none sm:rounded-3xl"
+        onSubmit={submit} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 focus:outline-none sm:rounded-3xl lg:max-w-4xl"
       >
         <header className="mb-4 flex items-center justify-between">
           <h3 id={titleId} className="text-lg font-bold text-slate-800">
@@ -355,7 +357,7 @@ function Editor({ product, onClose, onSaved }) {
           </button>
         </header>
 
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block">
             <span className="mb-1.5 block text-xs font-bold text-slate-600">Name (English)</span>
             <input value={form.name_en} onChange={set('name_en')} required maxLength={160} className={field} />
@@ -380,7 +382,7 @@ function Editor({ product, onClose, onSaved }) {
               placeholder="leave empty for no sale" className={`${field} tabular-nums`}
             />
           </label>
-          <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+          <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1">
             <label className="block">
               <span className="mb-1.5 block text-xs font-bold text-slate-600">Sale starts</span>
               <input type="datetime-local" value={form.sale_starts_at} onChange={set('sale_starts_at')} className={field} />
@@ -439,13 +441,23 @@ function Editor({ product, onClose, onSaved }) {
               </span>
             )}
           </div>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-slate-600">Image URL</span>
-            <input value={form.image ?? ''} onChange={set('image')} maxLength={500} className={field} />
-          </label>
+          <div className="block">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-bold text-slate-600">Image URL</span>
+              <input value={form.image ?? ''} onChange={set('image')} maxLength={500} className={field} />
+            </label>
+            {/* A preview of the main photo, so a wrong path is seen before saving. Hidden if the picture does not load. */}
+            {(form.image ?? '').trim() !== '' && (
+              <img
+                src={form.image.trim()} alt="Main photo preview" loading="lazy" decoding="async"
+                onError={(e) => { e.currentTarget.hidden = true }}
+                className="mt-2 h-28 w-24 rounded-xl border border-slate-200 bg-slate-50 object-contain p-1"
+              />
+            )}
+          </div>
           {/* The gallery only appears when there is more than one photograph.
               One per product is the normal case and stays free of it. */}
-          <label className="block sm:col-span-2">
+          <label className="block sm:col-span-2 lg:col-span-3">
             <span className="mb-1.5 block text-xs font-bold text-slate-600">
               More photos <span className="font-normal text-slate-500">— comma separated, in order. The main image comes first.</span>
             </span>
@@ -494,7 +506,8 @@ function Editor({ product, onClose, onSaved }) {
           </div>
         )}
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3">
+          {dirty && !busy && <span role="status" className="mr-auto text-xs font-semibold text-amber-800">Unsaved changes</span>}
           <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">
             Cancel
           </button>
