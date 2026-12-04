@@ -3760,6 +3760,62 @@ export function palmFixtures(track: Track): PalmFixture[] {
   return out;
 }
 
+/**
+ * CANAL BRIDGES — a footbridge across a water channel beside the road.
+ *
+ * Scenery only: the road, the lap and the physics do not change. The
+ * channel is a strip of water between two concrete kerbs, running square
+ * to the road on the verge, with a footbridge deck carried on a pier at
+ * each bank. Built in the road's own frame: local +z is the road
+ * direction and local +x is across it, so the channel starts `CANAL_GAP`
+ * metres off the road's edge and is `CANAL_W` metres wide.
+ */
+const CANALS: ReadonlyArray<{ s: number }> = [{ s: 3300 }];
+const CANAL_GAP = 24;
+const CANAL_W = 12;
+const CANAL_DECK_Y = 3.2;
+
+function canalBridge(track: Track, spec: (typeof CANALS)[number], concrete: THREE.CanvasTexture): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "canal-bridge";
+  const hw = track.halfWidthAt(spec.s);
+  const x0 = hw + CANAL_GAP;
+  const x1 = x0 + CANAL_W;
+  const xc = (x0 + x1) / 2;
+  const LEN = 70;
+
+  const kerbMat = new THREE.MeshStandardMaterial({ map: concrete, color: 0x9aa0a8, roughness: 0.92, metalness: 0.02 });
+  const deckMat = new THREE.MeshStandardMaterial({ map: concrete, color: 0x8a8f96, roughness: 0.9, metalness: 0.02 });
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x1b4a57, roughness: 0.18, metalness: 0.15, envMapIntensity: 1.2 });
+
+  // The water, lying between the kerbs.
+  const water = new THREE.Mesh(new THREE.BoxGeometry(CANAL_W, 0.12, LEN), waterMat);
+  water.position.set(xc, 0.02, 0);
+  g.add(water);
+  // Kerbs on both banks, standing a little proud of the verge.
+  for (const x of [x0 - 0.5, x1 + 0.5]) {
+    const kerb = new THREE.Mesh(new THREE.BoxGeometry(1, 0.6, LEN), kerbMat);
+    kerb.position.set(x, 0.3, 0);
+    g.add(kerb);
+  }
+  // The footbridge: a deck across the channel, a rail each side, and a
+  // pier on each bank.
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(CANAL_W + 2.5, 0.45, 3.2), deckMat);
+  deck.position.set(xc, CANAL_DECK_Y, 0);
+  g.add(deck);
+  for (const z of [-1.5, 1.5]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(CANAL_W + 2.5, 1.0, 0.08), deckMat);
+    rail.position.set(xc, CANAL_DECK_Y + 0.72, z);
+    g.add(rail);
+  }
+  for (const x of [x0 - 0.2, x1 + 0.2]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.9, CANAL_DECK_Y, 1.4), kerbMat);
+    pier.position.set(x, CANAL_DECK_Y / 2, 0);
+    g.add(pier);
+  }
+  return g;
+}
+
 function flyover(
   track: Track,
   spec: (typeof FLYOVERS)[number],
@@ -7347,6 +7403,16 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
   // are: the five points on a lap where the road runs under something,
   // and the only structures in this world a driver passes THROUGH
   // rather than beside.
+  for (const spec of CANALS) {
+    const c = canalBridge(track, spec, concreteTexture());
+    const p = new THREE.Vector3();
+    const tan = new THREE.Vector3();
+    track.pointAt(spec.s, p);
+    track.tangentAt(spec.s, tan);
+    c.position.copy(p);
+    c.rotation.y = Math.atan2(tan.x, tan.z);
+    scene.add(c);
+  }
   for (const spec of FLYOVERS) {
     const f = flyover(track, spec, concreteTexture(), beacons);
     const p = new THREE.Vector3();
