@@ -3720,7 +3720,7 @@ function raceCut(): { w: number; h: number } | null {
       )}
 
       {/* On-screen controls (touch devices) */}
-      {padsVisible && (
+      {padsVisible && !settings?.ps5Pads && (
         <div
           className="absolute inset-x-0 bottom-0 z-[5] select-none px-[calc(env(safe-area-inset-left)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]"
           style={{ zoom: Math.max(1, hudZoom) }} // thumb targets grow, never shrink
@@ -3810,6 +3810,120 @@ function raceCut(): { w: number; h: number } | null {
               >
                 Gas
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* On-screen controls in the PlayStation layout (settings: PS5 button
+          layout). Same engine calls and the same bindings as the classic
+          pads, placed where a DualSense puts them: L2 and R2 on the top
+          corners, the face buttons on the right, the d-pad and stick on
+          the left. Labels come from pads.ts, so they match a real pad. */}
+      {padsVisible && settings?.ps5Pads && (
+        <div
+          className="absolute inset-x-0 bottom-0 z-[5] select-none px-[calc(env(safe-area-inset-left)+1rem)] pb-[calc(env(safe-area-inset-bottom)+7rem)]"
+          style={{ zoom: Math.max(1, hudZoom) }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <button
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                engineRef.current?.setTouchInput({ brake: 1 });
+              }}
+              onPointerUp={() => engineRef.current?.setTouchInput({ brake: 0 })}
+              onPointerCancel={() => engineRef.current?.setTouchInput({ brake: 0 })}
+              className="tap grn-panel grn-label px-5 py-2 text-2xs text-rose-300 active:bg-rose-500/25"
+              aria-label="brake, L2"
+            >
+              L2 · Brake
+            </button>
+            <button
+              onPointerDown={() => engineRef.current?.touchHorn(true)}
+              onPointerUp={() => engineRef.current?.touchHorn(false)}
+              onPointerCancel={() => engineRef.current?.touchHorn(false)}
+              className="tap grn-panel grn-label px-3 py-2 text-2xs text-white/70 active:bg-white/20"
+              aria-label="horn, L1"
+            >
+              L1 · Horn
+            </button>
+            <button
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                engineRef.current?.setTouchInput({ throttle: 1 });
+              }}
+              onPointerUp={() => engineRef.current?.setTouchInput({ throttle: 0 })}
+              onPointerCancel={() => engineRef.current?.setTouchInput({ throttle: 0 })}
+              className="tap grn-panel grn-label px-5 py-2 text-2xs text-emerald-300 active:bg-emerald-500/25"
+              aria-label="gas, R2"
+            >
+              R2 · Gas
+            </button>
+          </div>
+
+          <div className="mt-3 flex items-end justify-between gap-3">
+            <div className="flex flex-col items-center gap-2">
+              <button
+                onPointerDown={() => engineRef.current?.toggleHighBeam()}
+                className="tap grn-panel grn-label grid size-11 place-items-center text-xs text-sky-300 active:bg-sky-500/25"
+                aria-label="high beam on or off, D-pad up"
+              >
+                ↑
+              </button>
+              <div className="flex gap-2">
+                {([["\u25c0", -1, "steer left, left stick"], ["\u25b6", 1, "steer right, left stick"]] as const).map(([glyph, dir, label]) => (
+                  <button
+                    key={glyph}
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      engineRef.current?.setTouchInput({ steer: dir });
+                    }}
+                    onPointerUp={() => engineRef.current?.setTouchInput({ steer: 0 })}
+                    onPointerCancel={() => engineRef.current?.setTouchInput({ steer: 0 })}
+                    className="tap grn-panel grid size-12 place-items-center text-xl text-white/85 active:bg-white/20"
+                    aria-label={label}
+                  >
+                    {glyph}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 grid-rows-3 gap-1.5 place-items-center">
+              <span />
+              <span className="grn-label text-2xs text-emerald-300/60">△</span>
+              <span />
+              <button
+                onPointerDown={() => engineRef.current?.touchFlash()}
+                className="tap grn-panel grn-label grid size-12 place-items-center text-base text-fuchsia-300 active:bg-fuchsia-500/25"
+                aria-label="flash to challenge, square"
+              >
+                □
+              </button>
+              <span />
+              <button
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  engineRef.current?.touchDrift(true);
+                }}
+                onPointerUp={() => engineRef.current?.touchDrift(false)}
+                onPointerCancel={() => engineRef.current?.touchDrift(false)}
+                className="tap grn-panel grn-label grid size-12 place-items-center text-base text-rose-200 active:bg-rose-500/25"
+                aria-label="drift or handbrake, circle"
+              >
+                ○
+              </button>
+              <span />
+              <button
+                onPointerDown={() => engineRef.current?.touchNos(true)}
+                onPointerUp={() => engineRef.current?.touchNos(false)}
+                onPointerCancel={() => engineRef.current?.touchNos(false)}
+                className="tap grn-panel grn-label grid size-12 place-items-center text-base text-indigo-300 active:bg-indigo-500/25"
+                aria-label="NOS, cross"
+              >
+                ✕
+              </button>
+              <span />
             </div>
           </div>
         </div>
@@ -4329,6 +4443,7 @@ function raceCut(): { w: number; h: number } | null {
                   ["colorBlindSafe", "Colour-blind safe", "Rival markers stop using the red/green pair"],
                   ["largeHud", "Large HUD", "Bigger speed, gauges and prompts"],
                   ["haptics", "Haptics", "Vibrate on impacts, challenges and rewards"],
+                  ["ps5Pads", "PS5 button layout", "Touch controls laid out as a PlayStation pad"],
                 ] as const
               ).map(([key, label, hint]) => (
                 <button
