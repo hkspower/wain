@@ -1847,6 +1847,13 @@
   .admin-shell .admin-content .admin-page-header > button:is([data-sporta-np-open], [data-sporta-np-sizes], [data-sporta-inv-open], [data-sporta-promo-new], [data-sporta-seo-btn], .sdb-open, .ssh-open, .ssoc-open, .sts-open) {
     align-self: center;
   }
+  /* [buttons-6b] "Add sizes" measured 42.1px beside "New product" at 40.4px: both are 40px, like "Add a slide". The Catalogue header
+     wraps to a second row at desktop width (the owner chose the second row), so the two sit under the title, not on its centre line. */
+  .admin-shell .admin-content .admin-page-header > button[data-sporta-np-sizes],
+  .admin-shell .admin-content .admin-page-header > button[data-sporta-np-open] {
+    height: 40px;
+    min-height: 0;
+  }
 }
 
 /* [buttons-7] Phone: the menu button is a 44 x 44 target. */

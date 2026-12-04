@@ -223,8 +223,12 @@ const CHECKS = {
   },
   '[7] New product / New promotion / SEO health: the height of Add a slide, centred on the header row': (R) => {
     const s = of(R, 'header').filter((x) => x.view === '1280')
-    const miss = s.filter((x) => x.h < 39.5 || x.h > 42.5 || Math.abs((x.t + x.b) / 2 - x.hdr.cy) > 3)
-    return { ok: s.length >= 8 && !miss.length, fig: s.length ? `${uniq(s.map((x) => Math.round(x.h))).join('/')}px, centre ${uniq(s.map((x) => Math.round((x.t + x.b) / 2 - x.hdr.cy))).join('/')}px off the title block's` : 'none found', miss: miss.map((x) => `${label(x)} h=${x.h.toFixed(1)} dy=${((x.t + x.b) / 2 - x.hdr.cy).toFixed(1)}`) }
+    // The Catalogue header wraps to a second row at 1280 px (owner decision 2026-12-04: the second row is accepted). A button on
+    // that row sits below the title, so the centring is checked only for a button on the title's own line (within 30 px of its
+    // centre); a wrapped button is checked for its height alone.
+    const onRow = (x) => Math.abs((x.t + x.b) / 2 - x.hdr.cy) <= 30
+    const miss = s.filter((x) => x.h < 39.5 || x.h > 42.5 || (onRow(x) && Math.abs((x.t + x.b) / 2 - x.hdr.cy) > 3))
+    return { ok: s.length >= 8 && !miss.length, fig: s.length ? `${uniq(s.map((x) => Math.round(x.h))).join('/')}px, centre ${uniq(s.filter(onRow).map((x) => Math.round((x.t + x.b) / 2 - x.hdr.cy))).join('/') || 'none on the title line'}px off the title block's` : 'none found', miss: miss.map((x) => `${label(x)} h=${x.h.toFixed(1)} dy=${((x.t + x.b) / 2 - x.hdr.cy).toFixed(1)}`) }
   },
   '[8] phone: every button of the shell is 44px or more each way': (R) => {
     const s = R.filter((x) => x.view === '390' && x.zone !== 'sidebar' && x.zone !== 'other')

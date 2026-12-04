@@ -1086,6 +1086,12 @@
   .admin-shell .admin-content .admin-page-header > button:is([data-sporta-np-open], [data-sporta-np-sizes], [data-sporta-inv-open], [data-sporta-promo-new], [data-sporta-seo-btn], .sdb-open, .ssh-open, .ssoc-open, .sts-open) {
     align-self: center;
   }
+
+  .admin-shell .admin-content .admin-page-header > button[data-sporta-np-sizes],
+  .admin-shell .admin-content .admin-page-header > button[data-sporta-np-open] {
+    height: 40px;
+    min-height: 0;
+  }
 }
 
 @media (max-width: 767px) {
