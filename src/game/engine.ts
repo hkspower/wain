@@ -1638,6 +1638,8 @@ export class GameEngine {
    * of following the key. The torque reads revFrac.
    */
   private revShown = 0.12;
+  /** The engine's own revs, as the flywheel has them: they lag the throttle. */
+  private flyRev = 0.12;
   private spin = newSpin();
   private jolt = newJolt();
   /** The gear the box is actually holding, with hysteresis — see the
@@ -5986,9 +5988,29 @@ export class GameEngine {
     const launch = clutch * this.throttle;
     this.revFrac = gearRev + (this.tune.engine.peakAt - gearRev) * launch;
     stepSpin(this.spin, this.throttle, dt);
+    // The tach shows the engine's own revs, and a flywheel cannot change
+    // speed at once. Coupled to the road (clutch closed) the revs follow
+    // the road through the gear, as before; with the clutch open they
+    // free-rev from idle towards wherever the throttle is. Either way they
+    // climb at a finite rate (RISE, the flywheel's own inertia) and fall
+    // more slowly when the foot comes off (FALL, engine braking). The
+    // torque the car makes is unchanged: only what the tach and the sound
+    // show lags, which is what a real engine does.
+    const IDLE_FRAC = 0.12;
+    const REV_RISE = 2.2;
+    const REV_FALL = 1.4;
+    const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
+    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
+    if (shifting) {
+      this.flyRev = gearRev;
+    } else {
+      const d = flyTarget - this.flyRev;
+      const step = d > 0 ? REV_RISE * dt : -REV_FALL * dt;
+      this.flyRev += Math.abs(d) <= Math.abs(step) ? d : step;
+    }
     this.revShown = Math.max(0, stepJolt(
       this.jolt,
-      gearRev + (this.tune.engine.peakAt - gearRev) * clutch * this.spin.x,
+      this.flyRev + (this.tune.engine.peakAt - this.flyRev) * clutch * this.spin.x,
       dt,
       shifting
     ));
