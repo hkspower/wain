@@ -3792,8 +3792,11 @@ function flareGeo(
     const base = pos.length / 3;
     run.forEach((a) => {
       const rise = riseAt(a);
-      // The band narrows toward the ends as well, so the tips are tips.
-      const sec = flareSection(P, rise, 0.5 + 0.5 * rise);
+      // The band narrows toward the ends as well, so the tips are tips. It
+      // used to keep half its width at the foot (0.5 + 0.5 * rise), which
+      // left the lip ending in a flat, blunt cut above the sill. Taken to
+      // the square root of the rise, it closes to a point in the body.
+      const sec = flareSection(P, rise, Math.sqrt(rise));
       M = sec.length;
       for (const [rho, lat] of sec) {
         const rad = R + rho;
@@ -8809,7 +8812,7 @@ export function createCar(colors: CarColors): THREE.Group {
   // The housing sits out on a short stalk from the door, as a real one
   // does. Before, the box was stuck straight to the flank with no stalk,
   // and it was 160 mm long: the scan read it as a block on the bodyside.
-  const MIRROR_STALK = 0.075;
+  const MIRROR_STALK = 0.03;
   for (const sxSign of [-1, 1]) {
     const housingX = flankX + d.mirror[0] + MIRROR_STALK;
     const mirror = new THREE.Mesh(roundedBox(0.13, 0.085, 0.17, 0.03), bodyMat);
