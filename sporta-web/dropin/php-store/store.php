@@ -882,6 +882,10 @@ function store_wa_e164(?string $raw): ?string {
 // The customer's WhatsApp "confirmed" is skipped for a cancelled order for the
 // same reason: it would tell someone their cancelled order is confirmed.
 function store_payment_settled(PDO $db, int $orderId, string $newStatus, string $fulfilment = 'unfulfilled'): void {
+    // Loyalty points for a paid order (loyalty.php): once, idempotent, never throws.
+    // A cancelled order whose money was collected still keeps its points, the same as
+    // its paid mark (see the note above); phase 2 decides refunds.
+    if ($newStatus === 'paid') store_loyalty_earn($db, $orderId);
     $noShip = in_array($fulfilment, ['shipped', 'delivered', 'cancelled'], true);
     // 'failed' keeps its message whatever the state: a "PAYMENT FAILED — do
     // not ship" is never wrong, and no caller passes it today.
@@ -4485,6 +4489,7 @@ require_once __DIR__ . '/site-icon.php';
 require_once __DIR__ . '/catalogue.php';
 // The owner's categories (names, order, shown or hidden; settings row `categories`, no migration): categories.php (CATEGORIES-1202).
 require_once __DIR__ . '/categories.php';
+require_once __DIR__ . '/loyalty.php';
 
 // ------------------------------------------------- device passcode (quick unlock)
 //

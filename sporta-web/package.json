@@ -226,6 +226,7 @@
     "test:admin-inventory-editor": "node scripts/admin-inventory-editor-test.mjs",
     "test:admin-inventory-phone": "node scripts/admin-inventory-phone-test.mjs",
     "test:admin-product-onoff": "node scripts/admin-product-onoff-test.mjs",
+    "test:loyalty": "php scripts/loyalty-test.php",
     "test:fabric": "node scripts/fabric-test.mjs",
     "test:photo-limits": "node scripts/photo-limits-test.mjs",
     "test:photo-library": "php scripts/photo-library-test.php",

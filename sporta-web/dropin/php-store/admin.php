@@ -427,7 +427,7 @@ $activityActions = [
     'discount_active', 'discount_delete',
     // passcode_set and passcode_clear are NOT listed here: store_passcode_change()
     // writes their row itself, and listing them too wrote every change twice (AUTH-06).
-    'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save',
+    'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save', 'loyalty_settings_save',
     'site_icon_save', 'site_icon_reset', 'catalogue_settings_save',
     // The owner's categories (categories.php): the list saved, and products moved from one category to another.
     'categories_save', 'categories_move',
@@ -3501,6 +3501,27 @@ if ($r === 'content' && $method === 'GET') {
     store_out(store_site_content($db) + ['pages' => STORE_CONTENT_PAGES, 'limits' => [
         'overrides' => STORE_CONTENT_MAX_OVERRIDES, 'match' => 400, 'text' => 2000, 'bytes' => STORE_CONTENT_MAX_BYTES,
     ], 'returns' => store_returns_policy($db)]);
+}
+
+// Loyalty points (loyalty.php, phase 1): whether points are earned and how many per 1 KWD paid.
+// Read here for the /backends screen; saved strictly (an invalid value is refused, never rounded).
+if ($r === 'loyalty_settings' && $method === 'GET') {
+    $cfg = store_loyalty_config($db);
+    store_out(['enabled' => $cfg['enabled'], 'earn_per_kwd' => $cfg['earn_per_kwd'],
+               'limits' => ['earn_per_kwd' => [0, STORE_LOYALTY_MAX_EARN]]]);
+}
+
+if ($r === 'loyalty_settings_save' && $method === 'POST') {
+    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') {
+        store_fail('bad_request', 403);
+    }
+    $checked = store_loyalty_clean(store_body(4096));
+    if (!$checked['ok']) store_fail($checked['error'], 422);
+    $q = $db->prepare("insert into settings (name, value) values ('loyalty', ?)
+                        on duplicate key update value = values(value)");
+    $q->execute([json_encode($checked['value'], JSON_UNESCAPED_UNICODE)]);
+    store_setting_row($db, 'loyalty', true);
+    store_out(store_loyalty_config($db));
 }
 
 if ($r === 'content_save' && $method === 'POST') {

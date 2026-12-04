@@ -268,6 +268,7 @@
       "admin-hide-email-hint",
       "admin-inventory-editor",
       "admin-inventory-phone",
+      "loyalty",
       "admin-product-onoff",
       "admin-inventory-photos",
       "admin-inventory-product-editor",
@@ -3506,6 +3507,19 @@
       "triggers": [
         "@admin-addon",
         "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "loyalty",
+      "needs": "php",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 26,
+      "parse": "auto",
+      "measuredSec": 30,
+      "quick": false,
+      "triggers": [
+        "@php-store"
       ]
     },
     {
