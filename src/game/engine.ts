@@ -102,7 +102,7 @@ import {
   PUMP_MAX_KMH,
   rpmAt,
 } from "./engines";
-import { loadGarage, saveGarage, computeEffects, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollMaxFor, diveMaxFor } from "./mods";
+import { loadGarage, saveGarage, computeEffects, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollMaxFor, diveMaxFor, doorNumberFor } from "./mods";
 import { levelInfo, recordRace, recordLap, loadProfileStats, LevelInfo } from "./profile";
 import { num } from "./format";
 
@@ -4737,9 +4737,7 @@ export class GameEngine {
   /** Racing number for the sticker pack — stable per machine, so the
    *  Kaiju is always the same car on the door no matter the paint. */
   private stickerNumber(): number {
-    let h = 0;
-    for (const ch of this.tune.carId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return (h % 90) + 10;
+    return doorNumberFor(this.tune.carId);
   }
 
   /**

@@ -63,6 +63,7 @@ import {
   rivalsBeaten,
   WAGERS,
   computeEffects,
+  doorNumberFor,
   type CarModel,
   type TuneEffects,
 } from "@/game/mods";
@@ -1293,10 +1294,12 @@ function raceCut(): { w: number; h: number } | null {
           crest: TeamLogo | null; tag: string;
         }>;
         tuneFor(id: string): TuneEffects;
+        doorNumber(id: string): number;
       };
     };
     w.__grnShowroom = {
       lockedBy: (id: string) => lockedBy(getCar(id)),
+      doorNumber: (id: string) => doorNumberFor(id),
       beaten: rivalsBeaten,
       // The record itself, so a test can build the car the game would
       // build rather than a hand-written set of colours that happens to
