@@ -269,6 +269,7 @@
       "admin-inventory-editor",
       "admin-inventory-phone",
       "loyalty",
+      "favicon-google",
       "loyalty-ui",
       "admin-product-onoff",
       "admin-inventory-photos",
@@ -3521,6 +3522,19 @@
       "quick": false,
       "triggers": [
         "@admin-addon"
+      ]
+    },
+    {
+      "name": "favicon-google",
+      "needs": "none",
+      "parallelSafe": true,
+      "timeoutSec": 120,
+      "minOk": 4,
+      "parse": "auto",
+      "measuredSec": 2,
+      "quick": true,
+      "triggers": [
+        "@static"
       ]
     },
     {
