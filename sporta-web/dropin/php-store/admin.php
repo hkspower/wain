@@ -1721,12 +1721,13 @@ if ($r === 'product_image_upload' && $method === 'POST') {
     $b = store_body();
     $data = (string)($b['data'] ?? '');
     $name = (string)($b['name'] ?? 'product-image');
-    if (strlen($data) > 14 * 1024 * 1024) store_fail('image_too_large', 413);
+    // 25 MiB of file = about 34 MiB of base64 text (4/3), plus the "data:image/...;base64," prefix.
+    if (strlen($data) > 34 * 1024 * 1024) store_fail('image_too_large', 413);
     if (!preg_match('#^data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$#', $data, $m)) {
         store_fail('image_bad_format');
     }
     $bytes = base64_decode($m[2], true);
-    if ($bytes === false || $bytes === '' || strlen($bytes) > 10 * 1024 * 1024) {
+    if ($bytes === false || $bytes === '' || strlen($bytes) > 25 * 1024 * 1024) {
         store_fail('image_too_large', 413);
     }
     $info = @getimagesizefromstring($bytes);
@@ -1734,9 +1735,9 @@ if ($r === 'product_image_upload' && $method === 'POST') {
     $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$mime] ?? null;
     if ($ext === null || $mime !== $m[1]) store_fail('image_not_an_image');
 
-    // THE PIXEL COUNT, not only the file size (photo-limits.php says why). Refused, never resized: uploads are written unchanged.
+    // Only a header with no usable size is refused (photo-limits.php). No pixel cap: uploads are written unchanged.
     require_once __DIR__ . '/photo-limits.php';
-    if (!store_photo_size_ok((int)$info[0], (int)$info[1])) store_fail('image_too_many_pixels', 413);
+    if (!store_photo_size_ok((int)$info[0], (int)$info[1])) store_fail('image_bad_format');
     $width = (int)$info[0];
     $height = (int)$info[1];
 

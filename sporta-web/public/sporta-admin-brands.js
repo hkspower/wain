@@ -1842,7 +1842,7 @@
   try { Object.defineProperty(window, '__sportaPhotos', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
   var API = '/api/admin.php'
-  var MAX_BYTES = 10 * 1024 * 1024        // the route's cap
+  var MAX_BYTES = 25 * 1024 * 1024       // the route's cap (admin.php product_image_upload, 2026-12-04)
   var MIN_LONG = 1200                     // px on the long side
   var RATIO = 0.8, RATIO_TOL = 0.03       // the shop frames photos 4:5 (w/h = 0.8)
   var MAX_FILES = 200, MAX_TRIES = 6, DESC_MAX = 280, NAME_MAX = 160
@@ -1856,7 +1856,7 @@
       intro: 'Add many product photos at once. Name each file after the product’s web name. Add -1 for the main photo, or -2, -3 … to add more after the photos the product already has.',
       moreNames: 'How file names work',
       exMain: 'main photo (a main photo the product has moves to second place)', exSecond: 'added after the photos the product already has (if it has none, it becomes the main photo)', exAuto: 'main photo if the product has none, otherwise added at the end',
-      limits: 'PNG, JPEG or WebP, up to 10 MB each. The shop frames photos 4:5; at least 1200 px on the long side is best. Files are uploaded exactly as they are.',
+      limits: 'PNG, JPEG or WebP, up to 25 MB each. The shop frames photos 4:5; at least 1200 px on the long side is best. Files are uploaded exactly as they are.',
       choose: 'Choose photos', drop: 'or drop photos here',
       dropAria: 'Drop zone for product photos',
       prodLoading: 'Loading products…', prodCount: '{n} products loaded.', prodFail: 'Could not load the products ({e}). Photos cannot be matched until they load.',
@@ -1877,7 +1877,7 @@
       st_checking: 'Checking…', st_ready: 'Ready', st_needs: 'Choose a product', st_queued: 'Waiting', st_uploading: 'Uploading', st_attaching: 'Adding to the product',
       st_done: 'Done', st_failed: 'Failed', st_unattached: 'Uploaded, not added', st_refused: 'Not accepted', st_toolarge: 'Too large', st_held: 'Held back',
       r_format: 'Only PNG, JPEG and WebP photos are accepted.', r_svg: 'SVG is not accepted: it can carry script.', r_empty: 'The file is empty.',
-      r_large: 'Over 10 MB: the server would refuse it. Nothing was shrunk; reduce it and add it again.',
+      r_large: 'Over 25 MB: the server would refuse it. Nothing was shrunk; reduce it and add it again.',
       r_desc: 'This product’s description is over 280 characters and saving the product from here would cut it. Add the photo in the product editor instead.',
       r_slug: 'This product’s web name is not in its normal form, so it cannot be saved from here. Use the product editor.',
       r_price: 'This product’s price or sale price would be refused when saved. Fix it in the product editor first.',
@@ -8272,7 +8272,7 @@
   try { Object.defineProperty(window, '__sportaNewProduct', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
   var API = '/api/admin.php'
-  var MAX_BYTES = 10 * 1024 * 1024
+  var MAX_BYTES = 25 * 1024 * 1024       // the route's cap (admin.php product_image_upload, 2026-12-04)
   var MAX_PHOTOS = 12, MAX_ROWS = 50, MAX_TRIES = 6, DESC_MAX = 280, NAME_MAX = 160, SLUG_MAX = 80, CAT_MAX = 40
   // SIZES-1119 (inventory scan 2026-11-19, INV-02). The ONLY sizes the shop can sell: the order path (store.php STORE_SIZES) and
   // order_items.items_size_ck take exactly these nine labels, and the compiled storefront's size ladder shows no others. The
@@ -8329,7 +8329,7 @@
       szDoneNote: 'The Stock screen reads its list when it opens: reload the page to see the new sizes.', szReload: 'Reload the page', szSaving: 'Adding the sizes…',
       e_invalid_size: 'A size is not valid.', e_duplicate_size: 'A size is listed twice.', e_invalid_sizes: 'The list of sizes is not valid.', e_sku_unavailable: 'No code is free for one of the sizes.',
       szNeedApi: 'This server cannot add sizes yet (it needs the next API release). Nothing can be saved here until then.',
-      photosHelp: 'Drop photos here or choose them. The first one is the main photo. PNG, JPEG or WebP, up to 10 MB each, uploaded exactly as they are.',
+      photosHelp: 'Drop photos here or choose them. The first one is the main photo. PNG, JPEG or WebP, up to 25 MB each, uploaded exactly as they are.',
       choose: 'Choose photos', drop: 'or drop photos here', main: 'Main photo', up: 'Move earlier', down: 'Move later', remove: 'Remove', photoOf: 'Photo {i}: {n}',
       pxCount: '{n} of {m} photos', noPhotosNote: 'No photos yet: the shop shows a grey plate for this product.',
       show: 'Show it in the shop when everything is saved', feature: 'Feature on the home page', featureOrder: 'Featured order', hiddenNote: 'It will stay hidden until you switch it on.',
@@ -8342,7 +8342,7 @@
       v_sale_ge: 'The sale price must be lower than the price.', v_dates: 'The sale cannot end before it starts.', v_dates_nosale: 'Dates only count with a sale price.',
       v_desc_long: 'At most 280 characters; the server would refuse more.', v_sizes_none: 'Pick at least one size, or choose “No sizes”.', v_stock: 'Pieces must be a whole number from 0 to 999999.',
       v_size_bad: 'The shop sells only S M L XL 2XL 3XL 4XL 5XL and ONE.', v_size_dup: 'This size is already in the list.', v_photo_blocked: 'Remove the {n} file(s) that cannot be uploaded.', v_photos_many: 'At most 12 photos.', v_order: 'Featured order is a whole number from 0 to 100000.',
-      f_empty: 'The file is empty.', f_read: 'The file could not be read.', f_svg: 'SVG is not accepted.', f_format: 'Only PNG, JPEG or WebP.', f_large: 'Over 10 MB.',
+      f_empty: 'The file is empty.', f_read: 'The file could not be read.', f_svg: 'SVG is not accepted.', f_format: 'Only PNG, JPEG or WebP.', f_large: 'Over 25 MB.',
       // the run
       stUpload: 'Uploading photo {i} of {n}…', stSave: 'Saving the product (hidden)…', stSizes: 'Adding sizes and stock…', stShow: 'Showing it in the shop…', stWait: 'The server asks to wait: {s} s…',
       stepPhotos: 'Photos', stepSave: 'Product saved', stepSizes: 'Sizes and stock', stepShow: 'Shown in the shop', done: 'done', todo: 'not done', skip: 'not needed', hiddenChoice: 'left hidden as you chose',
@@ -8354,7 +8354,7 @@
       e_slug_taken: 'That web name is already used by another product.', e_invalid_slug: 'The web name is not valid.', e_sale_not_lower: 'The sale price must be lower than the price.',
       e_invalid_price: 'The price is not valid.', e_invalid_sale_price: 'The sale price is not valid.', e_sale_dates_backwards: 'The sale ends before it starts.', e_unknown_brand: 'The server does not know this brand.',
       e_too_long_desc_en: 'The English description is over 280 characters.', e_too_long_desc_ar: 'The Arabic description is over 280 characters.', e_missing_name_en: 'The English name is missing.', e_missing_name_ar: 'The Arabic name is missing.',
-      e_too_long_category: 'The category is over 40 characters.', e_image_too_large: 'The photo is over 10 MB.', e_image_bad_format: 'The photo format is not accepted.', e_image_not_an_image: 'The file is not a real image.',
+      e_too_long_category: 'The category is over 40 characters.', e_image_too_large: 'The photo is over 25 MB.', e_image_bad_format: 'The photo format is not accepted.', e_image_not_an_image: 'The file is not a real image.',
       e_size_exists: 'The product already has one of these sizes.', e_not_found: 'This server does not have the sizes route yet (API release).', e_product_not_found: 'The product could not be found.',
       e_save: 'The server refused it', e_gone: 'The product is gone.', e_read: 'The file could not be read.',
       // bulk

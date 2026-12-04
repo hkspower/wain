@@ -12,7 +12,7 @@
 //     the slug follows the English name, is editable, is checked against the catalogue (taken -> blocked); the 280 counter; KWD with
 //     exactly three decimals (12.5 -> 12.500, Arabic digits read, 12.5555 refused); the sale must be lower than the price;
 //   - the request bodies are EXACTLY what product_save accepts; upload bytes equal the file bytes (sha-256); only PNG/JPEG/WebP,
-//     10 MiB, no canvas/resize; SVG, GIF, empty and over-size files are refused on the screen with the reason;
+//     25 MiB, no canvas/resize; SVG, GIF, empty and over-size files are refused on the screen with the reason;
 //   - the ORDER of calls: photos first, then product_save with active:false, then variants_create, then product_active LAST; a
 //     product is never active before every step before it worked; a double click on Save sends once;
 //   - failures: an upload that fails midway creates NOTHING (and the retry does not upload the first file again), 401, 429, 413, 400
@@ -67,7 +67,7 @@ const CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'se
 const pageHtml = ({ theme, ar, screen }) => `<!doctype html><html lang="${ar ? 'ar' : 'en'}" dir="${ar ? 'rtl' : 'ltr'}" ${theme === 'dark' ? 'class="dark" data-theme="dark" style="color-scheme:dark"' : 'data-theme="light" style="color-scheme:light"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sporta admin</title><style>${TW}</style><style>${LIVE}</style><style>${PAGE_CSS}</style><style>${DARK_INDEX}</style><style>${KNET_CSS}</style><style id="darkadmin">${DARK_ADMIN}</style></head><body><div id="root">${screenHtml(SCREENS[screen] || SCREEN)}</div><script src="/fixture.js"></script><script src="/sporta-admin-brands.js"></script></body></html>`
 
 // ------------------------------------------------------------------------------------------------ the fake admin API
-const MAX = 10 * 1024 * 1024
+const MAX = 25 * 1024 * 1024
 const magic = (b) => (b.length > 11 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG' ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'image/webp' : '')
 const BRAND_ROWS = [
   { id: 1, slug: 'nike', name_en: 'Nike', name_ar: 'نايكي', active: 1 },
@@ -548,7 +548,7 @@ head('photos: lossless, and refused when they cannot be')
   await pg.waitForFunction(() => document.querySelectorAll('[data-spn="photos"] li').length === 5)
   await pg.waitForTimeout(300)
   const li = await pg.locator(D('photos') + ' li').allTextContents()
-  is(/Only PNG, JPEG or WebP/.test(li[0]) && /SVG is not accepted/.test(li[1]) && /Only PNG, JPEG or WebP/.test(li[2]) && /empty/.test(li[3]) && /Over 10 MB/.test(li[4]), 'text, SVG, GIF, empty and over-10-MB files are each refused with the reason', li.join(' || '))
+  is(/Only PNG, JPEG or WebP/.test(li[0]) && /SVG is not accepted/.test(li[1]) && /Only PNG, JPEG or WebP/.test(li[2]) && /empty/.test(li[3]) && /Over 25 MB/.test(li[4]), 'text, SVG, GIF, empty and over-25-MB files are each refused with the reason', li.join(' || '))
   await pg.click(D('save'))
   await pg.waitForTimeout(150)
   is(noWrites(api) && /Remove the 5 file/.test(await pg.locator(`${ROOTSEL} .spn-err`).allTextContents().then((a) => a.join('|'))), 'Save is refused until they are removed, and nothing is sent')
@@ -624,7 +624,7 @@ head('401, 413, 429 on the way')
   await pg.waitForSelector(`${ROOTSEL} .spn-photo img.spn-thumb`)
   api.fail('product_image_upload', { status: 413, body: { error: 'image_too_large' } })
   await pg.click(D('save')); await waitDone(pg)
-  is(/over 10 MB/i.test(await resultText(pg)) && newRows(api).length === 0, '413 from the server: "The photo is over 10 MB", nothing created')
+  is(/over 25 MB/i.test(await resultText(pg)) && newRows(api).length === 0, '413 from the server: "The photo is over 25 MB", nothing created')
   await pg.context().close()
 }
 {
