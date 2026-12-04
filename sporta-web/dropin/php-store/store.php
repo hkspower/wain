@@ -2221,7 +2221,7 @@ function store_setting_row(PDO $db, string $name, bool $invalidate = false): arr
 // and a home page that renders nothing because a SELECT missed is a worse
 // outcome than a home page that renders the values it shipped with.
 const STORE_SETTING_DEFAULTS = [
-    'hero'      => ['speed_ms' => 6500, 'shuffle' => false, 'size' => 'tall', 'autoplay' => true],
+    'hero'      => ['speed_ms' => 6500, 'shuffle' => false, 'size' => 'short', 'autoplay' => true],
     'promo_bar' => ['enabled' => false, 'text_en' => '', 'text_ar' => '', 'href' => '',
                     'starts_at' => null, 'ends_at' => null, 'tone' => 'brand',
                     'show_dot' => true, 'alignment' => 'center'],
