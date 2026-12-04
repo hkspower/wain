@@ -15,9 +15,14 @@ const snap = (label) => p.evaluate((label) => {
     cards: k.querySelectorAll('.product-grid-card').length, skel: k.querySelectorAll('[class*="animate-pulse"],[aria-busy="true"]').length,
     text: (k.textContent || '').trim().slice(0, 40)
   })) : []
+  const body = [...document.body.children].slice(0, 14).map((k) => ({
+    tag: k.tagName.toLowerCase(), id: k.id || '', cls: String(k.className || '').split(' ').slice(0, 3).join('.'),
+    h: Math.round(k.getBoundingClientRect().height), y: Math.round(k.getBoundingClientRect().top),
+    text: (k.textContent || '').trim().slice(0, 30)
+  }))
   const grid = document.querySelector('.product-grid')
   return { label, cardsNow: document.querySelectorAll('.product-grid-card').length, gridH: grid ? Math.round(grid.getBoundingClientRect().height) : null,
-    gridMinH: grid ? getComputedStyle(grid).minHeight : null, kids }
+    gridMinH: grid ? getComputedStyle(grid).minHeight : null, kids, body }
 }, label)
 const out = []
 out.push(await snap('first'))
