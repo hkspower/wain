@@ -1604,6 +1604,29 @@ export const STARTING_KD = 10;
 
 const KEY = "gulf-road-nights-garage";
 
+/**
+ * The racing number on each car's door. Most cars take a number from a
+ * hash of their id, which is unique but arbitrary; these are the numbers
+ * the cars are meant to carry. Any car not listed keeps the hash.
+ */
+export const DOOR_NUMBERS: Readonly<Record<string, number>> = {
+  "anniversary-30": 30,
+  "zeta-300": 31,
+  "gulf-coupe-rs": 28,
+  "wain-special": 29,
+  "sharq-hatch": 32,
+};
+
+/** The door number for a car id: its listed number, else the id's hash
+ *  in 10..99 (the same hash the game always used). */
+export function doorNumberFor(carId: string): number {
+  const listed = DOOR_NUMBERS[carId];
+  if (listed !== undefined) return listed;
+  let h = 0;
+  for (const ch of carId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return (h % 90) + 10;
+}
+
 export function loadGarage(): GarageState {
   try {
     const raw = localStorage.getItem(KEY);

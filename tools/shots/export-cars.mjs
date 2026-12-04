@@ -215,9 +215,7 @@ for (const id of todo) {
     // is always the same car on the door whatever the paint. Left out,
     // createCar derives one from the paint instead — a different number
     // from the one the player sees.
-    let h = 0;
-    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const stickerNumber = (h % 90) + 10;
+    const stickerNumber = window.__grnShowroom.doorNumber(id);
     // The engine's own record-to-createCar mapping (engine.ts, the
     // player car).
     const colors = {
