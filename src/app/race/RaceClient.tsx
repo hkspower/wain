@@ -4443,7 +4443,6 @@ function raceCut(): { w: number; h: number } | null {
                   ["colorBlindSafe", "Colour-blind safe", "Rival markers stop using the red/green pair"],
                   ["largeHud", "Large HUD", "Bigger speed, gauges and prompts"],
                   ["haptics", "Haptics", "Vibrate on impacts, challenges and rewards"],
-                  ["ps5Pads", "PS5 button layout", "Touch controls laid out as a PlayStation pad"],
                 ] as const
               ).map(([key, label, hint]) => (
                 <button
