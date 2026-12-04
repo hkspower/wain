@@ -3525,7 +3525,7 @@
     },
     {
       "name": "loyalty",
-      "needs": "php",
+      "needs": "rig",
       "parallelSafe": false,
       "timeoutSec": 300,
       "minOk": 26,
