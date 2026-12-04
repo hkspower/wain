@@ -1907,21 +1907,28 @@ const STYLE_SCALE: Record<BodyStyle, number> = {
  * scale this replaces, and a third is what the real fleets do.
  */
 export const STYLE_REAL: Record<BodyStyle, { l: number; w: number }> = {
-  sedan: { l: 4.7, w: 1.8 },
-  zx: { l: 4.31, w: 1.8 },
-  gtr: { l: 4.6, w: 1.79 },
-  rx7: { l: 4.3, w: 1.76 },
-  hatch: { l: 4.28, w: 1.79 },
-  pony: { l: 4.9, w: 1.88 },
-  // A single-cab half-tonne. Longer and wider than anything else here,
-  // which is the whole reason it needed its own shape: on the saloon
-  // body it was a 5.35 m car drawn as a 4.7 m one and stretched.
-  pickup: { l: 5.35, w: 1.95 },
-  // Wide and short: a mid-engined two-seater is the only shape here
-  // whose width is close to its wheelbase.
-  super: { l: 4.55, w: 1.94 },
-  // A mid-size SUV: a saloon's length on a truck's width and floor.
-  suv: { l: 4.85, w: 1.93 },
+  // Each style is the published length and body width of one real car,
+  // taken from its spec sheet. Length and width are in metres.
+  // Sedan: Toyota Camry XV40 (2007). 4805 x 1820, wheelbase 2776.
+  sedan: { l: 4.805, w: 1.82 },
+  // Coupe: Nissan 300ZX Z32, 2+2 (1990-96). 4525 x 1800, wheelbase 2570.
+  zx: { l: 4.525, w: 1.8 },
+  // Coupe: Nissan Skyline R34 GT-R (1999-2002). 4600 x 1785, wheelbase 2665.
+  gtr: { l: 4.6, w: 1.785 },
+  // Rotary coupe: Mazda RX-7 FD (1992-2002). 4285 x 1760, wheelbase 2446.
+  rx7: { l: 4.285, w: 1.76 },
+  // Hot hatch: VW Golf Mk4 hatch (1997-2003). 4148 x 1735, wheelbase 2512.
+  hatch: { l: 4.148, w: 1.735 },
+  // Pony car: Ford Mustang SN95 coupe (1994-98). 4610 x 1824, wheelbase 2573.
+  pony: { l: 4.61, w: 1.824 },
+  // Half-tonne single cab: Toyota Hilux 2015, 4x4. 5330 x 1855, wheelbase 3085.
+  pickup: { l: 5.33, w: 1.855 },
+  // Mid-engined two-seater: Lamborghini Huracan LP610-4. 4459 x 1924 (mirrors
+  // excluded), wheelbase 2620.
+  super: { l: 4.459, w: 1.924 },
+  // Mid-size SUV: Toyota Land Cruiser Prado 120 (2003-09). 4715 x 1875,
+  // wheelbase 2790.
+  suv: { l: 4.715, w: 1.875 },
 };
 export const WIDTH_FOLLOWS_LENGTH = 1 / 3;
 
@@ -8820,10 +8827,16 @@ export function createCar(colors: CarColors): THREE.Group {
   // and it is most of what makes a truck read as a truck from the side:
   // the front wheel is right under the cab and there is a long flat run
   // of body behind the rear one.
-  const wzF =
-    style === "super" ? 1.36 : style === "pickup" ? 1.62 : style === "suv" ? 1.5 : style === "zx" ? 1.52 : style === "gtr" || style === "rx7" ? 1.45 : 1.42;
-  const wzR =
-    style === "super" ? -1.4 : style === "pickup" ? -1.58 : style === "suv" ? -1.46 : style === "zx" ? -1.48 : style === "gtr" || style === "rx7" ? -1.45 : -1.42;
+  // Axle positions from each style's real wheelbase (STYLE_REAL's
+  // reference car), split evenly about the centre. Before, these were
+  // fixed at 1.42 to 1.62 m each side, which is 2.84 to 3.24 m on every
+  // style, so the short-wheelbase cars lost their overhangs.
+  const WHEELBASE_M: Record<BodyStyle, number> = {
+    sedan: 2.776, zx: 2.57, gtr: 2.665, rx7: 2.446, hatch: 2.512,
+    pony: 2.573, pickup: 3.085, super: 2.62, suv: 2.79,
+  };
+  const wzF = WHEELBASE_M[style] / 2;
+  const wzR = -WHEELBASE_M[style] / 2;
 
   /**
    * How long a feature running along the flank is allowed to be.
