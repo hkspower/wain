@@ -20,6 +20,10 @@ export interface Settings {
   colorBlindSafe: boolean;
   /** Vibrate on impacts, challenges and rewards. */
   haptics: boolean;
+  /** Touch controls in the PlayStation layout: shoulders on top, the face
+   *  buttons on the right and the d-pad on the left, labelled to match the
+   *  DualSense (pads.ts). Off keeps the game's own layout. */
+  ps5Pads: boolean;
   /** Render tier: auto follows measured frame rate. */
   quality: "auto" | "ultra" | "high" | "balanced" | "battery";
   /**
@@ -90,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false,
   colorBlindSafe: false,
   haptics: true,
+  ps5Pads: false,
   quality: "auto",
   // The display's own pixels, which is what a player who has not been
   // asked expects. The ladder is for the two cases the default cannot
