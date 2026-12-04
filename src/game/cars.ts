@@ -7971,7 +7971,12 @@ export function createCar(colors: CarColors): THREE.Group {
 
     /** One lens, with its housing behind it and its projector in it. */
     const lamp = (cx: number, cy: number, w: number, h: number, round = false) => {
-      const fz = faceAt(cx, cy);
+      const fz0 = faceAt(cx, cy);
+      // A round lamp stands proud of the nose. Its lens used to sit 26 mm
+      // behind the face, so the four round lamps on the pony car read as
+      // half-discs sunk into the bonnet. They now stand 40 mm forward.
+      const sta = round ? 0.04 : 0;
+      const fz = fz0 + sta;
       // Rounded lenses and housings. A lamp was a flat rectangle with a
       // 20 mm corner, which is what made every face read as a bar or a
       // pill. The corner now grows with the lamp, up to a real dome-edge
