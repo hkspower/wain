@@ -1470,3 +1470,9 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
 
 .admin-shell .admin-sidebar .admin-nav-item { font-weight: 500; }
 .admin-shell .admin-sidebar .admin-nav-item svg { stroke-width: 1.5; }
+
+@media (max-width: 640px) {
+  .admin-shell .admin-content th:not(.spt-keep) { font-size: .875rem !important; }
+  .admin-shell .admin-content td { font-size: .875rem; }
+  .admin-shell .admin-content button.text-xs { font-size: .875rem !important; }
+}

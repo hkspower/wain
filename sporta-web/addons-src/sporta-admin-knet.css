@@ -2451,3 +2451,13 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
  * icons to a 1.5 stroke. Colours, sizes and the 44px rows are unchanged, so contrast and tap targets hold. */
 .admin-shell .admin-sidebar .admin-nav-item { font-weight: 500; }
 .admin-shell .admin-sidebar .admin-nav-item svg { stroke-width: 1.5; }
+
+/* SMALL TEXT 1205 (owner, 2026-12-05: "fix small text mobile admin"): on a phone, the admin's table headers and labels and its
+ * text-xs link buttons were 12-13px (the admin's own floor rules: max(12px, .75rem) on th and small, and .8125rem on text-xs
+ * buttons, all !important). They go to 14px on a phone only, in the admin content area. The desktop sizes are unchanged, and
+ * the 44px tap targets are kept. Placed last, with the same specificity as the floor rules, so it wins by order. */
+@media (max-width: 640px) {
+  .admin-shell .admin-content th:not(.spt-keep) { font-size: .875rem !important; }
+  .admin-shell .admin-content td { font-size: .875rem; }
+  .admin-shell .admin-content button.text-xs { font-size: .875rem !important; }
+}
