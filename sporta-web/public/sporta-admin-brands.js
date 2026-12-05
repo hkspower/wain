@@ -8314,7 +8314,7 @@
       sugUse: 'Use {p} KWD as the price', sugUseNo: 'Use this price', sugApplied: 'Price set to {p} KWD. Check it, then save.',
       descEn: 'Description (English)', descAr: 'Description (Arabic)', counter: '{n} / {m}',
       sizesYes: 'This product has sizes', sizesNo: 'No sizes (one size, stock is not counted)', sizesNoWarn: 'Without sizes the shop does not count stock for this product: it can be ordered with no size and without limit. Right for a cap or a strap, not for clothes.',
-      sizesPick: 'Sizes it comes in', sizeStock: 'Pieces of {s}', sizeSku: 'Item code for {s} (blank = automatic)', skuBad: 'An item code is 1 to 30 letters, digits, dots, dashes or underscores.',custom: 'Other size', add: 'Add', customHint: 'The sizes the shop sells: S M L XL 2XL 3XL 4XL 5XL and ONE (one size).',
+      sizesPick: 'Sizes it comes in', sizeStock: 'Pieces of {s}', sizeSku: 'Item code for {s} (blank = automatic)', skuBad: 'An item code is 1 to 30 letters, digits, dots, dashes or underscores.', skuDup: 'Another size already uses this item code.', autoCodes: 'Automatic codes', custom: 'Other size', add: 'Add', customHint: 'The sizes the shop sells: S M L XL 2XL 3XL 4XL 5XL and ONE (one size).',
       sizesNeedApi: 'This server cannot create sizes yet (it needs the next API release). The product will be saved HIDDEN, and sizes can be added once the release is live.',
       setsLab: 'Quick sets', setClothes: 'Clothes S–2XL', setAll: 'Clothes S–5XL', setOne: 'One size', clearSizes: 'Clear all',
       listLab: 'Several at once', listHint: 'Sizes separated by spaces or commas. A count can follow a colon, for example S:4 M:6 L.', listPlaceholder: 'S:4 M:6 L',
@@ -8340,7 +8340,7 @@
       v_slug_empty: 'Enter a web name (letters and digits).', v_slug_dup: 'Another row has the same web name.', discard: 'Discard what you entered?', v_slug_long: 'At most 80 characters.', v_slug_taken: 'This web name is taken.',
       v_cat: 'Enter a category.', v_cat_long: 'At most 40 characters.', v_price: 'Enter a price above 0 with at most three decimals.', v_sale: 'The sale price needs up to three decimals, above 0.',
       v_sale_ge: 'The sale price must be lower than the price.', v_dates: 'The sale cannot end before it starts.', v_dates_nosale: 'Dates only count with a sale price.',
-      v_desc_long: 'At most 280 characters; the server would refuse more.', v_sizes_none: 'Pick at least one size, or choose “No sizes”.', v_stock: 'Pieces must be a whole number from 0 to 999999.',
+      v_desc_long: 'At most 280 characters; the server would refuse more.', v_sizes_none: 'Pick at least one size, or choose “No sizes”.', v_stock: 'Pieces must be a whole number from 0 to 999999.', v_sku: 'An item code is 1 to 30 letters, digits, dots, dashes or underscores. Check the item codes of the sizes.', v_sku_dup: 'Two sizes use the same item code. Give each size its own, or leave one blank for an automatic code.',
       v_size_bad: 'The shop sells only S M L XL 2XL 3XL 4XL 5XL and ONE.', v_size_dup: 'This size is already in the list.', v_photo_blocked: 'Remove the {n} file(s) that cannot be uploaded.', v_photos_many: 'At most 12 photos.', v_order: 'Featured order is a whole number from 0 to 100000.',
       f_empty: 'The file is empty.', f_read: 'The file could not be read.', f_svg: 'SVG is not accepted.', f_format: 'Only PNG, JPEG or WebP.', f_large: 'Over 25 MB.',
       // the run
@@ -8384,7 +8384,7 @@
       sugUse: 'استخدم {p} د.ك سعرًا', sugUseNo: 'استخدم هذا السعر', sugApplied: 'تم تعيين السعر {p} د.ك. راجعه ثم احفظ.',
       descEn: 'الوصف (إنجليزي)', descAr: 'الوصف (عربي)', counter: '{n} / {m}',
       sizesYes: 'للمنتج مقاسات', sizesNo: 'بلا مقاسات (مقاس واحد، لا يُحسب المخزون)', sizesNoWarn: 'بلا مقاسات لا يحسب المتجر المخزون لهذا المنتج: يمكن طلبه بلا مقاس وبلا حد. يناسب القبعة أو الحزام، ولا يناسب الملابس.',
-      sizesPick: 'المقاسات المتوفرة', sizeStock: 'عدد القطع من {s}', sizeSku: 'رمز الصنف لـ {s} (فارغ = تلقائي)', skuBad: 'رمز الصنف من 1 إلى 30 حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية.',custom: 'مقاس آخر', add: 'إضافة', customHint: 'المقاسات التي يبيعها المتجر: S M L XL 2XL 3XL 4XL 5XL و ONE (مقاس واحد).',
+      sizesPick: 'المقاسات المتوفرة', sizeStock: 'عدد القطع من {s}', sizeSku: 'رمز الصنف لـ {s} (فارغ = تلقائي)', skuBad: 'رمز الصنف من 1 إلى 30 حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية.', skuDup: 'مقاس آخر يستخدم رمز الصنف هذا.', autoCodes: 'رموز تلقائية', custom: 'مقاس آخر', add: 'إضافة', customHint: 'المقاسات التي يبيعها المتجر: S M L XL 2XL 3XL 4XL 5XL و ONE (مقاس واحد).',
       sizesNeedApi: 'لا يستطيع هذا الخادم إنشاء المقاسات بعد (يحتاج إصدار الواجهة البرمجية القادم). سيُحفظ المنتج مخفيًا، وتُضاف المقاسات بعد صدور الإصدار.',
       setsLab: 'مجموعات سريعة', setClothes: 'ملابس S–2XL', setAll: 'ملابس S–5XL', setOne: 'مقاس واحد', clearSizes: 'مسح الكل',
       listLab: 'عدة مقاسات معًا', listHint: 'اكتب المقاسات تفصل بينها مسافة أو فاصلة. ويمكن إضافة العدد بعد نقطتين، مثل S:4 M:6 L.', listPlaceholder: 'S:4 M:6 L',
@@ -8410,7 +8410,7 @@
       v_slug_empty: 'أدخل اسمًا مختصرًا (أحرف إنجليزية وأرقام).', v_slug_dup: 'صف آخر له الاسم المختصر نفسه.', discard: 'هل تتجاهل ما أدخلته؟', v_slug_long: '٨٠ حرفًا على الأكثر.', v_slug_taken: 'هذا الاسم المختصر مستخدم.',
       v_cat: 'أدخل الفئة.', v_cat_long: '٤٠ حرفًا على الأكثر.', v_price: 'أدخل سعرًا أكبر من صفر بثلاث منازل عشرية على الأكثر.', v_sale: 'سعر التخفيض أكبر من صفر بثلاث منازل عشرية على الأكثر.',
       v_sale_ge: 'يجب أن يكون سعر التخفيض أقل من السعر.', v_dates: 'لا يمكن أن ينتهي التخفيض قبل أن يبدأ.', v_dates_nosale: 'التواريخ تُعتمد مع سعر التخفيض فقط.',
-      v_desc_long: '٢٨٠ حرفًا على الأكثر، وسيرفض الخادم الأكثر.', v_sizes_none: 'اختر مقاسًا واحدًا على الأقل، أو اختر «بلا مقاسات».', v_stock: 'عدد القطع رقم صحيح من ٠ إلى ٩٩٩٩٩٩.',
+      v_desc_long: '٢٨٠ حرفًا على الأكثر، وسيرفض الخادم الأكثر.', v_sizes_none: 'اختر مقاسًا واحدًا على الأقل، أو اختر «بلا مقاسات».', v_stock: 'عدد القطع رقم صحيح من ٠ إلى ٩٩٩٩٩٩.', v_sku: 'رمز الصنف من ١ إلى ٣٠ حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية. راجع رموز أصناف المقاسات.', v_sku_dup: 'مقاسان يستخدمان رمز الصنف نفسه. أعطِ كل مقاس رمزه، أو اتركه فارغًا لرمز تلقائي.',
       v_size_bad: 'مقاس غير مقبول. المقاسات المتاحة: S M L XL 2XL 3XL 4XL 5XL ONE.', v_size_dup: 'هذا المقاس موجود في القائمة.', v_photo_blocked: 'احذف {n} ملف لا يمكن رفعه.', v_photos_many: '١٢ صورة على الأكثر.', v_order: 'ترتيب التمييز رقم صحيح من ٠ إلى ١٠٠٠٠٠.',
       f_empty: 'الملف فارغ.', f_read: 'تعذّرت قراءة الملف.', f_svg: 'لا يُقبل SVG.', f_format: 'PNG أو JPEG أو WebP فقط.', f_large: 'أكبر من ١٠ ميغابايت.',
       stUpload: 'جارٍ رفع الصورة {i} من {n}…', stSave: 'جارٍ حفظ المنتج (مخفيًا)…', stSizes: 'جارٍ إضافة المقاسات والمخزون…', stShow: 'جارٍ عرضه في المتجر…', stWait: 'يطلب الخادم الانتظار: {s} ث…',
@@ -8718,6 +8718,18 @@
     if (v.sizeMode === 'sizes') {
       if (!v.sizes.length) e.sizes = 'v_sizes_none'
       else for (var i = 0; i < v.sizes.length; i++) if (whole(v.sizes[i].stock, 999999) === null) { e.sizes = 'v_stock'; break }
+      // SKU-EDIT-1205: an item code typed for a size must be well formed and unique within the product (the server refuses
+      // both too, but with a generic message). Blank = the server makes one, so only typed codes are checked here.
+      if (!e.sizes && v.sizes && v.sizes.length) {
+        var seenCodes = {}
+        for (var k = 0; k < v.sizes.length; k++) {
+          var code = String(v.sizes[k].sku || '').trim().toUpperCase()
+          if (!code) continue
+          if (!/^[A-Z0-9][A-Z0-9._-]{0,29}$/.test(code)) { e.sizes = 'v_sku'; break }
+          if (seenCodes[code]) { e.sizes = 'v_sku_dup'; break }
+          seenCodes[code] = true
+        }
+      }
     }
     var blocked = (v.photos || []).filter(function (x) { return x.block }).length
     if (blocked) e.photos = 'v_photo_blocked'
@@ -8901,6 +8913,7 @@
     '.spn :is(input,select,textarea,button,summary):focus-visible{outline:2px solid var(--spn-focus);outline-offset:2px}',
     '.spn-num{font-variant-numeric:tabular-nums}',
     '.spn-sku{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-transform:uppercase;min-width:0;flex:1 1 7rem;max-width:11rem}',
+    '.spn-sku[data-dup="1"],.spn-sku[aria-invalid="true"]{border-color:#b91c1c;box-shadow:0 0 0 1px #b91c1c}',
     '.spn-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:start}',
     '.spn-hint{margin:0;color:var(--spn-muted);font-size:.8125rem}',
     '.spn-sug{display:grid;gap:.75rem;margin:.75rem 0 0;padding:.75rem;border:1px dashed var(--spn-line);border-radius:.875rem}',
@@ -9048,6 +9061,11 @@
     function has(s) { for (var i = 0; i < m.sizes.length; i++) if (normSize(m.sizes[i].size) === s) return i; return -1 }
     function owned(s) { return have.indexOf(s) >= 0 }
     function sortRows() { m.sizes.sort(function (a, b) { return sizeCompare(normSize(a.size), normSize(b.size)) }) }
+    // SKU-EDIT-1205: does another size of this product already hold this item code? (blank never counts)
+    function skuTakenByOther(s) {
+      var c = String(s.sku || '').trim().toUpperCase()
+      return c !== '' && m.sizes.some(function (o) { return o !== s && String(o.sku || '').trim().toUpperCase() === c })
+    }
     // A new size starts with no count: validation then asks for a number, so a product is never saved sold out by accident.
     function toggle(s) { var i = has(s); if (i >= 0) m.sizes.splice(i, 1); else if (!owned(s)) m.sizes.push({ size: s, stock: '' }); sortRows(); draw(); onChange() }
     /** Add the sizes in `list` ({size, stock?}) that are valid, not already chosen and not already the product's. Returns how many. */
@@ -9074,6 +9092,8 @@
         sets.appendChild(btn('spn-btn--small', t(st.key), function () { addMany(st.sizes.map(function (s) { return { size: s } })) }, 'size-set-' + st.key))
       })
       if (m.sizes.length) sets.appendChild(btn('spn-btn--small', t('clearSizes'), function () { m.sizes.length = 0; err.textContent = ''; draw(); onChange() }, 'size-clear'))
+      // SKU-EDIT-1205: one press gives every size an automatic code again (the server makes them, unique for the shop)
+      if (m.sizes.length) sets.appendChild(btn('spn-btn--small', t('autoCodes'), function () { m.sizes.forEach(function (s) { delete s.sku }); err.textContent = ''; draw(); onChange() }, 'sku-auto'))
       body.appendChild(sets)
       var chips = el('div', 'spn-chips'); chips.style.marginTop = '.5rem'
       var all = PRESETS.slice()
@@ -9112,6 +9132,12 @@
       many.appendChild(el('span', 'spn-hint', t('listLab'))); many.appendChild(li); many.appendChild(lb); body.appendChild(many)
       body.appendChild(el('p', 'spn-hint', t('listHint')))
       var rows = el('div', 'spn-sizes')
+      // SKU-EDIT-1205: mark every item-code box whose code another size also has (in place: no redraw, focus stays)
+      function paintDup() {
+        Array.prototype.forEach.call(rows.querySelectorAll('input.spn-sku'), function (x) {
+          x.setAttribute('data-dup', x._spnOwner && skuTakenByOther(x._spnOwner) ? '1' : '0')
+        })
+      }
       m.sizes.forEach(function (s) {
         var idx = m.sizes.indexOf(s)
         var r = el('div', 'spn-sizerow'); var id = uid + '-stock-' + idx
@@ -9130,11 +9156,15 @@
         // SKU-INPUT-1122: an optional item code for this size. Blank = the server makes one (the old behaviour).
         var sk = input('text', 'sku-' + normSize(s.size), { 'aria-label': t('sizeSku', { s: normSize(s.size) }), placeholder: t('sizeSku', { s: normSize(s.size) }), autocomplete: 'off', maxlength: '30' })
         sk.className = 'spn-sku'; sk.setAttribute('dir', 'ltr'); sk.value = s.sku || ''
+        sk._spnOwner = s
         sk.addEventListener('input', function () {
           s.sku = sk.value.trim().toUpperCase()
           var bad = s.sku !== '' && !/^[A-Z0-9][A-Z0-9._-]{0,29}$/.test(s.sku)
           sk.setAttribute('aria-invalid', bad ? 'true' : 'false')
           err.textContent = bad ? t('skuBad') : ''
+          // SKU-EDIT-1205: a code another size already uses is marked on BOTH rows as it is typed (Save refuses it too)
+          paintDup()
+          if (!bad && skuTakenByOther(s)) err.textContent = t('skuDup')
           onChange()
         })
         r.appendChild(sk)
@@ -9142,6 +9172,7 @@
         r.appendChild(rm); rows.appendChild(r)
       })
       body.appendChild(rows)
+      paintDup()
       if (m.sizes.length > 1) {
         var same = el('div', 'spn-inline'); same.style.marginTop = '.75rem'
         var si = input('text', 'size-all', { inputmode: 'numeric', 'aria-label': t('sameLab'), autocomplete: 'off' })
@@ -9950,6 +9981,15 @@
       if (S.busy || !S.slug || !m.sizes.length || known.route === 'no') return
       var sizes = m.sizes.map(function (s) { var o = { size: normSize(s.size), stock: whole(s.stock, 999999) }; if (s.sku) o.sku = String(s.sku).trim().toUpperCase(); return o })
       if (sizes.some(function (s) { return s.stock === null })) { say(t('v_stock'), 'spn-err'); return }
+      // SKU-EDIT-1205: the same item-code rules as the New product form, checked here before anything is sent
+      var seenSku = {}, skuProblem = ''
+      sizes.forEach(function (s) {
+        if (!s.sku) return
+        if (!/^[A-Z0-9][A-Z0-9._-]{0,29}$/.test(s.sku)) skuProblem = skuProblem || 'v_sku'
+        else if (seenSku[s.sku]) skuProblem = skuProblem || 'v_sku_dup'
+        seenSku[s.sku] = true
+      })
+      if (skuProblem) { say(t(skuProblem), 'spn-err'); return }
       S.busy = true; save.disabled = true; sel.disabled = true; say(t('szSaving'))
       var slug = S.slug
       var r = await patient(function () { return call('variants_create', { slug: slug, sizes: sizes }) }, function (s) { say(t('stWait', { s: s })) })
