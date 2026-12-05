@@ -78,16 +78,16 @@
         "date": "2026-11-19"
       },
       "public/sporta-admin-brands.js": {
-        "ref": "955233549e1c1530da695cef7a40c497c5517559",
-        "deploy": "deploy-20261126T023718Z-9552335",
-        "date": "2026-11-26",
-        "note": "shipped by another session at 02:37 UTC, read back from the deploy job log"
+        "ref": "96c0382ea668fd27c352eba76c112491cb506093",
+        "deploy": "unknown (see note)",
+        "date": "2026-12-05",
+        "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "955233549e1c1530da695cef7a40c497c5517559",
-        "deploy": "deploy-20261126T023718Z-9552335",
-        "date": "2026-11-26",
-        "note": "shipped by another session at 02:37 UTC, read back from the deploy job log"
+        "ref": "96c0382ea668fd27c352eba76c112491cb506093",
+        "deploy": "unknown (see note)",
+        "date": "2026-12-05",
+        "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-catalogue.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
