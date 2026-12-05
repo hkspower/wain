@@ -14006,7 +14006,9 @@
     styleOnce()
     var b = el('button', 'spt-pe-open', T[lang()].button); b.type = 'button'; b.setAttribute(BTN, lang())
     b.addEventListener('click', function () { openPicker(b) })
-    host.appendChild(b)
+    // Before the live-status chip, which stays the last thing in the header (the other header buttons sit before it too).
+    var liveChip = host.querySelector('.inventory-live-status')
+    host.insertBefore(b, liveChip && liveChip.parentNode === host ? liveChip : null)
   }
 
   // ------------------------------------------------------------------- the product list
