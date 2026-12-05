@@ -25877,3 +25877,185 @@
   } catch (e) { /* a page this block does not know: leave it alone */ }
 })()
 /* ===== ADMIN LOYALTY 1204 - end ===================================== */
+
+/* ===== ADMIN CATALOGUE SEARCH 1206 - begin ==========================================
+ * Owner request 2026-12-05: "make sku search and products names search at backends".
+ *
+ * WHAT THIS ADDS: a search box above the Catalogue screen's product list. It finds a product by its English or Arabic
+ * name, or by any of its item codes (SKU, every size). Rows it does not match are hidden with one attribute and one
+ * rule (nothing is removed; React keeps its nodes), a line says "Showing N of M", and "No product matches" when nothing
+ * does. Clearing the box (or Escape) shows every row again.
+ *
+ * READS: GET admin.php?r=variants (the same list the Inventory screen reads), at most once a minute while the screen is
+ * open, to map each item code to its product. No write, no storage. A failed read leaves name search working and says so.
+ *
+ * TIMER: one 500 ms check (skipped while the tab is hidden), the same pattern as ADMIN LOYALTY 1204: it puts the box back
+ * when React redraws the header, re-applies the filter when the list changed, and follows the page language. No
+ * MutationObserver. Drawn with DOM calls and textContent only; no innerHTML.
+ */
+;(function () {
+  'use strict'
+  try {
+  if (location.pathname.indexOf('/backends') !== 0) return
+  if (window.__sportaCatSearch) return
+  try { Object.defineProperty(window, '__sportaCatSearch', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+
+  var API = '/api/admin.php', BOX = 'data-spt-cs', HIDE = 'data-spt-cs-hidden', STYLE_ID = 'spt-cs-style'
+  var CSS = [
+    '.spt-cs{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:0 0 1rem}',
+    '.spt-cs-field{position:relative;flex:1 1 16rem;min-width:0}',
+    '.spt-cs-input{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem 2.75rem .5rem .8rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
+    '.spt-cs-input:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
+    '.spt-cs-clear{position:absolute;inset-inline-end:.25rem;top:50%;transform:translateY(-50%);box-sizing:border-box;min-width:2.5rem;min-height:2.5rem;border:0;background:transparent;color:#475569;font:inherit;font-size:1.25rem;cursor:pointer}',
+    '.spt-cs-clear:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
+    '.spt-cs-clear[hidden]{display:none}',
+    '.spt-cs-count{margin:0;font-size:.875rem;color:#475569}',
+    '.spt-cs-count[data-zero="1"]{color:#b91c1c;font-weight:600}',
+    '[' + HIDE + '="1"]{display:none !important}'
+  ].join('\n')
+  if (!document.getElementById(STYLE_ID)) {
+    var st = document.createElement('style'); st.id = STYLE_ID; st.textContent = CSS
+    ;(document.head || document.documentElement).appendChild(st)
+  }
+
+  var T = {
+    en: { label: 'Search products by name or item code (SKU)', ph: 'Name or item code (SKU)', clear: 'Clear search', shown: 'Showing {n} of {m}', none: 'No product matches.', skuFail: 'Item codes could not be read. Name search still works.' },
+    ar: { label: 'ابحث عن المنتج بالاسم أو رمز الصنف', ph: 'الاسم أو رمز الصنف', clear: 'مسح البحث', shown: 'يظهر {n} من {m}', none: 'لا يوجد منتج مطابق.', skuFail: 'تعذّرت قراءة رموز الأصناف. البحث بالاسم ما زال يعمل.' }
+  }
+  function lang() { return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en' }
+  function t(k, v) { var s = (T[lang()] || T.en)[k] || ''; if (v) Object.keys(v).forEach(function (x) { s = s.replace('{' + x + '}', String(v[x])) }); return s }
+
+  // One spelling for matching: Arabic-Indic digits become western, case and surrounding spaces go. A code also drops its
+  // dashes, dots and underscores, so "ab 1" finds AB-1.
+  function fold(s) {
+    return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632) })
+      .replace(/\s+/g, ' ').trim().toLowerCase()
+  }
+  function code(s) { return fold(s).replace(/[\s\-_.]/g, '') }
+
+  var state = { q: '', codes: [], loadedAt: 0, loading: false, failed: false, box: null, sig: null, lastQ: null, lastLang: null }
+
+  // Every item code with the English and Arabic name of its product. Read at most once a minute.
+  function loadCodes() {
+    if (state.loading || Date.now() - state.loadedAt < 60000) return
+    state.loading = true
+    fetch(API + '?r=variants', { method: 'GET', credentials: 'same-origin', headers: { 'X-Sporta-Admin': '1' } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)) })
+      .then(function (j) {
+        var rows = Array.isArray(j) ? j : (j && Array.isArray(j.data) ? j.data : [])
+        var list = []
+        rows.forEach(function (v) {
+          if (!v || !v.sku) return
+          var en = fold(v.name_en), ar = fold(v.name_ar), c = code(v.sku)
+          if (c) { if (en) list.push({ name: en, code: c }); if (ar && ar !== en) list.push({ name: ar, code: c }) }
+        })
+        state.codes = list; state.failed = false; state.loadedAt = Date.now()
+      })
+      .catch(function () { state.failed = true; state.loadedAt = Date.now() })
+      .then(function () { state.loading = false; state.sig = null; apply() })
+  }
+
+  function titleOf(row) {
+    var h = row.querySelector('.m-row__title'); if (h) return h.textContent || ''
+    var td = row.querySelector('td'); return td ? td.textContent || '' : ''
+  }
+  // A row counts when the list it sits in is on screen (the phone list or the desktop table). The row's own hidden mark does not
+  // count: a row this search hides is still a row of the list.
+  function inView(row) {
+    var list = row.closest('table') || row.closest('.m-list') || row
+    return list.getClientRects().length > 0
+  }
+
+  // A row matches when its name (or its web name in the title) holds the query, or when a code of the product it shows
+  // holds the typed code. The product of a row is found by its title: a listed name that the title contains.
+  function rowMatches(title, q, qc) {
+    if (!q) return true
+    var ft = fold(title)
+    if (ft.indexOf(q) >= 0) return true
+    if (!qc) return false
+    for (var i = 0; i < state.codes.length; i++) {
+      var e = state.codes[i]
+      if (e.code.indexOf(qc) >= 0 && ft.indexOf(e.name) >= 0) return true
+    }
+    return false
+  }
+
+  // The Catalogue screen: the page whose header reads "Catalogue" (English or Arabic).
+  function findHeader() {
+    var hs = document.querySelectorAll('.admin-page-header h1')
+    for (var i = 0; i < hs.length; i++) {
+      var s = fold(hs[i].textContent)
+      if (s === 'catalogue' || s === 'الكتالوج') return hs[i].closest('.admin-page-header')
+    }
+    return null
+  }
+
+  function paintCount(page, shown, total) {
+    var c = state.box && state.box.querySelector('.spt-cs-count'); if (!c) return
+    var text = t('shown', { n: shown, m: total })
+    if (state.q && shown === 0) text = t('none') + ' ' + text
+    if (state.failed && state.q) text += ' ' + t('skuFail')
+    c.textContent = text
+    c.setAttribute('data-zero', state.q && shown === 0 ? '1' : '0')
+  }
+
+  function apply() {
+    var header = findHeader(); if (!header) return
+    var page = header.closest('.admin-page') || header.closest('section') || header.parentNode
+    var rows = Array.prototype.slice.call(page.querySelectorAll('.m-row, tbody tr'))
+    var q = fold(state.q), qc = code(state.q)
+    // Applied on every tick, not only when the list changed: React may redraw a row as a new node (it then has no hidden
+    // mark), and the filter must follow it. With no query the pass only removes marks, which is cheap.
+    var shown = 0, total = 0
+    rows.forEach(function (row) {
+      var ok = !q || rowMatches(titleOf(row), q, qc)
+      if (ok) { if (row.hasAttribute(HIDE)) row.removeAttribute(HIDE) } else if (!row.hasAttribute(HIDE)) row.setAttribute(HIDE, '1')
+      if (inView(row)) { total++; if (ok) shown++ }
+    })
+    paintCount(page, shown, total)
+  }
+
+  function mount(header) {
+    var box = document.createElement('div'); box.className = 'spt-cs'; box.setAttribute(BOX, '1')
+    var field = document.createElement('div'); field.className = 'spt-cs-field'
+    var input = document.createElement('input'); input.type = 'search'; input.className = 'spt-cs-input'
+    input.setAttribute('autocomplete', 'off'); input.setAttribute('spellcheck', 'false'); input.setAttribute('dir', 'auto')
+    input.setAttribute('data-spt-cs-input', '1')
+    input.value = state.q
+    var clear = document.createElement('button'); clear.type = 'button'; clear.className = 'spt-cs-clear'
+    clear.textContent = '×'; clear.hidden = !state.q
+    var count = document.createElement('p'); count.className = 'spt-cs-count'; count.setAttribute('aria-live', 'polite')
+    function labels() {
+      input.setAttribute('aria-label', t('label')); input.placeholder = t('ph')
+      clear.setAttribute('aria-label', t('clear')); clear.title = t('clear')
+    }
+    labels()
+    box.__sptLabels = labels
+    input.addEventListener('input', function () { state.q = input.value; clear.hidden = !state.q; apply() })
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.q) { e.preventDefault(); input.value = ''; state.q = ''; clear.hidden = true; apply(); input.focus() } })
+    input.addEventListener('focus', function () { loadCodes() })
+    clear.addEventListener('click', function () { input.value = ''; state.q = ''; clear.hidden = true; apply(); input.focus() })
+    field.appendChild(input); field.appendChild(clear); box.appendChild(field); box.appendChild(count)
+    header.parentNode.insertBefore(box, header.nextSibling)
+    state.box = box
+    state.sig = null
+  }
+
+  function tick() {
+    if (document.hidden) return
+    var header = findHeader()
+    if (!header) { state.box = null; return }
+    var box = state.box
+    if (!box || !document.body.contains(box) || box.previousSibling !== header) {
+      if (box && box.parentNode) box.parentNode.removeChild(box)
+      mount(header)
+    }
+    if (state.lastLang !== lang() && state.box.__sptLabels) { state.lastLang = lang(); state.box.__sptLabels() }
+    loadCodes()
+    apply()
+  }
+
+  setInterval(function () { try { tick() } catch (e) { /* the page keeps working without the search */ } }, 500)
+  } catch (e) { /* a page this block does not know: leave it alone */ }
+})()
+/* ===== ADMIN CATALOGUE SEARCH 1206 - end ============================================ */
