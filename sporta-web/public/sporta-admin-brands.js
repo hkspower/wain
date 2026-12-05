@@ -11233,9 +11233,7 @@
 ;(function () {
   'use strict'
   try {
-  // RETIRED (owner, 2026-11-23: "remove products button, no need product"). The Remove product button is never drawn.
-  // The server route product_delete stays in admin.php; nothing here calls it. To bring the button back, delete this line.
-  return
+  // Back on (owner, 2026-12-05: "add remove product bulk selecting"). It was retired on 2026-11-23; now it selects several products.
   if (window.__sportaRemoveProduct) return
   try { Object.defineProperty(window, '__sportaRemoveProduct', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
   var API = '/api/admin.php'
@@ -11271,11 +11269,18 @@
     '.spt-rm-sure{margin:0;flex-basis:100%;font-weight:600;color:#9f1239}',
     '.spt-rm-why{margin:0;flex-basis:100%;text-align:end;font-size:.8125rem;color:#9f1239}',
     '.spt-rm-none{padding:1rem 0;color:#64748b}',
+    '.spt-rm-pick{box-sizing:border-box;width:1.5rem;height:1.5rem;margin:.5rem .5rem 0 0;flex-shrink:0;accent-color:#9f1239;cursor:pointer}',
+    '.spt-rm-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0}',
+    '.spt-rm-bulk:empty{display:none}',
     '@media (max-width:480px){.spt-rm-dlg{padding:1rem}}'
   ].join('\n')
   var STR = {
     en: {
       open: 'Remove product', title: 'Remove a product', close: 'Close',
+      pickOf: 'Select {name}', selectAll: 'Select all shown', clearPick: 'Clear selection',
+      bulkRemove: 'Remove selected', bulkSure: 'Remove {n} products for good? Their sizes go with them. This cannot be undone.',
+      bulkBusy: 'Removing {n} products…', bulkDone: 'Removed {removed}. {kept} could not be removed; they stay selected.',
+      selected: '{n} selected', bulkNone: 'Tick products to remove them together.',
       intro: 'Removing a product deletes it and its sizes for good. A product that was ordered, has stock, or has stock history cannot be removed. Turn it off instead: it stays in this list, hidden from the shop.',
       searchLabel: 'Search products', search: 'Name or web name',
       loading: 'Loading the products…', count: '{n} products', none: 'No product matches.',
@@ -11297,6 +11302,10 @@
     },
     ar: {
       open: 'إزالة منتج', title: 'إزالة منتج', close: 'إغلاق',
+      pickOf: 'اختيار {name}', selectAll: 'تحديد كل المعروض', clearPick: 'إلغاء التحديد',
+      bulkRemove: 'إزالة المحدد', bulkSure: 'هل تريد إزالة {n} منتجًا نهائيًا؟ تُحذف مقاساتها معها، ولا يمكن التراجع عن ذلك.',
+      bulkBusy: 'جارٍ إزالة {n} منتجًا…', bulkDone: 'تمت إزالة {removed}. تعذّرت إزالة {kept}، وهي باقية محددة.',
+      selected: '{n} محدد', bulkNone: 'حدّد منتجات لإزالتها معًا.',
       intro: 'الإزالة تحذف المنتج ومقاساته نهائيًا. المنتج الذي طُلب، أو له مخزون، أو له سجل مخزون، لا يمكن إزالته. أوقفه بدلًا من ذلك، فيبقى في هذه القائمة مخفيًا عن المتجر.',
       searchLabel: 'ابحث في المنتجات', search: 'الاسم أو اسم الموقع',
       loading: 'جارٍ تحميل المنتجات…', count: '{n} منتج', none: 'لا يوجد منتج مطابق.',
@@ -11317,7 +11326,7 @@
       r_other: 'رفض الخادم الطلب ({token}). لم تُحذف أي بيانات.'
     }
   }
-  var S = { lang: 'en', rows: null, q: '', phase: 'idle', focus: null, opener: null }
+  var S = { lang: 'en', rows: null, q: '', phase: 'idle', focus: null, opener: null, picked: {}, bulk: 'idle' }
   var root = null, onKey = null, changed = false
 
   function t(key, vars) {
@@ -11373,6 +11382,14 @@
   }
   function rowNode(r) {
     var li = el('li', 'spt-rm-row'); li.setAttribute('data-spt-rm-row', String(r.id))
+    // The tick for the bulk remove: a native checkbox, so the keyboard and the screen reader get it for free.
+    var pick = el('input', 'spt-rm-pick'); pick.type = 'checkbox'; pick.checked = !!S.picked[r.id]
+    pick.setAttribute('aria-label', t('pickOf', { name: nameOf(r) })); pick.setAttribute('data-spt-rm-id', String(r.id)); pick.setAttribute('data-spt-rm-act', 'pick')
+    pick.addEventListener('change', function () {
+      if (pick.checked) S.picked[r.id] = true; else delete S.picked[r.id]
+      S.bulk = 'idle'; S.focus = { id: r.id, act: 'pick' }; draw()
+    })
+    li.appendChild(pick)
     var main = el('div', 'spt-rm-main')
     main.appendChild(el('div', 'spt-rm-name', nameOf(r)))
     var sub = el('div', 'spt-rm-sub')
@@ -11401,8 +11418,71 @@
     li.appendChild(act)
     return li
   }
+  // The bulk bar: select all shown, clear, and Remove selected (with one confirmation for the whole group).
+  function drawBulk() {
+    var bar = root && root.querySelector('[data-spt-rm="bulk"]')
+    if (!bar) return
+    bar.textContent = ''
+    var n = Object.keys(S.picked).length
+    if (S.bulk === 'busy') { bar.appendChild(el('p', 'spt-rm-sure', t('bulkBusy', { n: n }))); return }
+    if (S.bulk === 'confirm') {
+      bar.appendChild(el('p', 'spt-rm-sure', t('bulkSure', { n: n })))
+      bar.appendChild(button('spt-rm-btn', t('keep'), 0, 'bulk-keep', function () { S.bulk = 'idle'; draw() }))
+      bar.appendChild(button('spt-rm-btn spt-rm-danger', t('confirm'), 0, 'bulk-confirm', function () { bulkRemove() }))
+      return
+    }
+    bar.appendChild(button('spt-rm-btn', t('selectAll'), 0, 'bulk-all', function () { selectAllShown() }))
+    bar.appendChild(button('spt-rm-btn', t('clearPick'), 0, 'bulk-clear', function () { clearPicked() }))
+    var go = button('spt-rm-btn spt-rm-danger-outline', t('bulkRemove') + (n ? ' (' + n + ')' : ''), 0, 'bulk-go', function () { S.bulk = 'confirm'; draw() })
+    go.disabled = n === 0
+    bar.appendChild(go)
+    bar.appendChild(el('span', 'spt-rm-count', n ? t('selected', { n: n }) : t('bulkNone')))
+  }
+  function selectAllShown() {
+    visibleRows().forEach(function (r) { S.picked[r.id] = true })
+    S.bulk = 'idle'; draw()
+  }
+  function clearPicked() { S.picked = {}; S.bulk = 'idle'; draw() }
+  // Removes the ticked products one after another, through the same product_delete route as the single button. The server's
+  // rule is applied to each: a product that was ordered, has stock, or has stock history is refused (409) and stays ticked, with
+  // its reason on its row. A sign-in that has expired stops the run at once.
+  function bulkRemove() {
+    var picked = S.rows.filter(function (r) { return S.picked[r.id] })
+    if (!picked.length) return
+    S.bulk = 'busy'; setStatus(''); draw()
+    var done = 0, kept = 0, stop = false
+    var chain = Promise.resolve()
+    picked.forEach(function (r) {
+      chain = chain.then(function () {
+        if (stop || !root) return
+        r.st = 'busy'; r.why = ''; draw()
+        return request('product_delete', { method: 'POST', body: { id: r.id } }).then(function (res) {
+          if (!root) return
+          var gone = res.status === 404 || (res.body && res.body.error === 'product_not_found')
+          if ((res.status === 200 && res.body && res.body.deleted === true) || gone) {
+            changed = true; done++; r.deleted = true; return
+          }
+          r.st = 'idle'; kept++
+          if (isSignedOut(res)) { stop = true; r.why = reasonText(res); return }
+          r.why = reasonText(res)
+        })
+      })
+    })
+    chain.then(function () {
+      if (!root) return
+      picked.forEach(function (r) { if (r.st === 'busy') r.st = 'idle' })
+      S.rows = S.rows.filter(function (x) { return !x.deleted })
+      S.picked = {}
+      picked.forEach(function (r) { if (!r.deleted && r.why) S.picked[r.id] = true })
+      S.bulk = 'idle'
+      if (stop) setStatus(t('e_not_signed_in'), true)
+      else setStatus(t('bulkDone', { removed: done, kept: kept }), kept > 0)
+      draw()
+    })
+  }
   function draw() {
     if (!root) return
+    drawBulk()
     var list = root.querySelector('[data-spt-rm="list"]'), count = root.querySelector('[data-spt-rm="count"]')
     if (!list || !count) return
     list.textContent = ''
@@ -11487,6 +11567,7 @@
     var status = el('p', 'spt-rm-status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('data-spt-rm', 'status')
     dlg.appendChild(status)
     var count = el('p', 'spt-rm-count'); count.setAttribute('data-spt-rm', 'count'); dlg.appendChild(count)
+    var bulk = el('div', 'spt-rm-bulk'); bulk.setAttribute('data-spt-rm', 'bulk'); dlg.appendChild(bulk)
     var list = el('ul', 'spt-rm-list'); list.setAttribute('data-spt-rm', 'list'); dlg.appendChild(list)
     root.appendChild(dlg); document.body.appendChild(root)
     onKey = function (e) {
