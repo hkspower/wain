@@ -276,7 +276,8 @@
       "admin-inventory-product-editor",
       "admin-fabric",
       "admin-catalogue-settings",
-      "admin-product-editor"
+      "admin-product-editor",
+      "admin-knet-input"
     ],
     "storefront": [
       "xss-htaccess",
@@ -3168,6 +3169,21 @@
       "triggers": [
         "@admin-addon",
         "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "admin-knet-input",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "minOk": 25,
+      "parse": "auto",
+      "measuredSec": 60,
+      "quick": false,
+      "note": "KNET-INPUT-1205: the hint under each KNET field (Tranportal ID, password, resource key); a page with the compiled field names, no API; mutation-checked",
+      "triggers": [
+        "@admin-addon",
+        "@knet"
       ]
     },
     {

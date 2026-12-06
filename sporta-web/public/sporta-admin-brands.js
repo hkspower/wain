@@ -23593,10 +23593,25 @@
   if (window.__sportaResourceKey) return
   try { Object.defineProperty(window, '__sportaResourceKey', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
-  var NAME = /resource_key$/i
+  // KNET-INPUT-1205: every KNET field the Payments screen sends is checked as it is typed: the Tranportal ID, the Tranportal
+  // password and the resource key, in both environments (test_ and production_ names, as the compiled screen sends them).
+  var NAME = /(resource_key|tranportal_id|tranportal_password)$/i
+  // The example values in dropin/php-knet/config.example.php and the test config: a real secret is never one of these.
+  var EXAMPLE = ['YOUR_TRANPORTAL_ID', 'YOUR_TRANPORTAL_PASSWORD', 'YOUR_TERMINAL_RESOURCE_KEY', 'TESTID001', 'testpass', 'abcdef0123456789']
   var TEXT = {
-    en: { now: 'Now: {b} bytes. It must be exactly 16.', ok: '16 bytes: correct.', space: 'Remove the spaces around the key.' },
-    ar: { now: 'الآن: {b} بايت. يجب أن يكون 16 بالضبط.', ok: '16 بايت: صحيح.', space: 'أزل المسافات حول المفتاح.' }
+    en: {
+      now: 'Now: {b} bytes. It must be exactly 16.', ok: '16 bytes: correct.', space: 'Remove the spaces around the value.',
+      example: 'This is the example value from the setup file. Type the value the bank gave you.'
+    },
+    ar: {
+      now: 'الآن: {b} بايت. يجب أن يكون 16 بالضبط.', ok: '16 بايت: صحيح.', space: 'أزل المسافات حول القيمة.',
+      example: 'هذه قيمة المثال من ملف الإعداد. اكتب القيمة التي أعطاك إياها البنك.'
+    }
+  }
+  function kindOf(name) {
+    if (/resource_key$/i.test(name)) return 'key'
+    if (/tranportal_password$/i.test(name)) return 'password'
+    return 'id'
   }
 
   function byteLength(s) {
@@ -23622,12 +23637,20 @@
     var v = input.value || ''
     var note = noteFor(input)
     if (v.length === 0) { note.textContent = ''; note.className = 'mt-1 block text-xs text-slate-500'; return }
+    var kind = kindOf(input.name || '')
+    if (EXAMPLE.map(function (x) { return x.toLowerCase() }).indexOf(v.trim().toLowerCase()) >= 0) {
+      note.textContent = t.example
+      note.className = 'mt-1 block text-xs font-bold text-rose-700'
+      return
+    }
     var b = byteLength(v)
     if (v !== v.trim() || /\s/.test(v)) {
       note.textContent = t.space
       note.className = 'mt-1 block text-xs font-bold text-rose-700'
       return
     }
+    // The ID and the password have no length rule of their own here: only the example and the spaces are refused.
+    if (kind !== 'key') { note.textContent = ''; note.className = 'mt-1 block text-xs text-slate-500'; return }
     if (b === 16) {
       note.textContent = t.ok
       note.className = 'mt-1 block text-xs font-bold text-emerald-700'
