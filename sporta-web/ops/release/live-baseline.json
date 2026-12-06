@@ -84,9 +84,9 @@
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "96c0382ea668fd27c352eba76c112491cb506093",
-        "deploy": "unknown (see note)",
-        "date": "2026-12-05",
+        "ref": "983c9da88880208ec4eb526e5b4db4be92da9434",
+        "deploy": "deploy-20261206T052050Z-983c9da",
+        "date": "2026-12-06",
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-catalogue.js": {
