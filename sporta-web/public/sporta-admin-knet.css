@@ -55,7 +55,7 @@
 [data-sporta-brand-stats] a:focus-visible,
 [data-sporta-brand-tagger] button:focus-visible,
 [data-sporta-brand-tagger] input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c));
+  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00));
   outline-offset: 2px;
 }
 [data-sporta-brand-tagger] [data-sporta-tag-products] > label:hover,
@@ -69,7 +69,7 @@
   font-weight: 400 !important;
   color: var(--ak-ink, #18212a) !important;
   letter-spacing: normal !important;
-  caret-color: var(--ak-accent, var(--admin-action, #9a452c));
+  caret-color: var(--ak-accent, var(--admin-action, #b34d00));
 }
 .admin-shell select { font-weight: 500 !important; }
 .admin-shell input[type="number"] { font-variant-numeric: tabular-nums; }
@@ -91,8 +91,8 @@
 
 .admin-shell :is(input, select, textarea):is(.border, [class^="border-slate-"], [class*=" border-slate-"]):focus,
 .admin-shell .admin-content :is(select:not([class]), select[class=""], .seo-editor__field :is(input:not([type="checkbox"]):not([type="radio"]), textarea)):focus {
-  border-color: var(--ak-accent, var(--admin-action, #9a452c)) !important;
-  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #9a452c)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #9a452c)) 18%, transparent) !important;
+  border-color: var(--ak-accent, var(--admin-action, #b34d00)) !important;
+  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #b34d00)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #b34d00)) 18%, transparent) !important;
   outline: none !important;
 }
 
@@ -136,7 +136,7 @@
 }
 
 .admin-shell .admin-content button:is(.bg-indigo-600, .bg-emerald-600, .bg-amber-600, .crm-primary, .topbar-editor__save, .inventory-primary-button) {
-  background-color: var(--admin-action, #9a452c) !important;
+  background-color: var(--admin-action, #b34d00) !important;
   color: #fff !important;
   border-color: transparent !important;
   min-height: 2.75rem;
@@ -148,7 +148,7 @@
   padding-inline: 1.125rem !important;
 }
 .admin-shell .admin-content button:is(.bg-indigo-600, .bg-emerald-600, .bg-amber-600, .crm-primary, .topbar-editor__save, .inventory-primary-button):hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
 }
 .admin-shell .admin-content button:is(.bg-indigo-600, .bg-emerald-600, .bg-amber-600, .crm-primary, .topbar-editor__save, .inventory-primary-button):disabled {
   opacity: .45 !important;
@@ -158,9 +158,9 @@
 
 .admin-shell .admin-content button[class~="disabled:cursor-wait"]:disabled { cursor: wait !important; }
 
-.admin-shell :is(.bg-emerald-600, .bg-amber-600) { background-color: var(--admin-action, #9a452c) !important; }
+.admin-shell :is(.bg-emerald-600, .bg-amber-600) { background-color: var(--admin-action, #b34d00) !important; }
 .admin-shell :is(.hover\:bg-emerald-700, .hover\:bg-amber-700):hover {
-  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
 }
 
 .admin-shell .admin-content button:is(.border, .inventory-refresh, .inventory-adjust-button, .crm-refresh):not(.text-start):not(.theme-editor__scheme):not([class^="bg-indigo-"]):not([class*=" bg-indigo-"]):not(.bg-emerald-600):not(.bg-amber-600):not([class^="text-rose-"]):not([class*=" text-rose-"]):not([class^="text-red-"]):not([class*=" text-red-"]),
@@ -209,7 +209,7 @@
   margin: -.375rem !important;
   border-radius: .5rem !important;
 }
-.admin-shell .admin-content button.text-indigo-600:not([class^="bg-"]):not([class*=" bg-"]):not(.border) { color: var(--ak-accent, var(--admin-action, #9a452c)) !important; }
+.admin-shell .admin-content button.text-indigo-600:not([class^="bg-"]):not([class*=" bg-"]):not(.border) { color: var(--ak-accent, var(--admin-action, #b34d00)) !important; }
 .admin-shell .admin-content button.text-red-600:not([class^="bg-"]):not([class*=" bg-"]):not(.border) { color: var(--ak-danger, #be123c) !important; }
 
 .admin-shell .admin-content button:is(.text-indigo-600, .text-red-600):not([class^="bg-"]):not([class*=" bg-"]):not(.border):not(.rounded-full):hover:not(:disabled),
@@ -247,7 +247,7 @@
 }
 
 .admin-shell :is(button, a, [role="button"]):focus-visible {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c)) !important;
+  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00)) !important;
   outline-offset: 2px !important;
 }
 .admin-shell .admin-sidebar :is(button, a):focus-visible {
@@ -256,7 +256,7 @@
 }
 
 .admin-shell .admin-content label.admin-product-upload-button:focus-within {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c)) !important;
+  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00)) !important;
   outline-offset: 2px !important;
 }
 @media (prefers-reduced-motion: reduce) { .admin-shell button { transition: none; } }
@@ -359,8 +359,8 @@
 
 .admin-shell .admin-content :is(.theme-editor__color-control, .inventory-money div:has(> input)):not([class*="__preview"] *) { border: 1px solid var(--ak-edge, #7d8799) !important; }
 .admin-shell .admin-content :is(.theme-editor__color-control, .inventory-money div:has(> input)):focus-within {
-  border-color: var(--ak-accent, var(--admin-action, #9a452c)) !important;
-  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #9a452c)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #9a452c)) 18%, transparent) !important;
+  border-color: var(--ak-accent, var(--admin-action, #b34d00)) !important;
+  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #b34d00)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #b34d00)) 18%, transparent) !important;
 }
 
 .admin-shell .admin-content :is(section.rounded-2xl.border, form.payment-gateway-editor, form.rounded-2xl.bg-white, .theme-editor__panel, .seo-editor__panel, li.admin-brand-card, section.rounded-xl.border, .admin-product-section, .admin-table-surface, .admin-returns__table-wrap, .support-admin__table, .profiles-admin__table, .inventory-table-wrap, div.overflow-x-auto.rounded-2xl.border):not(.admin-editor-modal):not([class*="__preview"] *) {
@@ -404,7 +404,7 @@
 .admin-shell .admin-content .payment-gateway-editor .grid > * { min-width: 0; }
 .admin-shell .admin-content .payment-secret-field__label { flex-wrap: wrap; row-gap: .125rem; white-space: normal !important; }
 .admin-shell .admin-content .payment-secret-field__state { margin-inline-start: auto; white-space: nowrap; }
-.admin-shell .admin-content .payment-secret-field__state:is([class^="text-amber-"], [class*=" text-amber-"]) { color: var(--ak-accent, var(--admin-action, #9a452c)) !important; }
+.admin-shell .admin-content .payment-secret-field__state:is([class^="text-amber-"], [class*=" text-amber-"]) { color: var(--ak-accent, var(--admin-action, #b34d00)) !important; }
 .admin-shell .admin-content .payment-secret-field__state:is([class^="text-rose-"], [class*=" text-rose-"], [class^="text-red-"], [class*=" text-red-"]) { color: var(--ak-danger, #be123c) !important; }
 
 .admin-shell .admin-content .admin-image-gallery { margin-inline: 0 !important; }
@@ -455,9 +455,9 @@
 }
 .admin-shell .admin-content .payment-gateway-editor :is([data-sporta-knet-ids], [data-sporta-tpay-ips]) button.bg-indigo-600 {
   background-color: #fff !important;
-  color: var(--admin-action, #9a452c) !important;
-  border: 1px solid var(--admin-action, #9a452c);
-  border-color: var(--admin-action, #9a452c) !important;
+  color: var(--admin-action, #b34d00) !important;
+  border: 1px solid var(--admin-action, #b34d00);
+  border-color: var(--admin-action, #b34d00) !important;
   box-shadow: none;
 }
 .admin-shell .admin-content .payment-gateway-editor :is([data-sporta-knet-ids], [data-sporta-tpay-ips]) button.bg-indigo-600:hover:not(:disabled) {
@@ -576,7 +576,7 @@
   background-color: #f1f5f9 !important;
 }
 :is(html.dark, html[data-theme="dark"]) .admin-shell :is(.admin-content:has(.payment-settings):not(:has([hidden] .payment-settings)), .payment-settings) .text-indigo-700 {
-  color: #9a452c !important;
+  color: #b34d00 !important;
 }
 :is(html.dark, html[data-theme="dark"]) .admin-shell :is(.admin-content:has(.payment-settings):not(:has([hidden] .payment-settings)), .payment-settings) .text-indigo-800 {
   color: #334155 !important;
@@ -659,7 +659,7 @@
 .admin-shell .admin-sidebar button.text-slate-600:not(.admin-nav-item):not(:hover) { color: #acb8c4 !important; }
 
 .admin-shell :where(input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), summary, [tabindex]:not([tabindex="-1"]), select, textarea, input):where(:not(:is(.theme-editor__color-control, .inventory-money, .sph, .sab) *)):focus-visible {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c));
+  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00));
   outline-offset: 2px;
 }
 
@@ -694,9 +694,9 @@
 }
 .admin-shell .admin-content .payment-gateway-editor [data-sporta-cbk] button.bg-indigo-600 {
   background-color: #fff !important;
-  color: var(--admin-action, #9a452c) !important;
-  border: 1px solid var(--admin-action, #9a452c);
-  border-color: var(--admin-action, #9a452c) !important;
+  color: var(--admin-action, #b34d00) !important;
+  border: 1px solid var(--admin-action, #b34d00);
+  border-color: var(--admin-action, #b34d00) !important;
   box-shadow: none;
 }
 .admin-shell .admin-content .payment-gateway-editor [data-sporta-cbk] button.bg-indigo-600:hover:not(:disabled) {
@@ -954,7 +954,7 @@
 :is(html, html.dark) body .admin-login .text-slate-500 { color: var(--color-slate-500, #62748e) !important; }
 :is(html, html.dark) body .admin-login .text-slate-400 { color: var(--color-slate-400, #90a1b9) !important; }
 :is(html, html.dark) body .admin-login .text-amber-700 { color: var(--color-slate-700, #334155); }
-:is(html, html.dark) body .admin-login .admin-login__form-panel :is(.text-indigo-600, .text-indigo-700, .text-orange-700, .admin-login__reveal, .admin-login__forgot) { color: var(--admin-action, #9a452c) !important; }
+:is(html, html.dark) body .admin-login .admin-login__form-panel :is(.text-indigo-600, .text-indigo-700, .text-orange-700, .admin-login__reveal, .admin-login__forgot) { color: var(--admin-action, #b34d00) !important; }
 :is(html, html.dark) body .admin-login .text-rose-700 { color: var(--color-rose-700, #c70036); }
 :is(html, html.dark) body .admin-login .border-rose-200 { border-color: var(--color-rose-200, #ffccd3); }
 :is(html, html.dark) body .admin-login .bg-rose-50 { background-color: var(--color-rose-50, #fff1f2); }
@@ -963,13 +963,13 @@
   color: var(--color-slate-950, #020618);
   background-color: #fff !important;
   border-color: #7d8799 !important;
-  caret-color: var(--admin-action, #9a452c);
+  caret-color: var(--admin-action, #b34d00);
   box-shadow: none;
 }
 :is(html, html.dark) body .admin-login .admin-login__input::placeholder { color: #5d6b79; }
 :is(html, html.dark) body .admin-login .admin-login__input:hover { border-color: #5d6b79 !important; }
 :is(html, html.dark) body .admin-login .admin-login__input:focus {
-  border-color: var(--admin-action, #9a452c) !important;
+  border-color: var(--admin-action, #b34d00) !important;
   --tw-ring-color: rgb(154 69 44 / .18) !important;
   box-shadow: 0 0 0 3px rgb(154 69 44 / .18) !important;
 }
@@ -981,7 +981,7 @@
 :is(html, html.dark) body .admin-login .hover\:bg-indigo-50:hover { background-color: var(--color-indigo-50, #eef2ff); }
 :is(html, html.dark) body .admin-login .hover\:bg-orange-50:hover { background-color: var(--color-orange-50, #fff7ed); }
 :is(html, html.dark) body .admin-login .focus\:ring-indigo-300:focus { --tw-ring-color: var(--color-indigo-300, #a3b3ff); }
-:is(html, html.dark) body .admin-login .admin-login__form-panel :is(button, a):focus-visible { outline: 3px solid var(--admin-action, #9a452c) !important; outline-offset: 2px; }
+:is(html, html.dark) body .admin-login .admin-login__form-panel :is(button, a):focus-visible { outline: 3px solid var(--admin-action, #b34d00) !important; outline-offset: 2px; }
 :is(html, html.dark) body .admin-login button { min-height: 2.75rem; }
 
 @media (max-width: 1023px) {
@@ -1031,7 +1031,7 @@
 }
 
 .admin-shell .admin-content button:is([class~="bg-brand"], [class~="bg-brand-bright"], [class~="bg-slate-800"], .theme-editor__save, .admin-passcode__primary, .seo-editor__save):not([class*="__preview"] *) {
-  background-color: var(--admin-action, #9a452c) !important;
+  background-color: var(--admin-action, #b34d00) !important;
   color: #fff !important;
   border-color: transparent !important;
   font-weight: 700 !important;
@@ -1041,7 +1041,7 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, .1);
 }
 .admin-shell .admin-content button:is([class~="bg-brand"], [class~="bg-brand-bright"], [class~="bg-slate-800"], .theme-editor__save, .admin-passcode__primary, .seo-editor__save):not([class*="__preview"] *):hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
 }
 @media (min-width: 768px) and (pointer: fine) and (not (any-pointer: coarse)) {
   .admin-shell .admin-content button:is([class~="bg-brand"], [class~="bg-brand-bright"], [class~="bg-slate-800"], .theme-editor__save, .admin-passcode__primary, .seo-editor__save):not([class*="__preview"] *) {
@@ -1050,12 +1050,12 @@
 }
 
 .admin-shell .admin-content :is(.sab-btn--primary, .sai-btn--primary, .sdb-btn--primary, .sfe-btn--primary, .sph-btn--primary, .spn-btn--primary, .ssc-btn--primary, .ssh-btn--primary, .ssoc-btn--primary, .sdb-open, .ssh-open, .ssoc-open):not(:disabled) {
-  background-color: var(--admin-action, #9a452c) !important;
+  background-color: var(--admin-action, #b34d00) !important;
   color: #fff !important;
   border-color: transparent !important;
 }
 .admin-shell .admin-content :is(.sab-btn--primary, .sai-btn--primary, .sdb-btn--primary, .sfe-btn--primary, .sph-btn--primary, .spn-btn--primary, .ssc-btn--primary, .ssh-btn--primary, .ssoc-btn--primary, .sdb-open, .ssh-open, .ssoc-open):not(:disabled):hover {
-  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
 }
 
 .admin-shell .admin-content button:is(.border, .inventory-refresh, .inventory-adjust-button, .crm-refresh):not(.text-start):not(.theme-editor__scheme):not([class^="bg-indigo-"]):not([class*=" bg-indigo-"]):not(.bg-emerald-600):not(.bg-amber-600):not([class^="text-rose-"]):not([class*=" text-rose-"]):not([class^="text-red-"]):not([class*=" text-red-"]) {
@@ -1099,13 +1099,13 @@
 }
 
 body > [data-sporta-savebar] button:not([aria-disabled="true"]) {
-  background-color: var(--admin-action, #9a452c) !important;
+  background-color: var(--admin-action, #b34d00) !important;
   color: #fff !important;
 }
 body > [data-sporta-savebar] button:not([aria-disabled="true"]):hover {
-  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
 }
-body > [data-sporta-savebar] button:focus-visible { outline-color: var(--admin-action, #9a452c) !important; }
+body > [data-sporta-savebar] button:focus-visible { outline-color: var(--admin-action, #b34d00) !important; }
 body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-color: var(--brand-bright, #ff7b17) !important; }
 
 .admin-shell .admin-content .payment-settings.admin-page-layout.admin-page-layout--form { row-gap: .75rem !important; }
@@ -1475,4 +1475,10 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   .admin-shell .admin-content th:not(.spt-keep) { font-size: .875rem !important; }
   .admin-shell .admin-content td { font-size: .875rem; }
   .admin-shell .admin-content button.text-xs { font-size: .875rem !important; }
+}
+
+html .admin-shell {
+  --admin-action: #b34d00;
+  --admin-action-hover: #8f4200;
+  --admin-accent: 25.8 100% 35.1%;
 }
