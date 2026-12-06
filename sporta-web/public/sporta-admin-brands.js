@@ -22977,7 +22977,10 @@
         chip.appendChild(mkEl('button', 'sal-btn')); chip.lastChild.type = 'button'; chip.lastChild.setAttribute('data-sal', 'toggle')
         chip.children[2].addEventListener('click', function () { apply(true) })
         chip.children[3].addEventListener('click', function () { setOff(!off()); if (!off()) tick(true); draw() })
-        document.body.appendChild(chip)
+        // SAVE-ORDER-1206: the Save bar stays the last element of the page (its tab stop is last): the chip goes in front of it
+        var saveBar = document.querySelector('[data-sporta-savebar]')
+        if (saveBar && saveBar.parentNode === document.body) document.body.insertBefore(chip, saveBar)
+        else document.body.appendChild(chip)
       }
       var paused = off(), fresh = stale && !applying, state = paused ? 'paused' : offline ? 'offline' : fresh ? 'fresh' : 'live'
       var words = paused ? t('paused') : offline ? t('live') + ' · ' + t('offline') : fresh ? t('fresh2') : t('live') + (checkedAt ? ' · ' + t('checked', { t: timeText() }) : '')
