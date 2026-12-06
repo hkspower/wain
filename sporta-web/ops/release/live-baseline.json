@@ -62,14 +62,14 @@
         "date": "2026-11-20"
       },
       "public/sporta-shadows.css": {
-        "ref": "95d8de3df4c79b2a04a70d21f0e1f5e68d77aaf9",
-        "deploy": "deploy-20261120T013130Z-95d8de3",
-        "date": "2026-11-20"
+        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
+        "deploy": "deploy-20261206T071206Z-ec7c1e3",
+        "date": "2026-12-06"
       },
       "public/sporta-ui-colours.css": {
-        "ref": "955233549e1c1530da695cef7a40c497c5517559",
-        "deploy": "deploy-20261126T023718Z-9552335",
-        "date": "2026-11-26",
+        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
+        "deploy": "deploy-20261206T071206Z-ec7c1e3",
+        "date": "2026-12-06",
         "note": "shipped by another session at 02:37 UTC, read back from the deploy job log"
       },
       "public/sporta-home-trim.css": {
@@ -84,8 +84,8 @@
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "983c9da88880208ec4eb526e5b4db4be92da9434",
-        "deploy": "deploy-20261206T052050Z-983c9da",
+        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
+        "deploy": "deploy-20261206T071206Z-ec7c1e3",
         "date": "2026-12-06",
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
@@ -120,9 +120,9 @@
         "date": "2026-11-18"
       },
       "public/sporta-checkout-a11y.js": {
-        "ref": "95d8de3df4c79b2a04a70d21f0e1f5e68d77aaf9",
-        "deploy": "deploy-20261120T013130Z-95d8de3",
-        "date": "2026-11-20"
+        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
+        "deploy": "deploy-20261206T071206Z-ec7c1e3",
+        "date": "2026-12-06"
       },
       "public/sporta-footer-call.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
@@ -155,9 +155,9 @@
         "date": "2026-11-19"
       },
       "public/sporta-admin-knet.css": {
-        "ref": "955233549e1c1530da695cef7a40c497c5517559",
-        "deploy": "deploy-20261126T023718Z-9552335",
-        "date": "2026-11-26",
+        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
+        "deploy": "deploy-20261206T071206Z-ec7c1e3",
+        "date": "2026-12-06",
         "note": "shipped by another session at 02:37 UTC, read back from the deploy job log"
       }
     }
