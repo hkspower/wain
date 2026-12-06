@@ -223,6 +223,36 @@ head('the box follows the page language')
   await t.ctx.close()
 }
 
+const has = (rows, name) => rows.some((r) => r.startsWith(name))
+
+// ================================================================================================ 6b. a phone row, and a size added just now
+head('SEARCH-1206: an Arabic name is found on a phone row, and a size added a moment ago is found by its code')
+{
+  const t = await open()
+  const { pg, errors, api } = t
+  await codesReady(pg)
+  // a phone card: its title is the English name, the Arabic name sits elsewhere in the card (as in the phone list)
+  await pg.evaluate(() => {
+    const page = document.querySelector('[data-spt-cs]').closest('.admin-page') || document.body
+    const card = document.createElement('div'); card.className = 'm-row'; card.setAttribute('data-test', 'phone-card')
+    const title = document.createElement('span'); title.className = 'm-row__title'; title.textContent = 'Air Max 90'
+    const ar = document.createElement('span'); ar.textContent = 'اير ماكس ٩٠'
+    card.appendChild(title); card.appendChild(ar); page.appendChild(card)
+  })
+  await typeQ(pg, 'اير ماكس ٩٠')
+  await sleep(200)
+  const cardShown = await pg.evaluate(() => !document.querySelector('[data-test="phone-card"]').hasAttribute('data-spt-cs-hidden'))
+  is(cardShown, 'an Arabic name finds a phone card whose title is the English name')
+  // a size added after the codes were read: found by its new code, without waiting for the next minute
+  api.st.variants.push({ sku: 'NEWSIZE-9', slug: 'run-shorts', name_en: 'Run Shorts', name_ar: 'شورت الجري', size: 'XXL', stock: 3 })
+  await typeQ(pg, 'newsize-9')
+  await sleep(6000) // the code refresh is at most every 4 s (loadCodes), and the check runs every 500 ms
+  const v = await visibleRows(pg)
+  is(v.length === 1 && has(v, 'Run Shorts'), 'a size added a moment ago is found by its code within about six seconds (SEARCH-1206)', JSON.stringify(v))
+  is(errors.length === 0, 'no page errors', errors.join(' | '))
+  await t.ctx.close()
+}
+
 // ================================================================================================ 7. the mutation: no mount
 head('MUTATION: without the mount there is no box')
 {

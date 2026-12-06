@@ -25961,8 +25961,12 @@
   var state = { q: '', codes: [], loadedAt: 0, loading: false, failed: false, box: null, sig: null, lastQ: null, lastLang: null }
 
   // Every item code with the English and Arabic name of its product. Read at most once a minute.
-  function loadCodes() {
-    if (state.loading || Date.now() - state.loadedAt < 60000) return
+  // SEARCH-1206: refreshed every 15 s, and at once (at most every 4 s) when a search finds nothing: a size added a moment ago
+  // is then found by its code without waiting a minute.
+  function loadCodes(force) {
+    if (state.loading) return
+    var age = Date.now() - state.loadedAt
+    if (force ? age < 4000 : age < 15000) return
     state.loading = true
     fetch(API + '?r=variants', { method: 'GET', credentials: 'same-origin', headers: { 'X-Sporta-Admin': '1' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)) })
@@ -26033,11 +26037,15 @@
     // mark), and the filter must follow it. With no query the pass only removes marks, which is cheap.
     var shown = 0, total = 0
     rows.forEach(function (row) {
-      var ok = !q || rowMatches(titleOf(row), q, qc)
+      // SEARCH-1206: the whole row, not only its title. On a phone the title is the English name alone, so an Arabic name
+      // (shown elsewhere in the card) was never searched there.
+      var ok = !q || rowMatches(row.textContent || '', q, qc)
       if (ok) { if (row.hasAttribute(HIDE)) row.removeAttribute(HIDE) } else if (!row.hasAttribute(HIDE)) row.setAttribute(HIDE, '1')
       if (inView(row)) { total++; if (ok) shown++ }
     })
     paintCount(page, shown, total)
+    // nothing matched: the item codes may be newer than the last read, so ask for them again (rate-limited in loadCodes)
+    if (q && total > 0 && shown === 0) loadCodes(true)
   }
 
   function mount(header) {
