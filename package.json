@@ -262,7 +262,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.184.0",
-    "ws": "^8.18.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
