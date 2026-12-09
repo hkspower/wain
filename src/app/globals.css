@@ -880,8 +880,8 @@ html[data-cluster-theme="neon"] .tach-cluster {
    colours, with a dark edge so they hold against a lit road. */
 .gauge-readout {
   paint-order: stroke;
-  stroke: rgba(0, 0, 0, 0.75);
-  stroke-width: 1.1px;
+  stroke: rgba(0, 0, 0, 0.9);
+  stroke-width: 2.4px;
   stroke-linejoin: round;
 }
 .fuel-readout { fill: #a7f3d0; }
