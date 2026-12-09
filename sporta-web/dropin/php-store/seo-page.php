@@ -121,19 +121,9 @@ function sporta_seo_meta(array $route, string $lang, array $payload, ?array $pro
         $name = sporta_seo_text($product[$isArabic ? 'name_ar' : 'name_en'] ?? '', 160);
         $title = ($name !== '' ? $name : ($isArabic ? 'منتج' : 'Product')) . ($isArabic ? ' — سبورتا' : ' — Sporta');
         $description = sporta_seo_text($product[$isArabic ? 'desc_ar' : 'desc_en'] ?? '', 320);
-        // 2026-12-03: a short product text (the shop's own one-line descriptions are often under 60 characters) is
-        // completed with the product's name and price, both from the database. Nothing is invented.
-        $priceText = isset($product['price']) && is_numeric($product['price']) && (float)$product['price'] > 0
-            ? number_format((float)$product['price'], 3, '.', '') : '';
         if ($description === '') $description = $isArabic
             ? 'تسوّق هذا المنتج من سبورتا في الكويت. اطّلع على المقاسات والسعر وخيارات التوصيل.'
             : 'Shop this product at Sporta Kuwait. View sizes, price and delivery choices.';
-        if (mb_strlen($description) < 60 && $name !== '') {
-            $description = $isArabic
-                ? rtrim($description, ' .') . '. تسوّق ' . $name . ' من سبورتا في الكويت' . ($priceText !== '' ? ' بسعر ' . $priceText . ' د.ك' : '') . '، واطّلع على المقاسات وخيارات التوصيل.'
-                : rtrim($description, ' .') . '. Shop ' . $name . ' at Sporta Kuwait' . ($priceText !== '' ? ' for ' . $priceText . ' KWD' : '') . '. View sizes and delivery choices.';
-            $description = sporta_seo_text($description, 320);
-        }
         if (empty($override['image'])) $image = sporta_seo_image($product['image'] ?? '');
     }
     // /catalogue: the owner's own title and intro (settings.catalogue) are the page's wording, so a crawler that runs no script reads them too.
@@ -163,54 +153,6 @@ function sporta_seo_meta(array $route, string $lang, array $payload, ?array $pro
         'locale' => $isArabic ? 'ar_KW' : 'en_KW',
         'localeAlternate' => $isArabic ? 'en_KW' : 'ar_KW',
     ];
-}
-
-/** SEO-1202: the Product JSON-LD a crawler reads before any script runs (WhatsApp, Facebook and X previews, Bing, AI crawlers; Google renders the
- *  page and reads the app's own block, which sporta-features.js JSONLD-1202 holds to the same rules). Every claim comes from the shop's own data
- *  (store_catalogue_product_page) and is LEFT OUT when the shop does not know it:
- *    image   the photos of the product that exist (main first, at most 10), after the owner's own share image for it when one is set; never the
- *            generic share card;
- *    brand   the active brand the product is tagged with, in the page's language (the other language when that name is empty); none without a
- *            tag: the shop is the seller, not the maker (BRAND-1118);
- *    offers  the price checkout charges (KWD, 3 decimals; the sale price while a sale runs), new condition; InStock while a size is in stock,
- *            OutOfStock when every size is sold out, nothing when the product has no size rows; priceValidUntil = the sale's last day in Kuwait
- *            while a sale with an end date runs; the owner's return window while returns are switched on (no policy while they are off or the
- *            rules could not be read: no claim rather than a wrong one).
- *  @return array<string, mixed> */
-function sporta_seo_product_schema(array $product, array $meta, string $lang): array {
-    $ar = $lang === 'ar';
-    $name = sporta_seo_text($product[$ar ? 'name_ar' : 'name_en'] ?? '', 160);
-    if ($name === '') $name = sporta_seo_text($product[$ar ? 'name_en' : 'name_ar'] ?? '', 160);
-    $schema = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $name, 'description' => $meta['description'], 'url' => $meta['canonical']];
-    $images = [];
-    if ($meta['image'] !== SPORTA_SEO_ORIGIN . '/og-image.png') $images[] = $meta['image'];
-    foreach ((array)($product['images'] ?? []) as $path) {
-        $clean = store_seo_image_path($path);
-        if ($clean !== '') $images[] = SPORTA_SEO_ORIGIN . $clean;
-    }
-    $images = array_slice(array_values(array_unique($images)), 0, 10);
-    if ($images !== []) $schema['image'] = count($images) === 1 ? $images[0] : $images;
-    $brand = sporta_seo_text($product[$ar ? 'brand_name_ar' : 'brand_name_en'] ?? '', 120);
-    if ($brand === '') $brand = sporta_seo_text($product[$ar ? 'brand_name_en' : 'brand_name_ar'] ?? '', 120);
-    if ($brand !== '') $schema['brand'] = ['@type' => 'Brand', 'name' => $brand];
-    if (is_numeric($product['price'] ?? null) && (float)$product['price'] > 0) {
-        $offer = ['@type' => 'Offer', 'priceCurrency' => 'KWD', 'price' => number_format((float)$product['price'], 3, '.', ''),
-            'url' => $meta['canonical'], 'itemCondition' => 'https://schema.org/NewCondition'];
-        if (!empty($product['stock_known'])) {
-            $offer['availability'] = !empty($product['in_stock']) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
-        }
-        // The sale ends at a UTC instant; its last valid moment, read in Kuwait (UTC+3, no daylight saving), is the last day of the sale price.
-        $end = $product['sale_ends_at'] ?? null;
-        $ts = is_string($end) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/D', $end) ? strtotime($end . ' UTC') : false;
-        if (is_int($ts) && $ts > 0) $offer['priceValidUntil'] = gmdate('Y-m-d', $ts - 1 + 3 * 3600);
-        $rules = $product['returns'] ?? null;
-        if (is_array($rules) && ($rules['allow_return'] ?? false) === true && is_int($rules['window_days'] ?? null) && $rules['window_days'] >= 1) {
-            $offer['hasMerchantReturnPolicy'] = ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'KW',
-                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => $rules['window_days']];
-        }
-        $schema['offers'] = $offer;
-    }
-    return $schema;
 }
 
 function sporta_seo_render(string $html, array $meta, string $lang, ?array $payload, ?array $product = null, ?array $icon = null, ?array $catalogue = null): string {
@@ -274,27 +216,28 @@ function sporta_seo_render(string $html, array $meta, string $lang, ?array $payl
             . json_encode($payload, $jsonFlags) . '</script>';
     }
     if ($product !== null) {
+        $schema = [
+            '@context' => 'https://schema.org', '@type' => 'Product',
+            'name' => sporta_seo_text($product[$lang === 'ar' ? 'name_ar' : 'name_en'] ?? '', 160),
+            'description' => $meta['description'], 'url' => $meta['canonical'],
+        ];
+        if ($meta['image'] !== SPORTA_SEO_ORIGIN . '/og-image.png') $schema['image'] = $meta['image'];
+        if (is_numeric($product['price'] ?? null)) {
+            $schema['offers'] = [
+                '@type' => 'Offer', 'priceCurrency' => 'KWD',
+                'price' => number_format((float)$product['price'], 3, '.', ''),
+                'url' => $meta['canonical'],
+            ];
+        }
         $tags[] = '<script type="application/ld+json" data-sporta-ssr-product="true">'
-            . json_encode(sporta_seo_product_schema($product, $meta, $lang), $jsonFlags) . '</script>';
+            . json_encode($schema, $jsonFlags) . '</script>';
     }
     // /catalogue: CollectionPage + ItemList of the same products and order as ?r=catalogue (store_catalogue_jsonld; nothing when the shop lists none)
     if ($catalogue !== null) {
         $ld = store_catalogue_jsonld($catalogue, $lang, $meta['title'], $meta['description']);
         if ($ld !== null) $tags[] = '<script type="application/ld+json" data-sporta-ssr-catalogue="true">' . json_encode($ld, $jsonFlags) . '</script>';
     }
-    $html = str_replace('</head>', implode("\n    ", $tags) . "\n  </head>", $html);
-    // THE PAGE HEADING (2026-12-03, owner: "fix google index issues", answer "yes h1"): the app draws each page's heading after
-    // JavaScript runs, so the HTML the server sends had no <h1> on any page and a crawler that does not run scripts saw none.
-    // A visually hidden <h1> with the page's own title (in the page's language, already used for <title>) goes at the start of
-    // the app root. The app replaces the root's contents when it loads, so the heading is only there before that, and it is
-    // not drawn (sporta-shadows.css, .sporta-ssr-h1). It carries the same words as <title>, so it is not hidden text.
-    $heading = trim((string) preg_replace('/\s*[—–-]\s*(?:Sporta|سبورتا)\s*$/u', '', (string) $meta['title']));
-    if ($heading !== '' && preg_match('~<div id="root"[^>]*>~i', $html)) {
-        // preg_replace_callback, not a replacement string: a "$1" or "\2" in a product name would be read as a back-reference.
-        $h1 = '<h1 class="sporta-ssr-h1">' . $esc($heading) . '</h1>';
-        $html = preg_replace_callback('~(<div id="root"[^>]*>)~i', static fn (array $m): string => $m[1] . $h1, $html, 1) ?? $html;
-    }
-    return $html;
+    return str_replace('</head>', implode("\n    ", $tags) . "\n  </head>", $html);
 }
 
 function sporta_seo_serve(): void {
@@ -311,23 +254,27 @@ function sporta_seo_serve(): void {
     $db = $route['kind'] !== 'missing' ? sporta_seo_db() : null;
     if ($db !== null && $route['kind'] === 'product') {
         try {
-            // SEO-1202: the catalogue's own reading of the product (catalogue.php): the listing rule (no name, price, SKU or photo = no page: the crawler
-            // gets the same 404 the app shows), the price checkout charges (the sale price while a sale runs), the photos that exist, the sizes' stock
-            // state and the brand. The page head's og:image and the Product JSON-LD below say what this says, and nothing it does not know.
-            $product = store_catalogue_product_page($db, $route['slug']);
+            $q = $db->prepare('select slug, name_en, name_ar, desc_en, desc_ar, image, images, price,
+                                     sale_price, sale_starts_at, sale_ends_at
+                                from products where slug = ? and active = 1 limit 1');
+            $q->execute([$route['slug']]);
+            $product = $q->fetch() ?: null;
+            // A product the shop does not list (no name, price, SKU or photo: product-listable.php) has no page: the crawler gets the same 404 the app shows.
+            if ($product !== null) {
+                require_once __DIR__ . '/product-listable.php';
+                if (store_filter_listable($db, [$product]) === []) $product = null;
+            }
             if ($product === null) {
                 $route['kind'] = 'missing';
                 $route['status'] = 404;
+            } else {
+                // The raw list price can differ from the live sale price.
+                // Product structured data must quote the amount checkout uses.
+                $product['price'] = store_kwd(store_effective_price($product)['fils']);
             }
         } catch (Throwable $e) {
             error_log('Sporta SEO product unavailable: ' . get_class($e));
             $db = null;
-            $product = null;
-        }
-        // The owner's return rules (settings.returns_policy, the same read /returns and the order lookup use). A failed read costs the JSON-LD its
-        // return policy, never the page: no policy is claimed rather than a wrong one.
-        if ($product !== null && $db !== null) {
-            try { $product['returns'] = store_returns_rules($db); } catch (Throwable $e) { error_log('Sporta SEO returns unavailable: ' . get_class($e)); }
         }
     }
     if ($db !== null && $route['kind'] !== 'missing') {
