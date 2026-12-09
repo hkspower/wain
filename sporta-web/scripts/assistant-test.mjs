@@ -3177,6 +3177,34 @@ head('scan 2026-11-18 F7: a phone number that ends a sentence is read digit by d
   is(/12345678\.5/.test(V[3]), 'a number with a decimal part is left as a number', V[3])
 }
 
+// ---------------------------------------------------------------- Arabic as it is typed
+// «Sporta AI understanding Arabic» (2026-12): dialect, stretched letters, one-word
+// keyword lists and the spelling that is correct on paper. Each row is one message
+// and the intent it must reach; the washing question is the case that caught a
+// collapse which made «تغيير» (change, spelled with two yaas) equal to «تغير».
+head('Arabic as it is typed: dialect, stretched letters and correct spellings')
+{
+  const rows = [
+    ['متى استلم الطلب', 'delivery', 'when do I receive it (not the contact answer)'],
+    ['تووصيل كم', 'delivery', 'a stretched و'],
+    ['ارجااع المنتج', 'returns', 'a stretched ا'],
+    ['ابيي الاسترجاع', 'returns', 'a yaa stretched at the end of a word'],
+    ['شنو اللي يصير اذا ما عجبني', 'returns', 'I do not like it: a return'],
+    ['عندكم هدايا', 'recommend', 'gifts'],
+    ['شي حلو للعيد', 'recommend', 'something nice for Eid'],
+    ['هل لديكم متجر في الكويت؟', 'location', 'do you have a store in Kuwait'],
+    ['تغيير المقاس ممكن', 'returns', 'change the size, spelled with two yaas: still a size exchange'],
+  ]
+  const got = await answersIn([], rows.map(([q]) => [q, 'ar']))
+  rows.forEach(([q, want, why], i) => {
+    is(got[i].intent === want, `«${q}» -> ${want}: ${why}`, `${got[i].intent}/${got[i].topic}`)
+  })
+  // The washing question: the size changes after washing, so it is a care question. Before the fix the
+  // collapse matched «تغيير المقاس» inside «يتغير المقاس» and it was answered as a return.
+  const [wash] = await answersIn([], [['يتغير المقاس بعد الغسيل يصغر؟', 'ar']])
+  is(wash.intent === 'info' && /إرشادات عناية/.test(wash.reply), '«يتغير المقاس بعد الغسيل يصغر؟» is a care question, not a return', `${wash.intent}: ${wash.reply.slice(0, 60)}`)
+}
+
 // ---------------------------------------------------------------- the throttle
 // Last, because it deliberately exhausts the budget.
 await unthrottle()

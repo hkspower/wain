@@ -520,7 +520,8 @@ head('the file is an include, and its copies of shop data equal their sources')
 {
   const { stdout } = await run('php', [join(STORE, 'assistant-faq.php')])
   is(stdout === '', 'requested by itself the file prints nothing', JSON.stringify(stdout.slice(0, 80)))
-  is(/\(apple-lib\|assistant\|assistant-faq\|/.test(readFileSync(join(STORE, '.htaccess'), 'utf8')), 'and the .htaccess beside it refuses it by name')
+  // The deny list is one alternation; the name sits between two of its pipes (the list has grown since this was written).
+  is(/\|assistant-faq\|/.test(readFileSync(join(STORE, '.htaccess'), 'utf8')), 'and the .htaccess beside it refuses it by name')
   const guide = [...readFileSync(join(ROOT, 'src/components/SizeGuide.jsx'), 'utf8').matchAll(/\{ size: '(\w+)', chest: '(\d+)–(\d+)', waist: '(\d+)–(\d+)', length: '(\d+)' \}/g)]
     .map((m) => [m[1], +m[2], +m[3], +m[4], +m[5], +m[6]])
   const { stdout: g2 } = await run('php', ['-r', `require '${STORE}/store.php'; require '${STORE}/assistant.php'; $o = []; foreach (ASSISTANT_FAQ_SIZE_GUIDE as $s => $r) $o[] = [$s, $r['chest'][0], $r['chest'][1], $r['waist'][0], $r['waist'][1], $r['length']]; echo json_encode([$o, assistant_faq_areas(), ASSISTANT_FAQ_GOVS, STORE_GOVERNORATES]);`])

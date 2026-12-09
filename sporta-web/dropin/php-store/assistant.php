@@ -67,6 +67,19 @@ function assistant_normalise(string $s): string
         'ـ' => '', 'ً' => '', 'ٌ' => '', 'ٍ' => '', 'َ' => '', 'ُ' => '', 'ِ' => '',
         'ّ' => '', 'ْ' => '', 'ٰ' => '',
     ];
+    // STRETCHED LETTERS, as typed when someone is hurrying or saying the word out loud: «تووصيل» (the و doubled),
+    // «ارجااع» (the ا doubled), «ابيي» (the ي doubled). Three or more of ANY Arabic letter is one letter; two alefs or
+    // waws is one; two yaas is one only at the end of a word (see below). This runs BEFORE the letter map: the map itself makes a double و out of ؤ («مسؤول»
+    // is «مسوول» after it), and that double is a real spelling, not a stretch. The keywords go through this function
+    // too (assistant_needle), so a list that spells a word once still matches a stretched one. Measured on the rig:
+    // «تووصيل كم» and «ارجااع المنتج» were «ما لقيت شي يطابق كلامك» before this.
+    $s = preg_replace('/(\p{Arabic})\1{2,}/u', '$1', $s) ?? $s;
+    // A DOUBLED YA IN THE MIDDLE OF A WORD IS NOT A STRETCH: «تغيير» (change) is spelled with two yaas, and
+    // collapsing it made the keyword «تغير», which sits inside «يتغير» (it changes). «يتغير المقاس بعد الغسيل
+    // يصغر؟» was sent to returns. A yaa doubled at the END of a word is a stretch («ابيي»), and so is a doubled
+    // alef or waw anywhere («ارجااع», «تووصيل»).
+    $s = preg_replace('/([او])\1/u', '$1', $s) ?? $s;
+    $s = preg_replace('/يي(?![\p{L}\p{N}])/u', 'ي', $s) ?? $s;
     $s = strtr($s, $map);
     // Arabic-Indic and Eastern Arabic-Indic digits -> ASCII, so an order number
     // or a budget typed on an Arabic keyboard still matches. The Arabic decimal
@@ -146,7 +159,8 @@ function assistant_has(string $hay, array $needles): bool
 // really "WHEN is my order" — one list, so the two can never disagree.
 function assistant_delivery_words(): array
 {
-    return ['توصيل', 'شحن', 'يوصل', '^توصل', 'متي يصل', 'مندوب', 'يجي الطلب', 'كم يوم',
+    // «متى أستلم الطلب» («when do I receive my order») went to the contact answer: a delivery time, not a call.
+    return ['توصيل', 'شحن', 'يوصل', '^توصل', 'متي يصل', 'متي استلم', 'مندوب', 'يجي الطلب', 'كم يوم',
             // ROUND SIX: «الديليفري» / «الدلفري» (delivery, in Arabic script).
             'ديليفري', 'دليفري', 'ديلفري', 'دلفري', 'ديليفرى', 'تسلمون', 'تسلمني',
             // ROUND FIVE: the MSA future, «متى سيصل الطلب» / «متى سيصلني الطلب» — only «متي يصل» was here.
@@ -2131,6 +2145,8 @@ function assistant_route_base(string $text): array
                            // ROUND SIX: English written in Arabic script, how Kuwait says it — «ريتيرن», «ريفند»,
                            // «ايكسشينج», «اكسشنج». «ابي ريتيرن» was «ما لقيت شي».
                            'ريتيرن', 'رتيرن', 'ريفند', 'رفند', 'ايكسشينج', 'اكسشينج', 'ايكسشنج', 'اكسشنج', 'ايكس تشينج', 'اكستشينج',
+                           // «شنو اللي يصير اذا ما عجبني» («what happens if I don't like it») is a return question.
+                           'ما عجبني', 'ما يعجبني', 'مو عاجبني', 'ما ناسبني',
                            '^بدل$', '^بدلي$', '^بدلو', '^نبدل', '^تبدل', 'استرد',
                            'مرتجع', 'استرداد', 'اغير المقاس', 'تغيير المقاس', 'اغير اللون', 'تغيير اللون',
                            'طلبت مقاس غلط', 'اخترت مقاس غلط', 'طلبت غلط', 'اخترت غلط', 'arja3', 'retrun',
@@ -2481,7 +2497,7 @@ function assistant_route_base(string $text): array
         || assistant_has($t, ['انصح', 'تنصح', 'نصيحه', 'اقترح', 'اقتراح', 'وش تنصح', 'شنو تنصح',
                               'الاكثر مبيعا', 'الافضل', 'الاكثر طلبا', 'كود خصم',
                               'كود', 'كوبون', 'قسيمه', 'شنو الجديد', 'وش الجديد', 'ايش الجديد', 'الجديد عندكم', 'شي جديد',
-                              'جديدكم', 'وصل جديد', 'هديه',
+                              'جديدكم', 'وصل جديد', 'هديه', 'هدايا', 'للعيد', 'شي حلو للعيد',
                               'recommend*', 'suggest*', 'suggestion', 'best seller*', 'bestseller*',
                               'popular', 'what should i', 'featured', 'promo*', 'coupon*', 'voucher*', 'new arrival*',
                               "what's new", 'whats new', 'what is new', 'anything new', 'new items', 'new item',
@@ -2516,7 +2532,8 @@ function assistant_route_base(string $text): array
     // and the more useful answer. Kept after `delivery`, so "متى يوصل لموقعي"
     // stays a delivery question. Not a bare "your store": "do you have
     // leggings in your store" is a search.
-    if (assistant_has($t, ['وين موقعكم', 'موقعكم', 'مقركم', 'عنوانكم', 'فرع', 'فروع', 'محل', '^وينكم', 'مكانكم',
+    // «هل لديكم متجر في الكويت» («do you have a store in Kuwait») was «هذا السؤال ما عندي جوابه».
+    if (assistant_has($t, ['وين موقعكم', 'موقعكم', 'مقركم', 'عنوانكم', 'فرع', 'فروع', 'محل', 'متجر في الكويت', 'لديكم متجر', 'عندكم متجر', '^وينكم', 'مكانكم',
                            'القاكم', 'الاقيكم', 'معرض', 'وين تلقونكم', 'زياره', 'استلم بنفسي', 'اجي استلم',
                            'where are you', 'your location', 'address', 'branch*', 'store location',
                            'showroom', 'visit you', 'shop location', 'where is your shop', 'where is your store',
