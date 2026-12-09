@@ -1203,9 +1203,26 @@ def home_checks(pg):
         await settle();
         if (getComputedStyle(f).pointerEvents === 'none') continue;   // stepped aside
         const fr = f.getBoundingClientRect();
+        // what a visitor can SEE of each control: clipped to the scroll boxes it
+        // sits in (a rail's card half out of view is not on screen, however much
+        // of its box still overlaps the pill)
+        const visible = e => {
+          let r = e.getBoundingClientRect();
+          let l = r.left, rt = r.right, t = r.top, b = r.bottom;
+          for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+            const cs = getComputedStyle(a);
+            if (!/(hidden|auto|scroll|clip)/.test(cs.overflowX + ' ' + cs.overflowY)) continue;
+            const ar = a.getBoundingClientRect();
+            l = Math.max(l, ar.left); rt = Math.min(rt, ar.right);
+            t = Math.max(t, ar.top); b = Math.min(b, ar.bottom);
+          }
+          return {left: l, right: rt, top: t, bottom: b};
+        };
         document.querySelectorAll('.arrow, .btn, .channel, .top, nav.site a, h1, h2, h3').forEach(e => {
-          const r = e.getBoundingClientRect();
-          if (r.width === 0 || r.bottom < 0 || r.top > innerHeight) return;
+          const r = visible(e);
+          if (!(r.right > r.left) || !(r.bottom > r.top)) return;
+          if (r.right < 0 || r.left > innerWidth) return;
+          if (r.bottom < 0 || r.top > innerHeight) return;
           if (r.left < fr.right && r.right > fr.left && r.top < fr.bottom && r.bottom > fr.top)
             bad.push(y + ':' + (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 14));
         });

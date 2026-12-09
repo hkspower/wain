@@ -1821,6 +1821,29 @@
         /* the pill's own label is a <b>: without this it collides with
            itself and hides on every pixel of the page */
         .filter(function (t) { return !fab.contains(t); });
+      /* A title inside a rail or any scroll box is seen only through that box.
+         A card half-clipped at a rail's edge, or scrolled out of it sideways,
+         is not on screen even when its own box still overlaps the pill. The
+         boxes are found once, here; each check clips the title to them. */
+      var clipBoxes = titles.map(function (t) {
+        var list = [];
+        for (var a = t.parentElement; a && a !== document.body; a = a.parentElement) {
+          var cs = getComputedStyle(a);
+          if (/(hidden|auto|scroll|clip)/.test(cs.overflowX + " " + cs.overflowY)) list.push(a);
+        }
+        return list;
+      });
+      function visibleBox(i) {
+        var r = titles[i].getBoundingClientRect();
+        var left = r.left, right = r.right, top = r.top, bottom = r.bottom;
+        var boxes = clipBoxes[i];
+        for (var k = 0; k < boxes.length; k++) {
+          var b = boxes[k].getBoundingClientRect();
+          left = Math.max(left, b.left); right = Math.min(right, b.right);
+          top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom);
+        }
+        return { left: left, right: right, top: top, bottom: bottom };
+      }
       /* Measure the pill where it RESTS, not where it currently is: `.away`
          translates it 16px down, so testing the live rect made the test undo
          its own result — hide, no longer overlapping, show, overlap again.
@@ -1837,9 +1860,10 @@
         if (!rest) measure();
         var f = rest;
         for (var i = 0; i < titles.length; i++) {
-          var t = titles[i], r = t.getBoundingClientRect();
-          if (!r.width || !r.height) continue;
-          if (r.bottom < -40 || r.top > innerHeight + 40) continue;   // off screen
+          var r = visibleBox(i);
+          if (!(r.right > r.left) || !(r.bottom > r.top)) continue;   // clipped out of its box
+          if (r.right < 0 || r.left > innerWidth) continue;            // off screen sideways
+          if (r.bottom < -40 || r.top > innerHeight + 40) continue;    // off screen
           /* Strict: a heading clipped by six pixels is still a clipped
              heading. This was affordable only after the self-collision above
              was fixed — before that, any threshold at all hid the pill on
