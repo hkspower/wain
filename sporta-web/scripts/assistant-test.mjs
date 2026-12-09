@@ -3148,7 +3148,7 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
   // and an order number with letters followed by a phone is still kept whole with its phone.
   const LATE = ['SP4111111111111111x', 'sp4111111111111111a please', 'SP1UYQXK2LHQ06N 96599887766',
     // review 2026-12-09 (second review, blocker): one letter inside a card, a zero-width space inside it, 13 digits glued to SP, Arabic-Indic digits split by a letter
-    'card SP4111a111111111111 thanks', 'card SP411111111111a 1111 thanks', 'card SP411111111111\u200b1111x thanks', 'card SP4111111111111x thanks', 'card SP4111111111111 please', 'card SP\u0664\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661a\u0661\u0661\u0661\u0661 thanks']
+    'card SP4111a111111111111 thanks', 'card SP411111111111a 1111 thanks', 'card SP411111111111\u200b1111x thanks', 'card SP4111111111111x thanks', 'card SP4111111111111 please', 'card SP\u0664\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661a\u0661\u0661\u0661\u0661 thanks']
   // the same order that keeps its phone, with letters in the order number, is still kept whole (the phone may follow it)
   const LATE_KEEP = ['SP1UYQXK2LHQ06N, 96599887766', 'SP26112600011 55512345']
   const L = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, LATE)
