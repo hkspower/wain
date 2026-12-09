@@ -1223,7 +1223,11 @@ def home_checks(pg):
           if (!(r.right > r.left) || !(r.bottom > r.top)) return;
           if (r.right < 0 || r.left > innerWidth) return;
           if (r.bottom < 0 || r.top > innerHeight) return;
-          if (r.left < fr.right && r.right > fr.left && r.top < fr.bottom && r.bottom > fr.top)
+          // the same tolerance the dodge uses: an overlap of 2px or less is a
+          // line-box edge grazing the button, not a glyph under it (measured at 750:
+          // a 1px graze of a heading's box bottom, with its text well above)
+          if (Math.min(fr.right, r.right) - Math.max(fr.left, r.left) > 2 &&
+              Math.min(fr.bottom, r.bottom) - Math.max(fr.top, r.top) > 2)
             bad.push(y + ':' + (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 14));
         });
       }
