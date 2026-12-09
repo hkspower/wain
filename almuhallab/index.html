@@ -362,10 +362,13 @@
        trackpads, and arrow-scrolls when focused — the buttons and dots are
        an enhancement on top, not the mechanism. Without JS the arrows stay
        hidden (html.js gates them) and the rail is still a swipeable row. */
-    .rowhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+    /* the arrows centre on the heading block, so they sit on the accent rule
+       beneath the title. Bottom-aligned they hung level with the subtitle, a
+       line lower than the heading they belong to. */
+    .rowhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .rowhead h2.section { margin-bottom: 0; }
     .rowhead .sub { margin-bottom: 0; }
-    .railnav { display: none; gap: 6px; flex: none; padding-bottom: 4px; }
+    .railnav { display: none; gap: 6px; flex: none; }
     html.js .railnav { display: flex; }
     .arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-input);
       background: var(--panel); color: var(--tint); display: grid; place-items: center;
