@@ -16,9 +16,7 @@
 # answered 200 with an empty body (measured 2026-11-19 by including each file with a GET and counting the output).
 # Nothing routes to them: api.php, seo-page.php, the sitemaps and the cron jobs reach them with require, and no client
 # file fetches them (the names in public/ are comments). db-pool.php answered 404 by its own guard; it is listed here too.
-# categories.php (CATEGORIES-1202, 2026-12-02) only defines functions and constants, like catalogue.php.
-# loyalty.php (LOYALTY-1204, 2026-12-04) only defines functions and constants; it is loaded by store.php and by the payment callbacks.
-<FilesMatch "^(ahed-cost|apple-lib|assistant|assistant-faq|birthday-lib|categories|dbcenter|dbcenter-manifest|db-pool|fabric|loyalty|payment-records|photo-library|photo-limits|profiles|seo-runtime|support|xbrl)\.php$">
+<FilesMatch "^(apple-lib|assistant|assistant-faq|dbcenter|dbcenter-manifest|db-pool|fabric|payment-records|photo-library|photo-limits|profiles|support|xbrl)\.php$">
   Require all denied
 </FilesMatch>
 
@@ -67,9 +65,8 @@ Options -Indexes
 # two scripts, so they inherited the no-store above — and lost the hour's
 # freshness the static files had (measured by scripts/live-scan.mjs: no-store).
 # Crawlers fetch them repeatedly and they change only when the catalogue does:
-# the same tier as robots.txt. Errors stay no-store. /llms.txt is rewritten to
-# llms.php the same way (SEO-1202) and gets the same tier.
-<FilesMatch "^(sitemap-(index|products)|llms)\.php$">
+# the same tier as robots.txt. Errors stay no-store.
+<FilesMatch "^sitemap-(index|products)\.php$">
   Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" "expr=%{REQUEST_STATUS} == 200 || %{REQUEST_STATUS} == 304"
 </FilesMatch>
 
