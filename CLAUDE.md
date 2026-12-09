@@ -1699,3 +1699,10 @@ guaranteed to be the baseline commit's).
 - **Checks of 2026-12-09, read-only** (one-shot jobs, deleted afterwards). HTTP/3: NOT on: Traefik has only the `web` and `websecure` entrypoints (no `http3`
   flag) and the live site answers without an `alt-svc` header. Users: 1 customer account (on the shop's domain, e-mail not verified) and 1 admin account;
   no bad shape, duplicates or provider typos. The 13-suite check-in of 16:17 UTC: all 13 exit 0, 0 FAIL, 4,277 ok in total; every count at or above last-known-good.
+- **Sporta AI check, 2026-12-09 (read-only).** Live `api/api.php` and `api/cron-voice.php` equal HEAD. Live `api/assistant.php` (454,308 bytes, mtime 2026-12-03
+  15:22 UTC) is byte-identical to commit `f89c6478` ("Review fixes (independent review 2026-12-03, verdict NOT READY)"), NOT to the 2 December deploy
+  `b0507deb`, and no entry in this record names a 3 December release. Live `store.php` (254,425 bytes) matches neither `f89c6478` (250,523) nor HEAD
+  (254,772): the live API tree is a mix. Owner decision needed: was the 3 December release meant, and did the review's blockers close. Live config: `ai_key`
+  EMPTY (fixed answers only, no model), `tts_key` and `tts_voice_id` EMPTY (no voice). Shoppers cannot open the assistant (`[tacc-1]` hides the top-bar button;
+  the AI tab of AI TAB 1209 is not deployed). The local engine (rig) answers the usual shopper questions in both languages; its returns sentence says 14 days
+  only because the rig has no owner setting (the owner's live window is set in /backends -> Returns).
