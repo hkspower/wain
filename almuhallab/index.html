@@ -349,7 +349,7 @@
     header a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
     .btn.primary { background: var(--tint-strong); color: #fff; }
-    .btn.outline { border-color: var(--border); background: var(--panel-2); }
+    .btn.outline { border-color: var(--border-input); background: var(--panel-2); }
     .btn:hover { opacity: .88; }
     a:focus-visible, .btn:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 
@@ -367,7 +367,7 @@
     .rowhead .sub { margin-bottom: 0; }
     .railnav { display: none; gap: 6px; flex: none; padding-bottom: 4px; }
     html.js .railnav { display: flex; }
-    .arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+    .arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-input);
       background: var(--panel); color: var(--tint); display: grid; place-items: center;
       cursor: pointer; padding: 0; transition: background .18s ease, opacity .18s ease; }
     .arrow:hover { background: var(--panel-2); }
@@ -398,7 +398,7 @@
     .slider.at-start .railwrap::after { opacity: 0; }
     .slider.at-end .railwrap::before { opacity: 0; }
     .dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
-    .dots span { width: 8px; height: 8px; border-radius: 999px; background: var(--border);
+    .dots span { width: 8px; height: 8px; border-radius: 999px; background: var(--border-input);
       transition: background .25s ease, width .25s ease; }
     .dots span.on { background: var(--tint); width: 20px; }
     .slider.no-slide .railnav, .slider.no-slide .dots { display: none; }
@@ -518,7 +518,7 @@
     /* the flagship row catches the light once on arrival, then stays still */
     .product.lead::after {
       content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none;
-      background: linear-gradient(90deg, transparent 40%, rgba(227,165,86,.16) 50%, transparent 60%);
+      background: linear-gradient(90deg, transparent 40%, rgba(27,36,48,.06) 50%, transparent 60%);
       background-size: 250% 100%; animation: sheen 2.4s ease-out 1 .4s;
     }
     /* a live dot on the flagship: the system is running, not a screenshot */
@@ -575,8 +575,8 @@
        hard at the hero's bounds). The motion lives in the shapes instead. */
     .heroart { position: absolute; inset: 0; pointer-events: none;
       background:
-        radial-gradient(340px 260px at 84% 18%, rgba(227,165,86,.08), transparent 68%),
-        radial-gradient(320px 260px at 10% 80%, rgba(122,68,24,.05), transparent 68%); }
+        radial-gradient(340px 260px at 84% 18%, rgba(27,36,48,.035), transparent 68%),
+        radial-gradient(320px 260px at 10% 80%, rgba(27,36,48,.025), transparent 68%); }
     @keyframes bob { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-14px) rotate(8deg); } }
     @keyframes bob2 { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(12px) rotate(-10deg); } }
     .shape { position: absolute; opacity: .5; }
