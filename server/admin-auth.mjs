@@ -254,6 +254,15 @@ export function createAdminAuth(opt) {
     async updateAccount(username, changes, { by, ip = null, sessionKey = null } = {}) {
       refresh();
       const u = normUsername(username);
+      if (!accounts.has(u)) return { error: "no such account", status: 404 };
+      // Hash first, then read the account: an await between reading it and
+      // writing it back let a concurrent change be overwritten by this one.
+      let fresh = null;
+      if (changes.password !== undefined) {
+        const bad = checkPassword(changes.password, u);
+        if (bad) return { error: bad };
+        fresh = await hashPassword(changes.password);
+      }
       const a = accounts.get(u);
       if (!a) return { error: "no such account", status: 404 };
       const next = { ...a };
@@ -262,11 +271,7 @@ export function createAdminAuth(opt) {
         next.role = changes.role;
       }
       if (changes.disabled !== undefined) next.disabled = !!changes.disabled;
-      if (changes.password !== undefined) {
-        const bad = checkPassword(changes.password, u);
-        if (bad) return { error: bad };
-        Object.assign(next, await hashPassword(changes.password));
-      }
+      if (fresh) Object.assign(next, fresh);
       // The last enabled owner stays an enabled owner.
       const wasOwner = a.role === "owner" && !a.disabled;
       const stillOwner = next.role === "owner" && !next.disabled;
@@ -327,7 +332,13 @@ export function createAdminAuth(opt) {
       const a = accounts.get(u);
       const pw = typeof password === "string" && password.length <= PASSWORD_MAX ? password : "";
       const good = await matches(pw, a?.salt ?? dummy.salt, a?.hash ?? dummy.hash);
-      if (!a || a.disabled || !good || !pw) {
+      // Read the account again after the await. A password change, a
+      // disable or a role change made while the hash was being checked must
+      // win: the session is built from what the account is now, and a
+      // sign-in against a password that has since changed is refused.
+      const live = accounts.get(u);
+      const current = !!live && !!a && !live.disabled && live.hash === a.hash;
+      if (!a || !current || !good || !pw) {
         const ur = userFails.get(u) ?? { count: 0, lockedUntil: 0 };
         ur.count++;
         if (ur.count >= USER_LOCK.fails) { ur.lockedUntil = t + USER_LOCK.ms; ur.count = 0; }
@@ -345,16 +356,16 @@ export function createAdminAuth(opt) {
       userFails.delete(u);
       const token = b64u(randomBytes(32));
       const key = sha256(token);
-      const s = { username: u, csrf: b64u(randomBytes(32)), createdAt: t, lastSeen: t, ip, hashAtLogin: a.hash, roleAtLogin: a.role };
+      const s = { username: u, csrf: b64u(randomBytes(32)), createdAt: t, lastSeen: t, ip, hashAtLogin: live.hash, roleAtLogin: live.role };
       // Bounded: per account, then overall, oldest first.
       const mine = [...sessions.entries()].filter(([, v]) => v.username === u);
       if (mine.length >= MAX_SESSIONS_PER_USER) sessions.delete(mine[0][0]);
       if (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value);
       sessions.set(key, s);
-      accounts.set(u, { ...a, lastLoginAt: new Date(t).toISOString() });
+      accounts.set(u, { ...live, lastLoginAt: new Date(t).toISOString() });
       saveAccounts();
       record({ actor: u, action: "login", ip, ok: true });
-      return { ok: true, token, csrf: s.csrf, role: a.role, username: u };
+      return { ok: true, token, csrf: s.csrf, role: live.role, username: u };
     },
 
     /** The signed-in operator behind a cookie token, or null. Slides the

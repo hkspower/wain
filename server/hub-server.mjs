@@ -61,16 +61,41 @@ if (process.env.DATABASE_URL || process.env.BACKEND_PGLITE) {
   backend = await startBackend();
   console.log("[hub] persistent backend on /api/v1 (Postgres)");
 }
+// One bad request must never take the hub down for everyone. Every path
+// through here answers, even when the handler throws (a malformed Host
+// header or a bad percent-escape in a URL used to crash the process).
+function failRequest(res, status, body) {
+  if (res.headersSent) { res.destroy(); return; }
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(body);
+}
 const httpServer = http.createServer((req, res) => {
-  if (!backend) return handleRest(req, res);
-  backend.handle(req, res).then(
-    (done) => { if (!done) return handleRest(req, res); },
+  const rest = () => {
+    try { handleRest(req, res); }
+    catch (err) {
+      console.warn(`[hub] request error: ${err?.message || err}`);
+      failRequest(res, 400, '{"error":"bad request"}');
+    }
+  };
+  if (!backend) return rest();
+  let pending;
+  try { pending = backend.handle(req, res); }
+  catch (err) {
+    console.warn(`[hub] backend error: ${err?.message || err}`);
+    return failRequest(res, 400, '{"error":"bad request"}');
+  }
+  pending.then(
+    (done) => { if (!done) rest(); },
     (err) => {
       console.warn(`[hub] backend error: ${err?.code || ""} ${err?.message || err}`);
-      if (!res.headersSent) { res.writeHead(500, { "Content-Type": "application/json" }); res.end('{"error":"internal"}'); }
+      failRequest(res, 500, '{"error":"internal"}');
     }
   );
 });
+/** decodeURIComponent that answers null for a malformed escape. */
+function safeDecode(s) {
+  try { return decodeURIComponent(s); } catch { return null; }
+}
 // maxPayload, because the default is 100 MB.
 //
 // The biggest message this protocol has is a crew badge and a 200
@@ -129,11 +154,18 @@ const codeOwner = new Map();
  */
 const referrals = new Map();
 
+/** Most save ids the ledger will remember. Each one is a few hundred
+ *  bytes on disk, rewritten whole on every change, so an unbounded ledger
+ *  is a slow out-of-memory waiting for someone to send random ids. */
+const MAX_LEDGER_SAVES = 50_000;
+
 function ledgerEntry(pid) {
   let e = referrals.get(pid);
   if (!e) {
     e = { code: null, usedCode: null, invited: [], owed: [], paid: [] };
-    referrals.set(pid, e);
+    // Past the cap a new id gets a working copy that is not kept, so a
+    // flood of fresh ids cannot grow the file for ever.
+    if (referrals.size < MAX_LEDGER_SAVES) referrals.set(pid, e);
   }
   return e;
 }
@@ -397,7 +429,9 @@ function registerCode(pid, code) {
 }
 
 function refState(pid) {
-  const e = ledgerEntry(pid);
+  // A read: it must not create a ledger entry (asking for state used to
+  // write one for every id that asked).
+  const e = referrals.get(pid) ?? { code: null, usedCode: null, invited: [], owed: [], paid: [] };
   return {
     t: "ref-state",
     code: e.code,
@@ -582,14 +616,22 @@ function sanitizeLogo(raw) {
   };
 }
 
+/** A reader this far behind is not reading. Past this many queued bytes
+ *  the socket is dropped rather than letting every broadcast pile up on it. */
+const MAX_QUEUED_BYTES = 256 * 1024;
+
 function send(ws, msg) {
-  if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+  if (ws.readyState !== ws.OPEN) return;
+  if (ws.bufferedAmount > MAX_QUEUED_BYTES) { ws.terminate(); return; }
+  ws.send(JSON.stringify(msg));
 }
 
 function broadcast(msg, exceptId = null) {
   const data = JSON.stringify(msg);
   for (const [id, p] of players) {
-    if (id !== exceptId && p.ws.readyState === p.ws.OPEN) p.ws.send(data);
+    if (id === exceptId || p.ws.readyState !== p.ws.OPEN) continue;
+    if (p.ws.bufferedAmount > MAX_QUEUED_BYTES) { p.ws.terminate(); continue; }
+    p.ws.send(data);
   }
 }
 
@@ -662,7 +704,9 @@ function readBody(req, limit = MAX_CAREER_BYTES) {
  * none of them answer without a session.
  */
 async function handleRest(req, res) {
-  const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
+  let url;
+  try { url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`); }
+  catch { return sendJson(res, 400, { error: "bad request" }); }
   const path = url.pathname.replace(/\/+$/, "");
 
   // The operator panel and its API: same-origin only, signed in, by role.
@@ -727,7 +771,9 @@ async function handleRest(req, res) {
 
   const career = path.match(/^\/api\/v1\/career\/(.+)$/);
   if (career) {
-    const name = decodeURIComponent(career[1]).slice(0, MAX_NAME).trim();
+    const decoded = safeDecode(career[1]);
+    if (decoded === null) return sendJson(res, 400, { error: "bad name" });
+    const name = decoded.slice(0, MAX_NAME).trim();
     if (!name) return sendJson(res, 400, { error: "name required" });
     if (req.method === "GET") {
       const blob = careers.get(name);
@@ -831,7 +877,10 @@ function cookies(req) {
   const out = {};
   for (const part of String(req.headers.cookie ?? "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0) {
+      const v = safeDecode(part.slice(i + 1).trim());
+      if (v !== null) out[part.slice(0, i).trim()] = v;
+    }
   }
   return out;
 }
@@ -1049,7 +1098,8 @@ async function handleAdmin(req, res, url, path) {
   const acctMatch = path.match(/^\/api\/v1\/admin\/accounts\/([^/]+)$/);
   if (acctMatch && (method === "PATCH" || method === "DELETE")) {
     if (!need("accounts.write")) return;
-    const target = decodeURIComponent(acctMatch[1]);
+    const target = safeDecode(acctMatch[1]);
+    if (target === null) return sendAdminJson(res, 400, { error: "bad name" });
     if (method === "DELETE") {
       if (target === sess.username) return sendAdminJson(res, 409, { error: "you cannot delete your own account" });
       const r = adminAuth.deleteAccount(target, { by: sess.username, ip });
@@ -1086,12 +1136,38 @@ async function handleAdmin(req, res, url, path) {
  *  out of memory, and refusing at the door is cheaper than dying. */
 const MAX_SOCKETS = 400;
 
-wss.on("connection", (ws) => {
-  if (wss.clients.size > MAX_SOCKETS) {
+/** How many sockets one address may hold. A household on one connection
+ *  is a handful of tabs; one address holding all of MAX_SOCKETS refuses
+ *  every other player. */
+const MAX_SOCKETS_PER_IP = 8;
+const socketsByIp = new Map();
+
+// Heartbeat: a socket that has not answered the last ping is gone (a
+// phone that left the network, a stalled reader) and is dropped instead of
+// holding a slot and a send queue for ever.
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    try { ws.ping(); } catch { ws.terminate(); }
+  }
+}, 30_000).unref();
+
+wss.on("connection", (ws, req) => {
+  const ip = clientIp(req);
+  const perIp = socketsByIp.get(ip) ?? 0;
+  if (wss.clients.size > MAX_SOCKETS || perIp >= MAX_SOCKETS_PER_IP) {
     send(ws, { t: "full", reason: "The cruise is full — try again in a minute." });
     ws.close();
     return;
   }
+  socketsByIp.set(ip, perIp + 1);
+  ws.isAlive = true;
+  ws.on("pong", () => { ws.isAlive = true; });
+  ws.on("close", () => {
+    const n = (socketsByIp.get(ip) ?? 1) - 1;
+    if (n > 0) socketsByIp.set(ip, n); else socketsByIp.delete(ip);
+  });
   const id = nextId++;
   let joined = false;
 
@@ -1186,6 +1262,9 @@ wss.on("connection", (ws) => {
         .replace(/[^A-Z0-9\u0621-\u064A\u0660-\u0669]/g, "")
         .slice(0, 4);
       if (!tname || !tag) return;
+      // A crew belongs to a save. Without a save id nothing can prove who
+      // founded it, so a name alone never founds or claims one.
+      if (!p.pid) return;
 
       // Re-adopt before founding.
       //
@@ -1218,8 +1297,10 @@ wss.on("connection", (ws) => {
       // believing. A crew founded before this ran has no founderPid; it
       // adopts the first id that presents the founder's name, and from
       // then on that is who it belongs to.
-      const foundedByMe = (t) =>
-        t.founderPid ? !!p.pid && t.founderPid === p.pid : t.founder === p.name;
+      // Only the save that founded a crew can take it back. A crew with no
+      // recorded founder id used to be claimable by anyone who typed the
+      // founder's name; it is not any more.
+      const foundedByMe = (t) => !!t.founderPid && !!p.pid && t.founderPid === p.pid;
       const adopt =
         mineAlready && (!sameName || sameName === mineAlready)
           ? mineAlready
@@ -1292,6 +1373,7 @@ wss.on("connection", (ws) => {
       // crew — and if they were its last member, the crew was deleted
       // from disk. A seat taken before this ran has no id recorded and
       // stays as it was: nothing is locked out retroactively.
+      if (!p.pid) return;
       const seat = team.pids.get(p.name);
       if (seat && seat !== p.pid) return;
       team.members.delete(p.name);
