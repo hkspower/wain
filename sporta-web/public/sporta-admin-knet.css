@@ -1287,7 +1287,8 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
 }
 
 @media (max-width: 767px) {
-  .admin-shell .sal-chip { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  .sal-chip, .admin-shell .sal-chip { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
   .admin-shell main.admin-content { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 1rem); }
   .admin-shell .admin-content :is(input, select, textarea, button) { scroll-margin-bottom: 9rem; }
   .admin-shell .admin-content .admin-returns__cards > * { min-width: 0; max-width: 100%; }
@@ -1375,8 +1376,11 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   outline: 3px solid #b34d00;
   outline-offset: 2px;
 }
+
 .admin-shell .m-header__mark,
-.admin-shell span.m-header__mark { background-color: #b34d00 !important; }
+.admin-shell span.m-header__mark,
+.admin-shell .admin-sidebar__mark,
+.admin-shell span.admin-sidebar__mark { background-image: none !important; background-color: #b34d00 !important; }
 
 .sie-ov :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid #b34d00;

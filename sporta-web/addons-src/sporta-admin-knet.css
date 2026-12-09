@@ -2149,7 +2149,10 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
  * [phone-6] H2: the KNET result-page address (monospace) wraps on a phone.
  * [phone-7] H7: a long monospace value (a brand's /brand/... link) wraps instead of being cut off. */
 @media (max-width: 767px) {
-  .admin-shell .sal-chip { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* The live-data chip is appended to document.body (sporta-admin-brands.js, LIVE DATA), OUTSIDE .admin-shell: the scoped rule never
+     reached it, so on a phone it sat over the tab bar and hid the focused Orders / Stock / Home (scan 2026-12-09). The bare selector is
+     the one that matches; the scoped one stays for any chip mounted inside the shell. */
+  .sal-chip, .admin-shell .sal-chip { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
   .admin-shell main.admin-content { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 1rem); }
   .admin-shell .admin-content :is(input, select, textarea, button) { scroll-margin-bottom: 9rem; }
   .admin-shell .admin-content .admin-returns__cards > * { min-width: 0; max-width: 100%; }
@@ -2328,8 +2331,12 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   outline: 3px solid #b34d00;
   outline-offset: 2px;
 }
+/* The compiled mark paints a gradient (linear-gradient(145deg, --brand-bright, --brand-deep) !important): a background-color under
+   an image is never seen, so the image goes too. 2026-12-09 scan: the mark read #d9640c, white "S" 3.63:1 on the live phone and desktop. */
 .admin-shell .m-header__mark,
-.admin-shell span.m-header__mark { background-color: #b34d00 !important; }
+.admin-shell span.m-header__mark,
+.admin-shell .admin-sidebar__mark,
+.admin-shell span.admin-sidebar__mark { background-image: none !important; background-color: #b34d00 !important; }
 /* ===== PHONE FOCUS 1204: the Inventory editor (div.sie-ov) is appended to document.body, OUTSIDE .admin-shell, so the admin-shell
  * focus ring and field border rules above never reached it (found by admin-inventory-phone-test.mjs, 2026-12-04: its fields kept
  * the 2.54:1 border and a focused field had only a colour change). The same two rules, scoped to the editor itself. */
