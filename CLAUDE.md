@@ -1706,3 +1706,11 @@ guaranteed to be the baseline commit's).
   EMPTY (fixed answers only, no model), `tts_key` and `tts_voice_id` EMPTY (no voice). Shoppers cannot open the assistant (`[tacc-1]` hides the top-bar button;
   the AI tab of AI TAB 1209 is not deployed). The local engine (rig) answers the usual shopper questions in both languages; its returns sentence says 14 days
   only because the rig has no owner setting (the owner's live window is set in /backends -> Returns).
+- **DEPLOYED 2026-12-09 17:03 UTC (owner: "deploy", scope: "inventory costs only"): `deploy-20261209T170358Z-2a4fd98`, DEPLOY_OK** (undo
+  `compose --rollback deploy-20261209T170358Z-2a4fd98`; backup `/docker/sporta/backups/deploy-20261209T170358Z-2a4fd98`, 1 file). `--only
+  sporta-admin-brands.js,sporta-admin-brands.full.js`: 0 added, 1 replaced (`full.js` 1,794,084 -> 1,800,098 bytes, the loader unchanged). Release cut as the
+  snapshot commit `2a4fd98d`, deployed by SHA and reverted on the branch. **The live admin add-on was the source of commit `52f08b4b`** (measured: the plan's live
+  size matches it exactly); the release is that file with only the ADMIN INVENTORY PHOTOS block replaced by the current one (inventory margin on costed pieces,
+  coverage, uncosted value, tile corrections, photos). Not in this release, still undeployed: the accounts screen (`7956c663`, `425818ae`), the brand sort and
+  the title changes that come after `52f08b4b` in that file. Health before and after identical (`/`, `/shop`, `/checkout`, `/backends` 200, products 32).
+  Not yet seen in a real browser on the live Inventory screen.
