@@ -202,6 +202,7 @@
     "test:sitemap-check": "node scripts/sitemap-check-test.mjs",
     "test:arabic-spell": "node scripts/arabic-spell-test.mjs",
     "test:assistant": "node scripts/assistant-test.mjs",
+    "test:assistant-returns": "node scripts/assistant-returns-test.mjs",
     "test:assistant-faq": "node scripts/assistant-faq-test.mjs",
     "test:assistant-admin": "node scripts/assistant-admin-test.mjs",
     "test:assistant-admin-ui": "node scripts/assistant-admin-ui-test.mjs",

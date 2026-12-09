@@ -2730,6 +2730,125 @@ function assistant_find_track(string $text): ?string
     return null;
 }
 
+// ------------------------------------------------ returns and exchanges, checked from chat
+//
+// Owner decision (2026-12-09: "add return and exchange to sporta ai", then "lookup and eligibility"): Sporta AI CHECKS an
+// order for a return or an exchange and says which of its pieces can still go back, and how the window stands. It never
+// files a request from chat: the request is sent on the Returns page, under the form's own rules (returns.php). The check is
+// the verified lookup that page uses (returns_lookup): the order number AND the phone recorded at checkout must both match.
+// A wrong pair gets the same "not found" as the route and nothing more, and the check shares the route's counter (12 a minute
+// a client), so the chat cannot be used to try pairs faster than the page can. With neither an order number nor a phone
+// named, the policy answers stay as they were.
+
+// The phone the customer typed, as the shop stores it (965 and eight digits), or null. The order number is set aside first,
+// so its digits are never read as a phone.
+function assistant_find_phone(string $text): ?string
+{
+    $clean = preg_replace('/(?<![A-Za-z0-9])SP[ \-]?[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i', ' ', store_ascii_digits($text)) ?? '';
+    if (preg_match_all('/(?<!\p{Nd})\+?(?:00)?(?:965)?[ \-]?[569][ \-]?\d{3}[ \-]?\d{4}(?!\p{Nd})/u', $clean, $mm)) {
+        foreach ($mm[0] as $candidate) {
+            $phone = store_phone($candidate);
+            if ($phone !== null) return $phone;
+        }
+    }
+    return null;
+}
+
+// The answer to a return or exchange question that names an order or a phone: [reply, complete], or null when neither is named
+// (the policy answer then stands). complete is false when the question still lacks the order or the phone: the caller keeps the
+// policy sentence after the request, so a shopper who asks without the details still reads the window and the page.
+function assistant_return_check(PDO $db, string $message, bool $ar): ?array
+{
+    $track = assistant_find_track($message);
+    $phone = assistant_find_phone($message);
+    if ($track === null && $phone === null) return null;
+    if ($phone === null) {
+        return [$ar
+            ? 'ابعت رقم الهاتف اللي عطيتنا إياه وقت الطلب مع رقم الطلب، وأشيك لك أي القطع تقدر ترجعها أو تستبدلها.'
+            : 'Send the phone number you gave at checkout with the order number, and I will check which pieces you can return or exchange.', false];
+    }
+    if ($track === null) {
+        return [$ar
+            ? 'ابعت رقم الطلب (يبدأ بـ SP) مع رقم الهاتف اللي عطيتنا إياه وقت الطلب، وأشيك لك أي القطع تقدر ترجعها أو تستبدلها.'
+            : 'Send the order number (it starts with SP) with the phone number you gave at checkout, and I will check which pieces you can return or exchange.', false];
+    }
+    require_once __DIR__ . '/returns.php';
+    // The route's own counter, so the chat and the Returns page share one limit for a verified lookup.
+    if (!store_rate_limit_hit($db, 'return_lookup', store_client_identity(), 12, 60)['allowed']) {
+        return [$ar
+            ? 'طلبات كثيرة في دقيقة واحدة. جرّب بعد دقيقة، أو افتح صفحة الإرجاع.'
+            : 'Too many checks in one minute. Try again in a minute, or open the Returns page.', true];
+    }
+    $found = returns_lookup($db, ['track_id' => $track, 'phone' => $phone]);
+    if ($found === null) {
+        return [$ar
+            ? 'ما قدرت أطابق رقم الطلب مع رقم الهاتف. تأكد من الاثنين (رقم الهاتف هو اللي عطيتنا إياه وقت الطلب)، أو افتح صفحة الإرجاع.'
+            : 'I could not match that order number with that phone number. Check both (the phone number is the one you gave at checkout), or open the Returns page.', true];
+    }
+    return [assistant_return_reply($found, $ar), true];
+}
+
+// The sentence for a verified lookup (returns_lookup's answer). It says what the order's pieces allow and the window; the
+// request itself is sent on the Returns page.
+function assistant_return_reply(array $found, bool $ar): string
+{
+    $o = $found['order'];
+    $p = $found['policy'];
+    $days = (int) $p['window_days'];
+    $track = (string) $o['track_id'];
+    $allowR = (bool) $p['allow_return'];
+    $allowX = (bool) $p['allow_exchange'];
+    if (!$allowR && !$allowX) {
+        return $ar
+            ? 'الإرجاع والاستبدال متوقفان حاليًا، فما نقدر نستقبل طلبًا الآن.'
+            : 'Returns and exchanges are switched off at the moment, so we cannot take a request now.';
+    }
+    if ($ar) {
+        $action = $allowR && $allowX ? 'إرجاع أو استبدال' : ($allowR ? 'إرجاع' : 'استبدال');
+    } else {
+        $action = $allowR && $allowX ? 'a return or an exchange' : ($allowR ? 'a return' : 'an exchange');
+    }
+    if (($o['fulfilment_status'] ?? '') !== 'delivered') {
+        return $ar
+            ? "الطلب {$track} ما انستلم بعد. تقدر تطلب {$action} خلال {$days} يومًا من الاستلام، من صفحة الإرجاع."
+            : "Order {$track} has not been delivered yet. You can request {$action} within {$days} days of delivery, on the Returns page.";
+    }
+    $lines = [];
+    foreach ($o['items'] as $it) {
+        $qty = (int) ($it['remaining_qty'] ?? 0);
+        if ($qty < 1) continue;
+        $name = $ar ? trim((string) ($it['name_ar'] ?? '')) : '';
+        if ($name === '') $name = trim((string) ($it['name_en'] ?? '')) ?: ($ar ? 'قطعة' : 'item');
+        $label = $name;
+        if (($it['size'] ?? '') !== '') $label .= ($ar ? ' - مقاس ' : ' - size ') . $it['size'];
+        if ($qty > 1) $label .= ' × ' . $qty;
+        $lines[] = $label;
+    }
+    $open = 0;
+    foreach ($found['requests'] as $r) {
+        if (in_array($r['status'] ?? '', ['submitted', 'under_review', 'approved', 'pickup_scheduled', 'received'], true)) $open++;
+    }
+    $openEn = $open > 0 ? ' You already have an open request on this order; follow it on the Returns page.' : '';
+    $openAr = $open > 0 ? ' عندك طلب مفتوح على هذا الطلب، تابعه من صفحة الإرجاع.' : '';
+    if (!$lines) {
+        return $ar
+            ? "كل قطع الطلب {$track} عليها طلب إرجاع أو استبدال. تابعه من صفحة الإرجاع."
+            : "Every piece of order {$track} already has a return or exchange request. Follow it on the Returns page.";
+    }
+    if ($ar) {
+        $list = implode('، ', $lines);
+        $head = $o['eligibility'] === 'manual_review'
+            ? "الطلب {$track} انستلم قبل أكثر من {$days} يومًا، أو ما عندنا تاريخ الاستلام، فطلبك يراجعه فريقنا. القطع: {$list}."
+            : "تقدر تطلب {$action} لهذي القطع من الطلب {$track}، خلال {$days} يومًا من الاستلام، إذا كانت غير ملبوسة وبطاقاتها عليها: {$list}.";
+        return $head . ' أرسل الطلب من صفحة الإرجاع برقم الطلب ورقم الهاتف نفسهما.' . $openAr;
+    }
+    $list = implode(', ', $lines);
+    $head = $o['eligibility'] === 'manual_review'
+        ? "Order {$track} was delivered more than {$days} days ago, or its delivery date is not recorded, so our team will review the request. Pieces: {$list}."
+        : "You can request {$action} for these pieces of order {$track}, within {$days} days of delivery, if they are unworn with their tags: {$list}.";
+    return $head . ' Send it on the Returns page with the same order number and phone number.' . $openEn;
+}
+
 // ------------------------------------------------------- the shop's vocabulary
 //
 // PRODUCT SEARCH COMPARES WORDS, NOT STRINGS, AND BOTH SIDES GO THROUGH THE
@@ -5216,6 +5335,12 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     $reply = null;
     $data = null;
     $missed = false;
+    // RETURNS AND EXCHANGES, CHECKED FROM CHAT (assistant_return_check): a return or exchange question that names an order or a phone
+    // is answered from the verified lookup, before the policy answers below. With neither named, those answers stand as they were.
+    if ($reply === null && $intent === 'returns' && function_exists('assistant_return_check')) {
+        $rc = assistant_return_check($db, $message, $ar);
+        if ($rc !== null) $reply = $rc[1] ? $rc[0] : $rc[0] . ' ' . (string) assistant_canned($cfg, 'returns', $ar);
+    }
     // A contact topic when an ORDER's own state says a person must look
     // (assistant_order): the widget keeps intent order_status and the card.
     $escalate = null;
@@ -5814,6 +5939,13 @@ function assistant_redact(string $s): string
     // read as one 21-digit run and was masked whole, so the order could not be looked up (review 2026-11-26, finding 2).
     // Only a number SHAPED like an order number is let through: "SP" then 8 to 13 digits in one run. A card glued to "sp"
     // (16 digits, or groups of four) is still masked whole (review 2026-12-02).
+    // AN ORDER NUMBER WITH LETTERS, THEN A PHONE (2026-12-09): "SP1UYQXK2LHQ06N 96599887766" was read as ONE 13-digit card, because the
+    // order's last digits and the phone's eleven sit two characters apart, and the whole message was answered as a card warning. A card
+    // has no letters, so a token with both letters and digits is set aside as "[order]" (no digit in it, so nothing joins to it) and put
+    // back, unchanged, after the card rule. A card glued to "SP" with digits only is not set aside (review 2026-12-02 still holds).
+    $setAside = [];
+    $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
+        static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return '[order]'; }, $s) ?? $s;
     $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{8,13}(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,30}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
     // A security code, a PIN or a one-time code, with its digits.
     //
@@ -5833,6 +5965,10 @@ function assistant_redact(string $s): string
     $s = preg_replace('/(?<![\p{L}\p{N}])(?:exp(?:iry|iration|ires|\.)?|valid(?:\s+(?:thru|through|until|till))?|تاريخ\s*الانتهاء|تاريخ\s*الأنتهاء|انتهاء)\s*(?:date)?\s*(?:is|=|:|#|-)?\s*\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/iu', '[expiry removed]', $s) ?? $s;
     // … and one that follows a removed number with nothing to name it.
     $s = preg_replace('/(\[card number removed\][^\p{Nd}\n]{0,12})\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/u', '$1[expiry removed]', $s) ?? $s;
+    // The order numbers set aside above go back in, in the order they were read.
+    if ($setAside) {
+        $s = preg_replace_callback('/\[order\]/', static function () use (&$setAside): string { return (string) (array_shift($setAside) ?? '[order]'); }, $s) ?? $s;
+    }
     return $s;
 }
 
