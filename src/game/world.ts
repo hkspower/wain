@@ -5263,46 +5263,32 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
 
   // Corniche: paved walkway then beach sand between the road and the water
   //
-  // Both are pinned to the CONSTANT road half-width rather than to
-  // halfWidthAt(s), and that only became a problem when the ribbon
-  // winding was fixed and they were drawn for the first time. The Sharq
-  // plaza swells the tarmac from 7 m to 19 m over s 489-613, so a walkway
-  // at a fixed 7.8 m out would have been laid 3.7 m deep across the
-  // widened road — paving over the drift circle and the seaward edge line
-  // with it.
-  //
-  // Split around the swell rather than tracked to it. Tracking is the
-  // right long answer but not a change to make here: the beach would
-  // bulge 12 m into the Gulf for 124 m. A gap is also the true thing —
-  // the plaza IS where the corniche opens out — and it costs one extra
-  // draw call per surface instead of a reshuffle of everything pinned to
-  // that constant. Moving the whole coastal-furniture family onto
-  // halfWidthAt is its own job. The palm row has made that move already
-  // (palm.ts placePalms): the three sea palms that stood 4.0-9.4 m
-  // inside the plaza's tarmac edge now stand 2.6 m outside it.
-  const PLAZA_GAP = {
-    from: (DRIFT_PLAZA.s - DRIFT_PLAZA.halfSpan) / track.length,
-    to: (DRIFT_PLAZA.s + DRIFT_PLAZA.halfSpan) / track.length,
-  };
-  const coastalSpans: Array<[number, number]> = [
-    [COAST_U.from, PLAZA_GAP.from],
-    [PLAZA_GAP.to, COAST_U.to],
-  ];
-
+  // The road-side edges follow halfWidthAt(s), so the promenade and the
+  // sand keep their distance from the tarmac through the Sharq plaza's
+  // swell (7 m to 19 m over s 489-613). The sea edge is fixed: tracking
+  // the plaza swell with the sea edge too would push the beach 12 m into
+  // the Gulf for the length of the plaza. Each surface is built once over
+  // the whole COAST_U span, so nothing is cut at the plaza.
   const paver = paverTexture();
   paver.repeat.set(2.5, 9);
   const paverMat = new THREE.MeshStandardMaterial({ map: paver, roughness: 0.95 });
-  for (const [u0, u1] of coastalSpans) {
-    const walkway = new THREE.Mesh(
-      // At the kerb's own height, so the promenade meets the kerb flush
-      // rather than 90 mm below it. The palms are footed 0.25 m deep
-      // (TRUNK_FOOTING), so they stand in it as they stood in the 0.06.
-      buildRibbon(track, -(ROAD_HALF_WIDTH + 4.5), -(ROAD_HALF_WIDTH + 1.1), STREET_DETAIL.footway.walkwayY, 10, u0, u1),
-      paverMat
-    );
-    walkway.name = "corniche-walkway";
-    scene.add(walkway);
-  }
+  const walkway = new THREE.Mesh(
+    // At the kerb's own height, so the promenade meets the kerb flush
+    // rather than 90 mm below it. The palms are footed 0.25 m deep
+    // (TRUNK_FOOTING), so they stand in it as they stood in the 0.06.
+    buildRibbon(
+      track,
+      (s) => -(track.halfWidthAt(s) + 4.5),
+      (s) => -(track.halfWidthAt(s) + 1.1),
+      STREET_DETAIL.footway.walkwayY,
+      10,
+      COAST_U.from,
+      COAST_U.to
+    ),
+    paverMat
+  );
+  walkway.name = "corniche-walkway";
+  scene.add(walkway);
 
   // The beach: dry sand from the walkway out, and the last WET_M before
   // the water darkened on the mesh — the sea edge of each ribbon is its
@@ -5318,14 +5304,20 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
   });
   const WET_M = 9;
   const SEA_EDGE = ROAD_HALF_WIDTH + 48;
-  const strip = (outer: number, inner: number, u0: number, u1: number, wetOuter: number) => {
-    const g = buildRibbon(track, -outer, -inner, 0.0, 10, u0, u1);
+  // outer: a fixed magnitude (the sea side). inner: the road-side edge,
+  // which follows halfWidthAt, so its UV is sampled per vertex.
+  const strip = (outer: number, inner: LatOffset, wetOuter: number) => {
+    const g = buildRibbon(track, -outer, (s) => -latAt(inner, s), 0.0, 10, COAST_U.from, COAST_U.to);
     const uv = g.attributes.uv as THREE.BufferAttribute;
     const n = uv.count;
+    const span = (COAST_U.to - COAST_U.from) * track.length;
+    const steps = Math.ceil(span / 10);
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const sea = i % 2 === 0; // the ribbon's a-edge: the outer (seaward) offset
-      uv.setXY(i, (sea ? -outer : -inner) / SAND_TILE_M, (uv.getY(i) * 14) / SAND_TILE_M);
+      const sAt = COAST_U.from * track.length + ((i >> 1) / steps) * span;
+      const lateral = sea ? -outer : -latAt(inner, sAt);
+      uv.setXY(i, lateral / SAND_TILE_M, (uv.getY(i) * 14) / SAND_TILE_M);
       const k = sea ? wetOuter : 1;
       col[i * 3] = k;
       col[i * 3 + 1] = k;
@@ -5334,18 +5326,16 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     return g;
   };
-  for (const [u0, u1] of coastalSpans) {
-    const beach = new THREE.Mesh(
-      mergeGeometries([
-        strip(SEA_EDGE - WET_M, ROAD_HALF_WIDTH + 4.5, u0, u1, 1),
-        strip(SEA_EDGE, SEA_EDGE - WET_M, u0, u1, 0.45),
-      ])!,
-      sandMat
-    );
-    beach.name = "beach";
-    beach.receiveShadow = true;
-    scene.add(beach);
-  }
+  const beach = new THREE.Mesh(
+    mergeGeometries([
+      strip(SEA_EDGE - WET_M, (s) => track.halfWidthAt(s) + 4.5, 1),
+      strip(SEA_EDGE, SEA_EDGE - WET_M, 0.45),
+    ])!,
+    sandMat
+  );
+  beach.name = "beach";
+  beach.receiveShadow = true;
+  scene.add(beach);
 
   // Road surface — textured asphalt with a faintly damp sheen so the
   // streetlights and skyline catch on it; darker (tire-polished) areas
