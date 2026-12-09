@@ -26065,9 +26065,10 @@
       var wanted = g.rows.slice().sort(function (a, b) {
         if (state.sortBrand) {
           var ba = brandOfRow(titleOf(a)), bb = brandOfRow(titleOf(b))
-          var ka = ba === null ? 2 : ba === '' ? 1 : 0, kb = bb === null ? 2 : bb === '' ? 1 : 0
+          // a row with no known brand (untagged, or not in the list the admin read) goes after the branded ones, in shop order
+          var ka = ba ? 0 : 1, kb = bb ? 0 : 1
           if (ka !== kb) return ka - kb
-          if (ba !== bb) return ba < bb ? -1 : 1
+          if (ka === 0 && ba !== bb) return ba < bb ? -1 : 1
         }
         return ord(a) - ord(b)
       })
