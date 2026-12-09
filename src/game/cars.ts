@@ -10403,12 +10403,52 @@ export function createCar(colors: CarColors): THREE.Group {
   // (the attack kit brings its own swan-neck; don't stack two wings)
   if (colors.spoiler && !colors.raceKit) {
     const baseY = d.deckY + 0.18;
+    // Uprights lean back with the airflow and carry the blade at two
+    // points each, so the wing reads as bolted to the deck rather than
+    // balanced on a post.
     for (const sx of [-0.62, 0.62]) {
-      const strut = new THREE.Mesh(roundedBox(0.06, 0.26, 0.16, 0.016), seamMat);
-      strut.position.set(sx, baseY, -1.95);
+      const strut = new THREE.Mesh(roundedBox(0.045, 0.27, 0.15, 0.015), seamMat);
+      strut.position.set(sx, baseY - 0.005, -1.93);
+      strut.rotation.x = 0.22;
       group.add(strut);
+      const foot = new THREE.Mesh(roundedBox(0.09, 0.025, 0.2, 0.01), seamMat);
+      foot.position.set(sx, baseY - 0.13, -1.9);
+      group.add(foot);
     }
-    const wing = new THREE.Mesh(roundedBox(1.8, 0.04, 0.42, 0.013), bodyMat);
+    // The blade is a cambered aerofoil with a Gurney lip, not a slab:
+    // chord 0.42 m, rounded leading edge, upper surface arching over a
+    // concave underside, and a small lip standing up off the trailing
+    // edge. Extruded across the 1.8 m span, then turned so the chord
+    // runs rearwards (-z) and the span along x.
+    const chord = 0.42;
+    const sh = new THREE.Shape();
+    const N = 14;
+    const camber = (t: number) => 0.016 * Math.sin(Math.PI * Math.min(1, t * 1.05));
+    const half = (t: number) => 0.024 * Math.pow(Math.max(t, 1e-4), 0.42) * Math.pow(1 - t, 0.85) * 2.1;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = t * chord, y = camber(t) + half(t);
+      if (i === 0) sh.moveTo(x, y); else sh.lineTo(x, y);
+    }
+    const tipTop = camber(1) + 0.002;
+    sh.lineTo(chord, tipTop + 0.022);      // Gurney lip
+    sh.lineTo(chord - 0.007, tipTop + 0.022);
+    sh.lineTo(chord - 0.007, tipTop - 0.002);
+    for (let i = N; i >= 0; i--) {
+      const t = i / N;
+      sh.lineTo(t * chord, camber(t) - half(t) * 0.85);
+    }
+    const bladeGeo = new THREE.ExtrudeGeometry(sh, { depth: 1.8, bevelEnabled: false, curveSegments: 4 });
+    bladeGeo.translate(-chord / 2, 0, -0.9);
+    // (x, y, z) -> (z, y, -x): chord to the rear, span across the car.
+    bladeGeo.applyMatrix4(new THREE.Matrix4().set(
+      0, 0, 1, 0,
+      0, 1, 0, 0,
+      -1, 0, 0, 0,
+      0, 0, 0, 1
+    ));
+    bladeGeo.computeVertexNormals();
+    const wing = new THREE.Mesh(bladeGeo, bodyMat);
     wing.position.set(0, baseY + 0.15, -1.98);
     wing.rotation.x = -0.12;
     group.add(wing);
@@ -10418,8 +10458,27 @@ export function createCar(colors: CarColors): THREE.Group {
     const strip = new THREE.Mesh(roundedBox(0.9, 0.025, 0.09, 0.008), tailMat);
     strip.position.set(0, baseY + 0.155, -2.245);
     group.add(strip);
-    for (const sx of [-0.88, 0.88]) {
-      const endplate = new THREE.Mesh(roundedBox(0.03, 0.16, 0.4, 0.01), seamMat);
+    // Endplates: taller at the trailing edge than the leading one, with
+    // the top corner swept, the way a real wing's are cut to hold the
+    // pressure on the blade.
+    const ep = new THREE.Shape();
+    ep.moveTo(-0.2, -0.05);
+    ep.lineTo(0.2, -0.065);
+    ep.lineTo(0.2, 0.1);
+    ep.lineTo(0.12, 0.14);
+    ep.lineTo(-0.2, 0.06);
+    ep.closePath();
+    for (const sx of [-0.9, 0.9]) {
+      const epGeo = new THREE.ExtrudeGeometry(ep, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 });
+      // shape x runs along the car (rearwards = -z), shape y is up.
+      epGeo.translate(0, 0, -0.0125);
+      epGeo.applyMatrix4(new THREE.Matrix4().set(
+        0, 0, 1, 0,
+        0, 1, 0, 0,
+        -1, 0, 0, 0,
+        0, 0, 0, 1
+      ));
+      const endplate = new THREE.Mesh(epGeo, seamMat);
       endplate.position.set(sx, baseY + 0.15, -1.98);
       group.add(endplate);
     }
