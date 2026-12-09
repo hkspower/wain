@@ -349,6 +349,18 @@ function SideGauge({
           margin: read where the gauge is rather than in a row of its own
           under the dial. Fuel in litres against the tank — the unit the
           pump charges in — and NOS as a percentage or EMPTY. */}
+      {/* A dark plate under the number. The readout sits over whatever is
+          behind the HUD, and under a lamp or on the white car body the pale
+          fill had almost no contrast left. The plate keeps it legible
+          wherever the scene is bright. */}
+      <rect
+        x={(kind === "fuel" ? 27 : 73) - 13}
+        y="98.4"
+        width="26"
+        height="9.6"
+        rx="2"
+        fill="rgba(5,7,10,0.78)"
+      />
       <text
         ref={readoutRef}
         data-gauge-readout={kind}
@@ -357,7 +369,7 @@ function SideGauge({
         y="105.6"
         textAnchor="middle"
         fontFamily="var(--font-display)"
-        fontSize="5.6"
+        fontSize="7"
         fontWeight="700"
         letterSpacing="0.3"
         style={{ fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum" 1' }}
@@ -3215,7 +3227,7 @@ function raceCut(): { w: number; h: number } | null {
         <div className="hud-safe-b hud-safe-r absolute flex flex-col items-end gap-2">
           <button
             onClick={toggleFullscreen}
-            className="pointer-events-auto grn-panel px-2.5 py-1 font-display text-xs tracking-wide text-white/60 hover:bg-white/10"
+            className="pointer-events-auto grn-panel px-2.5 py-1 font-display text-xs tracking-wide text-white/85 hover:bg-white/10"
             title={isFs ? "Exit fullscreen" : "Fullscreen"}
           >
             {isFs ? "⛶ exit" : "⛶ fullscreen"}
