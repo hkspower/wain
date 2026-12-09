@@ -1002,7 +1002,7 @@
        column. Four columns — who we are, the company, what we do, the system —
        with the real channels written out, not only as icon buttons. */
     footer { background: var(--panel-2); border-top: 1px solid var(--border); margin-top: 56px;
-      color: var(--muted); font-size: 13px; line-height: 1.9; }
+      color: var(--muted); font-size: 14px; line-height: 1.9; }
     footer::before { content: ""; display: block; height: 3px;
       background: linear-gradient(270deg, var(--tint), var(--sand-vivid)); }
     .fcols { max-width: 1060px; margin: 0 auto; padding: 32px 20px 24px;
@@ -1110,6 +1110,7 @@
       .fcols > div, .fcols .fbrand { flex: 1 1 100%; }
       .fcontact a { min-height: 44px; }
       .base { flex-direction: column; gap: 12px; text-align: center; }
+      .base > span:first-child { text-wrap: balance; }
       :target, section[id], h2.section[id] { scroll-margin-top: 176px; }
       .qform { grid-template-columns: 1fr; padding: 16px; }
       .shape { display: none; }
@@ -1686,7 +1687,7 @@
       <div class="fbrand">
         <div class="fmark">
           <svg class="logo" viewBox="0 0 48 52" aria-hidden="true"><use href="#i-mark"/></svg>
-          <span class="name">المهلب<br /><small style="font-size:11px;font-weight:600;color:var(--muted)">Almuhallab Code</small></span>
+          <span class="name">المهلب<br /><small style="font-size:14px;font-weight:600;color:var(--muted)">Almuhallab Code</small></span>
         </div>
         <p>شركة برمجة وأنظمة في الكويت. نبني المواقع وتطبيقات الجوال
            والبرمجيات المخصّصة وحلول الذكاء الاصطناعي — ونشغّل النوخذة، النظام الموحد.</p>
@@ -1715,6 +1716,7 @@
           <a href="#services">حلول الذكاء الاصطناعي</a>
           <a href="#services">تصميم UI/UX</a>
           <a href="#services">الحلول السحابية</a>
+          <a href="#services">تطوير الألعاب</a>
         </nav>
       </div>
       <div>
