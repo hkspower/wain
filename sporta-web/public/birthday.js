@@ -21,7 +21,7 @@
 
   var T = {
     ar: {
-      label: 'تاريخ الميلاد (اختياري)', day: 'اليوم', month: 'الشهر', year: 'السنة',
+      label: 'تاريخ الميلاد', day: 'اليوم', month: 'الشهر', year: 'السنة',
       hint: 'نرسل لك كود خصم هدية في عيد ميلادك.',
       hintGift: 'نرسل لك كود خصم {p}% هدية في عيد ميلادك.',
       partial: 'اختر اليوم والشهر والسنة، أو اترك الثلاثة فارغة.',
@@ -31,7 +31,7 @@
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
     },
     en: {
-      label: 'Date of birth (optional)', day: 'Day', month: 'Month', year: 'Year',
+      label: 'Date of birth', day: 'Day', month: 'Month', year: 'Year',
       hint: 'We send you a gift discount code on your birthday.',
       hintGift: 'We send you a {p}% gift discount code on your birthday.',
       partial: 'Pick the day, month and year — or leave all three empty.',
@@ -134,7 +134,12 @@
   }
 
   // ---- sign-up form -------------------------------------------------------
+  // 2026-12-03 (owner: "fast register", answer "fewer fields"): the sign-up form no longer asks for the birthday. The
+  // birthday is still asked on My account (the panel below), where a customer can add it at any time. Set to true to bring the
+  // sign-up picker back.
+  var SIGNUP_BIRTHDAY = false
   function mountSignup() {
+    if (!SIGNUP_BIRTHDAY) return
     var nameInput = document.getElementById('customer-name')
     if (!nameInput) return
     var form = nameInput.closest('form')

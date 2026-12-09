@@ -72,12 +72,12 @@ for (const [n, s] of [['sporta-admin-brands.js', BR], ['boot.js', BOOT], ['confi
   const bare = raf.filter(([, l]) => !/try \{/.test(l))
   is(raf.length >= 6 && bare.length === 0, `every scan scheduled with requestAnimationFrame (${raf.length}) is wrapped in try/catch`, bare.map((b) => b[0]).join(','))
   const intervals = lines(BR, /setInterval\(/)
-  is(intervals.length === 11, `eleven timers in the add-on file (${intervals.length}): eight entry checks (Shipping is the sixth, the Site icon card of the SEO screen the seventh, the SEO live page check under it the eighth), the footer frame poll, the abandoned-orders clock and the live-data tick`)
+  is(intervals.length === 14, `fourteen timers in the add-on file (${intervals.length}): CATALOGUE SEARCH 1206 adds one (the catalogue search tick, 500 ms, returns at once while the tab is hidden, lives as long as the page like the live-data tick); ten entry checks (Shipping is the sixth, the Site icon card of the SEO screen the seventh, the SEO live page check under it the eighth, the Catalogue enable / disable button the ninth, ADMIN PRODUCT ON-OFF 1204, the Settings loyalty button the tenth, ADMIN LOYALTY 1204), the footer frame poll, the abandoned-orders clock and the live-data tick`)
   const entry = intervals.filter(([, l]) => /ensure\(\)/.test(l))
-  is(entry.length === 8 && entry.every(([, l]) => /document\.hidden/.test(l)), 'all eight 500 ms entry checks sleep while the tab is hidden', entry.map((e) => e[0]).join(','))
+  is(entry.length === 10 && entry.every(([, l]) => /document\.hidden/.test(l)), 'all ten 500 ms entry checks sleep while the tab is hidden', entry.map((e) => e[0]).join(','))
   const others = intervals.filter(([, l]) => !/ensure\(\)/.test(l))
   const live = others.filter(([, l]) => /tick\(false\)/.test(l))
-  is(others.length === 3 && live.length === 1 && /clearInterval\(timer\)/.test(BR) && /clearInterval\(countTimer\)/.test(BR), 'the other timers are cleared by the code that starts them (the live-data tick lives as long as the page)')
+  is(others.length === 4 && live.length === 1 && /clearInterval\(timer\)/.test(BR) && /clearInterval\(countTimer\)/.test(BR), 'the other timers are cleared by the code that starts them (the live-data tick lives as long as the page)')
   // that one tick does nothing while the tab is hidden, while paused, while a poll is running, or before 30 s have passed since the last read
   // (a poll that never answers is given up after 30 s, and a tab nobody has touched for 30 minutes stops polling: both are checked here too)
   is(/function tick\(force\) \{\s*try \{\s*(if \(busy && Date\.now\(\) - busyAt > 30000\) busy = false[^\n]*\n\s*)?if \(busy \|\| applying \|\| document\.hidden \|\| off\(\) \|\| !inApp\(\)\)/.test(BR) && /if \(!force && Date\.now\(\) - lastTick < Math\.max\(EVERY - 1000/.test(BR), 'the live-data tick returns at once when the tab is hidden, paused or polled less than 30 s ago')
@@ -103,7 +103,9 @@ head('5. observers and listeners are created once')
   // Any further observer must raise this bound on purpose, with a reason.
   // 2026-11-22: the bound is 18. The ADMIN INVENTORY PRODUCT EDITOR block adds one (it keeps its "Edit product" button in the Inventory header, one
   // cheap check per DOM change), and the ADMIN OVERVIEW CARDS AR block adds one (it translates the Overview cards when the page is redrawn).
-  is(mo <= 18, `MutationObserver count did not grow (${mo}; the bound was 15, +1 for the ADMIN INVENTORY PHOTOS block, +1 for the product editor's header button, +1 for the Overview cards)`)
+  // 2026-12-02: 19. The ADMIN PRODUCT EDITOR 1202 block adds one, created once at boot and observing ONLY the open Catalogue product
+  // editor (and its parent, to see it close); it is disconnected when the editor closes, so an idle page has nothing observed by it.
+  is(mo <= 19, `MutationObserver count did not grow (${mo}; the bound was 15, +1 for the ADMIN INVENTORY PHOTOS block, +1 for the product editor's header button, +1 for the Overview cards, +1 for the Catalogue product editor)`)
   // every observer is created in a start() / boot() / one-time position, never inside a click or input handler
   const inHandler = lines(BR, /addEventListener\('(click|input|change|keydown)'.*new MutationObserver/)
   is(inHandler.length === 0, 'no observer is created inside an event handler')

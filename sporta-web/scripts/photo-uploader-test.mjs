@@ -10,12 +10,12 @@
 //   - file name -> product: slug, name, separators, -N / _N / " N" / (N) positions, a whole-name match beating a split
 //     (air-max-90 is not air-max, position 90), an ambiguous name left for the owner, unmatched files flagged; the owner
 //     can change the product from a searchable list (keyboard only) and the position;
-//   - thumbnails, size, pixel size and format; warnings under 1200 px, off 4:5, over 10 MiB (not queued); non-image,
+//   - thumbnails, size, pixel size and format; warnings under 1200 px, off 4:5, over 25 MiB (not queued); non-image,
 //     SVG, GIF and empty files refused; a product whose description product_save would cut at 280 characters is HELD
 //     BACK and nothing of it is uploaded;
 //   - ONE request in flight at a time over the whole run; queue order (by product, by position); the upload body is the
 //     file's own bytes (sha-256 equal), named as the file; the fake route validates like the real one (magic number,
-//     declared type, 10 MiB, name stem, XSRF header, JSON type);
+//     declared type, 25 MiB, name stem, XSRF header, JSON type);
 //   - the product rows saved, EXACT bodies: every field as read, only image/images changed (main when the product has
 //     none or the file is position 1, else appended in order), PDO-style string numbers coerced for the strict checks;
 //   - HTTP 429 backed off and retried (Retry-After honoured; 1, 2, 4 ... otherwise; gives up after 6 tries with a Retry
@@ -74,7 +74,7 @@ const CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'se
 const pageHtml = ({ theme, ar, screen }) => `<!doctype html><html lang="${ar ? 'ar' : 'en'}" dir="${ar ? 'rtl' : 'ltr'}" ${theme === 'dark' ? 'class="dark" data-theme="dark" style="color-scheme:dark"' : 'data-theme="light" style="color-scheme:light"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sporta admin</title><style>${TW}</style><style>${LIVE}</style><style>${PAGE_CSS}</style><style>${DARK_INDEX}</style><style>${KNET_CSS}</style><style id="darkadmin">${DARK_ADMIN}</style></head><body><div id="root">${screenHtml(SCREENS[screen] || SCREEN)}</div><script src="/fixture.js"></script><script src="/sporta-admin-brands.js"></script></body></html>`
 
 // ------------------------------------------------------------------------------------------------ the fake admin API
-const MAX = 10 * 1024 * 1024
+const MAX = 25 * 1024 * 1024
 function dimsOf(b, mime) {
   if (mime === 'image/png') return [b.readUInt32BE(16), b.readUInt32BE(20)]
   if (mime === 'image/webp') {
@@ -351,7 +351,7 @@ head('file name -> product')
   is(['notes.txt', 'anim.gif'].every((n) => R2[n].state === 'refused' && /Only PNG, JPEG and WebP/.test(R2[n].warns.join(' '))), 'a text file and a GIF are refused as formats')
   is(R2['logo.svg'].state === 'refused' && /SVG/.test(R2['logo.svg'].warns.join(' ')), 'SVG is refused, and says why')
   is(R2['empty.png'].state === 'refused' && /empty/.test(R2['empty.png'].warns.join(' ')), 'an empty file is refused')
-  is(R2['huge.png'].state === 'toolarge' && /Over 10 MB/.test(R2['huge.png'].warns.join(' ')) && /Nothing was shrunk/.test(R2['huge.png'].warns.join(' ')), 'a file over 10 MiB is not queued and is never shrunk')
+  is(R2['huge.png'].state === 'toolarge' && /Over 25 MB/.test(R2['huge.png'].warns.join(' ')) && /Nothing was shrunk/.test(R2['huge.png'].warns.join(' ')), 'a file over 25 MiB is not queued and is never shrunk')
   is(!R2['notes.txt'].buttons.includes('change') && !R2['huge.png'].buttons.includes('change'), 'refused files offer no product choice, only Remove')
   is((await startBtn(pg).textContent()) === 'Upload 7 photos', 'refused files do not change the upload count')
   // duplicates

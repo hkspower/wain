@@ -49,7 +49,7 @@ const BODY = `
 <aside class="admin-sidebar"><button id="nav" class="admin-nav-item rounded-lg px-3 py-2 text-start">Orders</button></aside>
 <header class="m-header"><small id="mh-small">Sporta Operations</small></header>
 <main class="admin-content admin-page">
-  <span id="mix-ref" style="background-color: color-mix(in srgb, #9a452c 84%, #000)">ref</span>
+  <span id="mix-ref" style="background-color: color-mix(in srgb, #b34d00 84%, #000)">ref</span>
 
   <!-- primaries -->
   <button id="primary" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">Save product</button>
@@ -167,7 +167,7 @@ const TW = (await postcss([tailwind({ base: ROOT, optimize: false })]).process(
 // 2. The live build's own unlayered rules that matter here, as measured.
 const LIVE = `
 html { font-size: 16.92px; font-family: system-ui, sans-serif; }
-.admin-shell { --admin-action: #9a452c; --brand-deep: #9a452c; color: #18212a; }
+.admin-shell { --admin-action: #b34d00; --brand-deep: #b34d00; color: #18212a; }
 .admin-shell button, .admin-shell input, .admin-shell select, .admin-shell textarea { font-weight: inherit; font-size: inherit; }
 .admin-shell .bg-indigo-600 { background-color: var(--admin-action) !important; color: #fff !important; }
 .admin-shell .text-indigo-600 { color: var(--brand-deep) !important; }
@@ -177,7 +177,7 @@ html { font-size: 16.92px; font-family: system-ui, sans-serif; }
 .inventory-ledger-mini { color: #64748b; font-size: .67rem; font-weight: 600; }
 .inventory-product-meta { font-size: .7rem; font-weight: 500; }
 .inventory-size-chip { font-size: .68rem; font-weight: 800; }
-.inventory-refresh { color: #9a452c; border: 1px solid #ff7b17; font-size: .8125rem; font-weight: 700; min-height: 2.5rem; border-radius: .75rem; }
+.inventory-refresh { color: #b34d00; border: 1px solid #ff7b17; font-size: .8125rem; font-weight: 700; min-height: 2.5rem; border-radius: .75rem; }
 .crm-refresh { border: 1px solid #aeb8c2; background: #fff; color: #334155; border-radius: .7rem; padding: .6rem 1rem; }
 .crm-primary { background: #b8430f; color: #fff; border-radius: .75rem; padding: .6rem 1.125rem; }
 .topbar-editor__save { background: #e0561c; color: #fff; border-radius: .75rem; padding: .6rem 1rem; }
@@ -208,7 +208,7 @@ const html = (addon) => `<!doctype html><html lang="en" dir="ltr"><head><meta ch
 let pass = 0, fail = 0
 const is = (ok, msg) => { if (ok) { pass++; console.log('ok   ' + msg) } else { fail++; console.log('FAIL ' + msg) } }
 
-const ACCENT = 'rgb(154, 69, 44)', WHITE = 'rgb(255, 255, 255)', CHARCOAL = 'rgb(24, 33, 42)', META = 'rgb(85, 98, 116)'
+const ACCENT = 'rgb(179, 77, 0)', WHITE = 'rgb(255, 255, 255)', CHARCOAL = 'rgb(24, 33, 42)', META = 'rgb(85, 98, 116)'
 const EDGE = 'rgb(125, 135, 153)', EDGE_HOVER = 'rgb(100, 116, 139)', CHIP = 'rgb(241, 245, 249)', CLEAR = 'rgba(0, 0, 0, 0)'
 const SLATE700 = 'rgb(51, 65, 85)', SLATE600 = 'rgb(71, 85, 105)', SLATE800 = 'rgb(30, 41, 59)', ROSE = 'rgb(190, 18, 60)'
 
@@ -592,7 +592,7 @@ const BOXES = `
 // reproduce the scan's numbers (radius, edge, shadow, padding at 1366px).
 const LIVE_BOX = `${FONTS}
 html { font-size: 16.92px; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; }
-.admin-shell { --admin-action: #9a452c; --brand-deep: #9a452c; color: #18212a; }
+.admin-shell { --admin-action: #b34d00; --brand-deep: #b34d00; color: #18212a; }
 .admin-shell button, .admin-shell input, .admin-shell select, .admin-shell textarea { font-weight: inherit; font-size: inherit; }
 .admin-shell .bg-indigo-600 { background-color: var(--admin-action) !important; color: #fff !important; }
 .admin-shell .border-indigo-200 { border-color: #d8a38b; } .admin-shell .bg-indigo-50 { background-color: #f8ece6; }

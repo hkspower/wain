@@ -146,7 +146,19 @@ function sporta_sitemap_products_serve(): void {
     }
     header('Content-Type: application/xml; charset=utf-8');
     header('Cache-Control: public, max-age=1800');
-    sporta_seo_send_validated(sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, true));
+    sporta_seo_send_validated(sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, !sporta_sitemap_pages_list('/catalogue')));
+}
+
+/** SEO-1202: does the static page sitemap (sitemap-pages.xml, beside index.html) already list this path? /catalogue went into it on 2026-11-19, and
+ *  the same address in two sitemaps of one index is reported as a duplicate (the live SEO scan of 2026-12-02 found it twice). It is listed here only
+ *  while the page sitemap does not have it, so a page sitemap without /catalogue (an older build's) still leaves it findable. An unreadable file
+ *  counts as "not listed". */
+function sporta_sitemap_pages_list(string $path): bool {
+    $file = sporta_seo_public_path('sitemap-pages.xml');
+    $xml = $file !== null ? @file_get_contents($file, false, null, 0, 2_000_000) : false;
+    if (!is_string($xml)) return false;
+    $loc = htmlspecialchars(SPORTA_SITEMAP_ORIGIN . $path, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    return str_contains($xml, '<loc>' . $loc . '</loc>');
 }
 
 if (!defined('SPORTA_SEO_TEST')) sporta_sitemap_products_serve();

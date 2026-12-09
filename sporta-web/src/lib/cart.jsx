@@ -120,6 +120,28 @@ export function CartProvider({ children }) {
   const setQty = (key, qty) =>
     apply((prev) => prev.flatMap((i) => (i.key === key ? (qty <= 0 ? [] : [{ ...i, qty }]) : [i])))
 
+  // CHANGE A LINE'S SIZE (and, when the caller passes it, its fit or its SKU) in place. The line keeps its quantity. The
+  // key changes with the size, so if the bag already holds a line for the new size, the two are merged into that one
+  // and the quantities add up: a shopper who moves an L to an XL where an XL is already in the bag gets one XL line.
+  // The server prices and stocks the line from the slug and the size; `sku` is display only, as in add().
+  const changeLine = (key, { size, fit, sku } = {}) =>
+    apply((prev) => {
+      const line = prev.find((i) => i.key === key)
+      if (!line) return prev
+      const nextSize = size === undefined ? line.size : size
+      const nextFit = fit === undefined ? line.fit : fit
+      const nextKey = lineKey(line.slug, nextSize, nextFit)
+      if (nextKey === key) return prev
+      const nextSku = sku === undefined ? line.sku : sku
+      const other = prev.find((i) => i.key === nextKey)
+      if (other) {
+        return prev
+          .filter((i) => i.key !== key)
+          .map((i) => (i.key === nextKey ? { ...i, qty: i.qty + line.qty } : i))
+      }
+      return prev.map((i) => (i.key === key ? { ...i, key: nextKey, size: nextSize, fit: nextFit, sku: nextSku } : i))
+    })
+
   const remove = (key) => apply((prev) => prev.filter((i) => i.key !== key))
   const clear = () => apply(() => [])
 
@@ -127,7 +149,7 @@ export function CartProvider({ children }) {
   const total = useMemo(() => items.reduce((s, i) => s + i.price * i.qty, 0), [items])
 
   return (
-    <CartContext.Provider value={{ items, add, setQty, remove, clear, count, total }}>
+    <CartContext.Provider value={{ items, add, setQty, changeLine, remove, clear, count, total }}>
       {children}
     </CartContext.Provider>
   )

@@ -885,12 +885,14 @@ await section('6  guest vs account: does a later account see, claim or leak a gu
   for (const label of ['G1', 'G2']) g.push(await placeOrder(B, { ip: newIp(), customer: baseCustomer({ phone: P, name: `Guest${label}${TAG}`, street: `GSTR${label}${TAG}`, note: `GNOTE${label}${TAG}` }) }))
   is(g.every((x) => x.status === 200), 'two guest orders with phone P are placed', g.map((x) => x.status).join())
   const cols = await rows(`select column_name from information_schema.columns where table_schema = database() and table_name = 'orders' and (column_name like '%mail%' or column_name like '%account%' or column_name like '%customer_id%')`)
-  is(cols.map((c) => c[0]).join() === 'customer_account_id', 'an order has no email column at all; its only link to an account is customer_account_id', cols.map((c) => c[0]).join())
+  // 2026-12-03: the schema now has orders.customer_email (the e-mail the guest gave, install.mysql.sql and the migrations) next to customer_account_id.
+  is(cols.map((c) => c[0]).sort().join() === 'customer_account_id,customer_email', 'an order keeps the e-mail the guest gave (customer_email) and its only account link is customer_account_id', cols.map((c) => c[0]).join())
   const a = jar(); const pw = 'a-long-test-password-' + TAG
   const reg = await cu(a, 'register', { body: { name: 'Account A', email: E, password: pw } })
   is(reg.status === 201 && reg.json?.email === E, 'account A registers with email E (no mailbox check) and is signed in at once', `HTTP ${reg.status}`)
   const verifyCols = await rows(`select column_name from information_schema.columns where table_schema = database() and table_name = 'customer_accounts' and column_name like '%verif%'`)
-  is(verifyCols.length === 0, 'there is no email verification state on an account', 'customer_accounts has no *verif* column')
+  // 2026-12-03: accounts carry email_verified_at (customers.mysql.sql), and the verification links have their own table.
+  is(verifyCols.map((c) => c[0]).join() === 'email_verified_at', 'an account has its e-mail verification state (email_verified_at)', verifyCols.map((c) => c[0]).join())
   const ord0 = await cu(a, 'orders')
   is(ord0.status === 200 && ord0.json?.orders?.length === 0, 'my orders for the new account is empty: the earlier guest orders do not appear', JSON.stringify(ord0.json))
   const prof = await cu(a, 'profile', { body: { name: 'Account A', phone: '+965 ' + P } })
@@ -1036,7 +1038,8 @@ await section('7  admin: list, edit, audit trail, CSV export, CRM contacts', asy
     const before = mails().length
     await drainFulfilment()
     const m = mails().slice(before).find((x) => x.text.includes(target.track))
-    is(!!m && m.text.includes(`OLDST${TAG}`) && !m.text.includes(`NEWST${TAG}`), 'proof: the warehouse mail sent after the edit carries the old street', m ? 'old street in mail' : 'no mail')
+    // 2026-12-03 (G5 fixed): the edit rebuilds the unsent picking list, so the mail sent after it carries the new street.
+    is(!!m && m.text.includes(`NEWST${TAG}`) && !m.text.includes(`OLDST${TAG}`), 'proof: the warehouse mail sent after the edit carries the new street', m ? 'mail sent' : 'no mail')
   }
   const nothing = await adm('customer', { method: 'POST', body: { order_id: Number(tRow.id), fields: { amount: 0.001, payment_status: 'paid', customer_account_id: fx6.accId, track_id: 'HACK' + TAG } } })
   const still = await orderRow(target.track)

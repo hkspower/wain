@@ -46,6 +46,12 @@ const PRODUCTS = [
   { id: 5, slug: 'run-shorts', name_en: 'Run Shorts', name_ar: '', desc_en: '', desc_ar: '', price: '6.000', sale_price: '', sale_starts_at: null, sale_ends_at: null, category: 'men', brand_slug: '', active: '1', featured: 0, featured_sort: 0, image: '/images/products/run-shorts-gone.jpg', images: null }
 ]
 // The files the shop serves. Anything else under /images/products/ answers 404.
+// The sizes read (admin.php?r=variants): two sizes of air-max-90 and one row of another product, which the screen must not list.
+const VARIANTS = [
+  { sku: 'AIR90-M', slug: 'air-max-90', size: 'M', stock: 2, inventory_version: 4, low_stock_threshold: 1, unit_cost_kwd: '8.500' },
+  { sku: 'AIR90-L', slug: 'air-max-90', size: 'L', stock: 5, inventory_version: 7, low_stock_threshold: null, unit_cost_kwd: null },
+  { sku: 'AIRMAX-M', slug: 'air-max', size: 'M', stock: 3, inventory_version: 2, low_stock_threshold: 0, unit_cost_kwd: '4.000' }
+]
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
 const FILES = new Set([
   '/images/products/vanquish-tee-white-old1.jpg',
@@ -76,6 +82,19 @@ async function serve(page, st, js) {
     st.calls.push({ r: name, method: req.method(), sporta: h['x-sporta-admin'] || '' })
     if (!h['x-sporta-admin']) return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"bad_request"}' })
     if (name === 'products_all' && req.method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PRODUCTS) })
+    // PRODUCT SIZES 1203: the sizes read (this product's rows are filtered by the screen) and the two writes of the sizes section.
+    if (name === 'variants' && req.method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(VARIANTS) })
+    if ((name === 'inventory_adjust' || name === 'inventory_variant_save') && req.method() === 'POST') {
+      const body = JSON.parse(req.postData() || '{}')
+      st.writes.push({ r: name, body })
+      if (st.writeRefuse) return r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'version_changed' }) })
+      const v = VARIANTS.find((x) => x.sku === body.sku) || {}
+      const next = { ...v, inventory_version: Number(body.expected_version) + 1,
+        stock: body.target_stock !== undefined ? body.target_stock : v.stock,
+        unit_cost_kwd: body.unit_cost_kwd !== undefined ? body.unit_cost_kwd : v.unit_cost_kwd,
+        low_stock_threshold: body.low_stock_threshold !== undefined ? body.low_stock_threshold : v.low_stock_threshold }
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, variant: next }) })
+    }
     if (name === 'product_save' && req.method() === 'POST') {
       const body = JSON.parse(req.postData() || '{}')
       st.saves.push(body)
@@ -94,7 +113,7 @@ async function open(width, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 } })
   const page = await ctx.newPage()
   page.on('pageerror', () => { pageErrors++ })
-  const st = { calls: [], saves: [], refuse: opts.refuse || null }
+  const st = { calls: [], saves: [], writes: [], refuse: opts.refuse || null, writeRefuse: !!opts.writeRefuse }
   await page.route(`${ORIGIN}/backends**`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: inventoryPage(opts.lang || 'en') }))
   await serve(page, st, opts.js || BLOCK)
   await page.goto(`${ORIGIN}/backends?tab=inventory`, { waitUntil: 'load' })
@@ -230,6 +249,49 @@ async function runAll(js, print) {
   const arLabel = await D.page.locator('.spt-pe-lab').first().textContent({ timeout: 2000 }).catch(() => '')
   ok('arabic', arLabel === 'الاسم (إنجليزي)', 'on an Arabic page the labels are Arabic', arLabel)
   await D.ctx.close()
+
+  // Page E: the product's sizes in the same dialog. One read of the variants (this product's rows only); a save writes only
+  // what changed: stock by inventory_adjust with THAT row's version, cost and low level by inventory_variant_save.
+  const E = await open(1280, { js })
+  await openEditorFor(E.page, 'air-max-90')
+  await E.page.waitForSelector('.spt-pe-sizes tbody tr', { timeout: 4000 }).catch(() => {})
+  const sizeRows = await E.page.locator('.spt-pe-sizes tbody tr').allTextContents()
+  ok('sizes-rows', sizeRows.length === 2 && sizeRows[0].indexOf('M') === 0 && sizeRows[1].indexOf('L') === 0,
+    'the dialog lists this product\'s two sizes, M then L (the other product\'s row is not listed)', JSON.stringify(sizeRows))
+  const sizeMsg = E.page.locator('.spt-pe-sizes-msg')
+  const sizeSave = E.page.locator('.spt-pe-sizes-save')
+  await E.page.locator('[aria-label="Stock M"]').fill('9')
+  await sizeSave.click({ timeout: 2000 })
+  await E.page.waitForFunction(() => /Sizes saved/.test((document.querySelector('.spt-pe-sizes-msg') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {})
+  const adj = E.st.writes.filter((w) => w.r === 'inventory_adjust')
+  ok('size-stock', adj.length === 1 && adj[0].body.sku === 'AIR90-M' && adj[0].body.target_stock === 9 && adj[0].body.expected_version === 4 && adj[0].body.type === 'count',
+    'a changed stock writes inventory_adjust for that row, with its own version (4)', JSON.stringify(E.st.writes))
+  ok('size-noproduct', E.st.saves.length === 0, 'saving the sizes sends no product_save', String(E.st.saves.length))
+  await E.page.locator('[aria-label="Cost (KWD) L"]').fill('6.25')
+  await sizeSave.click({ timeout: 2000 })
+  await E.page.waitForTimeout(400)
+  const cost = E.st.writes.filter((w) => w.r === 'inventory_variant_save')
+  ok('size-cost', cost.length === 1 && cost[0].body.sku === 'AIR90-L' && cost[0].body.unit_cost_kwd === '6.250' && cost[0].body.expected_version === 7,
+    'a changed cost writes inventory_variant_save for that row, with its own version (7), as three decimals', JSON.stringify(cost))
+  await E.page.locator('[aria-label="Stock M"]').fill('abc')
+  const before = E.st.writes.length
+  await sizeSave.click({ timeout: 2000 })
+  await E.page.waitForTimeout(200)
+  ok('size-bad', E.st.writes.length === before && /whole numbers/.test(await sizeMsg.textContent()) && (await sizeMsg.getAttribute('data-bad')) === '1',
+    'a stock that is not a whole number is refused before anything is sent', await sizeMsg.textContent())
+  await E.ctx.close()
+
+  // Page F: a row changed elsewhere (version conflict) says so, and nothing is saved as if it had gone through.
+  const F = await open(1280, { js, writeRefuse: true })
+  await openEditorFor(F.page, 'air-max-90')
+  await F.page.waitForSelector('.spt-pe-sizes tbody tr', { timeout: 4000 }).catch(() => {})
+  await F.page.locator('[aria-label="Stock M"]').fill('7')
+  await F.page.locator('.spt-pe-sizes-save').click({ timeout: 2000 })
+  await F.page.waitForFunction(() => /Changed elsewhere/.test((document.querySelector('.spt-pe-sizes-msg') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {})
+  ok('size-conflict', /Changed elsewhere/.test(await F.page.locator('.spt-pe-sizes-msg').textContent()) && (await F.page.locator('.spt-pe-sizes-msg').getAttribute('data-bad')) === '1',
+    'a version conflict says the sizes changed elsewhere', await F.page.locator('.spt-pe-sizes-msg').textContent())
+  await F.ctx.close()
+  ok('errors-sizes', pageErrors === 0, 'no page error after the sizes checks', String(pageErrors))
   return r
 }
 

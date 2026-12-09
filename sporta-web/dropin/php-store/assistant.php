@@ -67,6 +67,19 @@ function assistant_normalise(string $s): string
         'ـ' => '', 'ً' => '', 'ٌ' => '', 'ٍ' => '', 'َ' => '', 'ُ' => '', 'ِ' => '',
         'ّ' => '', 'ْ' => '', 'ٰ' => '',
     ];
+    // STRETCHED LETTERS, as typed when someone is hurrying or saying the word out loud: «تووصيل» (the و doubled),
+    // «ارجااع» (the ا doubled), «ابيي» (the ي doubled). Three or more of ANY Arabic letter is one letter; two alefs or
+    // waws is one; two yaas is one only at the end of a word (see below). This runs BEFORE the letter map: the map itself makes a double و out of ؤ («مسؤول»
+    // is «مسوول» after it), and that double is a real spelling, not a stretch. The keywords go through this function
+    // too (assistant_needle), so a list that spells a word once still matches a stretched one. Measured on the rig:
+    // «تووصيل كم» and «ارجااع المنتج» were «ما لقيت شي يطابق كلامك» before this.
+    $s = preg_replace('/(\p{Arabic})\1{2,}/u', '$1', $s) ?? $s;
+    // A DOUBLED YA IN THE MIDDLE OF A WORD IS NOT A STRETCH: «تغيير» (change) is spelled with two yaas, and
+    // collapsing it made the keyword «تغير», which sits inside «يتغير» (it changes). «يتغير المقاس بعد الغسيل
+    // يصغر؟» was sent to returns. A yaa doubled at the END of a word is a stretch («ابيي»), and so is a doubled
+    // alef or waw anywhere («ارجااع», «تووصيل»).
+    $s = preg_replace('/([او])\1/u', '$1', $s) ?? $s;
+    $s = preg_replace('/يي(?![\p{L}\p{N}])/u', 'ي', $s) ?? $s;
     $s = strtr($s, $map);
     // Arabic-Indic and Eastern Arabic-Indic digits -> ASCII, so an order number
     // or a budget typed on an Arabic keyboard still matches. The Arabic decimal
@@ -146,7 +159,8 @@ function assistant_has(string $hay, array $needles): bool
 // really "WHEN is my order" — one list, so the two can never disagree.
 function assistant_delivery_words(): array
 {
-    return ['توصيل', 'شحن', 'يوصل', '^توصل', 'متي يصل', 'مندوب', 'يجي الطلب', 'كم يوم',
+    // «متى أستلم الطلب» («when do I receive my order») went to the contact answer: a delivery time, not a call.
+    return ['توصيل', 'شحن', 'يوصل', '^توصل', 'متي يصل', 'متي استلم', 'مندوب', 'يجي الطلب', 'كم يوم',
             // ROUND SIX: «الديليفري» / «الدلفري» (delivery, in Arabic script).
             'ديليفري', 'دليفري', 'ديلفري', 'دلفري', 'ديليفرى', 'تسلمون', 'تسلمني',
             // ROUND FIVE: the MSA future, «متى سيصل الطلب» / «متى سيصلني الطلب» — only «متي يصل» was here.
@@ -2131,6 +2145,8 @@ function assistant_route_base(string $text): array
                            // ROUND SIX: English written in Arabic script, how Kuwait says it — «ريتيرن», «ريفند»,
                            // «ايكسشينج», «اكسشنج». «ابي ريتيرن» was «ما لقيت شي».
                            'ريتيرن', 'رتيرن', 'ريفند', 'رفند', 'ايكسشينج', 'اكسشينج', 'ايكسشنج', 'اكسشنج', 'ايكس تشينج', 'اكستشينج',
+                           // «شنو اللي يصير اذا ما عجبني» («what happens if I don't like it») is a return question.
+                           'ما عجبني', 'ما يعجبني', 'مو عاجبني', 'ما ناسبني',
                            '^بدل$', '^بدلي$', '^بدلو', '^نبدل', '^تبدل', 'استرد',
                            'مرتجع', 'استرداد', 'اغير المقاس', 'تغيير المقاس', 'اغير اللون', 'تغيير اللون',
                            'طلبت مقاس غلط', 'اخترت مقاس غلط', 'طلبت غلط', 'اخترت غلط', 'arja3', 'retrun',
@@ -2481,7 +2497,7 @@ function assistant_route_base(string $text): array
         || assistant_has($t, ['انصح', 'تنصح', 'نصيحه', 'اقترح', 'اقتراح', 'وش تنصح', 'شنو تنصح',
                               'الاكثر مبيعا', 'الافضل', 'الاكثر طلبا', 'كود خصم',
                               'كود', 'كوبون', 'قسيمه', 'شنو الجديد', 'وش الجديد', 'ايش الجديد', 'الجديد عندكم', 'شي جديد',
-                              'جديدكم', 'وصل جديد', 'هديه',
+                              'جديدكم', 'وصل جديد', 'هديه', 'هدايا', 'للعيد', 'شي حلو للعيد',
                               'recommend*', 'suggest*', 'suggestion', 'best seller*', 'bestseller*',
                               'popular', 'what should i', 'featured', 'promo*', 'coupon*', 'voucher*', 'new arrival*',
                               "what's new", 'whats new', 'what is new', 'anything new', 'new items', 'new item',
@@ -2516,7 +2532,8 @@ function assistant_route_base(string $text): array
     // and the more useful answer. Kept after `delivery`, so "متى يوصل لموقعي"
     // stays a delivery question. Not a bare "your store": "do you have
     // leggings in your store" is a search.
-    if (assistant_has($t, ['وين موقعكم', 'موقعكم', 'مقركم', 'عنوانكم', 'فرع', 'فروع', 'محل', '^وينكم', 'مكانكم',
+    // «هل لديكم متجر في الكويت» («do you have a store in Kuwait») was «هذا السؤال ما عندي جوابه».
+    if (assistant_has($t, ['وين موقعكم', 'موقعكم', 'مقركم', 'عنوانكم', 'فرع', 'فروع', 'محل', 'متجر في الكويت', 'لديكم متجر', 'عندكم متجر', '^وينكم', 'مكانكم',
                            'القاكم', 'الاقيكم', 'معرض', 'وين تلقونكم', 'زياره', 'استلم بنفسي', 'اجي استلم',
                            'where are you', 'your location', 'address', 'branch*', 'store location',
                            'showroom', 'visit you', 'shop location', 'where is your shop', 'where is your store',
@@ -2713,6 +2730,125 @@ function assistant_find_track(string $text): ?string
     return null;
 }
 
+// ------------------------------------------------ returns and exchanges, checked from chat
+//
+// Owner decision (2026-12-09: "add return and exchange to sporta ai", then "lookup and eligibility"): Sporta AI CHECKS an
+// order for a return or an exchange and says which of its pieces can still go back, and how the window stands. It never
+// files a request from chat: the request is sent on the Returns page, under the form's own rules (returns.php). The check is
+// the verified lookup that page uses (returns_lookup): the order number AND the phone recorded at checkout must both match.
+// A wrong pair gets the same "not found" as the route and nothing more, and the check shares the route's counter (12 a minute
+// a client), so the chat cannot be used to try pairs faster than the page can. With neither an order number nor a phone
+// named, the policy answers stay as they were.
+
+// The phone the customer typed, as the shop stores it (965 and eight digits), or null. The order number is set aside first,
+// so its digits are never read as a phone.
+function assistant_find_phone(string $text): ?string
+{
+    $clean = preg_replace('/(?<![A-Za-z0-9])SP[ \-]?[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i', ' ', store_ascii_digits($text)) ?? '';
+    if (preg_match_all('/(?<!\p{Nd})\+?(?:00)?(?:965)?[ \-]?[569][ \-]?\d{3}[ \-]?\d{4}(?!\p{Nd})/u', $clean, $mm)) {
+        foreach ($mm[0] as $candidate) {
+            $phone = store_phone($candidate);
+            if ($phone !== null) return $phone;
+        }
+    }
+    return null;
+}
+
+// The answer to a return or exchange question that names an order or a phone: [reply, complete], or null when neither is named
+// (the policy answer then stands). complete is false when the question still lacks the order or the phone: the caller keeps the
+// policy sentence after the request, so a shopper who asks without the details still reads the window and the page.
+function assistant_return_check(PDO $db, string $message, bool $ar): ?array
+{
+    $track = assistant_find_track($message);
+    $phone = assistant_find_phone($message);
+    if ($track === null && $phone === null) return null;
+    if ($phone === null) {
+        return [$ar
+            ? 'ابعت رقم الهاتف اللي عطيتنا إياه وقت الطلب مع رقم الطلب، وأشيك لك أي القطع تقدر ترجعها أو تستبدلها.'
+            : 'Send the phone number you gave at checkout with the order number, and I will check which pieces you can return or exchange.', false];
+    }
+    if ($track === null) {
+        return [$ar
+            ? 'ابعت رقم الطلب (يبدأ بـ SP) مع رقم الهاتف اللي عطيتنا إياه وقت الطلب، وأشيك لك أي القطع تقدر ترجعها أو تستبدلها.'
+            : 'Send the order number (it starts with SP) with the phone number you gave at checkout, and I will check which pieces you can return or exchange.', false];
+    }
+    require_once __DIR__ . '/returns.php';
+    // The route's own counter, so the chat and the Returns page share one limit for a verified lookup.
+    if (!store_rate_limit_hit($db, 'return_lookup', store_client_identity(), 12, 60)['allowed']) {
+        return [$ar
+            ? 'طلبات كثيرة في دقيقة واحدة. جرّب بعد دقيقة، أو افتح صفحة الإرجاع.'
+            : 'Too many checks in one minute. Try again in a minute, or open the Returns page.', true];
+    }
+    $found = returns_lookup($db, ['track_id' => $track, 'phone' => $phone]);
+    if ($found === null) {
+        return [$ar
+            ? 'ما قدرت أطابق رقم الطلب مع رقم الهاتف. تأكد من الاثنين (رقم الهاتف هو اللي عطيتنا إياه وقت الطلب)، أو افتح صفحة الإرجاع.'
+            : 'I could not match that order number with that phone number. Check both (the phone number is the one you gave at checkout), or open the Returns page.', true];
+    }
+    return [assistant_return_reply($found, $ar), true];
+}
+
+// The sentence for a verified lookup (returns_lookup's answer). It says what the order's pieces allow and the window; the
+// request itself is sent on the Returns page.
+function assistant_return_reply(array $found, bool $ar): string
+{
+    $o = $found['order'];
+    $p = $found['policy'];
+    $days = (int) $p['window_days'];
+    $track = (string) $o['track_id'];
+    $allowR = (bool) $p['allow_return'];
+    $allowX = (bool) $p['allow_exchange'];
+    if (!$allowR && !$allowX) {
+        return $ar
+            ? 'الإرجاع والاستبدال متوقفان حاليًا، فما نقدر نستقبل طلبًا الآن.'
+            : 'Returns and exchanges are switched off at the moment, so we cannot take a request now.';
+    }
+    if ($ar) {
+        $action = $allowR && $allowX ? 'إرجاع أو استبدال' : ($allowR ? 'إرجاع' : 'استبدال');
+    } else {
+        $action = $allowR && $allowX ? 'a return or an exchange' : ($allowR ? 'a return' : 'an exchange');
+    }
+    if (($o['fulfilment_status'] ?? '') !== 'delivered') {
+        return $ar
+            ? "الطلب {$track} ما انستلم بعد. تقدر تطلب {$action} خلال {$days} يومًا من الاستلام، من صفحة الإرجاع."
+            : "Order {$track} has not been delivered yet. You can request {$action} within {$days} days of delivery, on the Returns page.";
+    }
+    $lines = [];
+    foreach ($o['items'] as $it) {
+        $qty = (int) ($it['remaining_qty'] ?? 0);
+        if ($qty < 1) continue;
+        $name = $ar ? trim((string) ($it['name_ar'] ?? '')) : '';
+        if ($name === '') $name = trim((string) ($it['name_en'] ?? '')) ?: ($ar ? 'قطعة' : 'item');
+        $label = $name;
+        if (($it['size'] ?? '') !== '') $label .= ($ar ? ' - مقاس ' : ' - size ') . $it['size'];
+        if ($qty > 1) $label .= ' × ' . $qty;
+        $lines[] = $label;
+    }
+    $open = 0;
+    foreach ($found['requests'] as $r) {
+        if (in_array($r['status'] ?? '', ['submitted', 'under_review', 'approved', 'pickup_scheduled', 'received'], true)) $open++;
+    }
+    $openEn = $open > 0 ? ' You already have an open request on this order; follow it on the Returns page.' : '';
+    $openAr = $open > 0 ? ' عندك طلب مفتوح على هذا الطلب، تابعه من صفحة الإرجاع.' : '';
+    if (!$lines) {
+        return $ar
+            ? "كل قطع الطلب {$track} عليها طلب إرجاع أو استبدال. تابعه من صفحة الإرجاع."
+            : "Every piece of order {$track} already has a return or exchange request. Follow it on the Returns page.";
+    }
+    if ($ar) {
+        $list = implode('، ', $lines);
+        $head = $o['eligibility'] === 'manual_review'
+            ? "الطلب {$track} انستلم قبل أكثر من {$days} يومًا، أو ما عندنا تاريخ الاستلام، فطلبك يراجعه فريقنا. القطع: {$list}."
+            : "تقدر تطلب {$action} لهذي القطع من الطلب {$track}، خلال {$days} يومًا من الاستلام، إذا كانت غير ملبوسة وبطاقاتها عليها: {$list}.";
+        return $head . ' أرسل الطلب من صفحة الإرجاع برقم الطلب ورقم الهاتف نفسهما.' . $openAr;
+    }
+    $list = implode(', ', $lines);
+    $head = $o['eligibility'] === 'manual_review'
+        ? "Order {$track} was delivered more than {$days} days ago, or its delivery date is not recorded, so our team will review the request. Pieces: {$list}."
+        : "You can request {$action} for these pieces of order {$track}, within {$days} days of delivery, if they are unworn with their tags: {$list}.";
+    return $head . ' Send it on the Returns page with the same order number and phone number.' . $openEn;
+}
+
 // ------------------------------------------------------- the shop's vocabulary
 //
 // PRODUCT SEARCH COMPARES WORDS, NOT STRINGS, AND BOTH SIDES GO THROUGH THE
@@ -2801,7 +2937,7 @@ function assistant_concept_words(): array
             'short'   => ['short', 'shorts', 'شورت'],
             'legging' => ['legging', 'leggings', 'leggins', 'tights', 'ليقنز', 'ليجنز', 'لقنز', 'ليغنز'],
             'tshirt'  => ['tshirt', 'tee', 'shirt', 'تيشيرت', 'تيشرت', 'فانيلة', 'فنايل', 'قميص', 'شيرت'],
-            // HOODIES ARE CARRIED: the category is «هوديز وجواكيت» / Hoodies &
+            // HOODIES ARE CARRIED: the category is «سبورتا أوتلت» / Hoodies &
             // Jackets (products.js, in src/lib), and the SEO copy advertises them.
             // They were in 'unstocked', so «عندكم هودي؟» was told "we do not
             // carry that". A hoodie is a sweatshirt or a jacket to this shop,
@@ -2810,8 +2946,9 @@ function assistant_concept_words(): array
             // BROKEN PLURALS ARE WORDS OF THEIR OWN. Arabic plurals a noun by
             // changing its inside — جاكيت → جواكيت, شنطة → شنط, بنطلون → بناطيل —
             // which no suffix rule and no prefix rule can reach. «جواكيت» is in
-            // the shop's own category name («هوديز وجواكيت») and found nothing.
-            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي'],
+            // the shop's own category name («سبورتا أوتلت») and found nothing.
+            // The outlet is the outerwear category (its storefront name, «سبورتا أوتلت» / Sporta Outlet): a search for the name finds its pieces.
+            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي', 'sporta outlet', 'outlet', 'سبورتا أوتلت', 'أوتلت', 'اوتلت'],
             'top'     => ['top', 'توب', 'بلوزة', 'بلايز', 'بلوزات'],
             'bra'     => ['bra', 'ستيان', 'برا', 'صدرية'],
             'bag'     => ['bag', 'backpack', 'حقيبة', 'شنطة', 'شنط', 'حقائب'],
@@ -2979,7 +3116,7 @@ function assistant_vocab(): array
         ]),
         // Things Sporta does not sell today — every word checked against the
         // catalogue (no product name or category holds one) and the category
-        // list (Women, Men, Hoodies & Jackets, Accessories). Hoodies were
+        // list (Women, Men, Sporta Outlet, Accessories). Hoodies were
         // here, and are carried. Only consulted when the catalogue did not
         // find the word itself: a hit on a product named after it always
         // wins, so the day the owner adds shoes, shoes are found and this
@@ -3259,6 +3396,7 @@ function assistant_catalogue(PDO $db): array
     $rows = $db->query(
         'select p.id, p.slug, p.name_en, p.name_ar, p.price, p.sale_price, p.sale_starts_at, p.sale_ends_at,
                 p.category, p.featured, p.featured_sort, p.created_at, p.brand_slug, p.image, p.images,
+                p.desc_en, p.desc_ar,
                 b.name_en as brand_en, b.name_ar as brand_ar,
                 (select count(*) from product_variants v where v.slug = p.slug) as nvar,
                 (select group_concat(v.size) from product_variants v where v.slug = p.slug and v.stock > 0) as sizes
@@ -3269,6 +3407,13 @@ function assistant_catalogue(PDO $db): array
     // Only what the shop lists (name, price, SKU, photo: product-listable.php): the assistant must not recommend a card the shopper cannot open.
     require_once __DIR__ . '/product-listable.php';
     $rows = store_filter_listable($db, $rows);
+    // The fabric (products.fabric, added by fabric.mysql.sql): read only when the column exists, in its own literal query.
+    if (store_column_exists($db, 'products', 'fabric')) {
+        $fab = [];
+        foreach ($db->query('select slug, fabric from products')->fetchAll() as $f) $fab[(string) $f['slug']] = $f['fabric'];
+        foreach ($rows as &$p) $p['fabric'] = $fab[(string) $p['slug']] ?? null;
+        unset($p);
+    }
     $stop = assistant_vocab()['stop'];
     $brands = [];
     $brandToks = [];
@@ -3732,6 +3877,51 @@ function assistant_recommend(PDO $db, array $cfg, string $message, bool $ar): ar
 // one that had not started, one above the list price — and flag it "sale",
 // a number the shop would not charge. A row without the window columns would
 // silently bring that back (a missing key reads as "no bound"), so it refuses.
+// PRODUCT DETAILS (owner, 2026-12-03: "add products data at sporta ai", answer "word to word"): a question about a NAMED
+// product ("what is the Air Max made of", "ايش مواد الكوفية") gets the owner's own description of that product, quoted
+// exactly as it is saved in the shop's own language, and its fabric when one is recorded. A product with no text says so
+// and points to WhatsApp; nothing is written by the assistant. Returns [reply, data] or null when the message is not
+// a question about one product.
+function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
+{
+    $low = mb_strtolower($message);
+    // Only words that ask about the PRODUCT ITSELF. "about", "what is" and "عن" are too broad: they turned an order complaint, or a
+    // policy question that names a product, into a product answer (review of 2026-12-03).
+    $asks = preg_match('/\b(made of|material|fabric|describe|description|details?)\b/u', $low) === 1
+        || preg_match('/(مصنوع|مصنوعة|قماش|خامة|خامه|وصف|تفاصيل)/u', $low) === 1;
+    if (!$asks) return null;
+    // The full name (with its colour) beats the base name (without it). A question that names only the piece matches the base name.
+    $best = null; $bestLen = 0; $bestFull = false;
+    foreach ((assistant_catalogue($db)['rows'] ?? []) as $p) {
+        foreach (['name_en', 'name_ar'] as $k) {
+            $full = mb_strtolower(trim((string) $p[$k]));
+            $base = mb_strtolower(trim(preg_split('/\s(?:[\x{2014}\x{2013}\-]|\x{FFFD})\s/u', (string) $p[$k])[0] ?? ''));
+            $isFull = mb_strlen($full) >= 4 && mb_strpos($low, $full) !== false;
+            $isBase = mb_strlen($base) >= 4 && mb_strpos($low, $base) !== false;
+            if (!$isFull && !$isBase) continue;
+            $len = $isFull ? mb_strlen($full) : mb_strlen($base);
+            if ($best === null || ($isFull && !$bestFull) || ($isFull === $bestFull && $len > $bestLen)) {
+                $best = $p; $bestLen = $len; $bestFull = $isFull;
+            }
+        }
+    }
+    if ($best === null) return null;
+    $desc = trim((string) ($ar ? $best['desc_ar'] : $best['desc_en']));
+    $fabric = trim((string) ($best['fabric'] ?? ''));
+    $name = $ar ? $best['name_ar'] : $best['name_en'];
+    if ($desc === '' && $fabric === '') {
+        $reply = $ar
+            ? 'ما عندي وصف مكتوب لـ ' . $name . ' هنا. اسأل على واتساب وبنجاوبك.'
+            : 'I do not have a written description for ' . $name . ' here. Ask us on WhatsApp and we will answer.';
+    } else {
+        $lines = [];
+        if ($desc !== '') $lines[] = $desc;
+        if ($fabric !== '') $lines[] = ($ar ? 'القماش: ' : 'Fabric: ') . $fabric;
+        $reply = implode("\n", $lines);
+    }
+    return [$reply, assistant_products_payload($db, [$best], $ar)];
+}
+
 function assistant_products_payload(PDO $db, array $rows, bool $ar): array
 {
     return [
@@ -5145,11 +5335,23 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     $reply = null;
     $data = null;
     $missed = false;
+    // RETURNS AND EXCHANGES, CHECKED FROM CHAT (assistant_return_check): a return or exchange question that names an order or a phone
+    // is answered from the verified lookup, before the policy answers below. With neither named, those answers stand as they were.
+    $returnsTopic = false;
+    if ($reply === null && $intent === 'returns' && function_exists('assistant_return_check')) {
+        $rc = assistant_return_check($db, $message, $ar);
+        if ($rc !== null) {
+            $reply = $rc[1] ? $rc[0] : $rc[0] . ' ' . (string) assistant_canned($cfg, 'returns', $ar);
+            $returnsTopic = true;   // set again just below the knowledge layer's reset, which runs after this block
+        }
+    }
     // A contact topic when an ORDER's own state says a person must look
     // (assistant_order): the widget keeps intent order_status and the card.
     $escalate = null;
 
     if (function_exists('assistant_faq_last')) assistant_faq_last(null, true);
+    // A return or exchange answered from the lookup (above) is a returns topic for the knowledge layer's reader.
+    if ($returnsTopic && function_exists('assistant_faq_last')) assistant_faq_last('returns');
     // The answers built from settings read them now: the checkout row for the two that name the fee and the methods,
     // the returns policy and the shipping row for every answer that can quote a window, a fee or an area. A hello and
     // a thank-you quote none and do not pay for the lookup.
@@ -5171,7 +5373,13 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     // stays a hello, while «عندكم شي للبنات؟» is the women's shelf.
     // A TOPIC OF THE KNOWLEDGE LAYER is answered there, from the owner's settings, whatever the intent it kept
     // (assistant-faq.php). [reply, data, missed]: `missed` keeps the shop told about a brand it does not carry.
-    if (function_exists('assistant_faq_answer')) {
+    // A NAMED PRODUCT's own text comes before the generic topics, but only for an info or search question, and only when the topic
+    // is about the product itself (fabric, features, description). Never a policy, an order or a complaint (review of 2026-12-03).
+    if ($reply === null && ($intent === 'info' || $intent === 'search') && ($topic === null || in_array($topic, ['fabric', 'features', 'description'], true))) {
+        $pd = assistant_product_detail($db, $message, $ar);
+        if ($pd !== null) { $reply = $pd[0]; $data = $pd[1]; }
+    }
+    if ($reply === null && function_exists('assistant_faq_answer')) {
         $known = $topic !== null ? assistant_faq_answer($db, $cfg, $topic, $ar, $message) : null;
         // …and two of the old subjects are said better when the message asks about the RULE (assistant_faq_reword).
         $known ??= assistant_faq_reword($db, $cfg, $intent, $topic, $ar, $message);
@@ -5737,6 +5945,13 @@ function assistant_redact(string $s): string
     // read as one 21-digit run and was masked whole, so the order could not be looked up (review 2026-11-26, finding 2).
     // Only a number SHAPED like an order number is let through: "SP" then 8 to 13 digits in one run. A card glued to "sp"
     // (16 digits, or groups of four) is still masked whole (review 2026-12-02).
+    // AN ORDER NUMBER WITH LETTERS, THEN A PHONE (2026-12-09): "SP1UYQXK2LHQ06N 96599887766" was read as ONE 13-digit card, because the
+    // order's last digits and the phone's eleven sit two characters apart, and the whole message was answered as a card warning. A card
+    // has no letters, so a token with both letters and digits is set aside as "[order]" (no digit in it, so nothing joins to it) and put
+    // back, unchanged, after the card rule. A card glued to "SP" with digits only is not set aside (review 2026-12-02 still holds).
+    $setAside = [];
+    $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
+        static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return '[order]'; }, $s) ?? $s;
     $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{8,13}(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,30}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
     // A security code, a PIN or a one-time code, with its digits.
     //
@@ -5756,6 +5971,10 @@ function assistant_redact(string $s): string
     $s = preg_replace('/(?<![\p{L}\p{N}])(?:exp(?:iry|iration|ires|\.)?|valid(?:\s+(?:thru|through|until|till))?|تاريخ\s*الانتهاء|تاريخ\s*الأنتهاء|انتهاء)\s*(?:date)?\s*(?:is|=|:|#|-)?\s*\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/iu', '[expiry removed]', $s) ?? $s;
     // … and one that follows a removed number with nothing to name it.
     $s = preg_replace('/(\[card number removed\][^\p{Nd}\n]{0,12})\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/u', '$1[expiry removed]', $s) ?? $s;
+    // The order numbers set aside above go back in, in the order they were read.
+    if ($setAside) {
+        $s = preg_replace_callback('/\[order\]/', static function () use (&$setAside): string { return (string) (array_shift($setAside) ?? '[order]'); }, $s) ?? $s;
+    }
     return $s;
 }
 

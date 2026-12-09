@@ -46,7 +46,8 @@
   }
   .campaign-home .home-feature-item > div { text-align: center; }
   .campaign-home .home-feature-icon { width: 2.875rem; height: 2.875rem; border-radius: 0.875rem; }
-  .campaign-home .home-feature-icon svg { width: 1.375rem; height: 1.375rem; }
+  /* FEATURE ICONS 1210: the glyph was 22px in a 46px tile (about half of it); 24px leaves an 11px margin each side. */
+  .campaign-home .home-feature-icon svg { width: 1.5rem; height: 1.5rem; }
   .campaign-home .home-feature-title { font-size: 1rem; font-weight: 800; line-height: 1.4; }
   .campaign-home .home-feature-sub { font-size: 0.875rem; line-height: 1.5; }
 }
@@ -84,6 +85,13 @@
   .campaign-home .home-feature-item { justify-content: center; }
   /* [fb-3] */
   .campaign-home .home-feature-item > div { min-width: 9.25rem; }
+  /* [fb-4] FEATURES BAND 1202 (owner, 2026-12-02: "fix مميزات سبورتا ux ui"): 9.25rem is a little over the longest ENGLISH line, but Arabic's
+   * longest line ("الدفع عند الاستلام", 110px at 390px) is far shorter, so the Arabic cards' words sat 19-36px off the card's centre (the box
+   * was centred, the words start-aligned inside a box 54px wider than them). The floor is a little over the longest Arabic line (8.25rem = 132px at 390px; the widest line is 110px in the shop font and 131px in a fallback font, which the suite uses): the widest
+   * card is centred to the pixel, the others by half the difference; the tiles still stand in one column. English is unchanged (6-24px). */
+  :root[lang="ar"] .campaign-home .home-feature-item > div { min-width: 8.25rem; }
+  /* FEATURE ICONS 1210: on a phone the glyph was 20px in a 42px tile; 24px leaves a 9px margin each side. */
+  .campaign-home .home-feature-icon svg { width: 1.5rem; height: 1.5rem; }
 }
 @media (max-width: 719.98px), (min-width: 960px) {
   /* [fb-2] */
@@ -216,4 +224,44 @@
     transition: width .5s cubic-bezier(.65, .02, .2, 1), background-color .35s ease;
   }
 }
+/* [hf-5] HERO SPEED 1202 (owner, 2026-12-02: "fix slow slide hero mobile"). On a phone the 800 ms in-out track of [hf-1] is what a SWIPE gets
+ * too: HERO FEEL-1119 hands the release back to this rule, and an in-out curve starts slowly, so the slide hung under the finger before it
+ * moved, then took most of a second to land, and its words arrived 0.3-0.5 s after that (about 1.5 s from the swipe to a readable slide).
+ * On a phone or any touch screen the track now leaves at once and settles in 450 ms (ease-out, the same curve the script uses to ease back),
+ * the words come in 120 ms after the photo and over 400 ms, the push-in of the arriving photo is 0.9 s and the dots follow in 300 ms.
+ * A mouse on a large screen keeps the slower, cinematic 800 ms of [hf-1]. Reduced motion: untouched (the whole block is in no-preference). */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px), (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  section[aria-roledescription="carousel"] > div[aria-live] {
+    transition-duration: .45s;
+    transition-timing-function: cubic-bezier(.2, .7, .2, 1);
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[aria-hidden="false"] .campaign-hero-copy > * {
+    transition: opacity .4s ease .12s, transform .45s cubic-bezier(.2, .7, .2, 1) .12s;
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[aria-hidden="false"] .campaign-hero-copy > :nth-child(2) {
+    transition-delay: .18s;
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[aria-hidden="false"] .campaign-hero-copy > :nth-child(3) {
+    transition-delay: .24s;
+  }
+  section[aria-roledescription="carousel"] .campaign-photo-hero[data-sporta-arrive] > div[aria-hidden="true"] > img {
+    animation-duration: .9s;
+  }
+  section[aria-roledescription="carousel"] button[class*="group/dot"] > span {
+    transition: width .3s cubic-bezier(.2, .7, .2, 1), background-color .25s ease;
+  }
+}
 /* ==== end HERO FEEL 1119 */
+
+/* ==== HERO DOTS 1203 (owner, 2026-12-03: "scan ux ui", answer "yes"): the hero's dots and its pause button were 42 px on a desktop
+ * (the Tailwind h-10 / w-10 of the build, scaled by the root font), 2 px short of the 44 px target. Set a 44 px floor on touch-size
+ * screens and up; the dots keep their centre, so the row does not move. Phones already measure 44 px and are not changed here. */
+@media (min-width: 768px) {
+  section[aria-roledescription="carousel"] button[class*="group/dot"],
+  section[aria-roledescription="carousel"] button[aria-label="Pause slideshow"],
+  section[aria-roledescription="carousel"] button[aria-label="إيقاف العرض مؤقتًا"] {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+/* ==== end HERO DOTS 1203 */

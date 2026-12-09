@@ -226,7 +226,7 @@ const SET = { title_en: 'E2E Winter Catalogue', title_ar: 'كتالوج الشت
   is(out.hidden && c.length === A2.count && A2.count === 6, 'the hidden product is gone from the page (and the route), 6 remain', `${c.length}/${A2.count}`)
   out.pinned = c[0].slug === 'e2e-men-bravo'
   is(out.pinned, 'the pinned product is the first card', c.map((x) => x.slug).join())
-  out.order = h.chips.slice(1, 5).join() === 'Accessories,Women,Men,Hoodies & Jackets'
+  out.order = h.chips.slice(1, 5).join() === 'Accessories,Women,Men,Sporta Outlet'
   is(out.order, 'the category chips follow the owner\'s order', h.chips.join())
   is(c.map((x) => x.slug).join() === A2.products.map((x) => x.slug).join(), 'the page order is still the route\'s order after the change')
   // the PDF of the page after the change

@@ -91,6 +91,11 @@ try {
   const hand = await get(`${BASE}/knet/pay.php?trackid=SPKC000001&lang=ar`)
   const loc = hand.headers.get('location') ?? ''
   is(hand.status === 302 && loc === '/pay/pay.php?trackid=SPKC000001&lang=ar', '/knet/pay.php hands the customer to /pay/pay.php with the same track id', `${hand.status} ${loc}`)
+  // HANDOFF-1202: a missing, symbol, too long or injected track id is refused BEFORE the redirect (it used to be a 302 to the CBK page)
+  for (const [label, q] of [['missing', ''], ['symbols', '?trackid=SP%3B%20DROP'], ['too long', '?trackid=' + 'A'.repeat(31)]]) {
+    const bad = await get(`${BASE}/knet/pay.php${q}`)
+    is(bad.status === 400 && !(bad.headers.get('location') ?? ''), `/knet/pay.php with a ${label} track id is refused with 400, no redirect`, `${bad.status} ${bad.headers.get('location') ?? '-'}`)
+  }
   const next = await get(`${BASE}${loc}`)
   const html = await next.text()
   const f = formFields(html)

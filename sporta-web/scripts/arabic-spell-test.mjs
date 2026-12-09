@@ -119,7 +119,7 @@ const LOANWORDS = new Map([
   ['اوكي', 'okay — an acknowledgement, answered with the thanks line'],
   ['اوكيه', 'okay — the other common spelling'],
   ['كوبون', 'coupon — answered with where a discount code goes'],
-  ['جواكيت', 'jackets — the broken plural in the shop\'s own category name «هوديز وجواكيت» (src/lib/products.js)'],
+  ['جواكيت', 'jackets — the broken plural in the shop\'s own category name «سبورتا أوتلت» (src/lib/products.js)'],
   ['بلايز', 'blouses/tops — the Gulf broken plural of بلوزة'],
   ['ثانكيو', 'thank you — written in Arabic letters'],
   ['اميكس', 'Amex — a payment question'],

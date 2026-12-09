@@ -63,7 +63,7 @@
   var ORDER = ['men', 'women', 'outerwear', 'accessories']
   var CATS = {
     men: { en: 'Men', ar: 'رجال' }, women: { en: 'Women', ar: 'نساء' },
-    outerwear: { en: 'Hoodies & Jackets', ar: 'هوديز وجواكيت' }, accessories: { en: 'Accessories', ar: 'إكسسوارات' }
+    outerwear: { en: 'Sporta Outlet', ar: 'سبورتا أوتلت' }, accessories: { en: 'Accessories', ar: 'إكسسوارات' }
   }
   var SORTS = ['featured', 'price_asc', 'price_desc', 'name']
   var SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/
@@ -1448,7 +1448,9 @@
     '.scat-note{margin:.25rem 0 0;font-size:.875rem;min-height:1.3em;display:flex;flex-wrap:wrap;gap:.25rem .75rem;justify-content:center;align-items:center}',
     '.scat-note a,.scat-note button{min-height:44px;display:inline-flex;align-items:center;color:inherit;font:inherit;font-weight:700;text-decoration:underline;background:none;border:0;padding:0 .5rem;cursor:pointer}',
     '.scat-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}',
-    '.scat-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin:2rem 0 1rem}',
+    // LAYOUT-1202 (owner, 2026-12-02: "improve catalogue layout"): 2rem above the filters plus the note's reserved line read as a 70px hole between the buttons
+    // and the filters; 1.25rem keeps them grouped
+    '.scat-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin:1.25rem 0 1rem}',
     '.scat-cap{margin:.5rem 0 -.25rem;text-align:center;font-size:.8125rem;font-weight:700;opacity:.8}',
     '.scat-chips{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}',
     '.scat-chip{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;min-width:44px;padding:.4rem 1rem;border:1px solid #171a1e;border-radius:.75rem;background:#fff;color:#171a1e;font:inherit;font-weight:700;font-size:.875rem;cursor:pointer}',
@@ -1462,6 +1464,22 @@
     '.scat-search{flex:1 1 16rem;min-width:0;max-width:24rem}',
     '.scat-count{margin:.25rem 0 0;text-align:center;font-weight:700;font-size:.875rem;min-height:1.3em}',
     '@media (max-width:639px){.scat-actions .btn,.scat-share .btn{flex:1 1 calc(50% - .75rem);padding-inline:.5rem}.scat-field{flex:1 1 calc(50% - .75rem)}.scat-num,.scat-field select{width:100%}.scat-chip{flex:0 1 auto}}',
+    // LAYOUT-1202, phones: the first product sat ~1,350px down (two PDF rows, two rows of share buttons, two wrapped chip rows each). Now: the two PDF
+    // buttons share one row; the four share actions are one row of icon-over-label buttons (each still 44px+ and named by its words); each chip group is
+    // ONE row that scrolls sideways (edge to edge, the selected chip kept in view by the browser's focus scroll), so nothing is hidden and no chip shrinks.
+    '@media (max-width:639px){',
+    '.scat-actions{flex-wrap:nowrap}.scat-actions .btn{flex:1 1 0;min-width:0;font-size:.8125rem;white-space:normal;line-height:1.25}',
+    '.scat-share{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}',
+    '.scat-share .btn{flex-direction:column;gap:.25rem;min-height:3.5rem;padding:.4rem .25rem;font-size:.6875rem;line-height:1.2;white-space:normal;text-align:center}',
+    '.scat-chips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:-1rem;padding:2px 1rem;scroll-padding-inline:1rem}',
+    '.scat-chips::-webkit-scrollbar{display:none}.scat-chip{flex:none;white-space:nowrap}',
+    '.scat-cap{text-align:start}',
+    // the two price boxes and the sort menu share one row (three short labels; a price is a few digits), the search keeps its own full row
+    '.scat-fields{gap:.5rem}.scat-fields>.scat-chip{flex:1 1 calc(50% - .5rem)}.scat-field{flex:1 1 calc(33.333% - .5rem);min-width:0}.scat-field .scat-input{width:100%}',
+    // a two-across phone card listed every size, the sizes NOT in stock struck through, on two lines: the card keeps the sizes you can buy (desktop
+    // and the PDF still show the struck ones)
+    '.scat-sz-out{display:none}',
+    '}',
     '.scat-foot{margin:2rem 0 0;text-align:center;font-size:.9375rem}',
     '.scat-grid{display:grid;gap:1rem;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:0;list-style:none}',
     '@media (min-width:768px){.scat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}',

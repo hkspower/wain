@@ -179,6 +179,9 @@ function buildTree(patchFile) {
   writeFileSync(join(www, 'api/seo-page.php'), "<?php header('Content-Type: text/html; charset=utf-8'); echo 'SEO-PAGE-STUB';\n")
   writeFileSync(join(www, 'api/sitemap-index.php'), "<?php header('Content-Type: application/xml; charset=utf-8'); echo '<sitemapindex/>';\n")
   writeFileSync(join(www, 'api/sitemap-products.php'), "<?php header('Content-Type: application/xml; charset=utf-8'); echo '<urlset/>';\n")
+  // api/llms.php (SEO-1202) would serve /llms.txt from the database; without one it falls back to the static file with no ETag. The sections that
+  // measure the STATIC llms.txt (its tier, its ETag, its type) need the static file, so the real script is taken out here; section 8 puts a stand-in in.
+  rmSync(join(www, 'api/llms.php'), { force: true })
 
   // Hashed Vite output, a font, fixed-name images (the cache tiers).
   put(join(www, 'assets/index-CuCZhORW.js'), 'console.log(1)\n'.repeat(200))
@@ -490,7 +493,7 @@ const DENY_INCLUDES = []
 // support, assistant, and the rest of the include-only files) answered 200 with an empty body before the FilesMatch block.
 const DENY_INCLUDES_FIXED = ['api/catalogue.php', 'api/site-icon.php', 'api/product-listable.php',
   'api/profiles.php', 'api/support.php', 'api/assistant.php', 'api/apple-lib.php', 'api/fabric.php', 'api/payment-records.php',
-  'api/seo-runtime.php', 'api/xbrl.php', 'api/dbcenter.php', 'api/photo-limits.php']
+  'api/seo-runtime.php', 'api/xbrl.php', 'api/dbcenter.php', 'api/photo-limits.php', 'api/assistant-faq.php']
 // A file named config*.php is never an endpoint. Outside api/ knet/ pay/ no rule names it.
 const DENY_CONFIG_ANYWHERE = ['/config.php', '/sub/config.php', '/config.inc.php']
 
@@ -807,12 +810,13 @@ async function runChecks({ www, hashes, indexHtml }) {
   const csp = h1(home, 'content-security-policy')
   const cd = parseCsp(csp)
   const sc = cd.get('script-src') ?? []
-  check(!sc.includes("'unsafe-inline'") && !sc.includes("'unsafe-eval'") && !sc.some((t) => /^(https?:|\*|data:)/.test(t)), "CSP script-src: no 'unsafe-inline', no 'unsafe-eval', no host or scheme source", sc.join(' ').slice(0, 80) + '...')
+  // The only host sources are the two ad pixels (PIXELS-1203, loaded only after the shopper accepts): nothing else may be added.
+  check(!sc.includes("'unsafe-inline'") && !sc.includes("'unsafe-eval'") && !sc.some((t) => /^(\*|data:)/.test(t)) && sc.filter((t) => /^https?:/.test(t)).sort().join() === 'https://analytics.tiktok.com,https://connect.facebook.net', "CSP script-src: no 'unsafe-inline', no 'unsafe-eval', no wildcard; the only host sources are the two pixel hosts", sc.join(' ').slice(0, 80) + '...')
   check(hashes.every((h) => sc.includes(h)) && hashes.length > 0, `CSP script-src carries the sha256 of every inline script of index.html (${hashes.length})`)
   check(!/__SCRIPT_HASHES__/.test(csp), 'CSP has no unreplaced placeholder')
   check(['default-src', 'base-uri', 'object-src', 'frame-ancestors', 'form-action', 'connect-src', 'upgrade-insecure-requests'].every((d) => cd.has(d)), 'CSP names default-src, base-uri, object-src, frame-ancestors, form-action, connect-src, upgrade-insecure-requests')
   check(cd.get('object-src')?.join() === "'none'" && cd.get('frame-ancestors')?.join() === "'self'" && cd.get('base-uri')?.join() === "'self'", "CSP object-src 'none', frame-ancestors 'self', base-uri 'self'")
-  check((cd.get('connect-src') ?? []).join() === "'self'", "CSP connect-src is 'self' only (the whole backend is /api)")
+  check((cd.get('connect-src') ?? []).join(' ') === "'self' https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://mcs.tiktokw.us", "CSP connect-src is 'self' plus the four ad-pixel hosts only (the whole backend is /api)")
   for (const [name, p] of [['/api', '/api/zz-ok.php'], ['/knet', '/knet/zz-ok.php'], ['/backends', '/backends'], ['404 shell', '/nope']]) {
     const r = await req(p)
     check(h1(r, 'content-security-policy') === csp, `CSP on ${name} is the same policy as the storefront's`, '')
@@ -1076,10 +1080,21 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('sitemap index with a query', '/sitemap.xml?x=1', { s: 200, body: /sitemapindex/ })
   await run('sitemap path is case-sensitive', '/Sitemap.xml', { s: 404 })
   await run('no sitemap.xml.gz (the .gz class is denied)', '/sitemap.xml.gz', { s: [403, 404] })
+  // SEO-1202: /llms.txt is written by api/llms.php from the live shop when that script is there (the static file is the fallback, section 9).
+  // Earlier sections ran with no llms.php (the static file and its own tier); from here a stand-in prints a marker.
+  writeFileSync(join(www, 'api/llms.php'), "<?php header('Content-Type: text/plain; charset=utf-8'); echo 'LLMS-STUB';\n")
+  await run('llms.txt is the api script when it is there', '/llms.txt', { s: 200, body: /LLMS-STUB/, h: { 'content-type': /^text\/plain; charset=utf-8$/i, 'cache-control': /^public, max-age=3600, stale-while-revalidate=86400$/ } })
+  await run('llms.txt with a query is still the api script', '/llms.txt?x=1', { s: 200, body: /LLMS-STUB/ })
+  await run('llms.txt path is case-sensitive', '/LLMS.txt', { s: 404 })
+  await run('llms.txt on the bare domain', '/llms.txt', { s: 301, loc: 'https://www.sporta.com.kw/llms.txt' }, { host: 'sporta.com.kw' })
+  await run('the script itself answers at its own path too (like the sitemap scripts)', '/api/llms.php', { s: 200, body: /LLMS-STUB/ })
+  // the stand-in goes again: the static file's own checks (its ETag tier, its type) run in other sections and must keep reading the static file
+  rmSync(join(www, 'api/llms.php'), { force: true })
+  await run('without llms.php the static llms.txt is served again', '/llms.txt', { s: 200, nobody: /LLMS-STUB/, body: /Sporta/ })
 
   // ------------------------------------------------------------ 9 static fallback (no seo-page.php)
   section('9 Static layout: the same routes when api/seo-page.php and the sitemap scripts are absent (DB-down / first upload)')
-  for (const f of ['seo-page', 'sitemap-index', 'sitemap-products']) rmSync(join(www, 'api', `${f}.php`), { force: true })
+  for (const f of ['seo-page', 'sitemap-index', 'sitemap-products', 'llms']) rmSync(join(www, 'api', `${f}.php`), { force: true })
   const shellRoute = { s: 200, body: /id="root"/, nobody: /SEO-PAGE-STUB/, h: { 'cache-control': /^no-cache, stale-while-revalidate=60$/, 'content-type': /^text\/html/ } }
   await run('home', '/', shellRoute)
   for (const p of [...SPA_FIXED, ...SPA_BACKLOG, ...SPA_PARAM, ...SPA_ADMIN]) await run('static shell', p, shellRoute)
@@ -1089,6 +1104,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   check(h1(sg, 'content-encoding') === 'gzip', 'static /shop is gzip-compressed', h1(sg, 'content-encoding') || 'none')
   await run('static sitemap index', '/sitemap.xml', { s: 200, body: /<(sitemapindex|urlset)/, h: { 'content-type': /xml/ } })
   await run('static product sitemap', '/sitemap-products.xml', { s: 200, body: /<urlset/ })
+  await run('static llms.txt (no llms.php)', '/llms.txt', { s: 200, body: /Sporta/, nobody: /LLMS-STUB/, h: { 'content-type': /^text\/plain/i } })
   for (const p of ['/backends', '/backends/orders']) {
     const r = await req(p)
     check(/noindex/.test(h1(r, 'x-robots-tag')), `${p} (static shell) says noindex in a header, not only in robots.txt`, h1(r, 'x-robots-tag') || 'no X-Robots-Tag', 'htaccess-12')

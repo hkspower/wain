@@ -207,7 +207,7 @@ button[aria-label="Increase quantity"]:disabled {
    white text on a white card: measured 1.00:1 on desktop and phone, and seen
    as an empty white box in a screenshot. Define the variable here as well:
    the admin's own accent, white text on it is 6.4:1. */
-.admin-login { --admin-action: #9a452c; }
+.admin-login { --admin-action: #b34d00; }
 
 /* /backends sign-in screen, part 2 (2026-11-02): the rest of the shell's
    variables, and the sign-in controls brought up to the signed-in admin's
@@ -219,7 +219,7 @@ button[aria-label="Increase quantity"]:disabled {
      var(--admin-action-hover), the second variable only .admin-shell
      defines. The spinner's ring reads --admin-accent-border, the soft tint
      --admin-accent-soft. The values below are the shell's own (AdminApp
-     stylesheet, the polish block that sets --admin-action: #9a452c).
+     stylesheet, the polish block that sets --admin-action: #b34d00).
    - "Forgot password?" was 32px tall on a phone and "Use a recovery code"
      36px: under the 44px tap target every other admin control has.
    - The fields' edge #b4bec8 on white is 1.9:1, under the 3:1 WCAG 1.4.11
@@ -227,9 +227,9 @@ button[aria-label="Increase quantity"]:disabled {
      (3.62:1). "Back to sign in" was edged #e2e8f0, 1.2:1: a box you could
      not see on the white card.
    - Focus went to the shop's #e0561c and the links to #b34d00: two more
-     oranges beside #9a452c buttons. One accent, as in the shell.
+     oranges beside #b34d00 buttons. One accent, as in the shell.
    Colours are LIGHT THEME ONLY: the admin's dark mode is a class on <html>
-   (html.dark / [data-theme=dark]) with its own login rules, and #9a452c on
+   (html.dark / [data-theme=dark]) with its own login rules, and #b34d00 on
    its #151b22 card would be 2.6:1. Sizes apply in both. */
 .admin-login {
   --admin-action-hover: #803820;
@@ -294,12 +294,12 @@ html:not(.dark):not([data-theme="dark"]) .admin-login .admin-login__form-panel :
    sold-out card's band, which `.bg-ink` does not match: its label was ink on ink, 1.18:1; PRODUCTS-GRID-SCAN-2026-11-18.md G-01.) */
 :where(html:not(.dark):not([data-theme="dark"])) :is(.storefront-root, .cart-drawer) :is(
     .app-header, .app-footer, .bg-ink, [class*="bg-ink"], [class*="bg-slate-9"], [class*="bg-black"], .bg-brand-dark,
-    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge,
+    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge, .catalog-filter.is-active,
     .campaign-category__content, .category-tile__content, .support-page__primary
   ):not(svg),
 :where(html:not(.dark):not([data-theme="dark"])) :is(.storefront-root, .cart-drawer) :is(
     .app-header, .app-footer, .bg-ink, [class*="bg-ink"], [class*="bg-slate-9"], [class*="bg-black"], .bg-brand-dark,
-    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge,
+    .campaign-hero, .campaign-hero-content, .brand-bar, .sporta-features__banner, .catalog-card-badge, .catalog-filter.is-active,
     .campaign-category__content, .category-tile__content, .support-page__primary
   ) :not(svg, svg *, [role="alert"], [role="alert"] *) {
   color: #ffffff !important;

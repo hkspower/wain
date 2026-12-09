@@ -36,7 +36,7 @@ else for (const lang of ['ar', 'en']) for (const dark of [false, true]) {
     const srv = await serveLive({ css: css ? { 'sporta-shadows.css': css } : {} })
     const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } }); const p = await ctx.newPage()
     if (dark) await p.addInitScript(() => { try { localStorage.setItem('sporta_theme', 'dark') } catch (e) {} })
-    await p.goto(`${srv.base}/product/flash-shorts-green?lang=${lang}`, { waitUntil: 'load' }); await p.waitForSelector('.catalog-product-reassurance svg', { timeout: 60000 }); await p.waitForTimeout(800)
+    await p.goto(`${srv.base}/product/cagliari-calcio-sweatshirt-navy?lang=${lang}`, { waitUntil: 'load' }); await p.waitForSelector('.catalog-product-reassurance svg', { timeout: 60000 }); await p.waitForTimeout(800)
     const r = await p.evaluate(() => [...document.querySelectorAll('.catalog-product-reassurance li > svg')].map((e) => getComputedStyle(e).color))
     await ctx.close(); await srv.close(); return r
   }

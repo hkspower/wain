@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
-import { CATEGORIES, byCategory } from '../lib/products'
+import { byCategory } from '../lib/products'
+import { useCategories } from '../lib/useCategories'
 import { useCatalogue } from '../lib/useCatalogue'
 import ProductCard from '../components/ProductCard'
 import { usePageMeta, itemListJsonLd, breadcrumbJsonLd, graph } from '../lib/seo'
@@ -16,11 +17,13 @@ export default function Shop() {
   // /shop?category=men — the address a category is shared and searched at. It
   // starts the list on that category; the tabs still change it in place.
   const fromUrl = params.get('category')
-  const [cat, setCat] = useState(() => (CATEGORIES.some((c) => c.id === fromUrl) ? fromUrl : 'all'))
+  // The owner's categories from the backend (the bundled four until it answers).
+  const categories = useCategories()
+  const [cat, setCat] = useState(() => (categories.some((c) => c.id === fromUrl) ? fromUrl : 'all'))
   // A category page names itself: its heading and its title are the category,
   // so /shop?category=men and /shop?category=women are not the same page to a
   // searcher. "All" keeps the shop's own heading.
-  const picked = CATEGORIES.find((c) => c.id === cat && c.id !== 'all')
+  const picked = categories.find((c) => c.id === cat && c.id !== 'all')
   const pageName = picked ? picked.name[lang] : null
 
   // THE LIVE CATALOGUE, not the bundled one. byCategory() reads the bundled
@@ -42,7 +45,7 @@ export default function Shop() {
     [lang, t, catalogue],
   )
   usePageMeta({
-    title: pageName || t.nav.shop,
+    title: pageName || t.seo.shopTitle,
     // Was one string with an Arabic sentence bolted on the end, which reads
     // as neither language to a searcher in either.
     description: t.seo.shop,
@@ -125,7 +128,7 @@ export default function Shop() {
       </div>
 
       <div className="mb-8 flex flex-wrap gap-2">
-        {CATEGORIES.map((c) => (
+        {categories.map((c) => (
           <button
             key={c.id}
             onClick={() => setCat(c.id)}

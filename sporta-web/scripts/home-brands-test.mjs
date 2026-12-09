@@ -9,10 +9,11 @@
 //          a phone's two-across row is unchanged; the track never overflows
 //   [hb-2] from 1024px the docked strip sits exactly under the header (no slit: the point just under the header is the strip), and it
 //          FOLLOWS a header that changes height; below 1024px the strip is not docked
-//   [hb-3] from 1024px the "Explore brands" link is centred under the centred heading; below 1024px heading and link keep their row
-//   [hb-4] from 1024px the link is 44px tall and the strip is no taller than without the section
+//   [hb-3] / [hb-4] RETIRED by BRANDBAR 1122: the heading and its link are not drawn on the home page (checked below: both boxes are empty)
+//   [hb-5] BRANDBAR 1202 (owner, 2026-12-02, "fix brands style"): from 1024px the track takes the whole strip (it was squeezed into the
+//          heading's content-sized grid column: 219px at 1280px), a short list is centred in it, and the space above and below the tiles is equal
 //   no sideways scroll, no page error
-// MUTATION: the CSS section cut (hb-1, hb-3, hb-4 fail) and the dock block not run (the follow-the-header check fails).
+// MUTATION: the BRANDS-1119 section cut (hb-1, hb-2 fail), the BRANDBAR 1202 rules cut (hb-5 fails) and the dock block not run (the follow check fails).
 import { chromium } from 'playwright'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -78,8 +79,14 @@ for (const lang of ['ar', 'en']) for (const w of WIDTHS) {
   const cap = 16 * m.rem + 0.5
   is(m.found && m.n === 2, `${tag}: two brands, two tiles`, String(m.n))
   is(m.tiles.every((t) => t.w <= cap), `${tag}: no tile is wider than 16rem (${m.tiles.map((t) => Math.round(t.w)).join(', ')} of ${Math.round(cap)}px)`)
-  const first = m.rtl ? m.track.r - m.tiles[0].r : m.tiles[0].x - m.track.x
-  is(Math.abs(first) <= 1.5, `${tag}: the group sits at the start edge of the track`, String(first))
+  // BRANDBAR 1202: the group is centred in the track (a row that fills it, as a phone's two-across row does, is centred too)
+  const room = [Math.min(...m.tiles.map((t) => t.x)) - m.track.x, m.track.r - Math.max(...m.tiles.map((t) => t.r))]
+  is(Math.abs(room[0] - room[1]) <= 1.5, `${tag}: the group is centred in the track (room ${room[0].toFixed(1)} | ${room[1].toFixed(1)})`)
+  // BRANDBAR 1202: the track takes the whole strip between its 1rem side paddings (it was 219px of 1280px)
+  is(m.track.w >= m.bar.w - 2 * 1.2 * m.rem, `${tag}: the track takes the whole strip (${Math.round(m.track.w)} of ${Math.round(m.bar.w)}px)`)
+  // BRANDBAR 1122: equal space above and below the tiles
+  const above = Math.min(...m.tiles.map((t) => t.y)) - m.bar.y, below = m.bar.b - Math.max(...m.tiles.map((t) => t.b))
+  is(Math.abs(above - below) <= 1.5, `${tag}: equal space above and below the tiles (${above.toFixed(1)} | ${below.toFixed(1)}px)`)
   is(m.track.sw <= m.track.cw + 1 && m.over <= 0 && errs.length === 0, `${tag}: no overflow in the track, no sideways scroll, no page error`, `${m.track.sw}/${m.track.cw} ${m.over}px ${errs.join('|')}`)
   if (w === 390) is(m.tiles.every((t) => t.w > 150 && t.w < 200), `${tag}: a phone's two-across row is unchanged (${m.tiles.map((t) => Math.round(t.w)).join(', ')}px)`)
   // one, four, five, seven
@@ -124,22 +131,10 @@ for (const lang of ['ar', 'en']) for (const w of [390, 768]) {
   is(m.pos !== 'sticky', `${lang} ${w}px: below 1024px the strip is not docked (${m.pos}), as before`)
 }
 
-head('heading, link and strip height')
-const baseHeight = {}
+head('heading and link are not drawn (BRANDBAR 1122)')
 for (const lang of ['ar', 'en']) for (const w of WIDTHS) {
-  const tag = `${lang} ${w}px`
-  const base = (await run({ css: { 'sporta-images.css': CSS.slice(0, CSS.indexOf('/* ==== BRANDS-1119')) }, api: { brands: () => brands(2) } }, { w, lang })).m
-  baseHeight[tag] = base.bar.h
   const m = (await run({ api: { brands: () => brands(2) } }, { w, lang })).m
-  if (w >= 1024) {
-    is(near(m.cta.cx, m.h2.textX, 2.5), `${tag}: the link is centred under the centred heading (link ${m.cta.cx.toFixed(1)}, heading ${m.h2.textX.toFixed(1)})`)
-    is(m.cta.h >= 43.5, `${tag}: the link is 44px tall (${m.cta.h.toFixed(1)}px)`)
-    is(m.bar.h <= base.bar.h + 1, `${tag}: the strip is no taller than before (${m.bar.h.toFixed(1)} vs ${base.bar.h.toFixed(1)}px)`)
-  } else {
-    const headLeft = m.h2.textX < m.cta.cx
-    is(m.rtl ? !headLeft : headLeft, `${tag}: below 1024px the heading keeps the start and the link the end of the row`)
-    is(near(m.bar.h, base.bar.h, 1) && m.cta.h >= 43.5, `${tag}: and the strip is unchanged (${m.bar.h.toFixed(1)} vs ${base.bar.h.toFixed(1)}px, link ${m.cta.h.toFixed(1)}px)`)
-  }
+  is(m.h2.w === 0 && m.h2.h === 0 && (!m.cta || (m.cta.w === 0 && m.cta.h === 0)), `${lang} ${w}px: the heading and the "Explore brands" link are not drawn`, `h2 ${m.h2.w}x${m.h2.h}`)
 }
 
 head('mutants')
@@ -150,7 +145,13 @@ head('mutants')
   const cap = 16 * m.rem + 0.5
   is(!m.tiles.every((t) => t.w <= cap), 'mutant "CSS cut": the two tiles are stretched again (hb-1 goes red)', m.tiles.map((t) => Math.round(t.w)).join(','))
   is(!(near(m.bar.y, m.hdr.b, 1) && m.slit === false), 'mutant "CSS cut": the docked strip leaves the slit again (hb-2 goes red)', `${m.bar.y.toFixed(1)} vs ${m.hdr.b.toFixed(1)}`)
-  is(!near(m.cta.cx, m.h2.textX, 2.5) && m.cta.h < 43.5, 'mutant "CSS cut": the link is off-centre and 33px tall again (hb-3 / hb-4 go red)')
+  { // BRANDBAR 1202 cut: the track is squeezed into the heading's grid column again (1280px, two brands)
+    const a5 = CSS.indexOf('/* BRANDBAR 1202 ('), z5 = CSS.indexOf('/* ==== end BRANDBAR 1122 */')
+    is(a5 > 0 && z5 > a5, 'the BRANDBAR 1202 rules are in the file')
+    const cut5 = CSS.slice(0, a5) + CSS.slice(z5)
+    const m5 = (await run({ css: { 'sporta-images.css': cut5 }, api: { brands: () => brands(2) } }, { w: 1280, lang: 'en' })).m
+    is(m5.track.w < m5.bar.w / 2, 'mutant "BRANDBAR 1202 cut": the track is squeezed into the heading\'s column again (hb-5 goes red)', `${Math.round(m5.track.w)} of ${Math.round(m5.bar.w)}px`)
+  }
   const a = JS.indexOf('/* ===== BRAND STRIP DOCK ('), z = JS.indexOf('/* ===== BRAND STRIP DOCK - end')
   const nojs = JS.slice(0, a) + JS.slice(z)
   is(a > 0 && z > a, 'the BRAND STRIP DOCK block is in the file')

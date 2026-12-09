@@ -6,7 +6,7 @@ export const CATEGORIES = [
   { id: 'all', name: { en: 'All', ar: 'الكل' } },
   { id: 'women', name: { en: 'Women', ar: 'نساء' } },
   { id: 'men', name: { en: 'Men', ar: 'رجال' } },
-  { id: 'outerwear', name: { en: 'Hoodies & Jackets', ar: 'هوديز وجواكيت' } },
+  { id: 'outerwear', name: { en: 'Sporta Outlet', ar: 'سبورتا أوتلت' } },
   { id: 'accessories', name: { en: 'Accessories', ar: 'إكسسوارات' } },
 ]
 

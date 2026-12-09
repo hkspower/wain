@@ -43,7 +43,7 @@ const LONG = 'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies an
   for (const s of [EN_FALLBACK, AR_FALLBACK, EN_TRACK, AR_TRACK]) {
     is(BLOCK.includes(s), `drift: the add-on carries the source text "${s.slice(0, 28)}…"`)
   }
-  const cats = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Hoodies & Jackets', 'هوديز وجواكيت'], accessories: ['Accessories', 'إكسسوارات'] }
+  const cats = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Sporta Outlet', 'سبورتا أوتلت'], accessories: ['Accessories', 'إكسسوارات'] }
   for (const [id, [en, ar]] of Object.entries(cats)) {
     is(pr.includes(`{ id: '${id}', name: { en: '${en}', ar: '${ar}' } }`), `drift: category ${id} is named the same as the shop's list`)
     is(BLOCK.includes(`${id}: '${en}'`) && BLOCK.includes(`${id}: '${ar}'`), `drift: the add-on names category ${id} the same way`)
@@ -114,8 +114,8 @@ async function run({ url, html, block = BLOCK, after }) {
 }
 {
   const r = await run({ url: 'http://sporta.test/shop?category=outerwear', html: page_('ar', { desc: 'تسوق', h1: 'تسوق الملابس الرياضية في الكويت', title: 'تسوق — سبورتا' }) })
-  is(r.h1 === 'هوديز وجواكيت', 'category (ar): /shop?category=outerwear has the Arabic name as heading', r.h1)
-  is(r.title === 'هوديز وجواكيت — سبورتا', 'category (ar): and the Arabic title', r.title)
+  is(r.h1 === 'سبورتا أوتلت', 'category (ar): /shop?category=outerwear has the Arabic name as heading', r.h1)
+  is(r.title === 'سبورتا أوتلت — سبورتا', 'category (ar): and the Arabic title', r.title)
 }
 {
   const r = await run({ url: 'http://sporta.test/shop', html: page_('en', { h1: 'Shop sportswear in Kuwait', title: 'Shop — Sporta' }) })
