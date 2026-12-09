@@ -1,6 +1,6 @@
 import Link from "next/link";
 import HomeHero from "@/components/HomeHero";
-import { StartBar } from "@/components/HomeLazy";
+import { HomeBelowHero } from "@/components/HomeLazy";
 import LandmarksShow from "@/components/LandmarksShowLazy";
 import PlaceCard from "@/components/PlaceCard";
 import { IconCar, IconCompass, IconGo, IconSearch, IconSparkle } from "@/components/icons";
@@ -47,9 +47,11 @@ export default function HomePage() {
           names all three ways once you are there. standalone:hidden: the
           installed app's tab bar has a search tab. */}
       <HomeHero />
-      <StartBar />
+      {/* The desktop start bar and three picks that fit the hour
+          (HomeBelowHero.tsx, 9 December). */}
+      <HomeBelowHero />
       <div className="bg-sand-50 standalone:hidden">
-        <div className="mx-auto max-w-6xl gutter pt-3 text-center sm:pt-4">
+        <div className="mx-auto max-w-6xl gutter pt-2 text-center sm:pt-3">
           <Link
             href="/search"
             className="inline-flex min-h-tap items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-sea-800 shadow-sm border border-line-control transition hover:bg-sand-100 active:scale-[0.98]"

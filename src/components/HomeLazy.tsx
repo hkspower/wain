@@ -16,4 +16,6 @@ import dynamic from "next/dynamic";
  * answers — looks the same whether its script has arrived or not.
  */
 export const HeroPicture = dynamic(() => import("@/components/HeroPicture"));
-export const StartBar = dynamic(() => import("@/components/StartBar"));
+// The start bar and, since 9 December, the quick picks: one piece, so the
+// chunk every route loads carries one loader for both (HomeBelowHero.tsx).
+export const HomeBelowHero = dynamic(() => import("@/components/HomeBelowHero"));

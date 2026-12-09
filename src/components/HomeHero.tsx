@@ -11,13 +11,13 @@ import { HOME_HERO as H } from "@/lib/home-hero.g";
  * and on the page they are only for a screen reader — drawing them a second
  * time would put two of each on screen.
  *
- * **The picture is never cropped, and it is the full width at every size.**
- * It is 9:16, so on a computer it is about two and a half screens tall and the
- * page scrolls through it — the owner's choice (2 October) over standing it at
- * the screen's height with its edge colours carried out to the sides, which
- * is how it shipped first. Cropping it to fill a wide screen would cut the
- * wordmark or the sea, whichever end lost. The master is 1080px wide, so past
- * that width the browser scales it up; there is no larger source.
+ * **The picture is never cropped.** Below `sm` it is the full width. From
+ * `sm` it stands at the screen's height, centred, with its edge colours
+ * (`H.edge`) carried out to the sides, so the sun is on the first screen and
+ * the places on the second (owner, 9 December). From 2 October to 9 December
+ * it was the full width on a computer too, about two and a half screens tall,
+ * and at 1280×800 the places started 2,347px down. Cropping it to fill a wide
+ * screen would cut the wordmark or the sea, whichever end lost.
  *
  * **Everything on it is placed in the picture's own coordinates**, from the
  * generated module, so it lands on the same spot at every size: the box is a
@@ -38,10 +38,19 @@ export default function HomeHero() {
   const labelCy = (((H.label.y0 + H.label.y1) / 200) * ratio - linkTopW) / ((2 * H.sun.r) / 100);
   const labelW = (H.label.x1 - H.label.x0) / (2 * H.sun.r);
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
-  const sizes = "100vw";
+  // From `sm` the picture is at most 62rem × 9/16 ≈ 558px wide.
+  const sizes = "(min-width: 640px) 560px, 100vw";
 
   return (
     <section className="relative overflow-hidden">
+      {/* The picture's edge colours, carried out to the sides from `sm`, where
+          the picture is narrower than the screen: the sky, the city, the
+          shore and the sea run on instead of stopping at the picture's edge. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 max-sm:hidden"
+        style={{ backgroundImage: `linear-gradient(to bottom, ${H.edge})` }}
+      />
       {/* The picture says both; these say them to everyone who does not see it. */}
       <h1 className="sr-only">وين</h1>
       <p className="sr-only">وين الطلعة اليوم؟</p>
@@ -52,9 +61,9 @@ export default function HomeHero() {
           box clips it, and the sun and label keep their positions in the
           picture's own coordinates. The cut fades out over its last sixteenth (below the sun) so
           the sea does not stop in a hard line. Kept to 68.5%, the waterline, so no boat tops hang at the edge (25 November). The picture's
-          height; from `sm` the whole picture shows, as before. */}
+          height; from `sm` the whole picture shows, at the screen's height. */}
       <div className="relative w-full overflow-hidden max-sm:aspect-[1080/1315] max-sm:[mask-image:linear-gradient(to_bottom,#000_94%,transparent)]">
-        <div className="home-hero relative aspect-[9/16] w-full">
+        <div className="home-hero relative mx-auto aspect-[9/16] w-full sm:h-[clamp(28rem,calc(100svh-3rem),62rem)] sm:w-auto">
           {/* AVIF first, and the WebP when the AVIF cannot be drawn — Safari's
               Lockdown Mode picks the AVIF and then refuses to decode it. */}
           <HeroPicture avif={H.avif} webp={H.webp} src={H.src} width={H.width} height={H.height} sizes={sizes} />

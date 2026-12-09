@@ -22,7 +22,8 @@
  *
  *   1. The generated half is current (gen-home-hero.mjs --check).
  *   2. The page does not slide sideways.
- *   3. The picture is full width and has the master's ratio, sits inside the
+ *   3. Below `sm` the picture is full width; from `sm` it stands at the
+ *      screen's height, centred. It has the master's ratio, sits inside the
  *      screen, and actually loaded. From `sm` it is whole; below `sm` the
  *      clip keeps its top 68.5% (the sea is cut on purpose, 2 November; the cut moved to the waterline on 25 November), and the
  *      sun, the labels and the search link must all sit in what remains.
@@ -195,6 +196,7 @@ for (const [width, height] of VIEWPORTS) {
       pill: pill && box(pill),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       vw: document.documentElement.clientWidth,
+      vh: window.innerHeight,
     };
   });
 
@@ -209,10 +211,18 @@ for (const [width, height] of VIEWPORTS) {
   if (!m.loaded) say(`${where}: the picture did not load`);
   if (Math.abs(img.h / img.w - info.height / info.width) > 0.01) say(`${where}: the picture is ${Math.round(img.w)}×${Math.round(img.h)}, not the master's ratio — it is being stretched or cropped`);
   if (img.l < -0.5 || img.l + img.w > m.vw + 0.5) say(`${where}: the picture runs off the screen`);
-  // Full width at every size, on request (2 October): it used to stand at the
-  // screen's height from `sm`, centred, with its edge colours carried out to
-  // the sides. Never cropped either way — the ratio check above holds that.
-  else if (img.w < m.vw - 0.5) say(`${where}: the picture is ${Math.round(img.w)}px wide on a ${m.vw}px screen — it spans the full width`);
+  // Below `sm` the picture is the full width. From `sm` it stands at the
+  // screen's height, centred, with its edge colours carried to the sides, so
+  // the places come up on the second screen (owner, 9 December). On a computer
+  // it had been the full width since 2 October, about 2.5 screens tall, and the
+  // places started 2,347px down at 1280×800. Never cropped either way — the
+  // ratio check above holds that.
+  else if (width < 640) { if (img.w < m.vw - 0.5) say(`${where}: the picture is ${Math.round(img.w)}px wide on a ${m.vw}px phone — below sm it spans the full width`); }
+  else {
+    const wantH = Math.min(Math.max(448, m.vh - 48), 992);
+    if (Math.abs(img.h - wantH) > 1.5) say(`${where}: the picture is ${Math.round(img.h)}px tall — from sm it stands at the screen's height (${wantH}px)`);
+    if (Math.abs(img.l - (m.vw - img.l - img.w)) > 1.5) say(`${where}: the picture is not centred (${Math.round(img.l)}px left, ${Math.round(m.vw - img.l - img.w)}px right)`);
+  }
   // The visible picture. From `sm` it is the whole picture. Below `sm` the
   // clip keeps the top 68.5% (1315 of the master's 1920 px, the rule written in
   // HomeHero.tsx) and nothing else: the sea below it is cut on purpose.
