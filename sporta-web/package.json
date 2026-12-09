@@ -69,6 +69,7 @@
     "test:product-ux-1120": "node scripts/product-ux-1120-test.mjs",
     "test:hero-feel": "node scripts/hero-feel-test.mjs",
     "test:icons-1118": "node scripts/icons-1118-test.mjs",
+    "test:icons-design-1212": "node scripts/icons-design-1212-test.mjs",
     "test:shape-1111": "node scripts/shape-1111-test.mjs",
     "test:admin-stock": "node scripts/admin-stock-test.mjs",
     "test:admin-inventory-price": "node scripts/admin-inventory-price-test.mjs",

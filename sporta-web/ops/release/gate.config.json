@@ -308,6 +308,7 @@
       "product-share-ink",
       "hero-feel",
       "icons-1118",
+      "icons-design-1212",
       "shape-1111",
       "brand-plate-layout",
       "text-style",
@@ -1026,6 +1027,21 @@
       "timeoutSec": 900,
       "minOk": 10,
       "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "icons-design-1212",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 900,
+      "minOk": 15,
+      "parse": "auto",
+      "measuredSec": 120,
       "quick": false,
       "triggers": [
         "@storefront-js",
