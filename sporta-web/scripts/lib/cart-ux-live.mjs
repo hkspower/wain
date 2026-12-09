@@ -77,6 +77,6 @@ export const line = (slug, size, en, ar, price, qty, fit = null) => ({ key: `${s
 // Real products of the capture (api/products.json, api/stock.json): the stock of each size decides the "+" button.
 export const BAG = [
   line('cloudsoft-jacket-coffee-brown', 'M', 'Cloudsoft Jacket — Coffee Brown', 'جاكيت كلاودسوفت — بني قهوة', 10, 2),   // stock 2: at the maximum
-  line('sgomma-t-shirt-navy', 'XL', 'Sgomma T-Shirt — Navy', 'تيشيرت سغوما — كحلي', 5, 1),                              // stock 10
+  line('cagliari-calcio-sweatshirt-navy', 'L', 'Cagliari Calcio Sweatshirt — Navy', 'سويت شيرت كالياري كالتشو — كحلي', 10, 1), // stock 9 (the capture: sgomma XL is 0, so "+" was off and the drawer tests failed)
   line('cloudsoft-leggings-army-green', 'L', 'Cloudsoft Leggings — Army Green', 'ليقنز كلاودسوفت — أخضر عسكري', 8, 1),   // stock 1: at the maximum
 ]
