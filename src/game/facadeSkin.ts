@@ -187,6 +187,24 @@ ${VARYINGS}
 const vertexUv = (o: FacadeShaderOpts) => `
 #ifdef USE_INSTANCING
 ${uvScaling(o)}
+  // Each instance's window pattern starts at a whole number of bays and
+  // floors (9/128 of u, 10/256 of v), picked from its seed, so no two
+  // buildings light the same windows from their lower-left corner. The
+  // pick stops short of the bays and floors the face does not use, so the
+  // tile's wrap seam never lands on the face. Instance data only: it does
+  // not move with the camera.
+  vec2 grnWinSlack = max(vec2(13.0, 25.0) - ceil(grnSpan / vec2(2.74, 3.32)), 0.0);
+  vec2 grnWinPick = floor(fract(grnMasonry.y * vec2(127.1, 311.7)) * (grnWinSlack + 1.0));
+  vec2 grnWinOff = grnWinPick * vec2(9.0 / 128.0, 10.0 / 256.0);
+  #ifdef USE_MAP
+    vMapUv += grnWinOff;
+  #endif
+  #ifdef USE_EMISSIVEMAP
+    vEmissiveMapUv += grnWinOff;
+  #endif
+  #ifdef USE_ROUGHNESSMAP
+    vRoughnessMapUv += grnWinOff;
+  #endif
   // The masonry's own UV: metres along and up the face over its tile,
   // slid sideways by the building's seed so no two buildings start their
   // bond on the same brick.
