@@ -135,7 +135,7 @@ export const MARKINGS = deepFreeze({
    * The stop line at a signalised junction: 300 mm (UK dia 1001 above
    * 40 mph; MUTCD 12-24 in) across all four lanes, centred 13.0 m before
    * the cross street's centreline. Its downstream face at js - 12.85 is
-   * 12.85 m short of the signal head (MUTCD §4D.14: 12.2-55 m) and 7.85 m
+   * 19.85 m short of the signal head at js + 7 (MUTCD §4D.14: 12.2-55 m) and 7.85 m
    * before the near kerb at js - 5 (MUTCD: within 9 m).
    */
   stop: { width: 0.3, halfSpan: 7.0, setback: 13.0, y: 0.031 },
@@ -165,9 +165,13 @@ export const MARKINGS = deepFreeze({
     tipToStop: 6.0,
     y: 0.031,
   },
-  /** Where the signal head stands relative to the junction centre. 0:
-   *  over the cross street's centreline, as built. */
-  signal: { headAfter: 0 },
+  /** Where the signal head stands relative to the junction centre: 7 m
+   *  past the cross street's centreline, beyond the rail terminal (j.s+6)
+   *  and its bollard (j.s+6.3). The pole, at SIGNALS.poleLat, is then
+   *  0.32 m clear of the corner bin (j.s+7.5). It used to stand on the
+   *  centreline, inside the cut in the rail, where a turning car drives
+   *  into it. */
+  signal: { headAfter: 7 },
   /**
    * Street centre lines: 100 mm, 3 m mark, exactly 9 m gap (MUTCD
    * §3A.06; 4 in on local streets), the run centred in each segment.
