@@ -125,6 +125,16 @@ async function main() {
   } catch (e) { out('  (outbox could not be read: ' + scrub(e.message, secrets).slice(0, 140) + ')') }
 
   try {
+    out('\n== ORDERS vs WAREHOUSE MESSAGES (does every order get its picking list?)')
+    const o = await gate.query(`select count(*) as total, sum(o.created_at > now() - interval 30 day) as last30, max(o.created_at) as latest, sum(o.created_at > now() - interval 30 day and not exists (select 1 from fulfilment_outbox f where f.order_id = o.id and f.kind = 'new')) as last30_without_message, sum(not exists (select 1 from fulfilment_outbox f where f.order_id = o.id and f.kind = 'new')) as all_without_message from orders o`)
+    const g = (c) => val(o, c)
+    out(`  orders ${g('total')} · last 30 days ${g('last30') ?? 0} · latest order (UTC) ${g('latest') ?? 'none'}`)
+    out(`  with no 'new' warehouse message: last 30 days ${g('last30_without_message') ?? 0} · ever ${g('all_without_message') ?? 0}`)
+    const by = await gate.query(`select o.payment_method, o.payment_status, o.fulfilment_status, count(*) as n, max(o.created_at) as latest from orders o where o.created_at > now() - interval 60 day group by o.payment_method, o.payment_status, o.fulfilment_status order by latest desc limit 12`)
+    for (const r of by.rows) out(`  last 60 days: ${r[0]} / pay ${r[1]} / ${r[2]}: ${r[3]} (latest ${r[4]})`)
+  } catch (e) { out('  (orders could not be read: ' + scrub(e.message, secrets).slice(0, 140) + ')') }
+
+  try {
     out('\n== MAIL-RELATED ACTIVITY (admin_activity_log, last 30 days)')
     const act = await gate.query(`select action_key, created_at from admin_activity_log where created_at > now() - interval 30 day and (action_key like '%mail%' or action_key like '%alert%') order by id desc limit 2000`)
     const folded = foldActivity(act.rows.map((r) => ({ key: r[0], at: r[1] })))
