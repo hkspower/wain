@@ -991,6 +991,16 @@ function spinWheels(
     // wheel that says nothing rolls exactly as it always did.
     const r = R * ((wheels[i].userData.rMul as number | undefined) ?? 1);
     wheels[i].rotation.x += (surface / r) * dt;
+    // The blur fades in from about 80 km/h of wheel speed and is solid by
+    // about 150: below that the spokes are readable, above it they are not.
+    const blur = wheels[i].userData.blur as THREE.Mesh | undefined;
+    if (blur) {
+      const t = Math.min(1, Math.max(0, (Math.abs(surface) / r - 60) / 50));
+      const k = t * t * (3 - 2 * t) * 0.6;
+      const mat = blur.material as THREE.MeshBasicMaterial;
+      mat.opacity = k;
+      blur.visible = k > 0.01;
+    }
     // Steering. With two wheels up front they take Ackermann's inner and
     // outer angles; with ONE on the centreline there is no inner or
     // outer, so it simply points where the car is going.

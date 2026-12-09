@@ -6845,6 +6845,18 @@ function buildWheel(
       w.add(mesh);
     }
     addTyreSticker(w, side, opts?.sticker);
+    // Motion blur for a fast wheel. Spokes at speed strobe, because a frame
+    // samples the same spoke at nearly the same place every time; a dark
+    // disc over the face, faded in with the spin (spinWheels), reads as a
+    // blur of the same wheel. Hidden until the wheel is turning fast.
+    const blurMat = new THREE.MeshBasicMaterial({ color: 0x141416, transparent: true, opacity: 0, depthWrite: false });
+    const blur = new THREE.Mesh(new THREE.CircleGeometry(TIRE_RADIUS * 0.82, 40), blurMat);
+    blur.position.set(side * 0.1, 0, 0);
+    blur.rotation.y = side * (Math.PI / 2);
+    blur.visible = false;
+    blur.name = "wheel-blur";
+    w.add(blur);
+    w.userData.blur = blur;
     w.userData.spokes = nSpokes;
     w.userData.rotorMat = rotorMat;
     return w;
