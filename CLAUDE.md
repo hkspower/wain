@@ -1733,3 +1733,11 @@ guaranteed to be the baseline commit's).
   characters (about 1 in 6,000) is masked as a card and its lookup is lost; accepted. The memory finding is fixed: the photo route raises its OWN memory ceiling
   to 256M (the rest of the site keeps 128M) and frees the body before decoding (a 25 MiB replay peaks at about 102 MB). Loyalty answer now says "paid orders, at
   the rate the shop sets" (no "every"). The year-total refusal is caught too.
+- **Third review of the fixes (2026-12-09): NOT READY at the time; fixed on the branch in `ff3df286`.** F2 (a regression I introduced: the early `unset($m)` refused
+  every valid upload) is fixed and replayed (a valid PNG is stored; a mismatched MIME and a GIF are refused as JSON). F3 and F5: after SP and exactly 11 digits the
+  run is an order only when nothing digit-like follows or 8 or 11 more digits follow, and the card run has no 30-digit cap. F6: the points answer reads
+  `store_loyalty_config` (switch and rate). **Still open, owner decision, blocks the deploy:** a 16-digit card split at a letter after 10 or fewer digits after SP
+  ("SP4111111111a 111111") still passes; closing it needs a 4-digit cap on order tokens, which masks about 44% of real order numbers typed with a phone, so their
+  lookup fails. Also open, accepted or pre-existing: a 19-digit card of SP + 11 + 8 digits; a 12-digit card (minimum 13); newlines and gaps of 4 or more characters end
+  a card (pre-existing); the English "do I earn points on my orders" routes to order status (existing routing). The assistant suite passes on this commit (2,330 ok,
+  0 FAIL).
