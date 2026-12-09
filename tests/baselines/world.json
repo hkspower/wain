@@ -1,7 +1,7 @@
 {
  "__draws": {
-  "count": 258930,
-  "hash": "875de0516f12"
+  "count": 278996,
+  "hash": "65cd4c8bb168"
  },
  "bus-shelter": {
   "count": 21,
@@ -17,7 +17,7 @@
  },
  "cityBlocks": {
   "count": 337,
-  "hash": "3356bf932bde"
+  "hash": "31fdd402e2d4"
  },
  "cityDrumCaps": {
   "count": 26,
@@ -29,15 +29,15 @@
  },
  "cityMasts": {
   "count": 6,
-  "hash": "ad20d6874d7a"
+  "hash": "ab1f15495a84"
  },
  "cityParapets": {
   "count": 337,
-  "hash": "bc24c73872fb"
+  "hash": "faa1f8c2129c"
  },
  "cityPlant": {
   "count": 183,
-  "hash": "6a3604d3ac8b"
+  "hash": "cc864eab0472"
  },
  "cityPodiums": {
   "count": 21,
@@ -45,7 +45,7 @@
  },
  "citySetbacks": {
   "count": 43,
-  "hash": "be7a5d6d9bd2"
+  "hash": "b6bd15e19726"
  },
  "guardrail-post": {
   "count": 2123,
@@ -77,15 +77,15 @@
  },
  "palm-crowns-kept": {
   "count": 86,
-  "hash": "df2c55c9c712"
+  "hash": "98cf7e1d7dd8"
  },
  "palm-crowns-young": {
   "count": 19,
-  "hash": "acd9f0b56cce"
+  "hash": "794e1c097253"
  },
  "palm-trunks": {
   "count": 131,
-  "hash": "a06490674bc7"
+  "hash": "02e7fee6b1cb"
  },
  "planting": {
   "count": 1109,
