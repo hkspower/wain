@@ -44,6 +44,7 @@ class Path2DStub {
   constructor() { this.pts = []; }
   moveTo(x, y) { this.pts.push([x, y]); }
   lineTo(x, y) { this.pts.push([x, y]); }
+  closePath() {}
 }
 const context = (name) => ({
   lineWidth: 1, strokeStyle: "", fillStyle: "", cur: null,
@@ -60,7 +61,7 @@ const context = (name) => ({
   moveTo(x, y) { this.cur.moveTo(x, y); },
   lineTo(x, y) { this.cur.lineTo(x, y); },
   closePath() {},
-  fill() { log.push({ op: "fill", canvas: name, pts: this.cur.pts }); },
+  fill(path) { log.push({ op: "fill", canvas: name, pts: (path ?? this.cur).pts }); },
   stroke(path) { log.push({ op: "stroke", canvas: name, pts: (path ?? this.cur).pts, width: this.lineWidth }); },
 });
 const saved = { document: globalThis.document, Path2D: globalThis.Path2D };
@@ -159,6 +160,10 @@ for (const { seed, burn } of STARTS) {
   const colour = "canvas1", mask = "canvas2";
   const fills = log.filter((e) => e.op === "fill" && e.canvas === colour);
   check(fills.length === 4 && fills.every((f, i) => same(f.pts, old.patches[i])), `${tag}: the patches are not the old patches`);
+  // Each patch is also filled into the sealant mask, so the roughness pass holds it dull.
+  const maskFills = log.filter((e) => e.op === "fill" && e.canvas === mask);
+  check(maskFills.length === 4 && maskFills.every((f, i) => same(f.pts, old.patches[i])),
+    `${tag}: the sealant mask does not hold the four patches`);
   const strokes = log.filter((e) => e.op === "stroke" && e.canvas === colour);
   const masked = log.filter((e) => e.op === "stroke" && e.canvas === mask);
   const nc = old.cracks.length;

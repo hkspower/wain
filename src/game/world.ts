@@ -543,20 +543,25 @@ export function asphaltSurface(): {
     }
   }
 
-  // Patched repairs with ragged edges
+  // Patched repairs with ragged edges. Each outline is built once, as a
+  // Path2D, and filled into the colour map here and into the sealant mask
+  // below. The patches are dark, and the roughness pass reads dark as
+  // polished, so an unmasked patch came out a pale glossy slab.
+  const repairs: Path2D[] = [];
   for (let i = 0; i < 4; i++) {
     const w = 90 + rand() * 240;
     const hgt = 80 + rand() * 200;
     const x = rand() * (S - w);
     const y = rand() * (S - hgt);
+    const patch = new Path2D();
+    patch.moveTo(x, y);
+    for (let k = 0; k <= 12; k++) patch.lineTo(x + (w * k) / 12, y + (rand() - 0.5) * 9);
+    for (let k = 0; k <= 12; k++) patch.lineTo(x + w + (rand() - 0.5) * 9, y + (hgt * k) / 12);
+    for (let k = 12; k >= 0; k--) patch.lineTo(x + (w * k) / 12, y + hgt + (rand() - 0.5) * 9);
+    patch.closePath();
     ctx.fillStyle = "rgba(14,15,19,0.7)";
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let k = 0; k <= 12; k++) ctx.lineTo(x + (w * k) / 12, y + (rand() - 0.5) * 9);
-    for (let k = 0; k <= 12; k++) ctx.lineTo(x + w + (rand() - 0.5) * 9, y + (hgt * k) / 12);
-    for (let k = 12; k >= 0; k--) ctx.lineTo(x + (w * k) / 12, y + hgt + (rand() - 0.5) * 9);
-    ctx.closePath();
-    ctx.fill();
+    ctx.fill(patch);
+    repairs.push(patch);
   }
 
   /*
@@ -588,6 +593,9 @@ export function asphaltSurface(): {
     mctx.lineWidth = width;
     mctx.stroke(path);
   };
+  // The repair patches go into the mask as solid fills, as the seams do.
+  mctx.fillStyle = "#fff";
+  for (const patch of repairs) mctx.fill(patch);
 
   // Crack networks with branches
   const crack = (x: number, y: number, len: number, angle: number, depth: number) => {
