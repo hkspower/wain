@@ -1745,3 +1745,11 @@ guaranteed to be the baseline commit's).
   10 or fewer digits after "SP" still passes (e.g. "SP4111111111a 111111"). Order lookups with a phone in the same message keep working. The gap is recorded here
   as an accepted risk, not a fixed one. Next: full gate on this commit, a review that takes this decision as given, then the full deploy the owner asked for
   (scope as chosen: AI tab shown, loyalty included, root brand files held back).
+- **Fourth review (2026-12-09): NOT READY, then fixed.** Blocker (new, outside the accepted gap): SP + 11 digits + a letter or space + 8 or 11 more digits passed
+  unmasked (a card padded to that form). **Owner decision: mask it.** The 11-digit exemption now applies only when no digit follows within 3 characters on the same
+  line. Effect: an old digit-only order number typed with its phone on the SAME line ("SP26112600011 55512345") is masked as a card; the phone on its own line is
+  kept; new base-36 orders with their phone are unaffected. Minors fixed: a PCRE failure on a huge message withholds the message ("[message removed]") instead of
+  passing it through; a typed "[order]" is no longer swapped on restore (private-use placeholder); Arabic plural for the points rate (1, 2, 3 to 10, 11 and up).
+  Suites on this state: assistant 2,335 ok, 0 FAIL; assistant-returns 21 ok, 0 FAIL (its mutant for the placeholder re-pointed).
+  Not verified: the post_max_size note from the review (a 3 MB body reached php://input under the PHP 8.3 built-in server with post_max_size 1M); check the live
+  server before any php.ini change, since the photo route does not need one for php://input.

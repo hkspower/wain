@@ -163,7 +163,7 @@ const MUTANTS = [
   },
   {
     label: 'an order with letters is masked again',
-    before: "static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return '[order]'; }",
+    before: 'static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return "\\u{E000}"; }',
     after: "static function (array $m) use (&$setAside): string { return $m[0]; }",
     holds: async (dir) => (await redact(dir, `SP1UYQXK2LHQ06N ${PHONE}`)) === `SP1UYQXK2LHQ06N ${PHONE}`,
   },

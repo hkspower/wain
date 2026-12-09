@@ -3141,7 +3141,7 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
   const R = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, MASKED)
   MASKED.forEach((m, i) => is(!/1111|١١١١/.test(R[i]) && /card number removed/.test(R[i]), `masked in full: ${JSON.stringify(m)}`, R[i]))
   // review 2026-11-26 finding 2: an all-digit order number written right before the phone on it is not a card
-  const KEEP = ['SP26112600011 55512345', 'sp26112600011 99998888', 'order SP1AU702NKHTKDV phone 99998888', 'my order total is 14.500 and the delivery 1.000', 'WhatsApp me 22091914', 'I paid 14 KD on 12/11/2026 for 3 of size 42']
+  const KEEP = ['SP26112600011\n55512345', 'SP26112600011', 'order SP1AU702NKHTKDV phone 99998888', 'my order total is 14.500 and the delivery 1.000', 'WhatsApp me 22091914', 'I paid 14 KD on 12/11/2026 for 3 of size 42']
   const K = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, KEEP)
   KEEP.forEach((k, i) => is(K[i] === k, `still left alone: ${k}`, K[i]))
   // review 2026-12-09 (blocker): a card glued to "SP" with a letter after it was set aside as an order and passed unmasked. Masked in full now,
@@ -3150,7 +3150,11 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
     // review 2026-12-09 (second review, blocker): one letter inside a card, a zero-width space inside it, 13 digits glued to SP, Arabic-Indic digits split by a letter
     'card SP4111a111111111111 thanks', 'card SP411111111111a 1111 thanks', 'card SP411111111111\u200b1111x thanks', 'card SP4111111111111x thanks', 'card SP4111111111111 please', 'card SP\u0664\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661a\u0661\u0661\u0661\u0661 thanks']
   // the same order that keeps its phone, with letters in the order number, is still kept whole (the phone may follow it)
-  const LATE_KEEP = ['SP1UYQXK2LHQ06N, 96599887766', 'SP26112600011 55512345']
+  const LATE_KEEP = ['SP1UYQXK2LHQ06N, 96599887766', 'SP26112600011\n55512345']
+  // fourth review, blocker (owner decision: mask it): SP + 11 digits + a letter or space + 8 or 11 more digits is a padded card, masked whole
+  const PADDED = ['SP41111111111a11111000', 'SP41111111111 11111000', 'SP41111111111 11111123456', 'SP26112600011 55512345', 'sp26112600011 99998888']
+  const PD = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, PADDED)
+  PADDED.forEach((t, i) => is(/card number removed/.test(PD[i]) && !/11111/.test(PD[i]), `padded card masked, one line: ${JSON.stringify(t)}`, PD[i]))
   const L = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, LATE)
   is(!/1111/.test(L[0]) && /card number removed/.test(L[0]), `masked in full, a letter after the digits: ${JSON.stringify(LATE[0])}`, L[0])
   is(!/1111/.test(L[1]) && /card number removed/.test(L[1]), `masked in full, a letter and a phrase after the digits: ${JSON.stringify(LATE[1])}`, L[1])

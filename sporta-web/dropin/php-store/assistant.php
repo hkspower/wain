@@ -5954,12 +5954,12 @@ function assistant_redact(string $s): string
     // "SP" plus base-36 characters (about 4 digits in 14 characters), and card digits split by a letter ("SP411111111111a1111") are not
     // order digits. The digit-only order number is "SP" plus exactly 11 digits (the date-and-sequence form), so only that length is let
     // through unmasked after SP; 8 to 13 digits after SP were let through before and split cards passed ("SP411111111111 1111").
-    // REVIEW 2026-12-09 (third review, F3, F5): after SP and exactly 11 digits the run is an order only when nothing digit-like follows, or when the
-    // next digits are exactly a phone (8) or 11 more; otherwise the card rule applies. The card run has no upper bound (it was 30 digits, so
-    // a run of 32 or more was never masked). Accepted residual: a 19-digit card of SP + 11 digits + 8 digits (the order-and-phone shape).
+    // REVIEW 2026-12-09 (third and fourth reviews; owner decision: mask it): after SP and exactly 11 digits the run is an order only when no digit
+    // follows it on the same line within 3 characters. An order and its phone typed on one line ("SP26112600011 55512345") is masked as a card; the
+    // phone on its own line is kept. The card run has no upper bound (a run of 32 or more was never masked before).
     $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?![A-Za-z0-9]*\d(?:[A-Za-z0-9]*\d){10})(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
         static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return "\u{E000}"; }, $s) ?? $s;
-    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n]{0,3}\p{Nd})|(?<=[Ss][Pp])\p{Nd}{11}[^\p{Nd}\n]{0,3}(?:\p{Nd}{8}|\p{Nd}{11})(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s);
+    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n]{0,3}\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s);
     // REVIEW 2026-12-09 (fourth review, minor): a PCRE failure on a huge input (JIT stack) must never pass the text through unmasked; the whole
     // message is withheld instead. The route caps messages at 500 characters, so this is a guard, not a path.
     if ($s === null) return '[message removed]';
