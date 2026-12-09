@@ -934,7 +934,8 @@ def home_checks(pg):
     })()""")
     check(S, "the masthead is centred: mark above wordmark on one axis", centred)
     # the masthead is the site's one brown surface (owner's request 2026-07-31):
-    # sticky, brown, with the mark and wordmark in white
+    # fixed (it used to be sticky, and a sticky bar in the flow pulled the page
+    # back as it compacted), brown, with the mark and wordmark in white
     bar = pg.evaluate("""(() => {
       const h = document.querySelector('header');
       const cs = getComputedStyle(h);
@@ -942,7 +943,7 @@ def home_checks(pg):
                name: getComputedStyle(document.querySelector('header .name')).color,
                mark: getComputedStyle(document.querySelector('header .logo')).color };
     })()""")
-    check(S, "the masthead is sticky", bar["pos"] == "sticky", bar["pos"])
+    check(S, "the masthead is fixed, so compacting it cannot move the page", bar["pos"] == "fixed", bar["pos"])
     check(S, "the masthead is brown", bar["bg"] == "rgb(111, 63, 28)", bar["bg"])
     check(S, "the wordmark and mark are white on it",
           bar["name"] == "rgb(255, 255, 255)" and bar["mark"] == "rgb(255, 255, 255)",

@@ -297,7 +297,7 @@
        by solved numbers rather than by eye. It shrinks once the page scrolls,
        or a full masthead would eat a fifth of a phone screen on every section. */
     header {
-      position: sticky; top: 0; z-index: 50;
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
       display: flex; flex-direction: column; align-items: center; gap: 6px;
       padding: 16px 20px 0; background: var(--tint-strong);
       border-bottom: 1px solid var(--on-bar-fill);
@@ -327,6 +327,10 @@
        The descriptor collapses; both names stay — a masthead that drops the
        company's name is not a masthead. */
     html.scrolled header { padding-top: 8px; }
+    /* the space the fixed masthead leaves in the page. The script sizes it to
+       the expanded bar, so compacting the bar leaves the page where it was. */
+    .mast-space { height: 253px; }
+    @media (max-width: 640px) { .mast-space { height: 226px; } }
     html.scrolled .brand { gap: 4px; }
     html.scrolled .brand .logo { width: 39px; height: 42px; }
     html.scrolled .brand .name { font-size: 20px; }
@@ -1227,6 +1231,7 @@
       <a class="btn primary" href="nokhatha.html"><svg class="ic sm" aria-hidden="true"><use href="#i-anchor"/></svg> النوخذة</a>
     </nav>
   </header>
+  <div class="mast-space" aria-hidden="true"></div>
 
   <main>
     <section class="hero">
@@ -1946,6 +1951,18 @@
         pending = true;
         requestAnimationFrame(apply);
       }, { passive: true });
+      /* The masthead is fixed, so compacting it cannot move the page; the space
+         it leaves is sized to its EXPANDED height. That is read while the page
+         is at the top: a compacted bar would leave the content 80–115px too
+         high. Before this, the bar sat in the flow and every compaction pulled
+         the page back by 25–55px under the reader's wheel. */
+      var header = document.querySelector("header"), space = document.querySelector(".mast-space");
+      function sizeSpace() {
+        if (header && space && !root.classList.contains("scrolled")) space.style.height = header.offsetHeight + "px";
+      }
+      sizeSpace();
+      window.addEventListener("resize", sizeSpace);
+      if (document.fonts) document.fonts.ready.then(sizeSpace);
       apply();
     })();
 
