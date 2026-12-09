@@ -27,7 +27,8 @@ import { join } from 'node:path'
 
 const BASE = process.env.PHP_BASE ?? 'http://127.0.0.1:8095'
 const run = promisify(execFile)
-const sql = async (q) => (await run('mariadb', ['sporta', '-N', '-B', '-e', q])).stdout.trim()
+// UTF-8 on the way in: the Arabic piece names are written by this file, and a latin1 client stored them as mojibake.
+const sql = async (q) => (await run('mariadb', ['--default-character-set=utf8mb4', 'sporta', '-N', '-B', '-e', q])).stdout.trim()
 const PS = new URL('../dropin/php-store', import.meta.url).pathname
 
 let fails = 0
@@ -66,7 +67,7 @@ const cleanup = async () => {
 
 // PHP run straight on a copy or the repo's php-store: the redaction and the phone reader need no database.
 const php = async (dir, code, input) => {
-  const { stdout } = await run('php', ['-r', `require ${JSON.stringify(join(dir, 'assistant.php'))}; ${code}`, '--', JSON.stringify(input)], { maxBuffer: 16 << 20 })
+  const { stdout } = await run('php', ['-r', `require ${JSON.stringify(join(dir, 'store.php'))}; require ${JSON.stringify(join(dir, 'assistant.php'))}; ${code}`, '--', JSON.stringify(input)], { maxBuffer: 16 << 20 })
   return JSON.parse(stdout)
 }
 const redact = (dir, s) => php(dir, 'echo json_encode(assistant_redact(json_decode($argv[1], true)));', s)
@@ -176,7 +177,7 @@ const MUTANTS = [
       const code = `require_once ${JSON.stringify(join(dir, 'store.php'))}; $db = store_db(); $n = 0;
         for ($i = 0; $i < 13; $i++) { $r = assistant_return_check($db, 'return SPRETTEST0001 ${WRONG}', false); if (str_contains($r[0], 'Too many')) $n++; }
         echo json_encode($n);`
-      const { stdout } = await run('php', ['-r', `require ${JSON.stringify(join(dir, 'assistant.php'))}; ${code}`], { maxBuffer: 16 << 20 })
+      const { stdout } = await run('php', ['-r', `require ${JSON.stringify(join(dir, 'store.php'))}; require ${JSON.stringify(join(dir, 'assistant.php'))}; ${code}`], { maxBuffer: 16 << 20 })
       await clearLimits()
       return JSON.parse(stdout) >= 1
     },
