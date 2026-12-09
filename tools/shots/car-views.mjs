@@ -78,7 +78,7 @@ const VIEWS = {
   nose: [0.08, 0.1, 1, 0.3],
   // Close on the side mirror from the front three-quarter, where the stalk
   // meets the door and the housing stands out over the arch.
-  mirror: [1, 0.12, 0.45, 0.2],
+  mirror: [1, 0.05, 0.6, 0.35],
 };
 // VIEWS=front,nose renders just those. Every view is a full render, and
 // eight of them per car is minutes on a software renderer.
