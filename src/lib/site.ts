@@ -3,6 +3,10 @@
 export const SITE = {
   name: "Night Racers",
   nameAr: "متسابقو الليل",
+  /** Where the site is served. Open Graph and Twitter images are resolved
+   *  against it, so a shared link previews from the live site rather than
+   *  from whatever host built the page. */
+  url: "https://www.nightracergame.com",
   tagline: "The Gulf Road, after dark.",
   description:
     "Night Racers is a night street racing game on Kuwait's Gulf Road. Race rivals from Salmiya to the Towers, build the car that beats them, and see the city after dark.",
