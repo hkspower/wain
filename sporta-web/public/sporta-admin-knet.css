@@ -1486,3 +1486,42 @@ html .admin-shell {
   --admin-action-hover: #8f4200;
   --admin-accent: 25.8 100% 35.1%;
 }
+
+.admin-shell .admin-content .admin-image-gallery__grid {
+  grid-template-columns: repeat(auto-fill, minmax(8.75rem, 11rem));
+  justify-content: start;
+  gap: .875rem .75rem;
+}
+@media (max-width: 639px) {
+  .admin-shell .admin-content .admin-image-gallery__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .625rem .5rem;
+  }
+}
+.admin-shell .admin-content .admin-image-card__button,
+.admin-shell .admin-content .admin-image-card__broken {
+  aspect-ratio: 3 / 4;
+  border-radius: .875rem;
+}
+.admin-shell .admin-content .admin-image-card__button span {
+  inset-inline-start: auto;
+  inset-inline-end: .4rem;
+  top: .4rem;
+  bottom: auto;
+  opacity: 1;
+  transform: none;
+  padding: .3rem .55rem;
+  line-height: 1.2;
+  font-size: .75rem;
+  white-space: nowrap;
+  background: rgba(15, 23, 42, .78);
+}
+.admin-shell .admin-content .admin-image-card figcaption {
+  font-size: .75rem;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--admin-muted, #5d6b79);
+}
+.admin-shell .admin-content .admin-image-card:first-child figcaption {
+  color: var(--admin-action, #b34d00);
+}
