@@ -6953,3 +6953,104 @@
   } catch (e) { /* the page starts at the top, as it did */ }
 })()
 /* ===== SCROLL RESTORE 1210 - end ===== */
+
+/* ===== LOGO TRIM 1220 - begin =====================================================================================
+ * Owner, 2026-12-09: "fix brand icons product page". The brand logo the shop serves (api.php?r=brand_logo) is the file the
+ * owner uploaded, and it is often a picture with a wide margin: the NBA logo is a 320 x 240 white picture with the wordmark in
+ * its middle (about 200 x 60 px of ink). In the plate under the price it was drawn at 93 x 28 px, so the wordmark was about 60 x
+ * 18 px, and in the logo chip on the photo the same. This block trims the margin in the browser: the picture is drawn once to a
+ * canvas, its ink box is found (a transparent margin by alpha; a plain coloured margin by its colour against the corner), a
+ * 2% margin is kept, and the image's src is swapped for the trimmed copy. The stored file is not changed, nothing is uploaded,
+ * and a logo with no margin, or one that cannot be read, keeps its own src.
+ *  - product pages only (/product/...): the home brand tiles and /backends are left as they are;
+ *  - every img of the page whose src is the brand logo route, once (data-sporta-logo-trim marks it), and again when React
+ *    draws a new one (MutationObserver on the body, one frame debounce);
+ *  - one fetch of each logo per page, cached; the canvas is same-origin, so it is never tainted.
+ * Proof: npm run test:logo-trim-1220.
+ */
+;(function () {
+  'use strict'
+  try {
+    if (window.__spLogoTrim1220) return
+    window.__spLogoTrim1220 = true
+    var ROUTE = 'r=brand_logo', DONE = 'data-sporta-logo-trim', cache = {}
+    var BG_TOL = 28, ALPHA_MIN = 24
+
+    function trimmed(src) {
+      if (cache[src]) return cache[src]
+      cache[src] = new Promise(function (resolve) {
+        var im = new Image()
+        im.onload = function () {
+          try {
+            var w = im.naturalWidth, h = im.naturalHeight
+            if (!w || !h) return resolve(null)
+            var c = document.createElement('canvas')
+            c.width = w; c.height = h
+            var g = c.getContext('2d', { willReadFrequently: true })
+            g.drawImage(im, 0, 0)
+            var d = g.getImageData(0, 0, w, h).data
+            var opaqueBg = d[3] > 200
+            var br = d[0], bg = d[1], bb = d[2]
+            var minX = w, minY = h, maxX = -1, maxY = -1
+            for (var y = 0; y < h; y++) {
+              for (var x = 0; x < w; x++) {
+                var i = (y * w + x) * 4
+                var ink
+                if (d[i + 3] <= ALPHA_MIN) ink = false
+                else if (!opaqueBg) ink = true
+                else ink = Math.max(Math.abs(d[i] - br), Math.abs(d[i + 1] - bg), Math.abs(d[i + 2] - bb)) > BG_TOL
+                if (ink) {
+                  if (x < minX) minX = x
+                  if (x > maxX) maxX = x
+                  if (y < minY) minY = y
+                  if (y > maxY) maxY = y
+                }
+              }
+            }
+            if (maxX < 0) return resolve(null)
+            var pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.02)
+            var sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad)
+            var sw = Math.min(w, maxX + 1 + pad) - sx, sh = Math.min(h, maxY + 1 + pad) - sy
+            // A picture with (almost) no margin is left as it is: nothing to trim, and no re-encode.
+            if (sw >= w * 0.92 && sh >= h * 0.92) return resolve(null)
+            var o = document.createElement('canvas')
+            o.width = sw; o.height = sh
+            o.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh)
+            resolve(o.toDataURL('image/png'))
+          } catch (e) { resolve(null) }
+        }
+        im.onerror = function () { resolve(null) }
+        im.src = src
+      })
+      return cache[src]
+    }
+
+    function fix(img) {
+      if (!img || img.getAttribute(DONE) === '1') return
+      var src = img.getAttribute('src') || ''
+      if (src.indexOf(ROUTE) < 0) return
+      img.setAttribute(DONE, '1')
+      trimmed(src).then(function (url) {
+        if (!url || img.getAttribute('src') !== src) return
+        img.src = url
+      })
+    }
+
+    var pending = false
+    function scan() {
+      pending = false
+      if (location.pathname.indexOf('/product/') !== 0) return
+      var list = document.querySelectorAll('img[src*="' + ROUTE + '"]:not([' + DONE + '="1"])')
+      for (var i = 0; i < list.length; i++) fix(list[i])
+    }
+    function queue() {
+      if (pending) return
+      pending = true
+      requestAnimationFrame(scan)
+    }
+    queue()
+    if (document.body) new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] })
+    window.addEventListener('popstate', queue)
+  } catch (e) { /* the logos keep their own pictures */ }
+})()
+/* ===== LOGO TRIM 1220 - end ======================================================================================= */

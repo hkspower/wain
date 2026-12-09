@@ -13564,7 +13564,9 @@
     '.spt-flat-title{margin:0 0 .25rem;font-weight:800}',
     '.admin-shell .admin-page .spt-value{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #e2e8f0;border-radius:.75rem;background:#f8fafc;color:#0f172a;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
     '.spt-value-amount{display:block;font-size:1.125rem;font-weight:800;font-variant-numeric:tabular-nums}',
-    '.spt-flat-list{margin:0;padding-inline-start:1.25rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;overflow-wrap:anywhere}'
+    '.spt-flat-list{margin:0;padding-inline-start:1.25rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;overflow-wrap:anywhere}',
+    // PRODUCT-INFO-1220: category, price and sale under the product name (one line, grey, figures kept together)
+    '.spt-info{display:block;margin-top:.125rem;font-size:.75rem;line-height:1.4;color:#64748b;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}'
   ].join('\n')
 
   var maps = null, loading = null, loadedAt = 0, lastTry = 0, cache = {}, preview = null
@@ -13612,7 +13614,12 @@
         var v = all[0], p = all[1]
         if (!v || !Array.isArray(v.rows) || !Array.isArray(p)) return false
         var bySku = {}, prod = {}, small = {}
-        v.rows.forEach(function (r) { if (r && r.sku) bySku[String(r.sku)] = { slug: String(r.slug || ''), name: clean(r.name_en) || String(r.slug || '') } })
+        // PRODUCT-INFO-1220: the category, the shop's price now (the server's effective price) and whether the sale is running,
+        // for the line under each product name (addInfo). null when the server does not know the product's price.
+        v.rows.forEach(function (r) {
+          if (r && r.sku) bySku[String(r.sku)] = { slug: String(r.slug || ''), name: clean(r.name_en) || String(r.slug || ''),
+            category: clean(r.category), price: r.price == null || !isFinite(Number(r.price)) ? null : Number(r.price), sale: !!r.on_sale }
+        })
         p.forEach(function (x) { if (x && x.slug) prod[String(x.slug)] = { image: x.image, images: x.images } })
         String(all[2] || '').split(/\r?\n/).forEach(function (l) {
           var x = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s+([\d,]+)\s*$/.exec(l)
@@ -13873,6 +13880,20 @@
       }
     }
   }
+  /** PRODUCT-INFO-1220: "Category · KWD 12.300 · On sale" under the product name, in the product cell of a table row and of a phone card.
+   *  One span of ours per cell, rewritten only when its text changes (so the observer settles). English, like the rest of this block. */
+  function infoLine(v) {
+    var parts = [v.category ? v.category : 'No category']
+    if (v.price != null) parts.push(money(Math.round(v.price * 1000)))
+    if (v.sale) parts.push('On sale')
+    return parts.join(' · ')
+  }
+  function addInfo(cell, v) {
+    if (!cell) return
+    var text = infoLine(v), have = cell.querySelector('.spt-info')
+    if (have) { if (have.textContent !== text) have.textContent = text; return }
+    cell.appendChild(el('span', 'spt-info', text))
+  }
   function decorate() {
     var inv = findInventory()
     if (!inv) return
@@ -13901,6 +13922,7 @@
       var slot = slots[s]
       var v = maps.bySku[slot.sku]
       if (!v) { unknown = true; continue }
+      try { addInfo(slot.cell, v) } catch (e) { /* the line is extra: the row keeps its photo and name */ }
       if (!v.slug || slot.cell.querySelector('[data-spt-ip]')) continue
       styleOnce()
       slot.cell.insertBefore(thumb(v.slug, v.name), slot.before)
@@ -24034,6 +24056,100 @@
     return null
   }
 
+  // ------------------------------------------------------------------ the item codes of this product (read only)
+  // SKU-SHOW-1220 (owner, 2026-12-09: "add sku at products editor"). A product has no code of its own in the database: each SIZE has an
+  // item code (product_variants.sku), made when its sizes are added. Orders and stock records keep these codes as their keys, so the
+  // editor SHOWS them and never changes them (a code cannot be renamed without moving every order and movement that uses it). Read once
+  // when the editor opens: GET variants, the list the Stock screen reads, kept for 20 seconds and filtered to this product's web name.
+  // A new product has no sizes yet, so it gets no section. Nothing is written. createElement and textContent only.
+  var CODE_TXT = {
+    en: { head: 'Item codes', hint: 'Each size has its own item code, made when its sizes are added. Orders and stock records use these codes, so they are shown here and cannot be changed from this screen.',
+      wait: 'Reading the item codes…', err: 'The item codes could not be read ({c}). Nothing was changed.',
+      none: 'No sizes yet, so this product has no item codes. Add sizes from the Stock screen or from Add sizes in the Catalogue.',
+      stock: 'Stock {n}' },
+    ar: { head: 'رموز الأصناف', hint: 'لكل مقاس رمز صنف خاص به، يُنشأ عند إضافة المقاسات. تستخدم الطلبات وسجلات المخزون هذه الرموز، لذلك تُعرض هنا ولا تُغيَّر من هذه الشاشة.',
+      wait: 'جارٍ قراءة رموز الأصناف…', err: 'تعذّرت قراءة رموز الأصناف ({c}). لم يتغيّر شيء.',
+      none: 'لا توجد مقاسات بعد، لذلك لا رموز لهذا المنتج. أضف المقاسات من شاشة المخزون، أو من «إضافة مقاسات» في الكتالوج.',
+      stock: 'المخزون {n}' }
+  }
+  function ct(k, v) {
+    var L = CODE_TXT[lang()] || CODE_TXT.en, s = L[k] != null ? L[k] : CODE_TXT.en[k]
+    if (v) for (var x in v) if (Object.prototype.hasOwnProperty.call(v, x)) s = s.split('{' + x + '}').join(String(v[x]))
+    return s
+  }
+  var SIZE_ORDER = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'ONE']
+  function sizeRank(s) { var i = SIZE_ORDER.indexOf(String(s || '')); return i < 0 ? 99 : i }
+  function codesOf(rows, slug) {
+    var out = []
+    if (!Array.isArray(rows)) return out
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]
+      if (r && r.slug === slug && clean(r.sku)) out.push({ sku: String(r.sku), size: String(r.size || ''), stock: Number(r.stock) || 0 })
+    }
+    out.sort(function (a, b) { return sizeRank(a.size) - sizeRank(b.size) || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0) })
+    return out
+  }
+  // One read in flight at a time: the compiled form can re-mount while the list is on its way, which opens a second editor object;
+  // it waits for the same read instead of asking again (S.codesPending), and the list is kept for 20 seconds (S.codes).
+  function askCodes(E) {
+    if (!E || E.isNew || !E.origSlug || !rawFetch) { E.codes = { state: 'none' }; return }
+    if (S.codes && Date.now() - S.codes.at < 20000) { E.codes = { state: 'ok', rows: codesOf(S.codes.rows, E.origSlug) }; return }
+    E.codes = { state: 'wait' }
+    if (!S.codesPending) {
+      S.codesPending = rawFetch('/api/admin.php?r=variants', { credentials: 'include', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } })
+        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json() })
+        .then(function (rows) {
+          if (!Array.isArray(rows)) throw new Error('shape')
+          S.codes = { at: Date.now(), rows: rows }
+          S.codesPending = null
+          return rows
+        }, function (e) { S.codesPending = null; throw e })
+    }
+    var opened = E
+    S.codesPending.then(function (rows) {
+      if (S.E === opened) { opened.codes = { state: 'ok', rows: codesOf(rows, opened.origSlug) }; schedule() }
+    }, function (e) {
+      if (S.E === opened) { opened.codes = { state: 'err', why: e && e.message ? e.message : 'network' }; schedule() }
+    })
+  }
+  function codesStyle() {
+    if (document.getElementById('spe-codes-style')) return
+    var s = document.createElement('style'); s.id = 'spe-codes-style'
+    s.textContent = '.spe-codes{margin:0 0 1rem;padding:.875rem 1rem;border:1px solid rgba(100,116,139,.35);border-radius:.75rem}' +
+      '.spe-codes h4{margin:0 0 .25rem;font-size:.9375rem;font-weight:700}' +
+      '.spe-codes p{margin:0;font-size:.8125rem;line-height:1.5;opacity:.85}' +
+      '.spe-codes .spe-codes-hint{margin:0 0 .625rem}' +
+      '.spe-codes ul{list-style:none;margin:0;padding:0;display:grid;gap:.375rem}' +
+      '.spe-codes li{display:flex;align-items:center;gap:.625rem;flex-wrap:wrap;padding:.375rem .5rem;border-radius:.5rem;background:rgba(100,116,139,.12)}' +
+      '.spe-codes .spe-size{min-width:3rem;font-weight:700;font-size:.875rem}' +
+      '.spe-codes code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.875rem;letter-spacing:.02em;user-select:all}' +
+      '.spe-codes .spe-stock{margin-inline-start:auto;font-size:.8125rem;opacity:.85;font-variant-numeric:tabular-nums}'
+    document.head.appendChild(s)
+  }
+  function paintCodes(E) {
+    var box = E.n && E.n.codes
+    if (!box || !box.isConnected) return
+    var st = E.codes && E.codes.state
+    if (!st || st === 'none') { box.hidden = true; return }
+    box.hidden = false
+    var sig = st === 'ok' ? 'ok|' + lang() + '|' + E.codes.rows.map(function (c) { return c.size + ',' + c.sku + ',' + c.stock }).join(';') : st + '|' + lang() + '|' + (E.codes.why || '')
+    if (box.__sig === sig) return
+    box.__sig = sig
+    box.textContent = ''
+    box.appendChild(el('h4', null, ct('head')))
+    if (st === 'wait') { box.appendChild(el('p', null, ct('wait'))); return }
+    if (st === 'err') { box.appendChild(el('p', null, ct('err', { c: E.codes.why || 'network' }))); return }
+    box.appendChild(el('p', 'spe-codes-hint', ct('hint')))
+    if (!E.codes.rows.length) { box.appendChild(el('p', null, ct('none'))); return }
+    var ul = box.appendChild(el('ul'))
+    E.codes.rows.forEach(function (c) {
+      var li = ul.appendChild(el('li'))
+      li.appendChild(el('span', 'spe-size', c.size))
+      li.appendChild(el('code', null, c.sku))
+      li.appendChild(el('span', 'spe-stock', ct('stock', { n: c.stock })))
+    })
+  }
+
   // ------------------------------------------------------------------ the compiled form, found by its own words
   function byLabel(form, text) {
     var spans = form.querySelectorAll('label > span')
@@ -24164,6 +24280,7 @@
     mo.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] })
     if (ov && ov.parentNode) mo.observe(ov.parentNode, { childList: true })
     askRows()
+    askCodes(E)
     build(E)
     refresh()
     // focus into the dialog: the title of an existing product (a screen reader reads "Edit product"), the first box of a new one
@@ -24291,6 +24408,13 @@
       featLab.parentNode.insertBefore(n.sortHint, featLab.nextSibling)
       describe(F.sort, 'spe-sorthint'); describe(F.featured, 'spe-sorthint')
     }
+    // SKU-SHOW-1220: the item codes of the sizes, a read-only list under the listed band (see paintCodes; no section for a new product)
+    codesStyle()
+    if (!n.codes || !n.codes.isConnected) {
+      n.codes = el('section', 'spe-codes')
+      var codesAt = n.band && n.band.isConnected ? n.band : F.head
+      codesAt.parentNode.insertBefore(n.codes, codesAt.nextSibling)
+    }
   }
 
   // ------------------------------------------------------------------ keeping it current
@@ -24327,6 +24451,7 @@
         }
       }
     }
+    paintCodes(E)
     // names: the server trims and refuses an empty one
     invalid(F.nameEn, F.nameEn.value && !clean(F.nameEn.value) ? t('vName') : '')
     invalid(F.nameAr, F.nameAr.value && !clean(F.nameAr.value) ? t('vName') : '')

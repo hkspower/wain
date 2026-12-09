@@ -42,7 +42,7 @@ const head = (t) => console.log(`\n=== ${t} ${'='.repeat(Math.max(0, 62 - t.leng
 const VARIANTS = [
   { sku: 'VAN-TEE-M', slug: 'vanquish-tee-white', name_en: 'Vanquish Tee White', size: 'M', stock: 4 },
   { sku: 'VAN-TEE-L', slug: 'vanquish-tee-white', name_en: 'Vanquish Tee White', size: 'L', stock: 0 },
-  { sku: 'AIR90-M', slug: 'air-max-90', name_en: 'Air Max 90', size: 'M', stock: 2 },
+  { sku: 'AIR90-M', slug: 'air-max-90', name_en: 'Air Max 90', size: 'M', stock: 2, category: 'shoes', price: 35.5, on_sale: true },
   { sku: 'AIR90-L', slug: 'air-max-90', name_en: 'Air Max 90', size: 'L', stock: 1 },
   { sku: 'AIRMAX-M', slug: 'air-max', name_en: 'Air Max', size: 'M', stock: 1 },
   { sku: 'HOOD-M', slug: 'long-desc-hoodie', name_en: 'Team Hoodie', size: 'M', stock: 3 },
@@ -159,6 +159,9 @@ async function runAll(js, print) {
   ok('plate', hood === 'plate', 'a product with no photo file shows a grey "No photo" square', String(hood))
   const run = await srcOf(p, 'RUN-ONE')
   ok('missing', run === 'plate', 'a photo that is listed but missing falls back, and then to "No photo"', String(run))
+  // PRODUCT-INFO-1220: the line under the product name, category, the shop price and the sale (the fixture row carries all three)
+  const info = await p.locator('td:has([data-spt-ip="air-max-90"]) .spt-info').first().textContent({ timeout: 2000 }).catch(() => '')
+  ok('info', info === 'shoes · KWD 35.500 · On sale', 'each product name in the table has a line with its category, the shop price and the sale', JSON.stringify(info))
   // preview
   await p.locator('tbody tr [data-spt-ip="air-max-90"]').first().click({ timeout: 2000 }).catch(() => {})
   await p.waitForSelector('[role="dialog"] .spt-ipv-img', { timeout: 4000 }).catch(() => {})

@@ -52,8 +52,8 @@ const ROWS = () => [
 ]
 
 // ------------------------------------------------------------------------------------------------------------- the harness
-async function start({ w = 1280, lang = 'en', dark = false, js = null, save = null, rows = ROWS() } = {}) {
-  const S = { calls: [], posts: [], rows, save: save || { status: 200, body: (b) => ({ ...rows.find((r) => r.id === b.id), ...b }) } }
+async function start({ w = 1280, lang = 'en', dark = false, js = null, save = null, rows = ROWS(), variants = [], variantsStatus = 200 } = {}) {
+  const S = { calls: [], posts: [], rows, variants, variantsStatus, save: save || { status: 200, body: (b) => ({ ...rows.find((r) => r.id === b.id), ...b }) } }
   const srv = await serveLive({ js: js ? { 'sporta-admin-brands.js': js } : {} })
   const ctx = await browser.newContext({ viewport: { width: w, height: w < 700 ? 844 : 900 }, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' })
   await ctx.addInitScript(([l, d]) => { try { if (!sessionStorage.getItem('__f')) { localStorage.setItem('lang', l); localStorage.setItem('sporta_theme', d ? 'dark' : 'light'); sessionStorage.setItem('__f', '1') } } catch (e) { /* ignore */ } }, [lang, dark])
@@ -72,7 +72,8 @@ async function start({ w = 1280, lang = 'en', dark = false, js = null, save = nu
       }
       return route.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"not_in_this_test"}' })
     }
-    const body = r === 'me' ? { email: 'owner@example.test' } : r === 'products_all' ? S.rows
+    if (r === 'variants' && S.variantsStatus !== 200) return route.fulfill({ status: S.variantsStatus, contentType: 'application/json', body: '{"error":"boom"}' })
+    const body = r === 'me' ? { email: 'owner@example.test' } : r === 'products_all' ? S.rows : r === 'variants' ? S.variants
       : r === 'brands' ? [{ id: 1, slug: 'vanquish', name_en: 'Vanquish', name_ar: 'فانكويش', active: 1, has_logo: true, sort: 0 }, { id: 2, slug: 'nike', name_en: 'Nike', name_ar: 'نايكي', active: 1, has_logo: false, sort: 1 }]
       : r === 'stats' ? {} : r === 'content' ? {} : r === 'google_status' ? { connected: false } : r === 'mfa_status' ? { enabled: false } : r === 'passcode_info' ? { set: false } : []
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
@@ -545,6 +546,62 @@ for (const [w, lang, dark] of [[1280, 'en', false], [1280, 'en', true], [390, 'a
   })
 }
 
+// ===================================================================================================== 9b. item codes (SKU-SHOW-1220)
+head('Item codes of a product: read only, its own sizes, read once per visit')
+const VARIANTS = () => [
+  { sku: 'AIRMAX90-M', slug: 'air-max-90', size: 'M', stock: 4, cost_aed: null },
+  { sku: 'AIRMAX90-S', slug: 'air-max-90', size: 'S', stock: 0, cost_aed: null },
+  { sku: 'VANTEE-M', slug: 'vanquish-tee-white', size: 'M', stock: 9, cost_aed: null },
+]
+const codesOf = (t) => t.page.evaluate(() => {
+  const s = document.querySelector('form.admin-editor-modal .spe-codes')
+  if (!s) return null
+  return { hidden: s.hidden, text: s.textContent, codes: [...s.querySelectorAll('li code')].map((c) => c.textContent),
+    sizes: [...s.querySelectorAll('li .spe-size')].map((c) => c.textContent), stock: [...s.querySelectorAll('li .spe-stock')].map((c) => c.textContent),
+    controls: s.querySelectorAll('input, textarea, select, button').length }
+})
+{
+  await scen({ variants: VARIANTS() }, async (t) => {
+    await openEditor(t, 'air-max-90')
+    await sleep(300)
+    const c = await codesOf(t)
+    is(c && !c.hidden && JSON.stringify(c.codes) === JSON.stringify(['AIRMAX90-S', 'AIRMAX90-M']), 'the item codes of this product are listed, its sizes in order (S before M)', JSON.stringify(c))
+    is(c && !c.text.includes('VANTEE-M'), "another product's item code is not listed", c && c.text)
+    is(c && JSON.stringify(c.stock) === JSON.stringify(['Stock 0', 'Stock 4']), 'each size shows its count', JSON.stringify(c && c.stock))
+    is(c && c.controls === 0, 'the list has no box or button: nothing in it can change a code', String(c && c.controls))
+    // (the Catalogue screen's other blocks read the same route too, so the check is on the reopening: it adds no read)
+    const reads = () => t.S.calls.filter((x) => x.r === 'variants').length
+    const first = reads()
+    await t.page.evaluate(() => document.querySelector('.admin-editor-actions button[type="button"]').click()); await sleep(200)
+    await openEditor(t, 'air-max-90'); await sleep(300)
+    const c2 = await codesOf(t)
+    is(reads() === first && c2 && JSON.stringify(c2.codes) === JSON.stringify(['AIRMAX90-S', 'AIRMAX90-M']), 'a second opening within 20 seconds uses the list already read (no new read)', `${first} then ${reads()}`)
+    is(t.errs.length === 0, 'no page errors', t.errs.join(' | '))
+  })
+  await scen({ variants: VARIANTS() }, async (t) => {
+    await openNew(t); await sleep(300)
+    const c = await codesOf(t)
+    is(c === null || c.hidden === true, 'a new product (no sizes yet) gets no item-code list', JSON.stringify(c))
+  })
+  await scen({ variantsStatus: 500 }, async (t) => {
+    await openEditor(t, 'air-max-90'); await sleep(400)
+    const c = await codesOf(t)
+    is(c && !c.hidden && /could not be read \(http 500\)/.test(c.text), 'when the list cannot be read the editor says so and changes nothing', c && c.text)
+  })
+  await scen({ lang: 'ar', w: 390, variants: VARIANTS() }, async (t) => {
+    await openEditor(t, 'air-max-90'); await sleep(300)
+    const c = await codesOf(t)
+    is(c && /رموز الأصناف/.test(c.text) && c.codes.length === 2, 'Arabic on a phone: the heading and both codes show', c && c.text.slice(0, 90))
+  })
+  await scen({ variants: VARIANTS() }, async (t) => {
+    await openEditor(t, 'air-max-90'); await sleep(300)
+    await fill(t, 'Sale price (KWD)', '30')
+    await save(t); await sleep(400)
+    const p = posts(t)[0]
+    is(!!p && !('sku' in p.b) && !JSON.stringify(p.b).includes('AIRMAX90'), 'saving the product sends no item code', p ? Object.keys(p.b).join(',') : 'no save went out')
+  })
+}
+
 // ===================================================================================================== 10. mutations
 head('MUTATIONS: each rule cut, its check goes red')
 const mutate = (from, to) => {
@@ -575,6 +632,8 @@ const MUTANTS = [
   ['the slug is not checked against the catalogue', 'else if (S.rows && slug !== E.origSlug && rowBySlug(slug)) msg', 'else if (false) msg', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Web name', 'air-max-90'); return await save(t) })],
   ['no image-path rule', "var bad = v !== '' && !LINK.test(v)", 'var bad = false', async (js) => scen({ js }, async (t) => { await openEditor(t, 'vanquish-tee-white'); await fill(t, 'Main image path', '/images/products/my photo.jpg'); return await save(t) })],
   ['dates written as typed (no UTC)', 'var utc = kw === \'\' ? \'\' : (ms == null ? null : fmtDT(ms - KW))', 'var utc = kw', async (js) => scen({ js }, async (t) => { await openEditor(t, 'air-max-90'); await t.page.fill('#spe-dfrom', '2026-12-10T18:00'); await sleep(200); return (await F(t)).utcFrom === '2026-12-10T18:00' })],
+  ['another product\'s item codes listed', 'if (r && r.slug === slug && clean(r.sku)) out.push', 'if (r && clean(r.sku)) out.push', async (js) => scen({ js, variants: VARIANTS() }, async (t) => { await openEditor(t, 'air-max-90'); await sleep(300); const c = await codesOf(t); return !!c && c.text.includes('VANTEE-M') })],
+  ['sizes not put in order', 'out.sort(function (a, b) { return sizeRank(a.size) - sizeRank(b.size) || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0) })', '', async (js) => scen({ js, variants: VARIANTS() }, async (t) => { await openEditor(t, 'air-max-90'); await sleep(300); const c = await codesOf(t); return !!c && JSON.stringify(c.codes) !== JSON.stringify(['AIRMAX90-S', 'AIRMAX90-M']) })],
 ]
 for (const [name, from, to, run] of MUTANTS) {
   const js = mutate(from, to)

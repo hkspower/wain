@@ -300,6 +300,7 @@
       "cards-1119",
       "product-shape-1119",
       "magic-zoom",
+      "logo-trim-1220",
       "no-zoom-badge",
       "product-back",
       "ajax-memo",
@@ -888,6 +889,19 @@
       "triggers": [
         "@storefront-js",
         "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "logo-trim-1220",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 300,
+      "minOk": 12,
+      "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
         "@storefront-src"
       ]
     },

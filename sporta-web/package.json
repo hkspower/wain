@@ -60,6 +60,7 @@
     "test:cards-1119": "node scripts/cards-1119-test.mjs",
     "test:product-shape-1119": "node scripts/product-shape-1119-test.mjs",
     "test:magic-zoom": "node scripts/magic-zoom-test.mjs",
+    "test:logo-trim-1220": "node scripts/logo-trim-1220-test.mjs",
     "test:no-zoom-badge": "node scripts/no-zoom-badge-test.mjs",
     "test:product-back": "node scripts/product-back-test.mjs",
     "test:ajax-memo": "node scripts/ajax-memo-test.mjs",
