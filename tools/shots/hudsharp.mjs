@@ -263,6 +263,14 @@ const RUNS = `(() => {
     if (!raw || !raw.trim()) continue;
     const el = t.parentElement;
     if (!el || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    // A readout inside a group that is display:none is not drawn at all:
+    // the NOS readout is hidden whenever the car has no NOS kit. Walk the
+    // ancestors and skip it, rather than measure pixels that are not there.
+    let hidden = false;
+    for (let a = el; a && a !== root.parentElement; a = a.parentElement) {
+      if (getComputedStyle(a).display === "none") { hidden = true; break; }
+    }
+    if (hidden) continue;
     const rg = document.createRange();
     rg.selectNodeContents(t);
     const r = rg.getBoundingClientRect();
