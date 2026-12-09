@@ -303,6 +303,7 @@
       "product-back",
       "ajax-memo",
       "topbar-account-1120",
+      "ai-tab-1209",
       "viewer-pro",
       "home-brands",
       "product-names",
@@ -941,6 +942,21 @@
       "minOk": 187,
       "parse": "auto",
       "measuredSec": 330,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "ai-tab-1209",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 1500,
+      "minOk": 211,
+      "parse": "auto",
+      "measuredSec": 292,
       "quick": false,
       "triggers": [
         "@storefront-js",

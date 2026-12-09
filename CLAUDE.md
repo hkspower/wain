@@ -1646,3 +1646,28 @@ guaranteed to be the baseline commit's).
   contrast 4, areas 18, native-e2e 26, config 32, admin-polish 681, addons-brands 141; 0 FAIL).
 - Mistakes to know: a shell command that names `public/sporta-admin-brands.js` is refused by the privacy plugin (use Grep / Read); the compiled storefront
   mounts the bag drawer OUTSIDE `.storefront-root`, so a rule for it must not start with that class.
+- **AI TAB 1209** (owner, 2026-12-09: "add sport ai to main manu"; built, NOT deployed; add-on only, `sporta-features.js` alone, no API, no migration). The main menu
+  row gets a LAST tab, "سبورتا AI" (the assistant's own name in both languages, `translations.js` assistant.title), because the top bar's own AI button is hidden
+  ([tacc-1], owner's 2026-11-20 choice) and nobody could open the assistant. It is a `<button>` (it goes nowhere) that presses the compiled launcher
+  (`.app-header .navbar-ai`, still in the page and owned by React; the launcher toggles), so the panel, AI PANEL 1119 and its close button are the build's own;
+  `aria-expanded` follows the launcher's. One li of ours, put back last after a re-render, a second copy removed, a missing launcher does nothing. The phone grid
+  gets one column per tab (`--sporta-tabs`; 7 tabs hold on one line from 360 px, 12px labels at 374 and below, 340 / 320 scroll inside the row as the five-tab row
+  did). **The "AI" word, the open tab and the hovered tab are the logo orange with `!important`: MONO-1112 (`sporta-ui-colours.css` rule 2) paints every text in the
+  header white with `!important`, so a plain colour or the build's `hover:text-brand-bright` never shows.** The menu row's keyboard ring is white on this build
+  (3px, -3px offset) and the new tab has the same one. Bringing the top-bar icon back = delete [tacc-1]; the tab then is one more way in. Proof:
+  `npm run test:ai-tab-1209` (211 checks, 292 s, the real compiled storefront, ar + en, 390 / 1280 and 320-414 px, open / close / keyboard / language toggle /
+  router / removed / duplicated / missing launcher, 15 mutants each red when cut); registered in the gate (browser, serial). `test:catalogue-page`'s six-column
+  mutant now switches the AI block off (it would otherwise hide the cut: the AI rule writes over the six-column rule). Neighbours green: js-guard 46,
+  topbar-account-1120 187, ai-panel 36, account-1120 172, home-features 338, center-text 133, addons-brands 141, cart-ux 342, release-gate 204; menu-layout 328 ok /
+  2 FAIL = the recorded two. FAIL identically WITHOUT this change (checked with the file put back to HEAD): `test:product-back` 148 ok / 17 FAIL (the breadcrumb
+  is not in the capture's product page) and `test:catalogue-page` 85-86 ok / 5-6 FAIL (it expects the 2026-11-03 capture's 46 products, today's has 32; its
+  layout-shift check flakes 0.0228 vs 0.0206 or 0.0035 vs 0.0010 with and without). Release when the owner says "deploy": `--only sporta-features.js` (check the plan's
+  live -> release bytes: the live file is commit `95d8de3d`'s plus whatever was shipped since).
+- **Email check 2026-12-09 ("fix email notification", no symptom given): nothing is failing on the live shop.** Read-only probe `scripts/live-mail-health.mjs`
+  (one-shot compose, key PRESENCE only, masked, deleted afterwards): `mail_from` is set on @sporta.com.kw, `mail_reply_to` and `warehouse_email` are set,
+  `admin_alert_email` and `customer_mail_from` are absent (code defaults); `fulfilment_outbox` has 2 rows, both sent (last 2026-11-05 12:00:01 UTC), none unsent, none
+  failed, no `warehouse_mail_*` or alert action in the activity log for 30 days; whatsapp and verification queues empty. **The live shop has had NO ORDER since
+  2026-09-30 15:57:58 UTC (120 orders; the 119 with no warehouse message predate the outbox)**, 70 days, although the stock-claim fix went live on 2026-11-02: so no
+  order mail has been triggered since, and the order path itself is the thing to look at if orders are expected (owner question; traffic or a checkout fault
+  cannot be told apart from here without a POST, which live probes never make). Latent, NOT changed: `cron-fulfilment.php` `sporta_send_mail` refuses to send when
+  `mail_reply_to` is empty, while `store_send_admin_mail` falls back to the from address; harmless while the live config has it, a one-line API fix if ever wanted.

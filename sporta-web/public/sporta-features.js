@@ -6756,3 +6756,91 @@
   } catch (e) { /* the account page works without the card */ }
 })()
 /* ===== LOYALTY 1204 - end ===== */
+
+/* ===== AI TAB 1209 - begin ==================================================
+ * (owner, 2026-12-09: "add sport ai to main manu"). The top bar's Sporta AI button is not shown (TOPBAR ACCOUNT 1120, [tacc-1] of sporta-shadows.css:
+ * the owner swapped it for the account icon), so nobody could open the assistant. This puts it back where the owner asked: a tab at the END of the
+ * main menu row (Home, Shop, Catalogue, About, Contact, Account, Sporta AI), named سبورتا AI in BOTH languages (the shop's own rule for the assistant's
+ * name: src/i18n/translations.js, assistant.title).
+ *
+ * It is a BUTTON, not a link: it goes nowhere, it opens the assistant's panel. It does that by pressing the compiled launcher (button.navbar-ai, still in
+ * the page and still owned by React, only not drawn), so the panel, its state, its look (AI PANEL 1119) and its close button are exactly the build's
+ * own; pressing the tab again closes it (the launcher toggles). aria-expanded follows the launcher's. If the launcher is missing the tab does nothing
+ * (and says nothing: the shop is what it was). Nothing of the compiled header is edited, moved or removed: ONE li of ours inside the menu list, put
+ * back last if the router re-renders the list. The phone row's grid columns follow the number of tabs (the CATALOGUE tab's rule had six).
+ * No request, no storage. Bringing the top-bar icon back means deleting [tacc-1]; then this tab is one more way in, not a second assistant.
+ * ============================================================================================================================ */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaAiTab) return
+    window.__sportaAiTab = true
+    if (location.pathname.indexOf('/backends') === 0) return
+    if (!window.MutationObserver) return
+    var TAB_CLASS = 'navbar-link flex min-h-11 items-center px-2 transition hover:text-brand-bright '
+    var scheduled = false
+
+    function addStyle(id, css) {
+      if (document.getElementById(id)) return
+      var s = document.createElement('style'); s.id = id; s.textContent = css; document.head.appendChild(s)
+    }
+    function launcher() { return document.querySelector('.app-header .navbar-ai') || document.querySelector('.app-header .assistant-launcher') }
+    function isOpen() { var l = launcher(); return !!l && l.getAttribute('aria-expanded') === 'true' }
+
+    function make() {
+      var li = document.createElement('li'); li.setAttribute('data-sporta-ai-tab', '1'); li.__sportaAi = true
+      var b = document.createElement('button'); b.type = 'button'
+      b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false')
+      b.appendChild(document.createTextNode('سبورتا '))
+      var ai = document.createElement('span'); ai.className = 'sporta-ai-tab__ai'; ai.textContent = 'AI'; b.appendChild(ai)
+      b.addEventListener('click', function () {
+        try { var l = launcher(); if (l) l.click() } catch (e) { /* the shop is what it was */ }
+        schedule()
+      })
+      li.appendChild(b)
+      return li
+    }
+
+    function sync() {
+      scheduled = false
+      var ul = document.querySelector('.navbar-secondary ul')
+      if (!ul) return
+      // ONE tab: the one this script made (a copy made by cloneNode has the marker attribute but no click handler and no expando) stays, any other goes
+      var all = ul.querySelectorAll('[data-sporta-ai-tab]'), li = null
+      for (var i = 0; i < all.length; i++) { if (!li && all[i].__sportaAi === true) li = all[i]; else all[i].parentNode.removeChild(all[i]) }
+      if (!li) {
+        li = make()
+        ul.appendChild(li)
+        // The phone row is a grid of equal columns sized for the tabs there were (sporta-bag-touch.css [menu-3]: five; the CATALOGUE tab: six). One
+        // column per tab, the label a little smaller and the padding a little less so the row still fits one line from 360 px; below that it scrolls
+        // inside itself, without a scrollbar, as it already did.
+        addStyle('sporta-ai-nav-css', '.app-header .navbar-secondary ul [data-sporta-ai-tab] button{background:none;border:0;cursor:pointer;font-family:inherit;color:inherit}'
+          // MONO-1112 (sporta-ui-colours.css rule 2) paints every text inside the header white with !important, so the orange has to be !important too
+          // and more specific: the "AI", the open tab and a hovered tab (a pointer that can hover) are the logo orange, as the build's own tabs would be
+          + '.storefront-root .app-header .navbar-secondary ul [data-sporta-ai-tab] .sporta-ai-tab__ai,.storefront-root .app-header .navbar-secondary ul [data-sporta-ai-tab] button[aria-expanded="true"]{color:var(--brand-bright,#ff7b17) !important}'
+          + '@media (hover:hover){.storefront-root .app-header .navbar-secondary ul [data-sporta-ai-tab] button:hover{color:var(--brand-bright,#ff7b17) !important}}'
+          + '@media (max-width:639px){.app-header div.navbar-secondary>ul[data-sporta-ai-nav][data-sporta-ai-nav]{grid-template-columns:repeat(var(--sporta-tabs,7),minmax(min-content,1fr));padding-inline:.25rem}'
+          + '.app-header .navbar-secondary ul[data-sporta-ai-nav] .navbar-link{padding-inline:.25rem;font-size:.8125rem}}'
+          + '@media (max-width:374px){.app-header .navbar-secondary ul[data-sporta-ai-nav] .navbar-link{font-size:.75rem}}')
+      }
+      if (ul.lastElementChild !== li) ul.appendChild(li)
+      if (ul.getAttribute('data-sporta-ai-nav') !== '1') ul.setAttribute('data-sporta-ai-nav', '1')
+      var n = String(ul.children.length)
+      if (ul.style.getPropertyValue('--sporta-tabs') !== n) ul.style.setProperty('--sporta-tabs', n)
+      var b = li.firstChild, open = isOpen()
+      b.className = TAB_CLASS + (open ? 'text-brand-bright' : 'text-white/80')
+      var want = open ? 'true' : 'false'
+      if (b.getAttribute('aria-expanded') !== want) b.setAttribute('aria-expanded', want)
+    }
+    function schedule() {
+      if (scheduled) return
+      scheduled = true
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { try { sync() } catch (e) { scheduled = false } })
+      else setTimeout(function () { try { sync() } catch (e) { scheduled = false } }, 0)
+    }
+
+    new MutationObserver(function () { try { schedule() } catch (e) { /* ignore */ } }).observe(document.documentElement, { childList: true, subtree: true })
+    schedule()
+  } catch (e) { /* the menu is what it was */ }
+})()
+/* ===== AI TAB 1209 - end ===== */

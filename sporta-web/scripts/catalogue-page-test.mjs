@@ -538,15 +538,18 @@ const shown = (list, f) => list.filter(f).length
 
 head('mutations')
 const src = FEATURES
+const NO_AI = (t) => t.replace('window.__sportaAiTab = true', 'window.__sportaAiTab = true; return')
 const MUT = [
   ['without the hiding rule', src.replace("'main[data-sporta-cat]>:not(#sporta-catalogue){display:none!important}#sporta-catalogue{min-height:70vh}'", "'#sporta-catalogue{min-height:70vh}'").replace('html[data-sporta-cat-path] #main>:not(#sporta-catalogue){display:none!important}', ''), async (c) => (await pageFacts(c.page)).notFound === false],
-  ['without the six-column rule', src.replace('grid-template-columns:repeat(6,minmax(min-content,1fr));', ''), async (c) => (await tabs(c.page)).oneRow],
+  // AI TAB 1209 adds a seventh tab with its OWN column rule (one column per tab, written over this one on a phone), which would hide the cut of this rule: the
+  // block is switched off for this mutant so the row is the six tabs this rule was written for (the AI tab has its own suite, test:ai-tab-1209)
+  ['without the six-column rule', NO_AI(src.replace('grid-template-columns:repeat(6,minmax(min-content,1fr));', '')), async (c) => (await tabs(c.page)).oneRow],
   ['without the canonical', src.replace("ensureLink('canonical', '', l === 'en' ? bare + '?lang=en' : bare)", ''), async (c) => (await pageFacts(c.page)).canon.length === 1],
   ['without the failed-load guard', src.replace("if (failedAt && (tries >= 3 || Date.now() - failedAt < 10000)) return", ''), async (c) => { await c.ctx.route('**/sporta-catalogue.js*', (r) => { c.asked = (c.asked || 0) + 1; r.abort() }); await c.page.reload({ waitUntil: 'commit' }); await c.page.waitForTimeout(1200); await c.page.evaluate(() => { for (let i = 0; i < 60; i++) { const d = document.createElement('i'); document.body.appendChild(d); d.remove() } }); await c.page.waitForTimeout(1200); return c.asked === 1 }],
   ['without the clean-up', src.replace("else if (page || document.getElementById('sporta-catalogue') || document.head.querySelector('[data-sporta-cat-head]')) unmount()", ''), async (c) => { await c.page.click('.navbar-secondary a[href="/shop"]'); await c.page.waitForTimeout(1200); return (await pageFacts(c.page)).host === 0 }],
 ]
 for (const [label, text, check] of MUT) {
-  if (text === src) { is(false, `mutation "${label}": the cut text was found`); continue }
+  if (text === src || text === NO_AI(src)) { is(false, `mutation "${label}": the cut text was found`); continue }
   const m = await start({ js: { 'sporta-features.js': text } })
   const c = await ctxOf(m.srv, 'en', 390)
   await c.page.goto(m.srv.base + (label.includes('six') ? '/' : '/catalogue')); await c.page.waitForTimeout(label.includes('six') ? 900 : 2500)
