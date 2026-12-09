@@ -1542,12 +1542,15 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       </p>
       {/* px-4: the header, the transcript and the notice sit 16px in, and the
           box sat 12 — the input started 4px outside everything above it
-          (15 October). Installed, the tab bar pads for the home bar, so the
-          form does not — except while the box has focus on a touch screen and
-          the tab bar has stepped aside (see the frame). */}
+          (15 October). Inline on /callcenter, installed, the tab bar pads for
+          the home bar, so the form does not — except while the box has focus
+          on a touch screen and the tab bar has stepped aside (see the frame).
+          On /salem there is no tab bar (AppTabBar returns null there), so the
+          form keeps the inset: `standalone:pb-3` on both put the box on the
+          iPhone's home indicator in the installed app (9 December). */}
       <form
         onSubmit={send}
-        className={`flex shrink-0 items-stretch gap-2 bg-sea-950 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] standalone:pb-3 standalone:pointer-coarse:has-[#salem-q:focus]:pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${wide}`}
+        className={`flex shrink-0 items-stretch gap-2 bg-sea-950 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${inline ? "standalone:pb-3 standalone:pointer-coarse:has-[#salem-q:focus]:pb-[calc(0.75rem+env(safe-area-inset-bottom))]" : ""} ${wide}`}
       >
         <label htmlFor="salem-q" className="sr-only">
           {WAIN_AI_CHAT_COPY.placeholder}

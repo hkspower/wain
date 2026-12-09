@@ -1540,6 +1540,25 @@ await section('keyboard focus stays on a control that exists, or moves to the bo
   await t.ctx.close();
 });
 
+await section('installed, the box keeps the home-bar inset on /salem, where no tab bar pads it', async () => {
+  // AppTabBar returns null on /salem, so the form's `standalone:pb-3` (written
+  // for the tab bar that pads the home bar on /callcenter) left the box on the
+  // iPhone's home indicator in the installed app. env(safe-area-inset-bottom)
+  // is 0 in a headless browser, so the computed padding cannot tell the two
+  // apart: the class each page carries is what can be checked.
+  const page = await fresh('/salem/');
+  const own = await page.p.locator('form:has(#salem-q)').getAttribute('class').catch(() => '');
+  ok('/salem: the box drops no inset when installed', !String(own).includes('standalone:pb-3'));
+  ok('/salem: the box pads for the home bar', String(own).includes('env(safe-area-inset-bottom)'));
+  await page.ctx.close();
+  const cc = await fresh('/callcenter/');
+  await cc.p.getByRole('tab', { name: 'سالم' }).click({ timeout: 3000 }).catch(() => {});
+  await cc.p.locator('#salem-q').waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  const inl = await cc.p.locator('form:has(#salem-q)').getAttribute('class').catch(() => '');
+  ok('/callcenter: inline, the tab bar pads the home bar, so the box does not', String(inl).includes('standalone:pb-3'));
+  await cc.ctx.close();
+});
+
 await browser.close();
 console.log(fails.length ? `\n${fails.length} failed` : '\nكل شي تمام');
 console.log(`${counts.pass} passed, ${fails.length} failed`);
