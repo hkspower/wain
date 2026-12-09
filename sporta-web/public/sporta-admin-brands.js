@@ -12991,7 +12991,7 @@
       open: 'Edit sizes', title: 'Edit sizes and stock',
       intro: 'Type in any box. Nothing is saved until you press Save changes. Each size is saved against its own version, so a change made in another session is never overwritten.',
       search: 'Search name, code or size', allCats: 'All categories', changedOnly: 'Changed only', refresh: 'Refresh',
-      colProduct: 'Product', colSize: 'Size', colStock: 'Stock', colLow: 'Low level', colCost: 'Unit cost (KWD)', colStatus: 'Status',
+      colProduct: 'Product', colSize: 'Size', colStock: 'Stock', colLow: 'Low level', colCost: 'Unit cost (KWD)', colStatus: 'Status', noCost: 'Not set',
       same: 'Same', changed: 'Changed', saving: 'Saving…', saved: 'Saved', conflict: 'Changed elsewhere, not saved',
       stale: 'Changed elsewhere since you typed. Your typed values were dropped.', error: 'Not saved: {m}', stopped: 'Not saved (stopped)',
       badStock: 'Stock: a whole number from 0 to 999999.', badLow: 'Low level: a whole number from 0 to 999999.',
@@ -13007,7 +13007,7 @@
       open: 'تعديل المقاسات', title: 'تعديل المقاسات والمخزون',
       intro: 'اكتب في أي خانة. لا يُحفظ شيء حتى تضغط «حفظ التغييرات». يُحفظ كل مقاس بإصداره الخاص، فلا يُكتب فوق تغيير تم من جلسة أخرى.',
       search: 'ابحث بالاسم أو الرمز أو المقاس', allCats: 'كل الفئات', changedOnly: 'المتغيّر فقط', refresh: 'تحديث',
-      colProduct: 'المنتج', colSize: 'المقاس', colStock: 'المخزون', colLow: 'حدّ التنبيه', colCost: 'تكلفة الوحدة (د.ك)', colStatus: 'الحالة',
+      colProduct: 'المنتج', colSize: 'المقاس', colStock: 'المخزون', colLow: 'حدّ التنبيه', colCost: 'تكلفة الوحدة (د.ك)', colStatus: 'الحالة', noCost: 'غير محدّدة',
       same: 'مطابق', changed: 'متغيّر', saving: 'جارٍ الحفظ…', saved: 'تم الحفظ', conflict: 'تغيّر من جلسة أخرى، لم يُحفظ',
       stale: 'تغيّر من جلسة أخرى بعد كتابتك. أُلغيت القيم التي كتبتها.', error: 'لم يُحفظ: {m}', stopped: 'لم يُحفظ (أُوقف الحفظ)',
       badStock: 'المخزون: رقم صحيح من 0 إلى 999999.', badLow: 'حدّ التنبيه: رقم صحيح من 0 إلى 999999.',
@@ -13286,6 +13286,17 @@
       '.sie-in.sie-cost{width:7.5rem}',
       '.sie-in[aria-invalid=true]{border:2px solid #b42318}',
       '.sie-st{font-size:.85rem;font-weight:600}',
+      // a phone: no sideways scroll. Each size is one card: product and size on top, then stock, low level and unit cost in a row,
+      // then the status. Before this the cost and status columns were out of sight to the right of the dialog.
+      '@media (max-width:640px){.sie-ov{padding:.5rem}.sie-dlg{max-height:96vh}.sie-head,.sie-intro,.sie-tools{padding-inline:.75rem}.sie-body{padding:0 .75rem}',
+      '.sie-table thead{display:none}.sie-table,.sie-table tbody{display:block;width:100%}',
+      '.sie-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem .625rem;padding:.75rem 0;border-bottom:1px solid #e5e7eb}',
+      '.sie-table td{display:block;border:0;padding:0;min-width:0}',
+      '.sie-table tr td:nth-child(1){grid-column:1 / span 2}',
+      '.sie-table tr td:nth-child(2){grid-column:3;grid-row:1;justify-self:end;font-weight:700}',
+      '.sie-table td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;color:#374151;margin-bottom:.2rem}',
+      '.sie-table tr td:nth-child(6){grid-column:1 / -1}',
+      '.sie-in{width:100%;min-width:0}}',
       '.sie-st-changed{color:#B34D00}',
       '.sie-st-bad,.sie-st-error,.sie-st-conflict,.sie-st-stale{color:#b42318}',
       '.sie-st-saved{color:#166534}',
@@ -13393,6 +13404,8 @@
     var inp = el('input', 'sie-in' + (cls ? ' ' + cls : ''))
     inp.type = 'text'; inp.setAttribute('inputmode', mode); inp.setAttribute('autocomplete', 'off')
     inp.setAttribute('aria-label', label)
+    // an uncosted size says so in its empty box (it used to be a blank box, which reads as "forgotten")
+    if (field === 'cost') inp.placeholder = t('noCost')
     inp.value = editValue(r, field)
     inp.addEventListener('input', function () {
       setEdit(r, field, inp.value)
@@ -13406,10 +13419,11 @@
     var name = nameOf(r)
     var p = el('td'); p.appendChild(el('div', '', name)); p.appendChild(el('div', 'sie-sub', r.sku)); tr.appendChild(p)
     tr.appendChild(el('td', '', r.size))
-    tr.appendChild(inputCell(r, 'stock', 'numeric', '', name + ' ' + r.size + ' ' + t('colStock')))
-    tr.appendChild(inputCell(r, 'low', 'numeric', '', name + ' ' + r.size + ' ' + t('colLow')))
-    tr.appendChild(inputCell(r, 'cost', 'decimal', 'sie-cost', name + ' ' + r.size + ' ' + t('colCost')))
-    var sc = el('td'); var st = el('span', 'sie-st'); sc.appendChild(st); tr.appendChild(sc)
+    // data-label: the column heading, shown above each box on a phone (the table becomes one card per size there)
+    var c1 = inputCell(r, 'stock', 'numeric', '', name + ' ' + r.size + ' ' + t('colStock')); c1.setAttribute('data-label', t('colStock')); tr.appendChild(c1)
+    var c2 = inputCell(r, 'low', 'numeric', '', name + ' ' + r.size + ' ' + t('colLow')); c2.setAttribute('data-label', t('colLow')); tr.appendChild(c2)
+    var c3 = inputCell(r, 'cost', 'decimal', 'sie-cost', name + ' ' + r.size + ' ' + t('colCost')); c3.setAttribute('data-label', t('colCost')); tr.appendChild(c3)
+    var sc = el('td'); var st = el('span', 'sie-st'); sc.appendChild(st); sc.setAttribute('data-label', t('colStatus')); tr.appendChild(sc)
     S.cells[r.sku] = st
     var s = statusOf(r)
     st.textContent = s.text; st.className = 'sie-st sie-st-' + s.k
