@@ -6844,3 +6844,35 @@
   } catch (e) { /* the menu is what it was */ }
 })()
 /* ===== AI TAB 1209 - end ===== */
+
+/* ===== NEW CUSTOMER QUOTE 1210: the price check carries the shopper's session =====
+ * The compiled checkout asks ?r=discount for its price with credentials: 'omit' and no customer header, so the quote never
+ * knows who is signed in. The order does (credentials include and X-Sporta-Customer: 1), and the new-customer offer is
+ * account-based: a quote without the session would show full price while the order charged 30% less, and the order's
+ * quote check would refuse every eligible customer (409 quote_changed). This wraps fetch for that one same-origin POST:
+ * it adds the session and the header, nothing else. The body, the URL and the answer are the page's own.
+ * The server reads the session only with the header, a JSON body and no cross-site request (api.php, the discount route).
+ */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaNewCustomerQuote) return
+    window.__sportaNewCustomerQuote = true
+    var original = window.fetch
+    if (typeof original !== 'function') return
+    var QUOTE = /\/api\/api\.php\?r=discount(?:&|$)/
+    window.fetch = function (input, init) {
+      try {
+        var url = typeof input === 'string' ? input : (input && input.url) || ''
+        var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase()
+        if (method === 'POST' && QUOTE.test(url) && new URL(url, location.href).origin === location.origin) {
+          var headers = new Headers((init && init.headers) || (input && input.headers) || undefined)
+          headers.set('X-Sporta-Customer', '1')
+          init = Object.assign({}, init || {}, { credentials: 'include', headers: headers })
+        }
+      } catch (e) { /* the call goes out as the page made it */ }
+      return original.call(this, input, init)
+    }
+  } catch (e) { /* the quote is what it was */ }
+})()
+/* ===== NEW CUSTOMER QUOTE 1210 - end ===== */

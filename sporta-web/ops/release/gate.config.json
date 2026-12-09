@@ -3649,6 +3649,19 @@
       ]
     },
     {
+      "name": "new-customer-offer",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 20,
+      "parse": "auto",
+      "measuredSec": 20,
+      "quick": false,
+      "triggers": [
+        "@php-store"
+      ]
+    },
+    {
       "name": "loyalty",
       "needs": "rig",
       "parallelSafe": false,

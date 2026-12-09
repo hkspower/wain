@@ -231,6 +231,7 @@
     "test:admin-inventory-phone": "node scripts/admin-inventory-phone-test.mjs",
     "test:admin-product-onoff": "node scripts/admin-product-onoff-test.mjs",
     "test:loyalty": "php scripts/loyalty-test.php",
+    "test:new-customer-offer": "php scripts/new-customer-offer-test.php",
     "test:loyalty-ui": "node scripts/loyalty-ui-test.mjs",
     "test:favicon-google": "node scripts/favicon-google-test.mjs",
     "test:fabric": "node scripts/fabric-test.mjs",
