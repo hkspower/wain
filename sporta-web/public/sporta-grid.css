@@ -112,6 +112,16 @@
   }
 }
 
+/* [gs-1b] GRID-1212: 600-639px. The block above starts at 640px, so a 600px screen fell back to two columns of ~276px and a
+ * 640px screen had three of ~190px: the card got BIGGER on the narrower screen. Three columns need 3 x 10.75rem + 2 gaps
+ * (172px cards at 1x text) inside a 600px screen's ~550px listing, so the same rule starts at 600px with that minimum. Larger
+ * text still falls back to two columns (the rem minimum, as in [gs-1]). 640px and up are unchanged. */
+@media (min-width: 600px) and (max-width: 639.98px) {
+  .storefront-root :is(.catalog-page, .catalog-wishlist) .product-grid:not(:has(> :nth-child(4):last-child)) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(10.75rem, 30%)), 1fr));
+  }
+}
+
 /* [gs-2] LADDER, a grid of exactly 4 cards goes 4 across at 768-1023px. Live it is 3 + 1 (one card alone on row 2:
  * home essentials, the product page's related row, a 4-product brand) and the card jumps 310px -> 226px at 1024.
  * Measured width at 768 / 820 / 900 / 1023: 168.5 / 180.7 / 199.5 / 228.4px, one row, 1023 -> 1024 continuous
