@@ -1741,3 +1741,7 @@ guaranteed to be the baseline commit's).
   lookup fails. Also open, accepted or pre-existing: a 19-digit card of SP + 11 + 8 digits; a 12-digit card (minimum 13); newlines and gaps of 4 or more characters end
   a card (pre-existing); the English "do I earn points on my orders" routes to order status (existing routing). The assistant suite passes on this commit (2,330 ok,
   0 FAIL).
+- **Owner decision 2026-12-09: option (a), accept the card-split gap.** The 4-digit cap on order tokens is NOT applied: a 16-digit card split at a letter after
+  10 or fewer digits after "SP" still passes (e.g. "SP4111111111a 111111"). Order lookups with a phone in the same message keep working. The gap is recorded here
+  as an accepted risk, not a fixed one. Next: full gate on this commit, a review that takes this decision as given, then the full deploy the owner asked for
+  (scope as chosen: AI tab shown, loyalty included, root brand files held back).
