@@ -340,6 +340,15 @@ const prodR = inspectUrlset(prodXml)
 report('public/sitemap-pages.xml validates (strict XML, https www locs, hreflang reciprocal, lastmod W3C and not future)', pagesR, `${pagesR.urls.length} URLs`)
 report('public/sitemap-products.xml validates', prodR, `${prodR.urls.length} URLs`)
 is(!/\bpriority\b|\bchangefreq\b/.test(pagesXml + prodXml), 'no <priority>/<changefreq> (Google ignores them)')
+// THE SHOP'S PRODUCTS, NOT THE CATALOG'S (2026-12-09). The fixture is the live api's list (r=products): the same rule the shop lists by, and
+// the list the products sitemap serves while the database is down. The committed file and the generator must both hold to it.
+const LISTED = JSON.parse(read(join(WEB, 'scripts', 'fixtures', 'shop-listable-products-2026-12-09.json'))).map((p) => p.slug).sort()
+const fallbackSlugs = [...new Set(prodR.urls.map((u) => u.loc.replace(`${ORIGIN}/product/`, '').replace(/\?lang=en$/, '')))].sort()
+is(JSON.stringify(fallbackSlugs) === JSON.stringify(LISTED) && prodR.urls.length === LISTED.length * 2,
+  'public/sitemap-products.xml lists exactly the products the shop lists, each in both languages',
+  `${fallbackSlugs.length} products, ${prodR.urls.length} URLs; extra ${fallbackSlugs.filter((s) => !LISTED.includes(s)).slice(0, 5).join(' ')}`)
+is(/PRODUCTS\.filter\(\(p\) => SHOP_LISTABLE\.has\(p\.slug\)\)/.test(read(join(WEB, 'scripts', 'generate-seo.mjs'))),
+  'the generator writes the products fallback from the shop\'s list, not from the whole catalog (npm run seo / release would put hidden products back)')
 is(new Set([...pagesR.urls, ...prodR.urls].map((u) => u.loc)).size === pagesR.urls.length + prodR.urls.length,
   'no URL appears in two child files')
 
@@ -772,9 +781,12 @@ http_response_code(404); echo 'nf';
   const downI = inspectUrlset(down.body)
   const staticN = inspectUrlset(prodXml).urls.length
   if (down.status === 200) {
-    gap(`database down: sitemap-products.xml answers 200 with the SHIPPED static file (${downI.urls.length} URLs, dated at the last release), not a 5xx`,
-      `Cache-Control "${down.headers['cache-control']}". Not empty, so Google does not read it as "everything deleted", but products added or removed since the release are wrong until the database is back`)
-    is(downI.urls.length === staticN && !downI.problems.length, 'the stale fallback is at least the full, valid committed list', `${downI.urls.length} URLs`)
+    // The fallback is served with a 200 on purpose (not empty, so Google does not read it as "everything deleted"). It must carry the
+    // products the shop lists, which is what the database would have listed: the 14 hidden products were in it until 2026-12-09.
+    const downSlugs = [...new Set(downI.urls.map((u) => u.loc.replace(`${ORIGIN}/product/`, '').replace(/\?lang=en$/, '')))].sort()
+    is(JSON.stringify(downSlugs) === JSON.stringify(LISTED), 'database down: the fallback lists exactly the products the shop lists (the live api list, in both languages)',
+      `${downSlugs.length} products; extra ${downSlugs.filter((s) => !LISTED.includes(s)).slice(0, 5).join(' ')}`)
+    is(downI.urls.length === staticN && !downI.problems.length, 'the fallback is the full, valid committed list', `${downI.urls.length} URLs`)
     is(/no-cache|no-store/.test(down.headers['cache-control'] ?? ''), 'the stale fallback is sent no-cache (it will be refetched the moment the database is back)')
   } else is(down.status >= 500, 'database down: a 5xx, not a healthy 200', String(down.status))
   const downIdx = await get(D, '/sitemap.xml')

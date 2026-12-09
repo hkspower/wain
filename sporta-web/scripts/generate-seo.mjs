@@ -30,6 +30,20 @@ const PRODUCTS = sandbox.window.SPORTA_PRODUCTS
 const CATEGORIES = sandbox.window.SPORTA_CATEGORIES.filter((c) => c.id !== 'all')
 if (!PRODUCTS?.length) throw new Error('catalog not found')
 
+// THE PRODUCTS THE SHOP LISTS. public/sitemap-products.xml is the fallback the products sitemap serves while the database is down
+// (sitemap-products.php), so it must carry the products the shop shows, not every product in the catalog. Until 2026-12-09 this
+// file was written from the whole catalog and listed 14 products the shop has hidden (no photo), and every `npm run seo` or
+// `npm run release` put them back. The fixture is the live api's own list (GET /api/api.php?r=products, the same rule the shop uses):
+// when the listed products change, save that list as a new dated fixture and point SHOP_LISTABLE_FIXTURE at it.
+const SHOP_LISTABLE_FIXTURE = 'shop-listable-products-2026-12-09.json'
+const SHOP_LISTABLE = new Set(
+  JSON.parse(readFileSync(join(web, 'scripts', 'fixtures', SHOP_LISTABLE_FIXTURE), 'utf8')).map((p) => p.slug),
+)
+const missingFromCatalog = [...SHOP_LISTABLE].filter((slug) => !PRODUCTS.some((p) => p.slug === slug))
+if (missingFromCatalog.length) console.warn(`shop product(s) not in the catalog, left out of the fallback sitemap: ${missingFromCatalog.join(' ')}`)
+// The web fallbacks (public/sitemap-products.xml and public/llms.txt) list these; the catalog itself stays whole for sporta-html5.
+const SHOP_PRODUCTS = PRODUCTS.filter((p) => SHOP_LISTABLE.has(p.slug))
+
 // ---------- sitemaps ----------
 // A sitemap index with one child per url class, honest per-url <lastmod>, and
 // nothing Google ignores. See scripts/lib/sitemap.mjs for why priority,
@@ -64,8 +78,8 @@ function pageEntries(site, pages) {
   })
 }
 
-function productEntries(site, productUrl, lang) {
-  return PRODUCTS.map((p) => {
+function productEntries(site, productUrl, lang, products = PRODUCTS) {
+  return products.map((p) => {
     const loc = productUrl(p.slug)
     return {
       loc,
@@ -75,9 +89,9 @@ function productEntries(site, productUrl, lang) {
   })
 }
 
-function writeSitemapSet(site, dir, pages, productUrl, lang) {
+function writeSitemapSet(site, dir, pages, productUrl, lang, products = PRODUCTS) {
   const pageSet = pageEntries(site, pages)
-  const productSet = productEntries(site, productUrl, lang)
+  const productSet = productEntries(site, productUrl, lang, products)
   const newest = (set) => set.reduce((t, e) => (e.lastmod > t ? e.lastmod : t), set[0].lastmod)
 
   writeFileSync(join(dir, 'sitemap-pages.xml'), buildUrlset(pageSet))
@@ -117,7 +131,7 @@ const staticPages = [
   ['/returns.html', h('returns.html')],
 ]
 
-writeSitemapSet('web', join(web, 'public'), reactPages, (slug) => `${SITE}/product/${slug}`, 'en')
+writeSitemapSet('web', join(web, 'public'), reactPages, (slug) => `${SITE}/product/${slug}`, 'en', SHOP_PRODUCTS)
 writeSitemapSet('html5', html5, staticPages, (slug) => `${SITE}/product.html?p=${slug}`, 'en')
 
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
@@ -134,9 +148,9 @@ const brandOf = (p) =>
 const catName = { women: 'Women', men: 'Men', outerwear: 'Sporta Outlet', accessories: 'Accessories' }
 const catNameAr = { women: 'نسائي', men: 'رجالي', outerwear: 'سبورتا أوتلت', accessories: 'إكسسوارات' }
 
-function llms(productUrl, shopUrl) {
+function llms(productUrl, shopUrl, products = PRODUCTS) {
   const catalog = CATEGORIES.map((c) => {
-    const items = PRODUCTS.filter((p) => p.category === c.id)
+    const items = products.filter((p) => p.category === c.id)
       .map((p) => `- [${p.en ?? p.name.en}](${productUrl(p.slug)}) — ${p.name?.ar ?? ''} — ${kwd(p.price)}${p.badge ? ` (${p.badge.en})` : ''}`)
       .join('\n')
     return `### ${catName[c.id]} / ${catNameAr[c.id]}\n${items}`
@@ -176,7 +190,7 @@ function llms(productUrl, shopUrl) {
 - Sporta Outlet (سبورتا أوتلت): hoodies, zip hoodies, smart jackets, windbreakers
 - Accessories (إكسسوارات): caps, gym bags, shakers, lifting straps, socks, phone straps
 
-## Product catalog (${PRODUCTS.length} products, prices in KWD)
+## Product catalog (${products.length} products, prices in KWD)
 
 ${catalog}
 
@@ -191,7 +205,7 @@ store answers Arabic and English inquiries on WhatsApp +965 2209 1914.
 
 writeFileSync(
   join(web, 'public', 'llms.txt'),
-  llms((slug) => `${SITE}/product/${slug}`, `${SITE}/shop`),
+  llms((slug) => `${SITE}/product/${slug}`, `${SITE}/shop`, SHOP_PRODUCTS),
 )
 writeFileSync(
   join(html5, 'llms.txt'),
