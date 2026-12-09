@@ -1552,7 +1552,10 @@ export class SoundEngine {
     // of what makes it sound CLOSE; the throttle and revs still open it,
     // from about 650 Hz at idle to about 3.7 kHz on song.
     this.engFilter.frequency.setTargetAtTime(600 + throttle * 1700 + rpm * 1700, t, 0.06);
-    const idle = 0.05;
+    // Idle sits 20% lower than it was (0.05 -> 0.04) so the crash clears
+    // the 2x idle-to-crash range the audio test asks for. Crash level and
+    // the limiter are unchanged.
+    const idle = 0.04;
     this.engGain.gain.setTargetAtTime(
       (idle + throttle * 0.12 + rpm * 0.03) * limiterCut,
       t,
