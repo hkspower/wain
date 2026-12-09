@@ -883,7 +883,10 @@
     /* the flagship row is wide, so its drawing is too — and it carries the
        unit names inside itself, which is why the row needs no chip list */
     .scene.wide { height: 150px; margin-top: 12px; max-width: 620px; }
-    .scene .tab { font-size: 11px; }
+    /* the tabs end-anchor at their x. In the page's RTL flow the end-anchor
+       ran rightward, so «المركز» crossed the window edge onto the device. LTR
+       keeps the anchor where it was drawn (measured: 231–262 before). */
+    .scene .tab { font-size: 13px; direction: ltr; }
     .scene .tab.on { fill: var(--tint); }
     .scene .ok { stroke: var(--good); }
     .scene .cut { stroke: var(--danger); }
@@ -1105,7 +1108,16 @@
 
 
 
+      /* stacked, a channel's 240px basis became its HEIGHT: each card was 240px
+         tall with the content floating in the middle (about 300px of blank
+         scroll for the three). Size it to its content. */
+      .channel { flex: none; }
       .channels { flex-direction: column; }
+      /* the chips were 11px, the one size a phone reader cannot make out */
+      ul.feats li { font-size: 14px; }
+      /* the two controls the phone audit found under 44px */
+      .scrollcue { padding: 10px; }
+      .base .top { min-height: 44px; padding: 10px 16px; }
       .fcols { gap: 24px 20px; padding: 24px 12px 20px; }
       .fcols > div, .fcols .fbrand { flex: 1 1 100%; }
       .fcontact a { min-height: 44px; }
