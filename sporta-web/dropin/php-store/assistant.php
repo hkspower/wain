@@ -5958,8 +5958,11 @@ function assistant_redact(string $s): string
     // next digits are exactly a phone (8) or 11 more; otherwise the card rule applies. The card run has no upper bound (it was 30 digits, so
     // a run of 32 or more was never masked). Accepted residual: a 19-digit card of SP + 11 digits + 8 digits (the order-and-phone shape).
     $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?![A-Za-z0-9]*\d(?:[A-Za-z0-9]*\d){10})(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
-        static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return '[order]'; }, $s) ?? $s;
-    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n]{0,3}\p{Nd})|(?<=[Ss][Pp])\p{Nd}{11}[^\p{Nd}\n]{0,3}(?:\p{Nd}{8}|\p{Nd}{11})(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
+        static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return "\u{E000}"; }, $s) ?? $s;
+    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n]{0,3}\p{Nd})|(?<=[Ss][Pp])\p{Nd}{11}[^\p{Nd}\n]{0,3}(?:\p{Nd}{8}|\p{Nd}{11})(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s);
+    // REVIEW 2026-12-09 (fourth review, minor): a PCRE failure on a huge input (JIT stack) must never pass the text through unmasked; the whole
+    // message is withheld instead. The route caps messages at 500 characters, so this is a guard, not a path.
+    if ($s === null) return '[message removed]';
     // A security code, a PIN or a one-time code, with its digits.
     //
     // The keyword is matched on the customer's OWN spelling, so the Arabic is written for both: «كلمة السر» (ta marbuta) as well
@@ -5980,7 +5983,7 @@ function assistant_redact(string $s): string
     $s = preg_replace('/(\[card number removed\][^\p{Nd}\n]{0,12})\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/u', '$1[expiry removed]', $s) ?? $s;
     // The order numbers set aside above go back in, in the order they were read.
     if ($setAside) {
-        $s = preg_replace_callback('/\[order\]/', static function () use (&$setAside): string { return (string) (array_shift($setAside) ?? '[order]'); }, $s) ?? $s;
+        $s = preg_replace_callback('/\x{E000}/u', static function () use (&$setAside): string { return (string) (array_shift($setAside) ?? ''); }, $s) ?? $s;
     }
     return $s;
 }

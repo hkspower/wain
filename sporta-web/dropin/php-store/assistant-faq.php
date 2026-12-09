@@ -3057,7 +3057,9 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                 $reply = $L('برنامج النقاط مو شغّال حاليًا.', 'The points programme is not running at the moment.');
             } else {
                 $rate = (int)$f['loyalty']['earn'];
-                $reply = $L('عند الشراء وأنت مسجّل الدخول تكسب نقاطًا على الطلبات المدفوعة، بمعدل ' . $rate . ' نقطة لكل دينار. استخدام النقاط في الدفع ما زال غير متاح.',
+                // Arabic counts the points by their form: one, two, three to ten, and eleven and up (review 2026-12-09, minor)
+                $arRate = $rate === 1 ? 'نقطة واحدة' : ($rate === 2 ? 'نقطتين' : (($rate >= 3 && $rate <= 10) ? assistant_faq_digits((string)$rate, true) . ' نقاط' : assistant_faq_digits((string)$rate, true) . ' نقطة'));
+                $reply = $L('عند الشراء وأنت مسجّل الدخول تكسب نقاطًا على الطلبات المدفوعة، بمعدل ' . $arRate . ' لكل دينار. استخدام النقاط في الدفع ما زال غير متاح.',
                     'Signed-in customers earn ' . $rate . ' point' . ($rate === 1 ? '' : 's') . ' per KWD on paid orders. Using points at checkout is not available yet.');
             }
             $reply .= ' ' . $L('وفيه أكواد الخصم عند إتمام الطلب، وأي عرض تلقائي شغال وقتها', 'There are also discount codes at checkout, and any automatic offer running at the time')
