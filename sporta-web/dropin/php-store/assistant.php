@@ -5947,9 +5947,11 @@ function assistant_redact(string $s): string
     // (16 digits, or groups of four) is still masked whole (review 2026-12-02).
     // AN ORDER NUMBER WITH LETTERS, THEN A PHONE (2026-12-09): "SP1UYQXK2LHQ06N 96599887766" was read as ONE 13-digit card, because the
     // order's last digits and the phone's eleven sit two characters apart, and the whole message was answered as a card warning. A card
-    // has no letters, so a token with both letters and digits is set aside as "[order]" (no digit in it, so nothing joins to it) and put
+    // has no letters, so a token with both letters and digits is set aside as a private-use placeholder (no digit in it, so nothing joins to it) and put
     // back, unchanged, after the card rule. A card glued to "SP" with digits only is not set aside (review 2026-12-02 still holds).
     $setAside = [];
+    // The placeholder is a private-use character; a customer's own copy of it is removed so it can never be swapped for an order (review 2026-12-09, fifth).
+    $s = str_replace("\u{E000}", '', $s);
     // REVIEW 2026-12-09 (second review, blocker, still open after the first fix): a set-aside token may hold at most 10 digits. Order numbers are
     // "SP" plus base-36 characters (about 4 digits in 14 characters), and card digits split by a letter ("SP411111111111a1111") are not
     // order digits. The digit-only order number is "SP" plus exactly 11 digits (the date-and-sequence form), so only that length is let
@@ -5959,7 +5961,7 @@ function assistant_redact(string $s): string
     // phone on its own line is kept. The card run has no upper bound (a run of 32 or more was never masked before).
     $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?![A-Za-z0-9]*\d(?:[A-Za-z0-9]*\d){10})(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
         static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return "\u{E000}"; }, $s) ?? $s;
-    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n]{0,3}\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s);
+    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n\x{E000}]{0,3}\p{Nd}))(?:\p{Nd}[^\p{Nd}\n\x{E000}]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s);
     // REVIEW 2026-12-09 (fourth review, minor): a PCRE failure on a huge input (JIT stack) must never pass the text through unmasked; the whole
     // message is withheld instead. The route caps messages at 500 characters, so this is a guard, not a path.
     if ($s === null) return '[message removed]';
@@ -5975,10 +5977,10 @@ function assistant_redact(string $s): string
           . 'auth(?:entication|orization|orisation)?\s*code|sms\s*code|secret\s*(?:code|number)|passcode|passwor?d|'
           . '(?:ال)?(?:رمز|كود|رقم)\s*(?:ال)?(?:[أاإ]مان|تحقق|سري|حماي[ةه]|[أاإ]من|تأكيد|تاكيد|الدخول|التحقق|السري|[أاإ]لأمان)|'
           . '(?:ال)?رمز|(?:ال)?سي\s*في\s*في|(?:ال)?سي\s*في\s*سي|(?:ال)?باسورد|(?:ال)?بن\s*كود|كلم[ةه]\s*(?:ال)?(?:سر|مرور)|(?:ال)?او\s*تي\s*بي)';
-    $s = preg_replace('/(?<![\p{L}\p{N}])[وبلفك]?' . $word . '(?![\p{L}])[^\p{Nd}.?!؟\n]{0,40}?(?<![\p{Nd}])\p{Nd}{3,8}(?![\p{Nd}])/iu',
-                      '[code removed]', $s) ?? $s;
+    $s = preg_replace_callback('/(?<![\p{L}\p{N}])[وبلفك]?' . $word . '(?![\p{L}])[^\p{Nd}.?!؟\n]{0,40}?(?<![\p{Nd}])\p{Nd}{3,8}(?![\p{Nd}])/iu',
+                      static fn (array $m): string => '[code removed]' . str_repeat("\u{E000}", substr_count($m[0], "\u{E000}")), $s) ?? $s;
     // An expiry written as such ("exp 12/27", "valid thru 12-2027", «تاريخ الانتهاء ١٢/٢٧») …
-    $s = preg_replace('/(?<![\p{L}\p{N}])(?:exp(?:iry|iration|ires|\.)?|valid(?:\s+(?:thru|through|until|till))?|تاريخ\s*الانتهاء|تاريخ\s*الأنتهاء|انتهاء)\s*(?:date)?\s*(?:is|=|:|#|-)?\s*\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/iu', '[expiry removed]', $s) ?? $s;
+    $s = preg_replace_callback('/(?<![\p{L}\p{N}])(?:exp(?:iry|iration|ires|\.)?|valid(?:\s+(?:thru|through|until|till))?|تاريخ\s*الانتهاء|تاريخ\s*الأنتهاء|انتهاء)\s*(?:date)?\s*(?:is|=|:|#|-)?\s*\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/iu', static fn (array $m): string => '[expiry removed]' . str_repeat("\u{E000}", substr_count($m[0], "\u{E000}")), $s) ?? $s;
     // … and one that follows a removed number with nothing to name it.
     $s = preg_replace('/(\[card number removed\][^\p{Nd}\n]{0,12})\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/u', '$1[expiry removed]', $s) ?? $s;
     // The order numbers set aside above go back in, in the order they were read.
