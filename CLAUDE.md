@@ -1714,3 +1714,13 @@ guaranteed to be the baseline commit's).
   coverage, uncosted value, tile corrections, photos). Not in this release, still undeployed: the accounts screen (`7956c663`, `425818ae`), the brand sort and
   the title changes that come after `52f08b4b` in that file. Health before and after identical (`/`, `/shop`, `/checkout`, `/backends` 200, products 32).
   Not yet seen in a real browser on the live Inventory screen.
+- **Full deploy, review of 167fbdb4 (2026-12-09): NOT READY, and NOT deployed.** The independent review (API release set: 14 changed files and 2 new, live
+  baseline f89c6478 for assistant.php) found one blocker and three majors. Fixed on the branch after that review:
+  (1) BLOCKER `assistant.php` `assistant_redact`: a card glued to "SP" with a letter after it (`SP4111111111111111x`, `sp4111111111111111a please`) was
+  set aside as an order and passed unmasked; the order-number rule now skips any run with 13 or more digits in a row. Regression cases in `test:assistant`.
+  (2) MAJOR `admin.php` `product_image_upload`: the body read used the 16 MiB default, so the 25 and 34 MiB checks were unreachable; now `store_body(34 MiB)`.
+  (3) MAJOR `assistant-faq.php` loyalty answer said there is no points programme; it now says signed-in customers earn points on paid orders and points cannot be
+  used at checkout yet. (4) MINOR `dbcenter-manifest.php` regenerated (`--check` current). (5) MINOR `xbrl.php`: the 12-digit bound is documented as a policy,
+  not an overflow limit; the monthly and yearly export answer `amount_out_of_range` (422) instead of a generic 500.
+  **Open, owner decisions (not changed):** a REFUNDED or VOIDED order keeps its loyalty points (phase 2 decision); `hero` default size changed tall -> short
+  (commit 3ef7e9f9), visible on a shop with no saved hero size. A fresh independent review and the full gate must run on the fixed HEAD before any deploy.

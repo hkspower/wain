@@ -1718,7 +1718,9 @@ if ($r === 'products_all') {
 // quality setting touches them. SVG is deliberately excluded because an SVG
 // served from our own origin can contain active content.
 if ($r === 'product_image_upload' && $method === 'POST') {
-    $b = store_body();
+    // The read limit must match the checks below (review 2026-12-09, major): with the 16 MiB default a 13 to 25 MB original was refused
+    // with request_too_large before the 25 MiB check could see it.
+    $b = store_body(34 * 1024 * 1024);
     $data = (string)($b['data'] ?? '');
     $name = (string)($b['name'] ?? 'product-image');
     // 25 MiB of file = about 34 MiB of base64 text (4/3), plus the "data:image/...;base64," prefix.
@@ -2608,7 +2610,13 @@ if ($r === 'xbrl_export') {
     $from = is_string($_GET['from'] ?? null) ? $_GET['from'] : '';
     $to = is_string($_GET['to'] ?? null) ? $_GET['to'] : '';
     if (!xbrl_period_ok($from, $to)) store_fail('invalid_period', 400);
-    $out = xbrl_build($db, $from, $to, store_setting($db, 'inventory_finance'), 'Sporta', 'SPORTA-PLACEHOLDER');
+    try {
+        $out = xbrl_build($db, $from, $to, store_setting($db, 'inventory_finance'), 'Sporta', 'SPORTA-PLACEHOLDER');
+    } catch (RuntimeException $e) {
+        // A stored amount the export will not carry (xbrl_fils): a clear answer, never a generic 500 (review 2026-12-09, minor).
+        if ($e->getMessage() === 'amount_out_of_range') store_fail('amount_out_of_range', 422);
+        throw $e;
+    }
     store_admin_event($db, $admin, 'xbrl_export');
     if (($_GET['format'] ?? '') === 'json') store_out($out['values']);
     header('Content-Type: application/xml; charset=utf-8');
@@ -2632,7 +2640,12 @@ if ($r === 'accounts_report') {
     for ($m = 1; $m <= 12; $m++) {
         $from = sprintf('%04d-%02d-01', $y, $m);
         $to = (new DateTimeImmutable($from))->modify('last day of this month')->format('Y-m-d');
-        $out = xbrl_build($db, $from, $to, $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
+        try {
+            $out = xbrl_build($db, $from, $to, $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
+        } catch (RuntimeException $e) {
+            if ($e->getMessage() === 'amount_out_of_range') store_fail('amount_out_of_range', 422);
+            throw $e;
+        }
         // REVIEW 2026-12-03 (major 4): Inventories is the stock on hand TODAY, not at the end of each month, so it is not a monthly
         // figure. It stays in the year total below, where InventoriesAsOf says when it was counted.
         $monthValues = $out['values'];

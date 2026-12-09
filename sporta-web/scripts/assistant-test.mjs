@@ -3144,6 +3144,13 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
   const KEEP = ['SP26112600011 55512345', 'sp26112600011 99998888', 'order SP1AU702NKHTKDV phone 99998888', 'my order total is 14.500 and the delivery 1.000', 'WhatsApp me 22091914', 'I paid 14 KD on 12/11/2026 for 3 of size 42']
   const K = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, KEEP)
   KEEP.forEach((k, i) => is(K[i] === k, `still left alone: ${k}`, K[i]))
+  // review 2026-12-09 (blocker): a card glued to "SP" with a letter after it was set aside as an order and passed unmasked. Masked in full now,
+  // and an order number with letters followed by a phone is still kept whole with its phone.
+  const LATE = ['SP4111111111111111x', 'sp4111111111111111a please', 'SP1UYQXK2LHQ06N 96599887766']
+  const L = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, LATE)
+  is(!/1111/.test(L[0]) && /card number removed/.test(L[0]), `masked in full, a letter after the digits: ${JSON.stringify(LATE[0])}`, L[0])
+  is(!/1111/.test(L[1]) && /card number removed/.test(L[1]), `masked in full, a letter and a phrase after the digits: ${JSON.stringify(LATE[1])}`, L[1])
+  is(L[2] === LATE[2], `the order with letters and its phone are kept whole: ${JSON.stringify(LATE[2])}`, L[2])
   const long = '9'.repeat(40) + ' x'.repeat(3000)
   const t0 = Date.now()
   await php(`require ${JSON.stringify(AP)}; echo json_encode(assistant_redact(json_decode($argv[1])));`, long)

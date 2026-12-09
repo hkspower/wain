@@ -69,9 +69,10 @@ function xbrl_fils($v): int {
     // goes through one float, rounded to the fil, rather than being read as 0
     if (!preg_match('/^(-?)(\d+)(?:\.(\d*))?$/D', $s) && is_numeric($s)) $s = number_format((float)$s, 3, '.', '');
     if (!preg_match('/^(-?)(\d+)(?:\.(\d*))?$/D', $s, $m)) return 0;
-    // ACCOUNTING-1205: a whole part of 13 or more digits times 1000 overflows PHP's 64-bit integer and the sum silently
-    // became a float. No shop amount is that large (10^12 KWD is more than the world's money), so such a value is refused
-    // with a clear error rather than exported wrong.
+    // ACCOUNTING-1205 (corrected 2026-12-09): this is a POLICY bound, not an overflow limit. A whole part of 13 digits times 1000
+    // still fits PHP's 64-bit integer; the bound refuses a whole part above 12 digits (10^12 KWD) because no shop amount is that
+    // large, and a hand-edited value that big is better reported than exported. The admin route turns the refusal into a clear
+    // answer (amount_out_of_range), never a generic 500.
     if (strlen(ltrim($m[2], '0')) > 12) throw new RuntimeException('amount_out_of_range');
     $f = (int)$m[2] * 1000 + (int)str_pad(substr($m[3] ?? '', 0, 3), 3, '0');
     return $m[1] === '-' ? -$f : $f;

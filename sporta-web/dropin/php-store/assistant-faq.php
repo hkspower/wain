@@ -3043,7 +3043,7 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                         'I cannot change a price or give a discount from here, and I have no price-match policy to offer. The price charged is the one shown at checkout, and any offer that exists shows on the website.');
             break;
         case 'loyalty':
-            $reply = $L('ما عندنا برنامج نقاط أو كاش باك. الموجود: أكواد الخصم عند إتمام الطلب، وأي عرض تلقائي شغال وقتها', 'We do not have a points or cashback programme. What exists: discount codes at checkout, and any automatic offer running at the time')
+            $reply = $L('عند الشراء وأنت مسجّل الدخول تكسب نقاطًا على كل طلب مدفوع. استخدام النقاط في الدفع ما زال غير متاح. وفيه أكواد الخصم عند إتمام الطلب، وأي عرض تلقائي شغال وقتها', 'Signed-in customers earn points on every paid order. Using points at checkout is not available yet. There are also discount codes at checkout, and any automatic offer running at the time')
                    . ($f['birthday'] ? $L('، وكود هدية في عيد الميلاد لصاحب الحساب اللي أكّد بريده وحفظ تاريخ ميلاده قبل ٣٠ يومًا على الأقل.', ', and a birthday gift code for an account holder with a confirmed e-mail and a birthday saved at least 30 days ahead.') : '.');
             break;
         case 'price_diff':

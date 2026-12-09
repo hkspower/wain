@@ -3,7 +3,7 @@
 // `node scripts/make-dbcenter-manifest.mjs` rewrites it, `--check` (and npm run test:db-center) fails when it is stale.
 // Names only. dbcenter.php compares these with information_schema to say which migrations a database carries.
 return [
-    'tables' => ['abandoned_followup', 'admin_activity_log', 'admin_password_resets', 'admin_recovery_codes', 'admin_users', 'blocked_customers', 'brands', 'crm_contacts', 'crm_notes', 'customer_accounts', 'customer_email_verifications', 'customer_password_resets', 'discounts', 'fulfilment_outbox', 'hero_slides', 'inventory_movements', 'order_items', 'order_refunds', 'order_tracking_events', 'orders', 'payment_alerts', 'product_variants', 'products', 'rate_limit', 'return_request_events', 'return_request_items', 'return_requests', 'reviews', 'settings', 'support_messages', 'support_tickets', 'whatsapp_outbox'],
+    'tables' => ['abandoned_followup', 'admin_activity_log', 'admin_password_resets', 'admin_recovery_codes', 'admin_users', 'blocked_customers', 'brands', 'crm_contacts', 'crm_notes', 'customer_accounts', 'customer_email_verifications', 'customer_password_resets', 'discounts', 'fulfilment_outbox', 'hero_slides', 'inventory_movements', 'loyalty_points', 'order_items', 'order_refunds', 'order_tracking_events', 'orders', 'payment_alerts', 'product_variants', 'products', 'rate_limit', 'return_request_events', 'return_request_items', 'return_requests', 'reviews', 'settings', 'support_messages', 'support_tickets', 'whatsapp_outbox'],
     'migrations' => [
         'abandoned.mysql.sql' => [
             'tables' => ['abandoned_followup'],
@@ -80,6 +80,10 @@ return [
         'knet-stock.mysql.sql' => [
             'tables' => [],
             'columns' => ['orders.stock_released'],
+        ],
+        'loyalty.mysql.sql' => [
+            'tables' => ['loyalty_points'],
+            'columns' => ['loyalty_points.created_at', 'loyalty_points.customer_account_id', 'loyalty_points.id', 'loyalty_points.order_id', 'loyalty_points.points'],
         ],
         'outbox-kinds.mysql.sql' => [
             'tables' => [],
