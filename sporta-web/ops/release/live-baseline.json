@@ -9,7 +9,8 @@
     "deploy": "deploy-20261126T165631Z-cfd4668",
     "date": "2026-11-26",
     "note": "Measured by the read-only plan of 2026-11-26, not taken from the records: live api/ equals 95523354's dropin/php-store except the files listed here; it had been shipped by another session after e5224bea and not recorded. The Sporta AI release (snapshot cfd46689) then replaced assistant.php and .htaccess and added assistant-faq.php.",
-    "knetPayRef": "e5224bead829ffca8472764ada7917f0cf7a93de",
+    "knetPayRef": "dff7c59b657307ef61f79194a4fd8b97b6de24d0",
+    "knetPayNote": "deploy-20261209T090835Z-dff7c59 (2026-12-09 09:08 UTC, DEPLOY_OK, --only knet,pay): knet/knet.php and pay/callback.php replaced (loyalty earn hook, guarded by function_exists until loyalty.php is live). Undo: compose --rollback deploy-20261209T090835Z-dff7c59. Every other knet/ and pay/ file equals dff7c59b.",
     "files": {
       "dropin/php-store/admin.php": {
         "ref": "488c39bb97295cdfca2aad59a78ff52c1cd1d8c5",
