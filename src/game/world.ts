@@ -1226,7 +1226,9 @@ function billboard(track: Track, s: number, offset: number, tex: THREE.CanvasTex
   track.pointAt(s, p);
   track.sideAt(s, side);
   g.position.set(p.x + side.x * offset, 0, p.z + side.z * offset);
-  g.lookAt(p.x, 9.4, p.z);
+  // Target at the group's own height: a 9.4 m target pitched the whole board
+  // (posts and panel) back ~20 degrees away from the road.
+  g.lookAt(p.x, 0, p.z);
   return g;
 }
 
