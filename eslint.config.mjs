@@ -38,6 +38,11 @@ export default tseslint.config(
     ignores: [
       "out/**",
       ".next/**",
+      // Isolated git worktrees left by Workflow runs live under .claude/worktrees.
+      // Each is a full copy of the repository, with its own out/ and .next/, so
+      // lint read them as code: 81,645 errors on the first scan after the call-centre
+      // fix runs, none in src/. They are scratch, not source.
+      ".claude/worktrees/**",
       "ios/**",
       "flutter_app/**",
       "node_modules/**",
