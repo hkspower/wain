@@ -2286,6 +2286,35 @@ type Skin = { facade: THREE.CanvasTexture; lit: THREE.CanvasTexture; rough: THRE
 const FACADE_TILE_M = { x: 39, y: 85 };
 
 /**
+ * One storey of the facade grid, in metres: the window map repeats every
+ * 10 of its 256 rows up the tile (windowTextures paints a floor per 10
+ * rows), so 10/256 of FACADE_TILE_M.y. A building's windows are counted
+ * up from its base, so a roof that lands anywhere else in a storey cuts
+ * the top row of panes in half.
+ */
+const FACADE_FLOOR_M = (FACADE_TILE_M.y / 256) * 10;
+
+/**
+ * The roof height nearest `hRoof` that lands 1.2 m above a window head,
+ * so the parapet closes the top storey on whole windows rather than
+ * slicing through them. Measured from the box base, like the facade grid.
+ * Never shorter than one storey.
+ */
+function snapRoofToFloor(hRoof: number): number {
+  return Math.max(1, Math.round((hRoof - 1.2) / FACADE_FLOOR_M)) * FACADE_FLOOR_M + 1.2;
+}
+
+/**
+ * How far a setback rises above the shaft's parapet, snapped so its own
+ * roof also closes on a window head. Shared by the setback, plant and
+ * mast so they all sit on the same roof.
+ */
+function setbackRise(b: { h: number; r: number[] }): number {
+  const top = snapRoofToFloor(b.h + 0.9 + b.h * (0.24 + b.r[1] * 0.2));
+  return top - (b.h + 0.9);
+}
+
+/**
  * Scale a facade's UVs by the size of the instance wearing them.
  *
  * The blocks are one InstancedMesh with one material, so every building
@@ -6552,7 +6581,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
       // base starts below the floor, so the roofline lands in exactly the
       // same place it did before.
       const hArch = (10 + rand() * rand() * 55) * cityBoost;
-      const h = hArch - p.y;
+      const h = snapRoofToFloor(hArch - p.y);
       scale.set(depth, h, width);
       m.compose(p, q, scale);
       blocks.setMatrixAt(placed, m);
@@ -6721,7 +6750,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
         // The upper block steps in on all four sides and takes a third
         // of the height with it.
         const inset = 0.22 + b.r[0] * 0.16;
-        const up = b.h * (0.24 + b.r[1] * 0.2);
+        const up = setbackRise(b);
         sc.set(b.depth * (1 - inset), up, b.width * (1 - inset));
         mm.compose(onRoof(b, 0, 0, b.h + 0.9), b.q, sc);
         setbackMesh.setMatrixAt(i, mm);
@@ -6748,7 +6777,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
         const dx = (b.r[1] - 0.5) * (b.depth - pw) * 0.7;
         const dz = (b.r[2] - 0.5) * (b.width - pd) * 0.7;
         // On top of the setback if there is one, or on the main roof.
-        const base = b.setback ? b.h + 0.9 + b.h * (0.24 + b.r[1] * 0.2) : b.h + 0.9;
+        const base = b.setback ? b.h + 0.9 + setbackRise(b) : b.h + 0.9;
         sc.set(pw, ph, pd);
         mm.compose(onRoof(b, dx, dz, base), b.q, sc);
         plantMesh.setMatrixAt(i, mm);
@@ -6756,7 +6785,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
 
       masts.forEach((b, i) => {
         const mh = 6 + b.r[3] * 12;
-        const base = b.setback ? b.h + 0.9 + b.h * (0.24 + b.r[1] * 0.2) : b.h + 0.9;
+        const base = b.setback ? b.h + 0.9 + setbackRise(b) : b.h + 0.9;
         sc.set(1, mh, 1);
         mm.compose(onRoof(b, 0, 0, base + mh / 2), b.q, sc);
         mastMesh.setMatrixAt(i, mm);
