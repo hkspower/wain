@@ -41,4 +41,10 @@ INSERT INTO paint_colours (id, name, name_ar, hex, price, sort) VALUES
   ('paint-lime', 'Acid Lime', 'ليموني', '#9ad11f', 300, 28),
   ('paint-violet', 'Neon Violet', 'بنفسجي نيون', '#c814f5', 300, 29),
   ('paint-signal', 'Signal Green', 'أخضر إشارة', '#079d25', 300, 30),
-  ('paint-mauve', 'Ash Mauve', 'بنفسجي رمادي', '#806986', 200, 31);
+  ('paint-mauve', 'Ash Mauve', 'بنفسجي رمادي', '#806986', 200, 31),
+  ('paint-amber', 'Amber', 'كهرماني', '#f7b538', 250, 32),
+  ('paint-cobalt', 'Cobalt', 'كوبالت', '#1a5aa6', 250, 33),
+  ('paint-jade', 'Jade', 'يشمي', '#2aa878', 250, 34),
+  ('paint-crimson', 'Crimson', 'قرمزي', '#a0163a', 250, 35),
+  ('paint-plum', 'Plum', 'برقوقي', '#35163f', 250, 36),
+  ('paint-lilac', 'Lilac', 'ليلكي', '#cdb0e6', 200, 37);
