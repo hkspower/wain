@@ -28,13 +28,13 @@ function sporta_seo_image(mixed $raw): string {
 
 function sporta_seo_defaults(string $path): array {
     $pages = [
-        '/' => ['سبورتا | ملابس رياضية وملابس جيم في الكويت', 'Sporta | Sportswear & Gym Clothing in Kuwait',
+        '/' => ['ملابس رياضية وملابس جيم في الكويت — سبورتا', 'Sportswear & Gym Clothing in Kuwait — Sporta',
             'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع تظهر عند إتمام الشراء.',
             'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — delivery within 24 hours for 1 KWD, with payment options shown at checkout.'],
-        '/shop' => ['المتجر', 'Shop',
+        '/shop' => ['تسوق الملابس الرياضية في الكويت', 'Shop sportswear in Kuwait',
             'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات. الأسعار بالدينار الكويتي، وطرق الدفع تظهر عند إتمام الشراء، والتوصيل خلال ٢٤ ساعة.',
             'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories. Prices in Kuwaiti Dinar, payment choices at checkout, delivery within 24 hours.'],
-        '/about' => ['عن سبورتا — ملابس رياضية في الكويت', 'About Sporta — sportswear in Kuwait',
+        '/about' => ['عنّا — ملابس رياضية في الكويت', 'About us — sportswear in Kuwait',
             'سبورتا — متجر ملابس رياضية كويتي: توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع المتاحة تظهر عند إتمام الشراء، وإرجاع واستبدال وفق الشروط.',
             'Sporta is a Kuwaiti sportswear store — delivery within 24 hours for 1 KWD, payment choices shown at checkout, and return and exchange requests.'],
         '/contact' => ['تواصل مع سبورتا الكويت', 'Contact Sporta Kuwait',

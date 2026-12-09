@@ -306,8 +306,9 @@ head('audit: bands')
   is(same(await chipsOf('x:9', 'en'), ['long', 'long']), 'a 90-character override title and a 200-character description read long / long')
   is(same(await chipsOf('p:/track', 'en'), ['short', 'short']) && same(await chipsOf('p:/track', 'ar'), ['short', 'short']), 'a page whose default text is short (/track) says so in both languages')
   is(same(await chipsOf('p:/', 'en'), ['good', 'good']), 'the homepage (owner text, 44 and 130 characters) reads good / good')
-  const t = len('Shop — Sporta')
-  is((await chipsOf('p:/shop', 'en'))[0] === 'short' && t < 30, 'a page default gets " — Sporta" added, so /shop is 13 characters: short')
+  // /shop's default was "Shop" (13 characters with the brand): short. It is now a sentence that says what the page sells.
+  const t = len('Shop sportswear in Kuwait — Sporta')
+  is((await chipsOf('p:/shop', 'en'))[0] === 'good' && t >= 30 && t <= 60, 'a page default gets " — Sporta" added, so /shop reads "Shop sportswear in Kuwait — Sporta" (34 characters): good')
 }
 head('audit: flags')
 {

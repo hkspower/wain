@@ -166,6 +166,9 @@ export const translations = {
     // shop ranks in one language only.
     seo: {
       baseTitle: 'Sporta — Sports & Fitness Store in Kuwait',
+      // The page's own title. usePageMeta adds " — Sporta" after it, as seo-page.php does for the server head.
+      shopTitle: 'Shop sportswear in Kuwait',
+      aboutTitle: 'About us — sportswear in Kuwait',
       baseDesc: 'Sporta is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps and sports accessories from Gymshark, RHEO, Vanquish and more. Same-day delivery in Kuwait, 14-day returns, KNET and cash on delivery.',
       home: 'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — same-day delivery for 1 KWD, KNET, cards and cash on delivery.',
       shop: 'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories. Prices in Kuwaiti Dinar, KNET checkout, same-day delivery.',
@@ -691,6 +694,9 @@ export const translations = {
       // languages are searched with different words, and a rendered English
       // sentence would rank for nothing.
       baseTitle: 'سبورتا — متجر الملابس الرياضية في الكويت',
+      // The page's own title. usePageMeta adds " — سبورتا" after it, as seo-page.php does for the server head.
+      shopTitle: 'تسوق الملابس الرياضية في الكويت',
+      aboutTitle: 'عنّا — ملابس رياضية في الكويت',
       baseDesc: 'سبورتا متجر ملابس رياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات رياضية من جيمشارك وريو وفانكويش وغيرها. توصيل في نفس اليوم داخل الكويت، إرجاع خلال ١٤ يومًا، دفع بكي نت أو عند الاستلام.',
       home: 'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل في نفس اليوم بدينار واحد، كي نت وبطاقات ودفع عند الاستلام.',
       shop: 'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات. الأسعار بالدينار الكويتي، الدفع بكي نت، وتوصيل في نفس اليوم.',

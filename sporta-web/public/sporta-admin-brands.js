@@ -3160,13 +3160,13 @@
   // The defaults the server falls back to (api/seo-page.php sporta_seo_defaults): [title ar, title en, description ar, description en].
   // test:admin-seo compares this table with the PHP file, so a change on either side that is not made on the other fails a suite.
   var PAGES = [
-    { path: '/', name: 'Homepage', d: ['سبورتا | ملابس رياضية وملابس جيم في الكويت', 'Sporta | Sportswear & Gym Clothing in Kuwait',
+    { path: '/', name: 'Homepage', d: ['ملابس رياضية وملابس جيم في الكويت — سبورتا', 'Sportswear & Gym Clothing in Kuwait — Sporta',
       'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع تظهر عند إتمام الشراء.',
       'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — delivery within 24 hours for 1 KWD, with payment options shown at checkout.'] },
-    { path: '/shop', name: 'Shop', d: ['المتجر', 'Shop',
+    { path: '/shop', name: 'Shop', d: ['تسوق الملابس الرياضية في الكويت', 'Shop sportswear in Kuwait',
       'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات. الأسعار بالدينار الكويتي، وطرق الدفع تظهر عند إتمام الشراء، والتوصيل خلال ٢٤ ساعة.',
       'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories. Prices in Kuwaiti Dinar, payment choices at checkout, delivery within 24 hours.'] },
-    { path: '/about', name: 'About', d: ['عن سبورتا — ملابس رياضية في الكويت', 'About Sporta — sportswear in Kuwait',
+    { path: '/about', name: 'About', d: ['عنّا — ملابس رياضية في الكويت', 'About us — sportswear in Kuwait',
       'سبورتا — متجر ملابس رياضية كويتي: توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع المتاحة تظهر عند إتمام الشراء، وإرجاع واستبدال وفق الشروط.',
       'Sporta is a Kuwaiti sportswear store — delivery within 24 hours for 1 KWD, payment choices shown at checkout, and return and exchange requests.'] },
     { path: '/contact', name: 'Contact', d: ['تواصل مع سبورتا الكويت', 'Contact Sporta Kuwait',

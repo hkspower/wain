@@ -154,7 +154,7 @@ export default function About() {
     [lang, t, brands],
   )
   usePageMeta({
-    title: t.about.title,
+    title: t.seo.aboutTitle,
     description:
       lang === 'ar'
         ? 'سبورتا — متجر ملابس رياضية كويتي: توصيل في نفس اليوم، دفع كي نت، استبدال مجاني.'

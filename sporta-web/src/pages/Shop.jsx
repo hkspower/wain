@@ -45,7 +45,7 @@ export default function Shop() {
     [lang, t, catalogue],
   )
   usePageMeta({
-    title: pageName || t.nav.shop,
+    title: pageName || t.seo.shopTitle,
     // Was one string with an Arabic sentence bolted on the end, which reads
     // as neither language to a searcher in either.
     description: t.seo.shop,
