@@ -5337,12 +5337,12 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     $missed = false;
     // RETURNS AND EXCHANGES, CHECKED FROM CHAT (assistant_return_check): a return or exchange question that names an order or a phone
     // is answered from the verified lookup, before the policy answers below. With neither named, those answers stand as they were.
+    $returnsTopic = false;
     if ($reply === null && $intent === 'returns' && function_exists('assistant_return_check')) {
         $rc = assistant_return_check($db, $message, $ar);
         if ($rc !== null) {
             $reply = $rc[1] ? $rc[0] : $rc[0] . ' ' . (string) assistant_canned($cfg, 'returns', $ar);
-            // The answer is about returns, so the knowledge layer's topic says so (the regression harness reads it from there).
-            if (function_exists('assistant_faq_last')) assistant_faq_last('returns');
+            $returnsTopic = true;   // set again just below the knowledge layer's reset, which runs after this block
         }
     }
     // A contact topic when an ORDER's own state says a person must look
@@ -5350,6 +5350,8 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     $escalate = null;
 
     if (function_exists('assistant_faq_last')) assistant_faq_last(null, true);
+    // A return or exchange answered from the lookup (above) is a returns topic for the knowledge layer's reader.
+    if ($returnsTopic && function_exists('assistant_faq_last')) assistant_faq_last('returns');
     // The answers built from settings read them now: the checkout row for the two that name the fee and the methods,
     // the returns policy and the shipping row for every answer that can quote a window, a fee or an area. A hello and
     // a thank-you quote none and do not pay for the lookup.
