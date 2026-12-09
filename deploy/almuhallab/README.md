@@ -1,0 +1,17 @@
+# almuhallab-code.com: deploy zips
+
+These zips are fetched by the almuhallab server at a pinned commit and applied by its
+deployer. The deployer takes a snapshot of the whole site folder first and then copies the
+zip's files over the site. It does not delete anything.
+
+## The company page (9 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-company-926f4a17.zip` | `index.html`, `favicon.svg`, `og.png`, `sitemap.xml`, `robots.txt`, `llms.txt`, `404.html`, `manifest.webmanifest`, `icon.svg`, `logo.svg` | `926f4a17b1cb3eafbcacf64059a74d6e4fed662b6fba972ada2db6a2a34d37f4` |
+
+- **The company page** as it stands on `main` at `644881f` and later: the fixed masthead with its
+  spacer, the voice button, the 14px labels, the colour fixes, and the mobile fixes.
+- **Not in this zip:** the service worker, the stylesheets, the service pages and the fonts already on
+  the server. The page keeps the server's current `sw.js`, and the fonts it references are on the server.
+- **Files** are `0644`, so the deployer keeps the modes.
