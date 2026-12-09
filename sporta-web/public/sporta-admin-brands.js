@@ -19980,7 +19980,8 @@
     tb.appendChild(tot)
     tbl.appendChild(tb)
     body.appendChild(el('p', 'sacc-unit', t('kwd')))
-    body.appendChild(tbl)
+    // A table wider than the dialog scrolls in its own box, so no column is ever cut off (phone widths: five columns of KWD figures).
+    var scroll = el('div', 'sacc-scroll'); scroll.appendChild(tbl); body.appendChild(scroll)
     body.appendChild(el('p', 'sacc-note', t('note')))
     // A line sold with no cost recorded is in the sale price and not in the costs: the profit is too high by its cost. Counted, not guessed.
     var missing = Number(y.CostMissingLines) || 0
@@ -20022,7 +20023,9 @@
       '.sacc-msg{padding:1rem;border-radius:.75rem;background:#f3f4f6}',
       '.sacc-err{background:#fff1f2;color:#9f1239}',
       '.sacc-unit{font-size:.8125rem;color:#4b5563;margin:0 0 .25rem}',
-      '.sacc-warn{margin:.75rem 0 0;padding:.75rem 1rem;border-radius:.75rem;background:#fff7ed;color:#7c2d12;font-size:.875rem;font-weight:600}'
+      '.sacc-warn{margin:.75rem 0 0;padding:.75rem 1rem;border-radius:.75rem;background:#fff7ed;color:#7c2d12;font-size:.875rem;font-weight:600}',
+      '.sacc-scroll{overflow-x:auto;max-width:100%}',
+      '@media (max-width:479px){.sacc{padding:.75rem}.sacc-table{font-size:.8125rem}.sacc-table th,.sacc-table td{padding:.375rem .125rem}}'
     ].join('\n')
     document.head.appendChild(s)
   }
