@@ -43,6 +43,8 @@ const XBRL_NS_IFRS = 'https://xbrl.ifrs.org/taxonomy/2023-03-23/ifrs-full';
 const XBRL_SHOP_TZ = 'Asia/Kuwait';
 
 function xbrl_period_ok(string $from, string $to): bool {
+    // The shape first: createFromFormat() throws a ValueError on a NUL byte (an uncaught 500 on the export route).
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $to)) return false;
     $a = DateTimeImmutable::createFromFormat('!Y-m-d', $from);
     $b = DateTimeImmutable::createFromFormat('!Y-m-d', $to);
     if (!$a || !$b || $a->format('Y-m-d') !== $from || $b->format('Y-m-d') !== $to) return false;
