@@ -28,7 +28,6 @@
 --   11. abandoned.mysql.sql abandoned card orders and the admin follow-up notes
 --   12. admin-passcode.mysql.sql the admin device passcode columns
 --   13. fabric.mysql.sql   the fabric a product is made of, with optional percentages
---   14. loyalty.mysql.sql  loyalty points earned on paid orders (phase 1: earning only)
 
 
 -- ========================================================================
@@ -857,10 +856,6 @@ create table if not exists payment_alerts (
   constraint payment_alerts_resolution_ck check (resolution is null or resolution in ('refunded','voided','dismissed'))
 ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
 
--- The e-mail a guest order was placed with. Orders imported from OpenCart carry it, and the CRM uses it to
--- find a contact when an order has no usable phone (crm_guest_key). Added with no AFTER clause, like every column here.
-alter table orders add column if not exists customer_email varchar(120) null;
-
 
 -- ========================================================================
 -- customers.mysql.sql — optional customer accounts
@@ -1586,23 +1581,3 @@ alter table admin_users
 -- No `after` clause, on purpose: the column is appended, so every database that runs this (or install.mysql.sql) ends up with
 -- the same column order, and the schema records (ops/db/expected-schema.json) do not shift the columns after it.
 alter table products add column if not exists fabric varchar(160) null;
-
-
--- ========================================================================
--- loyalty.mysql.sql — loyalty points earned on paid orders (phase 1: earning only)
--- ========================================================================
-
--- Loyalty points, phase 1: points EARNED on a paid order, one row per order.
--- The customer's balance is the sum of their rows; nothing is redeemed yet.
--- One row per order (unique on order_id): a paid order is credited once, however
--- many times the payment callback or the admin settle path runs for it.
--- Re-running this file is safe.
-create table if not exists loyalty_points (
-  id                  bigint unsigned auto_increment primary key,
-  order_id            bigint unsigned not null,
-  customer_account_id bigint unsigned not null,
-  points              int unsigned not null,
-  created_at          timestamp not null default current_timestamp,
-  unique key uq_loyalty_order (order_id),
-  key idx_loyalty_customer (customer_account_id, created_at)
-) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
