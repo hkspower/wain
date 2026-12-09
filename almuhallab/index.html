@@ -330,7 +330,7 @@
     /* the space the fixed masthead leaves in the page. The script sizes it to
        the expanded bar, so compacting the bar leaves the page where it was. */
     .mast-space { height: 253px; }
-    @media (max-width: 640px) { .mast-space { height: 226px; } }
+    @media (max-width: 640px) { .mast-space { height: 202px; } }
     html.scrolled .brand { gap: 4px; }
     html.scrolled .brand .logo { width: 39px; height: 42px; }
     html.scrolled .brand .name { font-size: 20px; }
@@ -1080,6 +1080,10 @@
     /* ═══════ mobile ═══════ */
     @media (max-width: 640px) {
       header { padding: 12px 12px 0; }
+      /* at the top of the page the phone bar showed the tagline under the English
+         line, a quarter of the screen before any content; the scrolled bar has
+         never shown it. Hidden on phones; desktop keeps the full lockup. */
+      header .brand small { display: none; }
       .brand .logo { width: 54px; height: 58px; }
       .brand .name { font-size: 25px; }
       .brand .en { font-size: 12px; letter-spacing: .08em; }
