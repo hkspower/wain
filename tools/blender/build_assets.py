@@ -347,6 +347,11 @@ def _fit_to_crown(tris, ring, crown, label):
     re-cut along the other diagonal whenever that lowers the cost of the
     pair (Lawson's local optimisation, with a data-dependent cost in
     place of the empty circle). Every swap lowers the total, so it stops.
+
+    src/game/cars.ts cutFlank is the same rule with the same numbers
+    (FLANK_SAMPLE, the thin-triangle floor, the 1e-6 margin), run on the
+    stand-in bodies; tests/standin.mjs checks every shipped flank is
+    already a fixed point of it. Change one, change both.
     """
     ring = np.asarray(ring, dtype=np.float64)
     crowned = crown(ring)

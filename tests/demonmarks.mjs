@@ -5,12 +5,14 @@
 // tests/demon.mjs measures the marks in a browser, on a car built a
 // moment ago. That car wears the EXTRUDED body: the authored loft
 // (public/models/car-gtr.glb) arrives later, over the network, and
-// models.ts swaps it in underneath the decals. The two disagree about the
-// flank by up to 118 mm — the extrusion tucks in under the shoulder and
-// the loft is nearly vertical — so a band laid on the one is buried in
-// the other. That is how the Demon's flank mark came to be 26% showing in
-// the game and 99% showing in the test: the test measured the car the
-// game had already stopped drawing.
+// models.ts swaps it in underneath the decals. The two used to disagree
+// about the flank by up to 118 mm — the extrusion tucked in under the
+// shoulder and the loft is nearly vertical — so a band laid on the one was
+// buried in the other. That is how the Demon's flank mark came to be 26%
+// showing in the game and 99% showing in the test: the test measured the
+// car the game had already stopped drawing. (The extrusion's flank is now
+// cut by the loft's rule, fitFlankToCrown, so they agree; this test still
+// measures the car the game draws, which is what keeps that true.)
 //
 // So the swap is done here exactly as models.ts does it (crown the loft,
 // refuse it if shellFit would, put it on the car, call refitShell), and
@@ -97,8 +99,8 @@ const extruded = () => createCar(opts);
 
 /** ...and as the game has it a moment later: models.ts's settle(), slot
  *  for slot. Returns the car and what shellFit said about the body. */
-function authored() {
-  const g = createCar(opts);
+function authored(extra = {}) {
+  const g = createCar({ ...opts, ...extra });
   const by = {};
   g.traverse((o) => { if (o.isMesh && o.userData.shell) by[o.userData.shell] = o; });
   const fit = shellFit(shells.body, by.body.geometry);
@@ -358,7 +360,45 @@ console.log(`  ${lidMarks} marks left on the lid  ` + check(lidMarks === 0, "the
 const hv = share(solids, hood);
 console.log(`\nhood      ${pct(hv)} of the artwork is clear  ` + check(hv >= 0.9, `${pct(1 - hv)} of the hood mark is covered`));
 
-// --- 4. The fallback: no loft, the extrusion. Smaller and less visible
+// --- 4. With the Full-Length Side Graphic. Any car can buy it, and it
+// runs through the Demon's quarter in the beltline lane. It stands 12 mm off
+// the paint and the skull 22, so the stripe passes under the skull; at one
+// standoff the two decals share a plane and fight for it. That was hidden
+// while the extrusion leaned in and the stripe, laid against it, sat inside
+// the loft; with the two flanks cut alike it is on the paint.
+{
+  const { g, fit: f2 } = authored({ fullStripe: true });
+  settle(g);
+  const stripes = marksOf(g, "full-stripe");
+  const marks = marksOf(g, "demon-flank");
+  const dbl = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const v = new THREE.Vector3();
+  let over = 0, least = Infinity;
+  for (const m of marks) {
+    const side = Math.sign(boxOf(m).getCenter(new THREE.Vector3()).x);
+    const strip = stripes.find((s) => Math.sign(boxOf(s).getCenter(new THREE.Vector3()).x) === side);
+    if (!strip) continue;
+    const probe = new THREE.Mesh(strip.geometry, dbl);
+    probe.matrixWorld.copy(strip.matrixWorld);
+    const pos = m.geometry.getAttribute("position");
+    for (let k = 0; k < pos.count; k++) {
+      v.fromBufferAttribute(pos, k).applyMatrix4(m.matrixWorld);
+      ray.set(new THREE.Vector3(side * 30, v.y, v.z), new THREE.Vector3(-side, 0, 0));
+      const h = ray.intersectObject(probe, false)[0];
+      if (!h) continue;
+      over++;
+      least = Math.min(least, side * (v.x - h.point.x));
+    }
+  }
+  const ok = f2.ok && stripes.length === 2 && marks.length === 2 && over > 0 && least >= 0.005;
+  console.log(`stripe    the full-length stripe crosses ${over} skull points, ${over ? mm(least) : "-"} under it at the least  ` +
+    check(ok, !f2.ok ? "shellFit refused the loft for the striped Demon"
+      : stripes.length !== 2 || marks.length !== 2 ? `the striped Demon wears ${stripes.length} stripes and ${marks.length} flank marks, not two of each`
+      : over === 0 ? "the full-length stripe no longer crosses the skull, so this measures nothing; move the check"
+      : `the full-length stripe stands within ${mm(least)} of the skull it crosses: the two decals fight for one plane`));
+}
+
+// --- 5. The fallback: no loft, the extrusion. Smaller and less visible
 // there, and still present, on the skin and clear of the belt.
 {
   const g = settle(extruded());

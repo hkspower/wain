@@ -514,9 +514,11 @@ export function upgradeCarShells(group: THREE.Group, style: BodyStyle): void {
       // cars.ts is what stops the four styles that HAVE an authored
       // shell from showing a flat hero car in front of curved traffic.
       //
-      // The Blender loft should grow this when it is next run — the
-      // crown is exported in profiles.json now, so it can — and until
-      // then this is where the surface is decided, once for both builds.
+      // The crown is applied HERE, once per loaded geometry, and is not
+      // baked into the GLB: build_assets.py uses its own copy of it
+      // (held to 1e-6 of crownShell) only to choose how each flank is
+      // triangulated, the same rule cars.ts fitFlankToCrown applies to
+      // the stand-in. Baking it in Blender as well would crown it twice.
       if (!crowned.has(geo)) {
         crowned.add(geo);
         crownShell(geo, crownFor(style, slot));
