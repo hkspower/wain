@@ -1932,46 +1932,6 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
 }
 /* ==== end ADD OUTSIDE PHOTO 1124 */
 
-/* ==== ADD FULL WIDTH 1125 (owner, 2026-11-26: "make add to cart button at products grids full widths with prices inside and
- *      remove wishlist icon from image") ==========================================================================
- * [full-1] the wishlist heart is not drawn on a grid card's photo (the product page keeps its own). The heart stays in the
- *          page, hidden, so nothing that reads it breaks.
- * [full-2] the add button under the name is the full width of the card, 44 px or more tall, with the label on the start
- *          side and the price on the end side, both on one line; it wraps only when the words are too long for the card.
- * [full-3] a sold-out card keeps no button (the copy follows the shop's own button, which is hidden then). */
-:root .storefront-root .product-grid-card .catalog-card-save {
-  display: none !important;
-}
-:root .storefront-root .product-grid-card .sporta-add-out {
-  display: block;
-  padding-top: .5rem;
-}
-:root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden) {
-  display: flex;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 2.75rem;
-  height: auto;
-  padding: .5rem .75rem;
-  border-radius: .75rem;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0;
-  font-size: .875rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: start;
-}
-:root .storefront-root .product-grid-card .sporta-add-out__label {
-  min-width: 0;
-}
-:root .storefront-root .product-grid-card .sporta-add-out__price {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* ==== end ADD FULL WIDTH 1125 */
-
 /* ==== CATEGORY FULL WIDTH 1124 (owner: "make full width catogory") ==========================================
  * The home page's category tiles sat inside the page's 1323 px reading column, so on a wide screen they stopped short of
  * the edges. The section that holds them takes the full width; its side padding stays as it was. */
@@ -1980,13 +1940,12 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
 }
 /* ==== end CATEGORY FULL WIDTH 1124 */
 
-/* ==== SHOP CATEGORY CHIPS 1124 / 1203 (owner 2026-11-24: "show the chips again, full width"; owner 2026-12-03: "remove filters",
- * answer "Shop filters") =========
- * 1203: the chip row is HIDDEN again on /shop (display: none, the same rule as sporta-grid.css). The grid, the brand banner and the
- * cards do not change. The compiled app keeps its state; nothing is deleted from the page. The full-width layout below is kept so it
- * can come back with one line (display: flex). Catalogue and admin filters are not touched here. */
+/* ==== SHOP CATEGORY CHIPS FULL WIDTH 1124 (owner: "shop catogory", answered "show the chips again, full width") =========
+ * sporta-grid.css hides the shop's category chips (.catalog-filters) by design. The owner asked for them back: this
+ * overrides that one rule for the shop page and lets the chip row take the full screen width. Each chip stays a button
+ * with its own label and 44 px target; the row wraps on a phone. */
 :root .storefront-root .catalog-page .catalog-filters {
-  display: none !important;
+  display: flex !important;
   flex-wrap: wrap;
   gap: .5rem;
   width: 100%;
@@ -1994,21 +1953,6 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
   margin-block-end: 1rem;
 }
 /* ==== end SHOP CATEGORY CHIPS FULL WIDTH 1124 */
-/* ==== ADD MOTION 1203 (owner, 2026-12-03: "make add to cart motion animation"; script: sporta-features.js flyToBag) ====
- * The dot that leaves the Add button for the bag icon: the logo orange, 18px, drawn above the header, never clickable. Its path
- * and timing are in the script (Web Animations); this only gives it its look. */
-.sporta-fly {
-  position: fixed;
-  z-index: 2147483600;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ff7b17;
-  box-shadow: 0 0 0 3px rgba(255, 123, 23, 0.25);
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-/* ==== end ADD MOTION 1203 */
 /* ==== PRODUCT CARDS 1119 (2026-11-19, owner: "improve cards style at products grids"; scans: PRODUCTS-GRID-SCAN-2026-11-18.md,
  * CARDS-SCAN-2026-11-18.md; proof: npm run test:cards-1119) =======================================================================
  * The frame of the card (16px radius, 1px border, resting shadow, 4:5 photo, the 44px heart and "+") is the owner's and stays. What
@@ -2072,21 +2016,13 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
   text-decoration-thickness: 1px;
 }
 /* [pc-6] */
-/* BESTSELLER-1212: under 360px the card photo is about 133px and the save heart takes its end, so the pill has about
- * 50px. The label was cut with an ellipsis at 120% text in Arabic ("الأكثر مبيعًا") and at 100% in English ("Bestseller", 78px).
- * Now the pill is a little smaller (10px, no letter-spacing, tighter padding) and may wrap onto two lines in Arabic; the
- * ellipsis stays as a last resort. Measured at 320px, 100% and 120%, both languages: every label fits and none touches the heart
- * (max-width calc(100% - 2.5rem)). */
 @media (max-width: 359px) {
   :root .storefront-root .catalog-card-image .catalog-card-badge {
-    max-width: calc(100% - 2.5rem);
-    font-size: .625rem;
-    letter-spacing: 0;
-    padding: .2rem .35rem;
-    line-height: 1.15;
-    white-space: normal;
+    max-width: calc(100% - 4.25rem);
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: 0;
   }
 }
 /* [pc-7] */
@@ -2187,13 +2123,6 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
   height: 20px;
   stroke-width: 1.5px;
 }
-/* 1203 (owner, 2026-12-03: "use better size", answer "make the clock the same as the icons"): the Kuwait clock face is drawn at the
- * same 20 px as the account, language and bag icons on every width (it was 34 px on a phone, 41-42 px on tablet and desktop). Its
- * 44 px / 46 px control box does not change, so the tap target stays. */
-:root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock > svg {
-  width: 20px;
-  height: 20px;
-}
 /* end TOPBAR ICONS 1120 */
 /* ==== TOPBAR ACCOUNT 1120 (2026-11-19, owner: "remove sporta ai icons from topbar put account profile icons"; script: sporta-features.js TOPBAR ACCOUNT; proof: npm run test:topbar-account-1120) ====
  * The Sporta AI button is not shown in the top bar any more and an account icon stands in its place, beside the clock. The AI button
@@ -2280,236 +2209,6 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
   border-radius: 6px;
 }
 /* ==== end CATEGORY WHITE FRAME 1125 */
-
-/* ==== PRODUCT CARD 1202 (2026-12-02, owner: "build cards" -> "Product cards"; script: sporta-features.js ADD OUTSIDE PHOTO 1124 and CARD
- *      SIZES 1202; proof: npm run test:product-card-1202) ================================================================================
- * One card for every product grid (the shop, the home rails, "Complete the look"), on top of the owner's earlier choices, which stay:
- * the add button under the photo (1124), full width with the price inside it (1125), no heart on the photo (1125), centred text
- * (CENTER-1118), the sale tag on the photo (1119), the 16px corner. What the measured card (live capture, real photos, 390 and 1280 px)
- * did wrong, and what changes:
- *  [pk-1] the photo sat in a second framed box (1px line, 10px corner) inside the card's own 6px padding: two borders round one picture.
- *         The photo now runs to the card's edges and the card's own corner clips it; the hover lifts the card (a mouse only).
- *  [pk-2] the text part gets even inner padding (it touched the card's line at 2px on the sides).
- *  [pk-3] the name is one weight heavier and the same size on every grid.
- *  [pk-4] the sizes in stock, under the name (CARD SIZES 1202): one quiet line, the same height on every card (empty when there is
- *         nothing to say), never wraps.
- *  [pk-5] the price was written twice, once on its own line and again in the button. While the button shows it, the line is hidden
- *         from the eye (kept for a screen reader: it holds the "was -> now" words of a sale); on a sale the line shows only the struck
- *         list price, small, right above the button; a card with no button (sold out) keeps the whole line.
- *  [pk-6] the button: its words and the price on ONE line, centred like the rest of the card (a phone puts the price under the words),
- *         at the foot of the card, so the buttons of a row line up whatever the name and the sale line take (the old copy repeated three
- *         amounts on a sale and ran out of the card).
- * Logical properties and direction-neutral values only; no new request (the sizes come with the stock list, see the script). */
-/* [pk-1] */
-:root .storefront-root .product-grid-card {
-  padding: 0 !important;
-  overflow: hidden;
-  border-radius: 1rem;   /* the shop's card corner (SHAPE-1111 scales it with the root size) */
-  transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
-}
-:root .storefront-root .product-grid-card .catalog-card-image,
-:root .storefront-root .product-grid-card .catalog-card-image > a > .image-loading-skeleton {
-  border: 0 !important;
-  /* concentric with the card (SHAPE-1111: an inner box's corner is the outer one minus the padding between them, here none) */
-  border-radius: 1rem !important;
-}
-@media (hover: hover) and (pointer: fine) {
-  :root .storefront-root .product-grid-card:hover {
-    box-shadow: 0 .75rem 1.75rem rgba(23, 26, 30, .10) !important;
-    border-color: rgba(23, 26, 30, .18) !important;
-  }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :root .storefront-root .product-grid-card:hover { transform: translateY(-2px); }
-}
-/* [pk-2] */
-:root .storefront-root .product-grid-card .catalog-card-info {
-  padding: .625rem .75rem .75rem !important;
-  gap: .25rem;
-}
-@media (max-width: 639px) {
-  :root .storefront-root .product-grid-card .catalog-card-info { padding: .5rem .5rem .625rem !important; }
-}
-/* [pk-3] */
-:root .storefront-root .product-grid-card .catalog-card-name {
-  font-size: .875rem;
-  font-weight: 600 !important;
-  line-height: 1.35;
-}
-/* [pk-4] */
-:root .storefront-root .product-grid-card .sporta-card-sizes {
-  margin: 0;
-  min-height: 1.25rem;
-  overflow: hidden;
-  font-size: .75rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-  letter-spacing: .02em;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #5b6573 !important;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-html[data-theme="dark"] .storefront-root .product-grid-card .sporta-card-sizes { color: #a8b3c0 !important; }
-/* [pk-5] */
-:root .storefront-root .product-grid-card:has(.sporta-add-out__btn:not(.hidden) .sporta-add-out__price) .catalog-card-info > .price-card:not(:has(> s)) {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  min-height: 0 !important;
-  max-height: 1px !important;
-  margin: -1px !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  clip-path: inset(50%) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
-}
-:root .storefront-root .product-grid-card:has(.sporta-add-out__btn:not(.hidden) .sporta-add-out__price) .catalog-card-info > .price-card:has(> s) {
-  justify-content: center;
-  min-height: 0;
-  margin: 0 !important;
-  font-size: 0 !important;
-  line-height: 1.125rem;
-}
-:root .storefront-root .product-grid-card:has(.sporta-add-out__btn:not(.hidden) .sporta-add-out__price) .catalog-card-info > .price-card:has(> s) > s {
-  font-size: .8125rem !important;   /* PRODUCT CARDS 1119 [pc-5]: the struck price is 13px */
-}
-/* [pk-6] */
-:root .storefront-root .product-grid-card .catalog-card-info {
-  flex: 1 1 auto;
-}
-:root .storefront-root .product-grid-card .sporta-add-out {
-  margin-top: auto;
-  padding-top: .375rem;
-}
-/* a sold-out card has no button (the shop's own is hidden, so is its copy): the empty row takes no room, and the (grey) price takes the
-   button's place at the foot, on the same line as its neighbours' buttons */
-:root .storefront-root .product-grid-card .sporta-add-out:not(:has(.sporta-add-out__btn:not(.hidden))) {
-  display: none;
-}
-:root .storefront-root .product-grid-card:not(:has(.sporta-add-out__btn:not(.hidden))) .catalog-card-info > .price-card {
-  margin-top: auto !important;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-}
-:root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden) {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  align-content: center;
-  justify-content: center;
-  column-gap: .375rem;
-  row-gap: 0;
-  padding: .5rem .625rem;
-  text-align: center;
-  /* the shop's round "+" slid up 4px and faded in on hover from 1024px (lg:translate-y-1 / lg:opacity-0); the full-width button is
-     always there, at rest, on the foot line */
-  translate: none !important;
-  transform: none !important;
-  opacity: 1 !important;
-}
-:root .storefront-root .product-grid-card .sporta-add-out__label { font-weight: 600; }
-:root .storefront-root .product-grid-card .sporta-add-out__price { font-weight: 800; }
-:root .storefront-root .product-grid-card .sporta-add-out__was {
-  font-size: .75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration-line: line-through;
-  text-decoration-thickness: 1px;
-  opacity: .72;
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 639px) {
-  :root .storefront-root .product-grid-card .sporta-add-out__label { flex-basis: 100%; }
-}
-/* ==== end PRODUCT CARD 1202 */
-
-/* ==== CATEGORY DASH 1202 (owner, 2026-12-02: "fix catogery css"; the home page's category tiles) ======================================
- * The tile's kicker ("معدات الأداء" / "Performance gear") is centred by CENTER-1118, but the orange 40x2px dash under it is the build's own
- * `.campaign-category__kicker::after`: a block with no margins, so it sat at the START edge of the kicker's box, on the far side of the
- * centred words (measured at 390px and 1280px, ar and en: the dash 100-190px from the words' centre). It takes auto side margins, so it is
- * centred under them. */
-:root .storefront-root .campaign-category__kicker::after { margin-inline: auto; }
-/* ==== end CATEGORY DASH 1202 */
-
-/* ==== PAGE HEADING 1203 (owner, 2026-12-03: "fix google index issues", answer "yes h1"): the server puts an <h1> with the page's own
- * title at the start of the app root (seo-page.php). It is not drawn: it is clipped to one pixel, as a screen-reader-only heading,
- * and the app replaces the root's contents when it loads. */
-.sporta-ssr-h1 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-/* ==== end PAGE HEADING 1203 */
-
-
-/* ==== PHOTO CROP 1206 (2026-12-06, owner: "check crops images", then "fix then") ====================================
- * The bag, the checkout and the bag drawer draw each product photo in a square (the build's object-cover), which cuts off the
- * top and bottom of a portrait photo. The product cards and the product page already show the whole photo (object-contain).
- * These three thumbnails now show the whole photo too, on the same white as the cards. The hero, the campaign slides and the
- * admin's own preview keep their crop (a full-bleed photo is meant to crop). Two classes, so the rule beats the build's one. */
-img.cart-line__image,
-img.h-12.w-12.rounded-lg.object-cover,
-img.h-18.w-18.rounded-xl.object-cover {
-  object-fit: contain;
-  background-color: #fff;
-}
-/* ==== end PHOTO CROP 1206 */
-
-/* ---- ICON DESIGN 1212 (2026-12-09, owner: "scan icons then improve design"; scan: scripts/icons-scan.mjs; proof: npm run test:icons-design-1212) ----
- * The scan on the captured live client (15 pages x ar/en x 390/1280 px, 1,094 icons) found four places the icon rules did not reach.
- * Each block is cut in turn by the suite, and each cut must turn its own checks red.
- */
-
-/* [id-1] THE BAG DRAWER is outside .storefront-root, so the stroke tiers of [icons-1] and the box scale of [icons-2] never reached it.
- *        Its set icons drew at 1.75px at every size (the quantity and remove icons at 15px, heavier than the same icon on the page at
- *        1.5px), and the 13px and 15px boxes stayed odd. They take the same two rules now, scoped to the drawer. */
-:root .campaign-cart-drawer svg.sporta-icon {
-  stroke-width: var(--sporta-icon-stroke);
-}
-:root .campaign-cart-drawer svg.sporta-icon :is(path, circle, rect, line, polyline, polygon, ellipse) {
-  vector-effect: non-scaling-stroke;
-}
-:root .campaign-cart-drawer svg.sporta-icon:is([width="21"], [width="22"], [width="23"], [width="24"], [width="26"], [width="28"], [width="32"]) {
-  stroke-width: var(--sporta-icon-stroke-lg);
-}
-:root .campaign-cart-drawer svg.sporta-icon[width="13"] { width: 14px; height: 14px; }
-:root .campaign-cart-drawer svg.sporta-icon[width="15"] { width: 16px; height: 16px; }
-
-/* [id-2] THE TOP-BAR CLOCK draws its face with stroke-width 1 on each shape (the attribute on the shapes, which a rule on the svg does
- *        not override): a hairline beside the 1.5px account and language icons. It is 1.5px, as those are. */
-:root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock svg,
-:root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock svg * {
-  stroke-width: 1.5px;
-}
-
-/* [id-3] THE CHECKOUT's DONE STEP is the text "✓" in its number circle (a font glyph: a different weight in Arabic, and a different
- *        centre). It is the set's check, drawn as a background of the circle at the 1.5px tier (2.57 user units on a 14px box), in the
- *        ink of the text it replaces. Only the done step is bg-brand (CheckoutSteps.jsx); the current one is bg-brand-dark. */
-:root .storefront-root .purchase-steps__number.bg-brand {
-  font-size: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171a1e' stroke-width='2.57' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 14px 14px;
-}
-
-/* [id-4] THE CATALOGUE's own icons (sporta-catalogue.js, 20px) are drawn at 1.75px, the 21px-and-up tier; at 20px and under the set uses
- *        1.5px. */
-:root .storefront-root .scat-ic,
-:root .storefront-root .scat-ic * {
-  stroke-width: 1.5px;
-}
-/* end ICON DESIGN 1212 */
 
 /* ==== ICON SET (2026-11-11, owner: "build full new set icons sporta style") =====================================
  * One custom Sporta icon set replaces the glyphs the shopper sees. GENERATED by scripts/build-iconset.mjs from the
@@ -2889,3 +2588,4 @@ img.h-18.w-18.rounded-xl.object-cover {
   --rc-icon: var(--sig-chat-lg);
 }
 /* ==== end ICON SET */
+

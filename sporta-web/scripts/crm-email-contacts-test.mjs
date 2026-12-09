@@ -74,9 +74,6 @@ is(readCount === '0', 'reading the contact page writes nothing', `${readCount} r
 const orphan = await post('crm_save', { key: 'email:crmemail-test-nobody@sporta.test', display_name: 'x', status: 'new', tags: [] })
 is(orphan.status !== 200 || orphan.body?.error === 'not_found' || orphan.body?.error === 'invalid_contact', 'an e-mail with no orders cannot be saved by hand', `status ${orphan.status}`)
 
-// REVIEW 2026-12-03 (major 3): a contact key is stored in varchar(40); a longer e-mail key is refused before the insert (not a 500)
-const longKey = await post('crm_save', { key: 'email:' + 'a'.repeat(40) + '@sporta.test', display_name: 'x', status: 'new', tags: [] })
-is(longKey.status !== 500 && longKey.body?.error !== undefined, 'a contact key over 40 characters is refused with a JSON error, not a 500', `status ${longKey.status}`)
 await cleanup()
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

@@ -177,15 +177,6 @@ for (const slug of activeSlugs) {
     { env: { ...process.env, SPORTA_API_CONFIG_FILE: `${process.cwd()}/dropin/php-store/config.php` } })
     .then((r) => r.stdout).catch((e) => String(e.stderr || e))
   is(expired.trim() === '[false,true]', 'a key stops working after its seven days', expired.trim())
-  // A key sent BEFORE 2026-12-03 (signed with the raw cron key) still opens its order until it expires.
-  const legacy = await run('php', ['-r', `
-    require '${process.cwd()}/dropin/php-store/store.php';
-    $cfg = store_config(); $exp = time() + 3600;
-    $sig = substr(hash_hmac('sha256', 'invoice' . "\\0" . 'SPNAT0001XXX' . "\\0" . $exp, (string)$cfg['cron_key']), 0, 32);
-    echo json_encode([store_invoice_key_ok('SPNAT0001XXX', $exp . '.' . $sig), store_invoice_key_ok('SPNAT0001XXX', $exp . '.' . str_repeat('0', 32))]);`],
-    { env: { ...process.env, SPORTA_API_CONFIG_FILE: `${process.cwd()}/dropin/php-store/config.php` } })
-    .then((r) => r.stdout).catch((e) => String(e.stderr || e))
-  is(legacy.trim() === '[true,false]', 'a key sent before the key change still opens its order; a made-up one does not', legacy.trim())
   // The checkout phone, as the returns page asks for it: in a header, any spelling.
   const byPhone = await api('invoice&id=SPNAT0001XXX', { headers: { 'X-Sporta-Phone': '+965 9988 7766' } })
   const wrongPhone = await api('invoice&id=SPNAT0001XXX', { headers: { 'X-Sporta-Phone': '99887765' } })

@@ -195,8 +195,7 @@ for (const lang of ['ar', 'en']) {
   const j = (a, b) => Math.abs(cardW(m(lang, a, 'on')) - cardW(m(lang, b, 'on')))
   const jo = Math.abs(cardW(m(lang, 767, 'off')) - cardW(m(lang, 768, 'off')))
   is(j(767, 768) <= 6 && jo > 80, `767 -> 768: the card no longer jumps (off ${f1(jo)}px, on ${f1(j(767, 768))}px; the 4px left is the page gutter 16 -> 24)`)
-  // GRID-1212: 600-639px now has three columns (it had two of ~276px, bigger than at 640px). 768px and up are unchanged.
-  is(m(lang, 639, 'on').cols === 3 && m(lang, 600, 'on').cols === 3 && [768, 1024, 1280].every((w) => m(lang, w, 'off').cols === m(lang, w, 'on').cols), `600-639px: three columns (GRID-1212); 768px+: 12-card columns identical to before`, [600, 639, 768, 1024, 1280].map((w) => m(lang, w, 'on').cols).join())
+  is(m(lang, 639, 'off').cols === m(lang, 639, 'on').cols && [768, 1024, 1280].every((w) => m(lang, w, 'off').cols === m(lang, w, 'on').cols), `639px and 768px+: 12-card columns identical to before`, [639, 768, 1024, 1280].map((w) => m(lang, w, 'on').cols).join())
 
   // ---- [gs-2] 4 across --------------------------------------------------------------------------------------------------
   head(`[gs-2] a grid of 4 cards goes 4 across at 768-1023px (${lang})`)

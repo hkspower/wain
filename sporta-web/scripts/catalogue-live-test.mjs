@@ -50,7 +50,7 @@ const gen = await browser.newPage(); const IMAGES = await genImages(gen); await 
 const J = (f) => JSON.parse(readFileSync(join(L, 'api', f), 'utf8'))
 const PHOTO = new Set(['cloudsoft-leggings-grey', 'sculpt-top-grey', 'sculpt-top-navy', 'sgomma-t-shirt-navy', 'tekno-shorts-black'])
 const ORDER = ['men', 'women', 'outerwear', 'accessories']
-const CATN = { men: ['Men', 'رجال'], women: ['Women', 'نساء'], outerwear: ['Sporta Outlet', 'سبورتا أوتلت'], accessories: ['Accessories', 'إكسسوارات'] }
+const CATN = { men: ['Men', 'رجال'], women: ['Women', 'نساء'], outerwear: ['Hoodies & Jackets', 'هوديز وجواكيت'], accessories: ['Accessories', 'إكسسوارات'] }
 
 // ------------------------------------------------------------------------------------------------------------------ the fake shop
 const DEFAULT_SETTINGS = { title_ar: '', title_en: '', intro_ar: '', intro_en: '', note_ar: '', note_en: '', show_prices: true, show_sold_out: true, show_sizes: true, show_brand: true, cover: true, per_page: 9 }

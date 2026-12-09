@@ -49,14 +49,6 @@ $cbkSwitch = (static function (): bool {
 if ($cbkSwitch) {
     $handoffTrack = trim((string) (($_POST + $_GET)['trackid'] ?? ''));
     $handoffLang = strtolower(trim((string) (($_POST + $_GET)['lang'] ?? '')));
-    // The same strict track id as the classic path below, checked BEFORE the redirect: a bad or missing id used to
-    // answer 302 to the CBK page (the scan on 2026-12-02 saw 302 for a missing id, symbols, too long, and a POST injection).
-    // Now it answers 400 with no redirect, like the classic path.
-    if (!preg_match('/^[A-Za-z0-9]{1,30}$/', $handoffTrack)) {
-        http_response_code(400);
-        header('Content-Type: text/plain; charset=utf-8');
-        exit('Invalid track id.');
-    }
     $to = '/pay/pay.php?trackid=' . rawurlencode($handoffTrack)
         . ($handoffLang === 'ar' || $handoffLang === 'en' ? '&lang=' . $handoffLang : '');
     header('Location: ' . $to, true, 302);

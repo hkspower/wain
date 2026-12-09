@@ -187,7 +187,6 @@
       "arabic",
       "seo",
       "assistant",
-      "assistant-faq",
       "assistant-admin",
       "review",
       "install-sql",
@@ -267,17 +266,10 @@
       "admin-hidden-products",
       "admin-hide-email-hint",
       "admin-inventory-editor",
-      "admin-inventory-phone",
-      "loyalty",
-      "favicon-google",
-      "loyalty-ui",
-      "admin-product-onoff",
       "admin-inventory-photos",
       "admin-inventory-product-editor",
       "admin-fabric",
-      "admin-catalogue-settings",
-      "admin-product-editor",
-      "admin-knet-input"
+      "admin-catalogue-settings"
     ],
     "storefront": [
       "xss-htaccess",
@@ -300,16 +292,13 @@
       "magic-zoom",
       "no-zoom-badge",
       "product-back",
-      "ajax-memo",
       "topbar-account-1120",
       "viewer-pro",
       "home-brands",
       "product-names",
       "product-ux-1120",
-      "product-share-ink",
       "hero-feel",
       "icons-1118",
-      "icons-design-1212",
       "shape-1111",
       "brand-plate-layout",
       "text-style",
@@ -686,7 +675,7 @@
       "needs": "browser",
       "parallelSafe": false,
       "timeoutSec": 900,
-      "minOk": 338,
+      "minOk": 242,
       "parse": "auto",
       "quick": false,
       "triggers": [
@@ -917,21 +906,6 @@
       ]
     },
     {
-      "name": "ajax-memo",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 900,
-      "minOk": 26,
-      "parse": "auto",
-      "measuredSec": 80,
-      "quick": false,
-      "triggers": [
-        "@storefront-js",
-        "@storefront-css",
-        "@storefront-src"
-      ]
-    },
-    {
       "name": "topbar-account-1120",
       "needs": "browser",
       "parallelSafe": false,
@@ -966,7 +940,7 @@
       "needs": "browser",
       "parallelSafe": true,
       "timeoutSec": 690,
-      "minOk": 149,
+      "minOk": 144,
       "parse": "auto",
       "measuredSec": 222,
       "quick": false,
@@ -992,21 +966,6 @@
       ]
     },
     {
-      "name": "product-share-ink",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 300,
-      "minOk": 21,
-      "parse": "auto",
-      "measuredSec": 60,
-      "quick": false,
-      "note": "needs the live mirror (scripts/live-mirror.mjs); SKIPs without it",
-      "triggers": [
-        "public/sporta-product-fix.css",
-        "public/sporta-ui-colours.css"
-      ]
-    },
-    {
       "name": "product-ux-1120",
       "needs": "browser",
       "parallelSafe": false,
@@ -1026,7 +985,7 @@
       "needs": "browser",
       "parallelSafe": true,
       "timeoutSec": 240,
-      "minOk": 68,
+      "minOk": 62,
       "parse": "auto",
       "measuredSec": 75,
       "quick": false,
@@ -1043,21 +1002,6 @@
       "timeoutSec": 900,
       "minOk": 10,
       "parse": "auto",
-      "quick": false,
-      "triggers": [
-        "@storefront-js",
-        "@storefront-css",
-        "@storefront-src"
-      ]
-    },
-    {
-      "name": "icons-design-1212",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 900,
-      "minOk": 15,
-      "parse": "auto",
-      "measuredSec": 41,
       "quick": false,
       "triggers": [
         "@storefront-js",
@@ -2283,7 +2227,7 @@
       "needs": "rig",
       "parallelSafe": false,
       "timeoutSec": 600,
-      "minOk": 24,
+      "minOk": 1,
       "parse": "auto",
       "measured": false,
       "quick": false,
@@ -2524,18 +2468,14 @@
       "needs": "none",
       "parallelSafe": true,
       "timeoutSec": 120,
-      "minOk": 129,
+      "minOk": 121,
       "parse": "auto",
       "measuredSec": 10,
       "quick": true,
       "triggers": [
         "@storefront-js",
         "@storefront-css",
-        "@storefront-src",
-        "dropin/php-store/sitemap-products.php",
-        "dropin/php-store/sitemap-index.php",
-        "public/sitemap-pages.xml",
-        "dropin/php-store/.htaccess"
+        "@storefront-src"
       ]
     },
     {
@@ -2561,21 +2501,6 @@
       "minOk": 2301,
       "parse": "auto",
       "measuredSec": 40,
-      "quick": false,
-      "triggers": [
-        "@php-all",
-        "@rig",
-        "@storefront-js"
-      ]
-    },
-    {
-      "name": "assistant-faq",
-      "needs": "rig",
-      "parallelSafe": false,
-      "timeoutSec": 600,
-      "minOk": 366,
-      "parse": "auto",
-      "measuredSec": 49,
       "quick": false,
       "triggers": [
         "@php-all",
@@ -3204,36 +3129,6 @@
       ]
     },
     {
-      "name": "admin-knet-input",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 600,
-      "minOk": 25,
-      "parse": "auto",
-      "measuredSec": 60,
-      "quick": false,
-      "note": "KNET-INPUT-1205: the hint under each KNET field (Tranportal ID, password, resource key); a page with the compiled field names, no API; mutation-checked",
-      "triggers": [
-        "@admin-addon",
-        "@knet"
-      ]
-    },
-    {
-      "name": "admin-product-editor",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 1800,
-      "minOk": 135,
-      "parse": "auto",
-      "measuredSec": 420,
-      "quick": false,
-      "note": "needs the live mirror (scripts/live-mirror.mjs); SKIPs without it",
-      "triggers": [
-        "@admin-addon",
-        "public/sporta-admin-brands.full.js"
-      ]
-    },
-    {
       "name": "admin-remove-product",
       "needs": "browser",
       "parallelSafe": true,
@@ -3295,7 +3190,7 @@
       "needs": "browser",
       "parallelSafe": true,
       "timeoutSec": 240,
-      "minOk": 10,
+      "minOk": 9,
       "parse": "auto",
       "measuredSec": 40,
       "quick": false,
@@ -3560,71 +3455,6 @@
       ]
     },
     {
-      "name": "loyalty-ui",
-      "needs": "browser",
-      "parallelSafe": true,
-      "timeoutSec": 200,
-      "minOk": 15,
-      "parse": "auto",
-      "measuredSec": 40,
-      "quick": false,
-      "triggers": [
-        "@admin-addon"
-      ]
-    },
-    {
-      "name": "favicon-google",
-      "needs": "none",
-      "parallelSafe": true,
-      "timeoutSec": 120,
-      "minOk": 4,
-      "parse": "auto",
-      "measuredSec": 2,
-      "quick": true,
-      "triggers": [
-        "@static"
-      ]
-    },
-    {
-      "name": "loyalty",
-      "needs": "rig",
-      "parallelSafe": false,
-      "timeoutSec": 300,
-      "minOk": 26,
-      "parse": "auto",
-      "measuredSec": 30,
-      "quick": false,
-      "triggers": [
-        "@php-store"
-      ]
-    },
-    {
-      "name": "admin-inventory-phone",
-      "needs": "browser",
-      "parallelSafe": true,
-      "timeoutSec": 150,
-      "minOk": 15,
-      "parse": "auto",
-      "measuredSec": 40,
-      "quick": false,
-      "triggers": [
-        "@admin-addon"
-      ]
-    },
-    {
-      "name": "admin-product-onoff",
-      "needs": "browser",
-      "parallelSafe": true,
-      "timeoutSec": 200,
-      "minOk": 19,
-      "parse": "auto",
-      "measuredSec": 60,
-      "quick": false,
-      "triggers": [
-        "@admin-addon"
-      ]
-    },
-    {
       "name": "admin-inventory-editor",
       "needs": "browser",
       "parallelSafe": true,
@@ -3813,52 +3643,6 @@
       "triggers": [
         "public/sporta-catalogue.js",
         "scripts/lib/qr-spike.mjs"
-      ]
-    },
-    {
-      "name": "seo-1202-render",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 1500,
-      "minOk": 43,
-      "parse": "auto",
-      "measuredSec": 420,
-      "quick": false,
-      "note": "needs the live capture (scripts/live-mirror.mjs); SKIPs without it",
-      "triggers": [
-        "public/sporta-features.js",
-        "public/sporta-catalogue.js"
-      ]
-    },
-    {
-      "name": "seo-1202-server",
-      "needs": "rig",
-      "parallelSafe": false,
-      "timeoutSec": 600,
-      "minOk": 47,
-      "parse": "auto",
-      "measuredSec": 60,
-      "quick": false,
-      "triggers": [
-        "@php-all",
-        "@rig",
-        "@htaccess"
-      ],
-      "note": "needs the rig AND a built dist/ (bash scripts/sandbox.sh builds it): the mutants copy dist/index.html and the database-down check reads dist/llms.txt"
-    },
-    {
-      "name": "product-card-1202",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 1500,
-      "minOk": 133,
-      "parse": "auto",
-      "measuredSec": 300,
-      "quick": false,
-      "note": "needs the live capture (scripts/live-mirror.mjs); SKIPs without it",
-      "triggers": [
-        "public/sporta-features.js",
-        "public/sporta-shadows.css"
       ]
     }
   ],

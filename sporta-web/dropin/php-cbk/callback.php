@@ -519,10 +519,6 @@ function cbk_update_order_once(array $cfg, string $trackid, bool $paid, array $r
                 if (is_file($lib)) {
                     require_once $lib;
                     store_queue_fulfilment($pdo, (int) $orderId, 'payment');
-                    // Loyalty points for the paid order, in this same transaction (loyalty.php: idempotent, never throws).
-                    if ($status === 'paid' && function_exists('store_loyalty_earn')) {
-                        store_loyalty_earn($pdo, (int) $orderId);
-                    }
                 }
             }
         }

@@ -166,9 +166,6 @@ export const translations = {
     // shop ranks in one language only.
     seo: {
       baseTitle: 'Sporta — Sports & Fitness Store in Kuwait',
-      // The page's own title. usePageMeta adds " — Sporta" after it, as seo-page.php does for the server head.
-      shopTitle: 'Shop sportswear in Kuwait',
-      aboutTitle: 'About us — sportswear in Kuwait',
       baseDesc: 'Sporta is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps and sports accessories from Gymshark, RHEO, Vanquish and more. Same-day delivery in Kuwait, 14-day returns, KNET and cash on delivery.',
       home: 'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — same-day delivery for 1 KWD, KNET, cards and cash on delivery.',
       shop: 'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories. Prices in Kuwaiti Dinar, KNET checkout, same-day delivery.',
@@ -614,7 +611,7 @@ export const translations = {
       returns: 'إرجاع مجاني خلال ١٤ يومًا',
       noExchange: 'هذا المنتج غير قابل للاستبدال',
     },
-    news: { title: 'انضم إلى نادي سبورتا', sub: 'العروض والإصدارات الجديدة — مباشرة على واتساب.', cta: 'راسلنا' },
+    news: { title: 'انضم لنادي سبورتا', sub: 'العروض والإصدارات الجديدة — مباشرة على واتساب.', cta: 'راسلنا' },
     cross: { title: 'أكمل إطلالتك' },
     flow: {
       bag: 'الحقيبة', details: 'التوصيل', pay: 'الدفع',
@@ -694,9 +691,6 @@ export const translations = {
       // languages are searched with different words, and a rendered English
       // sentence would rank for nothing.
       baseTitle: 'سبورتا — متجر الملابس الرياضية في الكويت',
-      // The page's own title. usePageMeta adds " — سبورتا" after it, as seo-page.php does for the server head.
-      shopTitle: 'تسوق الملابس الرياضية في الكويت',
-      aboutTitle: 'عنّا — ملابس رياضية في الكويت',
       baseDesc: 'سبورتا متجر ملابس رياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات رياضية من جيمشارك وريو وفانكويش وغيرها. توصيل في نفس اليوم داخل الكويت، إرجاع خلال ١٤ يومًا، دفع بكي نت أو عند الاستلام.',
       home: 'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل في نفس اليوم بدينار واحد، كي نت وبطاقات ودفع عند الاستلام.',
       shop: 'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات. الأسعار بالدينار الكويتي، الدفع بكي نت، وتوصيل في نفس اليوم.',
@@ -724,7 +718,7 @@ export const translations = {
       codeNote: 'يُستخدم مرة واحدة، وصالح ٩٠ يومًا. أدخله عند إتمام الطلب.',
       codeFailed: 'حُفظ تقييمك، لكن ما قدرنا ننشئ كود الخصم. راسلنا على cs@sporta.com.kw ونحلها لك.',
       invalidTitle: 'رابط التقييم غير صالح',
-      invalidBody: 'قد يكون الرابط ناقصًا، أو يكون الطلب ملغى. إذا تعتقد أن في خطأ، راسلنا على cs@sporta.com.kw.',
+      invalidBody: 'يمكن الرابط ناقص، أو الطلب ملغى. إذا تعتقد أن في خطأ، راسلنا على cs@sporta.com.kw.',
       googleAsk: 'إذا عندك دقيقة، تقييمك العلني يساعد غيرك يوصل لنا.',
       googleCta: 'قيّمنا على Google',
       googleUrl: '',
@@ -934,7 +928,7 @@ export const translations = {
         payment_method_unavailable: 'طريقة الدفع هذه غير متاحة حاليًا. يرجى اختيار طريقة أخرى.',
         too_many_open_cod: 'لديك طلبات بانتظار التوصيل. يرجى استلامها أولًا، أو ادفع لهذا الطلب أونلاين عبر كي نت.',
         cod_blocked: 'الدفع عند الاستلام غير متاح لهذا الرقم. يمكنك الطلب بالدفع أونلاين عبر كي نت.',
-        customer_blocked: 'لا يمكننا استقبال هذا الطلب. يرجى التواصل معنا على \u2066+965 22091914\u2069 وسنساعدك.',
+        customer_blocked: 'لا يمكننا استقبال هذا الطلب. يرجى التواصل معنا على ٢٢٠٩١٩١٤ ٩٦٥+ وسنساعدك.',
         unavailable: 'عذرًا — هذه القطعة غير متوفرة حاليًا.',
         unconfigured: 'الطلب عبر الموقع غير متاح مؤقتًا. يرجى التواصل معنا على واتساب.',
         failed: 'تعذّر بدء عملية الدفع. يرجى المحاولة مرة أخرى.',

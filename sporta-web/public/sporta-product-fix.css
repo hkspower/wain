@@ -247,51 +247,6 @@
   }
 }
 
-/* BUYBAR-1202 (owner, 2026-12-02: "fix add to cart not buynow"): on a phone the fixed bar is Add to bag, not Buy now. The bundle's own
- * Add button (same node, same click handler, its own "Choose size" / "Sold out" states) is placed over the bar where Buy now was, in the
- * same near-black pill with the logo-orange label (BUYBAR-1118b's look); Buy now is not shown on a phone (the node stays, hidden). The
- * row keeps the "Quantity" caption and the stepper. From 768px nothing changes (the bar is hidden there, the row carries Add). */
-@media screen and (max-width: 767px) {
-  .storefront-root .catalog-product-page .action-bar > .btn-primary {
-    display: none !important;
-  }
-  /* the bar keeps its 73px sheet (it took its height from Buy now): 12px above the pill, the 48px pill, 13px below */
-  .storefront-root .catalog-product-page .action-bar {
-    min-height: calc(3rem + .75rem + max(.8125rem, env(safe-area-inset-bottom, 0px)));
-  }
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary {
-    position: fixed;
-    z-index: 61;
-    inset-inline-start: var(--sporta-bar-s, 1rem);
-    inset-inline-end: var(--sporta-bar-e, 1rem);
-    bottom: max(.8125rem, env(safe-area-inset-bottom, 0px));
-    width: auto !important;
-    min-height: 3rem;
-    margin: 0;
-    justify-content: center;
-    border: 0;
-    border-radius: .75rem;
-    background: #171a1e;
-    color: #ff7b17 !important;
-    font-weight: 800;
-    box-shadow: none;
-  }
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:hover:not(:disabled) {
-    background: #2b3138;
-  }
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:focus-visible {
-    outline: 2px solid #ff7b17;
-    outline-offset: -4px;
-  }
-  html[data-theme="dark"] .storefront-root .catalog-product-page .product-purchase-row > .btn-primary {
-    box-shadow: inset 0 0 0 1.5px #ff7b17;
-  }
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:disabled {
-    background: #e4ded3;
-    color: #3b4048 !important;
-  }
-}
-
 /* [u3-2] Unavailable. The bundle fades the whole button to opacity .5: the label ("Sold out") fell to 3.0:1 (measured, opacity-aware) on the pale
  * orange. Now a flat neutral with the label at 7:1 and no shadow; still disabled, still not-allowed. Light and dark. */
 .catalog-product-page :is(.product-purchase-row, .action-bar) > .btn-primary:disabled {
@@ -897,22 +852,6 @@ body:has(.action-bar) .sporta-u3-toast {
 }
 /* ==== end PRODUCT SHAPE 1119 */
 
-/* ==== CENTRE NAME AND PRICE 1126 (2026-11-26, owner: "make product page nama and prices centered") ====
- * The name was centred by PRODUCT SHAPE 1119 [ps-4]; the price row still sat at the start edge. The price row and its
- * block are centred in the column, both languages. Logical properties only (RTL and LTR). */
-:root .catalog-product-page .catalog-product-summary > div:has(> .catalog-product-price) {
-  text-align: center;
-}
-:root .catalog-product-page .catalog-product-price {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: .25rem .5rem;
-  text-align: center;
-}
-/* ==== end CENTRE NAME AND PRICE 1126 */
-
 /* ==== MAGIC ZOOM 1119 (2026-11-19, owner: "make magic zoom"; script: sporta-features.js MAGIC ZOOM-1119; proof: npm run test:magic-zoom) ===========
  * The layer the script draws inside the photo stage ([data-sporta-lens]): the photo's original file at 2.5x around the pointer. It covers the
  * stage (absolute, so nothing moves), takes no pointer event, fades over 160 ms (none with reduced motion), sits under the zoom badge and the
@@ -1015,17 +954,6 @@ html[data-sporta-route="product"] .boot-hero { display: none !important; }
   .sporta-back:hover { background: rgba(23, 26, 30, .05); }
 }
 .sporta-back:focus-visible { outline: 2px solid #b34d00; outline-offset: 3px; }
-
-/* [back-6] The page's own text link in the product page's main column (the compiled "mt-4 inline-block font-semibold text-brand
- * underline" link, 83 x 28 px on a phone): a 44 px hit area by padding, with the same margins, so the text does not move. */
-:root[data-sporta-route="product"] .storefront-root main a.mt-4.inline-block.text-brand {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: 2.75rem;
-  padding-block: .5rem;
-  margin-block: calc(1rem - .5rem) -.5rem;
-}
 
 /* [back-5] The arrow: one of the shop's line icons (a mask on a 24-unit grid, 1.5 line, round ends, 20px, drawn in the text colour),
  * mirrored in Arabic: Back points to the START of the line, which is the right in RTL. */
@@ -1226,14 +1154,6 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
 }
 :root[data-sporta-share="off"] .sporta-pact__btn[data-sporta-pact="share"] { display: none !important; }
 
-/* ===== SHARE 1202 (2026-12-02, owner: "check product page alligment") ==========================================================
- * The black Share / Copy link button showed NO WORDS. Measured on the live page (the live add-on files on the live mirror): the button
- * took white (SHARE 1122), but its label and its icon are two spans inside it, and MONO-1112 (sporta-ui-colours.css, rule 1) colours
- * EVERY element inside the shop #171a1e with !important, so both spans were #171a1e on #000 (about 1.1:1): a black pill with an empty
- * look, at every width, in both languages. The two spans now take the button's own colour. Specificity (0,4,0) beats the MONO rule's
- * (0,2,0) (both !important). The dark theme's #e8eaed above reaches them the same way. */
-:root .sporta-pact__btn[data-sporta-pact="share"] :is(.sporta-pact__label, .sporta-pact__icon) { color: inherit !important; }
-
 /* The checkout's payment-check tick: the set's check glyph painted as a mask (it was the text character). */
 .sporta-tick {
   display: inline-block;
@@ -1264,73 +1184,3 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
   text-align: center;
 }
 /* ===== PLATE NOTE 1124 - end ===== */
-
-/* ===== ADD STYLE 1202 (owner, 2026-12-02: "improve add to cart style": bag icon and added feedback, a bolder phone bar, the desktop
- * button like the phone's) ===============================================================================================================
- * Add is ONE button on every width: the near-black fill (#171a1e) with the logo-orange label (#FF7B17, 7.2:1), the look BUYBAR-1202 gave the
- * phone bar; from 768px it was the orange fill, so the page said "Add" in two voices. Buy now stays the quiet outlined button beside it.
- *  - [as-1] from 768px: the near-black fill, the label back to the orange over sporta-ui-colours.css's near-black-text !important (same
- *    trick as BUYBAR-1118b), the hover step #2b3138, an inner orange ring for the keyboard. Not on the disabled or "in your bag" states
- *    ([u3-2], [u3-3] keep their neutral fill) and not on "added" ([as-3]).
- *  - [as-2] "Choose size" carries the ruler of the shop's icon set before its words (the Add state already carries the bag): a mask in
- *    currentColor, so it follows the label's colour; no image request, no layout shift beyond the icon's own 1.125rem + .5rem.
- *  - [as-3] "added": the orange fill with the near-black label and check (the inverse of the resting button), and the check pops in
- *    (.32s, one keyframe set; none with reduced motion). It was a near-black fill with a white label, which is the resting look now.
- *  - [as-4] a press scales the button to .98 (the bundle's .2s colour transition is already off while a state shows, [u3-3]).
- *  - [as-5] the phone bar's label is .9375rem (was .875) so the one control of the bar reads first.
- * Everything here is scoped to .product-purchase-row > .btn-primary (the Add button; the inline Buy now is a .btn-ghost). */
-@media screen and (min-width: 768px) {
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]) {   /* [as-1] */
-    background: #171a1e;
-    color: #ff7b17 !important;
-    border-color: transparent;
-    box-shadow: none;
-  }
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:hover:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]) {
-    background: #2b3138;
-  }
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:focus-visible {
-    outline: 2px solid #ff7b17;
-    outline-offset: -4px;
-  }
-}
-.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="pick"]::before {   /* [as-2] */
-  content: "";
-  flex: none;
-  box-sizing: border-box;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-inline-end: .5rem;
-  background: currentColor;
-  -webkit-mask: var(--sig-ruler) center / contain no-repeat;
-          mask: var(--sig-ruler) center / contain no-repeat;
-}
-.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"],
-.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"]:hover:not(:disabled):not([aria-disabled="true"]) {   /* [as-3] */
-  background: #ff7b17 !important;
-  color: #171a1e !important;
-  box-shadow: none;
-  --sporta-u3-check: #171a1e;
-}
-@keyframes sporta-as-pop {
-  0% { transform: rotate(45deg) scale(.3); opacity: 0; }
-  55% { transform: rotate(45deg) scale(1.25); opacity: 1; }
-  100% { transform: rotate(45deg) scale(1); opacity: 1; }
-}
-.storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"]::before {
-  animation: sporta-as-pop .32s ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state="added"]::before {
-    animation: none;
-  }
-}
-.storefront-root .catalog-product-page .product-purchase-row > .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {   /* [as-4] */
-  transform: scale(.98);
-}
-@media screen and (max-width: 767px) {
-  .storefront-root .catalog-product-page .product-purchase-row > .btn-primary[data-sporta-state]::after {   /* [as-5] */
-    font-size: .9375rem;
-  }
-}
-/* ===== end ADD STYLE 1202 */

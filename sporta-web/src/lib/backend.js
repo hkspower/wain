@@ -30,19 +30,6 @@ async function phpGet(route) {
 // ------------------------------------------------------------- storefront
 
 export const phpProducts = () => phpGet('products')
-
-// The owner's categories (names, order, shown / hidden), from the same answer as the page's other reworded text (?r=content).
-// Cached once per page like the slides: every page that lists products asks for the same list. null = not available, so the
-// caller keeps the bundled list.
-let categoriesOnce = null
-export function phpCategories() {
-  if (!categoriesOnce) {
-    categoriesOnce = phpGet('content')
-      .then((d) => (Array.isArray(d?.categories) ? d.categories : null))
-      .catch(() => null)
-  }
-  return categoriesOnce
-}
 export const phpStock = () => phpGet('stock')
 // The payment methods this shop can take right now (store_public_checkout_setting): the checkout offers only these.
 export const phpCheckoutConfig = () => phpGet('checkout_config')

@@ -49,11 +49,8 @@ const unthrottle = () => run('mariadb', ['sporta', '-e', 'delete from rate_limit
 // reads, so the test cannot pass against a server using a different key.
 const CFG = readFileSync(new URL('../dropin/php-store/config.php', import.meta.url), 'utf8')
 const CRON_KEY = /'cron_key'\s*=>\s*'([^']*)'/.exec(CFG)?.[1] ?? ''
-// 2026-12-03: the review token is signed with a key derived from the cron key for this purpose (store_review_sig), the same
-// derivation as the invoice key, so this mirrors the server exactly.
-const REVIEW_KEY = createHmac('sha256', CRON_KEY).update('sporta-review-key-v1').digest()
 const sig = (track) =>
-  createHmac('sha256', REVIEW_KEY).update(`review\0${track}`).digest('hex').slice(0, 32)
+  createHmac('sha256', CRON_KEY).update(`review\0${track}`).digest('hex').slice(0, 32)
 
 const invite = (track, token) =>
   fetch(`${API}/api.php?r=review_invite&o=${encodeURIComponent(track)}&t=${encodeURIComponent(token)}`)
@@ -287,12 +284,6 @@ head('marking an order DELIVERED asks the customer for a review')
   // And that link actually opens the review page's data.
   const res = await invite(track, stdout.trim() || sig(track))
   is(res.status === 200, 'and it opens', `${res.status}`)
-
-  // A review link e-mailed BEFORE 2026-12-03 carries the old signature (the raw cron key). It must still open.
-  const legacy = createHmac('sha256', CRON_KEY).update(`review\0${track}`).digest('hex').slice(0, 32)
-  is((await invite(track, legacy)).status === 200, 'a link sent before the key change still opens')
-  is((await invite(track, legacy.replace(/.$/, c => (c === '0' ? '1' : '0')))).status === 404,
-     'and a one-character change to the old signature is still refused')
   void id
 }
 

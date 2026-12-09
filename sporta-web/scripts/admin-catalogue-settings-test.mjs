@@ -55,7 +55,7 @@ const pageHtml = ({ ar, dark }) => `<!doctype html><html lang="${ar ? 'ar' : 'en
 
 // ------------------------------------------------------------------------------------------------ the fake server
 const DEFAULT_ORDER = ['men', 'women', 'outerwear', 'accessories']
-const NAMES = { men: ['رجال', 'Men'], women: ['نساء', 'Women'], outerwear: ['سبورتا أوتلت', 'Sporta Outlet'], accessories: ['إكسسوارات', 'Accessories'], kids: ['أطفال', 'Kids'] }
+const NAMES = { men: ['رجال', 'Men'], women: ['نساء', 'Women'], outerwear: ['هوديز وجواكيت', 'Hoodies & Jackets'], accessories: ['إكسسوارات', 'Accessories'], kids: ['أطفال', 'Kids'] }
 const P = (slug, en, ar, category, price, o = {}) => ({ slug, name_en: en, name_ar: ar, category, brand: o.brand ?? null, price, image: '/images/products/' + slug + '.jpg', active: true, listed: true, hidden_reasons: [], sold: false, sale: false, ...o })
 const baseProducts = () => [
   P('men-alpha-top', 'Alpha Top', 'توب ألفا', 'men', 12, { brand: 'vanquish' }), P('men-zeta-top', 'Zeta Top', 'توب زيتا', 'men', 9), P('men-sale-shorts', 'Sale Shorts', 'شورت التخفيض', 'men', 8, { sale: true }),
@@ -497,7 +497,7 @@ head('share')
   is(/cat=men/.test(p2) && /brand=ahed/.test(p2) && /pdf=en/.test(p2), 'a category and a brand together', p2)
   await pg.selectOption(sel('pick-cat'), ''); await pg.selectOption(sel('pick-brand'), '')
   is(await url('selPdfAr') === O + '?pdf=ar', 'back to "All" gives the plain links again')
-  is(eq(await pg.evaluate(() => [...document.querySelectorAll('[data-scp="pick-cat"] option')].map((o) => o.textContent)), ['All categories', 'Men', 'Women', 'Sporta Outlet', 'Accessories']), 'the category list has every category by name')
+  is(eq(await pg.evaluate(() => [...document.querySelectorAll('[data-scp="pick-cat"] option')].map((o) => o.textContent)), ['All categories', 'Men', 'Women', 'Hoodies & Jackets', 'Accessories']), 'the category list has every category by name')
   is(eq(await pg.evaluate(() => [...document.querySelectorAll('[data-scp="pick-brand"] option')].map((o) => o.value)), ['', 'vanquish', 'ahed']), 'the brand list has the brands of the products')
 }
 {

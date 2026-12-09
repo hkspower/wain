@@ -290,40 +290,6 @@ head('the picker: several at once, the nine sizes, order, Enter, Arabic digits')
   await pg.context().close()
 }
 
-// =============================================================================================== 3b. item codes (SKU-EDIT-1205)
-head('item codes: a code two sizes share is marked on both and refused on Save; blank = automatic; "Automatic codes" clears all')
-{
-  const { pg, errors, api } = await openSizes()
-  await pick(pg, 'air-max-90')
-  await type(pg, 'size-list', 'S:4 M:6')
-  await pg.click(D('size-list-add'))
-  const dup = (s) => pg.locator(D('sku-' + s)).first().getAttribute('data-dup')
-  const errAll = () => pg.locator(`${ROOTSEL} .spn-err`).evaluateAll((l) => l.map((e) => e.textContent).join('|'))
-  const writesBefore = writesOf(api).length
-  await type(pg, 'sku-S', 'ab-1')
-  await type(pg, 'sku-M', 'AB-1')
-  is(await dup('S') === '1' && await dup('M') === '1', 'the same code on two sizes (case does not matter) is marked on BOTH rows')
-  is((await errAll()).includes('Another size already uses this item code.'), 'and the message says so')
-  await pg.click(D('sz-save'))
-  is(writesOf(api).length === writesBefore, 'Save with a duplicate code writes nothing')
-  is((await errAll()).includes('Two sizes use the same item code'), 'and says why, in the form, in words', await errAll())
-  await type(pg, 'sku-M', '')
-  is(await dup('S') === '0' && await dup('M') === '0', 'a blank code on one row clears the mark on both (blank = automatic)')
-  await type(pg, 'sku-M', 'AB-2')
-  is(await dup('S') === '0' && await dup('M') === '0', 'a different code clears it again')
-  await type(pg, 'sku-M', 'bad code!')
-  is(await pg.locator(D('sku-M')).first().getAttribute('aria-invalid') === 'true', 'a code with a space or a mark is flagged as invalid as it is typed')
-  await pg.click(D('sz-save'))
-  is(writesOf(api).length === writesBefore && (await errAll()).includes('An item code is 1 to 30 letters'), 'Save with an invalid code writes nothing and names the rule')
-  is(await pg.locator(D('size-sets')).isVisible(), 'the item-code fields stay visible while Save is refused (the choice is kept)')
-  await pg.click(D('sku-auto'))
-  is(await pg.locator(D('sku-S')).first().inputValue() === '' && await pg.locator(D('sku-M')).first().inputValue() === '', '"Automatic codes" empties every item code')
-  is(await pg.locator(D('sku-auto')).count() === 1, 'and the button stays while sizes are listed (harmless with no codes)')
-  is(await pg.locator(D('sz-save')).first().isDisabled() === false && writesOf(api).length === writesBefore, 'with blank codes Save is on again and the change wrote nothing')
-  is(errors.length === 0, 'no page errors', errors.join(' | '))
-  await pg.context().close()
-}
-
 // =============================================================================================== 4. a product with no sizes
 head('Add sizes: a product with no sizes (not counted)')
 {

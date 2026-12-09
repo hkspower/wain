@@ -98,27 +98,6 @@ if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
 }
 
 // ---------------------------------------------------------------- clean up
-// ---------------------------------------------------------------- slug photographs (review 2026-12-03, blocker 1)
-// A live product shows its photo by FILE NAME (<slug>.<ext>, <slug>-view-<n>.<ext>), with empty image/images columns.
-// Deleting or renaming such a file must be refused, and a file that is not any product's must still go.
-file_put_contents("$dir/gamma-view-2.jpg", 'slug');
-file_put_contents("$dir/gammaray.jpg", 'not a slug photo: "gamma" + "ray", not "gamma-"');
-$db->exec("insert into products (slug, image, images) values ('gamma', '', '')");
-$byNameS = [];
-foreach (photo_list($db, $dir) as $row) $byNameS[$row['name']] = $row;
-$ok('a slug photograph lists the product it is named after', ($byNameS['gamma-view-2.jpg']['used_by'] ?? []) === ['gamma'], json_encode($byNameS['gamma-view-2.jpg']['used_by'] ?? null));
-$ok('a name that only starts like a slug (gammaray) is not the product gamma', ($byNameS['gammaray.jpg']['used_by'] ?? null) === []);
-$slugDelete = null;
-try { photo_delete($db, $dir, 'gamma-view-2.jpg'); } catch (PhotoInUse $e) { $slugDelete = $e->slugs; }
-$ok('delete refuses a slug photograph and names its product', $slugDelete === ['gamma'], json_encode($slugDelete));
-$ok('a refused slug delete leaves the file', is_file("$dir/gamma-view-2.jpg"));
-$slugRename = null;
-try { photo_rename($db, $dir, 'gamma-view-2.jpg', 'gamma-view-9.jpg'); } catch (PhotoInUse $e) { $slugRename = $e->slugs; }
-$ok('rename refuses a slug photograph (its product would be left with none)', $slugRename === ['gamma'], json_encode($slugRename));
-$ok('a refused slug rename moves nothing', is_file("$dir/gamma-view-2.jpg") && !is_file("$dir/gamma-view-9.jpg"));
-photo_delete($db, $dir, 'gammaray.jpg');
-$ok('a photograph no product shows (not a slug match) is still deleted', !is_file("$dir/gammaray.jpg"));
-
 $admin->exec('drop database if exists sporta_photo_test');
 foreach (glob("$dir/*") ?: [] as $f) @unlink($f);
 @rmdir($dir);

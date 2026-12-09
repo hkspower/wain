@@ -438,32 +438,13 @@
     var h = document.documentElement
     if (on) h.setAttribute('data-sporta-hop', '1'); else h.removeAttribute('data-sporta-hop')
   }
-  // PAYSEL-1205: when the app's own radio for the chosen method is missing or switched off, the hop used to stop without a word,
-  // leaving the shopper on the Payment step with the app's default selected. Now they are told, in their language, and nothing
-  // is pressed for them: they choose the method on this step and continue.
-  var MISMATCH = {
-    en: 'The payment method you chose on the Delivery step is not available here. Please choose a payment method below.',
-    ar: 'طريقة الدفع التي اخترتها في خطوة التوصيل غير متاحة هنا. يرجى اختيار طريقة دفع أدناه.'
-  }
-  function showMismatch(form) {
-    var n = form.querySelector('[data-sporta-paysel]')
-    if (!n) {
-      n = document.createElement('p')
-      n.setAttribute('data-sporta-paysel', '1')
-      n.setAttribute('role', 'alert')
-      n.className = 'mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900'
-      form.insertBefore(n, form.firstChild)
-    }
-    n.textContent = MISMATCH[lang()]
-  }
   function doHop() {
     hop = false
     var form = layout()
     if (!form || stage() !== 2 || !pick) { flag(false); return }
     var radio = form.querySelector('input[type="radio"][name="paymethod"][value="' + pick + '"]')
     var btn = form.querySelector('.purchase-checkout-summary > button[type="submit"], .purchase-paybar button[type="submit"]')
-    if (!radio || radio.disabled) { showMismatch(form); flag(false); return }
-    if (!btn || btn.disabled) { flag(false); return }
+    if (!radio || radio.disabled || !btn || btn.disabled) { flag(false); return }
     if (!radio.checked) radio.click() // the app's own onChange sets the app's own state, flushed before click() returns
     btn.click() // Payment -> Review. Never pressed from Review: stage() was 2 a line ago.
     requestAnimationFrame(function () { requestAnimationFrame(function () { flag(false) }) })

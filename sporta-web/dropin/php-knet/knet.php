@@ -922,10 +922,6 @@ function knet_settle_order_once(
             if (is_file($storeLib)) {
                 require_once $storeLib;
                 store_queue_fulfilment($pdo, (int) $order['id'], 'payment');
-                // Loyalty points for the paid order, in this same transaction (loyalty.php: idempotent, never throws).
-                if ($after === 'paid' && function_exists('store_loyalty_earn')) {
-                    store_loyalty_earn($pdo, (int) $order['id']);
-                }
             }
         }
 

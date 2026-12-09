@@ -2,7 +2,7 @@
 //
 //   npm run test:hero-feel      (rig-free; needs the capture of the live storefront, SPORTA_LIVE_CAPTURE=<dir>; without it: SKIP, exit 0)
 //
-// On the REAL compiled home page (6 slides since 2026-12 (7 before), the live build's own slider), a frame-by-frame trace of what a visitor sees:
+// On the REAL compiled home page (7 slides, the live build's own slider), a frame-by-frame trace of what a visitor sees:
 //   1  the move: 800 ms with an in-out curve (slow start: at 100 ms the track has gone a few percent of the way, not a third; monotonic;
 //      settles at exactly one slide with no overshoot); the build's own ease-out is the "before"
 //   2  the copy of a slide: hidden while it is not current, rises into place after the photo has arrived, the leaving slide lets go of
@@ -162,26 +162,6 @@ await run({}, { w: 390, touch: true, calm: true }, async (t) => {
   is(!/calc\(/.test(s.tf), 'no finger-follow', s.tf)
 })
 
-head('phones and touch screens: the quick move (HERO SPEED 1202, [hf-5])')
-// owner, 2026-12-02: "fix slow slide hero mobile". On a 390px touch screen the track leaves at once and lands in 450 ms (it moved 1% in its first
-// 100 ms and took 742 ms to land with the desktop curve); the words start 120 ms after the photo (they waited 300 ms)
-const HF5_A = CSS.indexOf('/* [hf-5]'), HF5_Z = CSS.indexOf('/* ==== end HERO FEEL 1119 */')
-const speedProbe = async (files) => run(files, { w: 390, lang: 'en', touch: true }, async (t) => {
-  const tm = await timing(t.p)
-  const r = await trace(t.p, 2, 900, 1), row = (ms) => at(r.rows, ms)
-  return { dur: tm.dur, p100: row(100).prog, p450: row(450).prog, copy300: row(300).copy }
-})
-{
-  is(HF5_A > 0 && HF5_Z > HF5_A, 'the [hf-5] rules are in the file')
-  const s = await speedProbe({})
-  is(s.dur === '0.45s', `phone: the track moves in 0.45 s (${s.dur})`)
-  is(s.p100 >= 0.4, `phone: the slide is well on its way 100 ms after the change (${(s.p100 * 100).toFixed(0)}%)`)
-  is(s.p450 >= 0.97, `phone: and has landed by 450 ms (${(s.p450 * 100).toFixed(0)}%)`)
-  is(s.copy300 > 0.2, `phone: the words are already coming in 300 ms after the change (opacity ${s.copy300.toFixed(2)})`)
-  const m = await speedProbe({ css: CSS.slice(0, HF5_A) + CSS.slice(HF5_Z) })
-  is(m.dur === '0.8s' && m.p100 < 0.2, `mutant "[hf-5] cut": the phone is back on the slow 0.8 s curve (${m.dur}, ${(m.p100 * 100).toFixed(0)}% at 100 ms)`)
-}
-
 head('mutants: with one part cut, the matching check fails')
 const cut = (text, from, to, label) => { const c = text.replace(from, to); if (c === text) throw new Error('mutation did not apply: ' + label); return c }
 const block = (css, n) => {
@@ -192,7 +172,7 @@ const block = (css, n) => {
 const probe = async (files) => run(files, { lang: 'en' }, async (t) => {
   const tm = await timing(t.p)
   const r = await trace(t.p, 2, 2000, 1), row = (ms) => at(r.rows, ms)
-  const far = await trace(t.p, 6, 1000, 5)   // the last dot: the live capture has 6 slides now (it had 7)
+  const far = await trace(t.p, 7, 1000, 6)
   return { curve: tm.dur === '0.8s' && row(100).prog >= 0.005 && row(100).prog <= 0.2, copy: row(120).copy < 0.2 && row(1900).copy === 1, photo: row(100).img > 1.03, dots: /0\.5s/.test(tm.dot), dissolve: far.rows.every((x) => x.onScreen.every((i) => i === far.from || i === far.active)) }
 })
 const fingerProbe = async (files) => run(files, { w: 390, lang: 'en', touch: true }, async (t) => {

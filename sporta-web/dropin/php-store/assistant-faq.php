@@ -2618,8 +2618,8 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                     $unisex = $L('وما فيه شي في الموقع يقول إن القطعة للجنسين. ', 'Nothing on the site calls a piece unisex. ');
                     if ($n['women'] === 0 && $n['none'] === 0) $lead = $L('هذي القطع عندنا في قسم الرجال. ', 'We list these under Men. ') . $unisex;
                     elseif ($n['men'] === 0 && $n['none'] === 0) $lead = $L('هذي القطع عندنا في قسم النساء. ', 'We list these under Women. ') . $unisex;
-                    elseif ($n['men'] === 0 && $n['women'] === 0) $lead = $L('هذي القطع عندنا في قسم سبورتا أوتلت، والموقع ما يذكر إذا كانت للرجال أو للنساء أو للجنسين. ', 'We list these under Sporta Outlet, and the site does not say whether a piece is for men, for women or for both. ');
-                    else $lead = $L('هذي القطع موجودة عندنا في أكثر من قسم (رجال، نساء، سبورتا أوتلت)، وصفحة كل قطعة تبيّن قسمها. ', 'We list these in more than one section (Men, Women, Sporta Outlet), and each piece\'s page shows its section. ') . $unisex;
+                    elseif ($n['men'] === 0 && $n['women'] === 0) $lead = $L('هذي القطع عندنا في قسم الهوديز والجواكيت، والموقع ما يذكر إذا كانت للرجال أو للنساء أو للجنسين. ', 'We list these under Hoodies & Jackets, and the site does not say whether a piece is for men, for women or for both. ');
+                    else $lead = $L('هذي القطع موجودة عندنا في أكثر من قسم (رجال، نساء، هوديز وجواكيت)، وصفحة كل قطعة تبيّن قسمها. ', 'We list these in more than one section (Men, Women, Hoodies & Jackets), and each piece\'s page shows its section. ') . $unisex;
                 }
             }
             if ($lead !== '') {
@@ -2628,8 +2628,8 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                                     'For the fit, the size guide on the piece\'s page (in cm) is the reference. For advice on one piece, ask us on WhatsApp ' . $ph . '.');
                 break;
             }
-            $reply = $L('القطع في المتجر مقسّمة: رجال، نساء، وسبورتا أوتلت. المرجع لكل قطعة هو دليل المقاسات في صفحتها (الصدر والخصر والطول بالسنتيمتر)، وما عندي هني جدول خاص للرجال وجدول خاص للنساء. وإذا تبي رأي في قطعة بعينها، اسألنا على واتساب ' . $ph . '.',
-                        'The shop lists its pieces under Men, Women, and Sporta Outlet. The reference for any piece is the size guide on its own page (chest, waist and length in cm); I do not have a separate men\'s chart and women\'s chart here. For advice on one piece, ask us on WhatsApp ' . $ph . '.');
+            $reply = $L('القطع في المتجر مقسّمة: رجال، نساء، وهوديز وجواكيت. المرجع لكل قطعة هو دليل المقاسات في صفحتها (الصدر والخصر والطول بالسنتيمتر)، وما عندي هني جدول خاص للرجال وجدول خاص للنساء. وإذا تبي رأي في قطعة بعينها، اسألنا على واتساب ' . $ph . '.',
+                        'The shop lists its pieces under Men, Women, and Hoodies & Jackets. The reference for any piece is the size guide on its own page (chest, waist and length in cm); I do not have a separate men\'s chart and women\'s chart here. For advice on one piece, ask us on WhatsApp ' . $ph . '.');
             break;
         }
         case 'size_guide_where':
@@ -2729,7 +2729,7 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
         case 'about': {
             $brands = assistant_faq_list(array_map(fn ($b) => $b[$ar ? 'ar' : 'en'], array_slice(array_values($f['brands']), 0, 6)), $ar);
             // The sections that have pieces in them right now, and the delivery time as the Shipping setting has it.
-            $secNames = ['men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'outerwear' => ['سبورتا أوتلت', 'Sporta Outlet'], 'accessories' => ['إكسسوارات', 'Accessories']];
+            $secNames = ['men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'outerwear' => ['هوديز وجواكيت', 'Hoodies & Jackets'], 'accessories' => ['إكسسوارات', 'Accessories']];
             $secs = [];
             foreach ($secNames as $k => [$nAr, $nEn]) if (($f['cats'][$k] ?? 0) > 0) $secs[] = $ar ? $nAr : $nEn;
             $reply = $L('سبورتا متجر كويتي إلكتروني للملابس الرياضية على ' . "\u{200E}" . $site . '، والتوصيل داخل الكويت ' . $when . ' للطلبات المؤكدة.'
@@ -2993,7 +2993,7 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
             break;
         }
         case 'count': {
-            $catNames = ['men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'outerwear' => ['سبورتا أوتلت', 'Sporta Outlet'], 'accessories' => ['إكسسوارات', 'Accessories']];
+            $catNames = ['men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'outerwear' => ['هوديز وجواكيت', 'Hoodies & Jackets'], 'accessories' => ['إكسسوارات', 'Accessories']];
             $parts = [];
             foreach ($catNames as $k => [$nAr, $nEn]) if (($f['cats'][$k] ?? 0) > 0) $parts[] = ($ar ? $nAr : $nEn) . ' ' . assistant_faq_digits((string) $f['cats'][$k], $ar);
             $n = assistant_faq_digits((string) $f['count'], $ar);
@@ -3295,7 +3295,7 @@ function assistant_faq_other_section(PDO $db, array $cfg, string $message, bool 
         $in = [];
         foreach ($rows as $p) $in[$p['_gender'] === 'men' || $p['_gender'] === 'women' ? $p['_gender'] : 'none'] = true;
         if (isset($in[$asked])) return null;                 // it IS listed there: the search had another reason
-        $names = ['men' => ['الرجال', 'Men'], 'women' => ['النساء', 'Women'], 'none' => ['سبورتا أوتلت', 'Sporta Outlet']];
+        $names = ['men' => ['الرجال', 'Men'], 'women' => ['النساء', 'Women'], 'none' => ['الهوديز والجواكيت', 'Hoodies & Jackets']];
         $where = assistant_faq_list(array_map(fn ($k) => $names[$k][$ar ? 0 : 1], array_keys($in)), $ar);
         $reply = $ar
             ? 'ما عندنا هالقطعة في قسم ' . $names[$asked][0] . '، وهي موجودة عندنا في قسم ' . $where . '. هذي هي:'

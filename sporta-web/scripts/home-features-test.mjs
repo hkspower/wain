@@ -100,11 +100,6 @@ for (const lang of ['ar', 'en']) {
       const gl = (c) => Math.min(c.icon.left, c.boxLeft), gr = (c) => Math.max(c.icon.right, c.boxRight)
       is(C.every((c) => near(gl(c) - c.card.left, c.card.right - gr(c), 1.5)), 'the group (tile + text block) is centred: equal room on both sides', C.map((c) => (gl(c) - c.card.left).toFixed(1) + '|' + (c.card.right - gr(c)).toFixed(1)).join('  '))
       is(C.every((c) => near(c.icon.left, c0.icon.left, 1.5)), 'the three tiles stand in one column', C.map((c) => c.icon.left.toFixed(1)).join(' '))
-      if (lang === 'ar') {
-        // FEATURES BAND 1202 [fb-4]: the words and tile together (not the box) sit centred in the card for the widest row
-        const off = (c) => (Math.min(c.icon.left, c.textLeft) - c.card.left - (c.card.right - Math.max(c.icon.right, c.textRight))) / 2
-        is(C.some((c) => Math.abs(off(c)) <= 3), 'Arabic: the widest row (tile + words) is centred in its card to within 3px', C.map((c) => off(c).toFixed(1)).join(' '))
-      }
       is(C.every((c) => c.card.height <= 5.25 * m.root), 'no card is taller than one row (no growth, no layout shift)', C.map((c) => Math.round(c.card.height)).join(' '))
       is(C.every((c) => c.titleLines === 1 && c.subLines === 1), 'every title and sub is on one line', C.map((c) => c.titleLines + '/' + c.subLines).join(' '))
     }
@@ -134,15 +129,8 @@ head('mutations: with a rule cut, the matching check fails')
     const m2 = await run(lang, cut(':root .campaign-home .home-feature-item :is(.home-feature-title, .home-feature-sub) { text-align: start; }'))
     const edge = (c) => (m2.rtl ? c.title.right - c.sub.right : c.title.left - c.sub.left)
     is(m2.cards.some((c) => Math.abs(edge(c)) > 1.5), `MUTANT [fb-2] cut (${lang}): the title floats off the sub's start edge again (so the shared-edge check can fail)`, m2.cards.map((c) => edge(c).toFixed(1)).join(' '))
-    const FB4 = ':root[lang="ar"] .campaign-home .home-feature-item > div { min-width: 8.25rem; }'
-    const m3css = cut('.campaign-home .home-feature-item > div { min-width: 9.25rem; }')
-    const m3 = await run(lang, lang === 'ar' ? m3css.replace(FB4, '') : m3css)
+    const m3 = await run(lang, cut('.campaign-home .home-feature-item > div { min-width: 9.25rem; }'))
     is(m3.cards.some((c) => Math.abs(c.icon.left - m3.cards[0].icon.left) > 1.5), `MUTANT [fb-3] cut (${lang}): the tiles zig-zag again (so the one-column check can fail)`, m3.cards.map((c) => c.icon.left.toFixed(1)).join(' '))
-    if (lang === 'ar') {
-      const m4 = await run(lang, cut(FB4))
-      const off4 = (c) => (Math.min(c.icon.left, c.textLeft) - c.card.left - (c.card.right - Math.max(c.icon.right, c.textRight))) / 2
-      is(m4.cards.every((c) => Math.abs(off4(c)) > 3), 'MUTANT [fb-4] cut (ar): every Arabic row sits off the card centre again (so the centred-words check can fail)', m4.cards.map((c) => off4(c).toFixed(1)).join(' '))
-    }
   }
 }
 

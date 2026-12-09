@@ -255,7 +255,7 @@
         var warn = shown && m === 0
         box.appendChild(el('span', '', line + (warn ? tr(' — this brand opens an empty page', ' — هذه العلامة تفتح صفحة فارغة') : ''), warn ? WARN : CALM))
       }
-      var a = el('a', '', tr('View on site ↗', 'عرض في الموقع ↗'), 'color:var(--admin-action, #b34d00);font-weight:700;text-decoration:none;white-space:nowrap')
+      var a = el('a', '', tr('View on site ↗', 'عرض في الموقع ↗'), 'color:var(--admin-action, #9a452c);font-weight:700;text-decoration:none;white-space:nowrap')
       a.href = '/shop?brand=' + encodeURIComponent(slug)
       a.target = '_blank'
       a.rel = 'noopener'
@@ -408,18 +408,6 @@
     ui.manList.setAttribute('data-sporta-tag-products', '')
     man.appendChild(ui.manList)
     var manRow = el('div', '', null, ROW)
-    // Quick filter: only the products that have no brand yet (the usual job here). Works with the text filter.
-    var onlyLab = el('label', '', null, 'display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:600;color:#334155;cursor:pointer')
-    ui.onlyNo = el('input', c.checkbox, null, 'width:16px;height:16px;flex:none;accent-color:var(--admin-action, #b34d00);margin:0')
-    ui.onlyNo.type = 'checkbox'
-    ui.onlyNo.setAttribute('data-sporta-tag-onlyno', '')
-    onlyLab.appendChild(ui.onlyNo)
-    onlyLab.appendChild(document.createTextNode(tr('Only products with no brand', 'المنتجات بلا علامة فقط')))
-    manRow.appendChild(onlyLab)
-    ui.clear = el('button', c.link, tr('Clear selection', 'مسح التحديد'), 'min-height:44px;padding:0 4px;background:none;border:0;cursor:pointer')
-    ui.clear.type = 'button'
-    ui.clear.setAttribute('data-sporta-tag-clear', '')
-    manRow.appendChild(ui.clear)
     ui.all = el('button', c.link, tr('Tick all in this list', 'تحديد كل ما في هذه القائمة'), 'min-height:44px;padding:0 4px;background:none;border:0;cursor:pointer')
     ui.all.type = 'button'
     ui.all.setAttribute('data-sporta-tag-all', '')
@@ -438,7 +426,7 @@
 
     function say(node, text, tone) {
       node.textContent = text
-      node.style.color = tone === 'error' ? '#be123c' : tone === 'ok' ? 'var(--admin-action, #b34d00)' : '#64748b'
+      node.style.color = tone === 'error' ? '#be123c' : tone === 'ok' ? 'var(--admin-action, #9a452c)' : '#64748b'
       node.style.fontWeight = tone ? '600' : ''
     }
     function setBusy(on) {
@@ -456,7 +444,7 @@
       return { label: l, name: name }
     }
     function checkbox() {
-      var b = el('input', c.checkbox, null, 'width:16px;height:16px;flex:none;accent-color:var(--admin-action, #b34d00);margin:0')
+      var b = el('input', c.checkbox, null, 'width:16px;height:16px;flex:none;accent-color:var(--admin-action, #9a452c);margin:0')
       b.type = 'checkbox'
       return b
     }
@@ -466,13 +454,10 @@
     }
     function applyFilter() {
       var q = ui.filter.value.trim().toLowerCase()
-      var onlyNo = !!(ui.onlyNo && ui.onlyNo.checked)
       var rows = ui.manList.children
       for (var i = 0; i < rows.length; i++) {
         var hay = rows[i].getAttribute('data-hay') || ''
-        var textOk = !q || hay.indexOf(q) >= 0
-        var brandOk = !onlyNo || rows[i].getAttribute('data-untag') === '1'
-        rows[i].style.display = textOk && brandOk ? 'flex' : 'none'    // 'flex': the row's own layout, not '' (which drops it)
+        rows[i].style.display = !q || hay.indexOf(q) >= 0 ? 'flex' : 'none'    // 'flex': the row's own layout, not '' (which drops it)
       }
     }
 
@@ -502,7 +487,7 @@
         box.setAttribute('data-product', s.p.slug)
         box.setAttribute('data-brand', s.b.slug)
         box.addEventListener('change', function () { if (box.checked) delete unticked[key]; else unticked[key] = true })
-        var r = row(box, '→ ' + String(s.b.name_en || s.b.slug), 'color:var(--admin-action, #b34d00);font-weight:600')
+        var r = row(box, '→ ' + String(s.b.name_en || s.b.slug), 'color:var(--admin-action, #9a452c);font-weight:600')
         r.name.textContent = String(s.p.name_en || s.p.slug)
         r.label.setAttribute('data-sporta-suggestion', s.p.slug)
         ui.sugList.appendChild(r.label)
@@ -545,7 +530,6 @@
         var r = row(box, meta, tagged(p) ? 'color:#475569;font-weight:600' : 'color:#94a3b8')
         r.name.textContent = String(p.name_en || p.slug)
         r.label.setAttribute('data-hay', [p.name_en, p.name_ar, p.slug, p.category, tagged(p) ? brandName(String(p.brand_slug)) : 'no brand'].join(' ').toLowerCase())
-        r.label.setAttribute('data-untag', tagged(p) ? '0' : '1')
         ui.manList.appendChild(r.label)
       })
       Object.keys(picked).forEach(function (s) { if (!known[s]) delete picked[s] })
@@ -618,15 +602,6 @@
       updatePicked()
     })
     ui.filter.addEventListener('input', applyFilter)
-    ui.onlyNo.addEventListener('change', applyFilter)
-    // Clear: un-ticks every product in the list and forgets the selection (the count goes back to 0).
-    ui.clear.addEventListener('click', function () {
-      if (busy) return
-      var boxes = ui.manList.querySelectorAll('input[type=checkbox]')
-      for (var i = 0; i < boxes.length; i++) boxes[i].checked = false
-      Object.keys(picked).forEach(function (k) { delete picked[k] })
-      updatePicked()
-    })
     // Enter on ANY input in the panel — the filter, and every checkbox, which
     // Chromium also treats as implicit submission — must never submit a form
     // the admin may have wrapped around this screen (that form would save
@@ -1028,7 +1003,7 @@
     var viaBox = document.createElement('input')
     viaBox.type = 'checkbox'
     viaBox.disabled = true
-    viaBox.style.cssText = 'width:1.5rem;height:1.5rem;flex:none;accent-color:var(--admin-action,#b34d00);cursor:pointer'
+    viaBox.style.cssText = 'width:1.5rem;height:1.5rem;flex:none;accent-color:var(--admin-action,#9a452c);cursor:pointer'
     via.appendChild(viaText)
     via.appendChild(viaBox)
     call('payment_knet_via_cbk').then(function (r) {
@@ -1320,8 +1295,6 @@
   }
   function isSave(b) {
     if (bar && bar.contains(b)) return false
-    // a dialog whose Save already sits in a foot that never scrolls away opts out (the bar would cover that foot: ADMIN CATEGORIES)
-    if (b.closest('[data-sporta-nobar]')) return false
     if (b.tagName === 'INPUT' && String(b.type).toLowerCase() !== 'submit') return false
     var label = labelOf(b)
     if (!label || label.length > 60) return false
@@ -1842,7 +1815,7 @@
   try { Object.defineProperty(window, '__sportaPhotos', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
   var API = '/api/admin.php'
-  var MAX_BYTES = 25 * 1024 * 1024       // the route's cap (admin.php product_image_upload, 2026-12-04)
+  var MAX_BYTES = 10 * 1024 * 1024        // the route's cap
   var MIN_LONG = 1200                     // px on the long side
   var RATIO = 0.8, RATIO_TOL = 0.03       // the shop frames photos 4:5 (w/h = 0.8)
   var MAX_FILES = 200, MAX_TRIES = 6, DESC_MAX = 280, NAME_MAX = 160
@@ -1856,7 +1829,7 @@
       intro: 'Add many product photos at once. Name each file after the product’s web name. Add -1 for the main photo, or -2, -3 … to add more after the photos the product already has.',
       moreNames: 'How file names work',
       exMain: 'main photo (a main photo the product has moves to second place)', exSecond: 'added after the photos the product already has (if it has none, it becomes the main photo)', exAuto: 'main photo if the product has none, otherwise added at the end',
-      limits: 'PNG, JPEG or WebP, up to 25 MB each. The shop frames photos 4:5; at least 1200 px on the long side is best. Files are uploaded exactly as they are.',
+      limits: 'PNG, JPEG or WebP, up to 10 MB each. The shop frames photos 4:5; at least 1200 px on the long side is best. Files are uploaded exactly as they are.',
       choose: 'Choose photos', drop: 'or drop photos here',
       dropAria: 'Drop zone for product photos',
       prodLoading: 'Loading products…', prodCount: '{n} products loaded.', prodFail: 'Could not load the products ({e}). Photos cannot be matched until they load.',
@@ -1877,7 +1850,7 @@
       st_checking: 'Checking…', st_ready: 'Ready', st_needs: 'Choose a product', st_queued: 'Waiting', st_uploading: 'Uploading', st_attaching: 'Adding to the product',
       st_done: 'Done', st_failed: 'Failed', st_unattached: 'Uploaded, not added', st_refused: 'Not accepted', st_toolarge: 'Too large', st_held: 'Held back',
       r_format: 'Only PNG, JPEG and WebP photos are accepted.', r_svg: 'SVG is not accepted: it can carry script.', r_empty: 'The file is empty.',
-      r_large: 'Over 25 MB: the server would refuse it. Nothing was shrunk; reduce it and add it again.',
+      r_large: 'Over 10 MB: the server would refuse it. Nothing was shrunk; reduce it and add it again.',
       r_desc: 'This product’s description is over 280 characters and saving the product from here would cut it. Add the photo in the product editor instead.',
       r_slug: 'This product’s web name is not in its normal form, so it cannot be saved from here. Use the product editor.',
       r_price: 'This product’s price or sale price would be refused when saved. Fix it in the product editor first.',
@@ -2566,7 +2539,7 @@
 
   // ------------------------------------------------------------------- styles
   var CSS = [
-    '.sph{--sph-bg:#fff;--sph-soft:#f7f8fa;--sph-line:#d9dfe5;--sph-edge:#7d8799;--sph-text:#18212a;--sph-muted:#556274;--sph-action:#b34d00;--sph-action-hover:#8f4200;--sph-on-action:#fff;--sph-ok:#166534;--sph-warn:#8a4b00;--sph-err:#be123c;--sph-focus:#b34d00;--sph-over:#f8ece6;',
+    '.sph{--sph-bg:#fff;--sph-soft:#f7f8fa;--sph-line:#d9dfe5;--sph-edge:#7d8799;--sph-text:#18212a;--sph-muted:#556274;--sph-action:#9a452c;--sph-action-hover:#813a25;--sph-on-action:#fff;--sph-ok:#166534;--sph-warn:#8a4b00;--sph-err:#be123c;--sph-focus:#9a452c;--sph-over:#f8ece6;',
     'container-type:inline-size;box-sizing:border-box;margin:0 0 1.25rem;padding:1rem;border:1px solid var(--sph-line);border-radius:.75rem;background:var(--sph-bg);color:var(--sph-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     ':is(html.dark,html[data-theme="dark"]) .sph{--sph-bg:#151b21;--sph-soft:#1a2128;--sph-line:#303942;--sph-edge:#7a8896;--sph-text:#eef2f5;--sph-muted:#a7b3be;--sph-action:#ff7b17;--sph-action-hover:#ff9a4d;--sph-on-action:#171a1e;--sph-ok:#6ee7a3;--sph-warn:#fbbf24;--sph-err:#fda4af;--sph-focus:#ff7b17;--sph-over:#37251e}',
     '.sph *,.sph *::before,.sph *::after{box-sizing:border-box}',
@@ -3160,13 +3133,13 @@
   // The defaults the server falls back to (api/seo-page.php sporta_seo_defaults): [title ar, title en, description ar, description en].
   // test:admin-seo compares this table with the PHP file, so a change on either side that is not made on the other fails a suite.
   var PAGES = [
-    { path: '/', name: 'Homepage', d: ['ملابس رياضية وملابس جيم في الكويت — سبورتا', 'Sportswear & Gym Clothing in Kuwait — Sporta',
+    { path: '/', name: 'Homepage', d: ['سبورتا | ملابس رياضية وملابس جيم في الكويت', 'Sporta | Sportswear & Gym Clothing in Kuwait',
       'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع تظهر عند إتمام الشراء.',
       'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — delivery within 24 hours for 1 KWD, with payment options shown at checkout.'] },
-    { path: '/shop', name: 'Shop', d: ['تسوق الملابس الرياضية في الكويت', 'Shop sportswear in Kuwait',
+    { path: '/shop', name: 'Shop', d: ['المتجر', 'Shop',
       'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات. الأسعار بالدينار الكويتي، وطرق الدفع تظهر عند إتمام الشراء، والتوصيل خلال ٢٤ ساعة.',
       'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories. Prices in Kuwaiti Dinar, payment choices at checkout, delivery within 24 hours.'] },
-    { path: '/about', name: 'About', d: ['عنّا — ملابس رياضية في الكويت', 'About us — sportswear in Kuwait',
+    { path: '/about', name: 'About', d: ['عن سبورتا — ملابس رياضية في الكويت', 'About Sporta — sportswear in Kuwait',
       'سبورتا — متجر ملابس رياضية كويتي: توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع المتاحة تظهر عند إتمام الشراء، وإرجاع واستبدال وفق الشروط.',
       'Sporta is a Kuwaiti sportswear store — delivery within 24 hours for 1 KWD, payment choices shown at checkout, and return and exchange requests.'] },
     { path: '/contact', name: 'Contact', d: ['تواصل مع سبورتا الكويت', 'Contact Sporta Kuwait',
@@ -4102,7 +4075,7 @@
 
   // --------------------------------------------------------------------- CSS
   var CSS = [
-    '.ssh{--ssh-bg:#fff;--ssh-soft:#f7f8fa;--ssh-line:#d9dfe5;--ssh-edge:#7d8799;--ssh-text:#18212a;--ssh-muted:#556274;--ssh-action:var(--admin-action,#b34d00);--ssh-on-action:#fff;--ssh-pick:#f8ece6;--ssh-ok:#1b6e3c;--ssh-ok-bg:#e6f4ec;--ssh-warn:#8a4b00;--ssh-warn-bg:#fdf0d9;--ssh-err:#be123c;--ssh-err-bg:#fde8ee;--ssh-gt:#1a0dab;--ssh-gd:#4d5156;--ssh-gbg:#fff;--ssh-gline:#dfe1e5;' +
+    '.ssh{--ssh-bg:#fff;--ssh-soft:#f7f8fa;--ssh-line:#d9dfe5;--ssh-edge:#7d8799;--ssh-text:#18212a;--ssh-muted:#556274;--ssh-action:var(--admin-action,#9a452c);--ssh-on-action:#fff;--ssh-pick:#f8ece6;--ssh-ok:#1b6e3c;--ssh-ok-bg:#e6f4ec;--ssh-warn:#8a4b00;--ssh-warn-bg:#fdf0d9;--ssh-err:#be123c;--ssh-err-bg:#fde8ee;--ssh-gt:#1a0dab;--ssh-gd:#4d5156;--ssh-gbg:#fff;--ssh-gline:#dfe1e5;' +
       'container-type:inline-size;box-sizing:border-box;margin:0;padding:1rem;border:1px solid var(--ssh-line);border-radius:1rem;background:var(--ssh-bg);color:var(--ssh-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     '@media (max-width:420px){.ssh{padding:.625rem}}',
     ':is(html.dark,html[data-theme="dark"]) .ssh{color-scheme:dark;--ssh-bg:#151b21;--ssh-soft:#1a2128;--ssh-line:#303942;--ssh-edge:#7a8896;--ssh-text:#eef2f5;--ssh-muted:#a7b3be;--ssh-action:var(--brand-bright,#ff7b17);--ssh-on-action:#171a1e;--ssh-pick:#372a24;--ssh-ok:#6ee7a3;--ssh-ok-bg:#0f2f1f;--ssh-warn:#fbbf24;--ssh-warn-bg:#3a2a0a;--ssh-err:#fda4af;--ssh-err-bg:#3d1520;--ssh-gt:#8ab4f8;--ssh-gd:#bdc1c6;--ssh-gbg:#202124;--ssh-gline:#3c4043}',
@@ -4257,9 +4230,9 @@
     '}',
     'body[' + OPEN + '="open"] main.admin-content>section.admin-page:not([' + PAGE + ']){display:none!important}',
     // the entry button (outside the panel, in the SEO Editor's header)
-    '.ssh-open{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:.75rem;background:var(--admin-action,#b34d00);color:#fff;font:700 .875rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}',
+    '.ssh-open{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:.75rem;background:var(--admin-action,#9a452c);color:#fff;font:700 .875rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}',
     '.ssh-open:hover{filter:brightness(.92)}',
-    '.ssh-open:focus-visible{outline:2px solid var(--admin-action,#b34d00);outline-offset:2px}',
+    '.ssh-open:focus-visible{outline:2px solid var(--admin-action,#9a452c);outline-offset:2px}',
     ':is(html.dark,html[data-theme="dark"]) .ssh-open{background:var(--brand-bright,#ff7b17);color:#171a1e}',
     '@media (prefers-reduced-motion:no-preference){.ssh .ssh-btn,.ssh-tile{transition:background-color .15s ease,border-color .15s ease}}'
   ].join('\n')
@@ -5174,7 +5147,7 @@
 
   // -------------------------------------------------------------- open / close
   var CSS = [
-    '.sfe{--sfe-bg:#fff;--sfe-soft:#f7f5f3;--sfe-line:#ddd6d0;--sfe-edge:#857b74;--sfe-text:#1f1a17;--sfe-muted:#5d544d;--sfe-action:var(--admin-action,#b34d00);--sfe-on-action:#fff;--sfe-new:#7a3420;--sfe-new-bg:#f6e4dc;--sfe-err:#b42318;--sfe-shade:rgba(20,14,10,.45)}',
+    '.sfe{--sfe-bg:#fff;--sfe-soft:#f7f5f3;--sfe-line:#ddd6d0;--sfe-edge:#857b74;--sfe-text:#1f1a17;--sfe-muted:#5d544d;--sfe-action:var(--admin-action,#9a452c);--sfe-on-action:#fff;--sfe-new:#7a3420;--sfe-new-bg:#f6e4dc;--sfe-err:#b42318;--sfe-shade:rgba(20,14,10,.45)}',
     ':is(html.dark,html[data-theme="dark"]) .sfe{color-scheme:dark;--sfe-bg:#171412;--sfe-soft:#1e1a17;--sfe-line:#37302b;--sfe-edge:#8d837b;--sfe-text:#f1ebe6;--sfe-muted:#b3a89f;--sfe-action:#e2a48e;--sfe-on-action:#1b1210;--sfe-new:#f0bba8;--sfe-new-bg:#3a241b;--sfe-err:#fda4af;--sfe-shade:rgba(0,0,0,.6)}',
     '.sfe{position:fixed;inset:0;z-index:70;display:flex;align-items:stretch;justify-content:center;background:var(--sfe-shade);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--sfe-text)}',
     '.sfe[hidden]{display:none!important}',
@@ -5236,7 +5209,7 @@
     '.sfe-dirty[data-bad="1"]{color:var(--sfe-err)}',
     '[' + BTN + ']{display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;padding:.5rem 1rem;border:1px solid var(--ssc-edge,#857b74);border-radius:.75rem;background:var(--ssc-bg,#fff);color:var(--ssc-text,#1f1a17);font:inherit;font-weight:600;cursor:pointer}',
     '[' + BTN + ']:hover{border-color:var(--ssc-text,#1f1a17)}',
-    '[' + BTN + ']:focus-visible{outline:2px solid var(--admin-action,#b34d00);outline-offset:2px}',
+    '[' + BTN + ']:focus-visible{outline:2px solid var(--admin-action,#9a452c);outline-offset:2px}',
     'body[data-sporta-fe="open"]{overflow:hidden}'
   ].join('\n')
   function ensureStyle() {
@@ -6080,7 +6053,7 @@
 
   // ------------------------------------------------------------------- panel
   var CSS = [
-    '.sab{--sab-bg:#fff;--sab-soft:#f7f8fa;--sab-line:#d9dfe5;--sab-edge:#7d8799;--sab-text:#18212a;--sab-muted:#556274;--sab-action:var(--admin-action,#b34d00);--sab-on-action:#fff;--sab-pick:#f8ece6;--sab-warn:#8a4b00;--sab-warn-bg:#fdf0d9;--sab-err:#be123c;--sab-err-bg:#fde8ee;--sab-ok:#166534;--sab-ok-bg:#e3f5e9;--sab-info:#0b5394;--sab-info-bg:#e5f0fa;--sab-mute:#475569;--sab-mute-bg:#eef1f4;',
+    '.sab{--sab-bg:#fff;--sab-soft:#f7f8fa;--sab-line:#d9dfe5;--sab-edge:#7d8799;--sab-text:#18212a;--sab-muted:#556274;--sab-action:var(--admin-action,#9a452c);--sab-on-action:#fff;--sab-pick:#f8ece6;--sab-warn:#8a4b00;--sab-warn-bg:#fdf0d9;--sab-err:#be123c;--sab-err-bg:#fde8ee;--sab-ok:#166534;--sab-ok-bg:#e3f5e9;--sab-info:#0b5394;--sab-info-bg:#e5f0fa;--sab-mute:#475569;--sab-mute-bg:#eef1f4;',
     'container-type:inline-size;box-sizing:border-box;margin:0;padding:1rem;border:1px solid var(--sab-line);border-radius:1rem;background:var(--sab-bg);color:var(--sab-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     '@media (max-width:420px){.sab{padding:.625rem}.sab-table tr{padding:.375rem .75rem!important}}',
     ':is(html.dark,html[data-theme="dark"]) .sab{color-scheme:dark;--sab-bg:#151b21;--sab-soft:#1a2128;--sab-line:#303942;--sab-edge:#7a8896;--sab-text:#eef2f5;--sab-muted:#a7b3be;--sab-action:var(--brand-bright,#ff7b17);--sab-on-action:#171a1e;--sab-pick:#37251e;--sab-warn:#fbbf24;--sab-warn-bg:#3a2a0a;--sab-err:#fda4af;--sab-err-bg:#3d1520;--sab-ok:#6ee7a3;--sab-ok-bg:#0f2f1f;--sab-info:#8cc8ff;--sab-info-bg:#11273d;--sab-mute:#cbd5e1;--sab-mute-bg:#26303a}',
@@ -8272,7 +8245,7 @@
   try { Object.defineProperty(window, '__sportaNewProduct', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
   var API = '/api/admin.php'
-  var MAX_BYTES = 25 * 1024 * 1024       // the route's cap (admin.php product_image_upload, 2026-12-04)
+  var MAX_BYTES = 10 * 1024 * 1024
   var MAX_PHOTOS = 12, MAX_ROWS = 50, MAX_TRIES = 6, DESC_MAX = 280, NAME_MAX = 160, SLUG_MAX = 80, CAT_MAX = 40
   // SIZES-1119 (inventory scan 2026-11-19, INV-02). The ONLY sizes the shop can sell: the order path (store.php STORE_SIZES) and
   // order_items.items_size_ck take exactly these nine labels, and the compiled storefront's size ladder shows no others. The
@@ -8314,7 +8287,7 @@
       sugUse: 'Use {p} KWD as the price', sugUseNo: 'Use this price', sugApplied: 'Price set to {p} KWD. Check it, then save.',
       descEn: 'Description (English)', descAr: 'Description (Arabic)', counter: '{n} / {m}',
       sizesYes: 'This product has sizes', sizesNo: 'No sizes (one size, stock is not counted)', sizesNoWarn: 'Without sizes the shop does not count stock for this product: it can be ordered with no size and without limit. Right for a cap or a strap, not for clothes.',
-      sizesPick: 'Sizes it comes in', sizeStock: 'Pieces of {s}', sizeSku: 'Item code for {s} (blank = automatic)', skuBad: 'An item code is 1 to 30 letters, digits, dots, dashes or underscores.', skuDup: 'Another size already uses this item code.', autoCodes: 'Automatic codes', custom: 'Other size', add: 'Add', customHint: 'The sizes the shop sells: S M L XL 2XL 3XL 4XL 5XL and ONE (one size).',
+      sizesPick: 'Sizes it comes in', sizeStock: 'Pieces of {s}', sizeSku: 'Item code for {s} (blank = automatic)', skuBad: 'An item code is 1 to 30 letters, digits, dots, dashes or underscores.',custom: 'Other size', add: 'Add', customHint: 'The sizes the shop sells: S M L XL 2XL 3XL 4XL 5XL and ONE (one size).',
       sizesNeedApi: 'This server cannot create sizes yet (it needs the next API release). The product will be saved HIDDEN, and sizes can be added once the release is live.',
       setsLab: 'Quick sets', setClothes: 'Clothes S–2XL', setAll: 'Clothes S–5XL', setOne: 'One size', clearSizes: 'Clear all',
       listLab: 'Several at once', listHint: 'Sizes separated by spaces or commas. A count can follow a colon, for example S:4 M:6 L.', listPlaceholder: 'S:4 M:6 L',
@@ -8329,7 +8302,7 @@
       szDoneNote: 'The Stock screen reads its list when it opens: reload the page to see the new sizes.', szReload: 'Reload the page', szSaving: 'Adding the sizes…',
       e_invalid_size: 'A size is not valid.', e_duplicate_size: 'A size is listed twice.', e_invalid_sizes: 'The list of sizes is not valid.', e_sku_unavailable: 'No code is free for one of the sizes.',
       szNeedApi: 'This server cannot add sizes yet (it needs the next API release). Nothing can be saved here until then.',
-      photosHelp: 'Drop photos here or choose them. The first one is the main photo. PNG, JPEG or WebP, up to 25 MB each, uploaded exactly as they are.',
+      photosHelp: 'Drop photos here or choose them. The first one is the main photo. PNG, JPEG or WebP, up to 10 MB each, uploaded exactly as they are.',
       choose: 'Choose photos', drop: 'or drop photos here', main: 'Main photo', up: 'Move earlier', down: 'Move later', remove: 'Remove', photoOf: 'Photo {i}: {n}',
       pxCount: '{n} of {m} photos', noPhotosNote: 'No photos yet: the shop shows a grey plate for this product.',
       show: 'Show it in the shop when everything is saved', feature: 'Feature on the home page', featureOrder: 'Featured order', hiddenNote: 'It will stay hidden until you switch it on.',
@@ -8340,9 +8313,9 @@
       v_slug_empty: 'Enter a web name (letters and digits).', v_slug_dup: 'Another row has the same web name.', discard: 'Discard what you entered?', v_slug_long: 'At most 80 characters.', v_slug_taken: 'This web name is taken.',
       v_cat: 'Enter a category.', v_cat_long: 'At most 40 characters.', v_price: 'Enter a price above 0 with at most three decimals.', v_sale: 'The sale price needs up to three decimals, above 0.',
       v_sale_ge: 'The sale price must be lower than the price.', v_dates: 'The sale cannot end before it starts.', v_dates_nosale: 'Dates only count with a sale price.',
-      v_desc_long: 'At most 280 characters; the server would refuse more.', v_sizes_none: 'Pick at least one size, or choose “No sizes”.', v_stock: 'Pieces must be a whole number from 0 to 999999.', v_sku: 'An item code is 1 to 30 letters, digits, dots, dashes or underscores. Check the item codes of the sizes.', v_sku_dup: 'Two sizes use the same item code. Give each size its own, or leave one blank for an automatic code.',
+      v_desc_long: 'At most 280 characters; the server would refuse more.', v_sizes_none: 'Pick at least one size, or choose “No sizes”.', v_stock: 'Pieces must be a whole number from 0 to 999999.',
       v_size_bad: 'The shop sells only S M L XL 2XL 3XL 4XL 5XL and ONE.', v_size_dup: 'This size is already in the list.', v_photo_blocked: 'Remove the {n} file(s) that cannot be uploaded.', v_photos_many: 'At most 12 photos.', v_order: 'Featured order is a whole number from 0 to 100000.',
-      f_empty: 'The file is empty.', f_read: 'The file could not be read.', f_svg: 'SVG is not accepted.', f_format: 'Only PNG, JPEG or WebP.', f_large: 'Over 25 MB.',
+      f_empty: 'The file is empty.', f_read: 'The file could not be read.', f_svg: 'SVG is not accepted.', f_format: 'Only PNG, JPEG or WebP.', f_large: 'Over 10 MB.',
       // the run
       stUpload: 'Uploading photo {i} of {n}…', stSave: 'Saving the product (hidden)…', stSizes: 'Adding sizes and stock…', stShow: 'Showing it in the shop…', stWait: 'The server asks to wait: {s} s…',
       stepPhotos: 'Photos', stepSave: 'Product saved', stepSizes: 'Sizes and stock', stepShow: 'Shown in the shop', done: 'done', todo: 'not done', skip: 'not needed', hiddenChoice: 'left hidden as you chose',
@@ -8354,7 +8327,7 @@
       e_slug_taken: 'That web name is already used by another product.', e_invalid_slug: 'The web name is not valid.', e_sale_not_lower: 'The sale price must be lower than the price.',
       e_invalid_price: 'The price is not valid.', e_invalid_sale_price: 'The sale price is not valid.', e_sale_dates_backwards: 'The sale ends before it starts.', e_unknown_brand: 'The server does not know this brand.',
       e_too_long_desc_en: 'The English description is over 280 characters.', e_too_long_desc_ar: 'The Arabic description is over 280 characters.', e_missing_name_en: 'The English name is missing.', e_missing_name_ar: 'The Arabic name is missing.',
-      e_too_long_category: 'The category is over 40 characters.', e_image_too_large: 'The photo is over 25 MB.', e_image_bad_format: 'The photo format is not accepted.', e_image_not_an_image: 'The file is not a real image.',
+      e_too_long_category: 'The category is over 40 characters.', e_image_too_large: 'The photo is over 10 MB.', e_image_bad_format: 'The photo format is not accepted.', e_image_not_an_image: 'The file is not a real image.',
       e_size_exists: 'The product already has one of these sizes.', e_not_found: 'This server does not have the sizes route yet (API release).', e_product_not_found: 'The product could not be found.',
       e_save: 'The server refused it', e_gone: 'The product is gone.', e_read: 'The file could not be read.',
       // bulk
@@ -8384,7 +8357,7 @@
       sugUse: 'استخدم {p} د.ك سعرًا', sugUseNo: 'استخدم هذا السعر', sugApplied: 'تم تعيين السعر {p} د.ك. راجعه ثم احفظ.',
       descEn: 'الوصف (إنجليزي)', descAr: 'الوصف (عربي)', counter: '{n} / {m}',
       sizesYes: 'للمنتج مقاسات', sizesNo: 'بلا مقاسات (مقاس واحد، لا يُحسب المخزون)', sizesNoWarn: 'بلا مقاسات لا يحسب المتجر المخزون لهذا المنتج: يمكن طلبه بلا مقاس وبلا حد. يناسب القبعة أو الحزام، ولا يناسب الملابس.',
-      sizesPick: 'المقاسات المتوفرة', sizeStock: 'عدد القطع من {s}', sizeSku: 'رمز الصنف لـ {s} (فارغ = تلقائي)', skuBad: 'رمز الصنف من 1 إلى 30 حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية.', skuDup: 'مقاس آخر يستخدم رمز الصنف هذا.', autoCodes: 'رموز تلقائية', custom: 'مقاس آخر', add: 'إضافة', customHint: 'المقاسات التي يبيعها المتجر: S M L XL 2XL 3XL 4XL 5XL و ONE (مقاس واحد).',
+      sizesPick: 'المقاسات المتوفرة', sizeStock: 'عدد القطع من {s}', sizeSku: 'رمز الصنف لـ {s} (فارغ = تلقائي)', skuBad: 'رمز الصنف من 1 إلى 30 حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية.',custom: 'مقاس آخر', add: 'إضافة', customHint: 'المقاسات التي يبيعها المتجر: S M L XL 2XL 3XL 4XL 5XL و ONE (مقاس واحد).',
       sizesNeedApi: 'لا يستطيع هذا الخادم إنشاء المقاسات بعد (يحتاج إصدار الواجهة البرمجية القادم). سيُحفظ المنتج مخفيًا، وتُضاف المقاسات بعد صدور الإصدار.',
       setsLab: 'مجموعات سريعة', setClothes: 'ملابس S–2XL', setAll: 'ملابس S–5XL', setOne: 'مقاس واحد', clearSizes: 'مسح الكل',
       listLab: 'عدة مقاسات معًا', listHint: 'اكتب المقاسات تفصل بينها مسافة أو فاصلة. ويمكن إضافة العدد بعد نقطتين، مثل S:4 M:6 L.', listPlaceholder: 'S:4 M:6 L',
@@ -8410,7 +8383,7 @@
       v_slug_empty: 'أدخل اسمًا مختصرًا (أحرف إنجليزية وأرقام).', v_slug_dup: 'صف آخر له الاسم المختصر نفسه.', discard: 'هل تتجاهل ما أدخلته؟', v_slug_long: '٨٠ حرفًا على الأكثر.', v_slug_taken: 'هذا الاسم المختصر مستخدم.',
       v_cat: 'أدخل الفئة.', v_cat_long: '٤٠ حرفًا على الأكثر.', v_price: 'أدخل سعرًا أكبر من صفر بثلاث منازل عشرية على الأكثر.', v_sale: 'سعر التخفيض أكبر من صفر بثلاث منازل عشرية على الأكثر.',
       v_sale_ge: 'يجب أن يكون سعر التخفيض أقل من السعر.', v_dates: 'لا يمكن أن ينتهي التخفيض قبل أن يبدأ.', v_dates_nosale: 'التواريخ تُعتمد مع سعر التخفيض فقط.',
-      v_desc_long: '٢٨٠ حرفًا على الأكثر، وسيرفض الخادم الأكثر.', v_sizes_none: 'اختر مقاسًا واحدًا على الأقل، أو اختر «بلا مقاسات».', v_stock: 'عدد القطع رقم صحيح من ٠ إلى ٩٩٩٩٩٩.', v_sku: 'رمز الصنف من ١ إلى ٣٠ حرفًا أو رقمًا أو نقطة أو شرطة أو شرطة سفلية. راجع رموز أصناف المقاسات.', v_sku_dup: 'مقاسان يستخدمان رمز الصنف نفسه. أعطِ كل مقاس رمزه، أو اتركه فارغًا لرمز تلقائي.',
+      v_desc_long: '٢٨٠ حرفًا على الأكثر، وسيرفض الخادم الأكثر.', v_sizes_none: 'اختر مقاسًا واحدًا على الأقل، أو اختر «بلا مقاسات».', v_stock: 'عدد القطع رقم صحيح من ٠ إلى ٩٩٩٩٩٩.',
       v_size_bad: 'مقاس غير مقبول. المقاسات المتاحة: S M L XL 2XL 3XL 4XL 5XL ONE.', v_size_dup: 'هذا المقاس موجود في القائمة.', v_photo_blocked: 'احذف {n} ملف لا يمكن رفعه.', v_photos_many: '١٢ صورة على الأكثر.', v_order: 'ترتيب التمييز رقم صحيح من ٠ إلى ١٠٠٠٠٠.',
       f_empty: 'الملف فارغ.', f_read: 'تعذّرت قراءة الملف.', f_svg: 'لا يُقبل SVG.', f_format: 'PNG أو JPEG أو WebP فقط.', f_large: 'أكبر من ١٠ ميغابايت.',
       stUpload: 'جارٍ رفع الصورة {i} من {n}…', stSave: 'جارٍ حفظ المنتج (مخفيًا)…', stSizes: 'جارٍ إضافة المقاسات والمخزون…', stShow: 'جارٍ عرضه في المتجر…', stWait: 'يطلب الخادم الانتظار: {s} ث…',
@@ -8718,18 +8691,6 @@
     if (v.sizeMode === 'sizes') {
       if (!v.sizes.length) e.sizes = 'v_sizes_none'
       else for (var i = 0; i < v.sizes.length; i++) if (whole(v.sizes[i].stock, 999999) === null) { e.sizes = 'v_stock'; break }
-      // SKU-EDIT-1205: an item code typed for a size must be well formed and unique within the product (the server refuses
-      // both too, but with a generic message). Blank = the server makes one, so only typed codes are checked here.
-      if (!e.sizes && v.sizes && v.sizes.length) {
-        var seenCodes = {}
-        for (var k = 0; k < v.sizes.length; k++) {
-          var code = String(v.sizes[k].sku || '').trim().toUpperCase()
-          if (!code) continue
-          if (!/^[A-Z0-9][A-Z0-9._-]{0,29}$/.test(code)) { e.sizes = 'v_sku'; break }
-          if (seenCodes[code]) { e.sizes = 'v_sku_dup'; break }
-          seenCodes[code] = true
-        }
-      }
     }
     var blocked = (v.photos || []).filter(function (x) { return x.block }).length
     if (blocked) e.photos = 'v_photo_blocked'
@@ -8883,7 +8844,7 @@
 
   // ------------------------------------------------------------------- styles
   var CSS = [
-    '.spn-root{--spn-bg:#fff;--spn-soft:#f7f8fa;--spn-line:#d9dfe5;--spn-edge:#7d8799;--spn-text:#18212a;--spn-muted:#556274;--spn-action:#b34d00;--spn-action-hover:#8f4200;--spn-on-action:#fff;--spn-ok:#166534;--spn-warn:#8a4b00;--spn-err:#be123c;--spn-focus:#b34d00;--spn-over:#f8ece6;--spn-scrim:rgba(15,23,30,.55);',
+    '.spn-root{--spn-bg:#fff;--spn-soft:#f7f8fa;--spn-line:#d9dfe5;--spn-edge:#7d8799;--spn-text:#18212a;--spn-muted:#556274;--spn-action:#9a452c;--spn-action-hover:#813a25;--spn-on-action:#fff;--spn-ok:#166534;--spn-warn:#8a4b00;--spn-err:#be123c;--spn-focus:#9a452c;--spn-over:#f8ece6;--spn-scrim:rgba(15,23,30,.55);',
     'position:fixed;inset:0;z-index:80;overflow-y:auto;overscroll-behavior:contain;background:var(--spn-scrim);display:block;padding:0;color:var(--spn-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     ':is(html.dark,html[data-theme="dark"]) .spn-root{--spn-bg:#151b21;--spn-soft:#1a2128;--spn-line:#303942;--spn-edge:#7a8896;--spn-text:#eef2f5;--spn-muted:#a7b3be;--spn-action:#ff7b17;--spn-action-hover:#ff9a4d;--spn-on-action:#171a1e;--spn-ok:#6ee7a3;--spn-warn:#fbbf24;--spn-err:#fda4af;--spn-focus:#ff7b17;--spn-over:#37251e;--spn-scrim:rgba(0,0,0,.7)}',
     '.spn-root *,.spn-root *::before,.spn-root *::after{box-sizing:border-box}',
@@ -8913,7 +8874,6 @@
     '.spn :is(input,select,textarea,button,summary):focus-visible{outline:2px solid var(--spn-focus);outline-offset:2px}',
     '.spn-num{font-variant-numeric:tabular-nums}',
     '.spn-sku{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-transform:uppercase;min-width:0;flex:1 1 7rem;max-width:11rem}',
-    '.spn-sku[data-dup="1"],.spn-sku[aria-invalid="true"]{border-color:#b91c1c;box-shadow:0 0 0 1px #b91c1c}',
     '.spn-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:start}',
     '.spn-hint{margin:0;color:var(--spn-muted);font-size:.8125rem}',
     '.spn-sug{display:grid;gap:.75rem;margin:.75rem 0 0;padding:.75rem;border:1px dashed var(--spn-line);border-radius:.875rem}',
@@ -9061,11 +9021,6 @@
     function has(s) { for (var i = 0; i < m.sizes.length; i++) if (normSize(m.sizes[i].size) === s) return i; return -1 }
     function owned(s) { return have.indexOf(s) >= 0 }
     function sortRows() { m.sizes.sort(function (a, b) { return sizeCompare(normSize(a.size), normSize(b.size)) }) }
-    // SKU-EDIT-1205: does another size of this product already hold this item code? (blank never counts)
-    function skuTakenByOther(s) {
-      var c = String(s.sku || '').trim().toUpperCase()
-      return c !== '' && m.sizes.some(function (o) { return o !== s && String(o.sku || '').trim().toUpperCase() === c })
-    }
     // A new size starts with no count: validation then asks for a number, so a product is never saved sold out by accident.
     function toggle(s) { var i = has(s); if (i >= 0) m.sizes.splice(i, 1); else if (!owned(s)) m.sizes.push({ size: s, stock: '' }); sortRows(); draw(); onChange() }
     /** Add the sizes in `list` ({size, stock?}) that are valid, not already chosen and not already the product's. Returns how many. */
@@ -9092,8 +9047,6 @@
         sets.appendChild(btn('spn-btn--small', t(st.key), function () { addMany(st.sizes.map(function (s) { return { size: s } })) }, 'size-set-' + st.key))
       })
       if (m.sizes.length) sets.appendChild(btn('spn-btn--small', t('clearSizes'), function () { m.sizes.length = 0; err.textContent = ''; draw(); onChange() }, 'size-clear'))
-      // SKU-EDIT-1205: one press gives every size an automatic code again (the server makes them, unique for the shop)
-      if (m.sizes.length) sets.appendChild(btn('spn-btn--small', t('autoCodes'), function () { m.sizes.forEach(function (s) { delete s.sku }); err.textContent = ''; draw(); onChange() }, 'sku-auto'))
       body.appendChild(sets)
       var chips = el('div', 'spn-chips'); chips.style.marginTop = '.5rem'
       var all = PRESETS.slice()
@@ -9132,12 +9085,6 @@
       many.appendChild(el('span', 'spn-hint', t('listLab'))); many.appendChild(li); many.appendChild(lb); body.appendChild(many)
       body.appendChild(el('p', 'spn-hint', t('listHint')))
       var rows = el('div', 'spn-sizes')
-      // SKU-EDIT-1205: mark every item-code box whose code another size also has (in place: no redraw, focus stays)
-      function paintDup() {
-        Array.prototype.forEach.call(rows.querySelectorAll('input.spn-sku'), function (x) {
-          x.setAttribute('data-dup', x._spnOwner && skuTakenByOther(x._spnOwner) ? '1' : '0')
-        })
-      }
       m.sizes.forEach(function (s) {
         var idx = m.sizes.indexOf(s)
         var r = el('div', 'spn-sizerow'); var id = uid + '-stock-' + idx
@@ -9156,15 +9103,11 @@
         // SKU-INPUT-1122: an optional item code for this size. Blank = the server makes one (the old behaviour).
         var sk = input('text', 'sku-' + normSize(s.size), { 'aria-label': t('sizeSku', { s: normSize(s.size) }), placeholder: t('sizeSku', { s: normSize(s.size) }), autocomplete: 'off', maxlength: '30' })
         sk.className = 'spn-sku'; sk.setAttribute('dir', 'ltr'); sk.value = s.sku || ''
-        sk._spnOwner = s
         sk.addEventListener('input', function () {
           s.sku = sk.value.trim().toUpperCase()
           var bad = s.sku !== '' && !/^[A-Z0-9][A-Z0-9._-]{0,29}$/.test(s.sku)
           sk.setAttribute('aria-invalid', bad ? 'true' : 'false')
           err.textContent = bad ? t('skuBad') : ''
-          // SKU-EDIT-1205: a code another size already uses is marked on BOTH rows as it is typed (Save refuses it too)
-          paintDup()
-          if (!bad && skuTakenByOther(s)) err.textContent = t('skuDup')
           onChange()
         })
         r.appendChild(sk)
@@ -9172,7 +9115,6 @@
         r.appendChild(rm); rows.appendChild(r)
       })
       body.appendChild(rows)
-      paintDup()
       if (m.sizes.length > 1) {
         var same = el('div', 'spn-inline'); same.style.marginTop = '.75rem'
         var si = input('text', 'size-all', { inputmode: 'numeric', 'aria-label': t('sameLab'), autocomplete: 'off' })
@@ -9981,15 +9923,6 @@
       if (S.busy || !S.slug || !m.sizes.length || known.route === 'no') return
       var sizes = m.sizes.map(function (s) { var o = { size: normSize(s.size), stock: whole(s.stock, 999999) }; if (s.sku) o.sku = String(s.sku).trim().toUpperCase(); return o })
       if (sizes.some(function (s) { return s.stock === null })) { say(t('v_stock'), 'spn-err'); return }
-      // SKU-EDIT-1205: the same item-code rules as the New product form, checked here before anything is sent
-      var seenSku = {}, skuProblem = ''
-      sizes.forEach(function (s) {
-        if (!s.sku) return
-        if (!/^[A-Z0-9][A-Z0-9._-]{0,29}$/.test(s.sku)) skuProblem = skuProblem || 'v_sku'
-        else if (seenSku[s.sku]) skuProblem = skuProblem || 'v_sku_dup'
-        seenSku[s.sku] = true
-      })
-      if (skuProblem) { say(t(skuProblem), 'spn-err'); return }
       S.busy = true; save.disabled = true; sel.disabled = true; say(t('szSaving'))
       var slug = S.slug
       var r = await patient(function () { return call('variants_create', { slug: slug, sizes: sizes }) }, function (s) { say(t('stWait', { s: s })) })
@@ -11273,7 +11206,9 @@
 ;(function () {
   'use strict'
   try {
-  // Back on (owner, 2026-12-05: "add remove product bulk selecting"). It was retired on 2026-11-23; now it selects several products.
+  // RETIRED (owner, 2026-11-23: "remove products button, no need product"). The Remove product button is never drawn.
+  // The server route product_delete stays in admin.php; nothing here calls it. To bring the button back, delete this line.
+  return
   if (window.__sportaRemoveProduct) return
   try { Object.defineProperty(window, '__sportaRemoveProduct', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
   var API = '/api/admin.php'
@@ -11309,18 +11244,11 @@
     '.spt-rm-sure{margin:0;flex-basis:100%;font-weight:600;color:#9f1239}',
     '.spt-rm-why{margin:0;flex-basis:100%;text-align:end;font-size:.8125rem;color:#9f1239}',
     '.spt-rm-none{padding:1rem 0;color:#64748b}',
-    '.spt-rm-pick{box-sizing:border-box;width:1.5rem;height:1.5rem;margin:.5rem .5rem 0 0;flex-shrink:0;accent-color:#9f1239;cursor:pointer}',
-    '.spt-rm-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0}',
-    '.spt-rm-bulk:empty{display:none}',
     '@media (max-width:480px){.spt-rm-dlg{padding:1rem}}'
   ].join('\n')
   var STR = {
     en: {
       open: 'Remove product', title: 'Remove a product', close: 'Close',
-      pickOf: 'Select {name}', selectAll: 'Select all shown', clearPick: 'Clear selection',
-      bulkRemove: 'Remove selected', bulkSure: 'Remove {n} products for good? Their sizes go with them. This cannot be undone.',
-      bulkBusy: 'Removing {n} products…', bulkDone: 'Removed {removed}. {kept} could not be removed; they stay selected.',
-      selected: '{n} selected', bulkNone: 'Tick products to remove them together.',
       intro: 'Removing a product deletes it and its sizes for good. A product that was ordered, has stock, or has stock history cannot be removed. Turn it off instead: it stays in this list, hidden from the shop.',
       searchLabel: 'Search products', search: 'Name or web name',
       loading: 'Loading the products…', count: '{n} products', none: 'No product matches.',
@@ -11342,10 +11270,6 @@
     },
     ar: {
       open: 'إزالة منتج', title: 'إزالة منتج', close: 'إغلاق',
-      pickOf: 'اختيار {name}', selectAll: 'تحديد كل المعروض', clearPick: 'إلغاء التحديد',
-      bulkRemove: 'إزالة المحدد', bulkSure: 'هل تريد إزالة {n} منتجًا نهائيًا؟ تُحذف مقاساتها معها، ولا يمكن التراجع عن ذلك.',
-      bulkBusy: 'جارٍ إزالة {n} منتجًا…', bulkDone: 'تمت إزالة {removed}. تعذّرت إزالة {kept}، وهي باقية محددة.',
-      selected: '{n} محدد', bulkNone: 'حدّد منتجات لإزالتها معًا.',
       intro: 'الإزالة تحذف المنتج ومقاساته نهائيًا. المنتج الذي طُلب، أو له مخزون، أو له سجل مخزون، لا يمكن إزالته. أوقفه بدلًا من ذلك، فيبقى في هذه القائمة مخفيًا عن المتجر.',
       searchLabel: 'ابحث في المنتجات', search: 'الاسم أو اسم الموقع',
       loading: 'جارٍ تحميل المنتجات…', count: '{n} منتج', none: 'لا يوجد منتج مطابق.',
@@ -11366,7 +11290,7 @@
       r_other: 'رفض الخادم الطلب ({token}). لم تُحذف أي بيانات.'
     }
   }
-  var S = { lang: 'en', rows: null, q: '', phase: 'idle', focus: null, opener: null, picked: {}, bulk: 'idle' }
+  var S = { lang: 'en', rows: null, q: '', phase: 'idle', focus: null, opener: null }
   var root = null, onKey = null, changed = false
 
   function t(key, vars) {
@@ -11422,14 +11346,6 @@
   }
   function rowNode(r) {
     var li = el('li', 'spt-rm-row'); li.setAttribute('data-spt-rm-row', String(r.id))
-    // The tick for the bulk remove: a native checkbox, so the keyboard and the screen reader get it for free.
-    var pick = el('input', 'spt-rm-pick'); pick.type = 'checkbox'; pick.checked = !!S.picked[r.id]
-    pick.setAttribute('aria-label', t('pickOf', { name: nameOf(r) })); pick.setAttribute('data-spt-rm-id', String(r.id)); pick.setAttribute('data-spt-rm-act', 'pick')
-    pick.addEventListener('change', function () {
-      if (pick.checked) S.picked[r.id] = true; else delete S.picked[r.id]
-      S.bulk = 'idle'; S.focus = { id: r.id, act: 'pick' }; draw()
-    })
-    li.appendChild(pick)
     var main = el('div', 'spt-rm-main')
     main.appendChild(el('div', 'spt-rm-name', nameOf(r)))
     var sub = el('div', 'spt-rm-sub')
@@ -11458,71 +11374,8 @@
     li.appendChild(act)
     return li
   }
-  // The bulk bar: select all shown, clear, and Remove selected (with one confirmation for the whole group).
-  function drawBulk() {
-    var bar = root && root.querySelector('[data-spt-rm="bulk"]')
-    if (!bar) return
-    bar.textContent = ''
-    var n = Object.keys(S.picked).length
-    if (S.bulk === 'busy') { bar.appendChild(el('p', 'spt-rm-sure', t('bulkBusy', { n: n }))); return }
-    if (S.bulk === 'confirm') {
-      bar.appendChild(el('p', 'spt-rm-sure', t('bulkSure', { n: n })))
-      bar.appendChild(button('spt-rm-btn', t('keep'), 0, 'bulk-keep', function () { S.bulk = 'idle'; draw() }))
-      bar.appendChild(button('spt-rm-btn spt-rm-danger', t('confirm'), 0, 'bulk-confirm', function () { bulkRemove() }))
-      return
-    }
-    bar.appendChild(button('spt-rm-btn', t('selectAll'), 0, 'bulk-all', function () { selectAllShown() }))
-    bar.appendChild(button('spt-rm-btn', t('clearPick'), 0, 'bulk-clear', function () { clearPicked() }))
-    var go = button('spt-rm-btn spt-rm-danger-outline', t('bulkRemove') + (n ? ' (' + n + ')' : ''), 0, 'bulk-go', function () { S.bulk = 'confirm'; draw() })
-    go.disabled = n === 0
-    bar.appendChild(go)
-    bar.appendChild(el('span', 'spt-rm-count', n ? t('selected', { n: n }) : t('bulkNone')))
-  }
-  function selectAllShown() {
-    visibleRows().forEach(function (r) { S.picked[r.id] = true })
-    S.bulk = 'idle'; draw()
-  }
-  function clearPicked() { S.picked = {}; S.bulk = 'idle'; draw() }
-  // Removes the ticked products one after another, through the same product_delete route as the single button. The server's
-  // rule is applied to each: a product that was ordered, has stock, or has stock history is refused (409) and stays ticked, with
-  // its reason on its row. A sign-in that has expired stops the run at once.
-  function bulkRemove() {
-    var picked = S.rows.filter(function (r) { return S.picked[r.id] })
-    if (!picked.length) return
-    S.bulk = 'busy'; setStatus(''); draw()
-    var done = 0, kept = 0, stop = false
-    var chain = Promise.resolve()
-    picked.forEach(function (r) {
-      chain = chain.then(function () {
-        if (stop || !root) return
-        r.st = 'busy'; r.why = ''; draw()
-        return request('product_delete', { method: 'POST', body: { id: r.id } }).then(function (res) {
-          if (!root) return
-          var gone = res.status === 404 || (res.body && res.body.error === 'product_not_found')
-          if ((res.status === 200 && res.body && res.body.deleted === true) || gone) {
-            changed = true; done++; r.deleted = true; return
-          }
-          r.st = 'idle'; kept++
-          if (isSignedOut(res)) { stop = true; r.why = reasonText(res); return }
-          r.why = reasonText(res)
-        })
-      })
-    })
-    chain.then(function () {
-      if (!root) return
-      picked.forEach(function (r) { if (r.st === 'busy') r.st = 'idle' })
-      S.rows = S.rows.filter(function (x) { return !x.deleted })
-      S.picked = {}
-      picked.forEach(function (r) { if (!r.deleted && r.why) S.picked[r.id] = true })
-      S.bulk = 'idle'
-      if (stop) setStatus(t('e_not_signed_in'), true)
-      else setStatus(t('bulkDone', { removed: done, kept: kept }), kept > 0)
-      draw()
-    })
-  }
   function draw() {
     if (!root) return
-    drawBulk()
     var list = root.querySelector('[data-spt-rm="list"]'), count = root.querySelector('[data-spt-rm="count"]')
     if (!list || !count) return
     list.textContent = ''
@@ -11607,7 +11460,6 @@
     var status = el('p', 'spt-rm-status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('data-spt-rm', 'status')
     dlg.appendChild(status)
     var count = el('p', 'spt-rm-count'); count.setAttribute('data-spt-rm', 'count'); dlg.appendChild(count)
-    var bulk = el('div', 'spt-rm-bulk'); bulk.setAttribute('data-spt-rm', 'bulk'); dlg.appendChild(bulk)
     var list = el('ul', 'spt-rm-list'); list.setAttribute('data-spt-rm', 'list'); dlg.appendChild(list)
     root.appendChild(dlg); document.body.appendChild(root)
     onKey = function (e) {
@@ -13539,13 +13391,7 @@
     '.spt-ipv-sub{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;color:#64748b;overflow-wrap:anywhere}',
     '.spt-ipv-img{display:block;max-width:100%;max-height:70vh;margin:0 auto;object-fit:contain}',
     '.spt-ipv-none{padding:3rem 1rem;border-radius:.75rem;background:#f8fafc;text-align:center;color:#64748b}',
-    '.spt-ipv-close{min-height:2.75rem;min-width:2.75rem;padding:0 1rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
-    // PLACEHOLDER STOCK band (see flatBand): a warning above the Inventory table, read-only.
-    '.admin-shell .admin-page .spt-flat{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #fcd34d;border-radius:.75rem;background:#fffbeb;color:#78350f;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
-    '.spt-flat-title{margin:0 0 .25rem;font-weight:800}',
-    '.admin-shell .admin-page .spt-value{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #e2e8f0;border-radius:.75rem;background:#f8fafc;color:#0f172a;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
-    '.spt-value-amount{display:block;font-size:1.125rem;font-weight:800;font-variant-numeric:tabular-nums}',
-    '.spt-flat-list{margin:0;padding-inline-start:1.25rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;overflow-wrap:anywhere}'
+    '.spt-ipv-close{min-height:2.75rem;min-width:2.75rem;padding:0 1rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}'
   ].join('\n')
 
   var maps = null, loading = null, loadedAt = 0, lastTry = 0, cache = {}, preview = null
@@ -13575,25 +13421,7 @@
           var x = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s+([\d,]+)\s*$/.exec(l)
           if (x && /\b320\b/.test(x[2])) small[x[1]] = true
         })
-        // PLACEHOLDER STOCK: a product whose sizes all show the same count above zero (two or more sizes). Read only.
-        var bySlug = {}
-        v.rows.forEach(function (r) { if (r && r.slug) { var s = String(r.slug); (bySlug[s] = bySlug[s] || []).push(Number(r.stock) || 0) } })
-        var flat = []
-        Object.keys(bySlug).sort().forEach(function (s) {
-          var a = bySlug[s]
-          if (a.length >= 2 && a[0] > 0 && a.every(function (n) { return n === a[0] })) flat.push({ slug: s, n: a[0], sizes: a.length })
-        })
-        // STOCK VALUE AT COST: stock x the size's unit cost, summed in whole fils (no float drift). A size with no cost is counted
-        // apart, so the total is never presented as complete when it is not.
-        var valueFils = 0, costed = 0, uncosted = 0
-        v.rows.forEach(function (r) {
-          if (!r || !r.sku) return
-          var stock = Number(r.stock) || 0, c = r.unit_cost_kwd
-          if (c == null || c === '' || !isFinite(Number(c))) { uncosted++; return }
-          costed++
-          valueFils += Math.round(stock * Number(c) * 1000)
-        })
-        maps = { bySku: bySku, prod: prod, small: small, flat: flat, value: { fils: valueFils, costed: costed, uncosted: uncosted } }
+        maps = { bySku: bySku, prod: prod, small: small }
         cache = {}
         loadedAt = Date.now()
         return true
@@ -13709,83 +13537,11 @@
     }
     return null
   }
-  /** The notes above the Inventory table, in ONE box: the stock value at cost (owner request 2026-12-03: "add to invetory total
-   *  products value"), then the placeholder list (owner request 2026-11-22: "flag placeholder stock in /backends"). Read only: no
-   *  count or cost is changed and nothing is saved. The box is placed directly above the table and rebuilt only when its content
-   *  changes, so the observer does not loop. */
-  function notesBox(inv) {
-    var box = document.getElementById('spt-inv-notes')
-    if (!box) { box = el('div', 'spt-notes'); box.id = 'spt-inv-notes' }
-    if (box.nextSibling !== inv.table) inv.table.parentNode.insertBefore(box, inv.table)
-    return box
-  }
-  function fmtKwd(fils) {
-    var n = (Math.abs(fils) / 1000).toFixed(3).split('.')
-    return (fils < 0 ? '-' : '') + n[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + n[1]
-  }
-  function flatBand(inv) {
-    styleOnce()
-    var box = notesBox(inv)
-    var v = maps.value || { fils: 0, costed: 0, uncosted: 0 }
-    var list = maps.flat || []
-    var key = [v.fils, v.costed, v.uncosted, list.map(function (x) { return x.slug + ':' + x.n + ':' + x.sizes }).join('|')].join('#')
-    if (box.getAttribute('data-key') === key) return
-    box.setAttribute('data-key', key)
-    box.textContent = ''
-    var val = el('div', 'spt-value')
-    val.id = 'spt-value'
-    val.setAttribute('role', 'note')
-    val.appendChild(el('p', 'spt-flat-title', 'Stock value at cost'))
-    val.appendChild(el('span', 'spt-value-amount', fmtKwd(v.fils) + ' KWD'))
-    val.appendChild(el('p', null, v.costed + ' sizes counted with a cost' + (v.uncosted ? ', ' + v.uncosted + ' sizes have no cost yet and are not in the total' : '') + '.'))
-    box.appendChild(val)
-    if (list.length) {
-      var band = el('div', 'spt-flat')
-      band.id = 'spt-flat-band'
-      band.setAttribute('role', 'note')
-      band.appendChild(el('p', 'spt-flat-title', list.length + (list.length === 1 ? ' product has' : ' products have') + ' the same count in every size. Check these are real counts, not placeholders.'))
-      var ul = el('ul', 'spt-flat-list')
-      list.forEach(function (x) { ul.appendChild(el('li', null, x.slug + ': ' + x.n + ' in each of ' + x.sizes + ' sizes')) })
-      band.appendChild(ul)
-      box.appendChild(band)
-    }
-  }
-  /** The Inventory rows (and the phone cards) A to Z by the product's English name, the sizes of one product kept together in the
-   *  order the screen gave them (owner request 2026-12-03: "arrange inventory by names"). Only the ORDER of existing nodes is
-   *  changed: nothing is created, removed, or edited, and a list already in order is not touched, so the observer settles. */
-  function sortByName(inv) {
-    if (!maps) return
-    var tb = inv.table.tBodies && inv.table.tBodies[0]
-    if (tb) {
-      var rows = [].slice.call(tb.querySelectorAll('tr'))
-      var keyed = rows.map(function (tr, i) {
-        var c = tr.children, sku = c.length > inv.sku ? clean(c[inv.sku].textContent) : ''
-        var v = maps.bySku[sku]
-        return { node: tr, name: v ? v.name.toLowerCase() : '￿', i: i }
-      })
-      var sorted = keyed.slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : a.i - b.i })
-      if (!sorted.every(function (x, k) { return x.node === rows[k] })) sorted.forEach(function (x) { tb.appendChild(x.node) })
-    }
-    if (inv.list) {
-      var cards = [].slice.call(inv.list.querySelectorAll('.m-row'))
-      if (cards.length) {
-        var parent = cards[0].parentNode
-        var ck = cards.map(function (card, i) {
-          var mono = card.querySelector('.font-mono'), v = mono ? maps.bySku[clean(mono.textContent)] : null
-          return { node: card, name: v ? v.name.toLowerCase() : '￿', i: i }
-        })
-        var csorted = ck.slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : a.i - b.i })
-        if (!csorted.every(function (x, k) { return x.node === cards[k] })) csorted.forEach(function (x) { parent.appendChild(x.node) })
-      }
-    }
-  }
   function decorate() {
     var inv = findInventory()
     if (!inv) return
     if (!maps || Date.now() - loadedAt > REFRESH_MS) reload()
     if (!maps) return
-    try { flatBand(inv) } catch (e) { /* the band is extra: the table still gets its photos */ }
-    try { sortByName(inv) } catch (e) { /* the order is extra: the rows stay as the screen drew them */ }
     var slots = []
     var trs = inv.table.querySelectorAll('tbody tr')
     for (var i = 0; i < trs.length; i++) {
@@ -13881,17 +13637,6 @@
     '.spt-pe-actions{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}',
     '.spt-pe-save{box-sizing:border-box;min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.75rem;background:#4f46e5;color:#fff;font:inherit;font-weight:700;cursor:pointer}',
     '.spt-pe-save:disabled{opacity:.6;cursor:progress}',
-    '.spt-pe-sizes{display:flex;flex-direction:column;gap:.5rem;padding-top:.75rem;border-top:1px solid #e2e8f0}',
-    '.spt-pe-sizes-save{box-sizing:border-box;min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.75rem;background:#4f46e5;color:#fff;font:inherit;font-weight:700;cursor:pointer}',
-    '.spt-pe-sizes-save:disabled{opacity:.6;cursor:progress}',
-    '.spt-pe-sizes-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}',
-    '.spt-pe-sizes-msg{margin:0;font-size:.875rem;color:#475569}',
-    '.spt-pe-sizes-msg[data-bad="1"]{color:#b91c1c;font-weight:600}',
-    '.spt-pe-table{width:100%;border-collapse:collapse;font-size:.875rem}',
-    '.spt-pe-table th,.spt-pe-table td{padding:.35rem .4rem;border-bottom:1px solid #e2e8f0;text-align:start;vertical-align:middle}',
-    '.spt-pe-table thead th{font-size:.75rem;font-weight:700;color:#475569}',
-    '.spt-pe-table input{box-sizing:border-box;min-width:0;width:100%;min-height:2.75rem;padding:.4rem .5rem;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;color:#0f172a;font:inherit}',
-    '.spt-pe-size{font-weight:700;white-space:nowrap}',
     '@media (max-width:640px){.spt-pe-form{grid-template-columns:1fr}}'
   ].join('\n')
 
@@ -13904,10 +13649,7 @@
       reqName: 'Enter the English name.', nameLong: 'The name is over 160 characters.', badPrice: 'Enter a price above 0, with at most three decimals.',
       badSale: 'The sale price must be above 0 and below the price, or empty.', descLong: 'The description is over 280 characters.',
       catLong: 'The category is over 40 characters.', saveFail: 'The product was not saved', noAnswer: 'the server did not answer',
-      dirty: 'Close without saving your changes?', noChange: 'Nothing has changed.',
-      sizesTitle: 'Sizes and stock', sizesNone: 'This product has no sizes yet. Add sizes in the Catalogue (Add sizes).', sizesFail: 'Could not read the sizes. Try again.',
-      sizesSave: 'Save sizes', sizesSaved: 'Sizes saved.', sizesBad: 'Check the numbers: stock and low level are whole numbers, the cost has up to three decimals.',
-      sizesConflict: 'Changed elsewhere. The sizes were read again: check them and save once more.', colSize: 'Size', colStock: 'Stock', colLow: 'Low at', colCost: 'Cost (KWD)' },
+      dirty: 'Close without saving your changes?', noChange: 'Nothing has changed.' },
     ar: { button: 'تعديل منتج', pickTitle: 'تعديل منتج', editTitle: 'تعديل المنتج', search: 'ابحث بالاسم أو الرابط', searchLabel: 'ابحث في المنتجات',
       none: 'لا يوجد منتج مطابق.', loading: 'جارٍ التحميل…', readFail: 'تعذّرت قراءة المنتجات. حاول مرة أخرى.', close: 'إغلاق', save: 'حفظ المنتج', saving: 'جارٍ الحفظ…',
       saved: 'تم الحفظ. حدّث صفحة المخزون لرؤية التغيير.', nameEn: 'الاسم (إنجليزي)', nameAr: 'الاسم (عربي)', price: 'السعر (دينار)',
@@ -13916,10 +13658,7 @@
       reqName: 'أدخل الاسم الإنجليزي.', nameLong: 'الاسم أطول من 160 حرفًا.', badPrice: 'أدخل سعرًا أكبر من صفر، بثلاث خانات عشرية كحد أقصى.',
       badSale: 'سعر التخفيض يجب أن يكون أكبر من صفر وأقل من السعر، أو فارغًا.', descLong: 'الوصف أطول من 280 حرفًا.',
       catLong: 'الفئة أطول من 40 حرفًا.', saveFail: 'لم يُحفظ المنتج', noAnswer: 'لم يرد الخادم',
-      dirty: 'إغلاق دون حفظ التغييرات؟', noChange: 'لا توجد تغييرات.',
-      sizesTitle: 'المقاسات والمخزون', sizesNone: 'لا توجد مقاسات لهذا المنتج بعد. أضف المقاسات من الكتالوج (إضافة مقاسات).', sizesFail: 'تعذّرت قراءة المقاسات. حاول مرة أخرى.',
-      sizesSave: 'حفظ المقاسات', sizesSaved: 'تم حفظ المقاسات.', sizesBad: 'تحقّق من الأرقام: المخزون والحد الأدنى أرقام صحيحة، والتكلفة حتى ثلاث خانات عشرية.',
-      sizesConflict: 'تغيّر في مكان آخر. أُعيدت قراءة المقاسات: راجعها واحفظ مرة أخرى.', colSize: 'المقاس', colStock: 'المخزون', colLow: 'حد التنبيه', colCost: 'التكلفة (دينار)' }
+      dirty: 'إغلاق دون حفظ التغييرات؟', noChange: 'لا توجد تغييرات.' }
   }
 
   var picker = null, editor = null
@@ -14006,9 +13745,7 @@
     styleOnce()
     var b = el('button', 'spt-pe-open', T[lang()].button); b.type = 'button'; b.setAttribute(BTN, lang())
     b.addEventListener('click', function () { openPicker(b) })
-    // Before the live-status chip, which stays the last thing in the header (the other header buttons sit before it too).
-    var liveChip = host.querySelector('.inventory-live-status')
-    host.insertBefore(b, liveChip && liveChip.parentNode === host ? liveChip : null)
+    host.appendChild(b)
   }
 
   // ------------------------------------------------------------------- the product list
@@ -14115,8 +13852,6 @@
     actions.appendChild(status); actions.appendChild(save)
     form.appendChild(actions)
     body.appendChild(form)
-    var sizes = sizesBlock(row, t)
-    body.appendChild(sizes.node)
 
     function values() {
       var o = {}
@@ -14125,8 +13860,6 @@
     }
     var initial = JSON.stringify(values())
     st.dirty = function () { return JSON.stringify(values()) !== initial }
-    var productDirty = st.dirty
-    st.dirty = function () { return productDirty() || sizes.dirty() }
 
     firstPhoto(photoUrls(row)).then(function (url) {
       if (!pic.isConnected) return
@@ -14202,123 +13935,6 @@
         status.setAttribute('data-bad', '1')
       })
     })
-  }
-
-  // ------------------------------------------------------------- sizes and stock
-  /** PRODUCT SIZES 1203 (owner request 2026-12-03: "make edit product at one setup", option "invetory"). The product's sizes
-   * and stock inside the same dialog. Reads GET admin.php?r=variants and keeps this product's rows (the slug). Saves with the
-   * two writes the Inventory sizes editor uses, one row at a time, each with THAT row's inventory_version: stock first
-   * (inventory_adjust, type count), then cost and low level (inventory_variant_save). Nothing is written while typing.
-   * Adding a size is not here: it stays in the Catalogue ("Add sizes"). Returns { node, dirty }. */
-  var SIZE_ORDER_1203 = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'ONE']
-  function sizeRank(s) { var i = SIZE_ORDER_1203.indexOf(clean(s).toUpperCase()); return i < 0 ? 99 : i }
-  function sizesBlock(row, t) {
-    var sec = el('section', 'spt-pe-sizes')
-    var h = el('h3', 'spt-pe-cap', t.sizesTitle); h.id = 'spt-pe-sizes-h'
-    sec.setAttribute('aria-labelledby', h.id)
-    var box = el('div', 'spt-pe-body', t.loading)
-    var msg = el('p', 'spt-pe-sizes-msg'); msg.setAttribute('role', 'status')
-    var save = el('button', 'spt-pe-sizes-save', t.sizesSave); save.type = 'button'; save.disabled = true
-    var actions = el('div', 'spt-pe-sizes-actions'); actions.appendChild(msg); actions.appendChild(save)
-    sec.appendChild(h); sec.appendChild(box); sec.appendChild(actions)
-    var rows = [], busy = false
-    function note() { return 'Product editor ' + new Date().toISOString().slice(0, 10) }
-    function cellInput(value, label, mode) {
-      var i = el('input'); i.type = 'text'; i.value = value; i.inputMode = mode; i.autocomplete = 'off'; i.setAttribute('aria-label', label)
-      return i
-    }
-    function dirtyRow(x) {
-      return x.stock.value.trim() !== x.init.stock || x.low.value.trim() !== x.init.low || x.cost.value.trim() !== x.init.cost
-    }
-    function dirty() { return rows.some(dirtyRow) }
-    /** What one row would write, from what is typed: null values mean "leave it", bad means a box holds a non-number. */
-    function plan(x) {
-      var s = x.stock.value.trim(), l = x.low.value.trim(), c = x.cost.value.trim().replace(',', '.')
-      var out = { bad: false, stock: null, low: null, cost: null }
-      if (s !== x.init.stock) { if (/^\d{1,6}$/.test(s)) out.stock = Number(s); else out.bad = true }
-      if (l !== x.init.low) { if (/^\d{1,6}$/.test(l)) out.low = Number(l); else out.bad = true }
-      if (c !== x.init.cost) { if (/^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$/.test(c)) out.cost = Number(c).toFixed(3); else out.bad = true }
-      return out
-    }
-    function failOf(r, x) {
-      if (r.status === 409) return t.sizesConflict
-      var code = r.body && r.body.error ? String(r.body.error) : (r.status ? 'HTTP ' + r.status : t.noAnswer)
-      return x.size + ': ' + t.saveFail + ' (' + code + ')'
-    }
-    function writeRow(x) {
-      var p = plan(x)
-      var stockWrite = p.stock === null ? Promise.resolve(null)
-        : call('inventory_adjust', { sku: x.sku, type: 'count', target_stock: p.stock, expected_version: x.version, note: note() })
-      return stockWrite.then(function (r) {
-        if (r && !r.ok) return failOf(r, x)
-        var version = r && r.body && r.body.variant ? (Number(r.body.variant.inventory_version) || x.version) : x.version
-        if (p.low === null && p.cost === null) return null
-        var body = { sku: x.sku, expected_version: version, note: note() }
-        if (p.cost !== null) body.unit_cost_kwd = p.cost
-        if (p.low !== null) body.low_stock_threshold = p.low
-        return call('inventory_variant_save', body).then(function (r2) { return r2.ok ? null : failOf(r2, x) })
-      })
-    }
-    function draw(list) {
-      box.textContent = ''
-      rows = []
-      if (!list.length) { box.appendChild(el('p', 'spt-pe-none', t.sizesNone)); save.disabled = true; return }
-      var table = el('table', 'spt-pe-table'), thead = el('thead'), hr = el('tr'), tb = el('tbody')
-      ;[t.colSize, t.colStock, t.colLow, t.colCost].forEach(function (c) { var th = el('th', '', c); th.setAttribute('scope', 'col'); hr.appendChild(th) })
-      thead.appendChild(hr); table.appendChild(thead); table.appendChild(tb)
-      list.forEach(function (v) {
-        var size = clean(v.size)
-        var init = {
-          stock: String(v.stock == null ? '' : v.stock),
-          low: String(v.low_stock_threshold == null ? '' : v.low_stock_threshold),
-          cost: v.unit_cost_kwd == null || v.unit_cost_kwd === '' ? '' : Number(v.unit_cost_kwd).toFixed(3)
-        }
-        var x = {
-          sku: clean(v.sku), size: size, version: Number(v.inventory_version) || 0, init: init,
-          stock: cellInput(init.stock, t.colStock + ' ' + size, 'numeric'),
-          low: cellInput(init.low, t.colLow + ' ' + size, 'numeric'),
-          cost: cellInput(init.cost, t.colCost + ' ' + size, 'decimal')
-        }
-        var tr = el('tr')
-        tr.appendChild(el('th', 'spt-pe-size', size))
-        ;[x.stock, x.low, x.cost].forEach(function (inp) { var td = el('td'); td.appendChild(inp); tr.appendChild(td) })
-        tb.appendChild(tr)
-        rows.push(x)
-      })
-      box.appendChild(table)
-      save.disabled = false
-    }
-    function read() {
-      box.textContent = t.loading; save.disabled = true
-      return call('variants').then(function (r) {
-        var list = r.ok && Array.isArray(r.body) ? r.body : (r.ok && r.body && Array.isArray(r.body.data) ? r.body.data : null)
-        if (!list) throw new Error('read')
-        draw(list.filter(function (v) { return clean(v.slug) === clean(row.slug) })
-          .sort(function (a, b) { var d = sizeRank(a.size) - sizeRank(b.size); return d || (clean(a.size) < clean(b.size) ? -1 : clean(a.size) > clean(b.size) ? 1 : 0) }))
-      }).catch(function () { box.textContent = t.sizesFail; save.disabled = true })
-    }
-    save.addEventListener('click', function () {
-      if (busy || save.disabled) return
-      var todo = rows.filter(dirtyRow)
-      if (!todo.length) { msg.textContent = t.noChange; msg.removeAttribute('data-bad'); return }
-      if (todo.some(function (x) { return plan(x).bad })) { msg.textContent = t.sizesBad; msg.setAttribute('data-bad', '1'); return }
-      busy = true; save.disabled = true; msg.textContent = t.saving; msg.removeAttribute('data-bad')
-      var fail = '', i = 0
-      function next() {
-        if (i >= todo.length) {
-          busy = false
-          msg.textContent = fail || t.sizesSaved
-          if (fail) msg.setAttribute('data-bad', '1')
-          read()
-          return
-        }
-        var x = todo[i++]
-        writeRow(x).then(function (err) { if (err && !fail) fail = err; next() })
-      }
-      next()
-    })
-    read()
-    return { node: sec, dirty: dirty }
   }
 
   // ------------------------------------------------------------------- start
@@ -16325,7 +15941,7 @@
 
   // --------------------------------------------------------------------- CSS
   var CSS = [
-    '.ssoc{--sc-bg:#fff;--sc-soft:#f7f8fa;--sc-line:#d9dfe5;--sc-edge:#7d8799;--sc-text:#18212a;--sc-muted:#556274;--sc-action:var(--admin-action,#b34d00);--sc-on-action:#fff;--sc-pick:#f8ece6;--sc-ok:#1b6e3c;--sc-ok-bg:#e6f4ec;--sc-warn:#8a4b00;--sc-warn-bg:#fdf0d9;--sc-err:#be123c;--sc-err-bg:#fde8ee;' +
+    '.ssoc{--sc-bg:#fff;--sc-soft:#f7f8fa;--sc-line:#d9dfe5;--sc-edge:#7d8799;--sc-text:#18212a;--sc-muted:#556274;--sc-action:var(--admin-action,#9a452c);--sc-on-action:#fff;--sc-pick:#f8ece6;--sc-ok:#1b6e3c;--sc-ok-bg:#e6f4ec;--sc-warn:#8a4b00;--sc-warn-bg:#fdf0d9;--sc-err:#be123c;--sc-err-bg:#fde8ee;' +
       'container-type:inline-size;box-sizing:border-box;margin:0;padding:1rem;border:1px solid var(--sc-line);border-radius:1rem;background:var(--sc-bg);color:var(--sc-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     '@media (max-width:420px){.ssoc{padding:.625rem}}',
     ':is(html.dark,html[data-theme="dark"]) .ssoc{color-scheme:dark;--sc-bg:#151b21;--sc-soft:#1a2128;--sc-line:#303942;--sc-edge:#7a8896;--sc-text:#eef2f5;--sc-muted:#a7b3be;--sc-action:var(--brand-bright,#ff7b17);--sc-on-action:#171a1e;--sc-pick:#372a24;--sc-ok:#6ee7a3;--sc-ok-bg:#0f2f1f;--sc-warn:#fbbf24;--sc-warn-bg:#3a2a0a;--sc-err:#fda4af;--sc-err-bg:#3d1520}',
@@ -16420,9 +16036,9 @@
     '.ssoc-needs h3{margin:0;font-size:.9375rem;font-weight:700}',
     '.ssoc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}',
     'body[' + OPEN + '="open"] main.admin-content>section.admin-page:not([' + PAGE + ']){display:none!important}',
-    '.ssoc-open{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:.75rem;background:var(--admin-action,#b34d00);color:#fff;font:700 .875rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}',
+    '.ssoc-open{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:.75rem;background:var(--admin-action,#9a452c);color:#fff;font:700 .875rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}',
     '.ssoc-open:hover{filter:brightness(.92)}',
-    '.ssoc-open:focus-visible{outline:2px solid var(--admin-action,#b34d00);outline-offset:2px}',
+    '.ssoc-open:focus-visible{outline:2px solid var(--admin-action,#9a452c);outline-offset:2px}',
     '.ssoc-open--below{margin-top:.5rem}',
     ':is(html.dark,html[data-theme="dark"]) .ssoc-open{background:var(--brand-bright,#ff7b17);color:#171a1e}',
     '@media (prefers-reduced-motion:no-preference){.ssoc .ssoc-btn,.ssoc .ssoc-tab{transition:background-color .15s ease,border-color .15s ease}}'
@@ -16845,140 +16461,8 @@
     return pane
   }
 
-  // ------------------------------------------------------------ sponsored (PAID 1203)
-  // Owner (2026-12-03: "make sponsor setup social media at backends", then "yes both"): the paid-social setup in one tab.
-  // The Meta and TikTok pixel IDs are saved in the content document (contact.meta_pixel_id / tiktok_pixel_id, one
-  // content_save like the accounts). A pixel loads on the storefront ONLY after the shopper accepts (sporta-features.js
-  // PIXELS-1203). The paid-link builder reuses buildLink (utm_medium=paid_social). Nothing is sent to a network from here.
-  var PIXEL_KEYS = [
-    ['meta_pixel_id', 'Meta Pixel ID', /^[0-9]{15,16}$/, 'Facebook and Instagram ads: 15 or 16 digits, from Meta Events Manager.'],
-    ['tiktok_pixel_id', 'TikTok Pixel ID', /^[A-Z0-9]{20}$/, 'TikTok Ads Manager: 20 capital letters or digits.']
-  ]
-  var PAID_NETS = [['meta', 'Meta (Facebook and Instagram)', 'facebook'], ['tiktok', 'TikTok', 'tiktok'], ['snapchat', 'Snapchat', 'snapchat']]
-  var PIXEL_CODES = { invalid_contact_meta_pixel_id: 'The Meta Pixel ID is not valid. It is 15 or 16 digits.', invalid_contact_tiktok_pixel_id: 'The TikTok Pixel ID is not valid. It is 20 capital letters or digits.' }
-  var P = { draft: null, err: {}, saving: false, net: 'meta', path: '/shop', campaign: 'sponsored', ad: '', sel: null, script: '' }
-  function pixelDraftFromDoc() { return { meta_pixel_id: storedOf('meta_pixel_id'), tiktok_pixel_id: storedOf('tiktok_pixel_id') } }
-  function pixelValue(k, raw) {
-    var v = String(raw == null ? '' : raw).replace(/[\s\-]/g, '')
-    return k === 'tiktok_pixel_id' ? v.toUpperCase() : v
-  }
-  /** The paid link for the chosen network, path, campaign and ad. '' while a field is missing or not valid. */
-  function paidUrl() {
-    var net = PAID_NETS.filter(function (n) { return n[0] === P.net })[0]
-    if (!net || !utmValue(P.campaign)) return ''
-    return buildLink(P.path, 'ar', { source: net[2], medium: 'paid_social', campaign: utmValue(P.campaign), content: utmValue(P.ad) })
-  }
-  function savePixels() {
-    if (P.saving || S.docState !== 'ready' || !P.draft) return
-    var contact = {}, bad = 0, changed = false
-    Object.keys(S.doc.contact).forEach(function (k) { contact[k] = S.doc.contact[k] })
-    P.err = {}
-    PIXEL_KEYS.forEach(function (d) {
-      var v = pixelValue(d[0], P.draft[d[0]])
-      if (v && !d[2].test(v)) { P.err[d[0]] = d[1] + ' is not valid. ' + d[3]; bad++ }
-      if (v !== storedOf(d[0])) changed = true
-      contact[d[0]] = v
-    })
-    if (bad) { renderPaid(); setNote('Fix the pixel ID marked below. Nothing was sent.', true); return }
-    if (!changed) { setNote('Nothing changed, so nothing was sent.', false); return }
-    P.saving = true; setNote('Saving…', false); renderPaid()
-    request('content_save', { v: S.doc.v, overrides: S.doc.overrides, contact: contact }).then(function (r) {
-      P.saving = false
-      if (r.ok && r.body && typeof r.body === 'object' && Array.isArray(r.body.overrides)) {
-        adoptDoc(r.body); P.draft = pixelDraftFromDoc(); P.script = ''
-        setNote('Saved. A pixel loads for a shopper only after they accept cookies on the storefront.', false)
-        renderPaid(); return
-      }
-      var code = token(r.body)
-      if (r.status === 409 && code === 'content_changed') { setNote(MSG.content_changed, true); S.docState = 'idle'; loadDoc(true); return }
-      if (PIXEL_CODES[code]) P.err[code.indexOf('meta') >= 0 ? 'meta_pixel_id' : 'tiktok_pixel_id'] = PIXEL_CODES[code]
-      setNote(PIXEL_CODES[code] || failText(r), true); renderPaid()
-    })
-  }
-  function checkPixelScript() {
-    P.script = 'checking'; renderPaid()
-    return getSite('/sporta-features.js').then(function (r) {
-      P.script = r.ok && /PIXELS-1203/.test(r.text) ? 'ok' : 'missing'
-      renderPaid()
-    })
-  }
-  function buildPaid() {
-    var pane = el('section', 'ssoc-pane ssoc-paid'), wrap = el('div', 'ssoc-paid-wrap')
-    var h = el('h2', 'ssoc-h2', 'Sponsored posts and ads'), lead = el('p', 'ssoc-lead', 'Set up the ad pixels once, then build a link for each paid post or ad. Shoppers see the pixel only after they accept cookies. Nothing is posted or sent from here.')
-    add(wrap, h, lead)
-    // 1. The pixels
-    var pix = el('div', 'ssoc-card'); pix.appendChild(el('h3', 'ssoc-h3', '1. Ad pixels'))
-    R.pixInputs = {}
-    PIXEL_KEYS.forEach(function (d) {
-      var inp = el('input', 'ssoc-input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('inputmode', 'text'); inp.dir = 'ltr'
-      inp.addEventListener('input', function () { if (!P.draft) P.draft = pixelDraftFromDoc(); P.draft[d[0]] = inp.value; delete P.err[d[0]] })
-      R.pixInputs[d[0]] = inp
-      var err = el('p', 'ssoc-err'); err.id = 'ssoc-err-' + d[0]; err.setAttribute('role', 'alert'); err.hidden = true
-      inp.setAttribute('aria-describedby', err.id)
-      R.pixInputs[d[0] + '_err'] = err
-      add(pix, fld(d[1], inp), el('p', 'ssoc-hint', d[3]), err)
-    })
-    R.pixSave = btn('ssoc-btn--primary', 'Save pixels', function () { savePixels() })
-    add(pix, R.pixSave)
-    // 2. The paid link
-    var link = el('div', 'ssoc-card'); link.appendChild(el('h3', 'ssoc-h3', '2. Link for a paid post or ad'))
-    var net = el('select', 'ssoc-input'); PAID_NETS.forEach(function (n) { var o = el('option', '', n[1]); o.value = n[0]; net.appendChild(o) })
-    net.addEventListener('change', function () { P.net = net.value; renderPaid() })
-    R.netSel = net
-    var path = el('input', 'ssoc-input'); path.type = 'text'; path.dir = 'ltr'; path.autocomplete = 'off'
-    path.addEventListener('input', function () { P.path = path.value; renderPaid() }); R.pathIn = path
-    var camp = el('input', 'ssoc-input'); camp.type = 'text'; camp.dir = 'ltr'; camp.autocomplete = 'off'
-    camp.addEventListener('input', function () { P.campaign = camp.value; renderPaid() }); R.campIn = camp
-    var ad = el('input', 'ssoc-input'); ad.type = 'text'; ad.dir = 'ltr'; ad.autocomplete = 'off'
-    ad.addEventListener('input', function () { P.ad = ad.value; renderPaid() }); R.adIn = ad
-    var out = el('input', 'ssoc-input'); out.type = 'text'; out.readOnly = true; out.dir = 'ltr'; R.outIn = out
-    var copy = btn('ssoc-btn', 'Copy link', function () {
-      var u = paidUrl(); if (!u) return
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { setNote('Link copied.', false) }, function () { out.select(); setNote('Select the link and copy it.', false) })
-      else { out.select(); setNote('Select the link and copy it.', false) }
-    })
-    R.copyBtn = copy
-    R.linkHint = el('p', 'ssoc-hint')
-    add(link, fld('Network', net), fld('Page or product path', path, el('span', 'ssoc-hint', ' e.g. /shop or /product/slug')), fld('Campaign name', camp), fld('Ad or post name (optional)', ad), fld('Link', out), copy, R.linkHint)
-    // 3. The checklist
-    var chk = el('div', 'ssoc-card'); chk.appendChild(el('h3', 'ssoc-h3', '3. Checklist')); R.checkList = el('ul', 'ssoc-checks')
-    R.checkBtn = btn('ssoc-btn', 'Check the storefront script', function () { checkPixelScript() })
-    add(chk, R.checkList, R.checkBtn)
-    add(wrap, pix, link, chk)
-    pane.appendChild(wrap)
-    return pane
-  }
-  function renderPaid() {
-    if (!R.pixInputs) return
-    if (S.docState === 'ready' && !P.draft) P.draft = pixelDraftFromDoc()
-    if (P.draft) PIXEL_KEYS.forEach(function (d) { if (R.pixInputs[d[0]].value !== String(P.draft[d[0]] || '') && document.activeElement !== R.pixInputs[d[0]]) R.pixInputs[d[0]].value = P.draft[d[0]] || '' })
-    PIXEL_KEYS.forEach(function (d) {
-      var e = R.pixInputs[d[0] + '_err']; e.textContent = P.err[d[0]] || ''; e.hidden = !P.err[d[0]]
-      R.pixInputs[d[0]].setAttribute('aria-invalid', P.err[d[0]] ? 'true' : 'false')
-    })
-    R.pixSave.disabled = P.saving || S.docState !== 'ready'
-    R.pixSave.textContent = P.saving ? 'Saving…' : 'Save pixels'
-    if (R.netSel.value !== P.net) R.netSel.value = P.net
-    if (R.pathIn.value !== P.path && document.activeElement !== R.pathIn) R.pathIn.value = P.path
-    if (R.campIn.value !== P.campaign && document.activeElement !== R.campIn) R.campIn.value = P.campaign
-    if (R.adIn.value !== P.ad && document.activeElement !== R.adIn) R.adIn.value = P.ad
-    var u = paidUrl()
-    R.outIn.value = u
-    R.copyBtn.disabled = !u
-    R.linkHint.textContent = u ? 'Put this link in the post or the ad. Clicks and orders carry the campaign tags.' : 'Fill in the path and the campaign name to get the link.'
-    var items = []
-    PIXEL_KEYS.forEach(function (d) {
-      var s = storedOf(d[0])
-      items.push([d[1], s && d[2].test(s) ? 'Saved' : 'Not set'])
-    })
-    items.push(['Shoppers accept cookies first', 'The question appears on the storefront only when a pixel ID is saved.'])
-    items.push(['Storefront script', P.script === 'ok' ? 'Loaded (consent step present)' : P.script === 'missing' ? 'Not found: the storefront does not ask yet' : P.script === 'checking' ? 'Checking…' : 'Not checked yet'])
-    R.checkList.textContent = ''
-    items.forEach(function (it) { var li = el('li', 'ssoc-check', it[0] + ': ' + it[1]); R.checkList.appendChild(li) })
-  }
-
   // ------------------------------------------------------------------- panel
-  var TABS = [['accounts', 'Accounts'], ['studio', 'Post studio'], ['image', 'Share image'], ['links', 'Link builder'], ['paid', 'Sponsored'], ['checks', 'Checks'], ['needs', 'Not built yet']]
+  var TABS = [['accounts', 'Accounts'], ['studio', 'Post studio'], ['image', 'Share image'], ['links', 'Link builder'], ['checks', 'Checks'], ['needs', 'Not built yet']]
   function build() {
     var sec = el('section', 'admin-page ssoc'); sec.setAttribute(PAGE, ''); sec.setAttribute('aria-labelledby', 'ssoc-title'); sec.hidden = true
     var wrap = el('div', 'ssoc-wrap admin-page-layout')
@@ -17001,7 +16485,7 @@
       })
       R.tabBtn[t[0]] = b; R.tabs.appendChild(b)
     })
-    R.panes = { accounts: buildAccounts(), studio: buildStudio(), image: buildImage(), links: buildLinks(), paid: buildPaid(), checks: buildChecks(), needs: buildNeeds() }
+    R.panes = { accounts: buildAccounts(), studio: buildStudio(), image: buildImage(), links: buildLinks(), checks: buildChecks(), needs: buildNeeds() }
     R.prodBar = buildProdBar()
     add(wrap, head, R.status, R.tabs, R.prodBar)
     TABS.forEach(function (t) { var p = R.panes[t[0]]; p.setAttribute('aria-labelledby', 'ssoc-tab-' + t[0]); p.hidden = true; wrap.appendChild(p) })
@@ -17022,7 +16506,6 @@
       if (S.prodState === 'idle') loadProducts(); else { renderProdBar(); renderStudio(); renderImage() }
     }
     if (k === 'links') { R.lbPath.value = S.lb.path; renderLinks() }
-    if (k === 'paid') { if (S.docState === 'idle') loadDoc(false).then(function () { renderPaid() }); renderPaid() }
     if (k === 'checks') renderChecks()
   }
   function mount() {
@@ -17484,7 +16967,7 @@
 
   // ------------------------------------------------------------------- CSS
   var CSS = [
-    '.sdb{--sd-bg:#fff;--sd-soft:#f7f8fa;--sd-line:#d9dfe5;--sd-edge:#7d8799;--sd-text:#18212a;--sd-muted:#556274;--sd-action:var(--admin-action,#b34d00);--sd-on-action:#fff;--sd-ok:#1b6e3c;--sd-ok-bg:#e6f4ec;--sd-warn:#8a4b00;--sd-warn-bg:#fdf0d9;--sd-err:#be123c;--sd-err-bg:#fde8ee;' +
+    '.sdb{--sd-bg:#fff;--sd-soft:#f7f8fa;--sd-line:#d9dfe5;--sd-edge:#7d8799;--sd-text:#18212a;--sd-muted:#556274;--sd-action:var(--admin-action,#9a452c);--sd-on-action:#fff;--sd-ok:#1b6e3c;--sd-ok-bg:#e6f4ec;--sd-warn:#8a4b00;--sd-warn-bg:#fdf0d9;--sd-err:#be123c;--sd-err-bg:#fde8ee;' +
       'container-type:inline-size;box-sizing:border-box;margin:0;padding:1rem;border:1px solid var(--sd-line);border-radius:1rem;background:var(--sd-bg);color:var(--sd-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     '@media (max-width:420px){.sdb{padding:.625rem}}',
     ':is(html.dark,html[data-theme="dark"]) .sdb{color-scheme:dark;--sd-bg:#151b21;--sd-soft:#1a2128;--sd-line:#303942;--sd-edge:#7a8896;--sd-text:#eef2f5;--sd-muted:#a7b3be;--sd-action:var(--brand-bright,#ff7b17);--sd-on-action:#171a1e;--sd-ok:#6ee7a3;--sd-ok-bg:#0f2f1f;--sd-warn:#fbbf24;--sd-warn-bg:#3a2a0a;--sd-err:#fda4af;--sd-err-bg:#3d1520}',
@@ -17557,9 +17040,9 @@
     '.sdb-item-body{min-width:0;display:grid;gap:.125rem;overflow-wrap:anywhere}',
     '.sdb-item-head{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem;font-weight:700}',
     'body[' + OPEN + '="open"] main.admin-content>section.admin-page:not([' + PAGE + ']){display:none!important}',
-    '.sdb-open{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:.75rem;background:var(--admin-action,#b34d00);color:#fff;font:700 .875rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}',
+    '.sdb-open{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:.75rem;background:var(--admin-action,#9a452c);color:#fff;font:700 .875rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}',
     '.sdb-open:hover{filter:brightness(.92)}',
-    '.sdb-open:focus-visible{outline:2px solid var(--admin-action,#b34d00);outline-offset:2px}',
+    '.sdb-open:focus-visible{outline:2px solid var(--admin-action,#9a452c);outline-offset:2px}',
     '.sdb-open--below{margin-top:.5rem}',
     ':is(html.dark,html[data-theme="dark"]) .sdb-open{background:var(--brand-bright,#ff7b17);color:#171a1e}',
     '@media (prefers-reduced-motion:no-preference){.sdb .sdb-btn,.sdb .sdb-tab{transition:background-color .15s ease,border-color .15s ease}}'
@@ -19870,11 +19353,6 @@
   'use strict'
   try {
   if (location.pathname.indexOf('/backends') !== 0) return
-  // ON (owner, 2026-12-09: "account make costs and total sale price and profit"). The button is drawn. The figures need the API release
-  // that carries admin.php accounts_report (dd145582): until it is live, the route answers an error and the dialog says so. Hidden
-  // 2026-12-02 for that reason; set this to false to hide it again.
-  var ACCOUNTS_ON = true
-  if (!ACCOUNTS_ON) return
   if (window.__sportaAccounts) return
   try { Object.defineProperty(window, '__sportaAccounts', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
@@ -19887,18 +19365,16 @@
   var STR = {
     en: {
       open: 'Accounts', title: 'Accounts', close: 'Close', year: 'Year',
-      intro: 'Total sale price, costs and profit for each month of the year and for the year. Before expenses: the shop does not record expenses here.',
-      month: 'Month', sales: 'Total sale price', cost: 'Costs', gross: 'Profit', delivery: 'Delivery income', total: 'Year total',
-      missing: 'Pieces sold with no cost recorded', missingNote: 'Their cost is not in Costs, so Profit is higher than it should be. Enter the cost in the Catalogue and it counts from then on.',
+      intro: 'Sales, cost of goods and gross profit for each month of the year and for the year. Before expenses: the shop does not record expenses here.',
+      month: 'Month', sales: 'Sales (paid orders)', cost: 'Cost of goods', gross: 'Gross profit', delivery: 'Delivery income', total: 'Year total',
       csv: 'Download CSV', loading: 'Reading the figures…', failed: 'Could not read the figures. Try again.',
       notYet: 'This report is not available yet. It appears after the next shop update.', signedOut: 'The session ended. Sign in again.',
       note: 'Stock value is not included: it is the stock today, not at the end of each month.', kwd: 'KWD'
     },
     ar: {
       open: 'الحسابات', title: 'الحسابات', close: 'إغلاق', year: 'السنة',
-      intro: 'إجمالي سعر البيع والتكاليف والربح لكل شهر من السنة وللسنة كاملة. قبل المصاريف: المتجر لا يسجل المصاريف هنا.',
-      month: 'الشهر', sales: 'إجمالي سعر البيع', cost: 'التكاليف', gross: 'الربح', delivery: 'دخل التوصيل', total: 'إجمالي السنة',
-      missing: 'قطع بيعت بدون تكلفة مسجلة', missingNote: 'تكلفتها ليست في التكاليف، فالربح أعلى من الصحيح. سجّل التكلفة من الكتالوج وتُحسب من ذلك الوقت.',
+      intro: 'المبيعات وتكلفة البضاعة والربح الإجمالي لكل شهر من السنة وللسنة كاملة. قبل المصاريف: المتجر لا يسجل المصاريف هنا.',
+      month: 'الشهر', sales: 'المبيعات (الطلبات المدفوعة)', cost: 'تكلفة البضاعة', gross: 'الربح الإجمالي', delivery: 'دخل التوصيل', total: 'إجمالي السنة',
       csv: 'تنزيل CSV', loading: 'جارٍ قراءة الأرقام…', failed: 'تعذّرت قراءة الأرقام. حاول مرة أخرى.',
       notYet: 'هذا التقرير غير متاح بعد. يظهر بعد التحديث القادم للمتجر.', signedOut: 'انتهت الجلسة. سجّل الدخول من جديد.',
       note: 'قيمة المخزون غير مشمولة: هي المخزون اليوم، وليس في نهاية كل شهر.', kwd: 'د.ك'
@@ -19982,9 +19458,6 @@
     body.appendChild(el('p', 'sacc-unit', t('kwd')))
     body.appendChild(tbl)
     body.appendChild(el('p', 'sacc-note', t('note')))
-    // A line sold with no cost recorded is in the sale price and not in the costs: the profit is too high by its cost. Counted, not guessed.
-    var missing = Number(y.CostMissingLines) || 0
-    if (missing > 0) body.appendChild(el('p', 'sacc-warn', t('missing') + ': ' + missing + '. ' + t('missingNote')))
     if (ui.csv) ui.csv.disabled = false
   }
 
@@ -20021,8 +19494,7 @@
       '.sacc-table tr.sacc-total th,.sacc-table tr.sacc-total td{font-weight:700;border-top:2px solid #1f1a17}',
       '.sacc-msg{padding:1rem;border-radius:.75rem;background:#f3f4f6}',
       '.sacc-err{background:#fff1f2;color:#9f1239}',
-      '.sacc-unit{font-size:.8125rem;color:#4b5563;margin:0 0 .25rem}',
-      '.sacc-warn{margin:.75rem 0 0;padding:.75rem 1rem;border-radius:.75rem;background:#fff7ed;color:#7c2d12;font-size:.875rem;font-weight:600}'
+      '.sacc-unit{font-size:.8125rem;color:#4b5563;margin:0 0 .25rem}'
     ].join('\n')
     document.head.appendChild(s)
   }
@@ -20346,7 +19818,7 @@
 
   // ------------------------------------------------------------------ styles
   var CSS = [
-    '.sinv-root{--sinv-bg:#fff;--sinv-soft:#f7f8fa;--sinv-line:#d9dfe5;--sinv-edge:#7d8799;--sinv-text:#18212a;--sinv-muted:#556274;--sinv-action:var(--admin-action,#b34d00);--sinv-on:#fff;--sinv-ok:#166534;--sinv-ok-bg:#e3f5e9;--sinv-warn:#8a4b00;--sinv-warn-bg:#fdf0d9;--sinv-err:#be123c;--sinv-err-bg:#fde8ee;--sinv-mute-bg:#eef1f4;--sinv-scrim:rgba(15,23,30,.55);',
+    '.sinv-root{--sinv-bg:#fff;--sinv-soft:#f7f8fa;--sinv-line:#d9dfe5;--sinv-edge:#7d8799;--sinv-text:#18212a;--sinv-muted:#556274;--sinv-action:var(--admin-action,#9a452c);--sinv-on:#fff;--sinv-ok:#166534;--sinv-ok-bg:#e3f5e9;--sinv-warn:#8a4b00;--sinv-warn-bg:#fdf0d9;--sinv-err:#be123c;--sinv-err-bg:#fde8ee;--sinv-mute-bg:#eef1f4;--sinv-scrim:rgba(15,23,30,.55);',
     'position:fixed;inset:0;z-index:80;overflow-y:auto;overscroll-behavior:contain;background:var(--sinv-scrim);color:var(--sinv-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     ':is(html.dark,html[data-theme="dark"]) .sinv-root{--sinv-bg:#151b21;--sinv-soft:#1a2128;--sinv-line:#303942;--sinv-edge:#7a8896;--sinv-text:#eef2f5;--sinv-muted:#a7b3be;--sinv-action:#ff7b17;--sinv-on:#171a1e;--sinv-ok:#6ee7a3;--sinv-ok-bg:#12301f;--sinv-warn:#fbbf24;--sinv-warn-bg:#3a2c0d;--sinv-err:#fda4af;--sinv-err-bg:#3a1520;--sinv-mute-bg:#232c34;--sinv-scrim:rgba(0,0,0,.7)}',
     '.sinv-root *,.sinv-root *::before,.sinv-root *::after{box-sizing:border-box}',
@@ -21228,7 +20700,7 @@
 
   // ---------------------------------------------------------------------------------------------------------- the dialog
   var CSS = [
-    '.scp-root{--scp-bg:#fff;--scp-soft:#f7f8fa;--scp-line:#d9dfe5;--scp-edge:#7d8799;--scp-text:#171a1e;--scp-muted:#4b5563;--scp-action:#b34d00;--scp-action-hover:#8f4200;--scp-on-action:#fff;--scp-ok:#166534;--scp-warn:#92400e;--scp-err:#be123c;--scp-focus:#b34d00;',
+    '.scp-root{--scp-bg:#fff;--scp-soft:#f7f8fa;--scp-line:#d9dfe5;--scp-edge:#7d8799;--scp-text:#171a1e;--scp-muted:#4b5563;--scp-action:#9a452c;--scp-action-hover:#813a25;--scp-on-action:#fff;--scp-ok:#166534;--scp-warn:#92400e;--scp-err:#be123c;--scp-focus:#9a452c;',
     'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(23,26,30,.55);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     ':is(html.dark,html[data-theme="dark"]) .scp-root{--scp-bg:#151b21;--scp-soft:#1a2128;--scp-line:#303942;--scp-edge:#7a8896;--scp-text:#eef2f5;--scp-muted:#a7b3be;--scp-action:#ff7b17;--scp-action-hover:#ff9a4d;--scp-on-action:#171a1e;--scp-ok:#6ee7a3;--scp-warn:#fcd34d;--scp-err:#fda4af;--scp-focus:#ff7b17}',
     '.scp-root *{box-sizing:border-box}',
@@ -22223,7 +21695,7 @@
 
   // ------------------------------------------------------------------------------------------------------------------- view
   var CSS = [
-    '.sic{--sic-bg:#fff;--sic-soft:#f7f8fa;--sic-line:#d9dfe5;--sic-edge:#7d8799;--sic-text:#18212a;--sic-muted:#556274;--sic-action:#b34d00;--sic-action-hover:#8f4200;--sic-on-action:#fff;--sic-ok:#166534;--sic-err:#be123c;--sic-focus:#b34d00;',
+    '.sic{--sic-bg:#fff;--sic-soft:#f7f8fa;--sic-line:#d9dfe5;--sic-edge:#7d8799;--sic-text:#18212a;--sic-muted:#556274;--sic-action:#9a452c;--sic-action-hover:#813a25;--sic-on-action:#fff;--sic-ok:#166534;--sic-err:#be123c;--sic-focus:#9a452c;',
     'box-sizing:border-box;display:grid;gap:.75rem;margin:0 0 1.25rem;padding:1rem;border:1px solid var(--sic-line);border-radius:.75rem;background:var(--sic-bg);color:var(--sic-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     ':is(html.dark,html[data-theme="dark"]) .sic{--sic-bg:#151b21;--sic-soft:#1a2128;--sic-line:#303942;--sic-edge:#7a8896;--sic-text:#eef2f5;--sic-muted:#a7b3be;--sic-action:#ff7b17;--sic-action-hover:#ff9a4d;--sic-on-action:#171a1e;--sic-ok:#6ee7a3;--sic-err:#fda4af;--sic-focus:#ff7b17}',
     '.sic-head{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}',
@@ -22489,7 +21961,7 @@
 
   // ------------------------------------------------------------------------------------------------------------------ style
   var CSS = [
-    '.crm-page,.crm-backdrop{--cin-bg:#fff;--cin-soft:#f7f8fa;--cin-line:#d9dfe5;--cin-edge:#7d8799;--cin-text:#18212a;--cin-muted:#556274;--cin-chip:#eef1f4;--cin-bar:#b34d00;--cin-action:#b34d00;--cin-on-action:#fff;--cin-focus:#b34d00}',
+    '.crm-page,.crm-backdrop{--cin-bg:#fff;--cin-soft:#f7f8fa;--cin-line:#d9dfe5;--cin-edge:#7d8799;--cin-text:#18212a;--cin-muted:#556274;--cin-chip:#eef1f4;--cin-bar:#9a452c;--cin-action:#9a452c;--cin-on-action:#fff;--cin-focus:#9a452c}',
     ':is(html.dark,html[data-theme="dark"]) :is(.crm-page,.crm-backdrop){--cin-bg:#151b21;--cin-soft:#1a2128;--cin-line:#303942;--cin-edge:#7a8896;--cin-text:#eef2f5;--cin-muted:#a7b3be;--cin-chip:#26303a;--cin-bar:#ff7b17;--cin-action:#ff7b17;--cin-on-action:#171a1e;--cin-focus:#ff7b17}',
     '.cin-chips{display:flex;flex-wrap:wrap;gap:.25rem;margin:.375rem 0 0;padding:0;list-style:none}',
     '.cin-chip{display:inline-flex;align-items:center;min-height:1.5rem;padding:.125rem .625rem;border:1px solid var(--cin-line);border-radius:999px;background:var(--cin-chip);color:var(--cin-text);font:600 .75rem/1.3 inherit;font-family:inherit;white-space:nowrap}',
@@ -22736,9 +22208,7 @@
   var TM = window.__sportaLiveTiming || {}
   var EVERY = TM.every || 5000, QUIET = TM.quiet != null ? TM.quiet : 15000, TICK = TM.tick || 5000, MAX_READS = 4, KEY = 'sporta_admin_live'
   // routes that are never polled: the session, the gateways and payment status, exports and files, the database centre, the assistant, images, health probes
-  var DENY = /(^|_)(me|google|session|passcode|totp|mfa|recovery|login|logout|password|export|download|csv|backup|db|xbrl|reconcile|knet|tpay|cbk|payment|assistant|voice|tts|ai|image|logo|icon|upload|health|scan|probe|cache|catalogue|categories|inventory|stock|variants|ahed|cost)(_|$)/i
-  // (`categories`: the ADMIN CATEGORIES dialog reads it for itself and replaces it from its own saves; polled here it would take one of the
-  // Catalogue screen's four polled reads, and a categories save would reload the Catalogue screen a minute later)
+  var DENY = /(^|_)(me|google|session|passcode|totp|mfa|recovery|login|logout|password|export|download|csv|backup|db|xbrl|reconcile|knet|tpay|cbk|payment|assistant|voice|tts|ai|image|logo|icon|upload|health|scan|probe|cache|catalogue|inventory|stock|variants|ahed|cost)(_|$)/i
   // (checked against the real route names in admin.php: `stock` is not one, the stock list is `variants`; `ahed_cost` carries purchase costs. A read whose body is over
   // 256 kB is never polled either (MAXBODY: the brands list carries inline logos), whatever its name.)
   // screens refreshed by themselves (by their header text, English or Arabic); every other screen is an editor and only offers the button
@@ -22961,13 +22431,9 @@
 
   // ----------------------------------------------------------------------------------------------------- the chip
   var CSS = '.sal-chip{position:fixed;inset-inline-end:.75rem;bottom:.75rem;z-index:40;display:flex;align-items:center;gap:.5rem;max-width:calc(100vw - 1.5rem);padding:.25rem .25rem .25rem .75rem;border-radius:999px;background:#171a1e;color:#fff;font:600 .75rem/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}'
-    + '.sal-dot{display:none}.sal-dot{width:.5rem;height:.5rem;border-radius:50%;background:#22c55e;flex:none}.sal-chip[data-state="paused"] .sal-dot,.sal-chip[data-state="offline"] .sal-dot{background:#9ca3af}.sal-chip[data-state="fresh"] .sal-dot{background:#f59e0b}'
+    + '.sal-dot{width:.5rem;height:.5rem;border-radius:50%;background:#22c55e;flex:none}.sal-chip[data-state="paused"] .sal-dot,.sal-chip[data-state="offline"] .sal-dot{background:#9ca3af}.sal-chip[data-state="fresh"] .sal-dot{background:#f59e0b}'
     + '.sal-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sal-btn{min-height:2.75rem;padding:.25rem .75rem;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}'
     + '.sal-btn:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px}'
-    // NEW DATA 1206: on an editor screen the "New data" state is the one thing to act on, so it is drawn as a clear button: the
-    // logo orange, a 44 px target, and a ring on the chip. The live state is unchanged.
-    + '.sal-chip[data-state="fresh"]{border-color:#f97316;box-shadow:0 0 0 2px #fdba74,0 8px 24px rgba(0,0,0,.25)}'
-    + '.sal-chip[data-state="fresh"] .sal-btn{min-height:2.75rem;padding:.5rem 1rem;border-radius:999px;background:#f97316;color:#111827;font-weight:800;border:0}'
   function mkEl(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
   function timeText() { try { return new Date(checkedAt).toLocaleTimeString(lang() === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) } catch (e) { return '' } }
   var shown0 = ''
@@ -22984,10 +22450,7 @@
         chip.appendChild(mkEl('button', 'sal-btn')); chip.lastChild.type = 'button'; chip.lastChild.setAttribute('data-sal', 'toggle')
         chip.children[2].addEventListener('click', function () { apply(true) })
         chip.children[3].addEventListener('click', function () { setOff(!off()); if (!off()) tick(true); draw() })
-        // SAVE-ORDER-1206: the Save bar stays the last element of the page (its tab stop is last): the chip goes in front of it
-        var saveBar = document.querySelector('[data-sporta-savebar]')
-        if (saveBar && saveBar.parentNode === document.body) document.body.insertBefore(chip, saveBar)
-        else document.body.appendChild(chip)
+        document.body.appendChild(chip)
       }
       var paused = off(), fresh = stale && !applying, state = paused ? 'paused' : offline ? 'offline' : fresh ? 'fresh' : 'live'
       var words = paused ? t('paused') : offline ? t('live') + ' · ' + t('offline') : fresh ? t('fresh2') : t('live') + (checkedAt ? ' · ' + t('checked', { t: timeText() }) : '')
@@ -23298,7 +22761,7 @@
 
   // ------------------------------------------------------------------------------------------------------------------ view
   var CSS = [
-    '.slc{--slc-bg:#fff;--slc-soft:#f7f8fa;--slc-line:#d9dfe5;--slc-edge:#7d8799;--slc-text:#18212a;--slc-muted:#556274;--slc-action:#b34d00;--slc-action-hover:#8f4200;--slc-on-action:#fff;--slc-ok:#166534;--slc-err:#be123c;--slc-warn:#92400e;--slc-focus:#b34d00;',
+    '.slc{--slc-bg:#fff;--slc-soft:#f7f8fa;--slc-line:#d9dfe5;--slc-edge:#7d8799;--slc-text:#18212a;--slc-muted:#556274;--slc-action:#9a452c;--slc-action-hover:#813a25;--slc-on-action:#fff;--slc-ok:#166534;--slc-err:#be123c;--slc-warn:#92400e;--slc-focus:#9a452c;',
     'box-sizing:border-box;display:grid;gap:.75rem;margin:0 0 1.25rem;padding:1rem;border:1px solid var(--slc-line);border-radius:.75rem;background:var(--slc-bg);color:var(--slc-text);font:400 .875rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     ':is(html.dark,html[data-theme="dark"]) .slc{--slc-bg:#151b21;--slc-soft:#1a2128;--slc-line:#303942;--slc-edge:#7a8896;--slc-text:#eef2f5;--slc-muted:#a7b3be;--slc-action:#ff7b17;--slc-action-hover:#ff9a4d;--slc-on-action:#171a1e;--slc-ok:#6ee7a3;--slc-err:#fda4af;--slc-warn:#fcd34d;--slc-focus:#ff7b17}',
     '.slc-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:1rem}.slc-copy{flex:1 1 18rem;min-width:0}.slc-title{margin:0;font-size:1.125rem;font-weight:700;color:var(--slc-text)}.slc p{margin:.25rem 0 0;color:var(--slc-text)}.slc .slc-muted{color:var(--slc-muted)}',
@@ -23603,25 +23066,10 @@
   if (window.__sportaResourceKey) return
   try { Object.defineProperty(window, '__sportaResourceKey', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
 
-  // KNET-INPUT-1205: every KNET field the Payments screen sends is checked as it is typed: the Tranportal ID, the Tranportal
-  // password and the resource key, in both environments (test_ and production_ names, as the compiled screen sends them).
-  var NAME = /(resource_key|tranportal_id|tranportal_password)$/i
-  // The example values in dropin/php-knet/config.example.php and the test config: a real secret is never one of these.
-  var EXAMPLE = ['YOUR_TRANPORTAL_ID', 'YOUR_TRANPORTAL_PASSWORD', 'YOUR_TERMINAL_RESOURCE_KEY', 'TESTID001', 'testpass', 'abcdef0123456789']
+  var NAME = /resource_key$/i
   var TEXT = {
-    en: {
-      now: 'Now: {b} bytes. It must be exactly 16.', ok: '16 bytes: correct.', space: 'Remove the spaces around the value.',
-      example: 'This is the example value from the setup file. Type the value the bank gave you.'
-    },
-    ar: {
-      now: 'الآن: {b} بايت. يجب أن يكون 16 بالضبط.', ok: '16 بايت: صحيح.', space: 'أزل المسافات حول القيمة.',
-      example: 'هذه قيمة المثال من ملف الإعداد. اكتب القيمة التي أعطاك إياها البنك.'
-    }
-  }
-  function kindOf(name) {
-    if (/resource_key$/i.test(name)) return 'key'
-    if (/tranportal_password$/i.test(name)) return 'password'
-    return 'id'
+    en: { now: 'Now: {b} bytes. It must be exactly 16.', ok: '16 bytes: correct.', space: 'Remove the spaces around the key.' },
+    ar: { now: 'الآن: {b} بايت. يجب أن يكون 16 بالضبط.', ok: '16 بايت: صحيح.', space: 'أزل المسافات حول المفتاح.' }
   }
 
   function byteLength(s) {
@@ -23647,20 +23095,12 @@
     var v = input.value || ''
     var note = noteFor(input)
     if (v.length === 0) { note.textContent = ''; note.className = 'mt-1 block text-xs text-slate-500'; return }
-    var kind = kindOf(input.name || '')
-    if (EXAMPLE.map(function (x) { return x.toLowerCase() }).indexOf(v.trim().toLowerCase()) >= 0) {
-      note.textContent = t.example
-      note.className = 'mt-1 block text-xs font-bold text-rose-700'
-      return
-    }
     var b = byteLength(v)
     if (v !== v.trim() || /\s/.test(v)) {
       note.textContent = t.space
       note.className = 'mt-1 block text-xs font-bold text-rose-700'
       return
     }
-    // The ID and the password have no length rule of their own here: only the example and the spaces are refused.
-    if (kind !== 'key') { note.textContent = ''; note.className = 'mt-1 block text-xs text-slate-500'; return }
     if (b === 16) {
       note.textContent = t.ok
       note.className = 'mt-1 block text-xs font-bold text-emerald-700'
@@ -23677,2511 +23117,3 @@
   } catch (e) { /* a page this block does not know: leave it alone */ }
 })()
 /* ===== ADMIN KNET RESOURCE KEY - end ===================================== */
-
-/* ===== ADMIN PRODUCT EDITOR 1202 - begin =====================================
- * 23. The Catalogue product editor, safer and clearer (owner request 2026-12-02: "improve product editor").
- *
- * MEASURED FIRST on the live compiled editor (scripts/live-admin-editor-probe.mjs on the VPS, then the same build from the live
- * mirror, scripts/live-mirror.mjs, whose Catalog chunk holds the editor's source): one long form (1,785 px tall at 1280 px wide,
- * 2,256 px on a phone) whose rules are not the server's and whose answers land where nobody looks:
- *   - A PRODUCT WITH NO SALE PRICE CANNOT BE SAVED AT ALL: products_all sends sale_price null, the form keeps it, and its Save reads
- *     Number(null) = 0 as a sale price of zero ("Enter a sale price greater than 0.000 KWD, or leave it empty.") unless the owner types
- *     into the empty sale box and clears it again. This block writes the empty string the form expects when the editor opens;
- *   - a description can be typed to 4,000 characters; product_save refuses one over 280 that differs from the stored text
- *     ("too_long_desc_en"), and the screen shows that raw token;
- *   - every refusal ("Not saved") is drawn at the TOP of the form while Save sits at the bottom: after a refused Save the owner
- *     sees nothing happen;
- *   - Sale starts / Sale ends are sent exactly as typed and the shop reads them as UTC (store_datetime, store_window_open); no word
- *     says so, so a sale typed for 18:00 Kuwait starts at 21:00;
- *   - the "On sale" box at the very bottom is the LISTED switch (products.active), not a discount, next to a "Sale price" field;
- *   - changing the web name moves the product to a new address (old links 404, no redirect) and, for a product whose photo is
- *     found by its web name (no main image path), leaves the photo behind, so the shop hides the product (product-listable.php);
- *   - a long English name with an empty web name makes a web name over 80 characters, an Arabic-only English name makes none,
- *     an image path with a space or an Arabic letter, a featured order of 1.5: each is refused by the server after Save;
- *   - Cancel and the close button throw every edit away without a word; Escape does nothing; focus stays on the list behind the
- *     modal, and the modal is not a dialog to a screen reader.
- *
- * WHAT THIS BLOCK DOES. It never re-renders, replaces or reorders the compiled form: every value still goes through the form's own
- * React state (a value is written with the native setter and an "input" event, the way the "% off" box of ADMIN PRICE TOOLS does), and
- * Save is still the form's own submit. It ADDS:
- *   1. Limits the server enforces, checked as the owner types, with the browser's own validation (setCustomValidity): Save stops at the
- *      field with a message instead of a refusal at the top. Descriptions (280 characters, counted the way PHP mb_strlen counts, after
- *      the server's trim; a longer text that is unchanged since it was opened passes, as on the server), names (not blank), web name
- *      (at most 80 characters after it is made url-safe, not empty, not another product's), regular and sale price (sale below
- *      regular, at most 9999999.999), image paths (the server's store_internal_href pattern), featured order (whole number 0-100000),
- *      sale dates (end after start). A counter under each description.
- *   2. Sale dates in KUWAIT time. The two compiled date boxes stay in the form, hidden; two boxes of this block show and take Kuwait
- *      time and write UTC (3 hours earlier, Kuwait has no daylight saving) into them. A line says what the sale does now (scheduled,
- *      running, ended, no dates), and "Clear dates".
- *   3. The listed switch in the header ("Listed in the shop", role=switch, in place of the "On sale" pill), which presses the compiled box, and a line
- *      under that box saying what it means. A band under the header when the product is switched on but the shop hides it (the
- *      `hidden_reasons` of products_all: no photo, no size, no price, no name), and for a new product what it needs to be listed.
- *   4. The web name: a warning when it changes (the new address, old links stop working, the photo found by the old name), with a
- *      button that puts the old one back. The category: the categories the catalogue already uses as suggestions (a datalist) and a
- *      note when a new one is typed.
- *   5. A refused Save: the notice is brought into view, and a raw server token is explained in a sentence, with "Show the field".
- *   6. Unsaved changes: Cancel, the close button and Escape ask first when something was changed ("Discard your changes?", the changed
- *      fields named), and leaving the page asks too. Ctrl/Cmd+S saves (by the key, so the Arabic keyboard layout works too). The modal is
- *      a dialog (role, aria-modal, its title), focus moves into it when it opens, Tab stays in it, and focus goes back to the button that
- *      opened it (after a save, which draws the list again, to the saved product's new Edit button). Escape in a box with a browser
- *      pop-up (suggestions, a date picker, a select) is left to that box; an editor left mounted on a hidden screen takes no key.
- * REVIEW (2026-12-02, an independent four-lens review, every finding checked by a skeptic): 16 defects found and fixed here, among them
- * a same-day sale refused after editing only its start (the dates are now put into the form's state in one format when it opens),
- * live regions that spoke on every key (now one status voice that speaks when a state changes), Arabic paths drawn with the "/" at the
- * wrong end (isolated as left-to-right units), and the category compared the way the database compares it.
- * DATA: the catalogue rows come from the screen's own products_all read (a fetch wrapper keeps a copy, as ADMIN HIDDEN PRODUCTS does);
- * one GET of the same route only when the editor opens and no copy was seen. Nothing is written by this block. createElement and
- * textContent only. One MutationObserver, created once, watches only the open editor (and its parent, to see it close).
- * Proof: npm run test:admin-product-editor (the real compiled admin from the live mirror; mutation-checked).
- * ======================================================================== */
-;(function () {
-  'use strict'
-  try {
-  if (location.pathname.indexOf('/backends') !== 0) return
-  if (window.__sportaProductEditor) return
-  try { Object.defineProperty(window, '__sportaProductEditor', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
-
-  var DESC_MAX = 280, SLUG_MAX = 80, SORT_MAX = 100000, PRICE_MAX = 9999999.999, KW = 3 * 3600000
-  // store_internal_href: a path on this site, one slash, then at most 180 of these characters (no space, no letter outside A-Z)
-  var LINK = /^\/(?![\/\\])[A-Za-z0-9\/_\-\?=&%\.#]{0,180}$/
-  var STR = {
-    en: {
-      count: '{n} / 280 characters', countBad: '{n} / 280: {k} too many. The shop saves at most 280 characters.',
-      countKept: '{n} characters, saved before the 280 limit. Kept as it is; an edit must bring it to 280 or less.',
-      vDesc: 'Shorten this description to 280 characters or less (it has {n}).', vName: 'Enter a name.',
-      vSlugEmpty: 'Type a web name in English letters or numbers, for example team-hoodie.',
-      vSlugLong: 'The web name can be at most 80 characters (this one makes {n}). Type a shorter web name.',
-      vSlugTaken: 'Another product already uses the web name {s}.',
-      slugMove: 'Changing the web name moves this product from {o} to {n}. Links, shares and search results that use the old address stop working.',
-      slugPhoto: 'Its photo is found by the web name ({f} and so on; no main image path is set), so the shop will hide the product until a photo is set below.',
-      slugUndo: 'Keep {o}',
-      catNew: 'New category: no product uses "{c}" yet. Shop filters and discount rules match this exact word.',
-      vSale: 'The sale price must be lower than the regular price ({p} KWD).', vBig: 'A price can be at most 9999999.999 KWD.',
-      vLink: 'Use a path on this site, like {ex} (English letters, numbers and - _ . / only, no spaces).',
-      vSort: 'Use a whole number from 0 to 100000.',
-      sortHint: 'Featured products show on the home page in this order, 0 first. The order is used only when the box is ticked.',
-      dFrom: 'Sale starts (Kuwait time)', dTo: 'Sale ends (Kuwait time)', dClear: 'Clear dates',
-      dHint: 'Typed in Kuwait time. The shop stores it 3 hours earlier (UTC).', dNeedSale: 'Add a sale price first: the dates belong to the sale.',
-      dNone: 'No dates: the sale price applies from when you save until you clear it.',
-      dSoon: 'Scheduled: the sale starts {a}.', dSoonEnd: 'Scheduled: the sale runs from {a} to {b}.',
-      dNow: 'Running now; it ends {b}.', dNowOpen: 'Running now, with no end date.',
-      dPast: 'This sale ended {b}: shoppers see the regular price. Change the dates or clear the sale price.',
-      vDates: 'The sale must end after it starts.',
-      listed: 'Listed in the shop',
-      onSaleHint: '"On sale" means listed in the shop. For a discount, use the sale price above.',
-      hidden: 'Shoppers cannot see this product now: {r}. It is switched on and appears by itself once that is fixed.',
-      hiddenOn: 'After you save, shoppers will still not see this product: {r}. It appears by itself once that is fixed.',
-      r_photo: 'no photo', r_sku: 'no size (SKU) in Inventory', r_price: 'no price', r_name: 'no name', goPhotos: 'Go to photos',
-      newNote: 'The shop lists a product once it has a name, a price above zero, a photo and at least one size. Add its sizes in Inventory after saving.',
-      discardTitle: 'Discard your changes?', discardBody: 'You changed: {f}. They are not saved.', keep: 'Keep editing', discard: 'Discard changes',
-      images: 'Product images', goField: 'Show the field',
-      e_too_long_desc_en: 'The English description is longer than 280 characters. Shorten it and save again.',
-      e_too_long_desc_ar: 'The Arabic description is longer than 280 characters. Shorten it and save again.',
-      e_too_long_category: 'The category is longer than 40 characters.',
-      e_too_long_name_en: 'The English name is longer than 160 characters.', e_too_long_name_ar: 'The Arabic name is longer than 160 characters.',
-      e_unknown_brand: 'The chosen brand no longer exists. Pick another brand, or none.',
-      e_brand_slug_too_long: 'This brand\'s web name is longer than 64 characters, so a product cannot use it. Shorten it in Brands.',
-      e_invalid_featured_sort: 'Featured order must be a whole number from 0 to 100000.',
-      e_invalid_date: 'A sale date is not a real date. Check the sale dates.',
-      e_invalid_link: 'An image path is not a path on this site. Use one like {ex}.',
-      e_product_not_found: 'This product no longer exists (it was removed in another tab). Close the editor; the list reloads.',
-      e_invalid_product_id: 'This product no longer exists (it was removed in another tab). Close the editor; the list reloads.',
-      e_not_signed_in: 'You were signed out. Sign in again in a new tab, then press Save here: your changes are still in this form.',
-      e_generic: 'The server did not accept the save ({t}).'
-    },
-    ar: {
-      count: '{n} / 280 حرفًا', countBad: '{n} / 280: زيادة {k}. يحفظ المتجر 280 حرفًا على الأكثر.',
-      countKept: '{n} حرفًا، حُفظ قبل حد 280. يبقى كما هو؛ وأي تعديل يجب أن يجعله 280 حرفًا أو أقل.',
-      vDesc: 'اختصر هذا الوصف إلى 280 حرفًا أو أقل (فيه الآن {n}).', vName: 'اكتب اسمًا.',
-      vSlugEmpty: 'اكتب اسم الرابط بحروف إنجليزية أو أرقام، مثل team-hoodie.',
-      vSlugLong: 'اسم الرابط 80 حرفًا على الأكثر (هذا يصبح {n}). اكتب اسمًا أقصر.',
-      vSlugTaken: 'منتج آخر يستخدم اسم الرابط {s}.',
-      slugMove: 'تغيير اسم الرابط ينقل هذا المنتج من {o} إلى {n}. الروابط والمشاركات ونتائج البحث التي تستخدم العنوان القديم تتوقف عن العمل.',
-      slugPhoto: 'صورته تُعرف من اسم الرابط ({f} وما شابه؛ لا يوجد مسار صورة رئيسية)، لذلك سيخفي المتجر المنتج حتى تُضاف صورة في الأسفل.',
-      slugUndo: 'أبقِ {o}',
-      catNew: 'تصنيف جديد: لا يوجد منتج يستخدم "{c}" بعد. فلاتر المتجر وقواعد الخصم تطابق هذه الكلمة كما هي.',
-      vSale: 'يجب أن يكون سعر التخفيض أقل من السعر العادي ({p} د.ك).', vBig: 'السعر 9999999.999 د.ك على الأكثر.',
-      vLink: 'استخدم مسارًا في هذا الموقع، مثل {ex} (حروف إنجليزية وأرقام و - _ . / فقط، بلا مسافات).',
-      vSort: 'استخدم عددًا صحيحًا من 0 إلى 100000.',
-      sortHint: 'تظهر المنتجات المميزة في الصفحة الرئيسية بهذا الترتيب، 0 أولًا. يُستخدم الترتيب فقط عند تحديد المربع.',
-      dFrom: 'بداية التخفيض (بتوقيت الكويت)', dTo: 'نهاية التخفيض (بتوقيت الكويت)', dClear: 'امسح التواريخ',
-      dHint: 'تُكتب بتوقيت الكويت ويحفظها المتجر قبلها بثلاث ساعات (UTC).', dNeedSale: 'أضف سعر التخفيض أولًا: التواريخ للتخفيض.',
-      dNone: 'بلا تواريخ: يُطبّق سعر التخفيض من وقت الحفظ حتى تمسحه.',
-      dSoon: 'مجدول: يبدأ التخفيض {a}.', dSoonEnd: 'مجدول: يستمر التخفيض من {a} إلى {b}.',
-      dNow: 'يعمل الآن؛ وينتهي {b}.', dNowOpen: 'يعمل الآن بلا تاريخ نهاية.',
-      dPast: 'انتهى هذا التخفيض {b}: يرى المتسوقون السعر العادي. غيّر التواريخ أو امسح سعر التخفيض.',
-      vDates: 'يجب أن ينتهي التخفيض بعد أن يبدأ.',
-      listed: 'معروض في المتجر',
-      onSaleHint: '"On sale" تعني أن المنتج معروض في المتجر. للخصم استخدم سعر التخفيض في الأعلى.',
-      hidden: 'لا يرى المتسوقون هذا المنتج الآن: {r}. هو مفعّل ويظهر وحده عند إصلاح ذلك.',
-      hiddenOn: 'بعد الحفظ لن يرى المتسوقون هذا المنتج أيضًا: {r}. يظهر وحده عند إصلاح ذلك.',
-      r_photo: 'بلا صورة', r_sku: 'بلا مقاس (SKU) في المخزون', r_price: 'بلا سعر', r_name: 'بلا اسم', goPhotos: 'اذهب إلى الصور',
-      newNote: 'يعرض المتجر المنتج عندما يكون له اسم وسعر أكبر من صفر وصورة ومقاس واحد على الأقل. أضف مقاساته من المخزون بعد الحفظ.',
-      discardTitle: 'تجاهل التغييرات؟', discardBody: 'غيّرت: {f}. لم تُحفظ.', keep: 'أكمل التعديل', discard: 'تجاهل التغييرات',
-      images: 'صور المنتج', goField: 'اعرض الحقل',
-      e_too_long_desc_en: 'الوصف الإنجليزي أطول من 280 حرفًا. اختصره واحفظ من جديد.',
-      e_too_long_desc_ar: 'الوصف العربي أطول من 280 حرفًا. اختصره واحفظ من جديد.',
-      e_too_long_category: 'التصنيف أطول من 40 حرفًا.',
-      e_too_long_name_en: 'الاسم الإنجليزي أطول من 160 حرفًا.', e_too_long_name_ar: 'الاسم العربي أطول من 160 حرفًا.',
-      e_unknown_brand: 'العلامة المختارة لم تعد موجودة. اختر علامة أخرى أو لا شيء.',
-      e_brand_slug_too_long: 'اسم رابط هذه العلامة أطول من 64 حرفًا فلا يمكن لمنتج استخدامه. اختصره من شاشة العلامات.',
-      e_invalid_featured_sort: 'ترتيب التمييز عدد صحيح من 0 إلى 100000.',
-      e_invalid_date: 'أحد تاريخي التخفيض غير صحيح. راجع التاريخين.',
-      e_invalid_link: 'أحد مسارات الصور ليس مسارًا في هذا الموقع. استخدم مسارًا مثل {ex}.',
-      e_product_not_found: 'هذا المنتج لم يعد موجودًا (حُذف من نافذة أخرى). أغلق المحرر وستُحدَّث القائمة.',
-      e_invalid_product_id: 'هذا المنتج لم يعد موجودًا (حُذف من نافذة أخرى). أغلق المحرر وستُحدَّث القائمة.',
-      e_not_signed_in: 'خرجت من الحساب. سجّل الدخول من جديد في نافذة أخرى ثم اضغط حفظ هنا: تغييراتك ما زالت في هذا النموذج.',
-      e_generic: 'لم يقبل الخادم الحفظ ({t}).'
-    }
-  }
-  // which field a refusal token points at (the "Show the field" button)
-  var ERR_FIELD = { too_long_desc_en: 'descEn', too_long_desc_ar: 'descAr', too_long_category: 'cat', too_long_name_en: 'nameEn', too_long_name_ar: 'nameAr',
-    unknown_brand: 'brand', brand_slug_too_long: 'brand', invalid_featured_sort: 'sort', invalid_date: 'kwFrom', invalid_link: 'image' }
-
-  var S = { rows: null, asked: false, E: null, own: false, lastClick: null, frame: 0, back: null }
-  var C = { root: null }   // the "Discard your changes?" dialog
-  var rawFetch = window.fetch
-
-  function lang() { return (document.documentElement.getAttribute('lang') || '').indexOf('ar') === 0 ? 'ar' : 'en' }
-  function t(k, v) {
-    var L = STR[lang()] || STR.en
-    var s = L[k] != null ? L[k] : (STR.en[k] != null ? STR.en[k] : '')
-    if (v) for (var x in v) if (Object.prototype.hasOwnProperty.call(v, x)) s = s.split('{' + x + '}').join(String(v[x]))
-    return s
-  }
-  // every node of this block is marked (data-spe); words in Arabic read right to left inside the admin's left-to-right form (not the boxes)
-  function el(tag, cls, text) {
-    var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; n.setAttribute('data-spe', '1')
-    if (tag !== 'input' && lang() === 'ar') { n.setAttribute('lang', 'ar'); n.setAttribute('dir', 'rtl') }
-    return n
-  }
-  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^ | $/g, '') }
-  // PHP trim(): only these six characters, so a no-break space at the end still counts (mb_strlen counts it)
-  function phpTrim(s) { return String(s == null ? '' : s).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '') }
-  function codePoints(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) { var d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++ } n++ } return n }
-  // the compiled form's own web-name rule (api chunk) = store_slug() of admin.php
-  function slugify(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') }
-  // A path or a web name inside an Arabic sentence is one left-to-right unit (isolates U+2066 ... U+2069), or the leading "/" lands at
-  // the wrong end ("product/x/"). Plain characters, not markup: the same words go into the browser's validation bubble.
-  var LRI = String.fromCharCode(0x2066), PDI = String.fromCharCode(0x2069), EX = '/images/products/name.jpg'
-  function ltr(s) { return lang() === 'ar' ? LRI + s + PDI : s }
-  // the category as the database compares it (utf8mb4_unicode_ci, PAD SPACE): case and accents do not count, trailing spaces do not
-  // count, spaces inside the word DO count. MARKS = the combining accents U+0300-U+036F (built from code points: no invisible
-  // character in this file)
-  var MARKS = new RegExp('[' + String.fromCharCode(0x300) + '-' + String.fromCharCode(0x36f) + ']', 'g')
-  function catKey(s) {
-    var v = String(s == null ? '' : s).replace(/ +$/, '')
-    try { v = v.normalize('NFD').replace(MARKS, '') } catch (e) { /* an old browser: case only */ }
-    return v.toLowerCase()
-  }
-  // CATEGORIES-1202: the categories the owner set up (ADMIN CATEGORIES reads them the first time they are asked for; none until then,
-  // nor before the server has the route), and the category a stored word belongs to (catalogue.php store_catalogue_category_slug)
-  function setUpCats() { try { var C = window.__sportaAdminCategories, l = C && C.list ? C.list() : null; return Array.isArray(l) ? l : [] } catch (e) { return [] } }
-  function catFold(s) { var v = String(s == null ? '' : s).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, ''); return v === '' ? 'other' : v.slice(0, 40) }
-  function setText(n, s) { if (n && n.textContent !== s) n.textContent = s }
-  function setAttr(n, a, v) { if (!n) return; if (v == null) { if (n.hasAttribute(a)) n.removeAttribute(a) } else if (n.getAttribute(a) !== v) n.setAttribute(a, v) }
-  function shown(n) { return !!(n && n.getClientRects && n.getClientRects().length) }
-  function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) { return false } }
-  // a value into a React-controlled box: the native setter, then the "input" event React listens to
-  function setValue(input, value) {
-    var proto = input.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype
-    var set = Object.getOwnPropertyDescriptor(proto, 'value').set
-    S.own = true
-    try { set.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })) } finally { S.own = false }
-  }
-  // the browser's own validation: Save stops at the field and shows the message there
-  function invalid(c, msg) {
-    if (!c) return
-    msg = msg || ''
-    if (c.__speMsg !== msg) { c.__speMsg = msg; try { c.setCustomValidity(msg) } catch (e) { /* not a form control */ } }
-    setAttr(c, 'aria-invalid', msg ? 'true' : null)
-  }
-  // say `text` once, when the state named `key` moves to `state` (never for the state the editor opened in, never twice in a row)
-  function speak(E, key, state, text) {
-    if (!E.said || !E.n.say) return
-    var known = Object.prototype.hasOwnProperty.call(E.said, key), was = E.said[key]
-    E.said[key] = state
-    if (!known || was === state || !text) return
-    E.n.say.textContent = ''
-    setTimeout(function () { if (E.n.say) E.n.say.textContent = text }, 60)   // a fresh text node, so a repeated sentence is read again
-  }
-  function describe(c, id) {
-    if (!c) return
-    var ids = (c.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
-    if (ids.indexOf(id) < 0) { ids.push(id); c.setAttribute('aria-describedby', ids.join(' ')) }
-  }
-
-  // ------------------------------------------------------------------ the catalogue rows (the screen's own products_all read)
-  function take(rows) { if (Array.isArray(rows)) { S.rows = rows; schedule() } }
-  function nop() { /* a failed copy is not an error to show */ }
-  if (rawFetch) window.fetch = function (input) {
-    var p = rawFetch.apply(this, arguments)
-    try {
-      var url = typeof input === 'string' ? input : (input && input.url) || ''
-      var method = String((arguments[1] && arguments[1].method) || (input && input.method) || 'GET').toUpperCase()
-      if (method === 'GET' && /\/admin\.php\?r=products_all(?:&[^#]*)?$/.test(url)) p.then(function (r) { if (r && r.ok) r.clone().json().then(take, nop) }, nop)
-    } catch (e) { /* the page must never notice this */ }
-    return p
-  }
-  function askRows() {
-    if (S.rows || S.asked || !rawFetch) return
-    S.asked = true
-    rawFetch('/api/admin.php?r=products_all', { credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Sporta-Admin': '1' } })
-      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json() }).then(take, nop)
-  }
-  function rowBySlug(slug) {
-    if (!S.rows || !slug) return null
-    for (var i = 0; i < S.rows.length; i++) if (S.rows[i] && S.rows[i].slug === slug) return S.rows[i]
-    return null
-  }
-
-  // ------------------------------------------------------------------ the compiled form, found by its own words
-  function byLabel(form, text) {
-    var spans = form.querySelectorAll('label > span')
-    for (var i = 0; i < spans.length; i++) {
-      if (clean(spans[i].textContent) !== text) continue
-      var c = spans[i].parentNode.querySelector('input, textarea, select')
-      if (c) return c
-    }
-    return null
-  }
-  function boxByText(form, text, direct) {
-    var ls = form.querySelectorAll('label')
-    for (var i = 0; i < ls.length; i++) {
-      if (direct && ls[i].parentNode !== form) continue
-      var cb = ls[i].querySelector('input[type="checkbox"]')
-      if (cb && clean(ls[i].textContent) === text) return cb
-    }
-    return null
-  }
-  function findForm() {
-    var fs = document.querySelectorAll('form.admin-editor-modal')
-    for (var i = 0; i < fs.length; i++) {
-      var f = fs[i]
-      if (f.classList.contains('admin-brand-editor')) continue
-      var h = f.querySelector('.admin-editor-modal__header h3')
-      var title = h ? clean(h.textContent) : ''
-      if ((title === 'Edit product' || title === 'Add a product') && byLabel(f, 'Regular price (KWD)')) return f
-    }
-    return null
-  }
-  function fields(form) {
-    var head = form.querySelector('header.admin-editor-modal__header'), acts = form.querySelector('.admin-editor-actions')
-    var F = {
-      head: head, title: head && head.querySelector('h3'), pill: head && head.querySelector('.admin-editor-status'),
-      close: head && head.querySelector('button[aria-label="Close"]'),
-      cancel: acts && acts.querySelector('button[type="button"]'), save: acts && acts.querySelector('button[type="submit"]'),
-      nameEn: byLabel(form, 'Name (English)'), nameAr: byLabel(form, 'Name (Arabic)'), slug: byLabel(form, 'Web name'), cat: byLabel(form, 'Category'),
-      brand: byLabel(form, 'Brand'), descEn: byLabel(form, 'Description (English)'), descAr: byLabel(form, 'Description (Arabic)'),
-      price: byLabel(form, 'Regular price (KWD)'), sale: byLabel(form, 'Sale price (KWD)'), sort: byLabel(form, 'Featured order'),
-      from: byLabel(form, 'Sale starts'), to: byLabel(form, 'Sale ends'), image: byLabel(form, 'Main image path'),
-      featured: boxByText(form, 'Feature this product on the home page', false), active: boxByText(form, 'On sale', true)
-    }
-    for (var k in F) if (!F[k]) return null   // a form this block does not know: leave it alone
-    return F
-  }
-
-  // ------------------------------------------------------------------ what changed since the editor opened
-  function controls(form) {
-    return Array.prototype.filter.call(form.querySelectorAll('input, textarea, select'), function (c) {
-      return c.type !== 'file' && !c.closest('[data-spe]') && !c.closest('[data-sporta-pct-box]')
-    })
-  }
-  function parseDT(s) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(s || ''))
-    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null
-  }
-  function p2(n) { return (n < 10 ? '0' : '') + n }
-  function fmtDT(ms) { var d = new Date(ms); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) }
-  function valueOf(c) {
-    if (c.type === 'checkbox' || c.type === 'radio') return c.checked ? '1' : '0'
-    if (c.type === 'datetime-local') { var ms = parseDT(c.value); return ms == null ? c.value : String(ms) }
-    return c.value
-  }
-  function labelOf(c) {
-    // named as the owner sees them: the switch that replaced the "On sale" pill, the Kuwait-time date boxes in place of the hidden UTC ones
-    var E0 = S.E
-    if (E0 && c === E0.F.active) return t('listed')
-    if (E0 && c === E0.F.from) return t('dFrom')
-    if (E0 && c === E0.F.to) return t('dTo')
-    var l = c.closest('label')
-    if (l) { var sp = l.querySelector(':scope > span'); var s = clean(sp ? sp.textContent : l.textContent); if (s) return s }
-    if (c.closest('.admin-gallery-path-row')) return t('images')
-    return clean(c.getAttribute('aria-label') || c.name || '')
-  }
-  function snapshot(form) { return controls(form).map(function (c) { return { c: c, v: valueOf(c) } }) }
-  function changed(E) {
-    var now = controls(E.form), out = [], seen = {}
-    var add = function (s) { if (s && !seen[s]) { seen[s] = 1; out.push(s) } }
-    if (now.length !== E.base.length) add(t('images'))
-    for (var i = 0; i < E.base.length; i++) {
-      var b = E.base[i]
-      if (!b.c.isConnected) { add(labelOf(b.c) || t('images')); continue }
-      // a select is filled in after the form opens (the brand list arrives later): until the owner touches it, its value is the opening value
-      if (b.c.tagName === 'SELECT' && E.touched.indexOf(b.c) < 0) { b.v = valueOf(b.c); continue }
-      if (valueOf(b.c) !== b.v) add(labelOf(b.c))
-    }
-    return out
-  }
-
-  // ------------------------------------------------------------------ open / close
-  var mo = new MutationObserver(function () { schedule() })
-  function schedule() { if (S.frame) return; S.frame = window.requestAnimationFrame(function () { S.frame = 0; try { ensure() } catch (e) { /* leave the page alone */ } }) }
-  function ensure() {
-    var form = findForm()
-    if (S.E && (!S.E.form.isConnected || S.E.form !== form)) close()
-    if (form && !S.E) open(form)
-    if (S.E) refresh()
-  }
-  function soon() { ensure(); setTimeout(ensure, 0); setTimeout(ensure, 150); setTimeout(ensure, 500) }
-  function open(form) {
-    var F = fields(form)
-    if (!F) return
-    var E = S.E = { form: form, F: F, overlay: form.parentElement, n: {}, touched: [], bypass: false, err: '', base: null, kw: { from: null, to: null },
-      isNew: clean(F.title.textContent) === 'Add a product',
-      opener: S.lastClick && S.lastClick.isConnected && !form.contains(S.lastClick) ? S.lastClick : null,
-      origSlug: F.slug.value, origDesc: { en: F.descEn.value, ar: F.descAr.value } }
-    styleOnce()
-    var ov = E.overlay
-    if (ov && ov !== document.body) {
-      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true')
-      if (!F.title.id) F.title.id = 'spe-title'
-      ov.setAttribute('aria-labelledby', F.title.id)
-    }
-    // THE COMPILED FORM CANNOT SAVE A PRODUCT THAT HAS NO SALE PRICE. products_all sends sale_price null, the form keeps that null in
-    // its state, and its Save reads Number(null) = 0 as a sale price of zero: "Not saved: Enter a sale price greater than 0.000 KWD, or
-    // leave it empty." (the live build's own code, Catalog chunk). The owner had to type into the empty sale box and clear it before any
-    // save went through. An empty box is written into the form's state as the empty string the form expects: one input event with a
-    // value, then one with none (React reports a change only when the value moves), before the opening values are recorded.
-    if (F.sale.value === '') { setValue(F.sale, '1'); setValue(F.sale, '') }
-    // THE SALE DATES ARE PUT INTO THE FORM'S STATE IN ONE FORMAT. products_all sends '2026-12-10 20:59:00' and the form keeps that text,
-    // while the browser shows (and this block reads) '2026-12-10T20:59'. The form's Save compares the two texts as strings, and a space
-    // sorts before "T": after an edit of the start alone, a same-day window ('2026-12-10 20:59:00' <= '2026-12-10T14:00') was refused as
-    // "The sale end must be later than the sale start." Both boxes are written in the T form, minutes only (a stored :59 seconds would
-    // also be a step mismatch in a hidden box, which blocks Save with nothing to point at): an empty value, then the value, so React
-    // reports the change whatever it last recorded. Before the opening values are taken, so it is not an unsaved change.
-    ;['from', 'to'].forEach(function (k) { var ms = parseDT(F[k].value); if (ms != null) { setValue(F[k], ''); setValue(F[k], fmtDT(ms)) } })
-    E.base = snapshot(form)
-    mo.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] })
-    if (ov && ov.parentNode) mo.observe(ov.parentNode, { childList: true })
-    askRows()
-    build(E)
-    refresh()
-    // focus into the dialog: the title of an existing product (a screen reader reads "Edit product"), the first box of a new one
-    var a = document.activeElement
-    if (!ov || !ov.contains(a)) {
-      if (E.isNew) F.nameEn.focus({ preventScroll: true })
-      else { F.title.setAttribute('tabindex', '-1'); F.title.focus({ preventScroll: true }) }
-    }
-  }
-  function close() {
-    var E = S.E
-    S.E = null
-    mo.disconnect()
-    closeConfirm(false)
-    if (E && E.opener && E.opener.isConnected) {
-      S.back = null
-      var a = document.activeElement
-      if (!a || a === document.body || !a.isConnected || (E.overlay && !E.overlay.isConnected)) E.opener.focus()
-    } else if (S.back) {
-      // A SAVE REPLACES THE LIST. The compiled screen reloads its products after a save and draws every row again, so the Edit button
-      // that opened the editor is gone. The new row of the same product (its web name as it was sent) gets the focus once it is drawn.
-      ;[150, 500, 1200, 2500, 5000].forEach(function (ms) { setTimeout(refocus, ms) })
-    }
-  }
-  function refocus() {
-    var B = S.back
-    if (S.E || !B) return
-    if (Date.now() > B.until) { S.back = null; return }
-    var a = document.activeElement
-    if (a && a !== document.body && a.isConnected) { S.back = null; return }   // the owner has moved on: leave their focus alone
-    var rows = document.querySelectorAll('tr, article.m-row')
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i]
-      if (!shown(r)) continue
-      var named = Array.prototype.some.call(r.querySelectorAll('td, p, span'), function (x) { return x.children.length === 0 && clean(x.textContent) === B.slug })
-      if (!named) continue
-      var bs = r.querySelectorAll('button')
-      for (var j = 0; j < bs.length; j++) if (/^Edit( product)?$/.test(clean(bs[j].textContent))) { S.back = null; bs[j].focus(); return }
-    }
-  }
-
-  // ------------------------------------------------------------------ the parts this block adds (made once per editor)
-  function build(E) {
-    var F = E.F, n = E.n, form = E.form
-    setAttr(form, 'data-spe-on', '1')
-    // 3. the listed switch in the header, in place of the "On sale / Off sale" pill (hidden by the style while the switch is there)
-    if (!n.sw || !n.sw.isConnected) {
-      n.sw = el('button', 'spe-listed'); n.sw.type = 'button'; n.sw.setAttribute('role', 'switch')
-      n.sw.appendChild(el('span', 'spe-track')).setAttribute('aria-hidden', 'true'); n.swText = n.sw.appendChild(el('span', 'spe-lbl'))
-      n.sw.addEventListener('click', function () { if (S.E && S.E.F.active.isConnected) S.E.F.active.click() })
-      F.pill.parentNode.appendChild(n.sw)
-    }
-    if (!n.band || !n.band.isConnected) { n.band = el('div', 'spe-band'); n.band.hidden = true; F.head.parentNode.insertBefore(n.band, F.head.nextSibling) }
-    // ONE voice for a screen reader. The counters, the web-name note and the sale line change with every key; they are read with
-    // their box (aria-describedby) and are not live. This node speaks only when a state changes (a description goes over 280, the web
-    // name will move or is refused, the sale's state), with the sentence of that moment.
-    if (!n.say || !n.say.isConnected) { n.say = el('div', 'spe-sr'); n.say.setAttribute('role', 'status'); form.appendChild(n.say); E.said = {} }
-    var activeLabel = F.active.closest('label')
-    if (!n.onHint || !n.onHint.isConnected) {
-      n.onHint = el('p', 'spe-hint'); n.onHint.id = 'spe-onhint'
-      activeLabel.parentNode.insertBefore(n.onHint, activeLabel.nextSibling)
-      describe(F.active, 'spe-onhint')
-    }
-    // 1. counters under the descriptions (outside the label, so they are not part of the box's name)
-    ;['en', 'ar'].forEach(function (l) {
-      var box = l === 'en' ? F.descEn : F.descAr, key = 'cnt' + l
-      if (n[key] && n[key].isConnected) return
-      n[key] = el('div', 'spe-count'); n[key].id = 'spe-cnt-' + l
-      var lab = box.closest('label'); lab.parentNode.insertBefore(n[key], lab.nextSibling)
-      describe(box, n[key].id)
-    })
-    // 4. the notes under the web name / category row, and the category suggestions
-    if (!n.under || !n.under.isConnected) {
-      n.under = el('div', 'spe-under')
-      n.slugNote = n.under.appendChild(el('div', 'spe-note')); n.slugNote.id = 'spe-slugnote'; n.slugNote.hidden = true
-      n.slugText = n.slugNote.appendChild(el('p', 'spe-ntext'))
-      n.slugPhoto = n.slugNote.appendChild(el('p', 'spe-ntext')); n.slugPhoto.hidden = true
-      n.slugUndo = n.slugNote.appendChild(el('button', 'spe-btn')); n.slugUndo.type = 'button'
-      n.slugUndo.addEventListener('click', function () { var E2 = S.E; if (!E2) return; setValue(E2.F.slug, E2.origSlug); E2.F.slug.focus(); refresh() })
-      n.catNote = n.under.appendChild(el('div', 'spe-note')); n.catNote.id = 'spe-catnote'; n.catNote.hidden = true; n.catNote.setAttribute('data-tone', 'info')
-      var catLab = F.cat.closest('label'); catLab.parentNode.insertBefore(n.under, catLab.nextSibling)
-      describe(F.slug, 'spe-slugnote'); describe(F.cat, 'spe-catnote')
-    }
-    if (!n.cats || !n.cats.isConnected) { n.cats = el('datalist'); n.cats.id = 'spe-cats'; form.appendChild(n.cats); n.catsSig = '' }
-    setAttr(F.cat, 'list', 'spe-cats')
-    // prices and the image path: an inline line under the field (the native bubble says it again at Save)
-    if (!n.priceNote || !n.priceNote.isConnected) {
-      n.priceNote = el('p', 'spe-err'); n.priceNote.id = 'spe-pricenote'; n.priceNote.hidden = true; n.priceNote.setAttribute('aria-live', 'polite')
-      var saleLab = F.sale.closest('label'); saleLab.parentNode.insertBefore(n.priceNote, saleLab.nextSibling)
-      describe(F.sale, 'spe-pricenote'); describe(F.price, 'spe-pricenote')
-    }
-    if (!n.linkNote || !n.linkNote.isConnected) {
-      n.linkNote = el('p', 'spe-err'); n.linkNote.id = 'spe-linknote'; n.linkNote.hidden = true; n.linkNote.setAttribute('aria-live', 'polite')
-      var imgLab = F.image.closest('label'); imgLab.parentNode.insertBefore(n.linkNote, imgLab.nextSibling)
-      describe(F.image, 'spe-linknote')
-    }
-    // 2. the sale dates in Kuwait time, before "Featured order"; the compiled UTC boxes stay in the form, hidden
-    var sortLab = F.sort.closest('label')
-    if (!n.dates || !n.dates.isConnected) {
-      n.dates = el('div', 'spe-dates')
-      var mk = function (key, id, text) {
-        var lab = n.dates.appendChild(el('label', 'block'))
-        var sp = lab.appendChild(el('span', 'mb-1.5 block text-xs font-bold text-slate-600', text)); sp.id = id + '-l'
-        var inp = lab.appendChild(el('input', F.from.className)); inp.type = 'datetime-local'; inp.id = id; inp.setAttribute('data-spe-kw', key)
-        inp.setAttribute('aria-describedby', 'spe-dhint spe-dstat')
-        inp.addEventListener('input', function () { fromKuwait(key) })
-        inp.addEventListener('change', function () { fromKuwait(key) })
-        return inp
-      }
-      n.kwFrom = mk('from', 'spe-dfrom', t('dFrom')); n.kwTo = mk('to', 'spe-dto', t('dTo'))
-      n.dHint = n.dates.appendChild(el('p', 'spe-dhint', t('dHint'))); n.dHint.id = 'spe-dhint'
-      n.dStat = n.dates.appendChild(el('p', 'spe-dstat')); n.dStat.id = 'spe-dstat'
-      n.dClear = n.dates.appendChild(el('button', 'spe-btn spe-clear', t('dClear'))); n.dClear.type = 'button'
-      n.dClear.addEventListener('click', function () { var E2 = S.E; if (!E2) return; E2.n.kwFrom.value = ''; E2.n.kwTo.value = ''; fromKuwait('both'); E2.n.kwFrom.focus() })
-      sortLab.parentNode.insertBefore(n.dates, sortLab)
-      E.kw = { from: null, to: null }
-    }
-    setAttr(F.from.closest('label'), 'data-spe-hide', '1'); setAttr(F.to.closest('label'), 'data-spe-hide', '1')
-    // featured order: the server takes a whole number 0-100000; the tick box stands beside it, the hint under both
-    setAttr(F.sort, 'step', '1'); setAttr(F.sort, 'max', String(SORT_MAX))
-    var featLab = F.featured.closest('label')
-    setAttr(featLab, 'data-spe-pair', '1')
-    if (!n.sortHint || !n.sortHint.isConnected) {
-      n.sortHint = el('p', 'spe-sorthint', t('sortHint')); n.sortHint.id = 'spe-sorthint'
-      featLab.parentNode.insertBefore(n.sortHint, featLab.nextSibling)
-      describe(F.sort, 'spe-sorthint'); describe(F.featured, 'spe-sorthint')
-    }
-  }
-
-  // ------------------------------------------------------------------ keeping it current
-  function refresh() {
-    var E = S.E
-    if (!E) return
-    if (!E.form.isConnected) { close(); return }
-    build(E)
-    var F = E.F, n = E.n, form = E.form
-    // the listed switch
-    var on = !!F.active.checked
-    // a switch: one constant name (the words on it), the state in aria-checked and the knob
-    setAttr(n.sw, 'aria-checked', on ? 'true' : 'false')
-    setText(n.swText, t('listed'))
-    setText(n.onHint, t('onSaleHint'))
-    // the band: what keeps a switched-on product out of the shop (as last saved), or what a new one needs. products_all gives the reasons
-    // for every row, so a product that is OFF and is being switched on here is told too ("after you save, shoppers will still not see it")
-    var row = E.isNew ? null : rowBySlug(E.origSlug), bandText = '', tone = 'warn', photo = false
-    if (E.isNew) { bandText = t('newNote'); tone = 'info' }
-    else if (on && row && Array.isArray(row.hidden_reasons) && row.hidden_reasons.length) {
-      var rs = row.hidden_reasons.filter(function (k) { return /^(photo|sku|price|name)$/.test(k) })
-      if (rs.length) { bandText = t(Number(row.active) === 1 ? 'hidden' : 'hiddenOn', { r: rs.map(function (k) { return t('r_' + k) }).join(', ') }); photo = rs.indexOf('photo') >= 0 }
-    }
-    if (n.band.__text !== bandText + tone + photo) {
-      n.band.__text = bandText + tone + photo
-      n.band.textContent = ''
-      n.band.hidden = !bandText
-      n.band.setAttribute('data-tone', tone)
-      if (bandText) {
-        n.band.appendChild(el('p', 'spe-ntext', bandText))
-        if (photo) {
-          var gb = n.band.appendChild(el('button', 'spe-btn', t('goPhotos'))); gb.type = 'button'
-          gb.addEventListener('click', function () { var E2 = S.E; if (!E2) return; E2.F.image.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); E2.F.image.focus({ preventScroll: true }) })
-        }
-      }
-    }
-    // names: the server trims and refuses an empty one
-    invalid(F.nameEn, F.nameEn.value && !clean(F.nameEn.value) ? t('vName') : '')
-    invalid(F.nameAr, F.nameAr.value && !clean(F.nameAr.value) ? t('vName') : '')
-    // descriptions
-    ;['en', 'ar'].forEach(function (l) {
-      var box = l === 'en' ? F.descEn : F.descAr, out = n['cnt' + l]
-      var now = phpTrim(box.value), len = codePoints(now), kept = now === phpTrim(E.origDesc[l])
-      var state = len > DESC_MAX ? (kept ? 'kept' : 'bad') : 'ok'
-      setAttr(out, 'data-state', state)
-      setText(out, state === 'bad' ? t('countBad', { n: len, k: len - DESC_MAX }) : state === 'kept' ? t('countKept', { n: len }) : t('count', { n: len }))
-      invalid(box, state === 'bad' ? t('vDesc', { n: len }) : '')
-      speak(E, 'desc' + l, state, state === 'bad' ? t('vDesc', { n: len }) : '')
-    })
-    // the web name, as the form will send it: slugify(web name || English name)
-    var raw = F.slug.value ? F.slug.value : F.nameEn.value
-    var slug = slugify(raw), msg = '', move = false
-    if (clean(F.nameEn.value) || F.slug.value) {
-      if (!slug) msg = t('vSlugEmpty')
-      else if (slug.length > SLUG_MAX) msg = t('vSlugLong', { n: slug.length })
-      else if (S.rows && slug !== E.origSlug && rowBySlug(slug)) msg = t('vSlugTaken', { s: ltr(slug) })
-    }
-    invalid(F.slug, msg)
-    if (!E.isNew && E.origSlug && slug && slug !== E.origSlug && !msg) move = true
-    var origRow = rowBySlug(E.origSlug)
-    // the photo really is a file named after the old web name only when the row has none in its columns, the shop does find one
-    // (no "photo" in hidden_reasons), and this edit adds none (main path or a gallery row)
-    var galleryNow = Array.prototype.some.call(form.querySelectorAll('.admin-gallery-path-row input'), function (c) { return !!clean(c.value) })
-    var photoBySlug = move && origRow && !clean(origRow.image) && !clean(origRow.images) && !clean(F.image.value) && !galleryNow
-      && Array.isArray(origRow.hidden_reasons) && origRow.hidden_reasons.indexOf('photo') < 0
-    n.slugNote.hidden = !(msg || move)
-    setAttr(n.slugNote, 'data-tone', msg ? 'bad' : 'warn')
-    setText(n.slugText, msg || (move ? t('slugMove', { o: ltr('/product/' + E.origSlug), n: ltr('/product/' + slug) }) : ''))
-    n.slugPhoto.hidden = !photoBySlug
-    setText(n.slugPhoto, photoBySlug ? t('slugPhoto', { f: ltr(E.origSlug + '.jpg') }) : '')
-    n.slugUndo.hidden = !(move || (msg && !E.isNew && E.origSlug && slug !== E.origSlug))
-    // words only while it is shown: a hidden note named by aria-describedby still gives its text to the box's description
-    setText(n.slugUndo, n.slugUndo.hidden ? '' : t('slugUndo', { o: ltr('/product/' + E.origSlug) }))
-    speak(E, 'slug', msg ? 'bad' : (move ? 'move' : 'ok'), msg || (move ? t('slugMove', { o: ltr('/product/' + E.origSlug), n: ltr('/product/' + slug) }) : ''))
-    // the category: suggestions from the catalogue, and a note for a new word
-    if (S.rows) {
-      var count = {}, spell = {}
-      S.rows.forEach(function (r) { var c = clean(r && r.category); if (!c) return; var k = catKey(r.category); count[k] = (count[k] || 0) + 1; if (!spell[k]) spell[k] = c })
-      var keys = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1) })
-      // CATEGORIES-1202: the categories set up in Catalogue -> Categories come first, by their web address (what the server stores
-      // for a set-up category, typed as its address or either name), named in both languages; then the catalogue's other words
-      var own = setUpCats(), ownSlug = {}
-      own.forEach(function (c) { ownSlug[c.slug] = 1 })
-      keys = keys.filter(function (k) { return !ownSlug[catFold(spell[k])] })
-      var sig = own.map(function (c) { return c.slug + '=' + c.name_en + '=' + c.name_ar }).join('|') + '#' + keys.map(function (k) { return spell[k] }).join('|')
-      if (n.catsSig !== sig) {
-        n.catsSig = sig; n.cats.textContent = ''
-        own.forEach(function (c) { var o = document.createElement('option'); o.value = c.slug; o.label = lang() === 'ar' ? c.name_ar + ' · ' + c.name_en : c.name_en + ' · ' + c.name_ar; n.cats.appendChild(o) })
-        keys.forEach(function (k) { var o = document.createElement('option'); o.value = spell[k]; n.cats.appendChild(o) })
-      }
-      // as admin.php store_admin_category compares it: PHP trim() of what is typed, then the column's collation (catKey); a set-up
-      // category's address or name (trimmed, any case) is that category, not a new word
-      var typed = phpTrim(F.cat.value), isNewCat = typed && !count[catKey(typed)]
-      var low = typed.toLowerCase()
-      if (isNewCat && own.some(function (c) { return low === c.slug || low === c.name_en.toLowerCase() || low === c.name_ar.toLowerCase() })) isNewCat = false
-      n.catNote.hidden = !isNewCat
-      setText(n.catNote, isNewCat ? t('catNew', { c: typed }) : '')
-    }
-    // prices
-    var pr = F.price.value === '' ? null : Number(F.price.value), sp = F.sale.value === '' ? null : Number(F.sale.value)
-    var priceMsg = pr != null && isFinite(pr) && pr > PRICE_MAX ? t('vBig') : ''
-    var saleMsg = sp != null && isFinite(sp) && sp > PRICE_MAX ? t('vBig')
-      : (sp != null && isFinite(sp) && pr != null && isFinite(pr) && pr > 0 && sp > 0 && sp >= pr ? t('vSale', { p: pr.toFixed(3) }) : '')
-    invalid(F.price, priceMsg); invalid(F.sale, saleMsg)
-    n.priceNote.hidden = !(priceMsg || saleMsg)
-    setText(n.priceNote, priceMsg || saleMsg)
-    // image paths (the main one and every gallery row)
-    var linkMsg = ''
-    var paths = [F.image].concat(Array.prototype.slice.call(form.querySelectorAll('.admin-gallery-path-row input')))
-    // PHP trim() as the server's store_internal_href does: a no-break space at the end is kept there, and refused
-    paths.forEach(function (c) { var v = phpTrim(c.value); var bad = v !== '' && !LINK.test(v); invalid(c, bad ? t('vLink', { ex: ltr(EX) }) : ''); if (bad && c === F.image) linkMsg = t('vLink', { ex: ltr(EX) }) })
-    n.linkNote.hidden = !linkMsg
-    setText(n.linkNote, linkMsg)
-    // featured order: the number the form sends (Number(...)), which must be a whole number 0-100000 ("5.0", "1e3" and "007" are fine)
-    var sv = F.sort.value, sn = Number(sv)
-    invalid(F.sort, sv !== '' && !(Number.isInteger(sn) && sn >= 0 && sn <= SORT_MAX) && !F.sort.validity.badInput ? t('vSort') : '')
-    // the sale dates
-    syncDates(E)
-    // a refused Save
-    errorHelp(E)
-  }
-
-  // ------------------------------------------------------------------ sale dates: Kuwait in this block, UTC in the form
-  function toKuwait(utc) { var ms = parseDT(utc); return ms == null ? '' : fmtDT(ms + KW) }
-  function fromKuwait(which) {
-    var E = S.E
-    if (!E) return
-    var F = E.F, n = E.n
-    // the box that was edited (both, for "Clear dates"); the other one is already in the T form since the editor opened (open())
-    ;['from', 'to'].forEach(function (k) {
-      if (which !== 'both' && which !== k) return
-      var box = k === 'from' ? n.kwFrom : n.kwTo
-      if (box.validity && box.validity.badInput) return   // still being typed: the browser holds an incomplete date
-      var kw = box.value, ms = parseDT(kw)
-      var utc = kw === '' ? '' : (ms == null ? null : fmtDT(ms - KW))
-      if (utc == null) return
-      if (F[k].value !== utc) setValue(F[k], utc)
-      E.kw[k] = F[k].value
-    })
-    refresh()
-  }
-  function when(ms) {
-    try {
-      return new Date(ms).toLocaleString(lang() === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kuwait' })
-    } catch (e) { return fmtDT(ms + KW).replace('T', ' ') }
-  }
-  function syncDates(E) {
-    var F = E.F, n = E.n
-    // the form's boxes changed by something else (opening, a reload of the row): show them in Kuwait time
-    ;['from', 'to'].forEach(function (k) {
-      if (E.kw[k] === F[k].value) return
-      E.kw[k] = F[k].value
-      var box = k === 'from' ? n.kwFrom : n.kwTo
-      var want = toKuwait(F[k].value)
-      if (box.value !== want && document.activeElement !== box) box.value = want
-    })
-    var off = !!F.from.disabled
-    if (n.kwFrom.disabled !== off) n.kwFrom.disabled = off
-    if (n.kwTo.disabled !== off) n.kwTo.disabled = off
-    if (n.dClear.disabled !== off) n.dClear.disabled = off
-    setText(n.dHint, off ? t('dNeedSale') : t('dHint'))
-    var a = parseDT(F.from.value), b = parseDT(F.to.value), now = Date.now(), stat = '', tone = ''
-    // the form refuses an end at or before the start (sale_ends_at <= sale_starts_at)
-    var backwards = a != null && b != null && b <= a
-    invalid(n.kwTo, !off && backwards ? t('vDates') : '')
-    if (off) stat = ''
-    else if (backwards) { stat = t('vDates'); tone = 'bad' }
-    else if (a == null && b == null) stat = t('dNone')
-    else if (b != null && b < now) { stat = t('dPast', { b: when(b) }); tone = 'warn' }
-    else if (a != null && a > now) { stat = b != null ? t('dSoonEnd', { a: when(a), b: when(b) }) : t('dSoon', { a: when(a) }); tone = 'ok' }
-    else { stat = b != null ? t('dNow', { b: when(b) }) : t('dNowOpen'); tone = 'ok' }
-    n.dStat.hidden = !stat
-    setAttr(n.dStat, 'data-tone', tone || null)
-    setText(n.dStat, stat)
-    // spoken when the sale's state changes (backwards, ended, scheduled, running, none), not on every minute typed
-    speak(E, 'dates', off ? 'off' : (backwards ? 'bad' : (tone || 'none') + (a != null && a > now ? 'soon' : '')), stat)
-  }
-
-  // ------------------------------------------------------------------ a refused Save
-  function errorHelp(E) {
-    var notice = E.form.querySelector('.admin-notice--error')
-    var body = notice && notice.querySelector('.mt-1')
-    var tok = body ? clean(body.textContent) : ''
-    if (!notice) {
-      if (E.n.err && E.n.err.isConnected) E.n.err.parentNode.removeChild(E.n.err)
-      E.err = ''
-      return
-    }
-    if (tok === E.err && E.n.err && E.n.err.isConnected && E.n.err.previousSibling === notice) return
-    var first = tok !== E.err
-    E.err = tok
-    if (E.n.err && E.n.err.isConnected) E.n.err.parentNode.removeChild(E.n.err)
-    E.n.err = null
-    // the compiled screen says its own sentence for the tokens it knows; a bare token is explained here
-    if (/^[a-z][a-z0-9_]{2,60}$/.test(tok)) {
-      var help = el('div', 'spe-errhelp')
-      // an alert the first time this token is shown: a screen reader hears the sentence right after the compiled "Not saved, <token>"
-      if (first) help.setAttribute('role', 'alert')
-      help.appendChild(el('p', 'spe-ntext', STR.en['e_' + tok] ? t('e_' + tok, { ex: ltr(EX) }) : t('e_generic', { t: tok })))
-      var target = ERR_FIELD[tok]
-      if (target) {
-        var gb = help.appendChild(el('button', 'spe-btn', t('goField'))); gb.type = 'button'
-        gb.addEventListener('click', function () {
-          var E2 = S.E; if (!E2) return
-          var f = target === 'kwFrom' ? E2.n.kwFrom : E2.F[target]
-          if (f) { f.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); f.focus({ preventScroll: true }) }
-        })
-      }
-      notice.parentNode.insertBefore(help, notice.nextSibling)
-      E.n.err = help
-    }
-    // the notice is drawn at the top of a form that scrolls: bring it into view (Save stays where it is, at the bottom)
-    if (first) { try { notice.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }) } catch (e) { notice.scrollIntoView() } }
-  }
-
-  // ------------------------------------------------------------------ "Discard your changes?"
-  function focusables(root) {
-    return Array.prototype.filter.call(root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'), shown)
-  }
-  function trap(root, e) {
-    var list = focusables(root)
-    if (!list.length) return
-    var first = list[0], last = list[list.length - 1], a = document.activeElement
-    if (!root.contains(a)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return }
-    if (list.indexOf(a) < 0) {
-      // focus on something Tab does not stop at (the title, given focus when the editor opened): the next stop in its direction, wrapping
-      var after = list.filter(function (n) { return a.compareDocumentPosition(n) & 4 }), before = list.filter(function (n) { return a.compareDocumentPosition(n) & 2 })
-      e.preventDefault()
-      if (e.shiftKey) (before.length ? before[before.length - 1] : last).focus(); else (after.length ? after[0] : first).focus()
-      return
-    }
-    if (e.shiftKey && a === first) { e.preventDefault(); last.focus() }
-    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus() }
-  }
-  function showConfirm(E, button, list) {
-    closeConfirm(false)
-    var root = C.root = el('div', 'spe-cf-root')
-    var dlg = root.appendChild(el('div', 'spe-cf'))
-    dlg.setAttribute('role', 'alertdialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'spe-cf-title'); dlg.setAttribute('aria-describedby', 'spe-cf-body')
-    dlg.setAttribute('dir', lang() === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', lang())
-    dlg.appendChild(el('h2', 'spe-cf-title', t('discardTitle'))).id = 'spe-cf-title'
-    dlg.appendChild(el('p', 'spe-cf-body', t('discardBody', { f: list.join(', ') }))).id = 'spe-cf-body'
-    var row = dlg.appendChild(el('div', 'spe-cf-row'))
-    var keep = row.appendChild(el('button', 'spe-cf-keep', t('keep'))); keep.type = 'button'
-    var drop = row.appendChild(el('button', 'spe-cf-drop', t('discard'))); drop.type = 'button'
-    keep.addEventListener('click', function () { closeConfirm(true) })
-    drop.addEventListener('click', function () {
-      var E2 = S.E
-      closeConfirm(false)
-      if (!E2 || !button.isConnected) return
-      E2.bypass = true
-      try { button.click() } finally { E2.bypass = false }
-    })
-    root.addEventListener('click', function (e) { if (e.target === root) closeConfirm(true) })
-    C.back = button
-    document.body.appendChild(root)
-    keep.focus()
-  }
-  function closeConfirm(refocus) {
-    if (!C.root) return
-    var back = C.back
-    if (C.root.parentNode) C.root.parentNode.removeChild(C.root)
-    C.root = null; C.back = null
-    if (refocus && back && back.isConnected) back.focus()
-  }
-
-  // ------------------------------------------------------------------ listeners (made once)
-  document.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('button') : null
-    var E = S.E
-    if (b && !(E && E.overlay && E.overlay.contains(b)) && !(C.root && C.root.contains(b))) S.lastClick = b
-    soon()
-    if (!E || E.bypass || !b || C.root) return
-    if (b !== E.F.cancel && b !== E.F.close) return
-    var list = changed(E)
-    if (!list.length) return
-    // the compiled Cancel / close would drop the edits now: ask first (this listener runs before React's, which is on its root)
-    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation()
-    showConfirm(E, b, list)
-  }, true)
-  function track(e) {
-    var E = S.E
-    if (!E || S.own || !e.isTrusted || !E.form.contains(e.target)) return
-    if (E.touched.indexOf(e.target) < 0) E.touched.push(e.target)
-  }
-  document.addEventListener('input', function (e) { track(e); if (S.E && S.E.form.contains(e.target)) schedule() }, true)
-  document.addEventListener('change', function (e) { track(e); if (S.E && S.E.form.contains(e.target)) schedule() }, true)
-  document.addEventListener('keydown', function (e) {
-    var E = S.E
-    if (!E) return
-    // Ctrl/Cmd+S by the KEY, whatever the keyboard layout: with the Arabic layout on, e.key is the Arabic letter of that key, and the
-    // browser's own "Save page as" would open. A Latin layout (Dvorak, AZERTY) is read by the letter it types.
-    var k = e.key || ''
-    var isSave = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === 's' || k === 'S' || (!/^[A-Za-z]$/.test(k) && (e.code === 'KeyS' || e.keyCode === 83)))
-    // an editor that is still mounted but hidden (the owner went to another screen: the compiled admin hides screens, it does not
-    // unmount them) takes no key at all
-    if (!E.form.isConnected || !shown(E.form)) return
-    if (isSave) e.preventDefault()                      // never the browser's "Save page as" while the editor is open
-    if (C.root) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeConfirm(true) }
-      else if (e.key === 'Tab') trap(C.root, e)
-      return
-    }
-    if (e.isComposing) return
-    // only keys pressed in the editor (or with focus lost to the page, or on the save bar that mirrors Save): another dialog on top
-    // keeps its own keys
-    var tg = e.target
-    var inEditor = E.overlay && (E.overlay.contains(tg) || tg === document.body || tg === document.documentElement)
-    if (isSave) {
-      if ((inEditor || (tg && tg.closest && tg.closest('[data-sporta-savebar]'))) && !E.F.save.disabled) { if (E.form.requestSubmit) E.form.requestSubmit(E.F.save); else E.F.save.click() }
-      return
-    }
-    if (!inEditor) return
-    if (e.key === 'Escape' && !e.defaultPrevented) {
-      // a box that may have the browser's own pop-up open (suggestions, a date picker, a select) keeps its Escape (Safari and Firefox
-      // hand it to the page first)
-      var tag = tg.tagName
-      if (tag === 'SELECT' || (tag === 'INPUT' && (tg.hasAttribute('list') || /^(date|datetime-local|time|month|week)$/.test(tg.type)))) return
-      var lb = E.form.querySelector('.admin-image-lightbox')
-      e.preventDefault()
-      if (lb) { lb.click(); return }
-      var from = document.activeElement
-      E.F.cancel.click()                                // the click goes through the same "discard?" question
-      // "Keep editing" brings the caret back to where the owner was typing, not to Cancel at the bottom of the form
-      if (C.root && from && from !== E.F.cancel && E.overlay.contains(from) && from.isConnected) C.back = from
-      return
-    }
-    if (e.key === 'Tab' && E.overlay) trap(E.overlay, e)
-  }, true)
-  window.addEventListener('beforeunload', function (e) {
-    var E = S.E
-    if (!E || !E.form.isConnected || !changed(E).length) return
-    e.preventDefault(); e.returnValue = ''
-  })
-  window.addEventListener('popstate', soon)
-  // CATEGORIES-1202: the set-up categories arrived or changed: the open editor's suggestions follow
-  window.addEventListener('sporta:admin-categories', function () { if (S.E) schedule() })
-  document.addEventListener('submit', function (e) {
-    var E = S.E
-    if (!E || e.target !== E.form) return
-    // where focus goes back if this save succeeds (the list is drawn again): the product's web name as the form sends it
-    S.back = { slug: slugify(E.F.slug.value ? E.F.slug.value : E.F.nameEn.value), until: Date.now() + 8000 }
-    setTimeout(ensure, 0); setTimeout(ensure, 600)
-  }, true)
-
-  // ------------------------------------------------------------------ the look
-  var CSS = '[data-spe-hide],[data-spe][hidden]{display:none!important}'
-    + '.spe-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
-    + '.admin-editor-modal[data-spe-on] .admin-editor-status{display:none!important}'
-    + '.admin-editor-modal[data-spe-on] h3[tabindex="-1"]:focus{outline:none;box-shadow:none}'
-    + '.spe-listed{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.25rem .875rem .25rem .375rem;border:1px solid #94a3b8;border-radius:999px;background:#fff;color:#334155;font:inherit;font-size:.8125rem;font-weight:700;line-height:1.2;cursor:pointer}'
-    + '.spe-track{position:relative;flex:none;width:2.25rem;height:1.25rem;border-radius:999px;background:#64748b;transition:background-color .15s}'
-    + '.spe-track::after{content:"";position:absolute;top:.125rem;inset-inline-start:.125rem;width:1rem;height:1rem;border-radius:50%;background:#fff;transition:inset-inline-start .15s}'
-    + '.spe-listed[aria-checked="true"]{border-color:#818cf8;background:#eef2ff;color:#312e81}.spe-listed[aria-checked="true"] .spe-track{background:#4f46e5}'
-    + '.spe-listed[aria-checked="true"] .spe-track::after{inset-inline-start:1.125rem}'
-    + '@media (prefers-reduced-motion:reduce){.spe-track,.spe-track::after{transition:none}}'
-    + '.spe-band{margin:0 0 .75rem;padding:.625rem .875rem;border:1px solid #fcd34d;border-inline-start:4px solid #b45309;border-radius:.75rem;background:#fffbeb;color:#78350f;font-size:.875rem;line-height:1.45}'
-    + '.spe-band[data-tone="info"]{border-color:#c7d2fe;border-inline-start-color:#4f46e5;background:#eef2ff;color:#1e1b4b}'
-    + '.spe-ntext{margin:0}.spe-ntext+.spe-ntext{margin-top:.375rem}'
-    + '.spe-btn{display:inline-flex;align-items:center;min-height:2.75rem;margin-top:.5rem;padding:.375rem .875rem;border:1px solid currentColor;border-radius:.75rem;background:transparent;color:inherit;font:inherit;font-size:.8125rem;font-weight:700;cursor:pointer}'
-    + '.spe-btn[disabled]{opacity:.45;cursor:not-allowed}'
-    // the admin's one radius for boxed buttons (.75rem): its own `.admin-shell .admin-page :where(button, .btn)` rule (.7rem) outranks a
-    // one-class selector, so these two are named under the editor (test:admin-buttons [5])
-    + '.admin-shell .admin-editor-modal .spe-btn,.admin-shell .admin-editor-modal .spe-listed{border-radius:.75rem}'
-    + '.spe-count,.spe-under,.spe-dates,.spe-sorthint,.spe-err{grid-column:1/-1}'
-    + '.spe-count{margin:-.375rem 0 0;font-size:.75rem;color:#475569;text-align:end}.spe-count[data-state="bad"]{color:#b91c1c;font-weight:700}.spe-count[data-state="kept"]{color:#92400e;font-weight:600}'
-    + '.spe-under{display:grid;gap:.5rem}'
-    + '.spe-note{padding:.5rem .75rem;border:1px solid #fcd34d;border-radius:.75rem;background:#fffbeb;color:#78350f;font-size:.8125rem;line-height:1.45}'
-    + '.spe-note[data-tone="bad"]{border-color:#fca5a5;background:#fef2f2;color:#991b1b}.spe-note[data-tone="info"]{border-color:#cbd5e1;background:#f8fafc;color:#334155}'
-    + '.spe-err{margin:-.25rem 0 0;font-size:.8125rem;font-weight:700;color:#b91c1c}'
-    + '.spe-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem;padding:.75rem;border:1px solid #cbd5e1;border-radius:.75rem}'
-    + '.spe-dhint,.spe-dstat{grid-column:1/-1;margin:0;font-size:.8125rem;line-height:1.45;color:#475569}'
-    + '.spe-dstat[data-tone="ok"]{color:#3730a3;font-weight:700}.spe-dstat[data-tone="warn"]{color:#92400e;font-weight:700}.spe-dstat[data-tone="bad"]{color:#b91c1c;font-weight:700}'
-    + '.spe-clear{justify-self:start;margin-top:0}'
-    + '.spe-hint,.spe-sorthint{margin:.25rem 0 0;font-size:.75rem;line-height:1.45;color:#475569}'
-    + '@media (min-width:640px){label[data-spe-pair]{grid-column:auto!important}}'
-    + '.spe-errhelp{margin:.5rem 0 .75rem;padding:.5rem .75rem;border:1px solid #fca5a5;border-radius:.75rem;background:#fef2f2;color:#991b1b;font-size:.875rem;font-weight:600;line-height:1.45}'
-    + '.admin-editor-modal[data-spe-on] [aria-invalid="true"]{border-color:#dc2626!important;box-shadow:0 0 0 1px #dc2626}'
-    + '.spe-cf-root{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55)}'
-    + '.spe-cf{width:min(100%,26rem);padding:1.25rem;border-radius:1rem;background:#fff;color:#171a1e;box-shadow:0 20px 50px rgba(0,0,0,.3)}'
-    + '.spe-cf-title{margin:0;font-size:1.0625rem;font-weight:800}.spe-cf-body{margin:.5rem 0 1rem;color:#334155;font-size:.875rem;line-height:1.5}'
-    + '.spe-cf-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}'
-    + '.spe-cf-row button{min-height:2.75rem;padding:.5rem 1rem;border-radius:.75rem;font:inherit;font-size:.875rem;font-weight:700;cursor:pointer}'
-    + '.spe-cf-keep{border:1px solid #4f46e5;background:#4f46e5;color:#fff}.spe-cf-drop{border:1px solid #b91c1c;background:#fff;color:#991b1b}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-listed{background:#0f172a;color:#e2e8f0;border-color:#64748b}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-listed[aria-checked="true"]{background:#1e1b4b;color:#e0e7ff;border-color:#818cf8}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-band,:is(html.dark,html[data-theme="dark"]) .spe-note{background:#3a2a10;color:#fde68a;border-color:#a16207}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-band[data-tone="info"],:is(html.dark,html[data-theme="dark"]) .spe-note[data-tone="info"]{background:#1e1b4b;color:#e0e7ff;border-color:#4f46e5}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-note[data-tone="bad"],:is(html.dark,html[data-theme="dark"]) .spe-errhelp{background:#450a0a;color:#fecaca;border-color:#b91c1c}'
-    + ':is(html.dark,html[data-theme="dark"]) :is(.spe-count,.spe-dhint,.spe-dstat,.spe-hint,.spe-sorthint){color:#cbd5e1}'
-    + ':is(html.dark,html[data-theme="dark"]) :is(.spe-count[data-state="bad"],.spe-err,.spe-dstat[data-tone="bad"]){color:#fca5a5}'
-    + ':is(html.dark,html[data-theme="dark"]) :is(.spe-count[data-state="kept"],.spe-dstat[data-tone="warn"]){color:#fcd34d}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-dstat[data-tone="ok"]{color:#c7d2fe}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-dates{border-color:#475569}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-cf{background:#0f172a;color:#e2e8f0}:is(html.dark,html[data-theme="dark"]) .spe-cf-body{color:#cbd5e1}'
-    + ':is(html.dark,html[data-theme="dark"]) .spe-cf-drop{background:#0f172a;color:#fca5a5;border-color:#f87171}'
-  function styleOnce() { if (document.getElementById('spe-style')) return; var s = document.createElement('style'); s.id = 'spe-style'; s.textContent = CSS; document.head.appendChild(s) }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon, { once: true }); else setTimeout(soon, 600)
-  } catch (e) { /* a page this block does not know: leave it alone */ }
-})()
-/* ===== ADMIN PRODUCT EDITOR 1202 - end ===================================== */
-
-/* ===== ADMIN CATEGORIES - begin ==============================================
- * 24. The categories setup (owner request 2026-12-02: "make catogories setup at backends"; the contract is CATEGORIES-1202.md).
- *
- * BEFORE: a product's category is free text (products.category). The compiled shop hard-codes four filters on /shop (Women, Men,
- * Sporta Outlet, Accessories) with fixed names; a word the owner types for a new kind of product gets no filter, no Arabic name and
- * no place in any list, and nothing in /backends says which categories exist.
- *
- * WHAT THIS BLOCK DOES. A "Categories" button in the Catalogue header (after Prices and Fabric) opens ONE dialog:
- *   - one row per set-up category, in the owner's order (the order of the shop's filter chips): Up / Down, the web address (the slug:
- *     what /shop?category= and a product's Category box use), the English and the Arabic name, "Show in shop" (off = no filter chip;
- *     its products stay listed and reachable), how many products are in it and how many the shop lists, "Built-in" for the shop's own
- *     four (renamed, reordered and hidden, never removed: the compiled shop filters for them natively);
- *   - Add category: a new row whose web address is made from the English name until the address is typed in or the row is saved;
- *   - Remove: only a category of the owner's own that no product carries (one with products says to move them first);
- *   - Move products: every product of a category to another SAVED category, asked first and written at once (categories_move), and
- *     only while the list has no unsaved change (the move answers with the list as stored, which replaces the screen);
- *   - "Used by products, not set up": the words products carry that are not in the list, each with Add to the list and Move products;
- *   - Save / Cancel: nothing is written before Save (categories_save sends the whole list; the server validates it whole). Cancel, the
- *     close button and Escape ask first when something was changed; leaving the page asks too. A refused save or move is said in a
- *     sentence at the foot, where Save is. The server's answer replaces the list, so the screen shows what was stored.
- *   - A built-in category that a stored list lost (the server drops a damaged entry when it reads the list) is put back into the
- *     draft with its default names and said: without it no save could pass (category_builtin).
- * FOR THE PRODUCT EDITOR: window.__sportaAdminCategories.list() hands the set-up categories to ADMIN PRODUCT EDITOR 1202, which suggests
- * them in the Category box. The first call reads them once (GET categories); the event "sporta:admin-categories" says they changed.
- * BEFORE THE SERVER RELEASE the route answers 404 not_found: the dialog says the server update is needed and offers nothing to edit,
- * and the editor's suggestions stay as they were.
- * Reads: GET admin.php?r=categories when the dialog opens (and once when the product editor first asks). Writes: categories_save and
- * categories_move, only on the owner's click. ADMIN LIVE DATA never polls these routes ("categories" is in its deny list). Text from the
- * database is set with textContent and input values only. No observer and no interval: the button is checked after a click, a route
- * change and the tab showing again, the way the price tools check theirs.
- * Proof: npm run test:admin-categories (the real compiled admin from the live capture, the routes answered in the browser, mutation-checked).
- * ======================================================================== */
-;(function () {
-  'use strict'
-  try {
-  if (location.pathname.indexOf('/backends') !== 0) return
-  // (not window.__sportaCategories: that one is the storefront block's of sporta-features.js, which /backends loads too, first)
-  if (window.__sportaAdminCategories) return
-  // what other blocks read: the set-up categories (the product editor's suggestions), null until they have been read
-  var SHARED = { version: 1, list: function () { return setUpList() } }
-  try { Object.defineProperty(window, '__sportaAdminCategories', { value: SHARED, enumerable: false, configurable: false }) } catch (e) { return }
-
-  var API = '/api/admin.php', BTN = 'data-sporta-cat-open', EVT = 'sporta:admin-categories'
-  // the four the compiled shop filters by itself, with the names it ships with (the server's defaults)
-  var BUILTIN = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Sporta Outlet', 'سبورتا أوتلت'], accessories: ['Accessories', 'إكسسوارات'] }
-  var BUILTIN_ORDER = ['women', 'men', 'outerwear', 'accessories']
-  var SLUG_RE = /^[a-z0-9][a-z0-9-]{0,39}$/, USED_RE = /^[a-z0-9_-]{1,80}$/, NAME_MAX = 40
-  // control characters (C0, DEL, C1) and the Arabic letters, built from code points: no invisible character in this file
-  var CTRL = new RegExp('[' + String.fromCharCode(0) + '-' + String.fromCharCode(0x1f) + String.fromCharCode(0x7f) + '-' + String.fromCharCode(0x9f) + ']')
-  var ARABIC = new RegExp('[' + String.fromCharCode(0x600) + '-' + String.fromCharCode(0x6ff) + ']'), LATIN = /[A-Za-z]/
-  // a web address inside a sentence is one left-to-right unit; a name is isolated by its own first letter (an English name in an
-  // Arabic sentence, or the other way round, keeps its own direction and does not reorder the words around it)
-  var LRI = String.fromCharCode(0x2066), FSI = String.fromCharCode(0x2068), PDI = String.fromCharCode(0x2069)
-  var STR = {
-    en: {
-      open: 'Categories', title: 'Categories', close: 'Close',
-      intro: 'The categories the shop offers as filters on the Shop page, in this order. A product is in a category when its Category box holds the category\'s web address (or its English or Arabic name). Nothing is saved until you press Save.',
-      loading: 'Reading the categories…', failed: 'Could not read the categories.', retry: 'Try again',
-      missing: 'The server does not have the categories setup yet: it comes with the next server update. Until then the shop keeps its own four categories.',
-      yours: 'Your categories', slug: 'Web address', nameEn: 'English name', nameAr: 'Arabic name', show: 'Show in shop',
-      builtin: 'Built-in', builtinHint: 'One of the shop\'s own four: rename, move or hide it; it cannot be removed.',
-      up: 'Up', down: 'Down', upL: 'Move {c} up', downL: 'Move {c} down',
-      cNone: 'No products yet', cOne: '1 product · {l} shown in the shop', cMany: '{n} products · {l} shown in the shop',
-      cNew: 'New: saved when you press Save', cNewUsed: 'New: {n} products already carry this word',
-      hiddenNote: 'Hidden: no filter for it in the shop; its products stay listed and can be opened.',
-      remove: 'Remove', removeL: 'Remove {c}', rmBlocked: 'It has products: move them to another category before you remove it.',
-      move: 'Move products', moveTo: 'Move the {n} products of {c} to', movePick: 'Choose a category', moveGo: 'Move…', moveCancel: 'Cancel',
-      moveAsk: 'Move {n} products from {a} to {b}? Their Category box will say {s}. This is written at once.', moveYes: 'Yes, move {n} products',
-      moving: 'Moving…', moved: 'Moved {n} products to {c}.', moveDirty: 'Save or cancel your changes before you move products.',
-      moveNone: 'Save another category first: there is nowhere to move them yet.', hiddenTag: '(hidden)',
-      add: 'Add category', addFull: '{n} categories is the most.', added: 'A new category was added at the end of the list.',
-      unsetTitle: 'Used by products, not set up', unsetHint: 'These words are in products\' Category box but not in your list, so the shop shows no filter for them. Add one to the list, or move its products into one of your categories.',
-      spelled: 'Written as: {s}', addThis: 'Add to the list', addBad: 'This word cannot be a web address (English letters, numbers and - only, up to 40 characters): move its products instead.',
-      save: 'Save', saving: 'Saving…', saved: 'Saved.', nothing: 'No changes to save.', cancel: 'Cancel',
-      summary: '{n} categories · {s} shown in the shop', changed: 'Changed, not saved yet.',
-      v_slugEmpty: 'Type a web address.', v_slug: 'Use lower-case English letters, numbers and - only, starting with a letter or a number, at most 40.',
-      v_all: '"all" means every product of the shop: choose another web address.', v_dup: 'Another category already has this web address.',
-      v_nameEn: 'Type the English name.', v_nameAr: 'Type the Arabic name.', v_long: 'At most 40 characters.', v_ctrl: 'Take out the line break or control character.',
-      v_max: '{n} categories is the most: remove one first.', fixFirst: 'Not saved: fix the marked boxes first.',
-      removedNote: '{c} was taken out of the list. Press Save to keep it that way.', posNote: '{c} is now number {i} of {n}.',
-      restored: 'The built-in category {c} was missing from the saved list and is back. Press Save to keep it.',
-      discardTitle: 'Discard your changes?', discardBody: 'You changed the categories. The changes are not saved.', keep: 'Keep editing', discard: 'Discard changes',
-      e_invalid_categories: 'The server did not accept the list. Nothing was changed: close this window, open it again and try once more.',
-      e_invalid_category_slug: 'A web address is not valid (lower-case English letters, numbers and - only). Nothing was changed.',
-      e_duplicate_category: 'Two categories have the same web address. Nothing was changed.',
-      e_invalid_category_name: 'Every category needs an English and an Arabic name of 1 to 40 characters. Nothing was changed.',
-      e_too_many_categories: 'That is more categories than the shop takes. Nothing was changed.',
-      e_reserved_category: '"all" cannot be a web address. Nothing was changed.',
-      e_category_builtin: 'A built-in category cannot be removed (switch "Show in shop" off instead). Nothing was changed.',
-      e_category_in_use: 'A category that still has products cannot be removed: move its products first. Nothing was changed.',
-      e_same_category: 'Choose a different category to move the products to.',
-      e_unknown_category: 'The category to move to is not saved on the server. Save it first, then move.',
-      e_signed_out: 'You were signed out. Sign in again in another tab, then try again: your changes are still here.',
-      e_net: 'The server could not be reached. Nothing was changed.', e_other: 'Not done: the server answered {t}.'
-    },
-    ar: {
-      open: 'الفئات', title: 'الفئات', close: 'إغلاق',
-      intro: 'الفئات التي يعرضها المتجر فلاترَ في صفحة المتجر، بهذا الترتيب. يكون المنتج في فئة عندما يحمل مربع الفئة فيه عنوان الفئة على الويب (أو اسمها الإنجليزي أو العربي). لا يُحفظ شيء قبل الضغط على حفظ.',
-      loading: 'جارٍ قراءة الفئات…', failed: 'تعذّرت قراءة الفئات.', retry: 'حاول مرة أخرى',
-      missing: 'الخادم لا يحتوي على إعداد الفئات بعد: يصل مع تحديث الخادم القادم. حتى ذلك الحين يبقى المتجر على فئاته الأربع.',
-      yours: 'فئاتك', slug: 'عنوان الويب', nameEn: 'الاسم الإنجليزي', nameAr: 'الاسم العربي', show: 'إظهار في المتجر',
-      builtin: 'أساسية', builtinHint: 'إحدى فئات المتجر الأربع: يمكن تغيير اسمها وترتيبها وإخفاؤها، ولا يمكن حذفها.',
-      up: 'أعلى', down: 'أسفل', upL: 'انقل {c} إلى أعلى', downL: 'انقل {c} إلى أسفل',
-      cNone: 'لا منتجات بعد', cOne: 'المنتجات: 1 · المعروضة في المتجر: {l}', cMany: 'المنتجات: {n} · المعروضة في المتجر: {l}',
-      cNew: 'جديدة: تُحفظ عند الضغط على حفظ', cNewUsed: 'جديدة: عدد المنتجات التي تحمل هذه الكلمة: {n}',
-      hiddenNote: 'مخفية: لا فلتر لها في المتجر، ومنتجاتها تبقى معروضة ويمكن فتحها.',
-      remove: 'حذف', removeL: 'حذف {c}', rmBlocked: 'فيها منتجات: انقلها إلى فئة أخرى قبل حذفها.',
-      move: 'نقل المنتجات', moveTo: 'انقل منتجات {c} (العدد: {n}) إلى', movePick: 'اختر فئة', moveGo: 'نقل…', moveCancel: 'إلغاء',
-      moveAsk: 'نقل المنتجات من {a} إلى {b}؟ العدد: {n}. سيصبح مربع الفئة فيها {s}. يُكتب هذا فورًا.', moveYes: 'نعم، انقل المنتجات ({n})',
-      moving: 'جارٍ النقل…', moved: 'نُقلت المنتجات إلى {c}. العدد: {n}.', moveDirty: 'احفظ تغييراتك أو ألغِها قبل نقل المنتجات.',
-      moveNone: 'احفظ فئة أخرى أولًا: لا يوجد مكان تُنقل إليه بعد.', hiddenTag: '(مخفية)',
-      add: 'إضافة فئة', addFull: 'الحد الأقصى للفئات: {n}.', added: 'أُضيفت فئة جديدة في آخر القائمة.',
-      unsetTitle: 'تستخدمها المنتجات وليست في القائمة', unsetHint: 'هذه كلمات في مربع الفئة لبعض المنتجات وليست في قائمتك، فلا يعرض المتجر فلترًا لها. أضف إحداها إلى القائمة، أو انقل منتجاتها إلى إحدى فئاتك.',
-      spelled: 'مكتوبة: {s}', addThis: 'أضف إلى القائمة', addBad: 'لا تصلح هذه الكلمة عنوانًا على الويب (حروف إنجليزية وأرقام و - فقط، حتى 40 حرفًا): انقل منتجاتها بدلًا من ذلك.',
-      save: 'حفظ', saving: 'جارٍ الحفظ…', saved: 'تم الحفظ.', nothing: 'لا توجد تغييرات للحفظ.', cancel: 'إلغاء',
-      summary: 'الفئات: {n} · الظاهرة في المتجر: {s}', changed: 'تغيّرت ولم تُحفظ بعد.',
-      v_slugEmpty: 'اكتب عنوان الويب.', v_slug: 'استخدم حروفًا إنجليزية صغيرة وأرقامًا و - فقط، تبدأ بحرف أو رقم، 40 على الأكثر.',
-      v_all: '"all" تعني كل منتجات المتجر: اختر عنوانًا آخر.', v_dup: 'فئة أخرى تستخدم هذا العنوان.',
-      v_nameEn: 'اكتب الاسم الإنجليزي.', v_nameAr: 'اكتب الاسم العربي.', v_long: '40 حرفًا على الأكثر.', v_ctrl: 'احذف فاصل السطر أو حرف التحكم.',
-      v_max: 'الحد الأقصى للفئات: {n}. احذف واحدة أولًا.', fixFirst: 'لم يُحفظ: صحّح المربعات المحددة أولًا.',
-      removedNote: 'أُخرجت {c} من القائمة. اضغط حفظ لتثبيت ذلك.', posNote: '{c} الآن رقم {i} من {n}.',
-      restored: 'الفئة الأساسية {c} كانت ناقصة من القائمة المحفوظة وأُعيدت. اضغط حفظ لتثبيتها.',
-      discardTitle: 'تجاهل التغييرات؟', discardBody: 'غيّرت الفئات ولم تُحفظ التغييرات.', keep: 'أكمل التعديل', discard: 'تجاهل التغييرات',
-      e_invalid_categories: 'لم يقبل الخادم القائمة. لم يتغير شيء: أغلق هذه النافذة وافتحها من جديد وحاول مرة أخرى.',
-      e_invalid_category_slug: 'أحد عناوين الويب غير صالح (حروف إنجليزية صغيرة وأرقام و - فقط). لم يتغير شيء.',
-      e_duplicate_category: 'فئتان لهما العنوان نفسه. لم يتغير شيء.',
-      e_invalid_category_name: 'تحتاج كل فئة إلى اسم إنجليزي واسم عربي من 1 إلى 40 حرفًا. لم يتغير شيء.',
-      e_too_many_categories: 'هذا أكثر من عدد الفئات الذي يقبله المتجر. لم يتغير شيء.',
-      e_reserved_category: 'لا يصلح "all" عنوانًا. لم يتغير شيء.',
-      e_category_builtin: 'لا يمكن حذف فئة أساسية (أطفئ "إظهار في المتجر" بدلًا من ذلك). لم يتغير شيء.',
-      e_category_in_use: 'لا يمكن حذف فئة ما زالت فيها منتجات: انقل منتجاتها أولًا. لم يتغير شيء.',
-      e_same_category: 'اختر فئة مختلفة لنقل المنتجات إليها.',
-      e_unknown_category: 'الفئة المنقول إليها غير محفوظة على الخادم. احفظها أولًا ثم انقل.',
-      e_signed_out: 'خرجت من الحساب. سجّل الدخول من جديد في نافذة أخرى ثم حاول: تغييراتك ما زالت هنا.',
-      e_net: 'تعذّر الاتصال بالخادم. لم يتغير شيء.', e_other: 'لم يتم: أجاب الخادم {t}.'
-    }
-  }
-
-  // read: the last good answer of the server, sanitised ({ rows, by, max }); draft: the set-up rows as the owner is editing them
-  var S = { read: null, missing: false, asking: false, failAt: 0, lang: 'en', gen: 0,
-    root: null, U: null, R: {}, RU: {}, state: '', draft: null, opener: null, busy: false, tried: false, seq: 0, moving: null,
-    cf: null, cfBack: null, want: null }
-
-  // ---------------------------------------------------------------- helpers
-  function lang() { return (document.documentElement.getAttribute('lang') || '').indexOf('ar') === 0 ? 'ar' : 'en' }
-  function t(k, v) {
-    var L = STR[S.lang] || STR.en
-    var s = L[k] != null ? L[k] : (STR.en[k] != null ? STR.en[k] : '')
-    if (v) for (var x in v) if (Object.prototype.hasOwnProperty.call(v, x)) s = s.split('{' + x + '}').join(String(v[x]))
-    return s
-  }
-  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
-  function btn(text, fn, cls) { var b = el('button', 'scat-btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.addEventListener('click', fn); return b }
-  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^ | $/g, '') }
-  // PHP trim(): the server trims the names this way before it counts them
-  function phpTrim(s) { return String(s == null ? '' : s).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '') }
-  function cps(s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) { var d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++ } n++ } return n }
-  function shown(n) { return !!(n && n.getClientRects && n.getClientRects().length) }
-  function setText(n, s) { if (n && n.textContent !== s) n.textContent = s }
-  function setAttr(n, a, v) { if (!n) return; if (v == null) { if (n.hasAttribute(a)) n.removeAttribute(a) } else if (n.getAttribute(a) !== v) n.setAttribute(a, v) }
-  function ltr(s) { return LRI + s + PDI }
-  function iso(s) { return FSI + s + PDI }
-  // the web address a name makes: lower case, every run of other characters one "-", at most 40
-  function slugify(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') }
-  function nonneg(v) { var n = Number(v); return isFinite(n) && n >= 0 ? Math.floor(n) : 0 }
-  function isSet(r) { return r.set_up }
-  function nameOf(d) { var en = phpTrim(d.en), ar = phpTrim(d.ar); return S.lang === 'ar' ? (ar || en) : (en || ar) }
-  function labelOf(slug) {
-    var r = S.read && S.read.by[slug]
-    if (!r || !r.set_up) return slug
-    return (S.lang === 'ar' ? (r.name_ar || r.name_en) : (r.name_en || r.name_ar)) || slug
-  }
-
-  // ---------------------------------------------------------------- the server's answer
-  // categories: [{slug, name_en, name_ar, hidden, set_up, builtin, products: {total, active, listed}, spellings}], limits: {max}
-  function sane(j) {
-    if (!j || typeof j !== 'object' || !Array.isArray(j.categories)) return null
-    var rows = [], by = {}
-    for (var i = 0; i < j.categories.length && rows.length < 300; i++) {
-      var c = j.categories[i]
-      if (!c || typeof c !== 'object' || typeof c.slug !== 'string' || Object.prototype.hasOwnProperty.call(by, c.slug)) continue
-      var up = c.set_up === true
-      if (up ? !SLUG_RE.test(c.slug) : !USED_RE.test(c.slug)) continue
-      var p = c.products && typeof c.products === 'object' ? c.products : {}
-      var r = {
-        slug: c.slug, set_up: up,
-        name_en: typeof c.name_en === 'string' ? c.name_en : c.slug, name_ar: typeof c.name_ar === 'string' ? c.name_ar : '',
-        hidden: c.hidden === true, builtin: up && (c.builtin === true || Object.prototype.hasOwnProperty.call(BUILTIN, c.slug)),
-        products: { total: nonneg(p.total), active: nonneg(p.active), listed: nonneg(p.listed) },
-        spellings: Array.isArray(c.spellings) ? c.spellings.filter(function (x) { return typeof x === 'string' && x !== '' }).slice(0, 12) : []
-      }
-      by[r.slug] = r; rows.push(r)
-    }
-    var max = j.limits && nonneg(j.limits.max) ? Math.min(nonneg(j.limits.max), 200) : 30
-    return { rows: rows, by: by, max: max }
-  }
-  function req(route, body) {
-    var init = { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Sporta-Admin': '1' } }
-    if (body) init.body = JSON.stringify(body)
-    return window.fetch(API + '?r=' + route, init).then(function (res) {
-      return res.json().catch(function () { return null }).then(function (j) { return { status: res.status, ok: res.ok, j: j } })
-    }, function () { return { status: 0, ok: false, j: null } })
-  }
-  function missingRoute(x) { return x.status === 404 && !!x.j && x.j.error === 'not_found' }
-  function errorText(x) {
-    if (x.status === 0) return t('e_net')
-    if (x.status === 401 || x.status === 403) return t('e_signed_out')
-    var code = x.j && typeof x.j.error === 'string' ? x.j.error.slice(0, 60) : ''
-    if (code && Object.prototype.hasOwnProperty.call(STR.en, 'e_' + code)) return t('e_' + code)
-    return t('e_other', { t: code || ('HTTP ' + x.status) })
-  }
-  function take(read) {
-    S.read = read
-    try { window.dispatchEvent(new CustomEvent(EVT)) } catch (e) { /* an old browser: the editor reads the list at its next refresh */ }
-  }
-  // for the product editor: the set-up categories in the owner's order, or null (and one read, the first time it is asked)
-  function setUpList() {
-    if (!S.read) { ask(); return null }
-    return S.read.rows.filter(isSet).map(function (r) { return { slug: r.slug, name_en: r.name_en, name_ar: r.name_ar, hidden: r.hidden } })
-  }
-  function ask() {
-    if (S.asking || S.missing || S.read || (S.failAt && Date.now() - S.failAt < 60000)) return
-    S.asking = true
-    req('categories').then(function (x) {
-      try {
-        S.asking = false
-        var r = x.ok ? sane(x.j) : null
-        if (r) { if (!S.read) take(r) }
-        else if (missingRoute(x)) S.missing = true
-        else S.failAt = Date.now()
-      } catch (e) { /* the editor simply suggests what it suggested before */ }
-    })
-  }
-
-  // ---------------------------------------------------------------- the draft
-  function mk(slug, en, ar, hidden, saved) { return { k: ++S.seq, slug: slug, en: en, ar: ar, hidden: !!hidden, saved: saved, locked: saved, auto: false, touched: {} } }
-  function fromRead() {
-    S.draft = S.read.rows.filter(isSet).map(function (r) { return mk(r.slug, r.name_en, r.name_ar, r.hidden, true) })
-    var back = []
-    BUILTIN_ORDER.forEach(function (s) {
-      if (S.draft.some(function (d) { return d.slug === s })) return
-      var d = mk(s, BUILTIN[s][0], BUILTIN[s][1], false, false); d.locked = true
-      S.draft.push(d); back.push(d)
-    })
-    return back
-  }
-  function dirty() {
-    if (!S.read || !S.draft) return false
-    var base = S.read.rows.filter(isSet)
-    if (base.length !== S.draft.length) return true
-    for (var i = 0; i < base.length; i++) {
-      var b = base[i], d = S.draft[i]
-      if (b.slug !== d.slug || b.name_en !== phpTrim(d.en) || b.name_ar !== phpTrim(d.ar) || b.hidden !== d.hidden) return true
-    }
-    return false
-  }
-  function builtinRow(d) { return d.locked && Object.prototype.hasOwnProperty.call(BUILTIN, d.slug) }
-  // the server's row for this web address: a saved category's own, or the products that already carry a new one's word
-  function infoOf(d) { var r = S.read && S.read.by[d.slug]; return r || null }
-  function removable(d) {
-    if (builtinRow(d)) return false
-    var info = infoOf(d)
-    return !(d.saved && info && info.products.total > 0)
-  }
-  // the server's rules, checked before Save: per row {slug, en, ar} messages
-  function check() {
-    var errs = {}, seen = {}, count = 0
-    S.draft.forEach(function (d) {
-      var e = {}, s = d.slug
-      if (!s) e.slug = t('v_slugEmpty')
-      else if (s === 'all') e.slug = t('v_all')
-      else if (!SLUG_RE.test(s)) e.slug = t('v_slug')
-      else if (Object.prototype.hasOwnProperty.call(seen, s)) e.slug = t('v_dup')
-      seen[s] = true
-      ;[['en', 'v_nameEn'], ['ar', 'v_nameAr']].forEach(function (p) {
-        var v = phpTrim(d[p[0]])
-        if (!v) e[p[0]] = t(p[1])
-        else if (cps(v) > NAME_MAX) e[p[0]] = t('v_long')
-        else if (CTRL.test(v)) e[p[0]] = t('v_ctrl')
-      })
-      if (e.slug || e.en || e.ar) { errs[d.k] = e; count++ }
-    })
-    return { errs: errs, count: count, tooMany: S.draft.length > S.read.max }
-  }
-  function payload() {
-    return { list: S.draft.map(function (d) { return { slug: d.slug, name_en: phpTrim(d.en), name_ar: phpTrim(d.ar), hidden: !!d.hidden } }) }
-  }
-
-  // ---------------------------------------------------------------- the dialog
-  function openDialog(opener) {
-    if (S.root) return
-    S.lang = lang(); S.opener = opener; S.draft = null; S.tried = false; S.moving = null; S.busy = false; S.state = 'loading'
-    build()
-    document.addEventListener('keydown', onKey, true)
-    draw()
-    S.U.title.focus()
-    load()
-  }
-  function load() {
-    var my = ++S.gen
-    S.state = 'loading'; S.moving = null; draw()
-    req('categories').then(function (x) {
-      try {
-        if (my !== S.gen || !S.root) return
-        var r = x.ok ? sane(x.j) : null
-        if (r) {
-          take(r); S.missing = false; S.state = 'ready'
-          var back = fromRead()
-          draw()
-          if (back.length) note(t('restored', { c: back.map(function (d) { return iso(nameOf(d)) }).join(', ') }), 'bad')
-        } else if (missingRoute(x)) { S.missing = true; S.state = 'missing'; draw() }
-        else { S.state = 'failed'; draw(); note(errorText(x), 'bad') }
-      } catch (e) { /* the dialog stays as it is */ }
-    })
-  }
-  function build() {
-    styleOnce()
-    var root = S.root = el('div', 'scat-root'); root.setAttribute('data-scat-root', '1')
-    var dlg = root.appendChild(el('div', 'scat-dlg'))
-    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'scat-title'); dlg.setAttribute('aria-describedby', 'scat-intro')
-    dlg.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', S.lang)
-    var head = dlg.appendChild(el('div', 'scat-head'))
-    var title = head.appendChild(el('h2', 'scat-title', t('title'))); title.id = 'scat-title'; title.tabIndex = -1
-    var x = head.appendChild(btn(t('close'), requestClose, 'scat-x')); x.setAttribute('data-scat-f', 'close')
-    dlg.appendChild(el('p', 'scat-intro', t('intro'))).id = 'scat-intro'
-    var body = dlg.appendChild(el('div', 'scat-body')); body.setAttribute('data-scat', 'body')
-    // the foot never scrolls away, so ADMIN SAVE BAR's floating copy of Save would only cover it (and Cancel): it is told to stay out
-    var foot = dlg.appendChild(el('div', 'scat-foot')); foot.setAttribute('data-sporta-nobar', '1')
-    var say = foot.appendChild(el('p', 'scat-say')); say.setAttribute('role', 'status'); say.setAttribute('data-scat', 'status')
-    var alert = foot.appendChild(el('p', 'scat-alert')); alert.setAttribute('role', 'alert'); alert.setAttribute('data-scat', 'alert')
-    var sum = foot.appendChild(el('p', 'scat-sum')); sum.setAttribute('data-scat', 'summary')
-    var acts = foot.appendChild(el('div', 'scat-acts'))
-    var cancel = acts.appendChild(btn(t('cancel'), requestClose)); cancel.setAttribute('data-scat-f', 'cancel')
-    var save = acts.appendChild(btn(t('save'), doSave, 'scat-primary')); save.setAttribute('data-scat-f', 'save')
-    S.U = { root: root, dlg: dlg, title: title, x: x, body: body, say: say, alert: alert, sum: sum, cancel: cancel, save: save, add: null, full: null, mvHint: null }
-    document.body.appendChild(root)
-  }
-  // one line at the foot, next to Save: a refusal is an alert, everything else a status
-  function note(text, tone) {
-    var U = S.U
-    if (!U) return
-    var on = tone === 'bad' ? U.alert : U.say, off = tone === 'bad' ? U.say : U.alert
-    off.textContent = ''
-    if (on.textContent === text) { on.textContent = ''; setTimeout(function () { if (S.U === U) on.textContent = text }, 60) }
-    else on.textContent = text
-  }
-  function focusMark() {
-    var a = document.activeElement
-    if (!a || !S.root || !S.U || !S.U.body.contains(a)) return null
-    var row = a.closest('[data-scat-key]'), m = { k: row ? row.getAttribute('data-scat-key') : null, f: a.getAttribute('data-scat-f'), s: null, e: null }
-    try { if (a.tagName === 'INPUT' && a.type === 'text') { m.s = a.selectionStart; m.e = a.selectionEnd } } catch (e) { /* no caret here */ }
-    return m
-  }
-  function restore(mark) {
-    var want = S.want || mark
-    S.want = null
-    if (!want || !S.root) return
-    var scope = want.k != null ? S.U.body.querySelector('[data-scat-key="' + want.k + '"]') : S.U.dlg
-    var pick = function (f) { var n = scope && f ? scope.querySelector('[data-scat-f="' + f + '"]') : null; return n && !n.disabled && shown(n) ? n : null }
-    var n = pick(want.f) || pick(want.alt) || (want.k != null ? pick('en') || pick('show') || pick('mv') : null)
-    if (!n) n = S.U.title
-    n.focus()
-    if (want.s != null && n.tagName === 'INPUT' && n.type === 'text') { try { n.setSelectionRange(want.s, want.e) } catch (e) { /* the caret stays at the end */ } }
-  }
-  function draw() {
-    if (!S.root) return
-    var U = S.U, mark = focusMark()
-    U.body.textContent = ''; S.R = {}; S.RU = {}; U.add = null; U.full = null; U.mvHint = null
-    if (S.state === 'loading') U.body.appendChild(el('p', 'scat-empty', t('loading')))
-    else if (S.state === 'missing') U.body.appendChild(el('p', 'scat-empty scat-warn', t('missing'))).setAttribute('data-scat', 'missing')
-    else if (S.state === 'failed') {
-      U.body.appendChild(el('p', 'scat-empty', t('failed')))
-      U.body.appendChild(btn(t('retry'), load)).setAttribute('data-scat-f', 'retry')
-    } else drawList()
-    refreshState()
-    restore(mark)
-  }
-  function drawList() {
-    var U = S.U
-    var h = U.body.appendChild(el('h3', 'scat-h', t('yours'))); h.id = 'scat-yours'
-    var ol = U.body.appendChild(el('ol', 'scat-list')); ol.setAttribute('aria-labelledby', 'scat-yours'); ol.setAttribute('data-scat', 'list')
-    S.draft.forEach(function (d, i) { ol.appendChild(rowEl(d, i)) })
-    var addRow = U.body.appendChild(el('div', 'scat-addrow'))
-    U.add = addRow.appendChild(btn(t('add'), addNew)); U.add.setAttribute('data-scat-f', 'add')
-    U.full = addRow.appendChild(el('p', 'scat-hint'))
-    U.mvHint = addRow.appendChild(el('p', 'scat-hint'))
-    var unset = S.read.rows.filter(function (r) { return !r.set_up && !S.draft.some(function (d) { return d.locked && d.slug === r.slug }) })
-    if (unset.length) {
-      var sec = U.body.appendChild(el('section', 'scat-unset')); sec.setAttribute('data-scat', 'unset'); sec.setAttribute('aria-labelledby', 'scat-unset-h')
-      sec.appendChild(el('h3', 'scat-h', t('unsetTitle'))).id = 'scat-unset-h'
-      sec.appendChild(el('p', 'scat-hint', t('unsetHint')))
-      var ul = sec.appendChild(el('ul', 'scat-unset-list'))
-      unset.forEach(function (r) { ul.appendChild(unsetEl(r)) })
-    }
-  }
-  function field(grid, label, key, d, dir, lng) {
-    var lab = grid.appendChild(el('label', 'scat-field'))
-    lab.appendChild(el('span', 'scat-lab', label))
-    var inp = lab.appendChild(el('input', 'scat-in'))
-    inp.type = 'text'; inp.value = d[key]; inp.setAttribute('dir', dir); inp.setAttribute('lang', lng); inp.setAttribute('autocomplete', 'off')
-    inp.setAttribute('maxlength', String(NAME_MAX)); inp.setAttribute('data-scat-f', key); inp.setAttribute('aria-describedby', 'scat-m-' + d.k)
-    if (key === 'slug') { inp.setAttribute('spellcheck', 'false'); inp.setAttribute('autocapitalize', 'none') }
-    // A box's message follows what is typed (never the moment it is left: a line that appears on blur moves the button the owner is
-    // pressing, and the press is lost). The web address is checked as it will be stored, url-safe, and the box shows that form when it
-    // is left, so leaving it changes no message either.
-    inp.addEventListener('input', function () {
-      d.touched[key] = true
-      if (key === 'slug') { d.slug = slugify(inp.value); d.auto = false }
-      else d[key] = inp.value
-      // a new row's web address follows its English name until the address is typed in
-      if (key === 'en' && d.auto && !d.locked) { d.slug = slugify(inp.value); var R = S.R[d.k]; if (R && R.slug) R.slug.value = d.slug }
-      refreshState()
-    })
-    inp.addEventListener('blur', function () { if (key === 'slug' && inp.value !== d.slug) inp.value = d.slug })
-    return inp
-  }
-  function rowEl(d, i) {
-    var li = el('li', 'scat-row'); li.setAttribute('data-scat-key', String(d.k)); li.setAttribute('data-scat-row', d.slug)
-    var R = S.R[d.k] = { li: li }
-    var top = li.appendChild(el('div', 'scat-top'))
-    R.pos = top.appendChild(el('span', 'scat-pos', String(i + 1))); R.pos.setAttribute('aria-hidden', 'true')
-    R.name = top.appendChild(el('span', 'scat-name')); R.name.id = 'scat-n-' + d.k
-    if (builtinRow(d)) { var bc = top.appendChild(el('span', 'scat-chip', t('builtin'))); bc.title = t('builtinHint'); bc.setAttribute('data-scat', 'builtin') }
-    R.counts = top.appendChild(el('span', 'scat-counts')); R.counts.setAttribute('data-scat', 'counts')
-    var grid = li.appendChild(el('div', 'scat-grid'))
-    if (d.locked) {
-      var f = grid.appendChild(el('div', 'scat-field'))
-      f.appendChild(el('span', 'scat-lab', t('slug')))
-      var sv = f.appendChild(el('span', 'scat-slugv', d.slug)); sv.setAttribute('dir', 'ltr'); sv.setAttribute('data-scat', 'slug')
-    } else R.slug = field(grid, t('slug'), 'slug', d, 'ltr', 'en')
-    R.en = field(grid, t('nameEn'), 'en', d, 'ltr', 'en')
-    R.ar = field(grid, t('nameAr'), 'ar', d, 'rtl', 'ar')
-    var acts = li.appendChild(el('div', 'scat-acts'))
-    var lab = acts.appendChild(el('label', 'scat-check'))
-    var cb = R.show = lab.appendChild(el('input')); cb.type = 'checkbox'; cb.setAttribute('role', 'switch'); cb.checked = !d.hidden
-    cb.setAttribute('data-scat-f', 'show'); cb.setAttribute('aria-describedby', R.name.id)
-    lab.appendChild(el('span', '', t('show')))
-    cb.addEventListener('change', function () { d.hidden = !cb.checked; refreshState() })
-    R.up = acts.appendChild(btn(t('up'), function () { shift(d, -1) })); R.up.setAttribute('data-scat-f', 'up')
-    R.down = acts.appendChild(btn(t('down'), function () { shift(d, 1) })); R.down.setAttribute('data-scat-f', 'down')
-    var info = infoOf(d)
-    if (d.saved && info && info.set_up && info.products.total > 0) {
-      R.mv = acts.appendChild(btn(t('move'), function () { openMove(d.slug, d.k) })); R.mv.setAttribute('data-scat-f', 'mv'); R.mv.setAttribute('aria-describedby', R.name.id)
-    }
-    if (!builtinRow(d)) { R.rm = acts.appendChild(btn(t('remove'), function () { removeRow(d) }, 'scat-danger')); R.rm.setAttribute('data-scat-f', 'rm') }
-    R.msg = li.appendChild(el('div', 'scat-msg')); R.msg.id = 'scat-m-' + d.k; R.msg.setAttribute('data-scat', 'msg')
-    if (S.moving && S.moving.from === d.slug) li.appendChild(movePanel())
-    return li
-  }
-  function unsetEl(r) {
-    var key = 'u-' + r.slug
-    var li = el('li', 'scat-row scat-used'); li.setAttribute('data-scat-key', key); li.setAttribute('data-scat-used', r.slug)
-    var top = li.appendChild(el('div', 'scat-top'))
-    var sv = top.appendChild(el('span', 'scat-slugv scat-slug-inline', r.slug)); sv.setAttribute('dir', 'ltr'); sv.id = 'scat-u-' + r.slug
-    top.appendChild(el('span', 'scat-counts', countsText(r.products))).setAttribute('data-scat', 'counts')
-    if (r.spellings.length) li.appendChild(el('p', 'scat-hint', t('spelled', { s: r.spellings.map(iso).join(', ') })))
-    var acts = li.appendChild(el('div', 'scat-acts')), ok = SLUG_RE.test(r.slug) && r.slug !== 'all'
-    var a = acts.appendChild(btn(t('addThis'), function () { addUsed(r) })); a.setAttribute('data-scat-f', 'add-used'); a.setAttribute('aria-describedby', sv.id)
-    var U = S.RU[r.slug] = { add: a, ok: ok, mv: null }
-    if (r.products.total > 0) { U.mv = acts.appendChild(btn(t('move'), function () { openMove(r.slug, key) })); U.mv.setAttribute('data-scat-f', 'mv'); U.mv.setAttribute('aria-describedby', sv.id) }
-    if (!ok) li.appendChild(el('p', 'scat-note', t('addBad')))
-    if (S.moving && S.moving.from === r.slug) li.appendChild(movePanel())
-    return li
-  }
-  function countsText(p) {
-    if (!p || !p.total) return t('cNone')
-    return t(p.total === 1 ? 'cOne' : 'cMany', { n: p.total, l: p.listed })
-  }
-  // everything that follows the typed values, without drawing the list again (the caret stays where it is)
-  function refreshState() {
-    var U = S.U
-    if (!S.root || !U) return
-    var ready = S.state === 'ready' && !!S.draft
-    U.save.hidden = !ready
-    if (!ready) { setText(U.sum, ''); return }
-    var c = check(), isDirty = dirty(), n = S.draft.length
-    S.draft.forEach(function (d, i) {
-      var R = S.R[d.k]
-      if (!R) return
-      var nm = nameOf(d) || d.slug || t('slug')
-      setText(R.name, nm); setText(R.pos, String(i + 1))
-      var info = infoOf(d)
-      setText(R.counts, d.saved && info && info.set_up ? countsText(info.products) : (info && !info.set_up && info.products.total ? t('cNewUsed', { n: info.products.total }) : t('cNew')))
-      var e = c.errs[d.k] || {}, lines = []
-      ;['slug', 'en', 'ar'].forEach(function (f) {
-        var m = e[f] && (S.tried || d.touched[f] || (f === 'slug' && d.locked)) ? e[f] : ''
-        if (R[f]) setAttr(R[f], 'aria-invalid', m ? 'true' : null)
-        // while a save or a move is on its way the row is held: its answer replaces the list, and a word typed now would be lost
-        if (R[f]) R[f].readOnly = S.busy
-        if (m) lines.push(['scat-err', m])
-      })
-      if (d.hidden) lines.push(['scat-note', t('hiddenNote')])
-      R.show.disabled = S.busy
-      if (R.rm) { var canRm = removable(d); R.rm.disabled = !canRm || S.busy; setAttr(R.rm, 'aria-label', t('removeL', { c: nm })); if (!canRm) lines.push(['scat-note', t('rmBlocked')]) }
-      R.up.disabled = i === 0 || S.busy; R.down.disabled = i === n - 1 || S.busy
-      setAttr(R.up, 'aria-label', t('upL', { c: nm })); setAttr(R.down, 'aria-label', t('downL', { c: nm }))
-      if (R.mv) R.mv.disabled = isDirty || S.busy
-      var sig = lines.map(function (l) { return l[0] + l[1] }).join('|')
-      if (R.msg.__sig !== sig) {
-        R.msg.__sig = sig; R.msg.textContent = ''
-        lines.forEach(function (l) { R.msg.appendChild(el('p', l[0], l[1])) })
-      }
-    })
-    Object.keys(S.RU).forEach(function (s) { var u = S.RU[s]; u.add.disabled = !u.ok || n >= S.read.max || S.busy; if (u.mv) u.mv.disabled = isDirty || S.busy })
-    if (U.add) { U.add.disabled = n >= S.read.max || S.busy; setText(U.full, n >= S.read.max ? t('addFull', { n: S.read.max }) : '') }
-    var movable = Object.keys(S.R).some(function (k) { return !!S.R[k].mv }) || Object.keys(S.RU).some(function (k) { return !!S.RU[k].mv })
-    if (U.mvHint) setText(U.mvHint, isDirty && movable ? t('moveDirty') : '')
-    setText(U.sum, t('summary', { n: n, s: S.draft.filter(function (d) { return !d.hidden }).length }) + (isDirty ? ' ' + t('changed') : ''))
-    // Save keeps its focus when there is nothing to save (aria-disabled, not disabled): a press says so
-    setAttr(U.save, 'aria-disabled', isDirty && !S.busy ? null : 'true')
-    var mp = S.root.querySelectorAll('[data-scat-f="mv-go"], [data-scat-f="mv-yes"]')
-    for (var j = 0; j < mp.length; j++) mp[j].disabled = S.busy || isDirty || (mp[j].getAttribute('data-scat-f') === 'mv-go' && !(S.moving && S.moving.to))
-  }
-
-  // ---------------------------------------------------------------- the owner's actions
-  function shift(d, dir) {
-    var i = S.draft.indexOf(d), j = i + dir
-    if (i < 0 || j < 0 || j >= S.draft.length || S.busy) return
-    S.draft.splice(i, 1); S.draft.splice(j, 0, d)
-    S.want = { k: String(d.k), f: dir < 0 ? 'up' : 'down', alt: dir < 0 ? 'down' : 'up' }
-    draw()
-    note(t('posNote', { c: iso(nameOf(d) || d.slug), i: j + 1, n: S.draft.length }), 'ok')
-  }
-  function removeRow(d) {
-    if (!removable(d) || S.busy) return
-    var i = S.draft.indexOf(d)
-    if (i < 0) return
-    S.draft.splice(i, 1)
-    if (S.moving && S.moving.from === d.slug) S.moving = null
-    var next = S.draft[i] || S.draft[i - 1]
-    S.want = next ? { k: String(next.k), f: 'en' } : { k: null, f: 'add' }
-    draw()
-    note(t('removedNote', { c: iso(nameOf(d) || d.slug || t('slug')) }), 'ok')
-  }
-  function addNew() {
-    if (!S.draft || S.draft.length >= S.read.max || S.busy) return
-    var d = mk('', '', '', false, false); d.auto = true
-    S.draft.push(d)
-    S.want = { k: String(d.k), f: 'en' }
-    draw(); note(t('added'), 'ok')
-  }
-  // a word products already carry becomes a set-up category: its web address is that word (fixed), the names are offered from how
-  // it is written (a Latin spelling for English, an Arabic one for Arabic); the empty one is for the owner to type
-  function addUsed(r) {
-    if (!S.draft || S.draft.length >= S.read.max || S.busy || !SLUG_RE.test(r.slug) || r.slug === 'all') return
-    var en = '', ar = ''
-    r.spellings.forEach(function (s) {
-      var v = phpTrim(s)
-      if (!v || cps(v) > NAME_MAX || CTRL.test(v)) return
-      if (!en && LATIN.test(v) && !ARABIC.test(v)) en = v.charAt(0).toUpperCase() + v.slice(1)
-      if (!ar && ARABIC.test(v)) ar = v
-    })
-    if (!en) en = r.slug.charAt(0).toUpperCase() + r.slug.slice(1).replace(/-/g, ' ')
-    var d = mk(r.slug, en, ar, false, false); d.locked = true
-    S.draft.push(d)
-    S.want = { k: String(d.k), f: ar ? 'en' : 'ar' }
-    draw(); note(t('added'), 'ok')
-  }
-  function openMove(from, key) {
-    if (S.busy) return
-    if (dirty()) { note(t('moveDirty'), 'bad'); return }
-    S.moving = { from: from, to: '', ask: false, key: String(key) }
-    S.want = { k: String(key), f: 'mv-to', alt: 'mv-cancel' }
-    draw()
-  }
-  function closeMove() {
-    var m = S.moving
-    S.moving = null
-    if (m) S.want = { k: m.key, f: 'mv' }
-    draw()
-  }
-  function movePanel() {
-    var m = S.moving, r = S.read.by[m.from], n = r ? r.products.total : 0
-    var box = el('div', 'scat-move'); box.setAttribute('data-scat', 'move'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', t('move'))
-    var targets = S.read.rows.filter(function (x) { return x.set_up && x.slug !== m.from })
-    var row = el('div', 'scat-acts')
-    if (!targets.length) {
-      box.appendChild(el('p', 'scat-note', t('moveNone')))
-    } else if (!m.ask) {
-      var lab = box.appendChild(el('label', 'scat-field'))
-      lab.appendChild(el('span', 'scat-lab', t('moveTo', { n: n, c: iso(labelOf(m.from)) })))
-      var sel = lab.appendChild(el('select', 'scat-in')); sel.setAttribute('data-scat-f', 'mv-to')
-      sel.appendChild(new Option(t('movePick'), ''))
-      targets.forEach(function (x) { sel.appendChild(new Option(labelOf(x.slug) + (x.hidden ? ' ' + t('hiddenTag') : ''), x.slug)) })
-      sel.value = m.to
-      var go = row.appendChild(btn(t('moveGo'), function () {
-        if (!m.to || S.busy) return
-        m.ask = true; S.want = { k: m.key, f: 'mv-yes', alt: 'mv-cancel' }; draw()
-      })); go.setAttribute('data-scat-f', 'mv-go'); go.disabled = !m.to
-      sel.addEventListener('change', function () { m.to = sel.value; refreshState() })
-    } else {
-      box.appendChild(el('p', 'scat-ask', t('moveAsk', { n: n, a: iso(labelOf(m.from)), b: iso(labelOf(m.to)), s: ltr(m.to) }))).setAttribute('data-scat', 'ask')
-      row.appendChild(btn(t('moveYes', { n: n }), doMove, 'scat-primary')).setAttribute('data-scat-f', 'mv-yes')
-    }
-    row.appendChild(btn(t('moveCancel'), closeMove)).setAttribute('data-scat-f', 'mv-cancel')
-    box.appendChild(row)
-    return box
-  }
-  function doMove() {
-    var m = S.moving
-    if (!m || !m.to || S.busy || !S.read) return
-    if (dirty()) { note(t('moveDirty'), 'bad'); return }
-    var toName = labelOf(m.to), my = S.gen
-    S.busy = true; note(t('moving'), 'ok'); refreshState()
-    req('categories_move', { from: m.from, to: m.to }).then(function (x) {
-      try {
-        S.busy = false
-        if (!S.root || my !== S.gen) return
-        var read = x.ok ? sane(x.j) : null
-        var done = t('moved', { n: x.j ? nonneg(x.j.moved) : 0, c: iso(toName) })
-        if (read) {
-          take(read); fromRead(); S.moving = null
-          var to = S.draft.filter(function (d) { return d.slug === m.to })[0]
-          S.want = to ? { k: String(to.k), f: 'mv', alt: 'en' } : null
-          draw(); note(done, 'ok')
-        } else if (x.ok) { S.moving = null; load(); note(done, 'ok') }
-        else { refreshState(); note(errorText(x), 'bad') }
-      } catch (e) { /* the dialog stays as it is */ }
-    })
-  }
-  function focusFirstBad(c) {
-    for (var i = 0; i < S.draft.length; i++) {
-      var e = c.errs[S.draft[i].k], R = S.R[S.draft[i].k]
-      if (!e || !R) continue
-      var n = (e.slug && R.slug) || (e.en && R.en) || (e.ar && R.ar) || R.en
-      if (n) { n.focus(); return }
-    }
-  }
-  function doSave() {
-    if (S.busy || S.state !== 'ready' || !S.draft) return
-    if (!dirty()) { note(t('nothing'), 'ok'); return }
-    S.tried = true
-    var c = check()
-    if (c.tooMany) { refreshState(); note(t('v_max', { n: S.read.max }), 'bad'); return }
-    if (c.count) { refreshState(); note(t('fixFirst'), 'bad'); focusFirstBad(c); return }
-    var my = S.gen
-    S.busy = true; note(t('saving'), 'ok'); refreshState()
-    req('categories_save', payload()).then(function (x) {
-      try {
-        S.busy = false
-        if (!S.root || my !== S.gen) return
-        var read = x.ok ? sane(x.j) : null
-        if (read) {
-          take(read); fromRead(); S.tried = false; S.moving = null
-          S.want = { k: null, f: 'save' }
-          draw(); note(t('saved'), 'ok')
-        } else if (x.ok) { load(); note(t('saved'), 'ok') }
-        else { refreshState(); note(errorText(x), 'bad') }
-      } catch (e) { /* the dialog stays as it is */ }
-    })
-  }
-
-  // ---------------------------------------------------------------- closing, the discard question, the keys
-  function requestClose() {
-    if (!S.root) return
-    // a save or move is still on its way: the dialog stays until its answer is shown (closing it now drops the answer,
-    // and the product editor's categories would stay stale); the status line says what is happening
-    if (S.busy) return
-    if (S.state === 'ready' && dirty()) { showConfirm(); return }
-    closeDialog()
-  }
-  function closeDialog() {
-    if (!S.root) return
-    closeConfirm(false)
-    S.gen++
-    if (S.root.parentNode) S.root.parentNode.removeChild(S.root)
-    S.root = null; S.U = null; S.R = {}; S.RU = {}; S.draft = null; S.moving = null; S.busy = false
-    document.removeEventListener('keydown', onKey, true)
-    var o = S.opener && S.opener.isConnected ? S.opener : document.querySelector('[' + BTN + ']')
-    if (o && shown(o)) o.focus()
-  }
-  function showConfirm() {
-    closeConfirm(false)
-    var back = document.activeElement
-    var cf = S.cf = el('div', 'scat-cf-root')
-    var box = cf.appendChild(el('div', 'scat-cf'))
-    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'scat-cf-title'); box.setAttribute('aria-describedby', 'scat-cf-body')
-    box.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); box.setAttribute('lang', S.lang)
-    box.appendChild(el('h2', 'scat-cf-title', t('discardTitle'))).id = 'scat-cf-title'
-    box.appendChild(el('p', 'scat-cf-body', t('discardBody'))).id = 'scat-cf-body'
-    var row = box.appendChild(el('div', 'scat-acts'))
-    var keep = row.appendChild(btn(t('keep'), function () { closeConfirm(true) }, 'scat-primary'))
-    row.appendChild(btn(t('discard'), function () { closeConfirm(false); closeDialog() }, 'scat-danger'))
-    S.cfBack = back
-    S.root.appendChild(cf)
-    keep.focus()
-  }
-  function closeConfirm(refocus) {
-    if (!S.cf) return
-    var back = S.cfBack
-    if (S.cf.parentNode) S.cf.parentNode.removeChild(S.cf)
-    S.cf = null; S.cfBack = null
-    if (refocus && back && back.isConnected) back.focus()
-  }
-  function focusables(root) {
-    return Array.prototype.filter.call(root.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'), shown)
-  }
-  function trap(root, e) {
-    var list = focusables(root)
-    if (!list.length) return
-    var first = list[0], last = list[list.length - 1], a = document.activeElement
-    if (!root.contains(a) || list.indexOf(a) < 0) {
-      // focus outside, or on the title (not a Tab stop): the first or last stop in the Tab's direction
-      e.preventDefault(); (e.shiftKey ? last : first).focus(); return
-    }
-    if (e.shiftKey && a === first) { e.preventDefault(); last.focus() }
-    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus() }
-  }
-  function onKey(e) {
-    if (!S.root) return
-    if (S.cf) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeConfirm(true) }
-      else if (e.key === 'Tab') trap(S.cf, e)
-      return
-    }
-    if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) {
-      e.preventDefault(); e.stopPropagation()
-      if (S.moving) closeMove(); else requestClose()
-      return
-    }
-    if (e.key === 'Tab') trap(S.U.dlg, e)
-  }
-
-  // ---------------------------------------------------------------- the button in the Catalogue header (after Prices and Fabric)
-  function heading() {
-    var hs = document.querySelectorAll('.admin-page h1')
-    for (var i = 0; i < hs.length; i++) if (/^(Catalogue|الكتالوج)$/.test(clean(hs[i].textContent)) && shown(hs[i])) return hs[i]
-    return null
-  }
-  function ensure() {
-    try {
-      var h = heading(), have = document.querySelectorAll('[' + BTN + ']'), i
-      if (!h) { for (i = 0; i < have.length; i++) if (!S.root || have[i] !== S.opener) have[i].remove(); return }
-      var head = h.closest('.admin-page-header') || h.parentElement
-      if (!head) return
-      var mine = null
-      for (i = 0; i < have.length; i++) { if (!mine && have[i].parentNode === head) mine = have[i]; else if (!S.root || have[i] !== S.opener) have[i].remove() }
-      var label = (STR[lang()] || STR.en).open
-      if (!mine) {
-        styleOnce()
-        // the Prices button's own classes and its four inline properties (its classes alone do not fix the box: test:admin-buttons [6])
-        mine = el('button', 'scat-open rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700', label)
-        mine.type = 'button'; mine.setAttribute(BTN, '1'); mine.setAttribute('aria-haspopup', 'dialog')
-        mine.style.whiteSpace = 'nowrap'; mine.style.flexShrink = '0'; mine.style.height = '2.5rem'; mine.style.lineHeight = '1.25rem'
-        mine.addEventListener('click', function () { openDialog(mine) })
-      } else setText(mine, label)
-      var a = head.querySelector(':scope > [data-sporta-fab-open]') || head.querySelector(':scope > [data-sporta-prices-open]')
-      if (a) { if (a.nextSibling !== mine) head.insertBefore(mine, a.nextSibling) }
-      else if (mine.parentNode !== head) head.appendChild(mine)
-    } catch (e) { /* a page this block does not know: leave it alone */ }
-  }
-  function soon(e) {
-    if (e && e.target && e.target.nodeType === 1 && S.root && S.root.contains(e.target)) return
-    ensure(); setTimeout(ensure, 150); setTimeout(ensure, 500); setTimeout(ensure, 1200); setTimeout(ensure, 2500)
-  }
-
-  // ---------------------------------------------------------------- the look
-  var DARK = ':is(html.dark,html[data-theme="dark"]) '
-  var CSS = [
-    // the admin's own `.admin-shell .admin-page :where(button, .btn)` rule sets .7rem: the shared button radius is .75rem (test:admin-buttons [5])
-    '.admin-shell .admin-page .scat-open{border-radius:.75rem}',
-    '.scat-root{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);font-size:.875rem;line-height:1.45}',
-    '.scat-root [hidden]{display:none!important}',
-    '.scat-dlg{box-sizing:border-box;display:flex;flex-direction:column;width:min(54rem,100%);max-height:calc(100vh - 2rem);background:#fff;color:#0f172a;border-radius:1rem;box-shadow:0 20px 50px rgba(15,23,42,.3);overflow:hidden}',
-    '.scat-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem .25rem}',
-    '.scat-title{margin:0;font-size:1.25rem;font-weight:800}.scat-title:focus{outline:none}',
-    '.scat-intro{margin:0;padding:0 1.25rem .75rem;color:#475569}',
-    '.scat-body{flex:1 1 auto;min-height:6rem;overflow:auto;padding:0 1.25rem .75rem}',
-    '.scat-h{margin:.5rem 0;font-size:1rem;font-weight:800}',
-    '.scat-list,.scat-unset-list{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}',
-    '.scat-row{min-width:0;padding:.75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff}',
-    '.scat-top{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;margin-bottom:.5rem}',
-    '.scat-pos{display:inline-flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;border-radius:999px;background:#e2e8f0;color:#0f172a;font-size:.8125rem;font-weight:800}',
-    '.scat-name{min-width:0;font-weight:800;overflow-wrap:anywhere}',
-    '.scat-chip{padding:.125rem .5rem;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:.75rem;font-weight:700}',
-    '.scat-counts{color:#475569;font-size:.8125rem}',
-    '.scat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem .75rem}',
-    '.scat-field{display:flex;flex-direction:column;gap:.25rem;min-width:0}',
-    '.scat-lab{color:#475569;font-size:.75rem;font-weight:700}',
-    '.scat-in{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem .75rem;border:1px solid #64748b;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
-    '.scat-in[aria-invalid="true"]{border-color:#b91c1c;box-shadow:0 0 0 1px #b91c1c}',
-    '.scat-slugv{box-sizing:border-box;display:flex;align-items:center;min-height:2.75rem;padding:0 .75rem;border:1px dashed #94a3b8;border-radius:.75rem;background:#f8fafc;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}',
-    '.scat-slug-inline{display:inline-flex;min-height:2rem}',
-    '.scat-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.5rem}',
-    '.scat-check{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .25rem;font-weight:700;cursor:pointer}',
-    '.scat-check input{width:1.25rem;height:1.25rem;margin:0;accent-color:#4f46e5}',
-    '.scat-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;min-width:2.75rem;padding:0 .875rem;border:1px solid #64748b;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
-    '.scat-btn:disabled,.scat-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}',
-    '.scat-primary{border-color:#b34d00;background:#b34d00;color:#fff}',
-    '.scat-danger{border-color:#be123c;color:#9f1239}',
-    '.scat-msg{display:grid;gap:.25rem;margin-top:.5rem}.scat-msg:empty{display:none}',
-    '.scat-err{margin:0;color:#b91c1c;font-size:.8125rem;font-weight:700}',
-    '.scat-note,.scat-hint{margin:0;color:#475569;font-size:.8125rem}.scat-hint{margin-top:.25rem}.scat-hint:empty{display:none}',
-    '.scat-move{margin-top:.75rem;padding:.75rem;border:1px solid #c7d2fe;border-radius:.75rem;background:#eef2ff}',
-    '.scat-ask{margin:0 0 .25rem;font-weight:700}',
-    '.scat-addrow{margin:.75rem 0}',
-    '.scat-unset{margin-top:1rem;padding-top:.75rem;border-top:1px solid #e2e8f0}',
-    '.scat-empty{margin:1rem 0;color:#334155}.scat-warn{color:#92400e;font-weight:700}',
-    '.scat-foot{display:grid;gap:.25rem;padding:.75rem 1.25rem 1rem;border-top:1px solid #e2e8f0}',
-    '.scat-say,.scat-alert,.scat-sum{margin:0}.scat-say:empty,.scat-alert:empty{display:none}',
-    '.scat-say{color:#166534;font-weight:700}.scat-alert{color:#b91c1c;font-weight:700}.scat-sum{color:#475569}',
-    '.scat-foot .scat-acts{justify-content:flex-end;margin-top:.25rem}',
-    '.scat-root :focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
-    '.scat-cf-root{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55)}',
-    '.scat-cf{box-sizing:border-box;width:min(100%,26rem);padding:1.25rem;border-radius:1rem;background:#fff;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.3)}',
-    '.scat-cf-title{margin:0;font-size:1.0625rem;font-weight:800}.scat-cf-body{margin:.5rem 0 1rem;color:#334155}',
-    '.scat-cf .scat-acts{justify-content:flex-end}',
-    '@media (max-width:480px){.scat-root{padding:.5rem}.scat-dlg{max-height:calc(100vh - 1rem)}.scat-head,.scat-intro,.scat-body,.scat-foot{padding-inline:.875rem}}',
-    DARK + '.scat-dlg,' + DARK + '.scat-cf{background:#0f172a;color:#e2e8f0}',
-    DARK + '.scat-row{background:#111827;border-color:#475569}',
-    DARK + '.scat-in{background:#1e293b;color:#f1f5f9;border-color:#94a3b8}',
-    DARK + '.scat-slugv{background:#1e293b;color:#f1f5f9;border-color:#64748b}',
-    DARK + '.scat-btn{background:#1e293b;color:#f1f5f9;border-color:#94a3b8}',
-    DARK + '.scat-primary{background:#b34d00;border-color:#fdba74;color:#fff}',
-    DARK + '.scat-danger{color:#fda4af;border-color:#fb7185}',
-    DARK + ':is(.scat-intro,.scat-counts,.scat-lab,.scat-note,.scat-hint,.scat-sum,.scat-cf-body){color:#cbd5e1}',
-    DARK + '.scat-pos{background:#334155;color:#f1f5f9}',
-    DARK + '.scat-chip{background:#1e1b4b;color:#c7d2fe}',
-    DARK + ':is(.scat-err,.scat-alert){color:#fca5a5}',
-    DARK + '.scat-say{color:#86efac}',
-    DARK + '.scat-warn{color:#fcd34d}',
-    DARK + '.scat-empty{color:#e2e8f0}',
-    DARK + '.scat-move{background:#1e1b4b;border-color:#6366f1}',
-    DARK + ':is(.scat-unset,.scat-foot){border-color:#334155}',
-    DARK + '.scat-root :focus-visible{outline-color:#a5b4fc}'
-  ].join('\n')
-  function styleOnce() { if (document.getElementById('scat-style')) return; var s = el('style'); s.id = 'scat-style'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s) }
-
-  // No timer loop and no observer: the header is checked after a click, a route change, the tab showing again, and once the page is up.
-  document.addEventListener('click', soon, true)
-  window.addEventListener('popstate', soon)
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) soon() })
-  // the browser's own "leave this page?" while the dialog holds something unsaved (one listener for the page's life)
-  window.addEventListener('beforeunload', function (e) { try { if (S.root && S.state === 'ready' && dirty()) { e.preventDefault(); e.returnValue = '' } } catch (x) { /* never block leaving over a bug */ } })
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { soon() }, { once: true }); else setTimeout(soon, 600)
-  } catch (e) { /* a page this block does not know: leave it alone */ }
-})()
-/* ===== ADMIN CATEGORIES - end ================================================ */
-
-/* ===== ADMIN PRODUCT ON-OFF 1204 - begin ===================================
- * Owner request 2026-12-04: "add enable and disable products".
- *
- * An "Enable / disable products" button in the Catalogue header, beside New product. It opens one list of every product:
- * its name, its state and one button per row. A product that is on ("Enabled") gets "Disable", which sends
- * product_active {id, active: false}; a product that is off gets "Enable", which sends product_active {id, active: true}.
- * A product that is enabled but not in the shop yet says what is missing (the photo or the sizes come from the Catalogue
- * band), so the owner is not surprised by an "Enabled" that does not show. A search box filters the list.
- *
- * READ: GET products_all (the rows the Catalogue already reads: active, listed, hidden_reasons).
- * WRITE: POST product_active, one product at a time, and nothing else. Every row is read again before its button works,
- * so a product changed in another tab says so and is not written twice. No storage, no innerHTML, no eval; text is set
- * with textContent. One 500 ms check to find the Catalogue header, the same pattern as the other header buttons.
- */
-;(function () {
-  'use strict'
-  try {
-  if (window.__sportaOnOff) return
-  try { Object.defineProperty(window, '__sportaOnOff', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
-  var API = '/api/admin.php'
-  var BTN = 'data-spt-onoff-open'
-  var STYLE_ID = 'spt-onoff-style'
-  var CSS = [
-    '.admin-shell .admin-page .spt-onoff-open{font:inherit;font-size:.875rem;font-weight:700;line-height:1.25rem;height:2.5rem;padding:0 1rem;border-radius:.5rem;border:1px solid #475569;background:#fff;color:#1e293b;cursor:pointer;white-space:nowrap;flex-shrink:0}',
-    '.admin-shell .admin-page .spt-onoff-open:hover{background:#f1f5f9}',
-    '.spt-onoff-open:focus-visible,.spt-onoff-btn:focus-visible,.spt-onoff-x:focus-visible,.spt-onoff-search:focus-visible{outline:3px solid #b34d00;outline-offset:2px}',
-    '.spt-onoff-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1e293b}',
-    '.spt-onoff-dlg{box-sizing:border-box;width:min(46rem,100%);max-height:calc(100vh - 2rem);overflow:auto;background:#fff;border-radius:1rem;padding:1.25rem;box-shadow:0 20px 50px rgba(15,23,42,.3)}',
-    '.spt-onoff-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}',
-    '.spt-onoff-title{margin:0;font-size:1.125rem;font-weight:800;color:#0f172a}',
-    '.spt-onoff-x{min-height:2.75rem;min-width:2.75rem;padding:0 .75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer}',
-    '.spt-onoff-intro{margin:.75rem 0;color:#475569}',
-    '.spt-onoff-search{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem .75rem;border:1px solid #6b7280;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
-    '.spt-onoff-count{margin:.5rem 0;color:#475569;font-size:.8125rem}',
-    '.spt-onoff-status{min-height:1.5rem;margin:.5rem 0 0;font-weight:700;color:#166534}',
-    '.spt-onoff-status[data-bad]{color:#9f1239}',
-    '.spt-onoff-list{list-style:none;margin:0;padding:0;border-top:1px solid #e2e8f0}',
-    '.spt-onoff-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .75rem;padding:.75rem 0;border-bottom:1px solid #e2e8f0}',
-    '.spt-onoff-main{min-width:0;flex:1 1 14rem}',
-    '.spt-onoff-name{font-weight:700;color:#0f172a;overflow-wrap:anywhere}',
-    '.spt-onoff-sub{margin-top:.125rem;font-size:.8125rem;color:#475569;overflow-wrap:anywhere}',
-    '.spt-onoff-state{font-weight:700;color:#334155}',
-    '.spt-onoff-state[data-on]{color:#166534}',
-    '.spt-onoff-state[data-off]{color:#9f1239}',
-    '.spt-onoff-btn{min-height:2.75rem;min-width:7rem;padding:0 .875rem;border:1px solid #475569;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
-    '.spt-onoff-btn:disabled{opacity:.6;cursor:progress}',
-    '.spt-onoff-none{padding:1rem 0;color:#475569}',
-    '@media (max-width:480px){.spt-onoff-dlg{padding:1rem}}'
-  ].join('\n')
-  var STR = {
-    en: {
-      open: 'Enable / disable products', title: 'Enable or disable products', close: 'Close',
-      intro: 'A product that is disabled is hidden from the shop and kept with its history. Enable it to show it again. Nothing else changes.',
-      search: 'Search by name or web name', loading: 'Loading the products…', failed: 'The product list could not be loaded. Close this and try again.',
-      count: '{n} products', none: 'No product matches.',
-      on: 'Enabled', off: 'Disabled', shown: 'In the shop', notShown: 'Enabled, not in the shop yet: a photo or a size is missing',
-      disable: 'Disable', enable: 'Enable', working: 'Saving…',
-      done: '{name} is now {state}.', stale: '{name} was changed in another tab. The list is updated; try again if it is still wrong.',
-      e_not_signed_in: 'Your sign-in has expired. Sign in again, then try once more.', r_net: 'Could not reach the server. Nothing was changed.',
-      r_other: 'The server refused it ({token}). Nothing was changed.'
-    },
-    ar: {
-      open: 'تفعيل / إيقاف المنتجات', title: 'تفعيل المنتجات أو إيقافها', close: 'إغلاق',
-      intro: 'المنتج الموقوف يُخفى عن المتجر، ويبقى مع سجله. فعّله لإظهاره من جديد. لا يتغير شيء آخر.',
-      search: 'ابحث بالاسم أو اسم الموقع', loading: 'جارٍ تحميل المنتجات…', failed: 'تعذّر تحميل قائمة المنتجات. أغلق النافذة وحاول مرة أخرى.',
-      count: '{n} منتج', none: 'لا يوجد منتج مطابق.',
-      on: 'مفعّل', off: 'موقوف', shown: 'ظاهر في المتجر', notShown: 'مفعّل، لكنه غير ظاهر في المتجر بعد: صورة أو مقاس ناقص',
-      disable: 'إيقاف', enable: 'تفعيل', working: 'جارٍ الحفظ…',
-      done: 'أصبح {name} {state}.', stale: 'تغيّر {name} في تبويب آخر. تم تحديث القائمة؛ حاول مرة أخرى إن كان الخطأ ما زال قائمًا.',
-      e_not_signed_in: 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى ثم حاول مرة أخرى.', r_net: 'تعذّر الوصول إلى الخادم. لم يتغير شيء.',
-      r_other: 'رفض الخادم الطلب ({token}). لم يتغير شيء.'
-    }
-  }
-  var S = { lang: 'en', rows: null, loaded: false, failed: false, q: '' }
-  var root = null, opener = null, onKey = null
-
-  function t(key, vars) {
-    var s = (STR[S.lang] || STR.en)[key] || STR.en[key] || key
-    if (vars) for (var x in vars) s = s.split('{' + x + '}').join(String(vars[x]))
-    return s
-  }
-  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim() }
-  function shown(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' }
-  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
-  function langOf(node) {
-    var n = node
-    while (n && n.nodeType === 1) { var l = n.getAttribute('lang'); if (l) return l.indexOf('ar') === 0 ? 'ar' : 'en'; n = n.parentElement }
-    return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en'
-  }
-  function nameOf(r) { return (S.lang === 'ar' ? r.name_ar || r.name_en : r.name_en || r.name_ar) || r.slug }
-  function request(route, init) {
-    var o = { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } }
-    if (init) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(init) }
-    return fetch(API + '?r=' + route, o).then(function (res) {
-      return res.json().then(function (b) { return { status: res.status, body: b } }, function () { return { status: res.status, body: null } })
-    }, function () { return { status: 0, body: null } })
-  }
-  function isSignedOut(res) { return res.status === 401 || (res.body && res.body.error === 'not_signed_in') }
-  function reasonText(res) {
-    var tok = res.body && res.body.error
-    if (isSignedOut(res)) return t('e_not_signed_in')
-    if (res.status === 0) return t('r_net')
-    return t('r_other', { token: tok || ('HTTP ' + res.status) })
-  }
-  function setStatus(msg, bad) {
-    var n = root && root.querySelector('[data-spt-onoff="status"]')
-    if (!n) return
-    n.textContent = msg || ''
-    if (bad) n.setAttribute('data-bad', '1'); else n.removeAttribute('data-bad')
-  }
-  function styleOnce() {
-    if (document.getElementById(STYLE_ID)) return
-    var s = document.createElement('style'); s.id = STYLE_ID; s.textContent = CSS
-    document.head.appendChild(s)
-  }
-  function catalogueHeading() {
-    var hs = document.querySelectorAll('.admin-page h1')
-    for (var i = 0; i < hs.length; i++) if (clean(hs[i].textContent) === 'Catalogue' && shown(hs[i])) return hs[i]
-    return null
-  }
-  function ensure() {
-    var h = catalogueHeading()
-    var have = document.querySelector('[' + BTN + ']')
-    if (!h) { if (have) have.remove(); return }
-    var host = h.closest('.admin-page-header') || h.parentElement
-    if (have && have.isConnected && have.parentNode === host) return
-    if (have) have.remove()
-    S.lang = langOf(host)
-    styleOnce()
-    var b = document.createElement('button')
-    b.type = 'button'
-    b.setAttribute(BTN, '1')
-    b.className = 'spt-onoff-open'
-    b.textContent = t('open')
-    b.addEventListener('click', function () { opener = b; openDialog() })
-    b.style.alignSelf = 'center'
-    host.appendChild(b)
-  }
-
-  // ---------------------------------------------------------------- the list
-  function rowState(r) {
-    if (!r.active) return { key: 'off', label: t('off') }
-    if (r.listed) return { key: 'on', label: t('shown') }
-    return { key: 'on', label: t('notShown') }
-  }
-  // products_all answers a bare list (admin.php store_out($rows)); a wrapped {rows: [...]} is accepted too.
-  function rowsOf(body) {
-    if (Array.isArray(body)) return body
-    if (body && Array.isArray(body.rows)) return body.rows
-    return null
-  }
-  function loadRows(keepStatus) {
-    S.loaded = false; S.failed = false; if (!keepStatus) setStatus('')
-    draw()
-    request('products_all').then(function (res) {
-      if (!root) return
-      var rows = rowsOf(res.body)
-      if (res.status !== 200 || !rows) { S.failed = true; S.loaded = true; setStatus(isSignedOut(res) ? t('e_not_signed_in') : t('failed'), true); draw(); return }
-      S.rows = rows.filter(function (r) { return r && typeof r.id !== 'undefined' }).map(function (r) {
-        return { id: r.id, slug: String(r.slug || ''), name_en: r.name_en || '', name_ar: r.name_ar || '', active: Number(r.active) === 1, listed: r.listed === true || Number(r.listed) === 1, busy: false }
-      })
-      S.loaded = true
-      draw()
-    })
-  }
-  function filtered() {
-    var q = clean(S.q).toLowerCase()
-    if (!S.rows) return []
-    return S.rows.filter(function (r) {
-      if (!q) return true
-      return (r.name_en + ' ' + r.name_ar + ' ' + r.slug).toLowerCase().indexOf(q) >= 0
-    })
-  }
-  function draw() {
-    if (!root) return
-    var list = root.querySelector('[data-spt-onoff="list"]')
-    var count = root.querySelector('[data-spt-onoff="count"]')
-    list.textContent = ''
-    if (!S.loaded) { list.appendChild(el('p', 'spt-onoff-none', t('loading'))); count.textContent = ''; return }
-    if (S.failed || !S.rows) { count.textContent = ''; return }
-    var rows = filtered()
-    count.textContent = t('count', { n: rows.length })
-    if (!rows.length) { list.appendChild(el('p', 'spt-onoff-none', t('none'))); return }
-    rows.forEach(function (r) {
-      var li = el('li', 'spt-onoff-row')
-      li.setAttribute('data-spt-onoff-id', String(r.id))
-      var main = el('div', 'spt-onoff-main')
-      main.appendChild(el('div', 'spt-onoff-name', nameOf(r)))
-      main.appendChild(el('div', 'spt-onoff-sub', r.slug))
-      li.appendChild(main)
-      var st = rowState(r)
-      var stateEl = el('span', 'spt-onoff-state', st.label)
-      stateEl.setAttribute(st.key === 'on' ? 'data-on' : 'data-off', '1')
-      li.appendChild(stateEl)
-      var btn = el('button', 'spt-onoff-btn', r.busy ? t('working') : (r.active ? t('disable') : t('enable')))
-      btn.type = 'button'
-      btn.className = 'spt-onoff-btn'
-      btn.disabled = !!r.busy
-      btn.setAttribute('aria-label', (r.active ? t('disable') : t('enable')) + ' ' + nameOf(r))
-      btn.addEventListener('click', function () { toggle(r.id) })
-      li.appendChild(btn)
-      list.appendChild(li)
-    })
-  }
-
-  // ---------------------------------------------------------------- one switch
-  function toggle(id) {
-    var r = S.rows && S.rows.filter(function (x) { return x.id === id })[0]
-    if (!r || r.busy) return
-    var want = !r.active
-    r.busy = true; draw()
-    // Read the row again first: a product switched in another tab is shown as it is now, and nothing is written for it.
-    request('products_all').then(function (rd) {
-      if (!root) return
-      var all = rowsOf(rd.body) || []
-      var fresh = all.filter(function (x) { return x && String(x.id) === String(id) })[0] || null
-      if (rd.status !== 200 || !fresh) { r.busy = false; setStatus(reasonText(rd), true); draw(); return }
-      var nowOn = Number(fresh.active) === 1
-      if (nowOn !== r.active) { r.active = nowOn; r.listed = fresh.listed === true || Number(fresh.listed) === 1; r.busy = false; setStatus(t('stale', { name: nameOf(r) }), true); draw(); return }
-      request('product_active', { id: id, active: want }).then(function (res) {
-        if (!root) return
-        r.busy = false
-        var on = res.body && (res.body.active === 1 || res.body.active === true || res.body.active === '1')
-        if (res.status !== 200 || !res.body || res.body.error || (want ? !on : on)) { setStatus(reasonText(res), true); draw(); return }
-        r.active = want
-        r.listed = want ? r.listed : false
-        setStatus(t('done', { name: nameOf(r), state: want ? t('on') : t('off') }))
-        draw()
-        // Read the list again so every row is the server's; the "is now" line stays put while it loads.
-        loadRows(true)
-      }, function () { r.busy = false; setStatus(t('r_net'), true); draw() })
-    }, function () { r.busy = false; setStatus(t('r_net'), true); draw() })
-  }
-
-  // ---------------------------------------------------------------- the dialog
-  function closeDialog() {
-    if (!root) return
-    root.parentNode && root.parentNode.removeChild(root)
-    root = null
-    if (onKey) { document.removeEventListener('keydown', onKey, true); onKey = null }
-    if (opener && opener.isConnected) opener.focus()
-    opener = null
-  }
-  function openDialog() {
-    if (root) return
-    S.lang = langOf(opener || document.body)
-    S.rows = null; S.q = ''
-    styleOnce()
-    root = el('div', 'spt-onoff-root')
-    root.setAttribute('data-spt-onoff', 'root')
-    var dlg = el('div', 'spt-onoff-dlg')
-    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'spt-onoff-title')
-    dlg.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', S.lang)
-    var head = el('div', 'spt-onoff-head')
-    var title = el('h2', 'spt-onoff-title', t('title')); title.id = 'spt-onoff-title'
-    var x = el('button', 'spt-onoff-x', t('close')); x.type = 'button'; x.className = 'spt-onoff-x'
-    x.addEventListener('click', closeDialog)
-    head.appendChild(title); head.appendChild(x)
-    dlg.appendChild(head)
-    dlg.appendChild(el('p', 'spt-onoff-intro', t('intro')))
-    var search = el('input'); search.type = 'search'; search.className = 'spt-onoff-search'
-    search.placeholder = t('search'); search.setAttribute('aria-label', t('search'))
-    search.addEventListener('input', function () { S.q = search.value; draw() })
-    dlg.appendChild(search)
-    var count = el('p', 'spt-onoff-count'); count.setAttribute('data-spt-onoff', 'count'); count.setAttribute('aria-live', 'polite')
-    dlg.appendChild(count)
-    var status = el('p', 'spt-onoff-status'); status.setAttribute('data-spt-onoff', 'status'); status.setAttribute('role', 'status')
-    dlg.appendChild(status)
-    var list = el('ul', 'spt-onoff-list'); list.setAttribute('data-spt-onoff', 'list')
-    dlg.appendChild(list)
-    root.appendChild(dlg)
-    document.body.appendChild(root)
-    onKey = function (e) {
-      if (e.key === 'Escape' && root) { e.stopPropagation(); closeDialog() }
-    }
-    document.addEventListener('keydown', onKey, true)
-    search.focus()
-    loadRows()
-  }
-
-  function start() {
-    setInterval(function () { if (document.hidden) return; try { ensure() } catch (e) { /* the page keeps working without it */ } }, 500)
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
-  } catch (e) { /* a page this block does not know: leave it alone */ }
-})()
-/* ===== ADMIN PRODUCT ON-OFF 1204 - end ===================================== */
-
-/* ===== ADMIN LOYALTY 1204 - begin ==========================================
- * Owner request 2026-12-04: "build my point by spend" (phase 1: earning). A "Loyalty points" button in the Settings header
- * opens a small dialog: switch points on or off, and the points per 1 KWD paid (0 to 100, whole numbers). Read:
- * GET loyalty_settings. Write: POST loyalty_settings_save {enabled, earn_per_kwd}, strict on the server (a bad value is
- * refused, never rounded). Nothing else is written. No storage, no innerHTML; text with textContent. */
-;(function () {
-  'use strict'
-  try {
-  if (window.__sportaLoyaltyAdmin) return
-  try { Object.defineProperty(window, '__sportaLoyaltyAdmin', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
-  var API = '/api/admin.php'
-  var BTN = 'data-spt-loy-open'
-  var STYLE_ID = 'spt-loy-style'
-  var CSS = [
-    '.admin-shell .admin-page .spt-loy-open{font:inherit;font-size:.875rem;font-weight:700;line-height:1.25rem;height:2.5rem;padding:0 1rem;border-radius:.5rem;border:1px solid #475569;background:#fff;color:#1e293b;cursor:pointer;white-space:nowrap;flex-shrink:0}',
-    '.spt-loy-open:focus-visible,.spt-loy-x:focus-visible,.spt-loy-input:focus-visible,.spt-loy-save:focus-visible{outline:3px solid #b34d00;outline-offset:2px}',
-    '.spt-loy-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.55);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1e293b}',
-    '.spt-loy-dlg{box-sizing:border-box;width:min(30rem,100%);max-height:calc(100vh - 2rem);overflow:auto;background:#fff;border-radius:1rem;padding:1.25rem;box-shadow:0 20px 50px rgba(15,23,42,.3)}',
-    '.spt-loy-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}',
-    '.spt-loy-title{margin:0;font-size:1.125rem;font-weight:800;color:#0f172a}',
-    '.spt-loy-x{min-height:2.75rem;min-width:2.75rem;padding:0 .75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer}',
-    '.spt-loy-intro{margin:.75rem 0;color:#475569}',
-    '.spt-loy-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.75rem 0}',
-    '.spt-loy-input{box-sizing:border-box;width:7rem;min-height:2.75rem;padding:.5rem .75rem;border:1px solid #6b7280;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
-    '.spt-loy-check{min-height:2.75rem;display:flex;align-items:center;gap:.5rem;font-weight:700}',
-    '.spt-loy-save{min-height:2.75rem;padding:0 1rem;border:1px solid #475569;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
-    '.spt-loy-save:disabled{opacity:.6;cursor:progress}',
-    '.spt-loy-status{min-height:1.5rem;margin:.5rem 0 0;font-weight:700;color:#166534}',
-    '.spt-loy-status[data-bad]{color:#9f1239}',
-    '@media (max-width:480px){.spt-loy-dlg{padding:1rem}}'
-  ].join('\n')
-  var STR = {
-    en: { open: 'Loyalty points', title: 'Loyalty points', close: 'Close',
-      intro: 'Customers who sign in earn points on what they pay: one point for each 1 KWD paid, unless you change it here. Points are shown on their account. They cannot be spent yet.',
-      on: 'Points are on', perKwd: 'Points per 1 KWD paid', save: 'Save', saving: 'Saving…',
-      saved: 'Saved. Points per 1 KWD: {n}.', off: 'Points are switched off. No new points are given.',
-      bad: 'Enter a whole number from 0 to 100.', e_not_signed_in: 'Your sign-in has expired. Sign in again.',
-      r_net: 'Could not reach the server. Nothing was changed.', r_other: 'The server refused it ({token}). Nothing was changed.',
-      loadFail: 'The settings could not be read. Close this and try again.' },
-    ar: { open: 'نقاط الولاء', title: 'نقاط الولاء', close: 'إغلاق',
-      intro: 'العميل المسجّل يكسب نقاطًا على ما يدفعه: نقطة واحدة مقابل كل دينار كويتي، إلا إذا غيّرت ذلك هنا. تظهر النقاط في حسابه، ولا يمكن صرفها بعد.',
-      on: 'النقاط مفعّلة', perKwd: 'عدد النقاط لكل دينار كويتي مدفوع', save: 'حفظ', saving: 'جارٍ الحفظ…',
-      saved: 'تم الحفظ. النقاط لكل دينار: {n}.', off: 'النقاط موقوفة. لا تُمنح نقاط جديدة.',
-      bad: 'أدخل رقمًا صحيحًا من 0 إلى 100.', e_not_signed_in: 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى.',
-      r_net: 'تعذّر الوصول إلى الخادم. لم يتغير شيء.', r_other: 'رفض الخادم الطلب ({token}). لم يتغير شيء.',
-      loadFail: 'تعذّرت قراءة الإعدادات. أغلق النافذة وحاول مرة أخرى.' }
-  }
-  var S = { lang: 'en' }
-  var root = null, opener = null, onKey = null
-
-  function t(key, vars) {
-    var s = (STR[S.lang] || STR.en)[key] || STR.en[key] || key
-    if (vars) for (var x in vars) s = s.split('{' + x + '}').join(String(vars[x]))
-    return s
-  }
-  function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim() }
-  function shown(e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' }
-  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
-  function langOf(node) {
-    var n = node
-    while (n && n.nodeType === 1) { var l = n.getAttribute('lang'); if (l) return l.indexOf('ar') === 0 ? 'ar' : 'en'; n = n.parentElement }
-    return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en'
-  }
-  function request(route, body) {
-    var o = { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } }
-    if (body) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body) }
-    return fetch(API + '?r=' + route, o).then(function (res) {
-      return res.json().then(function (b) { return { status: res.status, body: b } }, function () { return { status: res.status, body: null } })
-    }, function () { return { status: 0, body: null } })
-  }
-  function reasonText(res) {
-    var tok = res.body && res.body.error
-    if (res.status === 401 || tok === 'not_signed_in') return t('e_not_signed_in')
-    if (res.status === 0) return t('r_net')
-    return t('r_other', { token: tok || ('HTTP ' + res.status) })
-  }
-  function setStatus(msg, bad) {
-    var n = root && root.querySelector('[data-spt-loy="status"]')
-    if (!n) return
-    n.textContent = msg || ''
-    if (bad) n.setAttribute('data-bad', '1'); else n.removeAttribute('data-bad')
-  }
-  function styleOnce() {
-    if (document.getElementById(STYLE_ID)) return
-    var s = document.createElement('style'); s.id = STYLE_ID; s.textContent = CSS
-    document.head.appendChild(s)
-  }
-  function settingsHeading() {
-    var hs = document.querySelectorAll('.admin-page h1')
-    for (var i = 0; i < hs.length; i++) if (clean(hs[i].textContent) === 'Settings' && shown(hs[i])) return hs[i]
-    return null
-  }
-  function ensure() {
-    var h = settingsHeading()
-    var have = document.querySelector('[' + BTN + ']')
-    if (!h) { if (have) have.remove(); return }
-    var host = h.closest('.admin-page-header') || h.parentElement
-    if (have && have.isConnected && have.parentNode === host) return
-    if (have) have.remove()
-    S.lang = langOf(host)
-    styleOnce()
-    var b = document.createElement('button')
-    b.type = 'button'
-    b.setAttribute(BTN, '1')
-    b.className = 'spt-loy-open'
-    b.textContent = t('open')
-    b.addEventListener('click', function () { opener = b; openDialog() })
-    b.style.alignSelf = 'center'
-    host.appendChild(b)
-  }
-
-  function closeDialog() {
-    if (!root) return
-    root.parentNode && root.parentNode.removeChild(root)
-    root = null
-    if (onKey) { document.removeEventListener('keydown', onKey, true); onKey = null }
-    if (opener && opener.isConnected) opener.focus()
-    opener = null
-  }
-  function openDialog() {
-    if (root) return
-    S.lang = langOf(opener || document.body)
-    styleOnce()
-    root = el('div', 'spt-loy-root')
-    root.setAttribute('data-spt-loy', 'root')
-    var dlg = el('div', 'spt-loy-dlg')
-    dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'spt-loy-title')
-    dlg.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr'); dlg.setAttribute('lang', S.lang)
-    var head = el('div', 'spt-loy-head')
-    var title = el('h2', 'spt-loy-title', t('title')); title.id = 'spt-loy-title'
-    var x = el('button', 'spt-loy-x', t('close')); x.type = 'button'
-    x.addEventListener('click', closeDialog)
-    head.appendChild(title); head.appendChild(x)
-    dlg.appendChild(head)
-    dlg.appendChild(el('p', 'spt-loy-intro', t('intro')))
-    var row = el('div', 'spt-loy-row')
-    var label = el('label', 'spt-loy-check')
-    var on = el('input'); on.type = 'checkbox'; on.setAttribute('data-spt-loy', 'enabled')
-    label.appendChild(on); label.appendChild(document.createTextNode(' ' + t('on')))
-    row.appendChild(label)
-    var perLab = el('label', '', t('perKwd'))
-    var input = el('input', 'spt-loy-input'); input.type = 'text'; input.inputMode = 'numeric'
-    input.setAttribute('data-spt-loy', 'earn'); input.disabled = true
-    perLab.appendChild(document.createElement('br')); perLab.appendChild(input)
-    row.appendChild(perLab)
-    var save = el('button', 'spt-loy-save', t('save')); save.type = 'button'; save.className = 'spt-loy-save'
-    save.disabled = true; save.setAttribute('data-spt-loy', 'save')
-    row.appendChild(save)
-    dlg.appendChild(row)
-    var status = el('p', 'spt-loy-status'); status.setAttribute('data-spt-loy', 'status'); status.setAttribute('role', 'status')
-    dlg.appendChild(status)
-    root.appendChild(dlg)
-    document.body.appendChild(root)
-    onKey = function (e) { if (e.key === 'Escape' && root) { e.stopPropagation(); closeDialog() } }
-    document.addEventListener('keydown', onKey, true)
-
-    on.addEventListener('change', function () { input.disabled = !on.checked; save.disabled = false; setStatus(on.checked ? '' : t('off')) })
-    input.addEventListener('input', function () { save.disabled = false })
-    save.addEventListener('click', function () {
-      var raw = clean(input.value).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632) })
-      var enabled = !!on.checked
-      var n = enabled ? (/^\d{1,3}$/.test(raw) ? parseInt(raw, 10) : NaN) : 0
-      if (enabled && (!(n >= 0 && n <= 100))) { setStatus(t('bad'), true); input.focus(); return }
-      save.disabled = true; save.textContent = t('saving')
-      request('loyalty_settings_save', { enabled: enabled, earn_per_kwd: enabled ? n : (Number(input.value) || 0) }).then(function (res) {
-        if (!root) return
-        save.textContent = t('save')
-        if (res.status !== 200 || !res.body || typeof res.body.earn_per_kwd !== 'number') { save.disabled = false; setStatus(reasonText(res), true); return }
-        setStatus(res.body.enabled ? t('saved', { n: res.body.earn_per_kwd }) : t('off'))
-      })
-    })
-    setStatus('')
-    request('loyalty_settings').then(function (res) {
-      if (!root) return
-      if (res.status !== 200 || !res.body || typeof res.body.earn_per_kwd !== 'number') { setStatus(t('loadFail'), true); return }
-      on.checked = res.body.enabled === true
-      input.value = String(res.body.earn_per_kwd)
-      input.disabled = !on.checked
-      save.disabled = true
-    })
-    on.focus()
-  }
-
-  function start() {
-    setInterval(function () { if (document.hidden) return; try { ensure() } catch (e) { /* the page keeps working without it */ } }, 500)
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
-  } catch (e) { /* a page this block does not know: leave it alone */ }
-})()
-/* ===== ADMIN LOYALTY 1204 - end ===================================== */
-
-/* ===== ADMIN CATALOGUE SEARCH 1206 - begin ==========================================
- * Owner request 2026-12-05: "make sku search and products names search at backends".
- *
- * WHAT THIS ADDS: a search box above the Catalogue screen's product list. It finds a product by its English or Arabic
- * name, or by any of its item codes (SKU, every size). Rows it does not match are hidden with one attribute and one
- * rule (nothing is removed; React keeps its nodes), a line says "Showing N of M", and "No product matches" when nothing
- * does. Clearing the box (or Escape) shows every row again.
- *
- * READS: GET admin.php?r=variants (the same list the Inventory screen reads), at most once a minute while the screen is
- * open, to map each item code to its product. No write, no storage. A failed read leaves name search working and says so.
- *
- * TIMER: one 500 ms check (skipped while the tab is hidden), the same pattern as ADMIN LOYALTY 1204: it puts the box back
- * when React redraws the header, re-applies the filter when the list changed, and follows the page language. No
- * MutationObserver. Drawn with DOM calls and textContent only; no innerHTML.
- */
-;(function () {
-  'use strict'
-  try {
-  if (location.pathname.indexOf('/backends') !== 0) return
-  if (window.__sportaCatSearch) return
-  try { Object.defineProperty(window, '__sportaCatSearch', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
-
-  var API = '/api/admin.php', BOX = 'data-spt-cs', HIDE = 'data-spt-cs-hidden', STYLE_ID = 'spt-cs-style'
-  var CSS = [
-    '.spt-cs{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:0 0 1rem}',
-    '.spt-cs-field{position:relative;flex:1 1 16rem;min-width:0}',
-    '.spt-cs-sort{display:flex;flex-direction:column;gap:.25rem;flex:0 1 13rem;min-width:0;font-size:.875rem;color:#475569}',
-    '.spt-cs-input{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem 2.75rem .5rem .8rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
-    '.spt-cs-input:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
-    '.spt-cs-clear{position:absolute;inset-inline-end:.25rem;top:50%;transform:translateY(-50%);box-sizing:border-box;min-width:2.5rem;min-height:2.5rem;border:0;background:transparent;color:#475569;font:inherit;font-size:1.25rem;cursor:pointer}',
-    '.spt-cs-clear:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
-    '.spt-cs-clear[hidden]{display:none}',
-    '.spt-cs-count{margin:0;font-size:.875rem;color:#475569}',
-    '.spt-cs-count[data-zero="1"]{color:#b91c1c;font-weight:600}',
-    '[' + HIDE + '="1"]{display:none !important}'
-  ].join('\n')
-  if (!document.getElementById(STYLE_ID)) {
-    var st = document.createElement('style'); st.id = STYLE_ID; st.textContent = CSS
-    ;(document.head || document.documentElement).appendChild(st)
-  }
-
-  var T = {
-    en: { label: 'Search products by name or item code (SKU)', ph: 'Name or item code (SKU)', clear: 'Clear search', shown: 'Showing {n} of {m}', none: 'No product matches.', skuFail: 'Item codes could not be read. Name search still works.', sort: 'Order', shop: 'Shop order', byBrand: 'By brand (A to Z)' },
-    ar: { label: 'ابحث عن المنتج بالاسم أو رمز الصنف', ph: 'الاسم أو رمز الصنف', clear: 'مسح البحث', shown: 'يظهر {n} من {m}', none: 'لا يوجد منتج مطابق.', skuFail: 'تعذّرت قراءة رموز الأصناف. البحث بالاسم ما زال يعمل.', sort: 'الترتيب', shop: 'ترتيب المتجر', byBrand: 'حسب العلامة (أ إلى ي)' }
-  }
-  function lang() { return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en' }
-  function t(k, v) { var s = (T[lang()] || T.en)[k] || ''; if (v) Object.keys(v).forEach(function (x) { s = s.replace('{' + x + '}', String(v[x])) }); return s }
-
-  // One spelling for matching: Arabic-Indic digits become western, case and surrounding spaces go. A code also drops its
-  // dashes, dots and underscores, so "ab 1" finds AB-1.
-  function fold(s) {
-    return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632) })
-      .replace(/\s+/g, ' ').trim().toLowerCase()
-  }
-  function code(s) { return fold(s).replace(/[\s\-_.]/g, '') }
-
-  var state = { q: '', codes: [], loadedAt: 0, loading: false, failed: false, box: null, sig: null, lastQ: null, lastLang: null, sortBrand: false }
-
-  // Every item code with the English and Arabic name of its product. Read at most once a minute.
-  // SEARCH-1206: refreshed every 15 s, and at once (at most every 4 s) when a search finds nothing: a size added a moment ago
-  // is then found by its code without waiting a minute.
-  function loadCodes(force) {
-    if (state.loading) return
-    var age = Date.now() - state.loadedAt
-    if (force ? age < 4000 : age < 15000) return
-    state.loading = true
-    fetch(API + '?r=variants', { method: 'GET', credentials: 'same-origin', headers: { 'X-Sporta-Admin': '1' } })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)) })
-      .then(function (j) {
-        var rows = Array.isArray(j) ? j : (j && Array.isArray(j.data) ? j.data : [])
-        var list = []
-        rows.forEach(function (v) {
-          if (!v || !v.sku) return
-          var en = fold(v.name_en), ar = fold(v.name_ar), c = code(v.sku)
-          if (c) { if (en) list.push({ name: en, code: c }); if (ar && ar !== en) list.push({ name: ar, code: c }) }
-        })
-        state.codes = list; state.failed = false; state.loadedAt = Date.now()
-      })
-      .catch(function () { state.failed = true; state.loadedAt = Date.now() })
-      .then(function () { state.loading = false; state.sig = null; apply() })
-  }
-
-  function titleOf(row) {
-    var h = row.querySelector('.m-row__title'); if (h) return h.textContent || ''
-    var td = row.querySelector('td'); return td ? td.textContent || '' : ''
-  }
-  // A row counts when the list it sits in is on screen (the phone list or the desktop table). The row's own hidden mark does not
-  // count: a row this search hides is still a row of the list.
-  function inView(row) {
-    var list = row.closest('table') || row.closest('.m-list') || row
-    return list.getClientRects().length > 0
-  }
-
-  // A row matches when its name (or its web name in the title) holds the query, or when a code of the product it shows
-  // holds the typed code. The product of a row is found by its title: a listed name that the title contains.
-  function rowMatches(title, q, qc) {
-    if (!q) return true
-    var ft = fold(title)
-    if (ft.indexOf(q) >= 0) return true
-    if (!qc) return false
-    for (var i = 0; i < state.codes.length; i++) {
-      var e = state.codes[i]
-      if (e.code.indexOf(qc) >= 0 && ft.indexOf(e.name) >= 0) return true
-    }
-    return false
-  }
-
-  // BRAND-SORT-1206: "By brand (A to Z)" reorders the rows of the Catalogue list. Each product's brand comes from the products_all read and
-  // its brands from the brands read (one GET each, at most once a minute). A row is matched to a product by the longest listed name it
-  // holds. Rows are moved within their own list only, and the shop's order comes back exactly when the sort is switched off.
-  var brands = { products: null, names: {}, loadedAt: 0, loading: false }
-  function loadBrands() {
-    if (brands.loading || Date.now() - brands.loadedAt < 60000) return
-    brands.loading = true
-    var get = function (r) { return fetch(API + '?r=' + r, { method: 'GET', credentials: 'same-origin', headers: { 'X-Sporta-Admin': '1' } }).then(function (x) { return x.ok ? x.json() : null }, function () { return null }) }
-    Promise.all([get('products_all'), get('brands')]).then(function (rs) {
-      var rows = Array.isArray(rs[0]) ? rs[0] : null
-      var list = Array.isArray(rs[1]) ? rs[1] : []
-      if (rows) {
-        brands.products = rows.map(function (p) {
-          return { en: fold(p.name_en), ar: fold(p.name_ar), brand: p.brand_slug ? String(p.brand_slug) : '' }
-        })
-      }
-      brands.names = {}
-      list.forEach(function (b) { if (b && b.slug) brands.names[String(b.slug)] = fold(b.name_en || b.name_ar || b.slug) })
-      // the brand order is used only when the brand names came in; without them the shop's order stays
-      brands.ok = !!rows && list.length > 0
-      brands.loadedAt = Date.now()
-    }).catch(function () { brands.loadedAt = Date.now() }).then(function () { brands.loading = false; apply() })
-  }
-  // The brand name a row sorts under: '' for a row with no brand (listed last), null when the row is not a known product.
-  function brandOfRow(title) {
-    if (!brands.products || !brands.ok) return null
-    var ft = fold(title), best = null, bestLen = 0
-    for (var i = 0; i < brands.products.length; i++) {
-      var p = brands.products[i]
-      var hit = (p.en && ft.indexOf(p.en) >= 0 && p.en.length) ? p.en.length : (p.ar && ft.indexOf(p.ar) >= 0 ? p.ar.length : 0)
-      if (hit > bestLen) { bestLen = hit; best = p }
-    }
-    if (!best) return null
-    if (!best.brand) return ''
-    return brands.names[best.brand] || best.brand
-  }
-  // Rows of one list in the wanted order: the shop's order (the order they had when first seen), or by brand A to Z with the
-  // unbranded rows last; ties keep the shop's order. Moves a row only when the list is not in that order already.
-  function reorder(rows) {
-    var groups = []
-    rows.forEach(function (row) {
-      if (!row.hasAttribute('data-spt-cs-ord')) row.setAttribute('data-spt-cs-ord', String(row.__sptSeq || (row.__sptSeq = ++seq)))
-      var parent = row.parentNode
-      var g = groups.filter(function (x) { return x.parent === parent })[0]
-      if (!g) { g = { parent: parent, rows: [] }; groups.push(g) }
-      g.rows.push(row)
-    })
-    groups.forEach(function (g) {
-      var ord = function (r) { return Number(r.getAttribute('data-spt-cs-ord')) }
-      var wanted = g.rows.slice().sort(function (a, b) {
-        if (state.sortBrand) {
-          var ba = brandOfRow(titleOf(a)), bb = brandOfRow(titleOf(b))
-          // a row with no known brand (untagged, or not in the list the admin read) goes after the branded ones, in shop order
-          var ka = ba ? 0 : 1, kb = bb ? 0 : 1
-          if (ka !== kb) return ka - kb
-          if (ka === 0 && ba !== bb) return ba < bb ? -1 : 1
-        }
-        return ord(a) - ord(b)
-      })
-      var same = wanted.every(function (r, i) { return r === g.rows[i] })
-      if (same) return
-      // the rows of this list in the desired order, each put back before the next one: only these rows move
-      var anchor = g.rows[g.rows.length - 1].nextSibling
-      wanted.forEach(function (r) { g.parent.insertBefore(r, anchor) })
-    })
-  }
-  var seq = 0
-
-  // The Catalogue screen: the page whose header reads "Catalogue" (English or Arabic).
-  function findHeader() {
-    var hs = document.querySelectorAll('.admin-page-header h1')
-    for (var i = 0; i < hs.length; i++) {
-      var s = fold(hs[i].textContent)
-      if (s === 'catalogue' || s === 'الكتالوج') return hs[i].closest('.admin-page-header')
-    }
-    return null
-  }
-
-  function paintCount(page, shown, total) {
-    var c = state.box && state.box.querySelector('.spt-cs-count'); if (!c) return
-    var text = t('shown', { n: shown, m: total })
-    if (state.q && shown === 0) text = t('none') + ' ' + text
-    if (state.failed && state.q) text += ' ' + t('skuFail')
-    c.textContent = text
-    c.setAttribute('data-zero', state.q && shown === 0 ? '1' : '0')
-  }
-
-  function apply() {
-    var header = findHeader(); if (!header) return
-    var page = header.closest('.admin-page') || header.closest('section') || header.parentNode
-    var rows = Array.prototype.slice.call(page.querySelectorAll('.m-row, tbody tr'))
-    var q = fold(state.q), qc = code(state.q)
-    // Applied on every tick, not only when the list changed: React may redraw a row as a new node (it then has no hidden
-    // mark), and the filter must follow it. With no query the pass only removes marks, which is cheap.
-    var shown = 0, total = 0
-    rows.forEach(function (row) {
-      // SEARCH-1206: the whole row, not only its title. On a phone the title is the English name alone, so an Arabic name
-      // (shown elsewhere in the card) was never searched there.
-      var ok = !q || rowMatches(row.textContent || '', q, qc)
-      if (ok) { if (row.hasAttribute(HIDE)) row.removeAttribute(HIDE) } else if (!row.hasAttribute(HIDE)) row.setAttribute(HIDE, '1')
-      if (inView(row)) { total++; if (ok) shown++ }
-    })
-    // BRAND-SORT-1206: the order of the rows (only when a list is not in the wanted order already)
-    try { reorder(rows) } catch (e) { /* a list this block cannot order keeps the shop's order */ }
-    paintCount(page, shown, total)
-    // nothing matched: the item codes may be newer than the last read, so ask for them again (rate-limited in loadCodes)
-    if (q && total > 0 && shown === 0) loadCodes(true)
-  }
-
-  function mount(header) {
-    var box = document.createElement('div'); box.className = 'spt-cs'; box.setAttribute(BOX, '1')
-    var field = document.createElement('div'); field.className = 'spt-cs-field'
-    var input = document.createElement('input'); input.type = 'search'; input.className = 'spt-cs-input'
-    input.setAttribute('autocomplete', 'off'); input.setAttribute('spellcheck', 'false'); input.setAttribute('dir', 'auto')
-    input.setAttribute('data-spt-cs-input', '1')
-    input.value = state.q
-    var clear = document.createElement('button'); clear.type = 'button'; clear.className = 'spt-cs-clear'
-    clear.textContent = '×'; clear.hidden = !state.q
-    var count = document.createElement('p'); count.className = 'spt-cs-count'; count.setAttribute('aria-live', 'polite')
-    function labels() {
-      input.setAttribute('aria-label', t('label')); input.placeholder = t('ph')
-      clear.setAttribute('aria-label', t('clear')); clear.title = t('clear')
-    }
-    labels()
-    box.__sptLabels = labels
-    input.addEventListener('input', function () { state.q = input.value; clear.hidden = !state.q; apply() })
-    input.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.q) { e.preventDefault(); input.value = ''; state.q = ''; clear.hidden = true; apply(); input.focus() } })
-    input.addEventListener('focus', function () { loadCodes() })
-    clear.addEventListener('click', function () { input.value = ''; state.q = ''; clear.hidden = true; apply(); input.focus() })
-    // BRAND-SORT-1206: the order of the list (shop order, or by brand A to Z)
-    var sortWrap = document.createElement('label'); sortWrap.className = 'spt-cs-sort'
-    var sortLab = document.createElement('span'); sortLab.textContent = t('sort')
-    var sortSel = document.createElement('select'); sortSel.className = 'spt-cs-input'; sortSel.setAttribute('data-spt-cs-sort', '1')
-    var optShop = document.createElement('option'); optShop.value = 'shop'; optShop.textContent = t('shop')
-    var optBrand = document.createElement('option'); optBrand.value = 'brand'; optBrand.textContent = t('byBrand')
-    sortSel.appendChild(optShop); sortSel.appendChild(optBrand)
-    sortSel.value = state.sortBrand ? 'brand' : 'shop'
-    sortSel.addEventListener('change', function () { state.sortBrand = sortSel.value === 'brand'; if (state.sortBrand) loadBrands(); apply() })
-    sortWrap.appendChild(sortLab); sortWrap.appendChild(sortSel)
-    box.__sptSortLabels = function () { sortLab.textContent = t('sort'); optShop.textContent = t('shop'); optBrand.textContent = t('byBrand') }
-    field.appendChild(input); field.appendChild(clear); box.appendChild(field); box.appendChild(sortWrap); box.appendChild(count)
-    header.parentNode.insertBefore(box, header.nextSibling)
-    state.box = box
-    state.sig = null
-  }
-
-  function tick() {
-    if (document.hidden) return
-    var header = findHeader()
-    if (!header) { state.box = null; return }
-    var box = state.box
-    if (!box || !document.body.contains(box) || box.previousSibling !== header) {
-      if (box && box.parentNode) box.parentNode.removeChild(box)
-      mount(header)
-    }
-    if (state.lastLang !== lang() && state.box.__sptLabels) { state.lastLang = lang(); state.box.__sptLabels(); if (state.box.__sptSortLabels) state.box.__sptSortLabels() }
-    loadCodes()
-    if (state.sortBrand) loadBrands()
-    apply()
-  }
-
-  setInterval(function () { try { tick() } catch (e) { /* the page keeps working without the search */ } }, 500)
-  } catch (e) { /* a page this block does not know: leave it alone */ }
-})()
-/* ===== ADMIN CATALOGUE SEARCH 1206 - end ============================================ */

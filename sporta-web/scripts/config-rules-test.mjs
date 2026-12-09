@@ -454,10 +454,7 @@ const M = {
 // Reads the scan finds that are not configuration keys of these files.
 const NOT_CONFIG = new Set(['_checkout', 'delivery_fee_fils', 'methods', 'default_method', 'notice_en', 'notice_ar', 'enabled', 'percent', 'days',
   'type', 'size', 'colour', 'name', 'phone', 'status', 'free', 'tags', 'generic', 'cheap', 'source', 'gender', 'email', 'display_name', 'language_', 'max',
-  'last_track_id', 'last_area', 'order_count', 'order_total', 'paid_total', 'open_cod_count', 'open_cod_total', 'follow_up_at', 'updated_by', 'updated_at',
-  // Not config.php keys. _returns and _shipping are filled into the assistant's own $cfg by assistant.php (assistant_answer) from
-  // the owner's settings; earn_per_kwd is a field of the loyalty settings row (store_setting_row('loyalty')), read by loyalty.php.
-  '_returns', '_shipping', 'earn_per_kwd'])
+  'last_track_id', 'last_area', 'order_count', 'order_total', 'paid_total', 'open_cod_count', 'open_cod_total', 'follow_up_at', 'updated_by', 'updated_at'])
 const ANY = new Set(Object.values(M).flatMap((k) => Object.keys(k)))
 
 // Which variables hold a config in which file. `$c` is a config only where listed.
@@ -711,7 +708,7 @@ if (SQLITE !== 'sqlite') {
 } else {
   const cases = [
     // [setting, raw row, probe, check]
-    ['hero', 'not json', 'hero', (j) => j.speed_ms === 6500 && j.size === 'short'], // the default is short since 3ef7e9f9
+    ['hero', 'not json', 'hero', (j) => j.speed_ms === 6500 && j.size === 'tall'],
     ['hero', '"just a string"', 'hero', (j) => j.speed_ms === 6500],
     ['hero', 'null', 'hero', (j) => j.speed_ms === 6500],
     ['promo_bar', '{"enabled":"<b>","text_en":["x"],"text_ar":{"a":1},"href":"javascript:alert(1)","tone":"red;x","alignment":5,"starts_at":"bad","ends_at":[]}', 'promo_bar',
@@ -811,7 +808,7 @@ head('H. public/config.js — runtime config the browser reads')
     'a wrong value edited into config.js sends the shopper (with the order number and language) to that origin; CSP connect-src stops the API ones; navigation is not covered')
   const ht = readFileSync(join(WEB, 'public', '.htaccess'), 'utf8')
   const csp = (ht.match(/Header set Content-Security-Policy "([^"]*)"/) ?? [])[1] ?? ''
-  is(/connect-src 'self'( https:\/\/[^;]*)?(;|$)/.test(csp) && !/connect-src [^;]*\*/.test(csp), "CSP connect-src is 'self' plus the ad-pixel hosts: a foreign phpApiUrl cannot be fetched")
+  is(/connect-src 'self'(;|$)/.test(csp), "CSP connect-src is 'self': a foreign phpApiUrl cannot be fetched")
   is(/form-action 'self' https:\/\/kpay\.com\.kw https:\/\/kpaytest\.com\.kw/.test(csp), 'CSP form-action allows only self and the two KNET hosts')
   const scriptSrc = (csp.match(/script-src ([^;]*)/) ?? [])[1] ?? ''
   is(!/'unsafe-inline'|'unsafe-eval'/.test(scriptSrc), 'CSP script-src has no unsafe-inline / unsafe-eval: a javascript: value cannot run', scriptSrc.slice(0, 80))

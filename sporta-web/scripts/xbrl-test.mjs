@@ -25,14 +25,6 @@ async function call(route, { method = 'GET', body, cookies = [] } = {}) {
   return { status: res.status, type: res.headers.get('content-type') ?? '', text, json }
 }
 
-// ACCOUNTING-1205: the money converter. Normal values are exact; a value too large for 64-bit fils is refused, never summed wrong.
-{
-  const php = (code) => execFileSync('php', ['-r', `require 'dropin/php-store/xbrl.php'; ${code}`], { encoding: 'utf8', cwd: new URL('..', import.meta.url).pathname }).trim()
-  is(php('echo xbrl_fils("12.500");') === '12500' && php('echo xbrl_fils("-3");') === '-3000' && php('echo xbrl_fils(".5");') === '500', 'the converter reads 12.500, -3 and .5 exactly')
-  is(php('try { xbrl_fils("9999999999999.000"); echo "no"; } catch (RuntimeException $e) { echo $e->getMessage(); }') === 'amount_out_of_range', 'a 13-digit whole amount is refused with amount_out_of_range (it used to overflow silently)')
-  is(php('echo xbrl_fils("999999999999.999");') === '999999999999999', 'the largest amount accepted (12 digits) is exact')
-}
-
 sql('delete from rate_limit')
 // fixtures other suites leave behind (knet-refund-test cleans at its START, so its refund rows outlive it): the whole-year checks below compare with an SQL oracle that knows no refunds
 sql(`delete from orders where track_id like 'SPRFREFUND%' or track_id like 'XBRLFIX%'`)

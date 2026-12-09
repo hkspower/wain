@@ -221,7 +221,7 @@ await reset()
   const byCat = (s) => p.products.filter((x) => x.category === s).length
   is(p.categories.map((c) => c.slug).join() === 'men,women,outerwear,accessories,sport-extras', 'default category order: men, women, hoodies and jackets, accessories, then any other', p.categories.map((c) => c.slug).join())
   is(p.categories.every((c) => c.count === byCat(c.slug) && c.name_ar && c.name_en), 'every category has both names and a count equal to its products')
-  is(p.categories[2].name_en === 'Sporta Outlet' && p.categories[2].name_ar === 'سبورتا أوتلت' && p.categories[4].name_en === 'Sport extras', 'known names, and an unknown category is the slug made readable')
+  is(p.categories[2].name_en === 'Hoodies & Jackets' && p.categories[2].name_ar === 'هوديز وجواكيت' && p.categories[4].name_en === 'Sport extras', 'known names, and an unknown category is the slug made readable')
   const order = p.products.filter((x) => !x.featured && !x.pinned).map((x) => x.category)
   is(JSON.stringify(order) === JSON.stringify([...order].sort((a, b) => p.categories.findIndex((c) => c.slug === a) - p.categories.findIndex((c) => c.slug === b))), 'products follow the category order (featured ones float above it)')
   const women = p.products.filter((x) => x.category === 'women')

@@ -81,15 +81,13 @@ GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`customer_password_resets` TO 'sporta_w
 GRANT UPDATE (used_at) ON `@@DB@@`.`customer_password_resets` TO 'sporta_web'@'@@APP_HOST@@';
 -- discounts: written by admin#(top), cron-birthday#(top), store#store_discount_release, store#store_discounts_claim, store#store_review_reward
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`discounts` TO 'sporta_web'@'@@APP_HOST@@';
--- fulfilment_outbox: written by admin#(top), cron-fulfilment#(top), store#store_fulfilment_reinstate, store#store_queue_fulfilment
+-- fulfilment_outbox: written by cron-fulfilment#(top), store#store_fulfilment_reinstate, store#store_queue_fulfilment
 GRANT SELECT, INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_web'@'@@APP_HOST@@';
-GRANT UPDATE (attempts, last_error, payload, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_web'@'@@APP_HOST@@';
+GRANT UPDATE (attempts, last_error, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_web'@'@@APP_HOST@@';
 -- hero_slides: written by admin#(top)
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`hero_slides` TO 'sporta_web'@'@@APP_HOST@@';
 -- inventory_movements: written by admin#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`inventory_movements` TO 'sporta_web'@'@@APP_HOST@@';
--- loyalty_points: written by loyalty#store_loyalty_earn
-GRANT SELECT, INSERT ON `@@DB@@`.`loyalty_points` TO 'sporta_web'@'@@APP_HOST@@';
 -- order_items: written by api#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`order_items` TO 'sporta_web'@'@@APP_HOST@@';
 -- order_refunds: written by payment-records#payrec_record
@@ -120,7 +118,7 @@ GRANT UPDATE (reviewed_by, status) ON `@@DB@@`.`return_requests` TO 'sporta_web'
 -- reviews: written by store#store_review_submit
 GRANT SELECT, INSERT ON `@@DB@@`.`reviews` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (reward_code) ON `@@DB@@`.`reviews` TO 'sporta_web'@'@@APP_HOST@@';
--- settings: written by admin#(top), site-icon#store_site_icon_reset, store#store_font_library
+-- settings: written by site-icon#store_site_icon_reset, store#store_font_library, store#store_setting_save
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`settings` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (name, value) ON `@@DB@@`.`settings` TO 'sporta_web'@'@@APP_HOST@@';
 -- support_messages: written by support#support_admin_reply, support#support_create
@@ -159,7 +157,6 @@ GRANT UPDATE (used_count) ON `@@DB@@`.`discounts` TO 'sporta_shop'@'@@APP_HOST@@
 -- fulfilment_outbox: written by store#store_queue_fulfilment
 GRANT INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`hero_slides` TO 'sporta_shop'@'@@APP_HOST@@';
-GRANT SELECT ON `@@DB@@`.`loyalty_points` TO 'sporta_shop'@'@@APP_HOST@@';
 -- order_items: written by api#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`order_items` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_tracking_events` TO 'sporta_shop'@'@@APP_HOST@@';
@@ -226,15 +223,13 @@ GRANT SELECT, INSERT ON `@@DB@@`.`crm_notes` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`customer_accounts` TO 'sporta_admin'@'@@APP_HOST@@';
 -- discounts: written by admin#(top), store#store_discounts_claim
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`discounts` TO 'sporta_admin'@'@@APP_HOST@@';
--- fulfilment_outbox: written by admin#(top), store#store_fulfilment_reinstate, store#store_queue_fulfilment
+-- fulfilment_outbox: written by store#store_fulfilment_reinstate, store#store_queue_fulfilment
 GRANT SELECT, INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_admin'@'@@APP_HOST@@';
-GRANT UPDATE (attempts, last_error, payload, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_admin'@'@@APP_HOST@@';
+GRANT UPDATE (attempts, last_error, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_admin'@'@@APP_HOST@@';
 -- hero_slides: written by admin#(top)
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`hero_slides` TO 'sporta_admin'@'@@APP_HOST@@';
 -- inventory_movements: written by admin#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`inventory_movements` TO 'sporta_admin'@'@@APP_HOST@@';
--- loyalty_points: written by loyalty#store_loyalty_earn
-GRANT INSERT ON `@@DB@@`.`loyalty_points` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_items` TO 'sporta_admin'@'@@APP_HOST@@';
 -- order_refunds: written by payment-records#payrec_record
 GRANT SELECT, INSERT ON `@@DB@@`.`order_refunds` TO 'sporta_admin'@'@@APP_HOST@@';
@@ -260,7 +255,7 @@ GRANT SELECT ON `@@DB@@`.`return_request_items` TO 'sporta_admin'@'@@APP_HOST@@'
 -- return_requests: written by returns#returns_admin_status
 GRANT SELECT ON `@@DB@@`.`return_requests` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT UPDATE (reviewed_by, status) ON `@@DB@@`.`return_requests` TO 'sporta_admin'@'@@APP_HOST@@';
--- settings: written by admin#(top), site-icon#store_site_icon_reset
+-- settings: written by site-icon#store_site_icon_reset, store#store_font_library, store#store_setting_save
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`settings` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT UPDATE (name, value) ON `@@DB@@`.`settings` TO 'sporta_admin'@'@@APP_HOST@@';
 -- support_messages: written by support#support_admin_reply
@@ -400,7 +395,6 @@ GRANT SELECT ON `@@DB@@`.`discounts` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`hero_slides` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`inventory_movements` TO 'sporta_migrate'@'@@JOB_HOST@@';
-GRANT SELECT ON `@@DB@@`.`loyalty_points` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_items` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_refunds` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_tracking_events` TO 'sporta_migrate'@'@@JOB_HOST@@';

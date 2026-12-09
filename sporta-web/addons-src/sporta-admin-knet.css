@@ -97,7 +97,7 @@
 [data-sporta-brand-stats] a:focus-visible,
 [data-sporta-brand-tagger] button:focus-visible,
 [data-sporta-brand-tagger] input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00));
+  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c));
   outline-offset: 2px;
 }
 [data-sporta-brand-tagger] [data-sporta-tag-products] > label:hover,
@@ -123,7 +123,7 @@
    Then reviewed twice against a fixture of the live cascade; every number
    below is asserted by scripts/admin-polish-test.mjs (npm run
    test:admin-polish). Four rules hold the section together:
-     - ONE accent: the live admin's own --admin-action (terracotta #b34d00
+     - ONE accent: the live admin's own --admin-action (terracotta #9a452c
        today; its build paints the indigo utility classes with it), so it
        follows the theme. No indigo, no new hue. Rose #be123c is delete /
        error text only.
@@ -149,7 +149,7 @@
   font-weight: 400 !important;
   color: var(--ak-ink, #18212a) !important;                  /* 16.3:1 */
   letter-spacing: normal !important;
-  caret-color: var(--ak-accent, var(--admin-action, #b34d00));
+  caret-color: var(--ak-accent, var(--admin-action, #9a452c));
 }
 .admin-shell select { font-weight: 500 !important; }
 .admin-shell input[type="number"] { font-variant-numeric: tabular-nums; }
@@ -179,8 +179,8 @@
    had to go on. */
 .admin-shell :is(input, select, textarea):is(.border, [class^="border-slate-"], [class*=" border-slate-"]):focus,
 .admin-shell .admin-content :is(select:not([class]), select[class=""], .seo-editor__field :is(input:not([type="checkbox"]):not([type="radio"]), textarea)):focus {
-  border-color: var(--ak-accent, var(--admin-action, #b34d00)) !important;
-  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #b34d00)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #b34d00)) 18%, transparent) !important;
+  border-color: var(--ak-accent, var(--admin-action, #9a452c)) !important;
+  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #9a452c)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #9a452c)) 18%, transparent) !important;
   outline: none !important;
 }
 /* Forced colours (Windows High Contrast): the box-shadow ring above is dropped and the border colour is replaced by a system
@@ -233,7 +233,7 @@
   transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 
-/* a. Primary — solid accent, white text: 6.44:1, hover #8f4200 8.19:1.
+/* a. Primary — solid accent, white text: 6.44:1, hover #813a25 8.19:1.
       The build's emerald and amber solids (Orders: "Cash collected — mark
       paid", "Confirm paid") were repainted raw #4f46e5 by the no-rainbow
       rule above — a second accent — so they join the list. The CRM and
@@ -242,7 +242,7 @@
       keep their own radius, padding and 600: a weight that changed when a
       pill is picked would shift the row. */
 .admin-shell .admin-content button:is(.bg-indigo-600, .bg-emerald-600, .bg-amber-600, .crm-primary, .topbar-editor__save, .inventory-primary-button) {
-  background-color: var(--admin-action, #b34d00) !important;
+  background-color: var(--admin-action, #9a452c) !important;
   color: #fff !important;
   border-color: transparent !important;
   min-height: 2.75rem;
@@ -254,7 +254,7 @@
   padding-inline: 1.125rem !important;
 }
 .admin-shell .admin-content button:is(.bg-indigo-600, .bg-emerald-600, .bg-amber-600, .crm-primary, .topbar-editor__save, .inventory-primary-button):hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
 }
 .admin-shell .admin-content button:is(.bg-indigo-600, .bg-emerald-600, .bg-amber-600, .crm-primary, .topbar-editor__save, .inventory-primary-button):disabled {
   opacity: .45 !important;
@@ -266,9 +266,9 @@
 .admin-shell .admin-content button[class~="disabled:cursor-wait"]:disabled { cursor: wait !important; }
 /* The same two fills on anything else (a badge, a chip): the accent too, so
    no second fill colour is left anywhere in the shell. */
-.admin-shell :is(.bg-emerald-600, .bg-amber-600) { background-color: var(--admin-action, #b34d00) !important; }
+.admin-shell :is(.bg-emerald-600, .bg-amber-600) { background-color: var(--admin-action, #9a452c) !important; }
 .admin-shell :is(.hover\:bg-emerald-700, .hover\:bg-amber-700):hover {
-  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
 }
 /* Not done here: CRM's header toggle reads "Cancel" while the add-contact
    form is open but keeps class crm-primary, so it stays a solid primary
@@ -341,7 +341,7 @@
   margin: -.375rem !important;
   border-radius: .5rem !important;
 }
-.admin-shell .admin-content button.text-indigo-600:not([class^="bg-"]):not([class*=" bg-"]):not(.border) { color: var(--ak-accent, var(--admin-action, #b34d00)) !important; }
+.admin-shell .admin-content button.text-indigo-600:not([class^="bg-"]):not([class*=" bg-"]):not(.border) { color: var(--ak-accent, var(--admin-action, #9a452c)) !important; }
 .admin-shell .admin-content button.text-red-600:not([class^="bg-"]):not([class*=" bg-"]):not(.border) { color: var(--ak-danger, #be123c) !important; }
 /* Hover adds a chip AND keeps the underline: for the order number (plain
    #1d293d mono text) the underline is the only sign it can be clicked, and
@@ -397,7 +397,7 @@
    #ff7b17 is 6.88:1 on the dark desktop sidebar but 2.59:1 on the white
    phone drawer, so a 4px #10151a ring sits under it: it passes on both. */
 .admin-shell :is(button, a, [role="button"]):focus-visible {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00)) !important;
+  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c)) !important;
   outline-offset: 2px !important;
 }
 .admin-shell .admin-sidebar :is(button, a):focus-visible {
@@ -406,7 +406,7 @@
 }
 /* The photo-upload label wraps a hidden file input: ring the label. */
 .admin-shell .admin-content label.admin-product-upload-button:focus-within {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00)) !important;
+  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c)) !important;
   outline-offset: 2px !important;
 }
 @media (prefers-reduced-motion: reduce) { .admin-shell button { transition: none; } }
@@ -583,8 +583,8 @@
    keeps it). The fields' #7d8799 edge (3.62:1) and their accent focus. */
 .admin-shell .admin-content :is(.theme-editor__color-control, .inventory-money div:has(> input)):not([class*="__preview"] *) { border: 1px solid var(--ak-edge, #7d8799) !important; }
 .admin-shell .admin-content :is(.theme-editor__color-control, .inventory-money div:has(> input)):focus-within {
-  border-color: var(--ak-accent, var(--admin-action, #b34d00)) !important;
-  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #b34d00)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #b34d00)) 18%, transparent) !important;
+  border-color: var(--ak-accent, var(--admin-action, #9a452c)) !important;
+  box-shadow: 0 0 0 1px var(--ak-accent, var(--admin-action, #9a452c)), 0 0 0 4px color-mix(in srgb, var(--ak-accent, var(--admin-action, #9a452c)) 18%, transparent) !important;
 }
 
 /* Elevation. One soft raise for a top-level panel, card or table frame — the
@@ -655,7 +655,7 @@
 .admin-shell .admin-content .payment-gateway-editor .grid > * { min-width: 0; }
 .admin-shell .admin-content .payment-secret-field__label { flex-wrap: wrap; row-gap: .125rem; white-space: normal !important; }
 .admin-shell .admin-content .payment-secret-field__state { margin-inline-start: auto; white-space: nowrap; }
-.admin-shell .admin-content .payment-secret-field__state:is([class^="text-amber-"], [class*=" text-amber-"]) { color: var(--ak-accent, var(--admin-action, #b34d00)) !important; }
+.admin-shell .admin-content .payment-secret-field__state:is([class^="text-amber-"], [class*=" text-amber-"]) { color: var(--ak-accent, var(--admin-action, #9a452c)) !important; }
 .admin-shell .admin-content .payment-secret-field__state:is([class^="text-rose-"], [class*=" text-rose-"], [class^="text-red-"], [class*=" text-red-"]) { color: var(--ak-danger, #be123c) !important; }
 
 /* Phone Catalogue form: the photo gallery started 2px in from the sections
@@ -744,9 +744,9 @@
 }
 .admin-shell .admin-content .payment-gateway-editor :is([data-sporta-knet-ids], [data-sporta-tpay-ips]) button.bg-indigo-600 {
   background-color: #fff !important;
-  color: var(--admin-action, #b34d00) !important;
-  border: 1px solid var(--admin-action, #b34d00);
-  border-color: var(--admin-action, #b34d00) !important; /* section 2a forces transparent */
+  color: var(--admin-action, #9a452c) !important;
+  border: 1px solid var(--admin-action, #9a452c);
+  border-color: var(--admin-action, #9a452c) !important; /* section 2a forces transparent */
   box-shadow: none;
 }
 .admin-shell .admin-content .payment-gateway-editor :is([data-sporta-knet-ids], [data-sporta-tpay-ips]) button.bg-indigo-600:hover:not(:disabled) {
@@ -820,7 +820,7 @@
    either, so the light appearance is byte-for-byte what sections 1 to 8 give.
    The values are the light ones, measured on the live page with the theme light
    (probe, 2026-11-03), never invented: the build's own custom properties on
-   .admin-shell (--admin-bg #f3f5f7 ... --admin-action #b34d00), its Tailwind
+   .admin-shell (--admin-bg #f3f5f7 ... --admin-action #9a452c), its Tailwind
    slate ladder through var(--color-slate-N) with the hex as fallback, and the
    terracotta the build gives the indigo utilities.
 
@@ -1002,14 +1002,14 @@
 /* The indigo utilities of this screen, in dark. The build's own dark rules paint them in the accent terracotta (the mode note
    came out #b8430f on #f8ece6 in dark, measured 2026-11-14), and a light-only screen must not show that. So they are set back
    to the values the same elements have in light, measured on this screen: the mode note (bg-indigo-50, text-indigo-800) is
-   #334155 on #f1f5f9. text-indigo-700 is the accent of the KPI figures (#b34d00 in both modes). The build's dark rules for these
+   #334155 on #f1f5f9. text-indigo-700 is the accent of the KPI figures (#9a452c in both modes). The build's dark rules for these
    are !important in the admin chunk, hence the longer scope. text-indigo-600 and -900 are not on this screen and have not been
    measured, so they are not guessed here. */
 :is(html.dark, html[data-theme="dark"]) .admin-shell :is(.admin-content:has(.payment-settings):not(:has([hidden] .payment-settings)), .payment-settings) .bg-indigo-50 {
   background-color: #f1f5f9 !important;
 }
 :is(html.dark, html[data-theme="dark"]) .admin-shell :is(.admin-content:has(.payment-settings):not(:has([hidden] .payment-settings)), .payment-settings) .text-indigo-700 {
-  color: #b34d00 !important;
+  color: #9a452c !important;
 }
 :is(html.dark, html[data-theme="dark"]) .admin-shell :is(.admin-content:has(.payment-settings):not(:has([hidden] .payment-settings)), .payment-settings) .text-indigo-800 {
   color: #334155 !important;
@@ -1071,7 +1071,7 @@
    the build's dark rules are not !important, so in the dark theme the two were mixed on every screen. Measured on the fixtures
    with the build's real dark rules: the content area stayed WHITE under the build's light headings (page title #e8eaed on #fff,
    1.21:1) while the cards on it turned dark; meta text #556274 on a #1b2026 card 2.64:1; field labels #334155 on it 1.58:1;
-   phone list titles #18212a on #151b21 1.07:1; secondary buttons white slabs; accent links #b34d00 on dark 2.55:1; delete text
+   phone list titles #18212a on #151b21 1.07:1; secondary buttons white slabs; accent links #9a452c on dark 2.55:1; delete text
    #be123c 2.61:1; table heads white under #edf1f5 figures (1.14:1). Section 9's header already records the live sighting ("a
    white content area under a #151b21 card, white tiles under light text and dark ink in dark fields"); the owner's decision
    there covers the Payments screen only, and "every other screen keeps following" the dark theme.
@@ -1109,7 +1109,7 @@
 /* [full-1b] Dark theme: three colours that are not forced by this file but are left unreadable by it or by the build.
    - Rose and red TEXT classes (status chips "Failed", "Sold out", "Cancelled"; error lines). Section 0 turns their pale rose
      chip neutral, in the dark theme a #27313c chip, and the build has no dark value for the text: rose-700 on it is 2.19:1.
-   - text-brand-dark, the eyebrow of the order sheet ("Order editor"): #b34d00 on a dark card, 2.55:1. The build brightens that
+   - text-brand-dark, the eyebrow of the order sheet ("Order editor"): #9a452c on a dark card, 2.55:1. The build brightens that
      class for the storefront only.
    - .inventory-ledger-mini, the "in / out / adjusted" line under a stock figure: #64748b on the build's #0f172a table, 3.75:1.
    Same scope as [full-1] (not while Payments shows). !important: the first two are utilities the build may restate in its
@@ -1222,7 +1222,7 @@
    Inventory money box, section 6) - a second ring inside the first would be noise - and the Photos / Abandoned-orders panels
    of sporta-admin-brands.js, which draw their own. */
 .admin-shell :where(input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), summary, [tabindex]:not([tabindex="-1"]), select, textarea, input):where(:not(:is(.theme-editor__color-control, .inventory-money, .sph, .sab) *)):focus-visible {
-  outline: 2px solid var(--ak-accent, var(--admin-action, #b34d00));
+  outline: 2px solid var(--ak-accent, var(--admin-action, #9a452c));
   outline-offset: 2px;
 }
 
@@ -1305,9 +1305,9 @@
 }
 .admin-shell .admin-content .payment-gateway-editor [data-sporta-cbk] button.bg-indigo-600 {
   background-color: #fff !important;
-  color: var(--admin-action, #b34d00) !important;
-  border: 1px solid var(--admin-action, #b34d00);
-  border-color: var(--admin-action, #b34d00) !important; /* section 2a forces transparent */
+  color: var(--admin-action, #9a452c) !important;
+  border: 1px solid var(--admin-action, #9a452c);
+  border-color: var(--admin-action, #9a452c) !important; /* section 2a forces transparent */
   box-shadow: none;
 }
 .admin-shell .admin-content .payment-gateway-editor [data-sporta-cbk] button.bg-indigo-600:hover:not(:disabled) {
@@ -1604,7 +1604,7 @@
    WHAT THIS SECTION DOES.
    1. LIGHT ONLY (like the Payments rule): the sign-in screens show their light appearance in every theme state. The light values
       are the build's own (Tailwind's slate/rose ladders through var(--color-*), the chunk's light rules) and the ones
-      sporta-ui-colours.css sets for the light theme (accent #b34d00, field edge #7d8799, focus halo), which that file gates on
+      sporta-ui-colours.css sets for the light theme (accent #9a452c, field edge #7d8799, focus halo), which that file gates on
       html:not(.dark) and which therefore vanished in dark.
    2. LIGHT WEIGHT: a flat page colour instead of two layered gradients, one small shadow instead of 0 24px 64px, no field shadow,
       no transitions on the fields and buttons. The brand panel (desktop only) is the build's.
@@ -1639,7 +1639,7 @@
 :is(html, html.dark) body .admin-login .text-slate-500 { color: var(--color-slate-500, #62748e) !important; }
 :is(html, html.dark) body .admin-login .text-slate-400 { color: var(--color-slate-400, #90a1b9) !important; }
 :is(html, html.dark) body .admin-login .text-amber-700 { color: var(--color-slate-700, #334155); }
-:is(html, html.dark) body .admin-login .admin-login__form-panel :is(.text-indigo-600, .text-indigo-700, .text-orange-700, .admin-login__reveal, .admin-login__forgot) { color: var(--admin-action, #b34d00) !important; }
+:is(html, html.dark) body .admin-login .admin-login__form-panel :is(.text-indigo-600, .text-indigo-700, .text-orange-700, .admin-login__reveal, .admin-login__forgot) { color: var(--admin-action, #9a452c) !important; }
 :is(html, html.dark) body .admin-login .text-rose-700 { color: var(--color-rose-700, #c70036); }
 :is(html, html.dark) body .admin-login .border-rose-200 { border-color: var(--color-rose-200, #ffccd3); }
 :is(html, html.dark) body .admin-login .bg-rose-50 { background-color: var(--color-rose-50, #fff1f2); }
@@ -1648,13 +1648,13 @@
   color: var(--color-slate-950, #020618);
   background-color: #fff !important;
   border-color: #7d8799 !important;
-  caret-color: var(--admin-action, #b34d00);
+  caret-color: var(--admin-action, #9a452c);
   box-shadow: none;
 }
 :is(html, html.dark) body .admin-login .admin-login__input::placeholder { color: #5d6b79; }
 :is(html, html.dark) body .admin-login .admin-login__input:hover { border-color: #5d6b79 !important; }
 :is(html, html.dark) body .admin-login .admin-login__input:focus {
-  border-color: var(--admin-action, #b34d00) !important;
+  border-color: var(--admin-action, #9a452c) !important;
   --tw-ring-color: rgb(154 69 44 / .18) !important;
   box-shadow: 0 0 0 3px rgb(154 69 44 / .18) !important;
 }
@@ -1666,7 +1666,7 @@
 :is(html, html.dark) body .admin-login .hover\:bg-indigo-50:hover { background-color: var(--color-indigo-50, #eef2ff); }
 :is(html, html.dark) body .admin-login .hover\:bg-orange-50:hover { background-color: var(--color-orange-50, #fff7ed); }
 :is(html, html.dark) body .admin-login .focus\:ring-indigo-300:focus { --tw-ring-color: var(--color-indigo-300, #a3b3ff); }
-:is(html, html.dark) body .admin-login .admin-login__form-panel :is(button, a):focus-visible { outline: 3px solid var(--admin-action, #b34d00) !important; outline-offset: 2px; }
+:is(html, html.dark) body .admin-login .admin-login__form-panel :is(button, a):focus-visible { outline: 3px solid var(--admin-action, #9a452c) !important; outline-offset: 2px; }
 :is(html, html.dark) body .admin-login button { min-height: 2.75rem; }
 /* the keyboard: only below the build's own 1024px breakpoint, where its padding-block is 1.25rem */
 @media (max-width: 1023px) {
@@ -1739,7 +1739,7 @@
    centres, SEO health, the KNET identifiers and the floating Save bar), at 390px (touch) and 1280px (mouse), light and dark,
    with a mutation check: the same checks run on the file with this section cut out and must fail.
    MEASURED before (light 1280 unless said):
-     - FIVE primary fills. Every save is the accent (--admin-action, terracotta #b34d00, white text) except the Order sheet's
+     - FIVE primary fills. Every save is the accent (--admin-action, terracotta #9a452c, white text) except the Order sheet's
        "Save status" (bg-brand #e0561c, dark text) and "Save customer details" (bg-slate-800), the Theme screen's "Save theme"
        (bg-brand-bright #ff7b17), and two that the build names primary but nothing paints: Settings "Set up passcode"
        (.admin-passcode__primary: no fill, slate text) and SEO "Save SEO" (.seo-editor__save). The floating Save bar
@@ -1776,7 +1776,7 @@
 
 /* [buttons-1] One primary fill: the five off-accent saves take section 2a's look. */
 .admin-shell .admin-content button:is([class~="bg-brand"], [class~="bg-brand-bright"], [class~="bg-slate-800"], .theme-editor__save, .admin-passcode__primary, .seo-editor__save):not([class*="__preview"] *) {
-  background-color: var(--admin-action, #b34d00) !important;
+  background-color: var(--admin-action, #9a452c) !important;
   color: #fff !important;
   border-color: transparent !important;
   font-weight: 700 !important;
@@ -1786,7 +1786,7 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, .1);
 }
 .admin-shell .admin-content button:is([class~="bg-brand"], [class~="bg-brand-bright"], [class~="bg-slate-800"], .theme-editor__save, .admin-passcode__primary, .seo-editor__save):not([class*="__preview"] *):hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
 }
 @media (min-width: 768px) and (pointer: fine) and (not (any-pointer: coarse)) {
   .admin-shell .admin-content button:is([class~="bg-brand"], [class~="bg-brand-bright"], [class~="bg-slate-800"], .theme-editor__save, .admin-passcode__primary, .seo-editor__save):not([class*="__preview"] *) {
@@ -1796,12 +1796,12 @@
 /* The add-on panels' primaries and entry buttons: the same accent under white text in BOTH themes (their own dark palette
    swaps in #ff7b17 under dark ink, or indigo #a5b4fc for Shipping). Disabled ones keep the panels' own grey. */
 .admin-shell .admin-content :is(.sab-btn--primary, .sai-btn--primary, .sdb-btn--primary, .sfe-btn--primary, .sph-btn--primary, .spn-btn--primary, .ssc-btn--primary, .ssh-btn--primary, .ssoc-btn--primary, .sdb-open, .ssh-open, .ssoc-open):not(:disabled) {
-  background-color: var(--admin-action, #b34d00) !important;
+  background-color: var(--admin-action, #9a452c) !important;
   color: #fff !important;
   border-color: transparent !important;
 }
 .admin-shell .admin-content :is(.sab-btn--primary, .sai-btn--primary, .sdb-btn--primary, .sfe-btn--primary, .sph-btn--primary, .spn-btn--primary, .ssc-btn--primary, .ssh-btn--primary, .ssoc-btn--primary, .sdb-open, .ssh-open, .ssoc-open):not(:disabled):hover {
-  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
 }
 
 /* [buttons-2] Secondary buttons: one weight, 600 (the primary is 700, so the two still read apart). Section 2b's selector.
@@ -1847,13 +1847,6 @@
   .admin-shell .admin-content .admin-page-header > button:is([data-sporta-np-open], [data-sporta-np-sizes], [data-sporta-inv-open], [data-sporta-promo-new], [data-sporta-seo-btn], .sdb-open, .ssh-open, .ssoc-open, .sts-open) {
     align-self: center;
   }
-  /* [buttons-6b] "Add sizes" measured 42.1px beside "New product" at 40.4px: both are 40px, like "Add a slide". The Catalogue header
-     wraps to a second row at desktop width (the owner chose the second row), so the two sit under the title, not on its centre line. */
-  .admin-shell .admin-content .admin-page-header > button[data-sporta-np-sizes],
-  .admin-shell .admin-content .admin-page-header > button[data-sporta-np-open] {
-    height: 40px;
-    min-height: 0;
-  }
 }
 
 /* [buttons-7] Phone: the menu button is a 44 x 44 target. */
@@ -1865,13 +1858,13 @@
    tones (the accent fill stays the same in the dark theme, as every solid accent button here does); the focus ring is the
    accent in the light tone and the bright brand orange on the dark bar. Its disabled and busy states are the bar's own. */
 body > [data-sporta-savebar] button:not([aria-disabled="true"]) {
-  background-color: var(--admin-action, #b34d00) !important;
+  background-color: var(--admin-action, #9a452c) !important;
   color: #fff !important;
 }
 body > [data-sporta-savebar] button:not([aria-disabled="true"]):hover {
-  background-color: color-mix(in srgb, var(--admin-action, #b34d00) 84%, #000) !important;
+  background-color: color-mix(in srgb, var(--admin-action, #9a452c) 84%, #000) !important;
 }
-body > [data-sporta-savebar] button:focus-visible { outline-color: var(--admin-action, #b34d00) !important; }
+body > [data-sporta-savebar] button:focus-visible { outline-color: var(--admin-action, #9a452c) !important; }
 body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-color: var(--brand-bright, #ff7b17) !important; }
 /* ==== end BUTTONS-1112 */
 
@@ -2149,16 +2142,13 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
  * [phone-6] H2: the KNET result-page address (monospace) wraps on a phone.
  * [phone-7] H7: a long monospace value (a brand's /brand/... link) wraps instead of being cut off. */
 @media (max-width: 767px) {
-  /* The live-data chip is appended to document.body (sporta-admin-brands.js, LIVE DATA), OUTSIDE .admin-shell: the scoped rule never
-     reached it, so on a phone it sat over the tab bar and hid the focused Orders / Stock / Home (scan 2026-12-09). The bare selector is
-     the one that matches; the scoped one stays for any chip mounted inside the shell. */
-  .sal-chip, .admin-shell .sal-chip { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
+  .admin-shell .sal-chip { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
   .admin-shell main.admin-content { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 1rem); }
   .admin-shell .admin-content :is(input, select, textarea, button) { scroll-margin-bottom: 9rem; }
   .admin-shell .admin-content .admin-returns__cards > * { min-width: 0; max-width: 100%; }
   .admin-shell .admin-content .admin-returns__cards :is(span, small, button, p) { overflow-wrap: anywhere; white-space: normal; }
-  .sie-ov .sie-table { display: block; overflow-x: auto; max-width: 100%; }
-  .sie-ov .sie-table :is(td, th):first-child { position: sticky; inset-inline-start: 0; background: inherit; }
+  .admin-shell .sie-ov .sie-table { display: block; overflow-x: auto; max-width: 100%; }
+  .admin-shell .sie-ov .sie-table :is(td, th):first-child { position: sticky; inset-inline-start: 0; background: inherit; }
   .admin-shell .payment-settings [class*="font-mono"],
   .admin-shell .payment-settings code { overflow-wrap: anywhere; word-break: break-all; }
   .admin-shell .admin-content [class*="font-mono"] { overflow-wrap: anywhere; }
@@ -2312,170 +2302,4 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
 @media (min-width: 768px) and (pointer: fine) and (not (any-pointer: coarse)) {
   .admin-shell .admin-content :is(button, select, input, a, label, summary).min-h-11,
   .admin-shell :is(input, select, textarea).min-h-11 { min-height: max(40px, 2.4rem) !important; }
-}
-
-/* ===== PHONE 1202: the admin on a phone (owner: "add mobile page at backends", option 1 = the phone layout of /backends).
- * Found by admin-mobile-scan.mjs on the LIVE /backends at 390 x 844, light, 2026-12-02 (every screen, its forms, the menu sheet):
- *  - 218 field edges at 1:1 to 2.5:1 (WCAG 1.4.11 wants 3:1 for the box of an input): the border is darker now (#6b7280, 4.8:1).
- *  - 97 fixed or sticky layers, and 35 controls hidden under the tab bar or the status chip, and focus rings that were a colour change
- *    only (13+ on buttons, 13 on inputs): a visible ring on every focused control, and a scroll margin so a focused control is never
- *    drawn under the bars.
- *  - the brand mark "S" was white on #d9640c (3.63:1): the mark takes the darker orange (#b34d00, 5.28:1), the same step the shop uses.
- *  - the swatch chips were 39 px wide: 44 px. (The 18 px inline links are NOT changed here: a 44 px box would move the text in the paragraph they sit in.)
- *  - the inventory table's actions column was off-screen and its first column was not sticky: the scroll box now says it scrolls.
- * Scoped to phones (max-width 767px) except the focus ring and the mark, which hold at every width. Not done here (markup or copy, the
- * owner's): the dialogs without role="dialog" and aria-modal (five of them, compiled build), the English labels on an Arabic page (LANG),
- * the hidden sr-only texts without a title, and the tall modals (Slides, Discounts) whose save button sits below the fold. */
-
-.admin-shell :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid #b34d00;
-  outline-offset: 2px;
-}
-/* The compiled mark paints a gradient (linear-gradient(145deg, --brand-bright, --brand-deep) !important): a background-color under
-   an image is never seen, so the image goes too. 2026-12-09 scan: the mark read #d9640c, white "S" 3.63:1 on the live phone and desktop. */
-.admin-shell .m-header__mark,
-.admin-shell span.m-header__mark,
-.admin-shell .admin-sidebar__mark,
-.admin-shell span.admin-sidebar__mark { background-image: none !important; background-color: #b34d00 !important; }
-/* ===== PHONE FOCUS 1204: the Inventory editor (div.sie-ov) is appended to document.body, OUTSIDE .admin-shell, so the admin-shell
- * focus ring and field border rules above never reached it (found by admin-inventory-phone-test.mjs, 2026-12-04: its fields kept
- * the 2.54:1 border and a focused field had only a colour change). The same two rules, scoped to the editor itself. */
-.sie-ov :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid #b34d00;
-  outline-offset: 2px;
-}
-.sie-ov :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) {
-  border-color: #6b7280;
-}
-/* CONTRAST 1204: the Support status words on the pending pill were #64748b on #fff1d6 (4.26:1, scan 2026-12-04): slate-600
- * #475569 on the same pill is 6.8:1. The resolved and closed words keep their own ink (the rules above). */
-.admin-shell .admin-content .support-admin__status { color: #475569; }
-.admin-shell .admin-content,
-.admin-shell .m-sheet,
-.admin-shell .admin-editor-modal,
-.admin-shell [role="dialog"] { scroll-padding-top: 5rem; scroll-padding-bottom: 6.5rem; }
-
-@media (max-width: 767px) {
-  .admin-shell :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) {
-    border-color: #6b7280;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  .sie-in { width: 100%; }
-  .admin-shell .m-tabbar,
-  .admin-shell .sal-chip,
-  .admin-shell .sal-btn { scroll-margin-bottom: 6.5rem; }
-  .admin-shell .spn-chip,
-  .admin-shell .spn-file,
-  .admin-shell input.spn-file,
-  .admin-shell input[type="file"]:not(.sr-only) { min-width: 44px; min-height: 44px; }
-  .sie-ov .sie-body { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .sie-ov .sie-table td:last-child,
-  .sie-ov .sie-table th:last-child { scroll-margin-inline: 1rem; }
-  .admin-shell .theme-editor__preview-stage,
-  .admin-shell .topbar-editor__preview-stage { overflow-x: auto; }
-}
-
-/* ===== INVENTORY 1202: the Inventory screen redesigned for the job it is opened for (owner: "re design invertory layout ux ui
- * backends"). Measured on the LIVE screen first (scripts/live-admin-inventory-probe.mjs, read-only, sample data, 2026-12-02):
- *  - phone 390 px: seven full-width buttons stacked (410 px), five stat tiles, then the 919 px expenses form, so the first product
- *    card started at y = 2,582 (three screens down); the search box was drawn 352 px tall (a column flex gave it a flex-basis);
- *  - desktop 1280 px: the table was 1,034 px wide in a 939 px box, so the Adjust buttons were cut off at the box's edge and the
- *    list started at y = 1,172, under the expenses form; "Edit product" sat alone on a second header line.
- * What changes (CSS only; the compiled markup is untouched, so nothing a script or a test reads moves in the DOM):
- *  [inv-1] the page (a one-column grid) shows its parts in working order: header, totals, search and filters, the list, and the
- *          expenses form LAST (setting expenses is the rare job; finding a size and adjusting it is the daily one). Anything an
- *          add-on inserts keeps its own place between the header and the expenses form.
- *  [inv-2] desktop header: the six actions and "Edit product" on one row, the "Updated" time at the end of that row.
- *  [inv-3] phone header: the actions as a two-column grid of 44 px buttons (about 200 px instead of 410), the time under them.
- *  [inv-4] the search box is one 44 px line again on a phone; on a phone the three filters share one row.
- *  [inv-5] desktop table: fits its box (no sideways scroll at 1280), tighter rows, and the Adjust column stays in view (sticky at
- *          the end edge) whenever the table does have to scroll (tablets).
- *  [inv-6] phone cards: the stock state and the Adjust button share one row, so every card is shorter.
- * Not changed: the numbers, the words, the order of the buttons, the expenses form itself, the dark theme's colours. */
-
-/* [inv-1] */
-.admin-shell .admin-content .inventory-page > * { order: 2; }
-.admin-shell .admin-content .inventory-page > .inventory-heading { order: 0; }
-.admin-shell .admin-content .inventory-page > .inventory-stats { order: 1; }
-.admin-shell .admin-content .inventory-page > .inventory-toolbar { order: 2; }
-.admin-shell .admin-content .inventory-page > :is(.inventory-table-wrap, .inventory-mobile-list) { order: 3; }
-.admin-shell .admin-content .inventory-page > .inventory-finance { order: 9; }
-
-/* [inv-2] */
-@media (min-width: 768px) {
-  .admin-shell .admin-content .inventory-heading__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-  .admin-shell .admin-content .inventory-heading__actions > :is(.inventory-refresh, .spt-pe-open) { min-height: 2.75rem; padding-inline: .875rem; white-space: nowrap; margin: 0; }
-  .admin-shell .admin-content .inventory-heading__actions > .inventory-live-status { order: 99; flex-basis: auto; margin-inline-start: auto; font-size: .75rem; }
-}
-
-/* [inv-3] phone header: the compiled build stacks the actions with a stronger rule, hence the longer selector and !important */
-@media (max-width: 767px) {
-  .admin-shell .admin-content .inventory-page .inventory-heading > .inventory-heading__actions {
-    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem !important; align-items: stretch;
-  }
-  .admin-shell .admin-content .inventory-page .inventory-heading__actions > :is(.inventory-refresh, .spt-pe-open) {
-    width: 100% !important; min-width: 0 !important; min-height: 2.75rem; margin: 0 !important; padding-inline: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .admin-shell .admin-content .inventory-page .inventory-heading__actions > .inventory-live-status { grid-column: 1 / -1; order: 99; flex-basis: auto; }
-}
-
-/* [inv-4] [inv-6] phones and tablets (the build shows the card list up to 1023 px) */
-@media (max-width: 1023px) {
-  .admin-shell .admin-content .inventory-toolbar { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-  .admin-shell .admin-content .inventory-toolbar > * { min-width: 0; }
-  .admin-shell .admin-content .inventory-toolbar > .inventory-search { height: auto !important; min-height: 2.75rem; align-items: center; }
-  .admin-shell .admin-content .inventory-toolbar > .inventory-results { justify-self: end; }
-  .admin-shell .admin-content .inventory-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: .5rem; }
-  .admin-shell .admin-content .inventory-filter-grid select { min-width: 0; width: 100%; text-overflow: ellipsis; padding-inline-end: 1.75rem; }
-
-  .admin-shell .admin-content .inventory-card {
-    display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; row-gap: .625rem;
-  }
-  .admin-shell .admin-content .inventory-card > * { grid-column: 1 / -1; min-width: 0; }
-  .admin-shell .admin-content .inventory-card > .inventory-card__stock { grid-column: 1; grid-row: 2; }
-  .admin-shell .admin-content .inventory-card > .inventory-card__stock > .inventory-stock-badge { width: auto; max-width: 100%; justify-self: start; align-self: start; }
-  .admin-shell .admin-content .inventory-card > .inventory-adjust-button--wide { grid-column: 2; grid-row: 2; width: auto !important; padding-inline: 1rem; white-space: nowrap; }
-  .admin-shell .admin-content .inventory-card > .inventory-card__metrics { grid-row: 3; margin: 0; }
-}
-
-/* [inv-5] */
-@media (min-width: 768px) {
-  .admin-shell .admin-content .inventory-table { min-width: 0 !important; width: 100%; table-layout: auto; }
-  .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td) { min-width: 0 !important; padding-inline: .5rem !important; }
-  .admin-shell .admin-content .inventory-table .inventory-product-cell { width: 13rem; max-width: 13rem; }
-  .admin-shell .admin-content .inventory-table > tbody > tr > td { padding-block: .625rem !important; vertical-align: middle; }
-  .admin-shell .admin-content .inventory-table .inventory-ledger-mini { line-height: 1.3; }
-  .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td):last-child {
-    position: sticky; inset-inline-end: 0; z-index: 1; background-color: var(--ak-surface, #ffffff);
-    box-shadow: -1px 0 0 var(--ak-line, #e2e8f0);
-  }
-  :root[dir="rtl"] .admin-shell .admin-content .inventory-table > :is(thead, tbody) > tr > :is(th, td):last-child { box-shadow: 1px 0 0 var(--ak-line, #e2e8f0); }
-}
-
-/* ADMIN MENU LITE 1206: the backend menu (the admin sidebar) is lighter: the nav labels drop to weight 500 and the line
- * icons to a 1.5 stroke. Colours, sizes and the 44px rows are unchanged, so contrast and tap targets hold. */
-.admin-shell .admin-sidebar .admin-nav-item { font-weight: 500; }
-.admin-shell .admin-sidebar .admin-nav-item svg { stroke-width: 1.5; }
-
-/* SMALL TEXT 1205 (owner, 2026-12-05: "fix small text mobile admin"): on a phone, the admin's table headers and labels and its
- * text-xs link buttons were 12-13px (the admin's own floor rules: max(12px, .75rem) on th and small, and .8125rem on text-xs
- * buttons, all !important). They go to 14px on a phone only, in the admin content area. The desktop sizes are unchanged, and
- * the 44px tap targets are kept. Placed last, with the same specificity as the floor rules, so it wins by order. */
-@media (max-width: 640px) {
-  .admin-shell .admin-content th:not(.spt-keep) { font-size: .875rem !important; }
-  .admin-shell .admin-content td { font-size: .875rem; }
-  .admin-shell .admin-content button.text-xs { font-size: .875rem !important; }
-}
-
-/* ADMIN ACCENT 1206 (owner, 2026-12-06: "check backends css colors then remove any red and blue color", choice 1: the rust-red
- * buttons become the logo orange). The compiled admin sets --admin-action (#9a452c, rust) on .admin-shell; this block sets the same
- * tokens to the brand's dark orange (#b34d00: 5.28:1 with white text), its hover (#8f4200) and the shadcn-style accent (HSL of
- * #b34d00). Loaded after the compiled admin, so it wins at the same specificity. Error and warning reds are not touched. */
-/* html .admin-shell: one step more specific than the admin's own .admin-shell, so the order the admin sheet loads in does not matter */
-html .admin-shell {
-  --admin-action: #b34d00;
-  --admin-action-hover: #8f4200;
-  --admin-accent: 25.8 100% 35.1%;
 }

@@ -5,14 +5,13 @@
 //   npm run test:card-size-picker   (needs the sandbox up: npm run sandbox)
 //
 // Checks: the row opens and lists the sizes in ladder order; an out-of-stock size is disabled; a size adds ONE line with its
-// size and SKU and stays on the shop; Escape closes the row; a garment with several fits opens the same row and a size adds
-// the product page's default fit;
+// size and SKU and stays on the shop; Escape closes the row; a garment with a fit to choose still goes to its product page;
 // an accessory (no sizes) still adds in one tap; the Arabic labels; no page error.
 import { chromium } from 'playwright'
 
 const BASE = 'http://localhost:4173'
 const GARMENT = 'cagliari-calcio-backpack' // no fit choice: the row opens on the card
-const FITTED = 'cagliari-calcio-sweatshirt-navy' // several fits: the row opens, and a size adds the default fit (normal)
+const FITTED = 'cagliari-calcio-sweatshirt-navy' // several fits: goes to its product page
 const ACCESSORY = 'cagliari-calcio-sock' // no size rows: adds in one tap
 const ROWS = {
   [GARMENT]: [['M', 0, false], ['S', 4, true], ['L', 2, true]],
@@ -75,22 +74,16 @@ head('Escape closes the row without adding')
   await ctx.close()
 }
 
-head('a garment with several fits: the row opens, and a size adds the default fit')
+head('a garment with a fit to choose still goes to its product page')
 {
   const { ctx, p } = await open('ar')
   const plus = p.locator('button[aria-label^="اختر المقاس"][aria-label*="سويت"]').first()
   if (await plus.count()) {
     await plus.click({ timeout: 4000 }).catch(() => {})
-    await p.waitForTimeout(300)
-    const row = p.locator('[role="group"][aria-label^="اختر المقاس"]')
-    is((await row.count()) === 1 && new URL(p.url()).pathname === '/shop', 'the + opens the size row on the card, with several fits too, and stays on the shop', new URL(p.url()).pathname)
-    await row.locator('button', { hasText: /^M$/ }).click({ timeout: 3000 })
-    await p.waitForTimeout(300)
-    const c = await cart(p)
-    is(c.length === 1 && c[0].slug === FITTED && c[0].size === 'M' && c[0].fit === 'normal' && c[0].sku === `${FITTED.toUpperCase()}-M`,
-      'a size adds the product page default fit, with its size and SKU', JSON.stringify(c.map((x) => [x.slug, x.size, x.fit, x.sku])))
+    await p.waitForTimeout(400)
+    is(new URL(p.url()).pathname.startsWith('/product/'), 'a garment with several fits navigates to its product page', new URL(p.url()).pathname)
   } else {
-    is(true, 'a garment with several fits (no such card on this grid: skipped)')
+    is(true, 'a garment with several fits navigates (no such card on this grid: skipped)')
   }
   await ctx.close()
 }

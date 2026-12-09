@@ -78,9 +78,8 @@ export default function ProductCard({ product }) {
   function quickAdd(e) {
     e.preventDefault()
     if (soldOut) return
-    // A sized garment opens the size row whatever its fit count. With several fits the row adds the product page's own
-    // default fit (fitsFor(product).default), so the line is what the product page would have added without a fit change.
-    if (hasSizes === true) { setPicking((p) => !p); return }
+    const oneFit = (fitsFor(product)?.options?.length ?? 0) <= 1
+    if (hasSizes === true && oneFit) { setPicking((p) => !p); return }
     if (hasSizes !== false) { navigate(`/product/${product.slug}`); return }
     add(product)
     setAdded(true)
@@ -251,8 +250,7 @@ export default function ProductCard({ product }) {
                       disabled={!inStock}
                       onClick={(e) => {
                         e.preventDefault(); e.stopPropagation()
-                        const fitOptions = fitsFor(product)?.options?.length ?? 0
-                        add(product, 1, s, fitOptions > 1 ? (fitsFor(product)?.default ?? null) : null, row?.sku ?? null)
+                        add(product, 1, s, null, row?.sku ?? null)
                         setPicking(false)
                         setAdded(true)
                         setTimeout(() => setAdded(false), 1200)

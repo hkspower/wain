@@ -320,10 +320,10 @@ is(iPrd > 0 && /RewriteCond %\{DOCUMENT_ROOT\}\/api\/sitemap-products\.php -f\s*
 is(iIdx < iGuard && iPrd < iGuard, 'both sitemap rules come BEFORE the "real files always win" guard, so the PHP generator beats the static file')
 is(lineOf(/sitemap-pages\.xml/) === -1, '.htaccess has no rule for /sitemap-pages.xml: it is the static file in the web root (no PHP generator, no database)')
 const apiHt = read(join(STORE, '.htaccess'))
-is(/<FilesMatch "\^\(sitemap-\(index\|products\)\|llms\)\\\.php\$">\s*\n\s*Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" "expr=%\{REQUEST_STATUS\} == 200 \|\| %\{REQUEST_STATUS\} == 304"/.test(apiHt),
-  'api/.htaccess: the two PHP sitemaps (and llms.php, SEO-1202) get public max-age=3600 + swr=86400 on 200/304 only (errors stay no-store)')
+is(/<FilesMatch "\^sitemap-\(index\|products\)\\\.php\$">\s*\n\s*Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" "expr=%\{REQUEST_STATUS\} == 200 \|\| %\{REQUEST_STATUS\} == 304"/.test(apiHt),
+  'api/.htaccess: the two PHP sitemaps get public max-age=3600 + swr=86400 on 200/304 only (errors stay no-store)')
 is(/<FilesMatch "\^\(config\\\.php[^"]*seo-runtime\\\.php/.test(apiHt), 'api/.htaccess denies seo-runtime.php (the include) by name')
-is(!/sitemap-(index|products)\\?\.php/.test(apiHt.replace(/<FilesMatch "\^\(sitemap-\(index\|products\)\|llms\)\\\.php\$">[\s\S]*?<\/FilesMatch>/, '')),
+is(!/sitemap-(index|products)\\?\.php/.test(apiHt.replace(/<FilesMatch "\^sitemap-\(index\|products\)\\\.php\$">[\s\S]*?<\/FilesMatch>/, '')),
   'api/.htaccess: the sitemap scripts are not denied anywhere (they must be reachable through the rewrite)')
 is(/^\s*<FilesMatch "\\\.\(xml\|txt\|webmanifest\|json\)\$">\s*$/m.test(htaccess), 'root .htaccess: static *.xml gets the one-hour tier')
 
@@ -340,15 +340,6 @@ const prodR = inspectUrlset(prodXml)
 report('public/sitemap-pages.xml validates (strict XML, https www locs, hreflang reciprocal, lastmod W3C and not future)', pagesR, `${pagesR.urls.length} URLs`)
 report('public/sitemap-products.xml validates', prodR, `${prodR.urls.length} URLs`)
 is(!/\bpriority\b|\bchangefreq\b/.test(pagesXml + prodXml), 'no <priority>/<changefreq> (Google ignores them)')
-// THE SHOP'S PRODUCTS, NOT THE CATALOG'S (2026-12-09). The fixture is the live api's list (r=products): the same rule the shop lists by, and
-// the list the products sitemap serves while the database is down. The committed file and the generator must both hold to it.
-const LISTED = JSON.parse(read(join(WEB, 'scripts', 'fixtures', 'shop-listable-products-2026-12-09.json'))).map((p) => p.slug).sort()
-const fallbackSlugs = [...new Set(prodR.urls.map((u) => u.loc.replace(`${ORIGIN}/product/`, '').replace(/\?lang=en$/, '')))].sort()
-is(JSON.stringify(fallbackSlugs) === JSON.stringify(LISTED) && prodR.urls.length === LISTED.length * 2,
-  'public/sitemap-products.xml lists exactly the products the shop lists, each in both languages',
-  `${fallbackSlugs.length} products, ${prodR.urls.length} URLs; extra ${fallbackSlugs.filter((s) => !LISTED.includes(s)).slice(0, 5).join(' ')}`)
-is(/PRODUCTS\.filter\(\(p\) => SHOP_LISTABLE\.has\(p\.slug\)\)/.test(read(join(WEB, 'scripts', 'generate-seo.mjs'))),
-  'the generator writes the products fallback from the shop\'s list, not from the whole catalog (npm run seo / release would put hidden products back)')
 is(new Set([...pagesR.urls, ...prodR.urls].map((u) => u.loc)).size === pagesR.urls.length + prodR.urls.length,
   'no URL appears in two child files')
 
@@ -380,12 +371,9 @@ const CODE_ONLY_PAGES = ['/catalogue']
 is(sortj(seoPagePaths.filter((p) => !CODE_ONLY_PAGES.includes(p))) === sortj(seoCfgPaths) && CODE_ONLY_PAGES.every((p) => seoPagePaths.includes(p) && !seoCfgPaths.includes(p)),
   'seo-page.php indexable pages == STORE_SEO_PAGE_PATHS + the code-only /catalogue', seoPagePaths.join(' '))
 is(sortj(genPaths) === sortj(pagePaths), 'generator pages == committed sitemap-pages.xml', genPaths.join(' '))
-// SEO-1202: /catalogue is in the static pages file since 2026-11-19; the PHP products sitemap lists it (first, dated by the newest product) ONLY while
-// that file does not, so the index never names it twice (the live scan of 2026-12-02 found it in both children)
+// /catalogue is listed by the PHP products sitemap (it is dated by the products it shows), so the static pages file does not need it
 const inProductsPhp = read(join(STORE, 'sitemap-products.php'))
-is(/sporta_sitemap_url_pair\(SPORTA_SITEMAP_ORIGIN \. '\/catalogue'/.test(inProductsPhp) && /!sporta_sitemap_pages_list\('\/catalogue'\)/.test(inProductsPhp),
-  'sitemap-products.php lists /catalogue (first, dated by the newest product) only while sitemap-pages.xml does not')
-is(/<loc>https:\/\/www\.sporta\.com\.kw\/catalogue<\/loc>/.test(read(join(PUB, 'sitemap-pages.xml'))), 'the committed sitemap-pages.xml lists /catalogue (so the live products sitemap leaves it out)')
+is(/sporta_sitemap_url_pair\(SPORTA_SITEMAP_ORIGIN \. '\/catalogue'/.test(inProductsPhp), '/catalogue is listed by sitemap-products.php (first, dated by the newest product)')
 const missing = seoPagePaths.filter((p) => !genPaths.includes(p) && p !== '/catalogue')
 if (missing.length) gap(`the generator and the committed sitemap-pages.xml lack ${missing.join(', ')}, which seo-page.php serves as an INDEXABLE page (and the live sitemap lists)`,
   '`npm run seo` is part of `npm run release`; shipping its sitemap-pages.xml over the live file would drop it')
@@ -656,11 +644,8 @@ http_response_code(404); echo 'nf';
   is(sortj(apiSlugs) === sortj(active), 'GET api.php?r=products returns the 11 active products (the reference list)', String(apiSlugs.length))
   is(sortj(decoded) === sortj(apiSlugs.filter(routable)), 'sitemap products == the API products the page router can answer, slug for slug (decoded)', `${decoded.length} products, ${prI.urls.length} URLs`)
   is(!decoded.some((s) => !routable(s)) && apiSlugs.some((s) => !routable(s)), 'a slug the router cannot answer (space, &, <, quotes, %, +, Arabic) is in the shop but NOT in the sitemap')
-  is(prI.urls.length === 2 * apiSlugs.filter(routable).length, 'URL count = 2 x listed products (the Arabic address and the ?lang=en address of each)')
-  // SEO-1202: this site ships the committed sitemap-pages.xml, which lists /catalogue: the products file leaves it out, so the index names it ONCE
-  const pgUrls = inspectUrlset(pgR.body).urls.map((u) => u.loc)
-  is(catUrls.length === 0 && pgUrls.includes(`${ORIGIN}/catalogue`) && pgUrls.includes(`${ORIGIN}/catalogue?lang=en`),
-    '/catalogue is listed once across the index: in sitemap-pages.xml, not again in sitemap-products.xml', `products ${catUrls.length}, pages ${pgUrls.filter((u) => /catalogue/.test(u)).length}`)
+  is(prI.urls.length === 2 * apiSlugs.filter(routable).length + 2, 'URL count = 2 x listed products + the /catalogue pair (the Arabic address and the ?lang=en address of each)')
+  is(catUrls.length === 2 && catUrls[0].loc === `${ORIGIN}/catalogue` && catUrls[1].loc === `${ORIGIN}/catalogue?lang=en` && prI.urls[0].loc === `${ORIGIN}/catalogue`, '/catalogue and /catalogue?lang=en are listed, first, with the same hreflang trio as every other page', catUrls.map((u) => u.loc).join(' '))
   is(!decoded.includes(slugs.hidden) && !decoded.includes(slugs.hidden2) && !/hidden-product/.test(prR.body), 'inactive (hidden) products are absent')
   is(decoded.includes(slugs.hb) && !/hidden-brand|Hidden/.test(prR.body), 'a product of a HIDDEN brand stays listed (the brand is not the product) and the brand never appears')
   is(prI.urls.every((u) => u.loc.startsWith(`${ORIGIN}/product/`) || /^https:\/\/www\.sporta\.com\.kw\/catalogue(\?lang=en)?$/.test(u.loc)), 'every loc is https://www.sporta.com.kw/product/... or the /catalogue page')
@@ -759,7 +744,7 @@ http_response_code(404); echo 'nf';
     const got = [...new Set(rr.urls.filter((u) => u.loc.includes('/product/')).map((u) => decodeURIComponent(new URL(u.loc).pathname.slice('/product/'.length))))]
     is(sortj(got) === sortj(['plain-shirt']), 'default rules: only the product with a size row AND a photo is in the sitemap (the others are hidden)', got.join(', ') || 'none')
     const rr2 = inspectUrlset((await get(A, '/sitemap-products.xml')).body)
-    is(new Set(rr2.urls.map((u) => u.loc)).size === 2 * apiSlugs.filter(routable).length, 'and with both switches off (the other instances) every active product the router can answer is still listed, as before')
+    is(new Set(rr2.urls.map((u) => u.loc)).size === 2 * apiSlugs.filter(routable).length + 2, 'and with both switches off (the other instances) every active product the router can answer is still listed, as before (plus the /catalogue pair)')
     sql('sitemapchk', "delete from product_variants where sku in ('SMK-PLAIN-M', 'SMK-RED-M')")
   }
 
@@ -781,29 +766,13 @@ http_response_code(404); echo 'nf';
   const downI = inspectUrlset(down.body)
   const staticN = inspectUrlset(prodXml).urls.length
   if (down.status === 200) {
-    // The fallback is served with a 200 on purpose (not empty, so Google does not read it as "everything deleted"). It must carry the
-    // products the shop lists, which is what the database would have listed: the 14 hidden products were in it until 2026-12-09.
-    const downSlugs = [...new Set(downI.urls.map((u) => u.loc.replace(`${ORIGIN}/product/`, '').replace(/\?lang=en$/, '')))].sort()
-    is(JSON.stringify(downSlugs) === JSON.stringify(LISTED), 'database down: the fallback lists exactly the products the shop lists (the live api list, in both languages)',
-      `${downSlugs.length} products; extra ${downSlugs.filter((s) => !LISTED.includes(s)).slice(0, 5).join(' ')}`)
-    is(downI.urls.length === staticN && !downI.problems.length, 'the fallback is the full, valid committed list', `${downI.urls.length} URLs`)
+    gap(`database down: sitemap-products.xml answers 200 with the SHIPPED static file (${downI.urls.length} URLs, dated at the last release), not a 5xx`,
+      `Cache-Control "${down.headers['cache-control']}". Not empty, so Google does not read it as "everything deleted", but products added or removed since the release are wrong until the database is back`)
+    is(downI.urls.length === staticN && !downI.problems.length, 'the stale fallback is at least the full, valid committed list', `${downI.urls.length} URLs`)
     is(/no-cache|no-store/.test(down.headers['cache-control'] ?? ''), 'the stale fallback is sent no-cache (it will be refetched the moment the database is back)')
   } else is(down.status >= 500, 'database down: a 5xx, not a healthy 200', String(down.status))
   const downIdx = await get(D, '/sitemap.xml')
   is(downIdx.status === 200 && !inspectIndex(downIdx.body).problems.length, 'database down: the index is still valid (products child without lastmod)')
-
-  // SEO-1202: a web root whose page sitemap is absent (or an older build's, without /catalogue) still gets /catalogue from the products file, first
-  {
-    const siteP = mkSite('siteP', { statics: false })
-    const Pp = await serve(5, siteP, cfg('p', DB_PORT, 'sitemapchk'))
-    const pp = inspectUrlset((await get(Pp, '/sitemap-products.xml')).body)
-    is(pp.urls.length === 2 * apiSlugs.filter(routable).length + 2 && pp.urls[0].loc === `${ORIGIN}/catalogue` && pp.urls[1].loc === `${ORIGIN}/catalogue?lang=en`,
-      'no page sitemap beside it: /catalogue and /catalogue?lang=en are listed first in the products file, with the same hreflang trio', `${pp.urls.length} URLs, first ${pp.urls[0] && pp.urls[0].loc}`)
-    writeFileSync(join(siteP, 'sitemap-pages.xml'), read(join(PUB, 'sitemap-pages.xml')).replace(/<url>\s*<loc>https:\/\/www\.sporta\.com\.kw\/catalogue(\?lang=en)?<\/loc>[\s\S]*?<\/url>\s*/g, ''))
-    const po = inspectUrlset((await get(Pp, '/sitemap-products.xml')).body)
-    is(po.urls[0] && po.urls[0].loc === `${ORIGIN}/catalogue` && po.urls.length === 2 * apiSlugs.filter(routable).length + 2,
-      'a page sitemap WITHOUT /catalogue (an older build): the products file lists it', `${po.urls.length} URLs`)
-  }
 
   const siteN = mkSite('siteN', { statics: false })
   const N = await serve(3, siteN, cfg('n', 3394, 'sitemapchk'))
@@ -827,9 +796,7 @@ http_response_code(404); echo 'nf';
       ['without the 503 for an empty catalogue', 'sitemap-products.php', "if ($rows === []) {", 'if (false) {', null],
       ['without the photo-exists check (a stale path is advertised)', 'sitemap-products.php', " && is_file($root . $one)", '',
         (b) => !/gone-0a1b2c3d4e/.test(b)],
-      ['without the ETag', 'sitemap-products.php', "sporta_seo_send_validated(sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, !sporta_sitemap_pages_list('/catalogue')));", "echo sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, !sporta_sitemap_pages_list('/catalogue'));", null],
-      ['listing /catalogue in both sitemaps again', 'sitemap-products.php', "$images, !sporta_sitemap_pages_list('/catalogue')));", '$images, true));',
-        (b) => !/<loc>https:\/\/www\.sporta\.com\.kw\/catalogue<\/loc>/.test(b)],
+      ['without the ETag', 'sitemap-products.php', 'sporta_seo_send_validated(sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, true));', 'echo sporta_sitemap_product_xml($rows, $hasUpdatedAt, $images, true);', null],
     ]
     let n = 10
     for (const [label, file, from, to, ok2] of cuts) {

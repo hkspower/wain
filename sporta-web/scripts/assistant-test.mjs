@@ -702,11 +702,11 @@ head('search: exact colours first, hoodies carried, "not carried" means it')
   is(slugs(A.taupe).slice(0, 3).every((x) => x.includes('taupe')), '"taupe" leads with the three Taupe pieces', slugs(A.taupe).join(','))
   is(slugs(A.coffee).slice(0, 2).every((x) => x.includes('coffee')), '"coffee" leads with the Coffee Brown pieces', slugs(A.coffee).join(','))
   is(slugs(A.soft).length > 0 && slugs(A.soft).every((x) => x.startsWith('cloudsoft-')), '"soft" finds the Cloudsoft line again', slugs(A.soft).join(','))
-  // Sporta Outlet / «سبورتا أوتلت» is a category: they are carried.
+  // Hoodies & Jackets / «هوديز وجواكيت» is a category: they are carried.
   for (const q of ['هودي', 'عندكم هودي؟', 'hoodies', 'do you have hoodies', 'هوديز']) {
     is(A[q].intent === 'search' && slugs(A[q]).length > 0 && (A[q].data.items.every((p) => p.category === 'outerwear'))
        && !/do not carry|ما عندنا/.test(A[q].reply),
-       `"${q}" is the Sporta Outlet shelf, not "we do not carry that"`, `${A[q].reply.slice(0, 20)} ${slugs(A[q]).join(',')}`)
+       `"${q}" is the Hoodies & Jackets shelf, not "we do not carry that"`, `${A[q].reply.slice(0, 20)} ${slugs(A[q]).join(',')}`)
   }
   is(/found/.test(A['grey hoodie'].reply) && slugs(A['grey hoodie'])[0].includes('grey'), '"grey hoodie" leads with a grey jacket', slugs(A['grey hoodie']).join(','))
   // A thing the shop does not sell, with a colour: "not carried" over the colour's
@@ -723,7 +723,7 @@ head('search: exact colours first, hoodies carried, "not carried" means it')
   // Every 'unstocked' word really is absent from the catalogue and the categories.
   const absent = await php(`require ${JSON.stringify(SP)}; require ${JSON.stringify(AP)};
     $cat = assistant_catalogue(store_db()); $out = [];
-    $ct = []; foreach (['women', 'men', 'outerwear', 'accessories', 'Sporta Outlet', 'Accessories', 'سبورتا أوتلت', 'إكسسوارات', 'نساء', 'رجال'] as $c)
+    $ct = []; foreach (['women', 'men', 'outerwear', 'accessories', 'Hoodies & Jackets', 'Accessories', 'هوديز وجواكيت', 'إكسسوارات', 'نساء', 'رجال'] as $c)
       foreach (assistant_tokens($c) as $t) $ct[] = $t;
     foreach (array_keys(assistant_vocab()['unstocked']) as $w) {
       $hit = assistant_word_hit($ct, $w);
@@ -798,18 +798,17 @@ head('the copy: one register for search, digits that never mix, the full returns
      'found_other says "the same kind", not "the closest"', other)
   // Returns: the exception beside the promise, saying what is still allowed.
   const [ret, retAr] = [await c('returns', false), await c('returns', true)]
-  is(/^You can request a free return or exchange within 14 days of delivery if the item is unworn with its tags; some items need our review before an exchange\./.test(ret),
-     'returns (en): a free return or exchange can be REQUESTED (the live About page\'s sentence), 14 days, the condition and the exception in one sentence', ret)
-  is(!/women/i.test(ret) && !/النسائية/.test(retAr), 'and no flat "women\'s clothing cannot be exchanged": the rule is a per-product flag whose page says "ask us to review"', ret)
+  is(/^Returns and exchanges are free within 14 days of delivery if the item is unworn with its tags; women's clothing can be returned but not exchanged\./.test(ret),
+     'returns (en): free, 14 days, the condition and the exception in one sentence, in full words', ret)
   is(/the phone number on the order/.test(ret) && !/the phone on the order/.test(ret), 'and "the phone NUMBER on the order", not the handset', ret)
   // THE SIBLING THAT FORGOT THEM: stage_delivered promised an exchange for
   // every delivered order, women's leggings included, with no condition.
   const [del, delAr] = [await c('stage_delivered', false), await c('stage_delivered', true)]
-  is(/unworn item with its tags/.test(del) && /some items need our review before an exchange/.test(del) && /14 days from delivery/.test(del),
-     'stage_delivered (en) carries the condition and the review exception', del)
-  is(/غير ملبوسة وبطاقاتها عليها/.test(delAr) && /وبعض القطع يحتاج استبدالها إلى مراجعتنا أولًا/.test(delAr) && /١٤ يومًا/.test(delAr)
+  is(/unworn item with its tags/.test(del) && /women's clothing can be returned but not exchanged/.test(del) && /14 days from delivery/.test(del),
+     'stage_delivered (en) carries the condition and the women\'s-clothing exception', del)
+  is(/غير ملبوسة وبطاقاتها عليها/.test(delAr) && /ما عدا الملابس النسائية فإرجاع فقط/.test(delAr) && /١٤ يومًا/.test(delAr)
      && /لإرجاع أو استبدال/.test(delAr) && !/إلا للملابس/.test(delAr),
-     'stage_delivered (ar) too — the exchange inside the same 14 days and condition, with the review exception', delAr)
+     'stage_delivered (ar) too — the exchange inside the same 14 days and condition, «ما عدا … فإرجاع فقط»', delAr)
   // The other two siblings: cancel's return carries its condition, location
   // its "for confirmed orders".
   const [can, canAr, loc, locAr] = [await c('cancel', false), await c('cancel', true), await c('location', false), await c('location', true)]
@@ -818,8 +817,8 @@ head('the copy: one register for search, digits that never mix, the full returns
   // Checkout is «إتمام الطلب» everywhere, including the no-settings payment line.
   const payNull = await php(`require ${JSON.stringify(AP)}; echo json_encode(assistant_payment_line(null, true, '+965 1'), JSON_UNESCAPED_UNICODE);`)
   is(/عند إتمام الطلب/.test(payNull) && !/إتمام الشراء/.test(payNull), 'the payment fallback calls checkout «إتمام الطلب», like every other line', payNull)
-  is(/^تقدر تطلب إرجاع أو استبدال مجانًا خلال ١٤ يومًا/.test(retAr) && /غير ملبوسة وبطاقاتها عليها/.test(retAr) && /وبعض القطع يحتاج استبدالها إلى مراجعتنا أولًا/.test(retAr),
-     'returns (ar): the request, the condition and the exception', retAr)
+  is(/^الإرجاع والاستبدال مجانيان خلال ١٤ يومًا/.test(retAr) && /غير ملبوسة وبطاقاتها عليها/.test(retAr) && /الملابس النسائية فإرجاع فقط/.test(retAr),
+     'returns (ar): the dual, the condition and the exception', retAr)
   is(!/ومعها البطاقات/.test(retAr), 'and not the stiff «ومعها البطاقات»')
   const cancelAr = await c('cancel', true)
   is(/كلّمنا أو راسلنا واتساب/.test(cancelAr) && !/تواصل معنا فورًا باتصال/.test(cancelAr), 'cancel (ar) is Kuwaiti, not the calque «تواصل معنا باتصال أو واتساب»', cancelAr)
@@ -1121,7 +1120,7 @@ head('a greeting with a question gets the question answered')
 {
   const Y = [['مرحبا، عندكم احذية؟', 'ar', /^للأسف ما عندنا/], ['hi, do you have shoes?', 'en', /^Sorry, we do not carry/],
              ['hello do you sell socks', 'en', /^Sorry, we do not carry/], ['السلام عليكم عندكم بروتين', 'ar', /^للأسف ما عندنا/],
-             ['هلا، عندكم نايكي؟', 'ar', /^لا، هذي الماركة مو موجودة عندنا/], ['hi do you have anything for my wife', 'en', /found/],
+             ['هلا، عندكم نايكي؟', 'ar', /^ما لقيت شي/], ['hi do you have anything for my wife', 'en', /found/],
              ['السلام عليكم، عندكم شي للبنات؟', 'ar', /^لقيت لك/]]
   const YA = await answersIn([], Y.map(([q, l]) => [q, l]))
   Y.forEach(([q, , re], i) => is(YA[i].intent === 'search' && re.test(YA[i].reply), `"${q}" -> search, answered`, `${YA[i].intent} ${YA[i].reply.slice(0, 30)}`))
@@ -1227,9 +1226,9 @@ head('round three: a hello is a hello unless it asks for something')
              ['السلام عليكم موجودين؟', 'ar'], ['مسا الخير', 'ar'], ['حياكم الله', 'ar'], ['salamu alaikum', 'en'],
              ['hi, I have an inquiry', 'en'], ['hey, is anyone available', 'en'], ['hellooo', 'en'], ['I have a question', 'en']]
   const HA = await answersIn([], H)
-  H.forEach(([q], i) => is(HA[i].intent === 'greeting' && !HA[i].data && /^(?:بخير الحمد لله، تسلم\. |I am well, thank you\. )?(Welcome|أهلًا)/.test(HA[i].reply), `"${q}" is the welcome`, `${HA[i].intent} ${HA[i].reply.slice(0, 30)}`))
+  H.forEach(([q], i) => is(HA[i].intent === 'greeting' && !HA[i].data && /^(Welcome|أهلًا)/.test(HA[i].reply), `"${q}" is the welcome`, `${HA[i].intent} ${HA[i].reply.slice(0, 30)}`))
   // ...while one that names something is still searched, exactly as without the hello.
-  const S = [['مرحبا، عندكم احذية؟', 'ar', /^للأسف ما عندنا/], ['هلا، عندكم نايكي؟', 'ar', /^لا، هذي الماركة مو موجودة عندنا/],
+  const S = [['مرحبا، عندكم احذية؟', 'ar', /^للأسف ما عندنا/], ['هلا، عندكم نايكي؟', 'ar', /^ما لقيت شي/],
              ['hi, do you have leggings?', 'en', /^Here is what I found/], ['السلام عليكم، عندكم شي للبنات؟', 'ar', /^لقيت لك/],
              ['hello, anything under 5 kd?', 'en', /^Here is what I found/], ['هلا، عندكم ملابس رياضية؟', 'ar', /مختارات/]]
   const SA = await answersIn([], S.map(([q, l]) => [q, l]))
@@ -1300,15 +1299,15 @@ head('round three: a model may not turn a promise round')
     $c = fn ($k, $ar) => assistant_canned([], $k, $ar);
     $p = '+965 22091914';
     echo json_encode([
-      assistant_llm_accept($t('تم تسليم هذا الطلب. تقدر ترجع القطعة الملبوسة خلال ١٤ يومًا من الاستلام، والاستبدال بدون أي مراجعة. ابدأ من صفحة الإرجاع.'), $c('stage_delivered', true), null, true),
-      assistant_llm_accept($t("Returns and exchanges are free within 14 days of delivery if the item is unworn with its tags; no item needs our review before an exchange. Start on our Returns page with your order number and the phone number on the order, or WhatsApp us on $p."), $c('returns', false), null, false),
-      assistant_llm_accept($t("Returns are not free. Within 14 days of delivery, if the item is unworn with its tags, some items need our review before an exchange. Start on our Returns page with your order number and the phone number on the order, or WhatsApp us on $p."), $c('returns', false), null, false),
+      assistant_llm_accept($t('تم تسليم هذا الطلب. تقدر ترجع القطعة الملبوسة خلال ١٤ يومًا من الاستلام، والاستبدال للملابس النسائية فقط. ابدأ من صفحة الإرجاع.'), $c('stage_delivered', true), null, true),
+      assistant_llm_accept($t("Returns and exchanges are free within 14 days of delivery if the item is unworn with its tags; women's clothing can be exchanged but not returned. Start on our Returns page with your order number and the phone number on the order, or WhatsApp us on $p."), $c('returns', false), null, false),
+      assistant_llm_accept($t("Returns are not free. Within 14 days of delivery, if the item is unworn with its tags, women's clothing can be returned but not exchanged. Start on our Returns page with your order number and the phone number on the order, or WhatsApp us on $p."), $c('returns', false), null, false),
       assistant_llm_accept($t('يسعدنا خدمتك عبر واتساب أو الاتصال على 965 22091914، أو عبر البريد cs@sporta.com.kw'), $c('contact', true), null, true),
       assistant_llm_accept($t('Your order has shipped and arrives today.'), $c('ask_track', false), null, false),
       assistant_llm_accept($t('Everything is free today!'), $c('found', false), null, false),
       assistant_llm_accept($t('everything is half price at checkout'), $c('no_offers', false), null, false),
-      assistant_llm_accept($t('الإرجاع والاستبدال مجانيان خلال ١٤ يومًا من الاستلام إذا كانت القطعة غير ملبوسة وبطاقاتها عليها، وكل القطع تستبدل بدون مراجعتنا. ابدأ من صفحة الإرجاع برقم طلبك ورقم الهاتف المسجّل فيه، أو راسلنا على واتساب ‎' . $p . '.'), $c('returns', true), null, true),
-      assistant_llm_accept($t("Returns and exchanges are free within 14 days of delivery, unworn or worn, tags optional; some items need our review before an exchange. Start on our Returns page with your order number and the phone number on the order, or WhatsApp us on $p."), $c('returns', false), null, false),
+      assistant_llm_accept($t('الإرجاع والاستبدال مجانيان خلال ١٤ يومًا من الاستلام إذا كانت القطعة غير ملبوسة وبطاقاتها عليها، والملابس النسائية تستبدل فقط بدون إرجاع. ابدأ من صفحة الإرجاع برقم طلبك ورقم الهاتف المسجّل فيه، أو راسلنا على واتساب ‎' . $p . '.'), $c('returns', true), null, true),
+      assistant_llm_accept($t("Returns and exchanges are free within 14 days of delivery, unworn or worn, tags optional; women's clothing can be returned but not exchanged. Start on our Returns page with your order number and the phone number on the order, or WhatsApp us on $p."), $c('returns', false), null, false),
       assistant_llm_accept($t('Delivery inside Kuwait is within 24 hours for confirmed orders, usually the same day, and it costs 1 KWD to every area. The courier calls before arriving.'), $c('delivery', false), null, false),
       assistant_llm_accept($t('Delivery inside Kuwait is within 24 hours for confirmed orders and costs 1 KWD — free to every area. The courier calls before arriving.'), $c('delivery', false), null, false),
       // Faithful rewordings of policy-free lines still pass.
@@ -1319,10 +1318,10 @@ head('round three: a model may not turn a promise round')
       array_map(fn ($k) => assistant_llm_rewordable([], $c($k, true), true), ['returns', 'cancel', 'delivery', 'payment', 'stage_delivered', 'stage_unpaid', 'money',
                                                                              'complaint', 'checkout_problem', 'coupon', 'coupon_problem', 'no_offers', 'offers_auto', 'ask_track', 'contact']),
     ], JSON_UNESCAPED_UNICODE);`)
-  const names = ['stage_delivered (ar) saying WORN items return and an exchange needs NO review', 'returns (en) with the exception reversed ("no item needs our review")',
+  const names = ['stage_delivered (ar) saying WORN items return and ONLY women\'s exchange', 'returns (en) with the exception reversed',
                  '"Returns are not free"', 'the Arabic contact line with the phone written «965 22091914» (no +, no mark)',
                  'ask_track reworded as "has shipped and arrives today"', '"Everything is free today!" for found',
-                 '"everything is half price at checkout" for no_offers', 'returns (ar) with "every piece is exchanged without our review"',
+                 '"everything is half price at checkout" for no_offers', 'returns (ar) with women\'s clothing "exchange only, no return"',
                  '"unworn or worn, tags optional"', '"usually the same day" added to delivery', '"free to every area" added beside the fee']
   names.forEach((n, i) => is(acc[i] === null, `refused: ${n}`, acc[i] === null ? 'refused' : String(acc[i]).slice(0, 50)))
   is(typeof acc[11] === 'string' && typeof acc[12] === 'string', 'while a faithful rewording of a found or greeting line still passes', `${acc[11]} / ${String(acc[12]).slice(0, 20)}`)
@@ -1741,7 +1740,7 @@ await R5('a changed address or phone, said as a predicate, is a change to an ord
 
 await R5('shopping for someone is not asking for a person (finding 5)', [
   ['I want a gift for someone', '!contact'], ['I need a gift for my manager', '!contact'], ['I want a jacket for my manager', '!contact'],
-  ['I need a jacket for someone tall', '!contact'], ['need a uniform for my staff', 'contact/wholesale'], ['we want a team kit for our staff', '!contact'],
+  ['I need a jacket for someone tall', '!contact'], ['need a uniform for my staff', '!contact'], ['we want a team kit for our staff', '!contact'],
   ['I want a tracksuit for an employee', '!contact'], ['want a hoodie for anyone', '!contact'], ['ابي جاكيت لموظفي', '!contact'],
   ['I need a manager jacket', '!contact'], ['I want a manager for my team', '!contact'],
   ['I need a human', 'contact'], ['I want an agent', 'contact'], ['I need a manager', 'contact'], ['I want a real person', 'contact'],
@@ -1777,7 +1776,7 @@ await R5('opting out, unsubscribing and asking for one\'s data reach a person (f
   ['please stop emailing me', 'contact/privacy_request'], ['remove my number from your list', 'contact/privacy_request'],
   ['delete my account', 'contact/privacy_request'], ['delete my data', 'contact/privacy_request'],
   ['please delete my personal data', 'contact/privacy_request'], ['what data do you keep about me', 'contact/privacy_request'],
-  ['do you share my information', 'info/privacy_use'], ['what is your privacy policy', 'contact/privacy_request'],
+  ['do you share my information', 'contact/privacy_request'], ['what is your privacy policy', 'contact/privacy_request'],
   ['وقفوا الرسايل', 'contact/privacy_request'], ['احذفوا رقمي', 'contact/privacy_request'], ['احذف حسابي', 'contact/privacy_request'],
   ['ما ابي رسايل', 'contact/privacy_request'], ['الغاء الاشتراك في النشرة', 'contact/privacy_request'],
   ['delete my order', 'cancel'], ['remove an item from my order', '!contact/privacy_request'], ['stop my order', 'cancel'],
@@ -1955,8 +1954,7 @@ head('delivery and payment answers follow the checkout settings')
   const pay = await ask('how do I pay')
   is(pay.body?.intent === 'payment' && pay.body?.reply === want, 'the payment answer names exactly the methods checkout offers', pay.body?.reply)
   const visa = await ask('do you take visa')
-  is(visa.body?.intent === 'payment' && visa.body?.reply.endsWith(want) && /^(?:Card payment on the site is by KNET|No, paying by Visa)/.test(visa.body?.reply ?? ''),
-     '"do you take visa" gets a yes or a no, then the same true list', visa.body?.reply)
+  is(visa.body?.reply === want, '"do you take visa" gets the same true list, not "shown at checkout"')
   const del = await ask('when will it arrive')
   is(del.body?.reply.includes(`costs ${cc.delivery_fee} KWD`), 'the delivery answer quotes the fee checkout charges', del.body?.reply)
 
@@ -2004,7 +2002,7 @@ head('the fixed sentences say only what is true')
      && lines.ar.includes('التوصيل داخل الكويت خلال ٢٤ ساعة للطلبات المؤكدة، ورسوم التوصيل ١ د.ك لجميع مناطق الكويت. يصلك اتصال من المندوب قبل الوصول.'),
      'at the default 1 KWD the delivery sentence is byte-for-byte the old one, so cached audio stays valid')
   const ret = await canned('returns', false)
-  is(/free return or exchange within 14 days/.test(ret) && /Returns page/.test(ret) && /WhatsApp/.test(ret), 'returns: free, 14 days, and HOW to start', ret)
+  is(/free within 14 days/.test(ret) && /Returns page/.test(ret) && /WhatsApp/.test(ret), 'returns: free, 14 days, and HOW to start', ret)
   const retAr = await canned('returns', true)
   is(!/لترتيب الطلب/.test(retAr) && /صفحة الإرجاع/.test(retAr), 'and the Arabic no longer says "to arrange the ORDER"')
   const sizes = await canned('sizes', false)
@@ -2128,7 +2126,7 @@ head('the answer keeps the shape the live widget reads')
     ['I want to return my order', 'en', 'returns', /14 days/],
     ['phone strap', 'en', 'search', /found/],
     ['صباح الخير، عندكم ليقنز؟', 'ar', 'search', /لقيت لك/],
-    ['عندكم مقاسات أطفال ولا بس للبالغين؟', 'ar', 'sizes', /ما عندنا ملابس أطفال ولا مقاسات أطفال/],
+    ['عندكم مقاسات أطفال ولا بس للبالغين؟', 'ar', 'sizes', /المقاسات/],
     ['when will my order arrive', 'en', 'order_status', /24 hours/],
   ]) {
     const r = await ask(q, lang)
@@ -2776,7 +2774,7 @@ head('and with no voice configured, no signature is offered')
   head('r2 #9: a named item the shop does not sell, with a size, is "we do not carry that"')
   await R([
     ['do you have running shoes in size 43', 'search'], ['ابي حذاء رياضي مقاس 43', 'search'], ['nike shoes size 42', 'search'],
-    ['hi, do you have size 42?', 'sizes', 'size_convert'],
+    ['hi, do you have size 42?', 'search'],
     ['what size should I get', 'sizes'], ['do you have size M', 'sizes'],
   ])
   {
@@ -2820,8 +2818,7 @@ head('and with no voice configured, no signature is offered')
     const Q = [['هلا، عندكم خدمة طباعة؟', 'ar'], ['hi do you have wholesale prices', 'en'], ['hi do you have anything for kids', 'en'],
                ['hello do you have school uniform', 'en']]
     const A = await answersIn([], Q)
-    const WANT = ['contact', 'contact', 'sizes', 'contact']
-    A.forEach((a, i) => is(a.intent === WANT[i] && !/^(Welcome|أهلًا)/.test(a.reply), `greeting + «${Q[i][0]}» is answered (${WANT[i]}), not Welcome`, a.intent))
+    A.forEach((a, i) => is(a.intent === 'search', `greeting + «${Q[i][0]}» is searched (and logged as a gap), not Welcome`, a.intent))
   }
 
   head('r2 #15: a pasted card number never leaves the server')
@@ -2878,7 +2875,7 @@ head('and with no voice configured, no signature is offered')
 
   head('r2: the guards - ordinary messages the new rules must leave alone')
   await R([
-    ['hold on, where is my order', 'order_status'], ['can I order without an account', 'info', 'order_account'], ['stop sending me offers', 'contact', 'privacy_request'],
+    ['hold on, where is my order', 'order_status'], ['can I order without an account', 'search'], ['stop sending me offers', 'contact', 'privacy_request'],
     ['I want to cancel my order, if I cancel will I get a refund', 'cancel'], ['SP9PACKED001 cancel it, what is your cancellation policy', 'cancel'],
     ['do you have a water bottle', 'search'], ['ماء بارد', 'search'], ['ابي بلوزة بلاك', 'search'], ['how do I pay', 'payment'],
     ['can the courier call me before delivery', 'delivery'], ['ممكن المندوب يتصل علي قبل؟', 'delivery'],
@@ -3069,8 +3066,7 @@ await unthrottle()
     const oldAr = await canned('stage_delivered_old', true)
     const fresh = await canned('stage_delivered', false)
     is(A[0].reply === old && A[1].reply === old, 'delivered 68 days ago: no return promise, and where to write', A[0].reply.slice(0, 60))
-    is(!/within 14 days|14 days from delivery|You have 14/.test(old) && /WhatsApp/.test(old) && /past the return and exchange window/.test(old) && /not refused automatically/.test(old),
-       'the old-order line promises no window, says a late request is still reviewed (returns.php does not refuse it), and gives the WhatsApp number', old)
+    is(!/within 14 days|14 days from delivery|You have 14/.test(old) && /WhatsApp/.test(old) && /closed/.test(old), 'the old-order line promises nothing and gives the WhatsApp number', old)
     is(A[2].reply === oldAr && !/لديك ١٤/.test(oldAr), 'in Arabic too', A[2].reply.slice(0, 40))
     is(A[3].reply === fresh && A[4].reply === fresh, 'delivered 3 and 13 days ago: still told the window', `${A[3].reply.slice(0, 30)} | ${A[4].reply.slice(0, 30)}`)
     is(A[5].reply === old, 'an undated delivery on an order placed 90 days ago is judged by when it was placed', A[5].reply.slice(0, 40))
@@ -3135,13 +3131,11 @@ await unthrottle()
 head('scan 2026-11-18 F3: a card number is masked whatever sits between its digits, and in full')
 {
   const LRM = '‎'
-  const MASKED = ['SP order, card 4111 1111 1111 1111', `4111${LRM} 1111${LRM} 1111${LRM} 1111`, '4111,1111,1111,1111', '4111a1111b1111c1111', '4111 1111 1111 1111 1111', '4111 1111 1111 1111 1111 1111',
-                  '٤١١١،١١١١،١١١١،١١١١', '4111-1111-1111-1111 charged twice', '4111​1111​1111​1111', '4111 1111 1111 1111 1111 1111 1111',
-                  'sp4111111111111111', 'SP4111-1111-1111-1111', 'wasp4111111111111111', 'SP5111 1111 1111 1111 and 4111 1111 1111 1111']
+  const MASKED = [`4111${LRM} 1111${LRM} 1111${LRM} 1111`, '4111,1111,1111,1111', '4111a1111b1111c1111', '4111 1111 1111 1111 1111', '4111 1111 1111 1111 1111 1111',
+                  '٤١١١،١١١١،١١١١،١١١١', '4111-1111-1111-1111 charged twice', '4111​1111​1111​1111', '4111 1111 1111 1111 1111 1111 1111']
   const R = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, MASKED)
   MASKED.forEach((m, i) => is(!/1111|١١١١/.test(R[i]) && /card number removed/.test(R[i]), `masked in full: ${JSON.stringify(m)}`, R[i]))
-  // review 2026-11-26 finding 2: an all-digit order number written right before the phone on it is not a card
-  const KEEP = ['SP26112600011 55512345', 'sp26112600011 99998888', 'order SP1AU702NKHTKDV phone 99998888', 'my order total is 14.500 and the delivery 1.000', 'WhatsApp me 22091914', 'I paid 14 KD on 12/11/2026 for 3 of size 42']
+  const KEEP = ['order SP1AU702NKHTKDV phone 99998888', 'my order total is 14.500 and the delivery 1.000', 'WhatsApp me 22091914', 'I paid 14 KD on 12/11/2026 for 3 of size 42']
   const K = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, KEEP)
   KEEP.forEach((k, i) => is(K[i] === k, `still left alone: ${k}`, K[i]))
   const long = '9'.repeat(40) + ' x'.repeat(3000)
@@ -3175,34 +3169,6 @@ head('scan 2026-11-18 F7: a phone number that ends a sentence is read digit by d
   is(/2 2 0 9 1 9 1 4\./.test(V[0]) && /2 2 0 9 1 9 1 4\./.test(V[1]), 'a number before a full stop is split into digits', V.slice(0, 2).join(' | '))
   is(/1 Kuwaiti dinar/.test(V[2]) && /14\.500/.test(V[2]) && !/1 4 5 0 0/.test(V[2]), 'prices are read as prices (1.000 as one dinar, 14.500 keeps its point) and are not split into digits', V[2])
   is(/12345678\.5/.test(V[3]), 'a number with a decimal part is left as a number', V[3])
-}
-
-// ---------------------------------------------------------------- Arabic as it is typed
-// «Sporta AI understanding Arabic» (2026-12): dialect, stretched letters, one-word
-// keyword lists and the spelling that is correct on paper. Each row is one message
-// and the intent it must reach; the washing question is the case that caught a
-// collapse which made «تغيير» (change, spelled with two yaas) equal to «تغير».
-head('Arabic as it is typed: dialect, stretched letters and correct spellings')
-{
-  const rows = [
-    ['متى استلم الطلب', 'delivery', 'when do I receive it (not the contact answer)'],
-    ['تووصيل كم', 'delivery', 'a stretched و'],
-    ['ارجااع المنتج', 'returns', 'a stretched ا'],
-    ['ابيي الاسترجاع', 'returns', 'a yaa stretched at the end of a word'],
-    ['شنو اللي يصير اذا ما عجبني', 'returns', 'I do not like it: a return'],
-    ['عندكم هدايا', 'recommend', 'gifts'],
-    ['شي حلو للعيد', 'recommend', 'something nice for Eid'],
-    ['هل لديكم متجر في الكويت؟', 'location', 'do you have a store in Kuwait'],
-    ['تغيير المقاس ممكن', 'returns', 'change the size, spelled with two yaas: still a size exchange'],
-  ]
-  const got = await answersIn([], rows.map(([q]) => [q, 'ar']))
-  rows.forEach(([q, want, why], i) => {
-    is(got[i].intent === want, `«${q}» -> ${want}: ${why}`, `${got[i].intent}/${got[i].topic}`)
-  })
-  // The washing question: the size changes after washing, so it is a care question. Before the fix the
-  // collapse matched «تغيير المقاس» inside «يتغير المقاس» and it was answered as a return.
-  const [wash] = await answersIn([], [['يتغير المقاس بعد الغسيل يصغر؟', 'ar']])
-  is(wash.intent === 'info' && /إرشادات عناية/.test(wash.reply), '«يتغير المقاس بعد الغسيل يصغر؟» is a care question, not a return', `${wash.intent}: ${wash.reply.slice(0, 60)}`)
 }
 
 // ---------------------------------------------------------------- the throttle
