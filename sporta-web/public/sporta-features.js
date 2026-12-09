@@ -3580,11 +3580,32 @@
       if (j && j.zones && typeof j.zones === 'object') { info = j; draw() }
     }).catch(function () { /* nothing is shown */ })
   }
+  // FREE-DELIVERY-1212: the owner's free-delivery threshold (Shipping setup, public as free_over), written once under the
+  // governorate field whatever is picked. The server decides the fee: the threshold is measured on the goods AFTER discounts
+  // (store_shipping_quote), so the wording says "orders", not "subtotal". Nothing is shown with no threshold (0 or absent).
+  var FREE = 'data-sporta-free-note'
+  function drawFree(f) {
+    var host = f.parentNode, note = host ? host.querySelector('[' + FREE + ']') : null
+    var free = info && typeof info.free_over === 'number' ? info.free_over : 0
+    if (!host || !(free > 0)) { if (note) note.parentNode.removeChild(note); return }
+    var ar = lang() === 'ar', amount = String(Math.round(free * 1000) / 1000)
+    var text = ar ? 'التوصيل مجاني للطلبات بقيمة ' + amount + ' د.ك أو أكثر.' : 'Free delivery on orders of ' + amount + ' KWD or more.'
+    if (!note) {
+      note = document.createElement('p')
+      note.setAttribute(FREE, '')
+      note.setAttribute('dir', 'auto')
+      note.style.cssText = 'margin:.375rem 0 0;font-size:.875rem;line-height:1.4'
+      host.appendChild(note)
+    }
+    if (note.textContent !== text) note.textContent = text
+    note.setAttribute('role', 'note')
+  }
   function draw() {
     timer = 0
     var f = field()
     if (!f) return
     if (!info) { load(); return }
+    drawFree(f)
     var i, opts = f.options || []
     for (i = 0; i < opts.length; i++) {
       var z = info.zones[opts[i].value]
