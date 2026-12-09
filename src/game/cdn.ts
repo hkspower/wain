@@ -35,7 +35,15 @@ export function resolveAssetBase(raw: string | undefined): string {
 
 /** The base this build was made with. Inlined by Next; must stay a
  *  literal member access. */
-export const ASSET_BASE = resolveAssetBase(process.env.NEXT_PUBLIC_ASSET_BASE);
+// Production builds serve the game's files from the Night Racers domain
+// (the Nr/ folder the deploy script fills). Development keeps same-origin
+// so the dev server's own public/ is used. An explicit NEXT_PUBLIC_ASSET_BASE
+// still wins.
+const PRODUCTION_ASSET_BASE = "https://www.nightracergame.com/Nr";
+export const ASSET_BASE = resolveAssetBase(
+  process.env.NEXT_PUBLIC_ASSET_BASE ||
+    (process.env.NODE_ENV === "production" ? PRODUCTION_ASSET_BASE : undefined)
+);
 
 /** `/models/x.glb` → `https://www.nightracergame.com/models/x.glb`, or the path
  *  unchanged when there is no base. */
