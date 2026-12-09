@@ -3678,11 +3678,34 @@ export const PLAZA_FLOODLIGHTS: ReadonlyArray<readonly [number, number]> = [
   [46, 2.4],
 ];
 
+/** The cross streets' stations, once per track: junctions() samples the
+ *  road about eight thousand times, so the column tests read this list. */
+const lampJunctionMemo = new WeakMap<Track, number[]>();
+function lampJunctionS(track: Track): number[] {
+  let list = lampJunctionMemo.get(track);
+  if (!list) {
+    list = junctions(track, STREETS).map((j) => j.s);
+    lampJunctionMemo.set(track, list);
+  }
+  return list;
+}
+
 /** Whether a street column stands at `s`: none in the tunnel, none under
- *  a flyover (see FLYOVER_CLEAR). */
+ *  a flyover (see FLYOVER_CLEAR), none in a junction mouth (the rail's
+ *  gap plus half a metre either side of the cross street's centre), and
+ *  none where the carriageway swells past its nominal half width, where
+ *  the fixed POLE_LAT line would stand on the tarmac. */
 function lampColumnStands(track: Track, s: number): boolean {
-  const u = s / track.length;
-  return !((u > TUNNEL_U.from - 0.004 && u < TUNNEL_U.to + 0.004) || underFlyover(track, s));
+  const L = track.length;
+  const u = s / L;
+  if ((u > TUNNEL_U.from - 0.004 && u < TUNNEL_U.to + 0.004) || underFlyover(track, s)) return false;
+  if (track.halfWidthAt(s) > ROAD_HALF_WIDTH + STREET_DETAIL.swellTol) return false;
+  const clear = STREET_DETAIL.railGap.half + 0.5;
+  for (const js of lampJunctionS(track)) {
+    const d = Math.abs(s - js);
+    if (Math.min(d, L - d) < clear) return false;
+  }
+  return true;
 }
 
 /**
@@ -6148,12 +6171,11 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
     const tan = new THREE.Vector3();
     for (let i = 0; i < count; i++) {
       const s2 = i * spacing;
-      const u2 = s2 / L;
-      // The same stations the columns skip, flyovers included. With the
-      // tunnel alone, six smears a lap lay on the road near a flyover
-      // with no lamp standing over them to cast them — a reflection of
-      // nothing.
-      if ((u2 > TUNNEL_U.from - 0.004 && u2 < TUNNEL_U.to + 0.004) || underFlyover(track, s2)) {
+      // The same stations the columns skip (lampColumnStands: tunnel,
+      // flyovers, junction mouths, swells). With the tunnel alone, six
+      // smears a lap lay on the road near a flyover with no lamp standing
+      // over them to cast them — a reflection of nothing.
+      if (!lampColumnStands(track, s2)) {
         streaks.setMatrixAt(i, hidden);
         continue;
       }
