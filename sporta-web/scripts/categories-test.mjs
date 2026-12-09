@@ -90,7 +90,7 @@ const headings = (text) => [...String(text).matchAll(/^### (.+)$/gm)].map((m) =>
 const DEFAULTS = [
   { slug: 'women', name_en: 'Women', name_ar: 'نساء', hidden: false },
   { slug: 'men', name_en: 'Men', name_ar: 'رجال', hidden: false },
-  { slug: 'outerwear', name_en: 'Hoodies & Jackets', name_ar: 'هوديز وجواكيت', hidden: false },
+  { slug: 'outerwear', name_en: 'Sporta Outlet', name_ar: 'سبورتا أوتلت', hidden: false },
   { slug: 'accessories', name_en: 'Accessories', name_ar: 'إكسسوارات', hidden: false },
 ]
 const OWNER = [
@@ -99,7 +99,7 @@ const OWNER = [
   { slug: 'ct-kids', name_en: 'Kids', name_ar: 'أطفال', hidden: false },
   { slug: 'ct-caps', name_en: 'Caps', name_ar: 'قبعات', hidden: false },
   { slug: 'ct-empty', name_en: 'Empty Shelf', name_ar: 'رف فارغ', hidden: false },
-  { slug: 'outerwear', name_en: 'Hoodies & Jackets', name_ar: 'هوديز وجواكيت', hidden: false },
+  { slug: 'outerwear', name_en: 'Sporta Outlet', name_ar: 'سبورتا أوتلت', hidden: false },
   { slug: 'accessories', name_en: 'Accessories', name_ar: 'إكسسوارات', hidden: true },
 ]
 const putOwner = () => writeRow(JSON.stringify({ list: OWNER }))
@@ -299,12 +299,12 @@ const P = {
   },
   async llmsOwner() {
     await putOwner()
-    return same(headings(await llms()).slice(0, 5), ['Men / رجال', 'Ladies / سيدات', 'Kids / أطفال', 'Caps / قبعات', 'Hoodies & Jackets / هوديز وجواكيت'])
+    return same(headings(await llms()).slice(0, 5), ['Men / رجال', 'Ladies / سيدات', 'Kids / أطفال', 'Caps / قبعات', 'Sporta Outlet / سبورتا أوتلت'])
   },
   async llmsNoRow() {
     await resetRow()
     const h = headings(await llms()); await putOwner()
-    return same(h.slice(0, 4), ['Men / رجالي', 'Women / نسائي', 'Hoodies & Jackets / هوديز وجاكيتات', 'Accessories / إكسسوارات'])
+    return same(h.slice(0, 4), ['Men / رجالي', 'Women / نسائي', 'Sporta Outlet / سبورتا أوتلت', 'Accessories / إكسسوارات'])
   },
   async listedRule() {
     await putOwner()
@@ -389,7 +389,7 @@ try {
     is(await P.catalogueNoRow(), 'with no row the catalogue keeps its own order: men, women, outerwear, accessories, then the rest by slug')
     await resetRow()
     const c0 = await catalogue()
-    is(same(c0?.categories?.slice(0, 4).map((x) => [x.slug, x.name_en, x.name_ar]), [['men', 'Men', 'رجال'], ['women', 'Women', 'نساء'], ['outerwear', 'Hoodies & Jackets', 'هوديز وجواكيت'], ['accessories', 'Accessories', 'إكسسوارات']]),
+    is(same(c0?.categories?.slice(0, 4).map((x) => [x.slug, x.name_en, x.name_ar]), [['men', 'Men', 'رجال'], ['women', 'Women', 'نساء'], ['outerwear', 'Sporta Outlet', 'سبورتا أوتلت'], ['accessories', 'Accessories', 'إكسسوارات']]),
       'and its own names')
     is(await P.llmsNoRow(), 'with no row /llms.txt keeps its own headings (Men / رجالي, Women / نسائي, ...)')
   }
@@ -548,7 +548,7 @@ try {
     await putOwner()
     await rig.sql("delete from products where slug like 'ct-ps-%'")
     const typed = [['Ladies', 'women'], ['سيدات', 'women'], ['  KIDS  ', 'ct-kids'], ['CT-KIDS', 'ct-kids'], ['قبعات', 'ct-caps'], ['empty shelf', 'ct-empty'],
-      ['Hoodies & Jackets', 'outerwear'], ['Brand New Line', 'Brand New Line'], ['ct-old', 'ct-old']]
+      ['Sporta Outlet', 'outerwear'], ['Brand New Line', 'Brand New Line'], ['ct-old', 'ct-old']]
     let n = 0
     for (const [t, want] of typed) {
       n++
@@ -559,8 +559,8 @@ try {
     is(await P.productSlug(), 'probe productSlug (the owner\'s English name of women -> "women")')
     is(await P.productSlugNotSpelling(), 'a set-up category is stored as its SLUG even where the products spell it otherwise ("CT-CAPS" -> "ct-caps")')
     await resetRow()
-    const r0 = await rig.admin('product_save', { method: 'POST', body: { id: 0, slug: 'ct-ps-0', name_en: 'PS 0', name_ar: 'ب ٠', price: 4.5, category: 'هوديز وجواكيت', active: false } })
-    is(r0.status === 200 && (await catOf('ct-ps-0')) === 'outerwear', 'with no row, the build\'s names are set up too: "هوديز وجواكيت" -> "outerwear"')
+    const r0 = await rig.admin('product_save', { method: 'POST', body: { id: 0, slug: 'ct-ps-0', name_en: 'PS 0', name_ar: 'ب ٠', price: 4.5, category: 'سبورتا أوتلت', active: false } })
+    is(r0.status === 200 && (await catOf('ct-ps-0')) === 'outerwear', 'with no row, the build\'s names are set up too: "سبورتا أوتلت" -> "outerwear"')
     await rig.sql("delete from products where slug like 'ct-ps-%'")
     await putOwner()
     is(await P.discountSpelling(), 'discount_save with the owner\'s name "Caps" stores the spelling the products carry ("CT-CAPS"): its match is exact')

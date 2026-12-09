@@ -41,13 +41,13 @@ const CATS = [
   { slug: 'men', name_en: 'Gentlemen', name_ar: 'رجالي', hidden: false },
   { slug: 'socks-pack', name_en: 'Socks', name_ar: 'جوارب', hidden: false },
   { slug: 'women', name_en: 'Ladies', name_ar: 'سيدات', hidden: false },
-  { slug: 'outerwear', name_en: 'Hoodies & Jackets', name_ar: 'هوديز وجواكيت', hidden: true },
+  { slug: 'outerwear', name_en: 'Sporta Outlet', name_ar: 'سبورتا أوتلت', hidden: true },
   { slug: 'accessories', name_en: 'Gear', name_ar: 'عدة', hidden: false },
   { slug: 'empty-cat', name_en: 'Empty', name_ar: 'فارغ', hidden: false },
   { slug: 'secret', name_en: 'Secret', name_ar: 'سري', hidden: true },
 ]
 const WITH = { ...CONTENT, categories: CATS }
-const BUILD_AR = ['الكل', 'نساء', 'رجال', 'هوديز وجواكيت', 'إكسسوارات'], BUILD_EN = ['All', 'Women', 'Men', 'Hoodies & Jackets', 'Accessories']
+const BUILD_AR = ['الكل', 'نساء', 'رجال', 'سبورتا أوتلت', 'إكسسوارات'], BUILD_EN = ['All', 'Women', 'Men', 'Sporta Outlet', 'Accessories']
 const OWNER_AR = ['الكل', 'رجالي', 'جوارب', 'سيدات', 'عدة'], OWNER_EN = ['All', 'Gentlemen', 'Socks', 'Ladies', 'Gear']
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d])
 
@@ -155,7 +155,7 @@ const checks = {
   async owner(feat = FEAT, quiet = false) {
     const a = await open('/shop', {}, feat)
     const r = await read(a.page)
-    const res = { order: same(r.order, OWNER_AR), hidden: !r.order.includes('هوديز وجواكيت') && r.texts.includes('هوديز وجواكيت'), names: r.texts.includes('رجالي') && r.texts.includes('سيدات') && r.texts.includes('عدة'),
+    const res = { order: same(r.order, OWNER_AR), hidden: !r.order.includes('سبورتا أوتلت') && r.texts.includes('سبورتا أوتلت'), names: r.texts.includes('رجالي') && r.texts.includes('سيدات') && r.texts.includes('عدة'),
       noEmpty: !r.ours.some((o) => o.slug === 'empty-cat' || o.slug === 'secret'), custom: r.ours.length === 1 && r.ours[0].slug === 'socks-pack' }
     if (!quiet) {
       is(res.names, 'the build’s chips carry the owner’s Arabic names', r.texts.join(' | '))
@@ -267,7 +267,7 @@ const checks = {
     await a.ctx.close()
     const b = await open('/shop?category=outerwear', {}, feat)
     const h = await read(b.page)
-    if (!quiet) is(h.cards.length === 11 && h.h1 === 'هوديز وجواكيت', '/shop?category=outerwear while hidden: its products are still reachable by address', `${h.cards.length} ${h.h1}`)
+    if (!quiet) is(h.cards.length === 11 && h.h1 === 'سبورتا أوتلت', '/shop?category=outerwear while hidden: its products are still reachable by address', `${h.cards.length} ${h.h1}`)
     await b.ctx.close()
     return ok
   },

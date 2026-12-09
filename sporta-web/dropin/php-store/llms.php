@@ -20,7 +20,7 @@ require_once __DIR__ . '/store.php';
 const SPORTA_LLMS_ORIGIN = 'https://www.sporta.com.kw';
 // The category headings the static file has always used (generate-seo.mjs); any other category reads its catalogue name.
 const SPORTA_LLMS_CATEGORY = [
-    'women' => ['Women', 'نسائي'], 'men' => ['Men', 'رجالي'], 'outerwear' => ['Hoodies & Jackets', 'هوديز وجاكيتات'], 'accessories' => ['Accessories', 'إكسسوارات'],
+    'women' => ['Women', 'نسائي'], 'men' => ['Men', 'رجالي'], 'outerwear' => ['Sporta Outlet', 'سبورتا أوتلت'], 'accessories' => ['Accessories', 'إكسسوارات'],
 ];
 
 /** A name as plain one-line text that cannot break the Markdown around it: control characters and line breaks out, runs of space folded, the
@@ -118,7 +118,7 @@ function sporta_llms_document(array $products, ?array $rules, ?array $owner = nu
 ## Categories
 - Women (نسائي): seamless sets, leggings, sports bras, crop tees, zip tops
 - Men (رجالي): compression tees, tanks, training shorts, joggers, long sleeves
-- Hoodies & Jackets (هوديز وجاكيتات): hoodies, zip hoodies, smart jackets, windbreakers
+- Sporta Outlet (سبورتا أوتلت): hoodies, zip hoodies, smart jackets, windbreakers
 - Accessories (إكسسوارات): caps, gym bags, shakers, lifting straps, socks, phone straps
 
 {$catalogText}

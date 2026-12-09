@@ -38,7 +38,7 @@ const STORE_CATEGORIES_BUILTIN = ['women', 'men', 'outerwear', 'accessories'];
 const STORE_CATEGORIES_DEFAULT_NAMES = [
     'women' => ['Women', 'نساء'],
     'men' => ['Men', 'رجال'],
-    'outerwear' => ['Hoodies & Jackets', 'هوديز وجواكيت'],
+    'outerwear' => ['Sporta Outlet', 'سبورتا أوتلت'],
     'accessories' => ['Accessories', 'إكسسوارات'],
 ];
 

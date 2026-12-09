@@ -32,7 +32,7 @@ const STORE_CATALOGUE_SWITCHES = ['show_prices', 'show_sold_out', 'show_sizes', 
 const STORE_CATALOGUE_DEFAULT_ORDER = ['men', 'women', 'outerwear', 'accessories'];
 const STORE_CATALOGUE_CATEGORY_NAMES = [
     'men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'kids' => ['أطفال', 'Kids'],
-    'outerwear' => ['هوديز وجواكيت', 'Hoodies & Jackets'], 'accessories' => ['إكسسوارات', 'Accessories'],
+    'outerwear' => ['سبورتا أوتلت', 'Sporta Outlet'], 'accessories' => ['إكسسوارات', 'Accessories'],
     'footwear' => ['أحذية', 'Footwear'], 'shoes' => ['أحذية', 'Shoes'],
 ];
 const STORE_CATALOGUE_PHOTO_DIR = '/images/products';

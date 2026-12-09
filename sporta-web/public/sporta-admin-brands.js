@@ -24592,7 +24592,7 @@
  * 24. The categories setup (owner request 2026-12-02: "make catogories setup at backends"; the contract is CATEGORIES-1202.md).
  *
  * BEFORE: a product's category is free text (products.category). The compiled shop hard-codes four filters on /shop (Women, Men,
- * Hoodies & Jackets, Accessories) with fixed names; a word the owner types for a new kind of product gets no filter, no Arabic name and
+ * Sporta Outlet, Accessories) with fixed names; a word the owner types for a new kind of product gets no filter, no Arabic name and
  * no place in any list, and nothing in /backends says which categories exist.
  *
  * WHAT THIS BLOCK DOES. A "Categories" button in the Catalogue header (after Prices and Fabric) opens ONE dialog:
@@ -24632,7 +24632,7 @@
 
   var API = '/api/admin.php', BTN = 'data-sporta-cat-open', EVT = 'sporta:admin-categories'
   // the four the compiled shop filters by itself, with the names it ships with (the server's defaults)
-  var BUILTIN = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Hoodies & Jackets', 'هوديز وجواكيت'], accessories: ['Accessories', 'إكسسوارات'] }
+  var BUILTIN = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Sporta Outlet', 'سبورتا أوتلت'], accessories: ['Accessories', 'إكسسوارات'] }
   var BUILTIN_ORDER = ['women', 'men', 'outerwear', 'accessories']
   var SLUG_RE = /^[a-z0-9][a-z0-9-]{0,39}$/, USED_RE = /^[a-z0-9_-]{1,80}$/, NAME_MAX = 40
   // control characters (C0, DEL, C1) and the Arabic letters, built from code points: no invisible character in this file

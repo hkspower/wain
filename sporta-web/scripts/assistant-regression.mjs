@@ -794,11 +794,11 @@ leggings
 إكسسوارات رياضية
 Women
 Men
-Hoodies & Jackets
+Sporta Outlet
 Accessories
 نساء
 رجال
-هوديز وجواكيت
+سبورتا أوتلت
 إكسسوارات
 جواكيت
 عندكم جواكيت؟

@@ -63,7 +63,7 @@
   var ORDER = ['men', 'women', 'outerwear', 'accessories']
   var CATS = {
     men: { en: 'Men', ar: 'رجال' }, women: { en: 'Women', ar: 'نساء' },
-    outerwear: { en: 'Hoodies & Jackets', ar: 'هوديز وجواكيت' }, accessories: { en: 'Accessories', ar: 'إكسسوارات' }
+    outerwear: { en: 'Sporta Outlet', ar: 'سبورتا أوتلت' }, accessories: { en: 'Accessories', ar: 'إكسسوارات' }
   }
   var SORTS = ['featured', 'price_asc', 'price_desc', 'name']
   var SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/

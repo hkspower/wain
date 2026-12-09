@@ -4685,7 +4685,7 @@
  * mobile scan): a product whose own text is a few words gets only that text as its description (18-25 characters,
  * where a result wants about 70 or more, so it names the product and what the shop sells); /track carries its
  * one-line instruction as its description (32 characters); and a category page (/shop?category=) keeps the shop's
- * heading, so Men, Women, Hoodies & Jackets and Accessories all have the same H1. This writes the description (and
+ * heading, so Men, Women, Sporta Outlet and Accessories all have the same H1. This writes the description (and
  * its Open Graph and Twitter copies) on a product or /track page whose description is under 70 characters, and the
  * heading and the title of a category page, in the page's own language. Nothing else changes: no request, no layout,
  * no other route, and a page whose description is already long is left alone. The copy below is the same text as
@@ -4701,13 +4701,13 @@
         fallback: 'Sporta sportswear in Kuwait. Same-day delivery, KNET and cash on delivery.',
         track: 'Track a Sporta order with your order number. Payment and delivery status in real time.',
         suffix: ' — Sporta',
-        cats: { women: 'Women', men: 'Men', outerwear: 'Hoodies & Jackets', accessories: 'Accessories' }
+        cats: { women: 'Women', men: 'Men', outerwear: 'Sporta Outlet', accessories: 'Accessories' }
       },
       ar: {
         fallback: 'من سبورتا الكويت، توصيل في نفس اليوم، كي نت ودفع عند الاستلام.',
         track: 'تتبّع طلبك من سبورتا برقم الطلب. حالة الدفع والتوصيل لحظة بلحظة.',
         suffix: ' — سبورتا',
-        cats: { women: 'نساء', men: 'رجال', outerwear: 'هوديز وجواكيت', accessories: 'إكسسوارات' }
+        cats: { women: 'نساء', men: 'رجال', outerwear: 'سبورتا أوتلت', accessories: 'إكسسوارات' }
       }
     }
     function metaOf(sel) { return document.head ? document.head.querySelector(sel) : null }
@@ -4784,7 +4784,7 @@
 /* ===== META-1117 - end ===== */
 
 /* ===== CATEGORIES-1202 (2026-12-02, owner: "make catogories setup at backends"; contract CATEGORIES-1202.md; proof: npm run test:categories-storefront) ====
- * The shop's category chips on /shop are the compiled build's: five fixed buttons (All, Women, Men, Hoodies & Jackets, Accessories) in that order,
+ * The shop's category chips on /shop are the compiled build's: five fixed buttons (All, Women, Men, Sporta Outlet, Accessories) in that order,
  * and ?category= filters only for those four ids (any other value reads as "all"). The owner now names, orders and hides categories in /backends
  * (settings row `categories`, served in api.php?r=content and kept by SITE CONTENT in sporta_content_v1). This block makes the shop follow it:
  *   - BUILT-IN chips (the build's four): the owner's name in the page's language (the button's text node, nodeValue only), the owner's order (CSS

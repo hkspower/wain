@@ -2801,7 +2801,7 @@ function assistant_concept_words(): array
             'short'   => ['short', 'shorts', 'شورت'],
             'legging' => ['legging', 'leggings', 'leggins', 'tights', 'ليقنز', 'ليجنز', 'لقنز', 'ليغنز'],
             'tshirt'  => ['tshirt', 'tee', 'shirt', 'تيشيرت', 'تيشرت', 'فانيلة', 'فنايل', 'قميص', 'شيرت'],
-            // HOODIES ARE CARRIED: the category is «هوديز وجواكيت» / Hoodies &
+            // HOODIES ARE CARRIED: the category is «سبورتا أوتلت» / Hoodies &
             // Jackets (products.js, in src/lib), and the SEO copy advertises them.
             // They were in 'unstocked', so «عندكم هودي؟» was told "we do not
             // carry that". A hoodie is a sweatshirt or a jacket to this shop,
@@ -2810,8 +2810,9 @@ function assistant_concept_words(): array
             // BROKEN PLURALS ARE WORDS OF THEIR OWN. Arabic plurals a noun by
             // changing its inside — جاكيت → جواكيت, شنطة → شنط, بنطلون → بناطيل —
             // which no suffix rule and no prefix rule can reach. «جواكيت» is in
-            // the shop's own category name («هوديز وجواكيت») and found nothing.
-            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي'],
+            // the shop's own category name («سبورتا أوتلت») and found nothing.
+            // The outlet is the outerwear category (its storefront name, «سبورتا أوتلت» / Sporta Outlet): a search for the name finds its pieces.
+            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي', 'sporta outlet', 'outlet', 'سبورتا أوتلت', 'أوتلت', 'اوتلت'],
             'top'     => ['top', 'توب', 'بلوزة', 'بلايز', 'بلوزات'],
             'bra'     => ['bra', 'ستيان', 'برا', 'صدرية'],
             'bag'     => ['bag', 'backpack', 'حقيبة', 'شنطة', 'شنط', 'حقائب'],
@@ -2979,7 +2980,7 @@ function assistant_vocab(): array
         ]),
         // Things Sporta does not sell today — every word checked against the
         // catalogue (no product name or category holds one) and the category
-        // list (Women, Men, Hoodies & Jackets, Accessories). Hoodies were
+        // list (Women, Men, Sporta Outlet, Accessories). Hoodies were
         // here, and are carried. Only consulted when the catalogue did not
         // find the word itself: a hit on a product named after it always
         // wins, so the day the owner adds shoes, shoes are found and this

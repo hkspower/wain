@@ -60,7 +60,7 @@ const PRODUCTS = () => [
 ]
 const LIST = () => [
   { slug: 'women', name_en: 'Women', name_ar: 'نساء', hidden: false }, { slug: 'men', name_en: 'Men', name_ar: 'رجال', hidden: false },
-  { slug: 'outerwear', name_en: 'Hoodies & Jackets', name_ar: 'هوديز وجواكيت', hidden: false }, { slug: 'accessories', name_en: 'Accessories', name_ar: 'إكسسوارات', hidden: false },
+  { slug: 'outerwear', name_en: 'Sporta Outlet', name_ar: 'سبورتا أوتلت', hidden: false }, { slug: 'accessories', name_en: 'Accessories', name_ar: 'إكسسوارات', hidden: false },
   { slug: 'sale', name_en: 'Sale', name_ar: 'تخفيضات', hidden: false }, { slug: 'kids', name_en: 'Kids', name_ar: 'أطفال', hidden: true },
 ]
 const BUILTIN = ['women', 'men', 'outerwear', 'accessories']
@@ -274,7 +274,7 @@ if (on('2')) {
     is(!d.rows.some((r) => r.slug === 'kids') && /Kids was taken out of the list\. Press Save/.test(d.status), 'Remove takes it out of the list (nothing is written yet)', d.status)
     await press(foot(t, 'save'))
     const p = posts(t, 'categories_save').at(-1)
-    const want = [['men', 'Men', 'رجال', false], ['women', 'Ladies', 'نساء', false], ['outerwear', 'Hoodies & Jackets', 'هوديز وجواكيت', true], ['accessories', 'Accessories', 'إكسسوارات', false], ['sale', 'Sale', 'تخفيضات', false], ['teen-wear', 'Teens', 'مراهقون', false]]
+    const want = [['men', 'Men', 'رجال', false], ['women', 'Ladies', 'نساء', false], ['outerwear', 'Sporta Outlet', 'سبورتا أوتلت', true], ['accessories', 'Accessories', 'إكسسوارات', false], ['sale', 'Sale', 'تخفيضات', false], ['teen-wear', 'Teens', 'مراهقون', false]]
     is(p && JSON.stringify(p.b.list.map((x) => [x.slug, x.name_en, x.name_ar, x.hidden])) === JSON.stringify(want), 'Save sends the whole list: the order, the trimmed names, the hidden flag, the new one, without the removed one', JSON.stringify(p && p.b))
     d = clean(await D(t))
     is(d.status === 'Saved.' && d.save.off && !/Changed/.test(d.summary) && d.rows.map((r) => r.slug).join(',') === 'men,women,outerwear,accessories,sale,teen-wear' && !d.rows[5].slugBox, 'the stored list replaces the screen: "Saved.", the new web address is fixed now', JSON.stringify([d.status, d.rows.map((r) => r.slug)]))
@@ -377,7 +377,7 @@ if (on('6')) {
     d = clean(await D(t))
     is(d.move && /Move the 2 products of tops to/.test(d.move) && d.active === 'tops|mv-to', 'the panel under the row asks where to, the caret in the choice', JSON.stringify([d.move, d.active]))
     const opts = await t.page.locator('.scat-root [data-scat-f="mv-to"] option').allTextContents()
-    is(opts.join('|') === 'Choose a category|Women|Men|Hoodies & Jackets|Accessories|Sale|Kids (hidden)', 'only the saved categories are offered, a hidden one marked', opts.join('|'))
+    is(opts.join('|') === 'Choose a category|Women|Men|Sporta Outlet|Accessories|Sale|Kids (hidden)', 'only the saved categories are offered, a hidden one marked', opts.join('|'))
     is(await t.page.locator('.scat-root [data-scat-f="mv-go"]').isDisabled(), '"Move…" is off until a category is chosen')
     await t.page.keyboard.press('Escape'); await sleep(200)
     d = clean(await D(t))
@@ -496,7 +496,7 @@ if (on('9')) {
   await scen({}, async (t) => {
     is(await openEditor(t, 'tops-one'), 'the product editor opens')
     let s = await sugg(t)
-    is(s.opts.slice(0, 6).join('|') === 'women=Women · نساء|men=Men · رجال|outerwear=Hoodies & Jackets · هوديز وجواكيت|accessories=Accessories · إكسسوارات|sale=Sale · تخفيضات|kids=Kids · أطفال', 'the set-up categories come first, in the owner\'s order, by web address, named in both languages (no typing needed: they arrive by themselves)', s.opts.join('|'))
+    is(s.opts.slice(0, 6).join('|') === 'women=Women · نساء|men=Men · رجال|outerwear=Sporta Outlet · سبورتا أوتلت|accessories=Accessories · إكسسوارات|sale=Sale · تخفيضات|kids=Kids · أطفال', 'the set-up categories come first, in the owner\'s order, by web address, named in both languages (no typing needed: they arrive by themselves)', s.opts.join('|'))
     is(s.opts.slice(6).join('|') === 'Tops|men_tops|أطفال', 'then the catalogue\'s other words; "Women", "Outerwear", "Sale" are not offered twice', s.opts.slice(6).join('|'))
     is(gets(t) === 1, 'the categories are read once for the editor', String(gets(t)))
     await catBox(t).fill('نساء'); await sleep(200)

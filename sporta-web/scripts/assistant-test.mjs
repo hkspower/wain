@@ -702,11 +702,11 @@ head('search: exact colours first, hoodies carried, "not carried" means it')
   is(slugs(A.taupe).slice(0, 3).every((x) => x.includes('taupe')), '"taupe" leads with the three Taupe pieces', slugs(A.taupe).join(','))
   is(slugs(A.coffee).slice(0, 2).every((x) => x.includes('coffee')), '"coffee" leads with the Coffee Brown pieces', slugs(A.coffee).join(','))
   is(slugs(A.soft).length > 0 && slugs(A.soft).every((x) => x.startsWith('cloudsoft-')), '"soft" finds the Cloudsoft line again', slugs(A.soft).join(','))
-  // Hoodies & Jackets / «هوديز وجواكيت» is a category: they are carried.
+  // Sporta Outlet / «سبورتا أوتلت» is a category: they are carried.
   for (const q of ['هودي', 'عندكم هودي؟', 'hoodies', 'do you have hoodies', 'هوديز']) {
     is(A[q].intent === 'search' && slugs(A[q]).length > 0 && (A[q].data.items.every((p) => p.category === 'outerwear'))
        && !/do not carry|ما عندنا/.test(A[q].reply),
-       `"${q}" is the Hoodies & Jackets shelf, not "we do not carry that"`, `${A[q].reply.slice(0, 20)} ${slugs(A[q]).join(',')}`)
+       `"${q}" is the Sporta Outlet shelf, not "we do not carry that"`, `${A[q].reply.slice(0, 20)} ${slugs(A[q]).join(',')}`)
   }
   is(/found/.test(A['grey hoodie'].reply) && slugs(A['grey hoodie'])[0].includes('grey'), '"grey hoodie" leads with a grey jacket', slugs(A['grey hoodie']).join(','))
   // A thing the shop does not sell, with a colour: "not carried" over the colour's
@@ -723,7 +723,7 @@ head('search: exact colours first, hoodies carried, "not carried" means it')
   // Every 'unstocked' word really is absent from the catalogue and the categories.
   const absent = await php(`require ${JSON.stringify(SP)}; require ${JSON.stringify(AP)};
     $cat = assistant_catalogue(store_db()); $out = [];
-    $ct = []; foreach (['women', 'men', 'outerwear', 'accessories', 'Hoodies & Jackets', 'Accessories', 'هوديز وجواكيت', 'إكسسوارات', 'نساء', 'رجال'] as $c)
+    $ct = []; foreach (['women', 'men', 'outerwear', 'accessories', 'Sporta Outlet', 'Accessories', 'سبورتا أوتلت', 'إكسسوارات', 'نساء', 'رجال'] as $c)
       foreach (assistant_tokens($c) as $t) $ct[] = $t;
     foreach (array_keys(assistant_vocab()['unstocked']) as $w) {
       $hit = assistant_word_hit($ct, $w);
