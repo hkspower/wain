@@ -274,3 +274,106 @@
   } catch (e) {}
 })()
 /* ===== PRODUCT BACK 1120 - end ============================================= */
+/* ===== AJAX MEMO 1212 (2026-12-09, owner: "1" after the AJAX scan: one page asked the API for the same read up to three times) =====
+ * A page draws several components at once, and each asks the API for the same public read: products 3x, content 2x and
+ * stock 2x on /shop (scripts/ajax-scan.mjs). This wraps window.fetch for the storefront reads listed below and:
+ *   - shares a read that is ALREADY IN FLIGHT: a second caller gets the first caller's answer (its own copy);
+ *   - reuses a FINISHED answer of a settings read (content, text_style, theme, slides, checkout_config, brands, products)
+ *     for 2 seconds, so copies that start a few hundred milliseconds apart on one page are one request;
+ *   - reuses a finished stock answer for 500 ms only: the size tap reads stock on purpose (LIVE STOCK-1118), so it must
+ *     never be a read from earlier on the page.
+ * Every caller keeps its own abort signal (the app's timeouts). A caller that aborts stops waiting; the shared read is
+ * cancelled once nobody waits for it, so a timed-out read is never handed to the next caller. Only a 200 is kept.
+ * These reads are public: the answer does not depend on cookies or request headers (api.php's status, return, support,
+ * customer and order routes are the ones that do, and they are not listed), so the key is the URL alone. The HTTP cache is
+ * not used, so the caller's cache mode is not read. A request with a body or a non-GET method, any other URL or API route,
+ * and everything on /backends pass straight through to the browser's fetch. Nothing is stored (no storage, no cookie): the
+ * memo lives in this page's memory. */
+;(function () {
+  'use strict'
+  try {
+    var nativeFetch = window.fetch
+    if (typeof nativeFetch !== 'function' || typeof Headers === 'undefined' || typeof Response === 'undefined' || typeof AbortController === 'undefined') return
+    if (/^\/backends(?:\/|$)/.test(window.location.pathname)) return
+    // route (the api's r= parameter) -> milliseconds a finished answer may be reused (0 = shared while in flight only)
+    var REUSE_MS = Object.create(null)
+    REUSE_MS.content = 2000
+    REUSE_MS.text_style = 2000
+    REUSE_MS.theme = 2000
+    REUSE_MS.slides = 2000
+    REUSE_MS.checkout_config = 2000
+    REUSE_MS.brands = 2000
+    REUSE_MS.products = 2000
+    REUSE_MS.stock = 500
+    var inflight = Object.create(null)   // key -> { p: promise of the Response, ctl: its AbortController, waiting: n }
+    var finished = Object.create(null)   // key -> { at, res }: res is never handed out, only clones of it
+    var pass = function (args) { return nativeFetch.apply(window, args) }
+    var abortReason = function (sig) {
+      if (sig && sig.reason !== undefined) return sig.reason
+      try { return new DOMException('The operation was aborted.', 'AbortError') } catch (e) { return new Error('AbortError') }
+    }
+    window.fetch = function (input, init) {
+      try {
+        var args = arguments
+        if (init && ((init.body !== undefined && init.body !== null) ||
+            (init.method && String(init.method).toUpperCase() !== 'GET'))) return pass(args)
+        if (typeof input !== 'string' && !(input instanceof URL)) return pass(args)
+        var u = new URL(String(input), window.location.href)
+        if (u.origin !== window.location.origin || u.pathname !== '/api/api.php') return pass(args)
+        var reuse = REUSE_MS[u.searchParams.get('r') || '']
+        if (reuse === undefined) return pass(args)
+        var sig = init && init.signal
+        if (sig && sig.aborted) return pass(args)
+        var key = u.href
+        var done = finished[key]
+        if (done && reuse > 0 && Date.now() - done.at < reuse) return Promise.resolve(done.res.clone())
+        var share = inflight[key]
+        if (!share) {
+          var ctl = new AbortController()
+          var netInit = Object.assign({}, init)
+          delete netInit.signal
+          netInit.signal = ctl.signal
+          share = { ctl: ctl, waiting: 0, p: null }
+          share.p = nativeFetch.call(window, u.href, netInit).then(function (res) {
+            if (inflight[key] === share) delete inflight[key]
+            if (res.ok && reuse > 0) finished[key] = { at: Date.now(), res: res }
+            else delete finished[key]
+            return res
+          }, function (err) {
+            if (inflight[key] === share) delete inflight[key]
+            throw err
+          })
+          inflight[key] = share
+        }
+        share.waiting++
+        return new Promise(function (resolve, reject) {
+          var settled = false
+          var onAbort = function () {
+            if (settled) return
+            settled = true
+            share.waiting--
+            if (share.waiting <= 0 && inflight[key] === share) { delete inflight[key]; share.ctl.abort() }
+            reject(abortReason(sig))
+          }
+          if (sig) sig.addEventListener('abort', onAbort, { once: true })
+          share.p.then(function (res) {
+            if (settled) return
+            settled = true
+            if (sig) sig.removeEventListener('abort', onAbort)
+            share.waiting--
+            resolve(res.clone())
+          }, function (err) {
+            if (settled) return
+            settled = true
+            if (sig) sig.removeEventListener('abort', onAbort)
+            share.waiting--
+            reject(err)
+          })
+        })
+      } catch (e) {
+        return pass(arguments)
+      }
+    }
+  } catch (e) {}
+})()
+/* ===== AJAX MEMO 1212 - end ================================================ */
