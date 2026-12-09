@@ -2565,6 +2565,17 @@ img.h-18.w-18.rounded-xl.object-cover {
 }
 /* end ARABIC NAMES 1213 */
 
+/* NAME TITLE 1220 (owner, 2026-12-09, "improve name title"): the product name block read as two columns. The name and the price are
+ * centred (CENTER-1118, CENTRE NAME AND PRICE 1126) and the description is centred (PRODUCT ALIGN 1212), but the brand line above
+ * the name ("NBA", "Sporta / made for your next move") stayed at the start edge: right in Arabic, left in English, so the top line
+ * of the block sat at one edge over a centred title. The brand lines now centre with the rest of the block, both languages.
+ * Measured on the live product page at 390 and 1280 px, ar and en, with this rule injected: both brand lines moved from the start
+ * edge to the centre; the name and the price did not move. Scoped to the summary column; no line-break change. */
+:root .storefront-root .catalog-product-summary > .catalog-eyebrow {
+  text-align: center;
+}
+/* end NAME TITLE 1220 */
+
 /* REGISTER LAYOUT 1213 (owner, 2026-12-09: "improve register layout"): the registration card (and its sign-in and reset twins, which
  * share the card). Measured on the captured storefront (390 and 1280px, English and Arabic):
  *  - the header was on two axes: the title centred, the eyebrow and the lead sentence at the start edge;
