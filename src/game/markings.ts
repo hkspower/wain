@@ -251,14 +251,15 @@ export const MARKINGS = deepFreeze({
  * lane lines where they were (u 0.25 / 0.5 / 0.75 is lat -3.5 / 0 / 3.5).
  * Wheel paths 0.78 m either side of the lane centre: a 1.55-1.6 m
  * vehicle track, and the same offset as the brake-rubber streaks laid
- * on the approach to every bend. Crack sealant is dull — roughness 0.72
- * against 0.92 for the open asphalt — not the road's glossiest surface.
+ * on the approach to every bend. Crack sealant and repair patches are dull
+ * bitumen: roughness 0.9, against the open asphalt's 0.38 (polished) to
+ * 0.92 (coarse aggregate). Not the road's glossiest surface.
  */
 export const ASPHALT = deepFreeze({
   tileM: 14,
   wheelPathM: 0.78,
   oilU: LANES.map((l) => l / 14 + 0.5),
-  sealantRoughness: 0.72,
+  sealantRoughness: 0.9,
 });
 
 /** The street grid's numbers the paint needs. world.ts's STREETS is one;
