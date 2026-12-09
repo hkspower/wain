@@ -43,6 +43,8 @@ const XBRL_NS_IFRS = 'https://xbrl.ifrs.org/taxonomy/2023-03-23/ifrs-full';
 const XBRL_SHOP_TZ = 'Asia/Kuwait';
 
 function xbrl_period_ok(string $from, string $to): bool {
+    // The shape first: createFromFormat() throws a ValueError on a NUL byte (an uncaught 500 on the export route).
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $to)) return false;
     $a = DateTimeImmutable::createFromFormat('!Y-m-d', $from);
     $b = DateTimeImmutable::createFromFormat('!Y-m-d', $to);
     if (!$a || !$b || $a->format('Y-m-d') !== $from || $b->format('Y-m-d') !== $to) return false;
@@ -67,6 +69,10 @@ function xbrl_fils($v): int {
     // goes through one float, rounded to the fil, rather than being read as 0
     if (!preg_match('/^(-?)(\d+)(?:\.(\d*))?$/D', $s) && is_numeric($s)) $s = number_format((float)$s, 3, '.', '');
     if (!preg_match('/^(-?)(\d+)(?:\.(\d*))?$/D', $s, $m)) return 0;
+    // ACCOUNTING-1205: a whole part of 13 or more digits times 1000 overflows PHP's 64-bit integer and the sum silently
+    // became a float. No shop amount is that large (10^12 KWD is more than the world's money), so such a value is refused
+    // with a clear error rather than exported wrong.
+    if (strlen(ltrim($m[2], '0')) > 12) throw new RuntimeException('amount_out_of_range');
     $f = (int)$m[2] * 1000 + (int)str_pad(substr($m[3] ?? '', 0, 3), 3, '0');
     return $m[1] === '-' ? -$f : $f;
 }
