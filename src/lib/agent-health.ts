@@ -102,7 +102,19 @@ export function salemLineAvailable(now = Date.now()): boolean {
 /**
  * The words the server and the widget use for an account out of credits.
  * One test, shared, so the chat and the call cannot disagree about it.
+ *
+ * And the server's other refusal at the door. On 2 December, at about 11:22
+ * UTC, two real sessions on the live site — her widget
+ * (conv_1901m8v7vfcbfab91h815zr7dbfx) and his typed chat
+ * (conv_3501m8v7tv82e269ky7yphxwacy6) — were refused at start with code 3000,
+ * call_initialization_error, «The AI agent you are trying to reach is not
+ * available.». Both agents at once, so it is the account, not one line; read
+ * as anything else, her calls rang the agent again instead of falling back to
+ * the free one, and his chat marked only his own line. Matched as the whole
+ * sentence, so a line that is merely busy is not taken for it.
  */
 export function isQuotaRefusal(text: string): boolean {
-  return /quota_exceeded|run out of credits|insufficient[_ ]credits/i.test(text);
+  return /quota_exceeded|run out of credits|insufficient[_ ]credits|the ai agent you are trying to reach is not available/i.test(
+    text
+  );
 }

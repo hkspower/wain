@@ -87,20 +87,31 @@ async function makeCtx(micError, seen, { userAgent = null } = {}) {
             // lines — the caller's, hers, and a server error — land deep in
             // the tree, so an observer that stopped watching the subtree
             // would miss them here as it would on the live site.
-            root.innerHTML = '<button id="stub-start" type="button">بدء مكالمة</button><div class="panel"><ul class="transcript"></ul></div>';
+            // Labelled the way the real Start is: the label is in aria-label
+            // (read out of 0.19.0), and the sheet finds it by that.
+            root.innerHTML = '<button id="stub-start" type="button" aria-label="بدء مكالمة">بدء مكالمة</button><div class="panel"><ul class="transcript"></ul></div>';
             const list = root.querySelector('.transcript');
             // The account out of credits: the real widget writes the server's
             // refusal into its error block (.text-base-error) and says nothing
             // to the page (read out of the 0.19.0 bundle). Exposed so a test
             // can refuse mid-call.
+            // The server's reason is the test's to choose (__refusalText): it
+            // has refused in more than one set of words.
             const refuse = () => {
               const li = document.createElement('li');
-              li.innerHTML = "<div class=\\"text-base-error\\"><p>حدث خطأ</p><p>[quota_exceeded] You've run out of credits. Add credits or upgrade your plan to start a new conversation.</p></div>";
+              li.innerHTML = '<div class="text-base-error"><p>حدث خطأ</p><p></p></div>';
+              li.querySelector('p:last-child').textContent = window.__refusalText ??
+                "[quota_exceeded] You've run out of credits. Add credits or upgrade your plan to start a new conversation.";
               list.appendChild(li);
             };
             window.__convaiList = list;
             window.__convaiRefuse = refuse;
             root.getElementById('stub-start').addEventListener('click', () => {
+              // Pressed, the real Start goes: its consent sheet takes its place,
+              // then the call. A focused Start went with it, and focus fell to
+              // the page's body (2 December's call-centre scan, C14); a stub that kept
+              // its button could never show that.
+              root.getElementById('stub-start')?.remove();
               // Dispatched on the element and composed, as the real one does.
               const ev = new CustomEvent('elevenlabs-convai:call', { bubbles: true, composed: true, detail: { config: {} } });
               this.dispatchEvent(ev);
@@ -259,9 +270,13 @@ await section('mounting the widget is NOT the call connecting', async () => {
   // widget computes a device fingerprint and keeps it.
   const given = await p.evaluate(() => {
     const el = document.querySelector('elevenlabs-convai');
-    return { rtc: el?.getAttribute('use-rtc') ?? null, user: el?.getAttribute('user-id') ?? null };
+    return { rtc: el?.getAttribute('use-rtc') ?? null, user: el?.getAttribute('user-id') ?? null, text: el?.getAttribute('text-input') ?? null };
   });
   ok('the widget is pinned to the WebSocket, whatever the dashboard says', given.rtc === 'false', String(given.rtc));
+  // Its «رسالة» opened a typed session the sheet reported as a live call and
+  // never saw end (2 December's call-centre scan, C5). The attribute outranks the
+  // agent's config; the real bundle's buttons are read in test:widget-csp.
+  ok('and offers no typed chat of its own, which the sheet could not follow', given.text === 'false', String(given.text));
   ok('and is handed a random id for this call, so it never computes one for the device',
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(given.user ?? ''), String(given.user));
   ok('the microphone was asked for INSIDE the tap, once',
@@ -738,6 +753,36 @@ await section('out of credits: the call says so, and the next one is ours', asyn
   await qctx.close();
 });
 
+await section('«not available» at the door is the account too, and the next call is ours', async () => {
+  // 2 December, about 11:22 UTC: two real sessions on the live site, her widget
+  // (conv_1901m8v7vfcbfab91h815zr7dbfx) and his typed chat
+  // (conv_3501m8v7tv82e269ky7yphxwacy6), were refused at start with code 3000
+  // and «The AI agent you are trying to reach is not available.». The sheet did
+  // not know those words: it said the line could not be reached, and the next
+  // call rang the agent again.
+  const nctx = await makeCtx(null, []);
+  await nctx.addInitScript(REC_STUB);
+  await nctx.addInitScript(() => {
+    window.__quota = true;
+    window.__refusalText = 'The AI agent you are trying to reach is not available.';
+  });
+  const n = await nctx.newPage();
+  await dial(n);
+  const start = n.locator('#wain-ai-panel elevenlabs-convai >> #stub-start');
+  await start.waitFor({ timeout: 8000 }).catch(() => {});
+  await start.click().catch(() => {});
+  const alert = await n.waitForSelector('#wain-ai-panel [role="alert"]', { timeout: 6000 })
+    .then((h) => h.textContent(), () => '');
+  ok('the sheet says she is not available, and what the next call does', (alert ?? '').includes('شوق مو متاحة الحين'), alert ?? '');
+  ok('the device remembers it, for both agents', await n.evaluate(() => Number(localStorage.getItem('wain:agent-off')) > 0).catch(() => false));
+  const again = n.locator('#wain-ai-panel').getByRole('button', { name: 'اتصل مرة ثانية' });
+  await again.click({ timeout: 4000 }).catch(() => {});
+  await n.waitForFunction(() => window.__recStarts > 0, null, { timeout: 4000 }).catch(() => {});
+  ok('the redial is the free call, with no widget', await n.evaluate(() => window.__recStarts > 0).catch(() => false) &&
+    (await n.locator('#wain-ai-panel elevenlabs-convai').count()) === 0);
+  await nctx.close();
+});
+
 await section('a bundle that arrives and does not run: she is not available HERE', async () => {
   // `load` fires for a script that threw part-way, and the widget defines its
   // element on its very last line — so a browser that cannot run the bundle
@@ -977,11 +1022,25 @@ await section('a widget that mounts and draws nothing is a line not reached, not
   await nctx.addInitScript(() => { window.__noConfig = true; });
   const n = await nctx.newPage();
   await dial(n);
-  const ready = await n.waitForFunction(
-    () => document.querySelector('#wain-ai-panel header')?.textContent.includes('جاهزة'), null, { timeout: 8000 }
+  // The ring-back stops once the element is on the sheet: what replaces «يرن…»
+  // is what is read. It was «جاهزة», which waiting for it no longer can be.
+  const mounted = await n.waitForFunction(
+    () => !!document.querySelector('#wain-ai-panel elevenlabs-convai') &&
+      !document.querySelector('#wain-ai-panel header')?.textContent.includes('يرن'),
+    null, { timeout: 8000 }
   ).then(() => true, () => false);
   const drawn = await n.evaluate(() => document.querySelector('#wain-ai-panel elevenlabs-convai')?.shadowRoot?.querySelectorAll('button').length ?? -1).catch(() => -1);
-  ok('control: the widget is on the sheet with nothing in it to press', ready && drawn === 0, `ready=${ready} buttons=${drawn}`);
+  ok('control: the widget is on the sheet with nothing in it to press', mounted && drawn === 0, `mounted=${mounted} buttons=${drawn}`);
+  // For those fifteen seconds the sheet said «جاهزة — اضغط «بدء مكالمة»» and
+  // rang a coral ring round an empty box, pointing at a button the widget never
+  // drew (2 December's call-centre scan, C4). With nothing drawn she is still being
+  // reached, in the words the ring already uses.
+  const nHeader = ((await n.locator('#wain-ai-panel header').textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
+  const nPanel = (await n.locator('#wain-ai-panel').textContent({ timeout: 2000 }).catch(() => '')) ?? '';
+  const nSlot = (await n.locator('#wain-ai-panel .wain-ai-slot').getAttribute('class', { timeout: 2000 }).catch(() => '')) ?? '';
+  ok('while nothing is drawn the sheet says she is being reached', nHeader.includes('نوصّلك بشوق'), nHeader);
+  ok('and tells the caller to press nothing', !nPanel.includes('اضغط'), nPanel.slice(0, 200));
+  ok('and the empty box carries no ring pointing at it', nSlot !== '' && !nSlot.includes('ring-coral'), nSlot);
   // Whichever comes: the failure, or the nudge at the button. The wait is the
   // sheet's own fifteen seconds.
   await n.waitForFunction(
@@ -996,6 +1055,93 @@ await section('a widget that mounts and draws nothing is a line not reached, not
   ok('and does not point again at a button that is not there', !nt.includes('للحين ما بدأت المكالمة'), nt.slice(0, 200));
   ok('with «اتصل مرة ثانية» to try again', (await n.locator('#wain-ai-panel').getByRole('button', { name: 'اتصل مرة ثانية' }).count()) === 1);
   await nctx.close();
+});
+
+await section('a line that never opens fails the call, instead of «نوصّلك…» for ever', async () => {
+  /**
+   * Between Start and the line opening nothing timed out: the widget's SDK
+   * waits on the server's first message or a close, with no timer of its own,
+   * so a server that took the socket and never answered left the sheet on
+   * «نوصّلك بشوق…» with no failure and no redial (2 December's call-centre scan, C9).
+   * The stub holds the line closed and never opens it until asked.
+   */
+  const lctx = await makeCtx(null, []);
+  await lctx.addInitScript(() => { window.__holdLine = true; });
+  const l = await lctx.newPage();
+  await dial(l);
+  await startWidget(l);
+  const held = await l.waitForFunction(() => typeof window.__openLine === 'function', null, { timeout: 6000 }).then(() => true, () => false);
+  ok('control: Start was pressed and the line is being held closed', held);
+  // A slow line is still a line: five seconds in, it is waited for.
+  await l.waitForTimeout(5000);
+  const early = ((await l.locator('#wain-ai-panel header').textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
+  ok('five seconds in, she is still being reached, not given up on',
+    early.includes('نوصّلك بشوق') && (await l.locator('#wain-ai-panel [role="alert"]').count()) === 0, early);
+  const failed = await l.waitForSelector('#wain-ai-panel [role="alert"]', { timeout: 20000 }).then(() => true, () => false);
+  const alert = (await l.locator('#wain-ai-panel [role="alert"]').textContent({ timeout: 1000 }).catch(() => '')) ?? '';
+  ok('after its wait the sheet says the line could not be reached', failed && alert.includes('ما قدرنا نوصلك بشوق'), alert || early);
+  ok('with «اتصل مرة ثانية» to try again', (await l.locator('#wain-ai-panel').getByRole('button', { name: 'اتصل مرة ثانية' }).count()) === 1);
+  // The line opening after all is a session with nobody on it: it is ended.
+  await l.evaluate(() => window.__openLine?.()).catch(() => {});
+  await l.waitForTimeout(500);
+  ok('and a line that opens after that is ended, not let back on the sheet',
+    (await l.evaluate(() => window.__convaiEnded ?? 0).catch(() => 0)) >= 1 &&
+      ((await l.locator('#wain-ai-panel [role="alert"]').textContent({ timeout: 1000 }).catch(() => '')) ?? '').includes('ما قدرنا نوصلك'),
+    String(await l.evaluate(() => window.__convaiEnded ?? 0).catch(() => '(unread)')));
+  await lctx.close();
+});
+
+await section("pressing the widget's Start from the keyboard leaves focus in the sheet", async () => {
+  // The widget takes its Start away when it is pressed, and its «قبول» after
+  // that, and the focused button went with each: focus fell to the page's body
+  // behind the aria-modal dialog, at the moment the call starts (2 December's call-centre
+  // scan, C14). The real widget, both steps, is in test:widget-csp.
+  const fctx = await makeCtx(null, []);
+  const f = await fctx.newPage();
+  await dial(f);
+  const start = f.locator('#wain-ai-panel elevenlabs-convai >> #stub-start');
+  await start.waitFor({ timeout: 8000 }).catch(() => {});
+  await start.focus({ timeout: 4000 }).catch(() => {});
+  ok("control: the widget's Start has focus", await f.evaluate(() =>
+    document.querySelector('elevenlabs-convai')?.shadowRoot?.activeElement?.id === 'stub-start').catch(() => false));
+  await f.keyboard.press('Enter');
+  await f.waitForTimeout(600);
+  ok('control: Start was pressed, and the widget took it away', await f.evaluate(() =>
+    !!window.__convaiConfig && !document.querySelector('elevenlabs-convai')?.shadowRoot?.getElementById('stub-start')).catch(() => false));
+  const where = await f.evaluate(() => ({
+    tag: document.activeElement?.tagName ?? null,
+    inSheet: !!document.querySelector('#wain-ai-panel')?.contains(document.activeElement),
+  })).catch(() => null);
+  ok('focus stays in the sheet, not on the body behind the dialog', !!where?.inSheet, JSON.stringify(where));
+  await fctx.close();
+});
+
+await section('the last screen recalls what she did, not a tool call that changed nothing', async () => {
+  // The ended screen recaps what she last did to the page behind the sheet. A
+  // failed open_place — which changed nothing — overwrote it: «ما لقيت هالمكان»
+  // over a call that had opened a place, beside a «رسّلها للربع» for that very
+  // place (2 December's call-centre scan, C38). On the call the failure is still said.
+  const c = await makeCtx(null, []);
+  const m = await c.newPage();
+  await dial(m);
+  await startWidget(m);
+  await m.waitForFunction(() => !!window.__convaiConfig?.clientTools?.open_place, null, { timeout: 6000 }).catch(() => {});
+  await m.evaluate(async () => {
+    await window.__convaiConfig.clientTools.show_places({ query: 'بحر' });
+    await window.__convaiConfig.clientTools.open_place({ slug: 'kuwait-towers' });
+    await window.__convaiConfig.clientTools.open_place({ slug: 'no-such-place-zz' });
+  }).catch(() => {});
+  await m.waitForTimeout(300);
+  const live = (await m.locator('#wain-ai-panel [data-last-action]').textContent({ timeout: 2000 }).catch(() => '')) ?? '';
+  ok('control: on the call, the failed open is said as it happens', live.includes('ما لقيت هالمكان'), live);
+  await m.getByRole('button', { name: 'إنهاء المكالمة' }).first().click({ timeout: 4000 }).catch(() => {});
+  await m.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('انتهت المكالمة'), null, { timeout: 4000 }).catch(() => {});
+  const ended = (await m.locator('#wain-ai-panel').textContent({ timeout: 2000 }).catch(() => '')) ?? '';
+  ok('the ended screen recalls the place she opened, not the open that failed',
+    ended.includes('أبراج الكويت') && !ended.includes('ما لقيت هالمكان'), ended.slice(0, 200));
+  const share = await m.locator('#wain-ai-panel a', { hasText: 'رسّلها للربع' }).getAttribute('href', { timeout: 2000 }).catch(() => null);
+  ok('beside «رسّلها للربع» for that same place', !!share && share.includes('/places/kuwait-towers'), String(share));
+  await c.close();
 });
 
 await section("سالم's call reaches HIS agent, and hers never reaches him", async () => {

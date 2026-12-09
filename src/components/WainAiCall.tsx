@@ -97,17 +97,62 @@ const LISTEN_MAX_MS = 15_000;
  *  or, with nothing drawn to point at, before giving the call up. */
 const START_NUDGE_MS = 15_000;
 /**
- * The widget's own two controls, by the labels its config gives them: start_call
- * («بدء مكالمة») and end_call («إنهاء»). The widget draws them with these as
- * aria-labels inside its shadow root, which is the only place the sheet can see
- * whether a call is up. They must match the agent's widget text_contents; the
- * widget suite (tests/shouq-widget-csp.test.mjs) carries the same two strings.
+ * How long a line may take to open once the widget's call event has come.
+ *
+ * Nothing timed that wait. The widget's SDK waits on the server's first message
+ * or a close, with no timer of its own, so a server that took the socket and
+ * never answered — or a mobile link that died under it — left the sheet on
+ * «نوصّلك بشوق…» for as long as the caller would wait (measured for 70s on the
+ * real 0.19.0 bundle; 2 December's call-centre scan, C9). The dial's own twenty seconds,
+ * not less: the call event comes BEFORE the SDK's microphone request, its
+ * Android delay of three seconds, the socket and the audio worklets (read out
+ * of 0.19.0), so a tighter wait would give up lines that are only slow.
+ */
+const LINE_OPEN_MS = 20_000;
+/**
+ * The widget's own controls, by the labels its config gives them: start_call
+ * («بدء مكالمة») and end_call («إنهاء»), which it draws as aria-labels inside its
+ * shadow root, and accept_terms («قبول») on its consent sheet, which it draws as
+ * the button's TEXT (read out of 0.19.0). That root is the only place the sheet
+ * can see what the widget is showing. They must match the agent's widget
+ * text_contents; the widget suite (tests/shouq-widget-csp.test.mjs) carries the
+ * same strings.
  */
 const WIDGET_START_LABEL = "بدء مكالمة";
 const WIDGET_END_LABEL = "إنهاء";
+const WIDGET_ACCEPT_LABEL = "قبول";
+
 /**
- * How long a start control that came back before the line opened has to stay
- * back before it is read as a refusal: past the refusal for credits, which
+ * What the widget has drawn before its call starts. The sheet's words used to
+ * depend on none of it: «اضغط «بدء مكالمة»» was said over the consent sheet,
+ * where Start is gone and only «قبول» and «إلغاء» are there, and over an empty
+ * box while the widget's config was still on its way or had failed — for up to
+ * fifteen seconds, pointing at a button that was not there (2 December's call-centre
+ * scan, C4). Each state is read positively: the consent sheet by its «قبول»,
+ * never by Start being absent, because Start goes for other reasons too.
+ */
+type WidgetView = "none" | "start" | "consent" | "other";
+function widgetView(root: ShadowRoot | null | undefined): WidgetView {
+  const buttons = root ? Array.from(root.querySelectorAll("button")) : [];
+  if (buttons.length === 0) return "none";
+  if (buttons.some((b) => b.getAttribute("aria-label") === WIDGET_START_LABEL)) return "start";
+  if (buttons.some((b) => (b.textContent ?? "").trim() === WIDGET_ACCEPT_LABEL)) return "consent";
+  return "other";
+}
+/**
+ * The consent sheet's words, naming the button the widget is showing. Here, in
+ * the call's own chunk, and not in WAIN_AI_COPY: that table is imported by
+ * every page with a launcher, and these are read on a call only.
+ */
+const CONSENT_READY: Record<CallPersona, string> = {
+  shouq: "جاهزة — اضغط «قبول»",
+  salem: "جاهز — اضغط «قبول»",
+};
+const PRESS_ACCEPT = "اضغط «قبول» تحت عشان تبدأ المكالمة";
+const ACCEPT_NUDGE = "للحين ما بدأت المكالمة — اضغط «قبول» تحت.";
+/**
+ * How long a إنهاء gone before the line opened has to stay gone, with an error
+ * or a Start in its place, before it is read as a refusal: past the refusal for credits, which
  * writes its reason a mutation batch after the control returns and must win,
  * and past any control the widget redraws on its way to connecting.
  */
@@ -276,6 +321,9 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
   // The page a free call's answer was pushed from, until the page it was
   // pushed to arrives — see the bar's effect below.
   const barFrom = useRef<string | null>(null);
+  // The bar's own × took it, rather than the caller leaving its page — see
+  // the focus effect below.
+  const barShutRef = useRef(false);
   const [phase, setPhase] = useState<Phase>("idle");
   /**
    * Is THIS call the agent's? The build says whether there is an agent at all;
@@ -348,6 +396,20 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    * can rate the call.
    */
   const [endedByWidget, setEndedByWidget] = useState(false);
+  // The same, for the handlers that decide from it at the moment they run.
+  const endedByWidgetRef = useRef(false);
+  endedByWidgetRef.current = endedByWidget;
+  /**
+   * Every call event the widget sends — a redial from its own Start included —
+   * so a wait that belongs to one line starts again for the next (LINE_OPEN_MS).
+   */
+  const [callEvents, setCallEvents] = useState(0);
+  /**
+   * Every dial placed from this sheet. A redial over a call the widget has
+   * already ended starts from «live», where nothing else the dial changes would
+   * tell the widget's mount below to put a fresh widget in the emptied slot.
+   */
+  const [dials, setDials] = useState(0);
   /**
    * Whether this call's إنهاء has been seen, so the widget is connected. Only
    * after that does its بدء مكالمة count as an end: right after the call event the
@@ -370,6 +432,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
   // it (it sits behind the widget's own consent gate). A caller who never sees it
   // used to wait on «اضغط بدء مكالمة» for ever — nothing times out after `live`.
   const [startHint, setStartHint] = useState(false);
+  // What the widget has drawn while its call has not started — see widgetView.
+  const [view, setView] = useState<WidgetView>("none");
   /**
    * What شوق just did to the screen, in the caller's own words.
    *
@@ -386,6 +450,14 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    * the last one did.
    */
   const [lastAction, setLastAction] = useState("");
+  /**
+   * The last thing she DID to the page, for the ended screen's recap. Not
+   * `lastAction`, which also says a tool call that changed nothing: a failed
+   * open_place after a successful one left «ما لقيت هالمكان» as the recap of a
+   * call that had opened a place, beside a «رسّلها للربع» for that very place
+   * (2 December's call-centre scan, C38). On the call the failure is still said.
+   */
+  const [lastDone, setLastDone] = useState("");
   // The place her last tool put on screen, for «رسّلها للربع» when she hangs
   // up — the one thing a call is for, one tap from the end of it.
   const [lastSlug, setLastSlug] = useState<string | null>(null);
@@ -545,8 +617,15 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     }
   }, [silenceRing]);
 
-  /** Was there a call in progress to end? */
-  const inCall = (p: Phase) => p === "live" || p === "ringing" || p === "answering";
+  /**
+   * Was there a call in progress to end? Not one the widget has already ended:
+   * the sheet stays «live» under it so the widget's rating stays on screen, and
+   * a hang-up tone, a privacy link that opens beside the call, or a red button
+   * over it all treated a call that was over as one that was not (2 December's
+   * call-centre scan, C29).
+   */
+  const inCall = (p: Phase) =>
+    p === "ringing" || p === "answering" || (p === "live" && !endedByWidgetRef.current);
 
   /**
    * The red button. Hangs up and stays, showing how long it lasted — that
@@ -646,7 +725,15 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       // His chat is the page this answer goes to when he is called from its
       // header. One value for both the job write below and the hand-over, so the
       // two cannot disagree about where the answer goes.
-      const toOpenChat = his && pathnameRef.current.startsWith("/salem");
+      //
+      // Not only on /salem: /callcenter holds his chat inline on its «سالم» tab,
+      // and his call is placed from its header there too. Read off the path
+      // alone, that chat counted as absent, so the answer was pushed to /salem:
+      // the inline chat was unmounted with the words not yet sent in its box,
+      // and Back came home to the شوق tab (2 December's call-centre scan, C21). #salem-q
+      // is the chat's own box, in both of its modes, and nowhere else; read
+      // here, at the answer, because the tab can change between calls.
+      const toOpenChat = his && (pathnameRef.current.startsWith("/salem") || !!document.getElementById("salem-q"));
       // Hand the question across so she can repeat what she heard and answer
       // without the typing debounce. Session storage rather than a query
       // parameter: ?q= is shared and bookmarked, and this is about one spoken
@@ -661,6 +748,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       }
       setLastQuery(q);
       setLastAction(`${WAIN_AI_COPY.didSearch} «${q}»`);
+      setLastDone(`${WAIN_AI_COPY.didSearch} «${q}»`);
       // What was asked, for whichever agent the visitor turns to next; the
       // page the answer lands on writes the places it shows. Marked local: the
       // words were answered on this device and sent nowhere, so no agent is
@@ -962,6 +1050,65 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     return () => window.clearTimeout(t);
   }, [agentMode, phase, started, teardown]);
 
+  // What the widget is showing before its call starts, so the sheet's words
+  // name what is there (widgetView). Read as it changes: the config arriving
+  // draws Start, and Start pressed draws the consent sheet in its place.
+  useEffect(() => {
+    const root = slotRef.current?.querySelector("elevenlabs-convai")?.shadowRoot;
+    if (!agentMode || phase !== "live" || started || !root) return;
+    const read = () => setView(widgetView(root));
+    const observer = new MutationObserver(read);
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] });
+    read();
+    return () => observer.disconnect();
+  }, [agentMode, phase, started, agentReady, persona, dials]);
+
+  /**
+   * A line that never opens is given up, after LINE_OPEN_MS from this call's
+   * event — through teardown, so a line that opens after all finds a token that
+   * is not its own and is ended there (onConnect below), never let back on.
+   *
+   * Read again when it fires, not trusted from when it was set. And not while
+   * the page is hidden: the SDK's own wait can stall on an audio context that a
+   * phone suspends in the background, and a caller back from another app for a
+   * moment is not told the line failed for it. The wait starts over once the
+   * page is seen.
+   *
+   * What it cannot reach: until the server's first message the SDK holds its
+   * microphone stream and its socket, and the widget hands the page no
+   * conversation to end (0.19.0, read and not measured). So after this the sheet
+   * says «ما قدرنا نوصلك» while the browser's microphone light can stay on
+   * until the server closes that socket. Releasing them would mean wrapping the
+   * page's WebSocket to close this attempt's socket, which is not done here.
+   */
+  useEffect(() => {
+    if (!agentMode || phase !== "live" || !started || lineOpen || endedByWidget) return;
+    const token = sessionToken.current;
+    let timer: number | null = null;
+    const onShown = () => {
+      if (document.visibilityState === "hidden") return;
+      document.removeEventListener("visibilitychange", onShown);
+      timer = window.setTimeout(giveUp, LINE_OPEN_MS);
+    };
+    function giveUp() {
+      timer = null;
+      if (token !== sessionToken.current || phaseRef.current !== "live") return;
+      if (sessionOpenRef.current || refusedRef.current || endedByWidgetRef.current) return;
+      if (document.visibilityState === "hidden") {
+        document.addEventListener("visibilitychange", onShown);
+        return;
+      }
+      teardown();
+      setErrorText(callCopy(personaRef.current).callFailed);
+      setPhase("error");
+    }
+    timer = window.setTimeout(giveUp, LINE_OPEN_MS);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onShown);
+    };
+  }, [agentMode, phase, started, lineOpen, endedByWidget, callEvents, teardown]);
+
   useEffect(() => {
     if (!agentMode) return;
     const register = (event: Event) => {
@@ -970,6 +1117,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       // starting» signal there is. It comes again when the caller redials from
       // the widget's own Start after an end, on the same element.
       setStarted(true);
+      // This line's own wait for it to open (LINE_OPEN_MS), from now.
+      setCallEvents((n) => n + 1);
       // A call that has just begun is not over yet — see connectedRef. This is
       // also how a redial from the widget's own Start makes the sheet live again.
       connectedRef.current = false;
@@ -1093,12 +1242,13 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           // rule has now been got wrong by hand three separate times.
           // The names are the two she is about to read out, so the sheet and
           // her voice say the same thing.
-          setLastAction(
+          const done =
             total >= 0
               ? `${WAIN_AI_COPY.didSearch} «${q}» — ${countAr(total, PLACES_COUNT)}` +
-                  (names.length > 0 ? `: ${names.slice(0, 2).join("، ")}` : "")
-              : `${WAIN_AI_COPY.didSearch} «${q}»`
-          );
+                (names.length > 0 ? `: ${names.slice(0, 2).join("، ")}` : "")
+              : `${WAIN_AI_COPY.didSearch} «${q}»`;
+          setLastAction(done);
+          setLastDone(done);
           if (total === 0) {
             return (
               `ما لقيت ولا مكان يطابق «${q}» — الشاشة الحين تقول «ما لقينا شي». ` +
@@ -1152,6 +1302,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           }
           router.push(`/places/${s}/`);
           setLastAction(`${WAIN_AI_COPY.didOpen} «${place.nameAr}»`);
+          setLastDone(`${WAIN_AI_COPY.didOpen} «${place.nameAr}»`);
           setLastSlug(s);
           pickInJob(agent, s, place.nameAr);
           return (
@@ -1231,6 +1382,16 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       // قدرنا نوصلك» as it does for any line it cannot reach. Moving the call
       // to WebRTC is a change to this line, the policy and that suite together.
       el.setAttribute("use-rtc", "false");
+      // No typed chat inside the call. The widget's «رسالة» opened a text-only
+      // session that this sheet reported as a live call — «متصل», a running
+      // clock, «على الخط» — and never saw end, because a chat's end control is
+      // «إنهاء المحادثة» and the sheet reads «إنهاء» (measured on the real
+      // 0.19.0 bundle; 2 December's call-centre scan, C5). The attribute outranks the
+      // agent's config (0.19.0: text_input_enabled is text_only, else the
+      // attribute, else the config). The cost: no typing during a voice call —
+      // the same switch draws both. A dashboard switch to text_only would bring
+      // the box back, and with it the 16px floor below.
+      el.setAttribute("text-input", "false");
       // Deliberately NOT `default-expanded`. Rendered for real (the published
       // 0.18.1 bundle, this agent's own widget config, 390px): collapsed, it
       // is a compact card at the bottom with a big labelled «بدء مكالمة»
@@ -1275,7 +1436,9 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       // call sheet zoomed (8 October). The root is open, so the floor the
       // site's own fields have goes in here: after the append, because the
       // widget renders into it on connect and a first render clears whatever
-      // was there before it.
+      // was there before it. With `text-input` off above the widget draws no
+      // box today; this stays for the day the agent is switched to text_only,
+      // which draws one whatever the attribute says.
       const floor = document.createElement("style");
       floor.textContent = "@media (pointer: coarse) { textarea, input { font-size: 16px !important; } }";
       el.shadowRoot?.appendChild(floor);
@@ -1303,7 +1466,33 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     if (phaseRef.current !== "ringing") return;
     silenceRing();
     setPhase("live");
-  }, [agentMode, dialling, agentReady, silenceRing, persona]);
+  }, [agentMode, dialling, agentReady, silenceRing, persona, dials]);
+
+  /**
+   * The widget takes away the control that was pressed: Start when it is
+   * pressed (its consent sheet takes its place), «قبول» after that. A focused
+   * control went with it, focus fell to the page's body behind the aria-modal
+   * dialog, and stayed there as the call started — nothing else moves focus
+   * while the phase is «live» throughout (measured on the real 0.19.0 bundle,
+   * keyboard and mouse; 2 December's call-centre scan, C14). The dialog takes it back,
+   * as it does when it opens. Never a control inside the widget: the obvious
+   * one is its «إنهاء», where one more Enter hangs up.
+   */
+  useEffect(() => {
+    const host = slotRef.current?.querySelector("elevenlabs-convai");
+    const root = host?.shadowRoot;
+    if (!agentMode || !dialling || !agentReady || !host || !root) return;
+    const keep = () => {
+      const held = document.activeElement;
+      // Focus inside the widget reads as its host; the host with nothing
+      // focused inside it is focus that has been lost.
+      const lost = !held || held === document.body || (held === host && !root.activeElement);
+      if (lost) panelRef.current?.focus({ preventScroll: true });
+    };
+    const observer = new MutationObserver(keep);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [agentMode, dialling, agentReady, persona, dials]);
 
   /**
    * The account out of credits, read where the widget writes it.
@@ -1345,8 +1534,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    * A إنهاء back on the widget is the other way round — a redial from the
    * widget's own Start, which makes the sheet live again.
    *
-   * And an end needs a session that opened (sessionOpenRef). A start control
-   * back before that is the line refused at connect, and it gets the failure
+   * And an end needs a session that opened (sessionOpenRef). Its إنهاء gone
+   * before that is the line refused at connect, and it gets the failure
    * line the other unreachable calls get, not a call of ٠٠:٠٠ that «ended».
    * Decided a moment later and read again then, not in the observer itself
    * (REFUSAL_SETTLE_MS): a refusal for credits is the same refusal at connect,
@@ -1385,8 +1574,11 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         setEndedByWidget(false);
         return;
       }
-      if (!connectedRef.current || !root.querySelector(`button[aria-label="${WIDGET_START_LABEL}"]`)) return;
+      if (!connectedRef.current) return;
       if (sessionOpenRef.current) {
+        // An end brings the widget's Start back; until it does, a إنهاء gone
+        // is the widget redrawing, not the call over.
+        if (!root.querySelector(`button[aria-label="${WIDGET_START_LABEL}"]`)) return;
         const { blocks, quota } = widgetError(root);
         const up = errorsUpRef.current;
         // An error that came with the end, on a call the server did not end
@@ -1405,21 +1597,35 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         setPhase("error");
         return;
       }
+      // Before the line opened, the إنهاء it drew while connecting taken away
+      // again is the line refused — whether or not Start comes back. It used to
+      // wait for Start as well, and with the widget's typed chat off
+      // (`text-input`) a refused line leaves Start off its panel: the sheet sat
+      // on «نوصّلك بشوق…» where it had said «ما قدرنا نوصلك» within a second
+      // (measured on the real 0.19.0 bundle, a socket closed before the
+      // server's metadata; caught by test:widget-csp).
       if (refusal !== null) return;
       refusal = window.setTimeout(() => {
         refusal = null;
         if (token !== sessionToken.current || refusedRef.current || sessionOpenRef.current) return;
         if (phaseRef.current !== "live") return;
-        // Still refused: no إنهاء back, the start control still there.
+        // Still refused: no إنهاء back.
         if (root.querySelector(`button[aria-label="${WIDGET_END_LABEL}"]`)) return;
-        if (!root.querySelector(`button[aria-label="${WIDGET_START_LABEL}"]`)) return;
+        // And the widget says so, with its error block or its Start back. Its
+        // own controls can be redrawn while a line is still opening — the
+        // caller collapsing or expanding it — and a إنهاء out of the panel
+        // for that moment is not a refusal (review of the C9 fix). A line
+        // refused with neither still ends at the sheet's own wait.
+        if (!widgetError(root).blocks.some((said) => said.trim() !== "") && !root.querySelector(`button[aria-label="${WIDGET_START_LABEL}"]`)) return;
         teardown();
         setErrorText(callCopy(personaRef.current).callFailed);
         setPhase("error");
       }, REFUSAL_SETTLE_MS);
     };
     const observer = new MutationObserver(check);
-    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label"] });
+    // characterData as well: the error block the refusal above waits for can
+    // arrive as new text in a node already there.
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] });
     check();
     return () => {
       observer.disconnect();
@@ -1515,7 +1721,14 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     const asked = takeRequestedMode();
     const requestedWho = takeRequestedPersona();
     const probed = takeMicProbe();
-    if (phase !== "idle" && phase !== "ended" && phase !== "error" && phase !== "answered") {
+    // A call the widget has ended is over, though the sheet stays «live» under
+    // it for the widget's rating: its «اتصل مرة ثانية» dials as the ended
+    // screen's does (2 December's scan, C29).
+    const over = phase === "live" && endedByWidget;
+    // Nothing hung that call up on this sheet, so its session is let go here,
+    // as a hang-up would have.
+    if (over) teardown();
+    if (!over && phase !== "idle" && phase !== "ended" && phase !== "error" && phase !== "answered") {
       // A second tap in the moment between this call adopting the tap's
       // recogniser and the launcher hearing «ringing» starts another, and it
       // used to stay listening — holding the microphone beside the live call
@@ -1542,8 +1755,11 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     setReached(false);
     setEndedByWidget(false);
     connectedRef.current = false;
+    setView("none");
+    setDials((n) => n + 1);
     // Or a fresh call opens announcing what the previous one did.
     setLastAction("");
+    setLastDone("");
     setLastSlug(null);
     setLastQuery(null);
     // Clearing the slot here means the mount effect below sees an empty one and
@@ -1582,7 +1798,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     setPhase("ringing");
     if (!agent) startListening();
     else checkMic(++micProbe.current, probed);
-  }, [phase, startListening, checkMic, silenceRing, teardown]);
+  }, [phase, endedByWidget, startListening, checkMic, silenceRing, teardown]);
 
   useEffect(() => () => teardown(), [teardown]);
 
@@ -1683,13 +1899,15 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    * On every screen of the full sheet, not on «ended» and «error» alone, which
    * is what this first watched: «اتصل مرة ثانية» lives only on those two, so a
    * redial from the keyboard took the focused button away the same way, one
-   * key press after the case that had just been closed.
+   * key press after the case that had just been closed. And when the widget
+   * ends the call, which swaps the red button for the ended screen's controls
+   * without the phase changing.
    */
   useEffect(() => {
     if (phase === "idle" || phase === "answered") return;
     const panel = panelRef.current;
     if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
-  }, [phase]);
+  }, [phase, endedByWidget]);
 
   /**
    * And somewhere sensible when the sheet goes. Closing it, or shrinking it to
@@ -1698,12 +1916,21 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    * transition, never on a page's first render: a page that took focus on
    * load would move a screen reader for no reason. The bar's first button when
    * there is a bar, else the launcher the call came from, else the page.
+   *
+   * The bar going counts too, when its own × took it: the × goes with it, and
+   * focus fell to the body there as well (2 December's call-centre scan, C36).
+   * That button is gone, so focus lands on the launcher or the page. Only
+   * then: the bar also closes itself when the caller follows a link off the
+   * page it sits on, and a focus moved to a call button on the page they chose
+   * would be announced instead of that page (review of the C36 fix).
    */
   const lastPhase = useRef<Phase>(phase);
   useEffect(() => {
     const was = lastPhase.current;
     lastPhase.current = phase;
-    const sheetWas = was !== "idle" && was !== "answered";
+    const barShut = barShutRef.current;
+    barShutRef.current = false;
+    const sheetWas = was !== "idle" && (was !== "answered" || barShut);
     if (!sheetWas || (phase !== "idle" && phase !== "answered")) return;
     const held = document.activeElement;
     if (held && held !== document.body) return;
@@ -1746,7 +1973,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
   /**
    * The page behind the call stays where it was.
    *
-   * The sheet is `fixed inset-0` and scrolls only when its own content
+   * The sheet is `fixed inset-0` and its body scrolls only when its own content
    * overflows, which on a phone it mostly does not — and then a finger dragging
    * on it scrolled the DOCUMENT behind: `overscroll-contain` only holds a box
    * that has somewhere to scroll. On an iPhone that also slides Safari's
@@ -1840,6 +2067,30 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       )}
     </>
   );
+  // The last screen's other two: call again, and out. One copy for the ended
+  // screen, the error screen and a call the widget ended (2 December's scan, C29).
+  const backButton = (
+    <button
+      type="button"
+      onClick={closeSheet}
+      className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
+    >
+      {WAIN_AI_COPY.back}
+    </button>
+  );
+  const againAndBack = (
+    <>
+      <button
+        type="button"
+        onClick={startCall}
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-800"
+      >
+        <IconPhone className="size-4" />
+        {WAIN_AI_COPY.callAgain}
+      </button>
+      {backButton}
+    </>
+  );
 
   /**
    * The line under her name: what the call is doing right now.
@@ -1859,14 +2110,20 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    *
    * Between Start and the line opening an agent call is still being reached,
    * and says so in the words the ring's headline already uses — it said
-   * «متصل» there, over a line that had not opened (see lineOpen).
+   * «متصل» there, over a line that had not opened (see lineOpen). So is a
+   * widget that has drawn nothing yet: its config is on its way, or has failed
+   * (see widgetView).
    */
   const status =
     phase === "ringing"
       ? WAIN_AI_COPY.ringing
       : phase === "live"
         ? agentMode && !started
-          ? copy.readyToStart
+          ? view === "none"
+            ? copy.connectingLine
+            : view === "consent"
+              ? CONSENT_READY[persona]
+              : copy.readyToStart
           : agentMode && endedByWidget
             ? `${WAIN_AI_COPY.ended} · ${callDuration(seconds)}`
             : agentMode && !lineOpen
@@ -1877,6 +2134,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           : phase === "ended"
             ? `${WAIN_AI_COPY.ended} · ${callDuration(seconds)}`
             : copy.role;
+  // A call is up on this sheet right now — see inCall.
+  const onCallNow = inCall(phase);
 
   // The launcher lives in the static chunk; this file is only the sheet.
   if (!open) return null;
@@ -1890,10 +2149,19 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    * phone's own call shrinks to when you go and look at something else. It is
    * not a launcher — no `aria-controls` — so the one-call-button rule on
    * /search (find.test) still counts zero there.
+   *
+   * Keyed, as the dialog is below: two unkeyed root <div>s are one node to
+   * React, so the focused dialog BECAME the bar — its tabindex stripped while
+   * it held focus — and Chromium's focus fixup then dropped focus to the body
+   * after the effect that places it had already looked (at 320×568 with a long
+   * question, every time; 2 December's call-centre scan, C16). Keyed, the dialog leaves
+   * the page, focus is on the body when that effect looks, and it lands on
+   * «اسأل مرة ثانية».
    */
   if (asBar) {
     return (
       <div
+        key="bar"
         id="wain-ai-bar"
         role="region"
         aria-label={`${WAIN_AI_COPY.centre} — ${copy.name}`}
@@ -1926,7 +2194,10 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           </button>
           <button
             type="button"
-            onClick={closeSheet}
+            onClick={() => {
+              barShutRef.current = true;
+              closeSheet();
+            }}
             aria-label={WAIN_AI_COPY.close}
             className="grid size-11 shrink-0 place-items-center rounded-full text-ink-700 transition hover:bg-sand-100"
           >
@@ -1939,18 +2210,26 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
 
   return (
         <div
+          key="panel"
           id="wain-ai-panel"
           ref={panelRef}
           tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={`${WAIN_AI_COPY.centre} — ${copy.name}`}
+          // Focusing the dialog read its name and then nothing: the status
+          // region is born holding «يرن…», and a region created full is not
+          // announced, so the first word a screen reader heard was «متصل»
+          // seconds later (2 December's call-centre scan, C34). The status describes the
+          // dialog, so it is read after the name the moment focus arrives.
+          aria-describedby="wain-ai-status"
           // Full screen on a tap, not a floating card any more — a call
           // takes over the whole screen the way a phone's own call screen
           // does. `inset-0` replaces the old `start-5` + capped width +
           // rounded corners: there is nothing beside it left to round
-          // against. `overflow-y-auto` is the safety net for a short
-          // viewport with the agent-mode conversation slot expanded; the
+          // against. The body below scrolls on its own; `overflow-y-auto`
+          // here is the safety net for a screen too short for even the
+          // header and the foot. The
           // page underneath is fully covered either way, which is what
           // `tests/shouq-agent.test.mjs`'s "mostly behind it" note above
           // this component now reads as "entirely behind it".
@@ -1988,16 +2267,25 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     redial would then turn the region live in the same commit
                     as its «يرن…», and a region that becomes live together
                     with its content is commonly not read. */}
-                <span aria-live="polite">
+                <span id="wain-ai-status" aria-live="polite">
                   {phase === "error" ? <span aria-hidden="true">{status}</span> : status}
                 </span>
                 {/* Outside the live region on purpose — see `status`. Visible,
                     readable by navigating to it, never announced. `ended`
-                    prints its own duration inside the announcement instead. */}
+                    prints its own duration inside the announcement instead.
+
+                    The dot is outside the clock's own `dir="ltr"` run:
+                    inside it, it sat at the run's far end, after the clock
+                    in reading order — «متصل ٠٠:٠١ ·» (2 December's
+                    call-centre scan, C27). The row's own gap spaces the
+                    three. */}
                 {clockRunning && (
-                  <span dir="ltr" className="tabular-nums">
-                    · {callDuration(seconds)}
-                  </span>
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span dir="ltr" className="tabular-nums">
+                      {callDuration(seconds)}
+                    </span>
+                  </>
                 )}
               </span>
             </span>
@@ -2015,8 +2303,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
               header didn't take, and centres its content in it rather than
               pinning it to the top of an otherwise-empty screen — the one
               layout change full-screen actually asked for beyond the
-              container itself. pb- carries the bottom safe-area inset,
-              since the hang-up button is now the last thing near the
+              container itself. The foot's pb- carries the bottom safe-area
+              inset, since the hang-up button is now the last thing near the
               home-indicator strip rather than sitting inside a card with
               margin below it. */}
           {/* Three zones, top to bottom: who she is, the conversation (and the
@@ -2029,8 +2317,25 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
               height now and the buttons are pinned to the foot, where a
               thumb already is; `max-w-xl` (576px) stops all of it stretching across
               a desktop window. */}
-          <div className="flex flex-1 flex-col p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
-           <div className="mx-auto flex w-full max-w-xl flex-1 flex-col">
+          {/* The body scrolls on its own, between the header and the foot, so
+              on a short or sideways phone it is the body that gives way and
+              never the controls (2 December's call-centre scan, C31). The
+              first fix pinned the foot over the body instead, and the foot
+              covered the bottom of the widget's box, where the widget draws
+              its own controls: its Start under a line saying to press it, its
+              mute and «إنهاء» on the line, its rating after the end, and the
+              sheet's own line about the search (review of that fix). Laid out
+              from the bottom (`flex-col-reverse` around one column), so when
+              it is too tall it is the face at the top that is out of view and
+              a scroll away, not the conversation. With room to spare the
+              column fills the body and nothing moves. The bottom inset is the
+              foot's. One limit, measured on the widget at 844×390: the header
+              and the foot leave the body 157px, and the widget draws its mute
+              and «إنهاء» 160px above the foot of its box, so sideways those
+              two are a scroll away (under nothing; the red hang-up below is on
+              the screen throughout). */}
+          <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+           <div className="mx-auto flex w-full max-w-xl shrink-0 grow flex-col pt-4">
             {(phase === "ringing" || phase === "live" || phase === "answering") && (
               <div className="flex flex-1 flex-col text-center">
                 {/* Her photo, as on /find, with the drawn face as a small
@@ -2080,7 +2385,11 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     : phase === "answering"
                       ? copy.answering
                       : agentMode && !started
-                        ? WAIN_AI_COPY.pressStart
+                        ? view === "none"
+                          ? copy.connectingLine
+                          : view === "consent"
+                            ? PRESS_ACCEPT
+                            : WAIN_AI_COPY.pressStart
                         : agentMode && endedByWidget
                           ? WAIN_AI_COPY.ended
                           : agentMode && !lineOpen
@@ -2089,7 +2398,9 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                               (agentMode ? copy.onTheLine : WAIN_AI_COPY.listening)}
                 </p>
                 {startHint && (
-                  <p className="mt-2 text-sm font-semibold text-coral-800">{WAIN_AI_COPY.startNudge}</p>
+                  <p className="mt-2 text-sm font-semibold text-coral-800">
+                    {view === "consent" ? ACCEPT_NUDGE : WAIN_AI_COPY.startNudge}
+                  </p>
                 )}
                 {/* Ringing is the one moment with nothing to hear and nothing
                     to do, so it carries what she is for; once she is on the
@@ -2109,13 +2420,21 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     button, so it is centred in the free space (`my-auto`) and
                     carries a coral ring: «بدء مكالمة» is inside it and is the
                     one thing to press, so the box is what gets pointed at
-                    rather than the page around it. */}
+                    rather than the page around it. Not while the widget has
+                    drawn nothing: the ring pointed at an empty box (2 December's scan, C4).
+                    Each class whole in its own string: Tailwind reads class
+                    names out of the source as text, and «h-44» glued to a `${`
+                    was not one, so no height was written for it, the box
+                    shrank to its padding and the widget's Start was clipped out
+                    of it (review of the C4 fix, measured on the agent build). */}
                 {agentMode && (
                   <div
                     onClickCapture={() => setReached(true)}
                     className={`wain-ai-slot flex flex-col justify-center rounded-3xl bg-sand-100 p-3 ${
                       phase === "live" && !started && !reached
-                        ? "my-auto h-44 ring-2 ring-coral-400"
+                        ? view === "none"
+                          ? "my-auto h-44"
+                          : "my-auto h-44 ring-2 ring-coral-400"
                         : "mt-4 min-h-[19rem] flex-1"
                     }`}
                   >
@@ -2164,28 +2483,10 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                   )
                 )}
 
-                {/* The buttons, pinned to the foot (`mt-auto`) and full width,
-                    one column: two 44px targets with a gap between them, not
-                    two small pills side by side that can touch at 320px. There
-                    is no voice switch here: each persona has its own agent. */}
-                <div className="mt-auto flex flex-col gap-2 pt-4">
-                  {/* One red button that hangs up, on every path, meaning
-                      exactly one thing — round and labelled under, the way a
-                      phone's own call screen draws it (2 October). It was a
-                      full-width bar, and on a live call the ElevenLabs panel
-                      sat over it; the label stays inside the button so the
-                      whole thing is one target with one name. */}
-                  <button
-                    type="button"
-                    onClick={endCall}
-                    className="group mx-auto inline-flex flex-col items-center gap-1.5 rounded-2xl px-3 py-1 text-sm font-semibold text-coral-800"
-                  >
-                    <span className="grid size-16 place-items-center rounded-full bg-coral-700 text-white shadow-md transition group-hover:bg-coral-800 group-active:scale-95">
-                      <IconPhone className="size-7 rotate-[135deg]" />
-                    </span>
-                    {WAIN_AI_COPY.hangUp}
-                  </button>
-                </div>
+                {/* The free space the buttons' `mt-auto` used to share with
+                    the slot's `my-auto`: they moved to the foot below, and
+                    this keeps the waiting slot where it sat. */}
+                <span aria-hidden="true" className="mt-auto" />
               </div>
             )}
 
@@ -2197,30 +2498,16 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                 <p className="text-sm text-ink-500" dir="ltr">
                   {callDuration(seconds)}
                 </p>
-                {/* What she last did to the page behind this sheet — the one
-                    thing a caller who hangs up wants to find again. */}
-                {lastAction && (
+                {/* What she last DID to the page behind this sheet — the one
+                    thing a caller who hangs up wants to find again (lastDone). */}
+                {lastDone && (
                   <p className="mx-auto mt-3 max-w-xs rounded-xl bg-sea-50 px-3 py-2 text-xs font-semibold leading-relaxed text-sea-800">
-                    {lastAction}
+                    {lastDone}
                   </p>
                 )}
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   {carryOn}
-                  <button
-                    type="button"
-                    onClick={startCall}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-800"
-                  >
-                    <IconPhone className="size-4" />
-                    {WAIN_AI_COPY.callAgain}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeSheet}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
-                  >
-                    {WAIN_AI_COPY.back}
-                  </button>
+                  {againAndBack}
                 </div>
               </div>
             )}
@@ -2231,8 +2518,14 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                   {errorText}
                 </p>
                 {/* When the browser cannot listen at all, another call fails the
-                    same way. Typing to سالم answers the same question. */}
-                {(errorText === WAIN_AI_COPY.speechOff || errorText === SPEECH_OFF_APPLE || errorText === copy.callFailed) && (
+                    same way. Typing to سالم answers the same question. That
+                    case is `unsupported`, and the condition left it out, so
+                    the one way on offered was the redial (2 December's call-centre
+                    scan, C7). Not on his own call: his box is the page. */}
+                {(errorText === WAIN_AI_COPY.speechOff ||
+                  errorText === SPEECH_OFF_APPLE ||
+                  errorText === copy.callFailed ||
+                  (errorText === WAIN_AI_COPY.unsupported && persona !== "salem")) && (
                   <Link
                     href="/salem"
                     onClick={closeSheet}
@@ -2243,47 +2536,94 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                 )}
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
                   {carryOn}
-                  <button
-                    type="button"
-                    onClick={startCall}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-800"
-                  >
-                    <IconPhone className="size-4" />
-                    {WAIN_AI_COPY.callAgain}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeSheet}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
-                  >
-                    {WAIN_AI_COPY.back}
-                  </button>
+                  {/* A browser that cannot listen fails the free call the same
+                      way every time, so its redial is not offered — unless
+                      this persona has an agent, which needs no recogniser and
+                      a redial can reach once a refusal's quarter hour is up. */}
+                  {errorText === WAIN_AI_COPY.unsupported && !agentEnabledFor(persona) ? backButton : againAndBack}
                 </div>
               </div>
             )}
-
-            <p className="mt-3 text-center text-2xs leading-relaxed text-ink-500">
-              {copy.micNote}{" "}
-              {/* It navigated under the sheet, so the tap looked like nothing
-                  (UX survey M10, 26 November). On a call it opens beside the
-                  call, which must not hang up for it; otherwise the sheet
-                  closes first, so the page it opens is the one you see. */}
-              <Link
-                href="/privacy"
-                className="underline hover:text-coral-700"
-                onClick={(e) => {
-                  if (inCall(phaseRef.current)) {
-                    e.preventDefault();
-                    window.open("/privacy/", "_blank", "noopener");
-                    return;
-                  }
-                  closeSheet();
-                }}
-              >
-                الخصوصية
-              </Link>
-            </p>
            </div>
+          </div>
+
+          {/* The foot: the hang-up and the privacy note, under the body and
+              not inside it. On a 375×667 phone with a call up, and on any
+              phone turned sideways, the widget's slot pushed them below the
+              fold — 16px of the red button peeking over the edge, the link
+              out of sight (2 December's call-centre scan, C31). */}
+          <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="mx-auto w-full max-w-xl">
+              {(phase === "ringing" || phase === "live" || phase === "answering") && (
+                /* The buttons, full width, one column: two 44px targets with a
+                   gap between them, not two small pills side by side that can
+                   touch at 320px. There is no voice switch here: each persona
+                   has its own agent. */
+                <div className="flex flex-col gap-2 pt-4">
+                  {agentMode && endedByWidget ? (
+                    /* The widget ended the call and stays for its rating: the
+                       ended screen's controls, as any ended call has, and not
+                       a red hang-up over a call that is over (2 December's scan, C29). */
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {carryOn}
+                      {againAndBack}
+                    </div>
+                  ) : (
+                    /* One red button that hangs up, on every path, meaning
+                       exactly one thing — round and labelled under, the way a
+                       phone's own call screen draws it (2 October). It was a
+                       full-width bar, and on a live call the ElevenLabs panel
+                       sat over it; the label stays inside the button so the
+                       whole thing is one target with one name. */
+                    <button
+                      type="button"
+                      onClick={endCall}
+                      className="group mx-auto inline-flex flex-col items-center gap-1.5 rounded-2xl px-3 py-1 text-sm font-semibold text-coral-800"
+                    >
+                      <span className="grid size-16 place-items-center rounded-full bg-coral-700 text-white shadow-md transition group-hover:bg-coral-800 group-active:scale-95">
+                        <IconPhone className="size-7 rotate-[135deg]" />
+                      </span>
+                      {WAIN_AI_COPY.hangUp}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <p className="mt-3 text-center text-2xs leading-relaxed text-ink-500">
+                {copy.micNote}{" "}
+                {/* It navigated under the sheet, so the tap looked like nothing
+                    (UX survey M10, 26 November). On a call it opens beside the
+                    call, which must not hang up for it; otherwise the sheet
+                    closes first, so the page it opens is the one you see.
+
+                    It decides that itself, in React's bubble phase, so it opts
+                    out of RouteTransitions, which answers link clicks in the
+                    capture phase before any link's own handler: on a call it
+                    pushed /privacy under the sheet as well as opening the new
+                    tab, and the caller hung up onto /privacy instead of the
+                    results they had (2 December's call-centre scan, C6). MapPin opts
+                    out for the same reason. */}
+                <Link
+                  href="/privacy"
+                  data-no-view-transition=""
+                  className="underline hover:text-coral-700"
+                  onClick={(e) => {
+                    if (inCall(phaseRef.current)) {
+                      e.preventDefault();
+                      window.open("/privacy/", "_blank", "noopener");
+                      return;
+                    }
+                    closeSheet();
+                  }}
+                >
+                  الخصوصية
+                  {/* Said only while it opens in a new tab: a keyboard or
+                      screen-reader caller was moved to another tab mid-call
+                      without being told (2 December's call-centre scan, C35). */}
+                  {onCallNow && <span className="sr-only"> (تفتح بصفحة جديدة)</span>}
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
   );

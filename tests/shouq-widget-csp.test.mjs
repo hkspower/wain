@@ -262,11 +262,20 @@ async function hangupFree(page) {
  * arrives as the socket's close reason; the widget writes it into its own panel
  * and tells the page nothing, and the sheet reads it from there. The other side
  * of that check is the one only the real bundle can show: a caller's own words
- * about credits, typed into the widget's chat, sit in the same shadow root and
- * must not end the call (review of 7 October — the first check read all of it).
+ * about credits, which the widget writes into its panel as the call's
+ * transcript, sit in the same shadow root and must not end the call (review of
+ * 7 October — the first check read all of it; it typed them into the widget's
+ * chat until that chat came off the call, 2 December's scan, C5).
  */
 const REASON = "[quota_exceeded] You've run out of credits. Add credits or upgrade your plan to start a new conversation.";
 const PHRASE = "I've run out of credits on my phone, where can I top up near Salmiya?";
+/*
+ * And the second way the server has said the account cannot take a call: two
+ * real sessions on the live site at about 11:22 UTC on 2 December
+ * (conv_1901m8v7vfcbfab91h815zr7dbfx, her widget; conv_3501m8v7tv82e269ky7yphxwacy6,
+ * his typed chat) were refused at start with code 3000 and these words.
+ */
+const NOT_AVAILABLE = "The AI agent you are trying to reach is not available.";
 async function runCredits({ mode }) {
   const server = createServer((req, res) => {
     let file = join(OUT, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -295,45 +304,61 @@ async function runCredits({ mode }) {
       const type = j.type ?? Object.keys(j)[0] ?? "?";
       sent.push(type);
       if (type === "conversation_initiation_client_data") {
-        if (mode === "refuse") setTimeout(() => ws.close({ code: 3000, reason: REASON }), 200);
-        else ws.send(JSON.stringify({ type: "conversation_initiation_metadata", conversation_initiation_metadata_event: { conversation_id: "c_test", agent_output_audio_format: "pcm_16000", user_input_audio_format: "pcm_16000" } }));
+        if (mode === "refuse" || mode === "unavailable")
+          setTimeout(() => ws.close({ code: 3000, reason: mode === "refuse" ? REASON : NOT_AVAILABLE }), 200);
+        else {
+          ws.send(JSON.stringify({ type: "conversation_initiation_metadata", conversation_initiation_metadata_event: { conversation_id: "c_test", agent_output_audio_format: "pcm_16000", user_input_audio_format: "pcm_16000" } }));
+          // The caller says it out loud: the server's transcript of their words,
+          // then her answer. The widget writes both into its own panel, in the
+          // shadow root the refusal is read from.
+          setTimeout(() => {
+            try {
+              ws.send(JSON.stringify({ type: "user_transcript", user_transcription_event: { user_transcript: PHRASE, event_id: 1 } }));
+              ws.send(JSON.stringify({ type: "agent_response", agent_response_event: { agent_response: "تقدر تشحن من أي جمعية.", event_id: 2 } }));
+            } catch { /* the page has gone */ }
+          }, 600);
+        }
       }
-      if (type === "user_message")
-        setTimeout(() => ws.send(JSON.stringify({ type: "agent_response", agent_response_event: { agent_response: "تقدر تشحن من أي جمعية.", event_id: 2 } })), 200);
     });
   });
   const page = await ctx.newPage();
   await page.goto(`http://127.0.0.1:${port}/find/`, { waitUntil: "networkidle" });
   await page.locator('button[data-shouq-launcher]').first().click();
   const widget = page.locator("#wain-ai-panel elevenlabs-convai");
-  let boxFont = null;
+  // What the widget offers, by its buttons' names, and the fields it draws.
+  // The phrase is handed in: the page cannot see this file's constants, and a
+  // read that threw on one came back as the empty default below.
+  const drawn = () => page.evaluate((phrase) => {
+    const root = document.querySelector("#wain-ai-panel elevenlabs-convai")?.shadowRoot;
+    return {
+      buttons: root ? [...root.querySelectorAll("button")].map((b) => (b.getAttribute("aria-label") || b.textContent || "").trim()) : [],
+      fields: root ? root.querySelectorAll("textarea, input:not([type=file])").length : -1,
+      heard: (root?.textContent ?? "").includes(phrase),
+    };
+  }, PHRASE).catch((e) => ({ buttons: [], fields: -1, heard: false, unread: String(e?.message ?? e).split("\n")[0] }));
+  let before = { buttons: [] }, during = { buttons: [], fields: -1, heard: false };
   try {
     await page.waitForSelector("#wain-ai-panel elevenlabs-convai", { state: "attached", timeout: 15000 });
     await page.waitForTimeout(2500);
-    await widget.getByRole("button", { name: mode === "refuse" ? /بدء مكالمة/ : /رسالة/ }).first().click({ timeout: 5000 });
+    before = await drawn();
+    await widget.getByRole("button", { name: /بدء مكالمة/ }).first().click({ timeout: 5000 });
     await page.waitForTimeout(1200);
     const accept = widget.getByRole("button", { name: /قبول/ }).first();
     if (await accept.count()) await accept.click({ timeout: 5000 });
-    if (mode === "typed") {
-      await page.waitForTimeout(800);
-      const box = widget.locator("textarea").first();
-      // What the box is set in under a finger: iPhone Safari zooms the page into
-      // any field under 16px when it takes focus, and leaves it zoomed.
-      boxFont = await box.evaluate((el) => getComputedStyle(el).fontSize, null, { timeout: 5000 }).catch(() => "no box");
-      await box.fill(PHRASE, { timeout: 5000 });
-      await box.press("Enter");
-    }
     await page.waitForTimeout(4000);
+    during = await drawn();
   } catch (e) {
     console.log(`  · the ${mode} run did not get as far as it meant to: ${String(e.message).split("\n")[0]}`);
   }
   const alert = await page.locator('#wain-ai-panel [role="alert"]').textContent({ timeout: 1000 }).catch(() => "");
   const result = {
+    alert: alert ?? "",
     said: (alert ?? "").includes("دليل وين"),
     widgets: await page.locator("#wain-ai-panel elevenlabs-convai").count(),
     flag: await page.evaluate(() => localStorage.getItem("wain:agent-off")),
     sent,
-    boxFont,
+    before,
+    during,
   };
   await browser.close();
   server.close();
@@ -421,16 +446,30 @@ const refused = await runCredits({ mode: "refuse" });
 ok("a refusal for credits is read out of the widget and said on the sheet", refused.said, JSON.stringify({ ...refused, sent: refused.sent.slice(0, 6) }));
 ok("the widget is taken off the sheet", refused.widgets === 0, `${refused.widgets} widgets`);
 ok("and the device remembers it", refused.flag !== null);
-const typed = await runCredits({ mode: "typed" });
-ok("control: the caller's words reached the conversation", typed.sent.includes("user_message"), typed.sent.join(","));
-ok("a caller who types about their own credits is not a refusal", !typed.said);
-ok("the call goes on", typed.widgets === 1, `${typed.widgets} widgets`);
-ok("and the device does not switch her off", typed.flag === null, String(typed.flag));
-// The widget sets its own text box, inside its shadow root, at 14px; the call
-// gives it a 16px floor on a touch screen (WainAiCall), as the site's own
-// fields have — or an iPhone zooms the call sheet in on the first tap into it.
-ok("the widget's text box is 16px under a finger, so an iPhone does not zoom into it",
-  parseFloat(typed.boxFont) >= 16, String(typed.boxFont));
+// The refusal of 2 December, through the real widget: the sheet used to read
+// it as a line it could not reach («ما قدرنا نوصلك»), so the device did not
+// remember it and the next call rang the agent again.
+const notAvailable = await runCredits({ mode: "unavailable" });
+ok("«not available» at the door is the account too, said as she is not available",
+  notAvailable.alert.includes("شوق مو متاحة الحين"), notAvailable.alert || "(no alert)");
+ok("and the widget is taken off the sheet", notAvailable.widgets === 0, `${notAvailable.widgets} widgets`);
+ok("and the device remembers it, for both agents", notAvailable.flag !== null, String(notAvailable.flag));
+// The caller's own words reach that shadow root as the call's transcript. This
+// was a typed message through the widget's «رسالة» until that chat came off the
+// call (2 December's call-centre scan, C5): what is guarded is the same, a caller's words
+// about credits that are not the server's refusal.
+const spoken = await runCredits({ mode: "spoken" });
+ok("control: the caller's words are in the widget's own panel", spoken.during.heard, JSON.stringify(spoken.during));
+ok("a caller who says they are out of credits is not a refusal", !spoken.said);
+ok("the call goes on", spoken.widgets === 1, `${spoken.widgets} widgets`);
+ok("and the device does not switch her off", spoken.flag === null, String(spoken.flag));
+// «رسالة» opened a text-only session the sheet reported as a live call — «متصل»,
+// a running clock — and never saw end: a chat's end control is «إنهاء
+// المحادثة», not the «إنهاء» the sheet reads (2 December's scan, C5). The widget offers no typed
+// chat now, before the call or during it.
+ok("the call widget offers no «رسالة» and no text field",
+  spoken.before.buttons.length > 0 && !spoken.before.buttons.includes("رسالة") && !spoken.during.buttons.includes("رسالة") && spoken.during.fields === 0,
+  JSON.stringify({ before: spoken.before.buttons, during: spoken.during.buttons, fields: spoken.during.fields }));
 
 /**
  * The job a caller brings from the agent before (lib/agent-job.ts) goes into
@@ -504,7 +543,7 @@ ok("words answered on the device are not handed to her call", answeredHere.conte
  * than produced, because this agent's widget clears an attachment as the call
  * ends. Error text that was already there is not the end's.
  */
-async function runEnd({ how, redial = false, stale = false }) {
+async function runEnd({ how, redial = false, stale = false, privacy = false }) {
   const server = createServer((req, res) => {
     let file = join(OUT, decodeURIComponent(new URL(req.url, "http://x").pathname));
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
@@ -597,12 +636,26 @@ async function runEnd({ how, redial = false, stale = false }) {
       r.busAfter = await page.evaluate(() => window.__phases.at(-1) ?? null).catch(() => null);
       r.alert = await alert();
       r.again = await page.locator("#wain-ai-panel").getByRole("button", { name: "اتصل مرة ثانية" }).count();
+      // The sheet's own controls, not the widget's: a document query stops at
+      // the widget's shadow root, where a Playwright locator would go on.
+      r.controls = await page.evaluate(() =>
+        [...document.querySelectorAll("#wain-ai-panel button")].map((b) => (b.textContent ?? "").replace(/\s+/g, " ").trim())).catch(() => []);
       r.errorsLeft = await page.evaluate(() =>
         [...(document.querySelector("#wain-ai-panel elevenlabs-convai")?.shadowRoot?.querySelectorAll(".text-base-error") ?? [])]
           .map((n) => n.textContent ?? "").filter(Boolean)).catch(() => []);
       await page.waitForTimeout(2500);
       r.endedLater = await line();
       r.widgets = await page.locator("#wain-ai-panel elevenlabs-convai").count();
+      if (privacy) {
+        // Over a call that has ended, «الخصوصية» is the ended screen's link:
+        // it closes the sheet and goes there in this tab, not beside a call.
+        let popups = 0;
+        ctx.on("page", () => popups++);
+        await page.locator("#wain-ai-panel a[href^='/privacy']").first().click({ timeout: 4000 }).catch(() => {});
+        await page.waitForURL((u) => new URL(u).pathname === "/privacy/", { timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(600);
+        r.privacy = { popups, path: new URL(page.url()).pathname, sheet: await page.locator("#wain-ai-panel").count() };
+      }
     }
     if (redial) {
       await widget.getByRole("button", { name: /بدء مكالمة/ }).first().click({ timeout: 5000 });
@@ -627,8 +680,19 @@ for (const [how, label] of [
   ["max", "the server's limit on a call's length"],
   ["caller", "the caller's own إنهاء in the widget"],
 ]) {
-  const e = await runEnd({ how, redial: how === "agent" });
+  const e = await runEnd({ how, redial: how === "agent", privacy: how === "caller" });
   ok(`${label}: the sheet was live before it`, e.live.includes("متصل"), e.live);
+  // The words said the call had ended and the controls did not: the red
+  // «إنهاء المكالمة» stayed under «انتهت المكالمة», with no redial and no way
+  // back, and «الخصوصية» opened beside a call that was over (2 December's call-centre
+  // scan, C29). The ended screen's controls, as any ended call has them.
+  const controls = e.controls ?? [];
+  ok(`${label}: the red hang-up goes with the call, and the ended screen's way on is offered`,
+    !controls.some((t) => t.includes("إنهاء المكالمة")) && controls.some((t) => t.includes("اتصل مرة ثانية")) && controls.some((t) => t === "رجوع"),
+    controls.join(" · "));
+  if (how === "caller")
+    ok("and «الخصوصية» closes the sheet and goes there in this tab, not beside a call that is over",
+      e.privacy?.popups === 0 && e.privacy.path === "/privacy/" && e.privacy.sheet === 0, JSON.stringify(e.privacy));
   ok(`${label}: the sheet says the call ended, not متصل`, e.ended.includes("انتهت المكالمة") && !e.ended.includes("متصل"), e.ended);
   ok(`${label}: the clock stops at the end`, e.ended !== "" && e.ended === e.endedLater, `${e.ended} → ${e.endedLater}`);
   // The sheet still reads «live» under its ended line; the bus must not, or a
@@ -766,7 +830,7 @@ console.log("\n── hung up while the line is still opening, the line goes dow
  * with — null fails it, as an unreachable host does — and `onSocket` is handed
  * each socket the call opens.
  */
-async function sheet({ config = WIDGET_CONFIG, onSocket = () => {}, init = null } = {}) {
+async function sheet({ config = WIDGET_CONFIG, onSocket = () => {}, init = null, path = "/find/", viewport = { width: 390, height: 844 } } = {}) {
   const server = createServer((req, res) => {
     let file = join(OUT, decodeURIComponent(new URL(req.url, "http://x").pathname));
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
@@ -780,7 +844,7 @@ async function sheet({ config = WIDGET_CONFIG, onSocket = () => {}, init = null 
     executablePath: process.env.CHROMIUM_PATH || undefined,
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"],
   });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-KW", permissions: ["microphone"] });
+  const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true, locale: "ar-KW", permissions: ["microphone"] });
   const asked = { configs: 0 };
   await ctx.route(/api(\.us)?\.elevenlabs\.io/, (r) => {
     if (/\/widget/.test(r.request().url())) {
@@ -792,11 +856,12 @@ async function sheet({ config = WIDGET_CONFIG, onSocket = () => {}, init = null 
   await ctx.routeWebSocket(/elevenlabs\.io/, onSocket);
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
-  await page.goto(`http://127.0.0.1:${port}/find/`, { waitUntil: "networkidle" });
+  await page.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: "networkidle" });
   await page.locator('button[data-shouq-launcher]').first().click();
   return {
     page,
     asked,
+    ctx,
     widget: page.locator("#wain-ai-panel elevenlabs-convai"),
     close: async () => { await browser.close(); server.close(); },
   };
@@ -933,13 +998,14 @@ await section("a line that opened and then dropped with an error is not a call t
  */
 async function runUnpressed({ config }) {
   const s = await sheet({ config });
-  const r = { buttons: -1, ready: "", alert: "", nudged: false, widgets: -1, again: -1, typed: -1, configs: 0 };
+  const r = { buttons: -1, ready: "", head: "", alert: "", nudged: false, widgets: -1, again: -1, typed: -1, configs: 0 };
   const fold = (t) => (t ?? "").replace(/\s+/g, " ").trim();
   try {
     await s.page.waitForSelector("#wain-ai-panel elevenlabs-convai", { state: "attached", timeout: 15000 });
     await s.page.waitForTimeout(2500);
     r.buttons = await s.page.evaluate(() => document.querySelector("#wain-ai-panel elevenlabs-convai")?.shadowRoot?.querySelectorAll("button").length ?? -1);
     r.ready = fold(await s.page.locator("#wain-ai-panel header").textContent({ timeout: 1000 }).catch(() => ""));
+    r.head = fold(await s.page.locator("#wain-ai-panel p.font-display").first().textContent({ timeout: 1000 }).catch(() => ""));
     // Whichever comes: the failure, or the nudge at the button.
     await s.page.waitForFunction(
       () => !!document.querySelector('#wain-ai-panel [role="alert"]') ||
@@ -963,7 +1029,12 @@ async function runUnpressed({ config }) {
 await section("a widget that never gets its config is a call that could not be reached, not a button to wait for", async () => {
   const e = await runUnpressed({ config: null });
   ok("control: the widget asked for its config, was refused, and drew nothing to press",
-    e.configs > 0 && e.buttons === 0 && e.ready.includes("جاهزة"), JSON.stringify({ configs: e.configs, buttons: e.buttons, ready: e.ready }));
+    e.configs > 0 && e.buttons === 0, JSON.stringify({ configs: e.configs, buttons: e.buttons }));
+  // For the wait the sheet said «جاهزة — اضغط «بدء مكالمة»» over an empty
+  // box (2 December's call-centre scan, C4). Nothing is drawn: she is still being
+  // reached, in the words the ring already uses, and nothing is pointed at.
+  ok("while nothing is drawn the sheet says she is being reached, and points at nothing",
+    e.ready.includes("نوصّلك بشوق") && !e.ready.includes("اضغط") && !e.head.includes("اضغط"), `${e.ready} · ${e.head}`);
   ok("after its wait the sheet says the line could not be reached", e.alert.includes("ما قدرنا نوصلك بشوق"), e.alert || "(no alert)");
   ok("and does not point again at a button that is not there", !e.nudged);
   ok("with «اتصل مرة ثانية» to try again", e.again === 1, `${e.again} button(s)`);
@@ -972,6 +1043,7 @@ await section("a widget that never gets its config is a call that could not be r
   // pressed it yet, is still only pointed at it. The call is not failed.
   const c = await runUnpressed({ config: WIDGET_CONFIG });
   ok("control: with its config the widget draws «بدء مكالمة»", c.buttons > 0, `${c.buttons} button(s)`);
+  ok("and the sheet points at it, in the widget's own words", c.ready.includes("جاهزة — اضغط «بدء مكالمة»"), c.ready);
   ok("an unpressed Start is still only pointed at, after the same wait", c.nudged, c.alert || "(no nudge)");
   ok("and that call is not failed — no alert, the widget still on the sheet", c.alert === "" && c.widgets === 1, `${c.alert} · ${c.widgets} widget(s)`);
 });
@@ -1094,6 +1166,282 @@ await section("the caller is named for one call only, and nothing is kept to nam
   ok("the second call carries a different id from the first", t.sentIds.length === 2 && t.sentIds[0] !== t.sentIds[1], seen);
   ok("control: this browser's storage works, so an id could have been kept", t.storage === "1", String(t.storage));
   ok("and the widget keeps no caller id on the device", t.kept === null, String(t.kept));
+});
+
+/**
+ * The widget's consent sheet. Pressing Start does not start the call: the
+ * widget takes Start away and draws its terms, with «قبول» and «إلغاء», and
+ * only «قبول» sends the call event the sheet waits for. So through the whole of
+ * it the sheet said «اضغط «بدء مكالمة»», and fifteen seconds on nudged at
+ * «بدء مكالمة» again — a button that was not there (2 December's call-centre scan, C4).
+ * The widget's own terms already say «لمّا تضغط «قبول»»; the sheet says it too.
+ */
+const consentRead = (page) => page.evaluate(() => {
+  const fold = (el) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const root = document.querySelector("#wain-ai-panel elevenlabs-convai")?.shadowRoot;
+  return {
+    buttons: root ? [...root.querySelectorAll("button")].map((b) => (b.getAttribute("aria-label") || b.textContent || "").trim()) : [],
+    header: fold(document.querySelector("#wain-ai-panel header")),
+    headline: fold(document.querySelector("#wain-ai-panel p.font-display")),
+    panel: fold(document.querySelector("#wain-ai-panel")),
+  };
+}).catch(() => ({ buttons: [], header: "(unread)", headline: "", panel: "" }));
+
+await section("on the widget's consent sheet the call names «قبول», the button that is there", async () => {
+  for (const [who, path, ready, nudge] of [
+    ["شوق", "/find/", "جاهزة — اضغط «قبول»", true],
+    ["سالم", "/salem/", "جاهز — اضغط «قبول»", false],
+  ]) {
+    const s = await sheet({ path });
+    try {
+      await s.page.waitForSelector("#wain-ai-panel elevenlabs-convai", { state: "attached", timeout: 15000 });
+      await s.page.waitForTimeout(2500);
+      await s.widget.getByRole("button", { name: /بدء مكالمة/ }).first().click({ timeout: 5000 });
+      await s.page.waitForTimeout(1200);
+    } catch (e) {
+      console.log(`  · ${who}'s consent run did not get as far as it meant to: ${String(e.message).split("\n")[0]}`);
+    }
+    const r = await consentRead(s.page);
+    ok(`${who}: control: the widget shows its consent sheet — «قبول», and no Start`,
+      r.buttons.includes("قبول") && !r.buttons.includes("بدء مكالمة"), r.buttons.join(" · "));
+    ok(`${who}: the status names «قبول», not the Start that went`, r.header.includes(ready) && !r.header.includes("بدء مكالمة"), r.header);
+    ok(`${who}: and so does the line under the face`, r.headline === "اضغط «قبول» تحت عشان تبدأ المكالمة", r.headline);
+    if (nudge) {
+      // The nudge comes at the sheet's own fifteen seconds, counted from the
+      // widget arriving on it.
+      await s.page.waitForFunction(() => (document.querySelector("#wain-ai-panel")?.textContent ?? "").includes("للحين ما بدأت المكالمة"),
+        null, { timeout: 20000 }).catch(() => {});
+      const later = await consentRead(s.page);
+      ok(`${who}: and fifteen seconds on, the nudge points at «قبول» too`,
+        later.panel.includes("للحين ما بدأت المكالمة — اضغط «قبول» تحت.") && !later.panel.includes("«بدء مكالمة»"), later.panel.slice(0, 220));
+    }
+    await s.close();
+  }
+});
+
+/**
+ * A line the server takes and never answers. The widget's SDK waits on the
+ * server's first message, or a close, with no timer of its own, so the sheet
+ * said «نوصّلك بشوق…» for as long as the caller would wait (measured for 70s;
+ * 2 December's call-centre scan, C9). It gives up after its own wait now. What it cannot
+ * do is free the SDK's microphone and socket, which wait on the same answer:
+ * the token only makes sure a line that opens late is ended, not let back on.
+ */
+await section("a line that never opens is given up, not left on «نوصّلك…»", async () => {
+  let asked = 0;
+  const s = await sheet({
+    onSocket: (ws) => {
+      ws.onMessage((m) => {
+        let j = {};
+        try { j = JSON.parse(typeof m === "string" ? m : m.toString()); } catch { /* binary audio */ }
+        if (j.type === "conversation_initiation_client_data") asked++;
+      });
+    },
+  });
+  const fold = (t) => (t ?? "").replace(/\s+/g, " ").trim();
+  let during = "", alert = "", again = -1;
+  try {
+    await s.page.waitForSelector("#wain-ai-panel elevenlabs-convai", { state: "attached", timeout: 15000 });
+    await s.page.waitForTimeout(2500);
+    await s.widget.getByRole("button", { name: /بدء مكالمة/ }).first().click({ timeout: 5000 });
+    await s.page.waitForTimeout(1200);
+    const accept = s.widget.getByRole("button", { name: /قبول/ }).first();
+    if (await accept.count()) await accept.click({ timeout: 5000 });
+    await s.page.waitForTimeout(3000);
+    during = fold(await s.page.locator("#wain-ai-panel header").textContent({ timeout: 1000 }).catch(() => ""));
+    await s.page.waitForSelector('#wain-ai-panel [role="alert"]', { timeout: 25000 }).catch(() => {});
+    alert = fold(await s.page.locator('#wain-ai-panel [role="alert"]').textContent({ timeout: 1000 }).catch(() => ""));
+    again = await s.page.locator("#wain-ai-panel").getByRole("button", { name: "اتصل مرة ثانية" }).count();
+  } catch (e) {
+    console.log(`  · the unanswered line did not get as far as it meant to: ${String(e.message).split("\n")[0]}`);
+  }
+  await s.close();
+  ok("control: the line was asked for and the sheet was waiting on it", asked > 0 && during.includes("نوصّلك بشوق"), `${asked} · ${during}`);
+  ok("after its wait the sheet says the line could not be reached", alert.includes("ما قدرنا نوصلك بشوق"), alert || "(no alert)");
+  ok("with «اتصل مرة ثانية» to try again", again === 1, `${again} button(s)`);
+});
+
+/**
+ * The widget takes its Start away when it is pressed and its «قبول» after
+ * that, and the focused button went with each: focus fell to the page's body,
+ * behind the aria-modal dialog, at the moment the call starts (2 December's call-centre
+ * scan, C14). The dialog takes it back, as it does when it opens — never a
+ * control inside the widget, where one Enter more would hang up.
+ */
+await section("pressing Start and «قبول» from the keyboard leaves focus in the sheet", async () => {
+  const s = await sheet({ onSocket: (ws) => ws.onMessage((m) => {
+    let j = {};
+    try { j = JSON.parse(typeof m === "string" ? m : m.toString()); } catch { /* binary audio */ }
+    if (j.type === "conversation_initiation_client_data") ws.send(METADATA);
+  }) });
+  const where = () => s.page.evaluate(() => {
+    const a = document.activeElement;
+    const host = document.querySelector("#wain-ai-panel elevenlabs-convai");
+    const inner = a === host ? host?.shadowRoot?.activeElement : null;
+    return {
+      inSheet: !!document.querySelector("#wain-ai-panel")?.contains(a),
+      on: a === document.body ? "BODY" : `${a?.tagName ?? "none"}${a?.id ? "#" + a.id : ""}`,
+      inner: inner ? (inner.getAttribute("aria-label") || inner.textContent || "").trim() : null,
+    };
+  }).catch(() => ({ inSheet: false, on: "(unread)", inner: null }));
+  const seen = {};
+  try {
+    await s.page.waitForSelector("#wain-ai-panel elevenlabs-convai", { state: "attached", timeout: 15000 });
+    await s.page.waitForTimeout(2500);
+    await s.widget.getByRole("button", { name: /بدء مكالمة/ }).first().focus({ timeout: 5000 });
+    seen.focused = await where();
+    await s.page.keyboard.press("Enter");
+    await s.page.waitForTimeout(600);
+    seen.afterStart = await where();
+    await s.widget.getByRole("button", { name: /قبول/ }).first().focus({ timeout: 5000 });
+    await s.page.keyboard.press("Enter");
+    await s.page.waitForTimeout(600);
+    seen.afterAccept = await where();
+    await s.page.waitForTimeout(1400);
+    seen.later = await where();
+    seen.header = (await s.page.locator("#wain-ai-panel header").textContent({ timeout: 1000 }).catch(() => "")) ?? "";
+  } catch (e) {
+    console.log(`  · the keyboard run did not get as far as it meant to: ${String(e.message).split("\n")[0]}`);
+  }
+  await s.close();
+  ok("control: the widget's Start had focus, and the call went through to «متصل»",
+    seen.focused?.inner === "بدء مكالمة" && /متصل/.test(seen.header ?? ""), JSON.stringify({ focused: seen.focused, header: seen.header }));
+  ok("after Start, focus is still in the sheet", !!seen.afterStart?.inSheet, JSON.stringify(seen.afterStart));
+  ok("after «قبول», and two seconds on", !!seen.afterAccept?.inSheet && !!seen.later?.inSheet, JSON.stringify({ a: seen.afterAccept, b: seen.later }));
+  ok("and not on the widget's own «إنهاء», where one Enter more would hang up",
+    seen.afterAccept?.inner !== "إنهاء" && seen.later?.inner !== "إنهاء", JSON.stringify({ a: seen.afterAccept, b: seen.later }));
+});
+
+/**
+ * On a short phone, and on any phone turned sideways, the red hang-up and the
+ * privacy link were below the fold once the call was up: the widget's slot
+ * holds 19rem, and on a 375×667 screen only 16px of the round button peeked
+ * over the edge (2 December's call-centre scan, C31). The controls stay on the screen;
+ * what is above them gives way.
+ *
+ * And «gives way» has to mean the top of the sheet, not the bottom of the
+ * widget. The first fix pinned the foot over the sheet's body, and on those
+ * screens it covered what the widget draws at the foot of its box: its Start
+ * where the line above it says to press it, its mute and «إنهاء» on the line,
+ * its rating after the end, and the sheet's own line about the search (review
+ * of the C31 fix). Every control here is read where it lies, without scrolling
+ * to it — the widget's buttons are pressed from the page, not by a click that
+ * scrolls first — and must be the thing under its own centre and its two edges.
+ * The rating is the one read after being scrolled to, the way focus would
+ * bring it: it sits at the top of the widget's own box, which a sideways
+ * phone cannot show whole between the header and the foot, and the widget
+ * scrolls its own panel at 19rem. A scroll away is fine; under the foot is not.
+ */
+const reachable = (page, which, { scroll = false } = {}) => page.evaluate(([which, scroll]) => {
+  const host = document.querySelector("#wain-ai-panel elevenlabs-convai");
+  const root = host?.shadowRoot;
+  const pick = {
+    start: () => root?.querySelector('button[aria-label="بدء مكالمة"]'),
+    accept: () => [...(root?.querySelectorAll("button") ?? [])].find((b) => (b.textContent ?? "").trim() === "قبول"),
+    mute: () => root?.querySelector('button[aria-label="كتم الميكروفون"]'),
+    end: () => root?.querySelector('button[aria-label="إنهاء"]'),
+    rating: () => root?.querySelector('[role="radiogroup"]'),
+    action: () => document.querySelector("#wain-ai-panel [data-last-action] p"),
+    hang: () => [...document.querySelectorAll("#wain-ai-panel button")].find((b) => /إنهاء المكالمة/.test(b.textContent ?? "")),
+    again: () => [...document.querySelectorAll("#wain-ai-panel button")].find((b) => (b.textContent ?? "").includes("اتصل مرة ثانية")),
+    privacy: () => document.querySelector('#wain-ai-panel a[href^="/privacy"]'),
+  }[which];
+  const el = pick?.();
+  if (!el) return "missing";
+  if (scroll) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const r = el.getBoundingClientRect();
+  if (!r.width || !r.height) return "not drawn";
+  if (r.top < -0.5 || r.bottom > innerHeight + 0.5) return `off the screen, ${Math.round(r.top)}–${Math.round(r.bottom)} of ${innerHeight}`;
+  const edge = Math.min(4, r.height / 2);
+  for (const y of [r.top + edge, r.top + r.height / 2, r.bottom - edge]) {
+    const x = r.left + r.width / 2;
+    let at = document.elementFromPoint(x, y);
+    // A point inside the widget is its host to the document; ask its root.
+    if (at === host && root) at = root.elementFromPoint(x, y) ?? at;
+    if (el === at || el.contains(at)) continue;
+    // The widget's own header over its own scrolled panel is the widget's
+    // layout, not the sheet's, and is said apart from it.
+    if (root && at !== host && root.contains(at)) return `under the widget's own <${at.tagName.toLowerCase()}> at ${Math.round(y)}px`;
+    return `under <${at?.tagName?.toLowerCase() ?? "nothing"}${at?.id ? "#" + at.id : ""}> at ${Math.round(y)}px`;
+  }
+  return "free";
+}, [which, scroll]).catch((e) => `unread: ${String(e.message).split("\n")[0]}`);
+const press = (page, which) => page.evaluate((which) => {
+  const root = document.querySelector("#wain-ai-panel elevenlabs-convai")?.shadowRoot;
+  const b = which === "start"
+    ? root?.querySelector('button[aria-label="بدء مكالمة"]')
+    : [...(root?.querySelectorAll("button") ?? [])].find((x) => (x.textContent ?? "").trim() === "قبول");
+  b?.click();
+  return !!b;
+}, which).catch(() => false);
+
+await section("on a short or sideways phone the hang-up and the privacy link stay on the screen", async () => {
+  // And on the phone every other part here uses, where nothing has to give
+  // way: the widget's Start was clipped out of its box there too, with the
+  // box's height lost from the stylesheet (review of the C4 fix).
+  for (const viewport of [{ width: 375, height: 667 }, { width: 320, height: 568 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
+    const label = `${viewport.width}×${viewport.height}`;
+    const sideways = viewport.width > viewport.height;
+    let sock = null;
+    const s = await sheet({
+      viewport,
+      onSocket: (ws) => {
+        sock = ws;
+        ws.onMessage((m) => {
+          let j = {};
+          try { j = JSON.parse(typeof m === "string" ? m : m.toString()); } catch { /* binary audio */ }
+          if (j.type !== "conversation_initiation_client_data") return;
+          ws.send(METADATA);
+          // One search, as she makes in every call: it adds the line about it.
+          setTimeout(() => { try { ws.send(JSON.stringify({ type: "client_tool_call", client_tool_call: { tool_call_id: "t1", tool_name: "show_places", parameters: { query: "بحر" } } })); } catch { /* gone */ } }, 600);
+        });
+      },
+    });
+    const seen = {};
+    try {
+      await s.page.waitForSelector("#wain-ai-panel elevenlabs-convai", { state: "attached", timeout: 15000 });
+      await s.page.waitForTimeout(2500);
+      seen.start = await reachable(s.page, "start");
+      seen.pressedStart = await press(s.page, "start");
+      await s.page.waitForTimeout(1200);
+      seen.accept = await reachable(s.page, "accept");
+      await press(s.page, "accept");
+      await s.page.waitForTimeout(3500);
+      seen.header = (await s.page.locator("#wain-ai-panel header").textContent({ timeout: 1000 }).catch(() => "") ?? "").replace(/\s+/g, " ");
+      seen.said = ((await s.page.locator("#wain-ai-panel [data-last-action]").textContent({ timeout: 1000 }).catch(() => "")) ?? "").trim();
+      for (const which of ["hang", "privacy", "action"]) seen[which] = await reachable(s.page, which);
+      // Sideways, the header (72px) and the foot (161px) leave the body 157px
+      // of a 390px screen, and the widget draws its mute and «إنهاء» 160px
+      // above the foot of its box: with the line about her search under the
+      // box as well, they are a scroll away there. Under nothing, and on the
+      // screen once scrolled to; the sheet's own red hang-up is on it throughout.
+      for (const which of ["mute", "end"]) seen[which] = await reachable(s.page, which, { scroll: sideways });
+      sock?.send(JSON.stringify({ type: "agent_tool_response", agent_tool_response: { tool_name: "end_call", tool_call_id: "t-end", tool_type: "system", is_error: false, event_id: 9 } }));
+      await s.page.waitForTimeout(2000);
+      seen.endedHeader = (await s.page.locator("#wain-ai-panel header").textContent({ timeout: 1000 }).catch(() => "") ?? "").replace(/\s+/g, " ");
+      // The sheet's own controls where they lie, then the rating scrolled to.
+      seen.ended_again = await reachable(s.page, "again");
+      seen.ended_privacy = await reachable(s.page, "privacy");
+      seen.ended_rating = await reachable(s.page, "rating", { scroll: true });
+    } catch (e) {
+      console.log(`  · the ${label} call did not get as far as it meant to: ${String(e.message).split("\n")[0]}`);
+    }
+    await s.close();
+    ok(`${label}: control: the call is up and has made its search`, seen.pressedStart && /متصل/.test(seen.header ?? "") && /بحر/.test(seen.said ?? ""), JSON.stringify(seen));
+    ok(`${label}: the red hang-up is on the screen, whole, and nothing covers it`, seen.hang === "free", String(seen.hang));
+    ok(`${label}: and the privacy link is on the screen`, seen.privacy === "free", String(seen.privacy));
+    ok(`${label}: before the call, the widget's «بدء مكالمة» is there to press`, seen.start === "free", String(seen.start));
+    ok(`${label}: and its «قبول» after it`, seen.accept === "free", String(seen.accept));
+    ok(`${label}: on the line, the widget's mute and «إنهاء» are not hidden${sideways ? ", a scroll away at most" : ""}`,
+      seen.mute === "free" && seen.end === "free", `${seen.mute} · ${seen.end}`);
+    ok(`${label}: and neither is the line about her search`, seen.action === "free", String(seen.action));
+    ok(`${label}: control: the widget ended the call`, /انتهت المكالمة/.test(seen.endedHeader ?? ""), seen.endedHeader);
+    // Under the widget's own header is the widget scrolling its own panel at
+    // 19rem, as it did before any of this; under the sheet's foot is not.
+    ok(`${label}: after it, the widget's rating is there to give, a scroll away at most and not under the foot`,
+      seen.ended_rating === "free" || /^under the widget's own/.test(seen.ended_rating ?? ""), String(seen.ended_rating));
+    ok(`${label}: with the ended screen's «اتصل مرة ثانية» and the privacy link`, seen.ended_again === "free" && seen.ended_privacy === "free", `${seen.ended_again} · ${seen.ended_privacy}`);
+  }
 });
 
 jsdelivr.close();

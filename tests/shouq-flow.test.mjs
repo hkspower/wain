@@ -773,6 +773,9 @@ await section("سالم's free call with no speech input stays on his chat", asy
   ok('control: the sheet says the browser cannot listen', why.includes('ما يدعم الإدخال الصوتي'), why);
   await p.waitForTimeout(800);
   ok('and the caller stays on his chat', new URL(p.url()).pathname === '/salem/', p.url());
+  // His box is on the screen behind the sheet, so a link to «type to him» would
+  // send him to the page he is on.
+  ok('where «اكتب لسالم» is not offered: his box is the page', (await p.locator('#wain-ai-panel a', { hasText: 'اكتب لسالم' }).count()) === 0);
   await ctx.close();
 });
 
@@ -1069,6 +1072,15 @@ await section('a browser with no speech input still gets somewhere', async () =>
   // `.then(() => true)` read «never found» as found. The answer itself is kept.
   ok('and the typed box it points at is on the page',
     !!(await p.waitForSelector('input[aria-label*="بحث"], input[type="search"]', { timeout: 6000 })));
+  // The comment over the error screen's «اكتب لسالم» names exactly this case —
+  // a browser that cannot listen at all — and its condition left it out, so
+  // the one way on the sheet offered was «اتصل مرة ثانية», which fails the
+  // same way every time (2 December's call-centre scan, C7). This build has no agent a
+  // redial could reach instead.
+  ok('it offers typing to سالم, since another call here fails the same way',
+    (await p.locator('#wain-ai-panel a[href="/salem/"]', { hasText: 'اكتب لسالم' }).count()) === 1);
+  ok('and no redial that cannot listen either',
+    (await p.locator('#wain-ai-panel button', { hasText: 'اتصل مرة ثانية' }).count()) === 0);
   await ctx.close();
 });
 
@@ -1368,6 +1380,275 @@ await section('a call that fails says so, in the hand and in the ear', async () 
     Array.isArray(last) && last.length === 3 && JSON.stringify(last) !== JSON.stringify([12, 45, 22]),
     JSON.stringify(last));
   await ctx.close();
+});
+
+await section('«الخصوصية» on a call opens beside it, and the call\'s page stays where it was', async () => {
+  /**
+   * On a call the link opens /privacy in a new tab, so the call is not hung up
+   * for it (UX survey M10, 26 November). RouteTransitions answers link clicks
+   * in the capture phase, before the link's own handler, and pushed /privacy
+   * under the sheet as well: two navigations, and after the hang-up the caller
+   * was on /privacy instead of the results they had (2 December's call-centre scan,
+   * C6). The default context allows motion, which is where RouteTransitions
+   * attaches; under reduced motion the defect did not show.
+   */
+  for (const [label, opts, word] of [
+    ['on a live call', { stayOpen: true }, 'متصل'],
+    ['while it rings', { neverStarts: true }, 'يرن'],
+  ]) {
+    const { ctx, p } = await fresh(opts);
+    await call(p);
+    await p.waitForFunction((w) => document.querySelector('#wain-ai-panel header')?.textContent.includes(w), word, { timeout: 6000 });
+    const before = p.url();
+    const motion = await p.evaluate(() => typeof document.startViewTransition === 'function' &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches).catch(() => false);
+    ok(`${label}: control: route transitions are on here, as on a phone that allows motion`, motion);
+    const popup = ctx.waitForEvent('page', { timeout: 4000 }).catch(() => null);
+    await p.locator('#wain-ai-panel a[href^="/privacy"]').click({ timeout: 4000 }).catch(() => {});
+    const opened = await popup;
+    await opened?.waitForLoadState('domcontentloaded').catch(() => {});
+    await p.waitForTimeout(700);
+    ok(`${label}: the privacy page opens beside the call`,
+      !!opened && new URL(opened.url()).pathname === '/privacy/', String(opened?.url()));
+    ok(`${label}: and the call's own page stays where it was`, p.url() === before,
+      `${decodeURIComponent(before)} → ${decodeURIComponent(p.url())}`);
+    const header = (await p.locator('#wain-ai-panel header').textContent({ timeout: 2000 }).catch(() => '')) ?? '';
+    ok(`${label}: with the call still up`, header.includes(word), header);
+    await ctx.close();
+  }
+  {
+    // Off the call the sheet closes and the link goes there in this tab, once.
+    const { ctx, p } = await fresh({ stayOpen: true });
+    await call(p);
+    await onCall(p);
+    await hangUp(p);
+    await p.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('انتهت المكالمة'), null, { timeout: 4000 });
+    const depth = await p.evaluate(() => history.length).catch(() => -1);
+    let popups = 0;
+    ctx.on('page', () => popups++);
+    await p.locator('#wain-ai-panel a[href^="/privacy"]').click({ timeout: 4000 }).catch(() => {});
+    await p.waitForURL((u) => new URL(u).pathname === '/privacy/', { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    const added = (await p.evaluate(() => history.length).catch(() => -1)) - depth;
+    ok('on the ended screen it goes to /privacy in this tab', new URL(p.url()).pathname === '/privacy/', p.url());
+    ok('once, and opens no second tab', added === 1 && popups === 0, `history +${added}, ${popups} popup(s)`);
+    ok('and the sheet is closed', (await p.locator('#wain-ai-panel').count()) === 0);
+    await ctx.close();
+  }
+});
+
+await section('on a call, the privacy link says it opens a new page', async () => {
+  // It opens in a new tab only while a call is up (see above), and its name
+  // said nothing of it: a keyboard or screen-reader caller was moved to another
+  // tab mid-call without being told (2 December's call-centre scan, C35).
+  const { ctx, p } = await fresh({ stayOpen: true });
+  await call(p);
+  await onCall(p);
+  const link = p.locator('#wain-ai-panel a[href^="/privacy"]');
+  const live = (await link.textContent({ timeout: 3000 }).catch(() => '')) ?? '';
+  ok('while the call is up its name says it opens in a new page', /صفحة جديدة/.test(live), live);
+  ok('in words for a screen reader, not drawn on the sheet', await p.evaluate(() => {
+    const note = [...document.querySelectorAll('#wain-ai-panel a[href^="/privacy"] *')].find((e) => /صفحة جديدة/.test(e.textContent ?? ''));
+    return !!note && note.getBoundingClientRect().width <= 1;
+  }).catch(() => false));
+  await hangUp(p);
+  await p.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('انتهت المكالمة'), null, { timeout: 4000 });
+  const ended = (await link.textContent({ timeout: 3000 }).catch(() => '')) ?? '';
+  ok('control: the ended screen still has the link', ended.includes('الخصوصية'), ended);
+  ok('off the call, where it opens in this tab, it does not say so', !/صفحة جديدة/.test(ended), ended);
+  await ctx.close();
+});
+
+await section('the clock follows the word it belongs to, the dot between them', async () => {
+  // «متصل · ٠٠:٠١» was written as one left-to-right run holding the dot and the
+  // clock, so the dot sat at the run's far left — after the clock in reading
+  // order: «متصل ٠٠:٠١ ·» (2 December's call-centre scan, C27).
+  const { ctx, p } = await fresh({ stayOpen: true });
+  await call(p);
+  await onCall(p);
+  await p.waitForTimeout(1200);
+  const order = await p.evaluate(() => {
+    const header = document.querySelector('#wain-ai-panel header');
+    if (!header) return null;
+    const rects = {};
+    const walk = document.createTreeWalker(header, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const t = n.textContent ?? '';
+      for (const [key, re] of [['word', /متصل/], ['dot', /·/], ['clock', /[٠-٩]{2}:[٠-٩]{2}/]]) {
+        const m = re.exec(t);
+        if (!m || rects[key]) continue;
+        const r = document.createRange();
+        r.setStart(n, m.index);
+        r.setEnd(n, m.index + m[0].length);
+        const b = r.getBoundingClientRect();
+        rects[key] = { l: Math.round(b.left), r: Math.round(b.right) };
+      }
+    }
+    return rects;
+  }).catch(() => null);
+  ok('reading right to left: «متصل», then the dot, then the clock',
+    !!order?.word && !!order.dot && !!order.clock && order.dot.r <= order.word.l && order.clock.r <= order.dot.l,
+    JSON.stringify(order));
+  await ctx.close();
+});
+
+await section('the dialog says what the call is doing when it takes focus', async () => {
+  // The dialog is focused as it opens, and its status line is born holding
+  // «يرن…»: a live region created full is not announced, and the dialog had no
+  // description, so focusing it read the name and then nothing until the line
+  // connected (2 December's call-centre scan, C34). The status describes it now.
+  const { ctx, p } = await fresh({ neverStarts: true });
+  await call(p);
+  const d = await p.evaluate(() => {
+    const panel = document.getElementById('wain-ai-panel');
+    const id = panel?.getAttribute('aria-describedby') ?? null;
+    const el = id ? document.getElementById(id) : null;
+    return { id, text: el?.textContent?.trim() ?? null, live: el?.getAttribute('aria-live') ?? null, inHeader: !!el?.closest('header') };
+  }).catch(() => null);
+  ok('the dialog is described by its status line, so focus reads «يرن…» after the name',
+    !!d?.id && d.text === 'يرن…' && d.live === 'polite' && d.inHeader, JSON.stringify(d));
+  await ctx.close();
+});
+
+await section('when the sheet shrinks to the bar, the bar takes the focus the sheet had', async () => {
+  /**
+   * The bar and the dialog were the same unkeyed <div> at the root of the call,
+   * so React kept the one node: the focused dialog became the bar and lost its
+   * tabindex, and Chromium's focus fixup then dropped focus to <body> — at
+   * 320×568 with a long question, every time (2 December's call-centre scan, C16). The
+   * identity check is the half that does not depend on the screen: the bar is a
+   * node of its own, and the dialog has left the page.
+   */
+  for (const [vp, transcript] of [
+    [{ width: 390, height: 844 }, 'قهوة هادية'],
+    [{ width: 320, height: 568 }, 'مطعم للعائلة بالسالمية'],
+  ]) {
+    const label = `${vp.width}×${vp.height}`;
+    const { ctx, p } = await fresh({ transcript, viewport: vp, at: new Date('2026-01-15T11:00:00Z') });
+    await call(p);
+    await p.evaluate(() => {
+      window.__p = document.getElementById('wain-ai-panel');
+      window.__heldAtAnswer = null;
+      const tick = () => {
+        const panel = document.getElementById('wain-ai-panel');
+        if (panel && /ترد/.test(panel.querySelector('header')?.textContent ?? '')) window.__heldAtAnswer = document.activeElement?.id || document.activeElement?.tagName || null;
+        if (!document.getElementById('wain-ai-bar')) requestAnimationFrame(tick);
+      };
+      tick();
+    }).catch(() => {});
+    const bar = p.locator('#wain-ai-bar');
+    await bar.waitFor({ state: 'visible', timeout: 9000 }).catch(() => {});
+    ok(`${label}: control: the dialog held focus while she answered`,
+      (await p.evaluate(() => window.__heldAtAnswer).catch(() => null)) === 'wain-ai-panel',
+      String(await p.evaluate(() => window.__heldAtAnswer).catch(() => '(unread)')));
+    ok(`${label}: the bar is a node of its own, and the dialog has left the page`, await p.evaluate(() => {
+      const b = document.getElementById('wain-ai-bar');
+      return !!b && !!window.__p && b !== window.__p && !window.__p.isConnected;
+    }).catch(() => false));
+    // Chromium moves focus off an element that stopped being focusable lazily,
+    // at its next layout: force one, then let two frames and the M15 effect pass.
+    await p.evaluate(() => document.documentElement.clientHeight).catch(() => {});
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
+    await p.waitForTimeout(300);
+    const where = await p.evaluate(() => {
+      const a = document.activeElement;
+      return { inBar: !!document.getElementById('wain-ai-bar')?.contains(a), text: (a?.textContent ?? '').trim().slice(0, 30), tag: a?.tagName ?? null };
+    }).catch(() => null);
+    ok(`${label}: focus is on the bar's «اسأل مرة ثانية», not on the page's body`,
+      !!where?.inBar && where.text.includes('اسأل مرة ثانية'), JSON.stringify(where));
+    await ctx.close();
+  }
+});
+
+await section('closing the bar from the keyboard leaves focus on the page, not on <body>', async () => {
+  // Focus after the sheet goes is placed on the page (M15, 26 November), but
+  // only when it was the full sheet that went. The bar's own × is removed with
+  // the bar, focus fell to <body>, and the next Tab left for the tab bar or the
+  // browser (2 December's call-centre scan, C36).
+  const { ctx, p } = await fresh({ transcript: 'قهوة هادية' });
+  await call(p);
+  const bar = p.locator('#wain-ai-bar');
+  await bar.waitFor({ state: 'visible', timeout: 9000 }).catch(() => {});
+  ok('control: the bar is up', await bar.isVisible().catch(() => false));
+  await bar.getByRole('button', { name: 'إغلاق' }).focus({ timeout: 4000 }).catch(() => {});
+  ok('control: its × has focus', await p.evaluate(() =>
+    document.activeElement?.getAttribute('aria-label') === 'إغلاق' && !!document.getElementById('wain-ai-bar')?.contains(document.activeElement)).catch(() => false));
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(300);
+  ok('control: the bar is gone', (await p.locator('#wain-ai-bar').count()) === 0);
+  const where = await p.evaluate(() => {
+    const a = document.activeElement;
+    const onPage = !!a && a !== document.body && (!!document.querySelector('main')?.contains(a) || !!a.matches?.('[data-shouq-launcher]'));
+    return { onPage, tag: a?.tagName ?? null, id: a?.id ?? '' };
+  }).catch(() => null);
+  ok('focus lands on the page the bar was over', !!where?.onPage, JSON.stringify(where));
+  await ctx.close();
+});
+
+await section('a bar the caller leaves by a link does not move focus on the page they chose', async () => {
+  // The step above is for the bar's own ×. The bar also takes itself down
+  // when the caller follows a link off its page, and focus moved to a call
+  // button or <main> there was announced instead of the page they had chosen
+  // (review of the C36 fix).
+  const { ctx, p } = await fresh({ transcript: 'قهوة هادية' });
+  await call(p);
+  const bar = p.locator('#wain-ai-bar');
+  await bar.waitFor({ state: 'visible', timeout: 9000 }).catch(() => {});
+  ok('control: the bar is up', await bar.isVisible().catch(() => false));
+  await p.locator('main a[href^="/places/"]').first().focus({ timeout: 4000 }).catch(() => {});
+  await p.keyboard.press('Enter');
+  await p.waitForURL((u) => new URL(u).pathname.startsWith('/places/'), { timeout: 6000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  ok('control: the link was followed, and the bar went with its page',
+    new URL(p.url()).pathname.startsWith('/places/') && (await p.locator('#wain-ai-bar').count()) === 0, p.url());
+  const where = await p.evaluate(() => {
+    const a = document.activeElement;
+    return { tag: a?.tagName ?? null, launcher: !!a?.matches?.('[data-shouq-launcher]'), mainTabindex: document.querySelector('main')?.getAttribute('tabindex') ?? null };
+  }).catch(() => null);
+  ok('focus is not moved to a call button or to <main> for them', !!where && !where.launcher && where.tag !== 'MAIN', JSON.stringify(where));
+  await ctx.close();
+});
+
+await section("سالم's call from his chat on /callcenter answers there, without leaving the page", async () => {
+  /**
+   * /callcenter holds his chat inline, on its «سالم» tab, and his header call
+   * is placed from there. Whether his chat was open used to be read off the
+   * path alone (/salem), so his free call pushed /salem/?q=…: the inline chat
+   * was unmounted, the words the caller had not sent yet were lost, and Back
+   * came home to the شوق tab (2 December's call-centre scan, C21).
+   */
+  const { ctx, p, errors } = await fresh({ transcript: 'بحر', at: new Date('2026-01-15T11:00:00Z') });
+  await p.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+  await p.getByRole('tab', { name: 'سالم' }).click({ timeout: 4000 }).catch(() => {});
+  const box = p.locator('#salem-q');
+  await box.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+  await box.fill('نص رسالة', { timeout: 3000 }).catch(() => {});
+  ok('control: his chat is open on /callcenter, with words in its box not yet sent',
+    (await p.locator('#cc-panel-salem').count()) === 1 && (await box.inputValue({ timeout: 2000 }).catch(() => '')) === 'نص رسالة');
+  await p.locator('#cc-panel-salem').getByRole('button', { name: 'كلّم سالم' }).first().click({ timeout: 4000 }).catch(() => {});
+  const log = p.locator('#cc-panel-salem [role="log"]');
+  const asked = await log.locator('.justify-end p', { hasText: 'بحر' }).first()
+    .waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false);
+  ok('the question lands on his chat here, as the caller\'s own line', asked);
+  ok('and is answered there with places', await log.locator('a[href^="/places/"]').first()
+    .waitFor({ state: 'attached', timeout: 9000 }).then(() => true, () => false));
+  ok('on the same page', new URL(p.url()).pathname === '/callcenter/', p.url());
+  ok('his chat is still open', (await p.locator('#cc-panel-salem').count()) === 1);
+  ok('and the words not yet sent are still in its box', (await box.inputValue({ timeout: 2000 }).catch(() => '')) === 'نص رسالة');
+  const bar = p.locator('#wain-ai-bar');
+  await bar.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+  ok('the bar waits here in his name', ((await bar.textContent().catch(() => '')) ?? '').includes('سالم'));
+  ok('no page errors through it', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+  {
+    // Control: her call from the شوق tab is answered on her results page, as before.
+    const { ctx: c2, p: p2 } = await fresh({ transcript: 'قهوة هادية' });
+    await p2.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+    await p2.locator('#cc-panel-shouq button[data-shouq-launcher]').first().click({ timeout: 4000 }).catch(() => {});
+    const there = await p2.waitForURL((u) => new URL(u).pathname === '/search/' && decodeURIComponent(u.href).includes('قهوة هادية'), { timeout: 9000 }).then(() => true, () => false);
+    ok('control: her call from the شوق tab still answers on /search', there, decodeURIComponent(p2.url()));
+    await c2.close();
+  }
 });
 
 await section('the call is not paid for until it is placed', async () => {
