@@ -3160,13 +3160,13 @@
   // The defaults the server falls back to (api/seo-page.php sporta_seo_defaults): [title ar, title en, description ar, description en].
   // test:admin-seo compares this table with the PHP file, so a change on either side that is not made on the other fails a suite.
   var PAGES = [
-    { path: '/', name: 'Homepage', d: ['سبورتا | ملابس رياضية وملابس جيم في الكويت', 'Sporta | Sportswear & Gym Clothing in Kuwait',
+    { path: '/', name: 'Homepage', d: ['ملابس رياضية وملابس جيم في الكويت — سبورتا', 'Sportswear & Gym Clothing in Kuwait — Sporta',
       'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع تظهر عند إتمام الشراء.',
       'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — delivery within 24 hours for 1 KWD, with payment options shown at checkout.'] },
-    { path: '/shop', name: 'Shop', d: ['المتجر', 'Shop',
+    { path: '/shop', name: 'Shop', d: ['تسوق الملابس الرياضية في الكويت', 'Shop sportswear in Kuwait',
       'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات. الأسعار بالدينار الكويتي، وطرق الدفع تظهر عند إتمام الشراء، والتوصيل خلال ٢٤ ساعة.',
       'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories. Prices in Kuwaiti Dinar, payment choices at checkout, delivery within 24 hours.'] },
-    { path: '/about', name: 'About', d: ['عن سبورتا — ملابس رياضية في الكويت', 'About Sporta — sportswear in Kuwait',
+    { path: '/about', name: 'About', d: ['عنّا — ملابس رياضية في الكويت', 'About us — sportswear in Kuwait',
       'سبورتا — متجر ملابس رياضية كويتي: توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع المتاحة تظهر عند إتمام الشراء، وإرجاع واستبدال وفق الشروط.',
       'Sporta is a Kuwaiti sportswear store — delivery within 24 hours for 1 KWD, payment choices shown at checkout, and return and exchange requests.'] },
     { path: '/contact', name: 'Contact', d: ['تواصل مع سبورتا الكويت', 'Contact Sporta Kuwait',
@@ -19952,9 +19952,10 @@
   'use strict'
   try {
   if (location.pathname.indexOf('/backends') !== 0) return
-  // HIDDEN 1202 (owner, 2026-12-02: "fix" -> hide the screen): the server route accounts_report is not live yet (it waits for the API
-  // release), so the "Accounts" button is not drawn. Set this to true to bring it back with that release.
-  var ACCOUNTS_ON = false
+  // ON (owner, 2026-12-09: "account make costs and total sale price and profit"). The button is drawn. The figures need the API release
+  // that carries admin.php accounts_report (dd145582): until it is live, the route answers an error and the dialog says so. Hidden
+  // 2026-12-02 for that reason; set this to false to hide it again.
+  var ACCOUNTS_ON = true
   if (!ACCOUNTS_ON) return
   if (window.__sportaAccounts) return
   try { Object.defineProperty(window, '__sportaAccounts', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
@@ -19968,16 +19969,18 @@
   var STR = {
     en: {
       open: 'Accounts', title: 'Accounts', close: 'Close', year: 'Year',
-      intro: 'Sales, cost of goods and gross profit for each month of the year and for the year. Before expenses: the shop does not record expenses here.',
-      month: 'Month', sales: 'Sales (paid orders)', cost: 'Cost of goods', gross: 'Gross profit', delivery: 'Delivery income', total: 'Year total',
+      intro: 'Total sale price, costs and profit for each month of the year and for the year. Before expenses: the shop does not record expenses here.',
+      month: 'Month', sales: 'Total sale price', cost: 'Costs', gross: 'Profit', delivery: 'Delivery income', total: 'Year total',
+      missing: 'Pieces sold with no cost recorded', missingNote: 'Their cost is not in Costs, so Profit is higher than it should be. Enter the cost in the Catalogue and it counts from then on.',
       csv: 'Download CSV', loading: 'Reading the figures…', failed: 'Could not read the figures. Try again.',
       notYet: 'This report is not available yet. It appears after the next shop update.', signedOut: 'The session ended. Sign in again.',
       note: 'Stock value is not included: it is the stock today, not at the end of each month.', kwd: 'KWD'
     },
     ar: {
       open: 'الحسابات', title: 'الحسابات', close: 'إغلاق', year: 'السنة',
-      intro: 'المبيعات وتكلفة البضاعة والربح الإجمالي لكل شهر من السنة وللسنة كاملة. قبل المصاريف: المتجر لا يسجل المصاريف هنا.',
-      month: 'الشهر', sales: 'المبيعات (الطلبات المدفوعة)', cost: 'تكلفة البضاعة', gross: 'الربح الإجمالي', delivery: 'دخل التوصيل', total: 'إجمالي السنة',
+      intro: 'إجمالي سعر البيع والتكاليف والربح لكل شهر من السنة وللسنة كاملة. قبل المصاريف: المتجر لا يسجل المصاريف هنا.',
+      month: 'الشهر', sales: 'إجمالي سعر البيع', cost: 'التكاليف', gross: 'الربح', delivery: 'دخل التوصيل', total: 'إجمالي السنة',
+      missing: 'قطع بيعت بدون تكلفة مسجلة', missingNote: 'تكلفتها ليست في التكاليف، فالربح أعلى من الصحيح. سجّل التكلفة من الكتالوج وتُحسب من ذلك الوقت.',
       csv: 'تنزيل CSV', loading: 'جارٍ قراءة الأرقام…', failed: 'تعذّرت قراءة الأرقام. حاول مرة أخرى.',
       notYet: 'هذا التقرير غير متاح بعد. يظهر بعد التحديث القادم للمتجر.', signedOut: 'انتهت الجلسة. سجّل الدخول من جديد.',
       note: 'قيمة المخزون غير مشمولة: هي المخزون اليوم، وليس في نهاية كل شهر.', kwd: 'د.ك'
@@ -20059,8 +20062,12 @@
     tb.appendChild(tot)
     tbl.appendChild(tb)
     body.appendChild(el('p', 'sacc-unit', t('kwd')))
-    body.appendChild(tbl)
+    // A table wider than the dialog scrolls in its own box, so no column is ever cut off (phone widths: five columns of KWD figures).
+    var scroll = el('div', 'sacc-scroll'); scroll.appendChild(tbl); body.appendChild(scroll)
     body.appendChild(el('p', 'sacc-note', t('note')))
+    // A line sold with no cost recorded is in the sale price and not in the costs: the profit is too high by its cost. Counted, not guessed.
+    var missing = Number(y.CostMissingLines) || 0
+    if (missing > 0) body.appendChild(el('p', 'sacc-warn', t('missing') + ': ' + missing + '. ' + t('missingNote')))
     if (ui.csv) ui.csv.disabled = false
   }
 
@@ -20097,7 +20104,10 @@
       '.sacc-table tr.sacc-total th,.sacc-table tr.sacc-total td{font-weight:700;border-top:2px solid #1f1a17}',
       '.sacc-msg{padding:1rem;border-radius:.75rem;background:#f3f4f6}',
       '.sacc-err{background:#fff1f2;color:#9f1239}',
-      '.sacc-unit{font-size:.8125rem;color:#4b5563;margin:0 0 .25rem}'
+      '.sacc-unit{font-size:.8125rem;color:#4b5563;margin:0 0 .25rem}',
+      '.sacc-warn{margin:.75rem 0 0;padding:.75rem 1rem;border-radius:.75rem;background:#fff7ed;color:#7c2d12;font-size:.875rem;font-weight:600}',
+      '.sacc-scroll{overflow-x:auto;max-width:100%}',
+      '@media (max-width:479px){.sacc{padding:.75rem}.sacc-table{font-size:.8125rem}.sacc-table th,.sacc-table td{padding:.375rem .125rem}}'
     ].join('\n')
     document.head.appendChild(s)
   }
@@ -26147,9 +26157,10 @@
       var wanted = g.rows.slice().sort(function (a, b) {
         if (state.sortBrand) {
           var ba = brandOfRow(titleOf(a)), bb = brandOfRow(titleOf(b))
-          var ka = ba === null ? 2 : ba === '' ? 1 : 0, kb = bb === null ? 2 : bb === '' ? 1 : 0
+          // a row with no known brand (untagged, or not in the list the admin read) goes after the branded ones, in shop order
+          var ka = ba ? 0 : 1, kb = bb ? 0 : 1
           if (ka !== kb) return ka - kb
-          if (ba !== bb) return ba < bb ? -1 : 1
+          if (ka === 0 && ba !== bb) return ba < bb ? -1 : 1
         }
         return ord(a) - ord(b)
       })
