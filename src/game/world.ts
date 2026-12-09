@@ -180,76 +180,6 @@ function palmLeafMaterial(): THREE.MeshStandardMaterial {
 // the inland return leg.
 
 /**
- * A building's plan-view footprint, in world x/z: the centre, the unit
- * axes its depth (u) and frontage (v) run along, and half-sizes along each.
- * `grow` widens it on every side (used for clearance).
- */
-type Foot = { cx: number; cz: number; ux: number; uz: number; vx: number; vz: number; hu: number; hv: number };
-
-function footprint(p: THREE.Vector3, q: THREE.Quaternion, du: number, dv: number, grow: number): Foot {
-  const u = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-  const v = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-  return { cx: p.x, cz: p.z, ux: u.x, uz: u.z, vx: v.x, vz: v.z, hu: du / 2 + grow, hv: dv / 2 + grow };
-}
-
-/** Separating-axis test for two oriented rectangles in plan view. */
-function footsOverlap(a: Foot, b: Foot): boolean {
-  const dx = b.cx - a.cx;
-  const dz = b.cz - a.cz;
-  for (const [nx, nz] of [
-    [a.ux, a.uz],
-    [a.vx, a.vz],
-    [b.ux, b.uz],
-    [b.vx, b.vz],
-  ]) {
-    const ra = a.hu * Math.abs(nx * a.ux + nz * a.uz) + a.hv * Math.abs(nx * a.vx + nz * a.vz);
-    const rb = b.hu * Math.abs(nx * b.ux + nz * b.uz) + b.hv * Math.abs(nx * b.vx + nz * b.vz);
-    if (Math.abs(dx * nx + dz * nz) > ra + rb) return false;
-  }
-  return true;
-}
-
-/** The four plan-view corners of a footprint, as [x, z]. */
-function footCorners(f: Foot): Array<[number, number]> {
-  const out: Array<[number, number]> = [];
-  for (const su of [-1, 1]) {
-    for (const sv of [-1, 1]) {
-      out.push([f.cx + su * f.hu * f.ux + sv * f.hv * f.vx, f.cz + su * f.hu * f.uz + sv * f.hv * f.vz]);
-    }
-  }
-  return out;
-}
-
-/**
- * True if no corner comes within STREETS.half + 1 m, along the lap, of a
- * cross street at any of the given `s` values. Measured along the tangent
- * at each cross street, so it holds on the inside of a bend where a
- * square box drifts toward the street line.
- */
-function clearOfCrossStreets(track: Track, corners: Array<[number, number]>, sValues: number[]): boolean {
-  const P = new THREE.Vector3();
-  const T = new THREE.Vector3();
-  for (const sj of sValues) {
-    track.pointAt(sj, P);
-    track.tangentAt(sj, T);
-    for (const [x, z] of corners) {
-      if (Math.abs((x - P.x) * T.x + (z - P.z) * T.z) < STREETS.half + 1) return false;
-    }
-  }
-  return true;
-}
-
-/** True if every corner lies outside the road band (plus its 4 m shoulder) at `s`. */
-function clearOfRoad(track: Track, s: number, corners: Array<[number, number]>): boolean {
-  const P = new THREE.Vector3();
-  const N = new THREE.Vector3();
-  track.pointAt(s, P);
-  track.sideAt(s, N);
-  const lim = track.halfWidthAt(s) + 4;
-  return corners.every(([x, z]) => Math.abs((x - P.x) * N.x + (z - P.z) * N.z) >= lim);
-}
-
-/**
  * The city's street grid.
  *
  * The whole network is laid out in ROAD SPACE — `s` along the lap, `lat`
@@ -6582,8 +6512,6 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
     }
     const crossCount = Math.round(L / STREETS.crossEvery);
     const blockLen = L / crossCount;
-    /** Every footprint placed so far, with 1 m of clearance each side. */
-    const placedFeet: Foot[] = [];
 
     for (let i = 0; i < count; i++) {
       // Pick a block: which segment between cross streets, and which
@@ -6667,19 +6595,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
       // What the roof needs, worked out here where the footprint and the
       // orientation are still in hand. A building is a stack, not a box —
       // see the massing block below.
-      // Cross streets and neighbours, tested AFTER every draw above so the
-      // rejections leave the seeded stream where it was.
-      const bounds = [blockIndex * blockLen, (blockIndex + 1) * blockLen];
-      const candidate = footprint(p, q, depth, width, 1);
-      const fits =
-        clearOfCrossStreets(track, footCorners(footprint(p, q, depth, width, 0)), bounds) &&
-        !placedFeet.some((f) => footsOverlap(f, candidate));
-      // A podium grows 5 m each way: it must clear the cross streets and the road.
-      const podFoot = footprint(p, q, depth + 10, width + 10, 0);
-      const podiumOk =
-        clearOfCrossStreets(track, footCorners(podFoot), bounds) &&
-        clearOfRoad(track, s, footCorners(podFoot));
-      const rec = {
+      massing.push({
         p: p.clone(),
         q: q.clone(),
         depth,
@@ -6691,7 +6607,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
         // the piece a bare extrusion most obviously lacks. Only where
         // there is room: the base grows 5 m each way, and growing over
         // the kerb line would put a shopfront in the traffic.
-        podium: hArch > 42 && rand() < 0.5 && lat - depth / 2 - 5 > track.halfWidthAt(s) + 4 && podiumOk,
+        podium: hArch > 42 && rand() < 0.5 && lat - depth / 2 - 5 > track.halfWidthAt(s) + 4,
         // From 52 down to 40: at 52 only the top decile stepped and the
         // skyline was one register of extruded rectangles — "boxy" is
         // exactly the complaint a skyline with one register earns.
@@ -6701,10 +6617,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
         tint: tint.clone(),
         r: [rand(), rand(), rand(), rand()],
         masonry: fam,
-      };
-      if (!fits) continue;
-      massing.push(rec);
-      placedFeet.push(candidate);
+      });
       placed++;
     }
     geo.setAttribute("grnMasonry", new THREE.InstancedBufferAttribute(blockMasonry, 2));
@@ -6985,19 +6898,6 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
         const oFam = masonryFamily(0x10000 + oPlaced, h2, true);
         octMasonry[oPlaced * 2] = oFam.family;
         octMasonry[oPlaced * 2 + 1] = oFam.seed;
-        // Same two tests as the blocks, after the last draw: no other
-        // building through it, and no cross street under it.
-        const dFoot = footprint(p, q, dia, dia, 1);
-        if (
-          !clearOfCrossStreets(track, footCorners(footprint(p, q, dia, dia, 0)), [
-            blockIndex * blockLen,
-            (blockIndex + 1) * blockLen,
-          ]) ||
-          placedFeet.some((f) => footsOverlap(f, dFoot))
-        ) {
-          continue;
-        }
-        placedFeet.push(dFoot);
         // Its own eight-sided parapet — a square cap on a drum is the
         // one join that gives the trick away.
         scale.set(dia + 0.6, 0.9, dia + 0.6);
