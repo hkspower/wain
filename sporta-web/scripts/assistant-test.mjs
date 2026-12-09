@@ -3155,11 +3155,24 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
   const PADDED = ['SP41111111111a11111000', 'SP41111111111 11111000', 'SP41111111111 11111123456', 'SP26112600011 55512345', 'sp26112600011 99998888']
   const PD = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, PADDED)
   PADDED.forEach((t, i) => is(/card number removed/.test(PD[i]) && !/11111/.test(PD[i]), `padded card masked, one line: ${JSON.stringify(t)}`, PD[i]))
-  // fifth review: the placeholder is one character, so a digit within a few characters of a set-aside order must not turn the order into a card, and
-  // a PIN step that swallows an order must put the order back in its place, in order (review 2026-12-09, fifth: findings 1, 2, 3, 4)
-  const ORD_KEEP = ['12 SP1UYQXK2LHQ06N 96599887766', '41111 SP1UYQXK2LHQ06N 11111111', '41111 SP1UYQXK2LHQ06N 11111111 SP1ABCDEFGH2JK3', '[order]  SP1UYQXK2LHQ06N', 'x  y SP1UYQXK2LHQ06N', 'SP1UYQXK2LHQ06N ']
+  // sixth review (blocker): a card split by a set-aside order is masked, and the order stays where it was, in order. The fifth review asked that
+  // digits near an order never turn it into a card; the sixth asked that a card split by an order never pass. The owner's standing decision for a
+  // padded card is to mask it, so a card run that holds an order is masked and the order kept (review 2026-12-09, fifth and sixth).
+  const ORD_KEEP = ['[order]  SP1UYQXK2LHQ06N', 'x  y SP1UYQXK2LHQ06N', 'SP1UYQXK2LHQ06N ', '41111 SP1UYQXK2LHQ06N', 'SP1UYQXK2LHQ06N 96599887766 and 12', 'SP1UYQXK2LHQ06N 96599887766']
   const OK = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, ORD_KEEP)
-  ORD_KEEP.forEach((t, i) => is(OK[i] === t, `order kept as typed, with digits near it: ${JSON.stringify(t)}`, OK[i]))
+  ORD_KEEP.forEach((t, i) => is(OK[i] === t, `order kept as typed, nothing near it is a card: ${JSON.stringify(t)}`, OK[i]))
+  const CARD_SPLIT = [
+    ['12 SP1UYQXK2LHQ06N 96599887766', '[card number removed]SP1UYQXK2LHQ06N'],
+    ['41111 SP1UYQXK2LHQ06N 11111111', '[card number removed]SP1UYQXK2LHQ06N'],
+    ['41111 SP1UYQXK2LHQ06N 11111111 SP1ABCDEFGH2JK3', '[card number removed]SP1UYQXK2LHQ06N SP1ABCDEFGH2JK3'],
+    ['4111 1111 SP1A2B3C4D 1111 1111', '[card number removed]SP1A2B3C4D'],
+    ['4111 SPAB12CD 1111 1111 1111', '[card number removed]SPAB12CD'],
+    ['4111 1111 SPAB12CD 11111111', '[card number removed]SPAB12CD'],
+    ['4111 1111 SPAB12CD 1111 1111 and SPAB12CD34EF', '[card number removed]SPAB12CD and SPAB12CD34EF'],
+    ['4111 1111 SPAB12CD 1111 1111 pin 1234', '[card number removed]SPAB12CD [code removed]'],
+  ]
+  const CS = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, CARD_SPLIT.map(x => x[0]))
+  CARD_SPLIT.forEach(([t, want], i) => is(CS[i] === want, `a card split by an order is masked, the order kept in place: ${JSON.stringify(t)}`, CS[i]))
   const PIN_ORD = await php(`require ${JSON.stringify(AP)}; echo json_encode(assistant_redact(json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, 'pin SP1UYQXK2LHQ06N 1234 and SP1ABCDEFGH2JK3')
   is(PIN_ORD !== 'pin' && !/1234/.test(PIN_ORD) && PIN_ORD.indexOf('SP1UYQXK2LHQ06N') > 0 && PIN_ORD.indexOf('SP1UYQXK2LHQ06N') < PIN_ORD.indexOf('SP1ABCDEFGH2JK3'), 'a PIN next to an order: the PIN is masked and both orders stay in their order', PIN_ORD)
   const L = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, LATE)

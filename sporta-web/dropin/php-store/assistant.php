@@ -5960,8 +5960,13 @@ function assistant_redact(string $s): string
     // follows it on the same line within 3 characters. An order and its phone typed on one line ("SP26112600011 55512345") is masked as a card; the
     // phone on its own line is kept. The card run has no upper bound (a run of 32 or more was never masked before).
     $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?![A-Za-z0-9]*\d(?:[A-Za-z0-9]*\d){10})(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
-        static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return "\u{E000}"; }, $s) ?? $s;
-    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n\x{E000}]{0,3}\p{Nd}))(?:\p{Nd}[^\p{Nd}\n\x{E000}]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s);
+        static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return "\u{E000}"; }, $s);
+    if ($s === null) return '[message removed]';
+    // A card run may hold set-aside orders: the placeholder counts as a separator, so "4111 1111 SPAB12CD 1111 1111" is one card. The card
+    // callback writes back the placeholders it swallowed, after the mask, so the orders are put back where they were and in order (review 2026-12-09,
+    // sixth: the placeholder used to break a card run, and a card split by an order passed unmasked).
+    $s = preg_replace_callback('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n]{0,3}\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u',
+        static fn (array $m): string => '[card number removed]' . str_repeat("\u{E000}", substr_count($m[0], "\u{E000}")), $s);
     // REVIEW 2026-12-09 (fourth review, minor): a PCRE failure on a huge input (JIT stack) must never pass the text through unmasked; the whole
     // message is withheld instead. The route caps messages at 500 characters, so this is a guard, not a path.
     if ($s === null) return '[message removed]';
@@ -5978,14 +5983,18 @@ function assistant_redact(string $s): string
           . '(?:ال)?(?:رمز|كود|رقم)\s*(?:ال)?(?:[أاإ]مان|تحقق|سري|حماي[ةه]|[أاإ]من|تأكيد|تاكيد|الدخول|التحقق|السري|[أاإ]لأمان)|'
           . '(?:ال)?رمز|(?:ال)?سي\s*في\s*في|(?:ال)?سي\s*في\s*سي|(?:ال)?باسورد|(?:ال)?بن\s*كود|كلم[ةه]\s*(?:ال)?(?:سر|مرور)|(?:ال)?او\s*تي\s*بي)';
     $s = preg_replace_callback('/(?<![\p{L}\p{N}])[وبلفك]?' . $word . '(?![\p{L}])[^\p{Nd}.?!؟\n]{0,40}?(?<![\p{Nd}])\p{Nd}{3,8}(?![\p{Nd}])/iu',
-                      static fn (array $m): string => '[code removed]' . str_repeat("\u{E000}", substr_count($m[0], "\u{E000}")), $s) ?? $s;
+                      static fn (array $m): string => '[code removed]' . str_repeat("\u{E000}", substr_count($m[0], "\u{E000}")), $s);
+    if ($s === null) return '[message removed]';
     // An expiry written as such ("exp 12/27", "valid thru 12-2027", «تاريخ الانتهاء ١٢/٢٧») …
-    $s = preg_replace_callback('/(?<![\p{L}\p{N}])(?:exp(?:iry|iration|ires|\.)?|valid(?:\s+(?:thru|through|until|till))?|تاريخ\s*الانتهاء|تاريخ\s*الأنتهاء|انتهاء)\s*(?:date)?\s*(?:is|=|:|#|-)?\s*\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/iu', static fn (array $m): string => '[expiry removed]' . str_repeat("\u{E000}", substr_count($m[0], "\u{E000}")), $s) ?? $s;
+    $s = preg_replace_callback('/(?<![\p{L}\p{N}])(?:exp(?:iry|iration|ires|\.)?|valid(?:\s+(?:thru|through|until|till))?|تاريخ\s*الانتهاء|تاريخ\s*الأنتهاء|انتهاء)\s*(?:date)?\s*(?:is|=|:|#|-)?\s*\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/iu', static fn (array $m): string => '[expiry removed]' . str_repeat("\u{E000}", substr_count($m[0], "\u{E000}")), $s);
+    if ($s === null) return '[message removed]';
     // … and one that follows a removed number with nothing to name it.
-    $s = preg_replace('/(\[card number removed\][^\p{Nd}\n]{0,12})\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/u', '$1[expiry removed]', $s) ?? $s;
+    $s = preg_replace('/(\[card number removed\][^\p{Nd}\n]{0,12})\p{Nd}{1,2}\s*[\/\-]\s*\p{Nd}{2,4}(?![\p{Nd}])/u', '$1[expiry removed]', $s);
+    if ($s === null) return '[message removed]';
     // The order numbers set aside above go back in, in the order they were read.
     if ($setAside) {
-        $s = preg_replace_callback('/\x{E000}/u', static function () use (&$setAside): string { return (string) (array_shift($setAside) ?? ''); }, $s) ?? $s;
+        $s = preg_replace_callback('/\x{E000}/u', static function () use (&$setAside): string { return (string) (array_shift($setAside) ?? ''); }, $s);
+        if ($s === null) return '[message removed]';
     }
     return $s;
 }
