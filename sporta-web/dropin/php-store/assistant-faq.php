@@ -394,6 +394,8 @@ function assistant_faq_facts(PDO $db, array $cfg, string $topic = ''): array
         'social' => ASSISTANT_FAQ_SOCIAL,
         'brands' => [], 'count' => 0, 'cats' => [],
         'birthday' => false,
+        // the owner's points switch and rate (store_loyalty_config): read below, never assumed (review 2026-12-09, F6)
+        'loyalty' => ['on' => false, 'earn' => 0],
     ];
     // The returns policy and the Shipping row: assistant_answer has usually read both already (assistant_policy_facts).
     try {
@@ -443,6 +445,14 @@ function assistant_faq_facts(PDO $db, array $cfg, string $topic = ''): array
             if (is_file(__DIR__ . '/birthday-lib.php')) {
                 require_once __DIR__ . '/birthday-lib.php';
                 if (function_exists('birthday_settings')) $f['birthday'] = (bool) birthday_settings($db)['enabled'];
+            }
+        } catch (Throwable $e) {}
+    }
+    if ($topic === '' || $topic === 'loyalty') {
+        try {
+            if (function_exists('store_loyalty_config')) {
+                $lc = store_loyalty_config($db);
+                $f['loyalty'] = ['on' => $lc['enabled'] === true && (int)$lc['earn_per_kwd'] > 0, 'earn' => (int)$lc['earn_per_kwd']];
             }
         } catch (Throwable $e) {}
     }
@@ -3043,7 +3053,14 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                         'I cannot change a price or give a discount from here, and I have no price-match policy to offer. The price charged is the one shown at checkout, and any offer that exists shows on the website.');
             break;
         case 'loyalty':
-            $reply = $L('عند الشراء وأنت مسجّل الدخول تكسب نقاطًا على الطلبات المدفوعة، وعدد النقاط حسب ما يحدده المتجر. استخدام النقاط في الدفع ما زال غير متاح. وفيه أكواد الخصم عند إتمام الطلب، وأي عرض تلقائي شغال وقتها', 'Signed-in customers earn points on paid orders, at the rate the shop sets. Using points at checkout is not available yet. There are also discount codes at checkout, and any automatic offer running at the time')
+            if (!$f['loyalty']['on']) {
+                $reply = $L('برنامج النقاط مو شغّال حاليًا.', 'The points programme is not running at the moment.');
+            } else {
+                $rate = (int)$f['loyalty']['earn'];
+                $reply = $L('عند الشراء وأنت مسجّل الدخول تكسب نقاطًا على الطلبات المدفوعة، بمعدل ' . $rate . ' نقطة لكل دينار. استخدام النقاط في الدفع ما زال غير متاح.',
+                    'Signed-in customers earn ' . $rate . ' point' . ($rate === 1 ? '' : 's') . ' per KWD on paid orders. Using points at checkout is not available yet.');
+            }
+            $reply .= ' ' . $L('وفيه أكواد الخصم عند إتمام الطلب، وأي عرض تلقائي شغال وقتها', 'There are also discount codes at checkout, and any automatic offer running at the time')
                    . ($f['birthday'] ? $L('، وكود هدية في عيد الميلاد لصاحب الحساب اللي أكّد بريده وحفظ تاريخ ميلاده قبل ٣٠ يومًا على الأقل.', ', and a birthday gift code for an account holder with a confirmed e-mail and a birthday saved at least 30 days ahead.') : '.');
             break;
         case 'price_diff':

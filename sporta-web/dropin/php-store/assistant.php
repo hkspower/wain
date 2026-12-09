@@ -5954,9 +5954,12 @@ function assistant_redact(string $s): string
     // "SP" plus base-36 characters (about 4 digits in 14 characters), and card digits split by a letter ("SP411111111111a1111") are not
     // order digits. The digit-only order number is "SP" plus exactly 11 digits (the date-and-sequence form), so only that length is let
     // through unmasked after SP; 8 to 13 digits after SP were let through before and split cards passed ("SP411111111111 1111").
+    // REVIEW 2026-12-09 (third review, F3, F5): after SP and exactly 11 digits the run is an order only when nothing digit-like follows, or when the
+    // next digits are exactly a phone (8) or 11 more; otherwise the card rule applies. The card run has no upper bound (it was 30 digits, so
+    // a run of 32 or more was never masked). Accepted residual: a 19-digit card of SP + 11 digits + 8 digits (the order-and-phone shape).
     $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?![A-Za-z0-9]*\d(?:[A-Za-z0-9]*\d){10})(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
         static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return '[order]'; }, $s) ?? $s;
-    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,30}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
+    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?![^\p{Nd}\n]{0,3}\p{Nd})|(?<=[Ss][Pp])\p{Nd}{11}[^\p{Nd}\n]{0,3}(?:\p{Nd}{8}|\p{Nd}{11})(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
     // A security code, a PIN or a one-time code, with its digits.
     //
     // The keyword is matched on the customer's OWN spelling, so the Arabic is written for both: «كلمة السر» (ta marbuta) as well

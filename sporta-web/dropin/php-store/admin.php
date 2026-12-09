@@ -1736,7 +1736,6 @@ if ($r === 'product_image_upload' && $method === 'POST') {
     }
     unset($data);
     $bytes = base64_decode($m[2], true);
-    unset($m);
     if ($bytes === false || $bytes === '' || strlen($bytes) > 25 * 1024 * 1024) {
         store_fail('image_too_large', 413);
     }
@@ -1744,6 +1743,7 @@ if ($r === 'product_image_upload' && $method === 'POST') {
     $mime = is_array($info) ? (string)($info['mime'] ?? '') : '';
     $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$mime] ?? null;
     if ($ext === null || $mime !== $m[1]) store_fail('image_not_an_image');
+    unset($m); // after its last use (the MIME check above reads $m[1]); an earlier unset refused every valid upload (review 2026-12-09, F2)
 
     // Only a header with no usable size is refused (photo-limits.php). No pixel cap: uploads are written unchanged.
     require_once __DIR__ . '/photo-limits.php';
