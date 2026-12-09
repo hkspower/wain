@@ -170,7 +170,7 @@
     "test:masonry": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/masonry.mjs",
     "test:menu": "node tests/menu.mjs",
     "test:mods": "node tests/mods.mjs",
-    "test:motion": "node tests/motion.mjs",
+    "test:motion": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/motion-parity.mjs",
     "test:musicmix": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/musicmix.mjs",
     "test:night": "node tests/night.mjs",
     "test:tailfit": "node tests/tailfit.mjs",
