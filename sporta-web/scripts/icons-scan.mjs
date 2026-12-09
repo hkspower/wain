@@ -3,6 +3,7 @@
 //
 //   node scripts/icons-scan.mjs                 all pages, ar + en, 390 and 1280 px  (writes the JSON to SCAN_OUT when set)
 //   SCAN_PAGES=/shop,/cart node scripts/icons-scan.mjs
+//   SCAN_BASE=https://www.sporta.com.kw node scripts/icons-scan.mjs   the LIVE site (page loads only, read-only)
 //
 // Per icon: its rendered box, the stroke it paints with (px, on the first shape), whether it is a set icon (class sporta-icon),
 // its accessible name (aria-label, title, or the name of the button / link it sits in), and the size of that control.
@@ -18,9 +19,11 @@ const LANGS = ['ar', 'en']
 const GLYPHS = ['✓', '✔', '✕', '✗', '×', '▲', '!', '→', '←', '↑', '↓', '›', '‹', '•', '✗']
 const SLUG = 'cagliari-calcio-sweatshirt-navy'
 
-if (!liveDir()) { console.log('no live capture (set SPORTA_LIVE_CAPTURE): icons scan skipped'); process.exit(0) }
+// SCAN_BASE=https://www.sporta.com.kw: scan the live site instead of the capture (page loads only; nothing is posted)
+const LIVE = (process.env.SCAN_BASE || '').replace(/\/$/, '')
+if (!LIVE && !liveDir()) { console.log('no live capture (set SPORTA_LIVE_CAPTURE): icons scan skipped'); process.exit(0) }
 
-const { base, close } = await serveLive()
+const { base, close } = LIVE ? { base: LIVE, close: async () => {} } : await serveLive()
 const browser = await chromium.launch()
 const records = []
 const glyphs = []
