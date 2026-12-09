@@ -1041,7 +1041,7 @@
       "timeoutSec": 900,
       "minOk": 15,
       "parse": "auto",
-      "measuredSec": 120,
+      "measuredSec": 41,
       "quick": false,
       "triggers": [
         "@storefront-js",
