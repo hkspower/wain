@@ -19870,9 +19870,10 @@
   'use strict'
   try {
   if (location.pathname.indexOf('/backends') !== 0) return
-  // HIDDEN 1202 (owner, 2026-12-02: "fix" -> hide the screen): the server route accounts_report is not live yet (it waits for the API
-  // release), so the "Accounts" button is not drawn. Set this to true to bring it back with that release.
-  var ACCOUNTS_ON = false
+  // ON (owner, 2026-12-09: "account make costs and total sale price and profit"). The button is drawn. The figures need the API release
+  // that carries admin.php accounts_report (dd145582): until it is live, the route answers an error and the dialog says so. Hidden
+  // 2026-12-02 for that reason; set this to false to hide it again.
+  var ACCOUNTS_ON = true
   if (!ACCOUNTS_ON) return
   if (window.__sportaAccounts) return
   try { Object.defineProperty(window, '__sportaAccounts', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
@@ -19886,16 +19887,18 @@
   var STR = {
     en: {
       open: 'Accounts', title: 'Accounts', close: 'Close', year: 'Year',
-      intro: 'Sales, cost of goods and gross profit for each month of the year and for the year. Before expenses: the shop does not record expenses here.',
-      month: 'Month', sales: 'Sales (paid orders)', cost: 'Cost of goods', gross: 'Gross profit', delivery: 'Delivery income', total: 'Year total',
+      intro: 'Total sale price, costs and profit for each month of the year and for the year. Before expenses: the shop does not record expenses here.',
+      month: 'Month', sales: 'Total sale price', cost: 'Costs', gross: 'Profit', delivery: 'Delivery income', total: 'Year total',
+      missing: 'Pieces sold with no cost recorded', missingNote: 'Their cost is not in Costs, so Profit is higher than it should be. Enter the cost in the Catalogue and it counts from then on.',
       csv: 'Download CSV', loading: 'Reading the figures…', failed: 'Could not read the figures. Try again.',
       notYet: 'This report is not available yet. It appears after the next shop update.', signedOut: 'The session ended. Sign in again.',
       note: 'Stock value is not included: it is the stock today, not at the end of each month.', kwd: 'KWD'
     },
     ar: {
       open: 'الحسابات', title: 'الحسابات', close: 'إغلاق', year: 'السنة',
-      intro: 'المبيعات وتكلفة البضاعة والربح الإجمالي لكل شهر من السنة وللسنة كاملة. قبل المصاريف: المتجر لا يسجل المصاريف هنا.',
-      month: 'الشهر', sales: 'المبيعات (الطلبات المدفوعة)', cost: 'تكلفة البضاعة', gross: 'الربح الإجمالي', delivery: 'دخل التوصيل', total: 'إجمالي السنة',
+      intro: 'إجمالي سعر البيع والتكاليف والربح لكل شهر من السنة وللسنة كاملة. قبل المصاريف: المتجر لا يسجل المصاريف هنا.',
+      month: 'الشهر', sales: 'إجمالي سعر البيع', cost: 'التكاليف', gross: 'الربح', delivery: 'دخل التوصيل', total: 'إجمالي السنة',
+      missing: 'قطع بيعت بدون تكلفة مسجلة', missingNote: 'تكلفتها ليست في التكاليف، فالربح أعلى من الصحيح. سجّل التكلفة من الكتالوج وتُحسب من ذلك الوقت.',
       csv: 'تنزيل CSV', loading: 'جارٍ قراءة الأرقام…', failed: 'تعذّرت قراءة الأرقام. حاول مرة أخرى.',
       notYet: 'هذا التقرير غير متاح بعد. يظهر بعد التحديث القادم للمتجر.', signedOut: 'انتهت الجلسة. سجّل الدخول من جديد.',
       note: 'قيمة المخزون غير مشمولة: هي المخزون اليوم، وليس في نهاية كل شهر.', kwd: 'د.ك'
@@ -19979,6 +19982,9 @@
     body.appendChild(el('p', 'sacc-unit', t('kwd')))
     body.appendChild(tbl)
     body.appendChild(el('p', 'sacc-note', t('note')))
+    // A line sold with no cost recorded is in the sale price and not in the costs: the profit is too high by its cost. Counted, not guessed.
+    var missing = Number(y.CostMissingLines) || 0
+    if (missing > 0) body.appendChild(el('p', 'sacc-warn', t('missing') + ': ' + missing + '. ' + t('missingNote')))
     if (ui.csv) ui.csv.disabled = false
   }
 
@@ -20015,7 +20021,8 @@
       '.sacc-table tr.sacc-total th,.sacc-table tr.sacc-total td{font-weight:700;border-top:2px solid #1f1a17}',
       '.sacc-msg{padding:1rem;border-radius:.75rem;background:#f3f4f6}',
       '.sacc-err{background:#fff1f2;color:#9f1239}',
-      '.sacc-unit{font-size:.8125rem;color:#4b5563;margin:0 0 .25rem}'
+      '.sacc-unit{font-size:.8125rem;color:#4b5563;margin:0 0 .25rem}',
+      '.sacc-warn{margin:.75rem 0 0;padding:.75rem 1rem;border-radius:.75rem;background:#fff7ed;color:#7c2d12;font-size:.875rem;font-weight:600}'
     ].join('\n')
     document.head.appendChild(s)
   }
