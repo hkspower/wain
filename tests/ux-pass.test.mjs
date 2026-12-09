@@ -133,22 +133,18 @@ console.log('\n── 4. the desktop home page has something to press ──');
 const bar = async (p) => (await one(p, '[data-start-bar]', (e) => ({
   shown: getComputedStyle(e).opacity === '1', inert: e.inert,
 }))) ?? { shown: false, inert: true, missing: true };
-{
-  const { ctx, p } = await open('/', { width: 1280, height: 800, touch: false });
+// Since 9 December the hero stands at the screen's height from `sm`
+// (HomeHero.tsx), so on a computer the sun itself is on the first screen and
+// is the thing to press. The «ابدأ» bar was for the full-width picture, whose
+// sun sat below the fold; it shows only while the sun is off screen, so it now
+// stays hidden — checked here so it cannot come up over a sun that is there.
+for (const [w, h] of [[1280, 800], [1440, 900]]) {
+  const { ctx, p } = await open('/', { width: w, height: h, touch: false });
   await p.waitForTimeout(500);
-  const sunTop = (await one(p, '[data-hero-sun]', (e) => Math.round(e.getBoundingClientRect().top))) ?? 0;
+  const sun = (await one(p, '[data-hero-sun]', (e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; })) ?? { top: -1, bottom: 1e9 };
   const b = await bar(p);
-  ok('at 1280×800 the sun is below the first screen', sunTop > 800, `sun at ${sunTop}px`);
-  ok('so the «ابدأ» bar is up, and reachable', b.shown && !b.inert, JSON.stringify(b));
-  await p.evaluate(() => document.querySelector('[data-hero-sun]')?.scrollIntoView({ block: 'center' }));
-  await p.waitForTimeout(600);
-  const after = await bar(p);
-  ok('once the sun is on screen the bar goes, and leaves the Tab order', !after.missing && !after.shown && after.inert, JSON.stringify(after));
-  await p.evaluate(() => scrollTo(0, 0));
-  await p.waitForTimeout(600);
-  if (await p.locator('[data-start-bar] a').count()) await p.locator('[data-start-bar] a').click({ timeout: 3000 }).catch(() => {});
-  await p.waitForURL('**/find/**', { timeout: 5000 }).catch(() => {});
-  ok('the bar leads where the sun does', p.url().includes('/find'), p.url());
+  ok(`at ${w}×${h} the sun is wholly on the first screen`, sun.top >= 0 && sun.bottom <= h, JSON.stringify(sun));
+  ok(`…so the «ابدأ» bar stays hidden and out of the Tab order`, !b.missing && !b.shown && b.inert, JSON.stringify(b));
   await ctx.close();
 }
 {
