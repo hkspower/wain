@@ -171,6 +171,12 @@ export const PARTS: Part[] = [
   { id: "nos", cat: "extras", name: "NOS Kit", ar: "نيترو", price: 1000, desc: "Hold N: +14 m/s² of shove for up to 3 s. The bottle takes about 17 s to refill." },
   { id: "spoiler", cat: "extras", name: "GT Wing", ar: "جناح", price: 300, desc: "+0.8 m/s² downforce at 250 km/h, growing with speed. +0.1 grip, 8% less slide." },
   { id: "gold-rims", cat: "extras", name: "Gold Rims", ar: "رنجات ذهب", price: 600, desc: "Gold wheels, pure Salmiya energy. Cosmetic: they change nothing about how the car drives." },
+  // Gloss-black trim: the mirror caps, grille surrounds and window frames go
+  // from chrome to gloss black. Owned, it applies to the car like stickers do.
+  { id: "trim-gloss", cat: "extras", name: "Gloss Black Trim", ar: "كروم أسود", price: 500, desc: "Mirror caps, grille surrounds and window frames in gloss black instead of chrome. Cosmetic." },
+  // The package: Show Gloss and gloss-black trim together, for less than the
+  // two bought apart (2000 KD). Owning it gives both.
+  { id: "pack-gloss", cat: "extras", name: "Gloss Package", ar: "باكيج اللمعة", price: 1800, desc: "Show Gloss lacquer plus gloss-black trim, 200 KD under buying them apart. Cosmetic." },
   { id: "stickers", cat: "extras", name: "Rally Sticker Pack", ar: "ملصقات", price: 450, desc: "Rally livery: door roundels, stripes, bonnet decal, fender flag. Cosmetic." },
   { id: "sticker-full", cat: "extras", name: "Full-Length Side Graphic", ar: "ملصق جانبي كامل", price: 380, desc: "One graphic, nose to tail, cut to the body. Works with the rally pack too. Cosmetic." },
   // Tyre sidewall lettering. Its own slot, so it survives a change of
@@ -1916,6 +1922,8 @@ export interface TuneEffects {
   stripes?: "single" | "twin";
   /** Lacquer finish — a bought part wins over the factory one. */
   finish: PaintFinish;
+  /** Gloss-black trim on the car (trim-gloss, or the gloss package). */
+  trimGloss: boolean;
   /** Full time-attack aero built into the car (cars.ts raceKit). Kept
    *  as a boolean because a lot of call sites only ever asked "is this
    *  the full kit"; `kit` below is the real answer. */
@@ -2256,7 +2264,10 @@ export function computeEffects(
     stripes: car.stripes,
     // A bought finish beats the factory one; otherwise the car wears
     // what it was built with.
-    finish: FINISH_OF_PART[eq.finish ?? ""] ?? car.finish ?? "gloss",
+    finish:
+      FINISH_OF_PART[eq.finish ?? ""] ??
+      (has("pack-gloss") ? "highgloss" : car.finish ?? "gloss"),
+    trimGloss: has("trim-gloss") || has("pack-gloss"),
     raceKit: car.kit === "attack",
     kit: car.kit,
     stickers: has("stickers"),

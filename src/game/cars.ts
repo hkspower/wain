@@ -65,6 +65,8 @@ export type BodyStyle =
 
 export interface CarColors {
   body: number;
+  /** Gloss-black trim in place of chrome (the gloss package). */
+  trimGloss?: boolean;
   accent?: number;
   /** Body silhouette; default is the original sedan. */
   style?: BodyStyle;
@@ -7045,8 +7047,18 @@ export function createCar(colors: CarColors): THREE.Group {
   // on the road. Traffic keeps the shared mats and skips the cost.
   const spokeBase = rimMatFor(wheelFinishFor(colors, kit));
   const spokeLocal = colors.simple ? undefined : spokeBase.clone();
-  const chromeLocal = colors.simple ? chromeMat : chromeMat.clone();
+  // Gloss-black trim: the same mirror caps, grille and frames, in a black
+  // lacquer instead of chrome. Simple cars share the module's chrome, which
+  // must not be changed, so they get a material of their own.
+  const trimGloss = !!colors.trimGloss;
+  const chromeLocal = colors.simple && !trimGloss ? chromeMat : chromeMat.clone();
   chromeLocal.name = "chrome";
+  if (trimGloss) {
+    chromeLocal.color.setHex(0x0a0b0d);
+    chromeLocal.metalness = 0.5;
+    chromeLocal.roughness = 0.1;
+    chromeLocal.envMapIntensity = 1.2;
+  }
   const reflectMats: THREE.MeshStandardMaterial[] = [];
   if (spokeLocal) {
     spokeLocal.userData.baseEnvIntensity = spokeLocal.envMapIntensity;
