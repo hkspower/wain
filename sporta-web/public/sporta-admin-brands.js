@@ -13511,6 +13511,11 @@
  * a HEAD request once per product, and a photo loads only when its row scrolls into view. Nothing is written, and no photo is
  * re-encoded or resized in the browser.
  *
+ * STOCK VALUE AND MARGIN (owner, 2026-12-09: "improve total invetorty costs and values"). The box above the table states the stock value at
+ * cost, how many pieces have a cost, the uncosted retail value and the margin on the COSTED pieces only. The compiled screen's margin and
+ * after-expenses figures are worked out on every piece (see basisOf), so correctTiles() rewrites those figures in place to the costed basis
+ * (suite: npm run test:admin-inventory-costs). Read only, the same two stock reads as before.
+ *
  * NO TIMER. One MutationObserver draws the photos again when React draws the rows again (a refresh, a size added, a tab change).
  * The work is idempotent: a row that has its photo is left alone, so once every row has one the observer does nothing. The two
  * lists are read when the table first shows, again when a SKU is not in them (at most every 30 seconds), and again every two
@@ -13562,6 +13567,30 @@
       .then(function (res) { return res.ok ? res.json() : null }, function () { return null })
       .catch(function () { return null })
   }
+  /** The money basis of the Inventory screen, in whole fils (no float drift), from the sizes the stock list gives.
+   *  COSTED pieces are the only ones with a cost, so the margin is worked out on them alone: their retail value minus their cost. The
+   *  compiled screen used to subtract the cost of the costed pieces from the retail value of EVERY piece, so with most sizes uncosted
+   *  its margin read about 95% of the whole shelf (INV-03, INVENTORY-SCAN-2026-11-19). The uncosted pieces' retail value is kept
+   *  apart, so the screen can still say what it is, and nothing is added to a margin it is not part of. A price is the shop's own
+   *  effective price (the server's `price`), a missing product counts as 0. */
+  function basisOf(rows) {
+    var b = { sizes: 0, costedSizes: 0, pieces: 0, costedPieces: 0, costFils: 0, retailFils: 0, retailCostedFils: 0, uncostedRetailFils: 0, marginFils: 0 }
+    ;(rows || []).forEach(function (r) {
+      if (!r || !r.sku) return
+      var stock = Math.max(0, Math.trunc(Number(r.stock) || 0)), priceFils = Math.round((Number(r.price) || 0) * 1000)
+      var c = r.unit_cost_kwd, costed = !(c == null || c === '' || !isFinite(Number(c)))
+      var retail = priceFils * stock
+      b.sizes++; b.pieces += stock; b.retailFils += retail
+      if (costed) {
+        var costFils = Math.round(Number(c) * 1000) * stock
+        b.costedSizes++; b.costedPieces += stock; b.costFils += costFils
+        b.retailCostedFils += retail; b.marginFils += retail - costFils
+      } else {
+        b.uncostedRetailFils += retail
+      }
+    })
+    return b
+  }
   function loadMaps() {
     return Promise.all([request('variants'), request('products_all'),
       fetch(LIST, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : '' }, function () { return '' })])
@@ -13583,17 +13612,7 @@
           var a = bySlug[s]
           if (a.length >= 2 && a[0] > 0 && a.every(function (n) { return n === a[0] })) flat.push({ slug: s, n: a[0], sizes: a.length })
         })
-        // STOCK VALUE AT COST: stock x the size's unit cost, summed in whole fils (no float drift). A size with no cost is counted
-        // apart, so the total is never presented as complete when it is not.
-        var valueFils = 0, costed = 0, uncosted = 0
-        v.rows.forEach(function (r) {
-          if (!r || !r.sku) return
-          var stock = Number(r.stock) || 0, c = r.unit_cost_kwd
-          if (c == null || c === '' || !isFinite(Number(c))) { uncosted++; return }
-          costed++
-          valueFils += Math.round(stock * Number(c) * 1000)
-        })
-        maps = { bySku: bySku, prod: prod, small: small, flat: flat, value: { fils: valueFils, costed: costed, uncosted: uncosted } }
+        maps = { bySku: bySku, prod: prod, small: small, flat: flat, basis: basisOf(v.rows) }
         cache = {}
         loadedAt = Date.now()
         return true
@@ -13723,12 +13742,18 @@
     var n = (Math.abs(fils) / 1000).toFixed(3).split('.')
     return (fils < 0 ? '-' : '') + n[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + n[1]
   }
+  /** The compiled screen's money style: KWD with three decimals, Western digits (Intl en-KW, the same as its own tiles). */
+  function money(fils) {
+    return (fils < 0 ? '-' : '') + 'KWD ' + fmtKwd(Math.abs(fils))
+  }
+  function pct(part, whole) { return whole > 0 ? Math.round(part / whole * 100) : null }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many) }
   function flatBand(inv) {
     styleOnce()
     var box = notesBox(inv)
-    var v = maps.value || { fils: 0, costed: 0, uncosted: 0 }
+    var b = maps.basis || basisOf([])
     var list = maps.flat || []
-    var key = [v.fils, v.costed, v.uncosted, list.map(function (x) { return x.slug + ':' + x.n + ':' + x.sizes }).join('|')].join('#')
+    var key = [b.costFils, b.costedPieces, b.pieces, b.marginFils, b.retailCostedFils, b.uncostedRetailFils, list.map(function (x) { return x.slug + ':' + x.n + ':' + x.sizes }).join('|')].join('#')
     if (box.getAttribute('data-key') === key) return
     box.setAttribute('data-key', key)
     box.textContent = ''
@@ -13736,8 +13761,13 @@
     val.id = 'spt-value'
     val.setAttribute('role', 'note')
     val.appendChild(el('p', 'spt-flat-title', 'Stock value at cost'))
-    val.appendChild(el('span', 'spt-value-amount', fmtKwd(v.fils) + ' KWD'))
-    val.appendChild(el('p', null, v.costed + ' sizes counted with a cost' + (v.uncosted ? ', ' + v.uncosted + ' sizes have no cost yet and are not in the total' : '') + '.'))
+    val.appendChild(el('span', 'spt-value-amount', money(b.costFils)))
+    var uncostedPieces = b.pieces - b.costedPieces, uncostedSizes = b.sizes - b.costedSizes
+    val.appendChild(el('p', null, plural(b.costedPieces, 'piece', 'pieces') + ' of ' + b.pieces + ' ' + (b.pieces === 1 ? 'has' : 'have') + ' a cost' + (pct(b.costedPieces, b.pieces) === null ? '' : ' (' + pct(b.costedPieces, b.pieces) + '%)') + '.'))
+    if (uncostedPieces > 0) {
+      val.appendChild(el('p', null, plural(uncostedSizes, 'size', 'sizes') + ' with no cost (' + uncostedPieces + ' ' + (uncostedPieces === 1 ? 'piece' : 'pieces') + ') are not in this total or in any margin. Their retail value, ' + money(b.uncostedRetailFils) + ', is in "Shelf retail value" only.'))
+    }
+    val.appendChild(el('p', null, 'Margin on the costed pieces: ' + money(b.marginFils) + (pct(b.marginFils, b.retailCostedFils) === null ? '' : ' (' + pct(b.marginFils, b.retailCostedFils) + '% of their retail value, ' + money(b.retailCostedFils) + ')') + '.'))
     box.appendChild(val)
     if (list.length) {
       var band = el('div', 'spt-flat')
@@ -13748,6 +13778,56 @@
       list.forEach(function (x) { ul.appendChild(el('li', null, x.slug + ': ' + x.n + ' in each of ' + x.sizes + ' sizes')) })
       band.appendChild(ul)
       box.appendChild(band)
+    }
+  }
+  /** The compiled screen's own figures for margin and after-expenses are worked out on ALL pieces (see basisOf). Their text is
+   *  rewritten here, in place, to the costed basis the box above states: the value text node and the sub-line only (nodeValue, the
+   *  way SITE CONTENT and the catalogue write text), so React keeps its own nodes and the screen still owns every other figure.
+   *  Matched by the tile's label, so an unknown label changes nothing. The after-expenses figure takes the expenses the screen SAVED
+   *  (its "Entered expenses" tile); when that cannot be read the figure is left as the screen drew it, never guessed. Idempotent. */
+  function tileOf(label) {
+    var tiles = document.querySelectorAll('.inventory-tile')
+    for (var i = 0; i < tiles.length; i++) {
+      var first = tiles[i].children[0]
+      if (first && clean(first.textContent) === label) return tiles[i]
+    }
+    return null
+  }
+  function setText(node, text) { if (node && node.nodeType === 3 && node.nodeValue !== text) node.nodeValue = text }
+  function parseKwd(text) {
+    var s = String(text || '').replace(/[^0-9.\-]/g, '')
+    var n = Number(s)
+    return s !== '' && isFinite(n) ? n : null
+  }
+  function correctTiles() {
+    var b = maps.basis
+    if (!b) return
+    var expTile = tileOf('Entered expenses'), expenses = expTile ? parseKwd(expTile.children[1] && expTile.children[1].textContent) : null
+    var afterFils = expenses === null ? null : b.marginFils - Math.round(expenses * 1000)
+    var m = tileOf('Projected shelf margin')
+    if (m && m.children[1]) {
+      setText(m.children[1].firstChild, money(b.marginFils))
+      var pctM = pct(b.marginFils, b.retailCostedFils)
+      if (m.children[2]) setText(m.children[2].firstChild, (pctM === null ? 'No costed pieces to measure against' : pctM + '% of the retail value of the ' + plural(b.costedPieces, 'costed piece', 'costed pieces')))
+    }
+    var a = tileOf('Projected after expenses')
+    if (a && a.children[1] && afterFils !== null) setText(a.children[1].firstChild, money(afterFils))
+    // the finance grid's "Goods cost on shelf" tile says what it covers (the top tile, with its own item-code line, is left as it is)
+    var tiles = document.querySelectorAll('.inventory-tile')
+    for (var t = 0; t < tiles.length; t++) {
+      var lab = tiles[t].children[0], sub = tiles[t].children[2]
+      if (lab && clean(lab.textContent) === 'Goods cost on shelf' && sub && clean(sub.textContent) === 'Current unit cost × stock') {
+        setText(sub.firstChild, 'Costed pieces only: ' + b.costedPieces + ' of ' + b.pieces)
+      }
+    }
+    // the headline above the finance grid: "<amount> projected after expenses" (two text nodes, the amount first)
+    if (afterFils !== null) {
+      var strongs = document.querySelectorAll('strong')
+      for (var s = 0; s < strongs.length; s++) {
+        if (/projected after expenses/i.test(strongs[s].textContent) && strongs[s].firstChild && strongs[s].firstChild.nodeType === 3) {
+          setText(strongs[s].firstChild, money(afterFils)); break
+        }
+      }
     }
   }
   /** The Inventory rows (and the phone cards) A to Z by the product's English name, the sizes of one product kept together in the
@@ -13785,6 +13865,7 @@
     if (!maps || Date.now() - loadedAt > REFRESH_MS) reload()
     if (!maps) return
     try { flatBand(inv) } catch (e) { /* the band is extra: the table still gets its photos */ }
+    try { correctTiles() } catch (e) { /* the tiles stay as the screen drew them */ }
     try { sortByName(inv) } catch (e) { /* the order is extra: the rows stay as the screen drew them */ }
     var slots = []
     var trs = inv.table.querySelectorAll('tbody tr')
@@ -13816,7 +13897,8 @@
 
   if (window.MutationObserver) {
     mo = new MutationObserver(run)
-    mo.observe(document.body || document.documentElement, { childList: true, subtree: true })
+    // characterData too: React rewrites a figure in place (a text node's value), which a childList-only observer never sees
+    mo.observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true })
   }
   run()
   document.addEventListener('DOMContentLoaded', run, { once: true })

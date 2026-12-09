@@ -223,7 +223,7 @@ try {
 
   head('mutations: each cut must turn its check red')
   const MUTANTS = [
-    { name: 'the observer is not attached (no redraw)', from: 'mo.observe(document.body || document.documentElement, { childList: true, subtree: true })', to: 'void 0', must: 'redraw' },
+    { name: 'the observer is not attached (no redraw)', from: 'mo.observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true })', to: 'void 0', must: 'redraw' },
     { name: 'no slug-named fallback', from: "['.jpg', '.jpeg', '.png', '.webp'].forEach(function (ext) { add(DIR + slug + ext) })", to: 'void 0', must: 'fallback' },
     { name: 'the small copy is never used', from: 'if (m && maps.small[m[1]]) small.push(', to: 'if (false) small.push(', must: 'small' },
     { name: 'a click does not open the preview', from: 'b.addEventListener(\'click\', function () { openPreview(slug, name, b) })', to: 'void 0', must: 'preview' },

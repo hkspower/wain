@@ -274,6 +274,7 @@
       "loyalty-ui",
       "admin-product-onoff",
       "admin-inventory-photos",
+      "admin-inventory-costs",
       "admin-inventory-product-editor",
       "admin-fabric",
       "admin-catalogue-settings",
@@ -3304,6 +3305,20 @@
       "minOk": 28,
       "parse": "auto",
       "measuredSec": 30,
+      "quick": false,
+      "triggers": [
+        "@admin-addon",
+        "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "admin-inventory-costs",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 300,
+      "minOk": 37,
+      "parse": "auto",
+      "measuredSec": 21,
       "quick": false,
       "triggers": [
         "@admin-addon",
