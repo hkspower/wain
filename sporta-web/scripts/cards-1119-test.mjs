@@ -11,7 +11,7 @@
 //   [pc-3] the Save heart is visible at rest (mouse and touch)
 //   [pc-4] a sold-out card's price is the neutral grey; an in-stock price stays ink, a sale price the deep orange
 //   [pc-5] the struck price is at least 13px with a 1px line
-//   [pc-6] at 320px the "Bestseller" pill holds one line and clips with an ellipsis
+//   [pc-6] at 320px the "Bestseller" pill is whole (no ellipsis cut at 100% or 120% text), inside its photo and clear of the save heart
 //   [pc-7] dark theme: sale price 4.5:1 on the card, struck price 4.5:1, the heart's icon ink on its white button
 // plus: no sideways scroll, no page error, equal card heights in a row, the tag follows a re-sort without doubling, and leaves when the
 // struck-through price goes. MUTATION: each [pc-N] block is cut in turn, and the script's tag move once, and the matching check must fail.
@@ -85,7 +85,10 @@ const MEASURE = () => {
       sameLine: !!(s && price && price.firstChild && Math.abs(rect(s).t - rect(price).t) < 6),
       sSize: sc ? parseFloat(sc.fontSize) : 0, sThick: sc ? sc.textDecorationThickness : '', sColor: sc ? sc.color : '',
       heartOpacity: heart ? getComputedStyle(heart).opacity : null, heartColor: heart ? getComputedStyle(heart).color : '',
-      badge: badge ? { inFrame: (() => { const f = c.querySelector(':scope > .catalog-card-image').getBoundingClientRect(), b = badge.getBoundingClientRect(); return b.left >= f.left - 0.5 && b.right <= f.right + 0.5 })(), ws: getComputedStyle(badge).whiteSpace, to: getComputedStyle(badge).textOverflow, ovf: getComputedStyle(badge).overflow, h: rect(badge).h } : null,
+      badge: badge ? { inFrame: (() => { const f = c.querySelector(':scope > .catalog-card-image').getBoundingClientRect(), b = badge.getBoundingClientRect(); return b.left >= f.left - 0.5 && b.right <= f.right + 0.5 })(), ws: getComputedStyle(badge).whiteSpace, to: getComputedStyle(badge).textOverflow, ovf: getComputedStyle(badge).overflow, h: rect(badge).h,
+        // BESTSELLER-1212: the label is whole (no ellipsis cut) and does not touch the Save heart
+        whole: badge.scrollWidth <= badge.clientWidth + 1 && badge.scrollHeight <= badge.clientHeight + 1,
+        clearOfHeart: (() => { const hb = c.querySelector('.catalog-card-save'); if (!hb) return true; const a = badge.getBoundingClientRect(), z = hb.getBoundingClientRect(); return !(Math.min(a.right, z.right) - Math.max(a.left, z.left) > 0 && Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top) > 0) })() } : null,
     }
   })
   const bgOf = (e) => { for (let n = e; n; n = n.parentElement) { const m = getComputedStyle(n).backgroundColor.match(/[\d.]+/g); if (m && (m.length === 3 || Number(m[3]) > 0.99)) return m.slice(0, 3).map(Number) } return [255, 255, 255] }
@@ -112,7 +115,7 @@ const CHECK = {
   stockInk: (m) => { const p = m.cards.find((c) => !c.sold && !c.sale), s = m.cards.find((c) => !c.sold && c.sale); return !!p && !!s && p.priceColor === 'rgb(23, 26, 30)' && s.priceColor === 'rgb(179, 77, 0)' },
   struck: (m) => { const s = m.cards.filter((c) => c.sale); return s.length >= 3 && s.every((c) => c.sSize >= 12.99 && c.sThick === '1px') },
   oneLine: (m) => { const c = m.cards.find((x) => x.slug === 'sculpt-jacket-black'); return !!c && c.sameLine },
-  badge: (m) => { const b = m.cards.filter((c) => c.badge); return b.length >= 1 && b.every((c) => c.badge.ws === 'nowrap' && c.badge.to === 'ellipsis' && c.badge.inFrame) },
+  badge: (m) => { const b = m.cards.filter((c) => c.badge); return b.length >= 1 && b.every((c) => c.badge.inFrame && c.badge.whole && c.badge.clearOfHeart) },
   dark: (m) => { const s = m.cards.find((c) => !c.sold && c.sale); return !!s && ratio(rgb(s.priceColor), m.cardBg) >= 4.5 && ratio(rgb(s.sColor), m.cardBg) >= 4.5 },
   heartInk: (m) => m.cards.every((c) => !c.heartColor || c.heartColor === 'rgb(23, 26, 30)'),
   noScroll: (m) => m.over <= 0,
@@ -140,7 +143,7 @@ for (const [w, lang] of CONFIGS) {
   is(errs.length === 0, `${tag}: no page error`, errs.join(' | '))
 }
 { // 320px badge
-  for (const lang of ['ar', 'en']) { const { m } = await run({}, { w: 320, lang }); is(CHECK.badge(m), `${lang} 320px: the "Bestseller" pill holds one line and clips with an ellipsis`, JSON.stringify(m.cards.filter((c) => c.badge).map((c) => c.badge))) }
+  for (const lang of ['ar', 'en']) { const { m } = await run({}, { w: 320, lang }); is(CHECK.badge(m), `${lang} 320px: the "Bestseller" pill is whole and clear of the save heart`, JSON.stringify(m.cards.filter((c) => c.badge).map((c) => c.badge))) }
 }
 { // dark
   for (const [w, lang] of [[390, 'ar'], [1280, 'en']]) {

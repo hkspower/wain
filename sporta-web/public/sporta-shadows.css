@@ -2072,13 +2072,21 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
   text-decoration-thickness: 1px;
 }
 /* [pc-6] */
+/* BESTSELLER-1212: under 360px the card photo is about 133px and the save heart takes its end, so the pill has about
+ * 50px. The label was cut with an ellipsis at 120% text in Arabic ("الأكثر مبيعًا") and at 100% in English ("Bestseller", 78px).
+ * Now the pill is a little smaller (10px, no letter-spacing, tighter padding) and may wrap onto two lines in Arabic; the
+ * ellipsis stays as a last resort. Measured at 320px, 100% and 120%, both languages: every label fits and none touches the heart
+ * (max-width calc(100% - 2.5rem)). */
 @media (max-width: 359px) {
   :root .storefront-root .catalog-card-image .catalog-card-badge {
-    max-width: calc(100% - 4.25rem);
+    max-width: calc(100% - 2.5rem);
+    font-size: .625rem;
+    letter-spacing: 0;
+    padding: .2rem .35rem;
+    line-height: 1.15;
+    white-space: normal;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    letter-spacing: 0;
   }
 }
 /* [pc-7] */
