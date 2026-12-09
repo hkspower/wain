@@ -350,7 +350,7 @@ console.log('\n── 6. «خلّهم يختارون»: a shortlist, and /pick �
 console.log('\n── 7. شوق\'s answer sends the place she named; an invitation leads on ──');
 {
   const { ctx, p } = await fresh(`/search/?q=${encodeURIComponent('بحر')}`);
-  const named = await soft(() => p.locator('section[aria-live] a[href^="/places/"]').first().getAttribute('href'), '');
+  const named = await soft(() => p.locator('section[aria-label*="شوق"] a[href^="/places/"]').first().getAttribute('href'), '');
   await soft(() => p.getByRole('button', { name: 'رسّلها للربع' }).click());
   await p.waitForTimeout(600);
   const target = await soft(() => p.locator('#share-plan fieldset').first().locator('button[aria-pressed="true"]').textContent(), '');

@@ -23,18 +23,30 @@ import { chromium } from 'playwright';
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-import { makeCheck } from './harness/check.mjs';
+import { makeCheck, makeSection } from './harness/check.mjs';
 const { ok, fails, counts } = makeCheck();
+// The parts added on 2 December run inside one: a step that throws is a red
+// in its own part, and the parts after it still run (harness/check.mjs).
+const section = makeSection(ok);
 
 const ANSWER = 'section[aria-label*="شوق"]';
 
 const read = (p) =>
   p.evaluate((sel) => {
     const sec = document.querySelector(sel);
+    // Her live region: the section itself until 2 December, a wrapper inside
+    // it since (C13). Read wherever it is, so the checks below say which.
+    const region = sec ? (sec.matches('[aria-live]') ? sec : sec.querySelector('[aria-live]')) : null;
     return {
       found: !!sec,
-      live: sec?.getAttribute('aria-live') ?? null,
-      atomic: sec?.getAttribute('aria-atomic') ?? null,
+      live: region?.getAttribute('aria-live') ?? null,
+      atomic: region?.getAttribute('aria-atomic') ?? null,
+      regionText: region ? region.textContent.replace(/\s+/g, ' ').trim() : '',
+      // The controls under her answer: «جوابها كامل», «اسمعها», «رسّلها للربع»
+      // and «كمّل مع سالم». Inside an atomic region, each change to one of
+      // them re-queues the whole card.
+      regionControls: region ? region.querySelectorAll('button, details, summary').length : 0,
+      regionHasSalem: !!region && region.textContent.includes('كمّل مع سالم'),
       text: sec ? sec.textContent.replace(/\s+/g, ' ').trim() : '',
       // The place links only: the card also carries «كمّل مع سالم», which is a
       // way on from the answer and not a place she names (3 October).
@@ -84,6 +96,10 @@ console.log('\n── she answers in writing, with the voice switched off ──
   console.log('\n── and the page announces one thing, not two ──');
   ok('exactly one live region on the page', a.liveRegions === 1, `${a.liveRegions} regions`);
   ok('and it is hers', a.live === 'polite' && a.atomic === 'true', `${a.live}/${a.atomic}`);
+  // The region is her words, not the buttons under them (C13, 2 December).
+  ok('it holds her name and the place she names', a.regionText.startsWith('شوق') && a.regionText.includes('جرّب '), a.regionText.slice(0, 80));
+  ok('and none of the controls under the answer', a.regionControls === 0 && !a.regionHasSalem,
+    `${a.regionControls} control(s)${a.regionHasSalem ? ', «كمّل مع سالم»' : ''}`);
   await ctx.close();
 }
 
@@ -108,6 +124,9 @@ console.log('\n── the season and the hour are Kuwait\'s, and they change the
   const NIGHT = '2026-08-15T18:00:00Z'; //     21:00 in Kuwait
   const sea = await at('بحر', AFTERNOON);
   ok('a beach at two in an August afternoon: the heat line', sea.text.includes('لا تروح إلا عقب المغرب'), sea.text);
+  // A caution, so it is announced with the answer: moving the region onto the
+  // heading's own block would have left it out (C13's review).
+  ok('and the heat line is in her live region', sea.regionText.includes('لا تروح إلا عقب المغرب'), sea.regionText);
   ok('…instead of «go in the afternoon», not beside it', !/روح (من )?العصر/.test(sea.text), sea.text);
   const seaNight = await at('بحر', NIGHT);
   ok('the same beach at nine at night is not told to wait for sunset', !seaNight.text.includes('لا تروح إلا عقب المغرب'), seaNight.text);
@@ -224,6 +243,226 @@ console.log('\n── a question asked out loud is repeated back ──');
   ok('she repeats the question she was asked', a.text.includes('قهوة هادية؟'), a.text.slice(0, 90));
   await ctx.close();
 }
+
+/**
+ * A device voice that speaks for a while and then ends, the way a real one
+ * does: `speaking` stays true for 600ms per sentence, so «وقّف الصوت» is on
+ * screen long enough to be seen.
+ */
+const deviceVoice = () => {
+  class Utt { constructor(t) { this.text = t; } }
+  window.SpeechSynthesisUtterance = Utt;
+  const synth = {
+    speaking: false, pending: false,
+    speak(u) { synth.speaking = true; setTimeout(() => { synth.speaking = false; u.onend?.(); }, 600); },
+    cancel() { synth.speaking = false; },
+    getVoices() { return [{ lang: 'ar-KW', name: 'stub', voiceURI: 'stub', localService: true }]; },
+    addEventListener() {}, removeEventListener() {},
+  };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: synth });
+};
+
+/**
+ * A free call: the phone's recogniser, scripted, and the device voice above.
+ * `stayOpen` connects and then only listens, so the call is still on the line
+ * when the test acts on it; otherwise it hears `transcript`, answers, and
+ * shrinks to the bar over the results.
+ */
+const freeCall = async (ctx, { transcript = 'قهوة هادية', stayOpen = false } = {}) => {
+  await ctx.addInitScript(deviceVoice);
+  await ctx.addInitScript(({ transcript, stayOpen }) => {
+    class Rec {
+      start() {
+        setTimeout(() => this.onstart?.(), 120);
+        if (stayOpen) return;
+        setTimeout(() => this.onresult?.({ results: [[{ transcript }]] }), 320);
+        setTimeout(() => this.onend?.(), 720);
+      }
+      stop() { this.onend?.(); }
+      abort() { setTimeout(() => { this.onerror?.({ error: 'aborted' }); this.onend?.(); }, 30); }
+    }
+    window.SpeechRecognition = Rec;
+  }, { transcript, stayOpen });
+};
+
+await section('her answer is announced once, not again each time «اسمعها» flips', async () => {
+  /**
+   * The answer card was itself the live region, `aria-atomic`, and «اسمعها»
+   * sat inside it. The button reads «وقّف الصوت» while she speaks and
+   * «اسمعها» after, so every spoken answer changed the region twice more, and
+   * each change asked a screen reader to read the whole card again — over the
+   * device voice reading the same words (C13, 2 December).
+   */
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ar-KW' });
+  await ctx.addInitScript(deviceVoice);
+  const p = await ctx.newPage();
+  await p.clock.setFixedTime(new Date('2026-01-15T11:00:00Z'));
+  await p.route('**openstreetmap.org**', (r) => r.abort());
+  await p.goto(`${B}/search/?q=${encodeURIComponent('قهوة')}`, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(500);
+  const watching = await p.evaluate((sel) => {
+    const sec = document.querySelector(sel);
+    const region = sec ? (sec.matches('[aria-live]') ? sec : sec.querySelector('[aria-live]')) : null;
+    if (!region) return false;
+    window.__region = region;
+    window.__regionChanges = 0;
+    // Additions and text, which is what a polite region announces by default.
+    new MutationObserver((list) => {
+      window.__regionChanges += list.filter((m) => m.type === 'childList' || m.type === 'characterData').length;
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+    // And what the button said, from outside the region, as the control.
+    window.__labels = [];
+    const btn = [...sec.querySelectorAll('button')].find((b) => b.textContent.includes('اسمعها'));
+    if (btn) new MutationObserver(() => window.__labels.push(btn.textContent.trim()))
+      .observe(btn, { childList: true, characterData: true, subtree: true });
+    return !!btn;
+  }, ANSWER);
+  ok('control: her region and «اسمعها» are on the page', watching);
+  await p.getByRole('button', { name: 'اسمعها' }).click({ timeout: 4000 });
+  await p.waitForFunction(() => window.__labels.some((l) => l.includes('وقّف الصوت')), null, { timeout: 4000 }).catch(() => {});
+  await p.waitForFunction(() => window.__labels.at(-1)?.includes('اسمعها'), null, { timeout: 6000 }).catch(() => {});
+  const labels = await p.evaluate(() => window.__labels);
+  ok('control: the button said «وقّف الصوت» while she spoke, and «اسمعها» after',
+    labels.some((l) => l.includes('وقّف الصوت')) && labels.at(-1)?.includes('اسمعها'), labels.join(' → '));
+  const changes = await p.evaluate(() => window.__regionChanges);
+  // An observer on a node that was swapped out watches nothing and counts 0,
+  // so a region remounted between the two reads would pass without being
+  // tested: the zero counts only on the node that is still her region.
+  const same = await p.evaluate((sel) => {
+    const sec = document.querySelector(sel);
+    const now = sec ? (sec.matches('[aria-live]') ? sec : sec.querySelector('[aria-live]')) : null;
+    return !!window.__region && window.__region.isConnected && now === window.__region;
+  }, ANSWER).catch(() => false);
+  ok('control: the region watched is still her region on the page', same);
+  ok('and her live region did not change while it did', same && changes === 0,
+    `${changes} change(s) in the region${same ? '' : ', on a node no longer on the page'}`);
+  await ctx.close();
+});
+
+await section('with the call bar up, Tab never lands a control under it', async () => {
+  /**
+   * After a free call the call is a bar at the foot of the results, 61px,
+   * above the tab bar where the tab bar is drawn. Keyboard focus scrolled a
+   * result just to the viewport's foot, which is under the bar: a card 95%
+   * hidden at 1280×800 and at 390×844, «رسّلها» wholly (C15, WCAG 2.4.11).
+   * The page's scroll padding counted the tab bar alone.
+   *
+   * Reduced motion, so focus scrolls instantly: a smooth scroll ends in the
+   * same place, and each stop can be read at once instead of waited out.
+   * Stops in the bar itself and in the tab bar are where Tab leaves the page,
+   * and they sit under the bar's top by definition.
+   */
+  const cases = [
+    ['390×844', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, false],
+    ['1280×800', { viewport: { width: 1280, height: 800 } }, false],
+    // Installed on a tablet or a computer, the tab bar is drawn at every
+    // width and the bar sits on it.
+    ['1280×800 installed', { viewport: { width: 1280, height: 800 } }, true],
+  ];
+  for (const [label, opts, installed] of cases) {
+    const ctx = await browser.newContext({ ...opts, locale: 'ar-KW', reducedMotion: 'reduce' });
+    await freeCall(ctx, { transcript: 'الكويت' });
+    const p = await ctx.newPage();
+    await p.route('**openstreetmap.org**', (r) => r.abort());
+    await p.goto(`${B}/find/`, { waitUntil: 'networkidle' });
+    await p.locator('button[data-shouq-launcher]').first().click({ timeout: 4000 });
+    const bar = p.locator('#wain-ai-bar');
+    const up = await bar.waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false);
+    if (installed) await p.evaluate(() => { document.documentElement.dataset.standalone = 'true'; });
+    await p.waitForTimeout(300);
+    ok(`${label}: control: the call landed on /search as the bar`, up && new URL(p.url()).pathname === '/search/', p.url());
+    // The height globals.css reserves for it: if the bar grows, the reserve
+    // has to grow with it.
+    const h = await bar.evaluate((e) => e.getBoundingClientRect().height).catch(() => null);
+    ok(`${label}: the bar is 61px tall, as globals.css counts it`, h !== null && Math.abs(h - 61) < 0.5, String(h));
+    // From a fixed point, the skip link at the top of the page, never from
+    // wherever focus was. blur() leaves Chromium's sequential-navigation
+    // start on the element it blurred, so once the bar takes the focus the
+    // sheet had (C16), the first Tab went to the bar's × and the walk ended
+    // with no stops, and nothing under the bar to fail on.
+    const start = await p.evaluate(() => {
+      window.scrollTo(0, 0);
+      const skip = document.querySelector('a[href="#main-content"]');
+      skip?.focus();
+      return document.activeElement === skip && !!skip;
+    }).catch(() => false);
+    ok(`${label}: control: the walk starts at the skip link`, start);
+    const covered = [];
+    const stuck = [];
+    let stops = 0;
+    for (let i = 0; i < 200; i++) {
+      await p.keyboard.press('Tab');
+      await p.waitForTimeout(30);
+      const r = await p.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return null;
+        const bar = document.getElementById('wain-ai-bar');
+        if (!bar) return { gone: true };
+        if (bar.contains(el) || el.closest('nav.app-chrome')) return { end: true };
+        const b = bar.getBoundingClientRect();
+        const e = el.getBoundingClientRect();
+        const name = (el.getAttribute('aria-label') || el.textContent || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 30);
+        const column = el.closest('aside');
+        const sticky = !!column && getComputedStyle(column).position === 'sticky';
+        return { name, top: e.top, bottom: e.bottom, barTop: b.top, sticky };
+      });
+      if (!r) continue;
+      if (r.gone) { covered.push('the bar went away'); break; }
+      if (r.end) break;
+      stops++;
+      // Its focus ring draws 4px outside it, and the ring has to clear the bar too.
+      if (r.bottom + 4 <= r.barTop + 0.5) continue;
+      const where = `«${r.name}» ${Math.round(r.top)}..${Math.round(r.bottom)} / bar ${Math.round(r.barTop)}`;
+      // Installed, the bar stands on the tab bar, and the pins at the foot of
+      // the desktop's sticky map are under the two of them. Scroll padding
+      // cannot move them — the column does not scroll — and the map's height
+      // is SearchMap's to fit (TALL_CHROME_PX counts neither bar). Open, and
+      // counted apart so it cannot hide a result under the bar.
+      if (installed && r.sticky) stuck.push(where);
+      else covered.push(where);
+    }
+    ok(`${label}: control: Tab walked the results (${stops} stops)`, stops >= 30, `${stops} stops`);
+    ok(`${label}: no stop, ring included, is under the bar`, covered.length === 0, `${covered.length}: ${covered.slice(0, 5).join(' · ')}`);
+    if (stuck.length) console.log(`      (open: ${stuck.length} pin(s) in the sticky map under the bars: ${stuck.join(' · ')})`);
+    await ctx.close();
+  }
+});
+
+await section('closed from the keyboard, the call leaves no ring round the whole page', async () => {
+  /**
+   * Escape closes the sheet, and on /search nothing else can hold focus, so it
+   * falls back to <main> (UX survey M15, 26 November). Focus that follows a
+   * key is :focus-visible, and the browser drew its own outline round all of
+   * <main>: a thin dark frame round the page (C37, 2 December). <main> is not
+   * a control, so nothing about it is to be pressed.
+   */
+  for (const [label, opts] of [
+    ['390×844', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+    ['1280×800', { viewport: { width: 1280, height: 800 } }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, locale: 'ar-KW' });
+    await freeCall(ctx, { stayOpen: true });
+    const p = await ctx.newPage();
+    await p.route('**openstreetmap.org**', (r) => r.abort());
+    await p.goto(`${B}/find/`, { waitUntil: 'networkidle' });
+    await p.locator('button[data-shouq-launcher]').first().focus({ timeout: 4000 });
+    await p.keyboard.press('Enter');
+    const live = await p.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('متصل'), null, { timeout: 6000 })
+      .then(() => true, () => false);
+    ok(`${label}: control: the call is on the line, on /search`, live && new URL(p.url()).pathname === '/search/', p.url());
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(400);
+    const f = await p.evaluate(() => {
+      const el = document.activeElement;
+      const cs = getComputedStyle(el);
+      return { tag: el.tagName, visible: el.matches(':focus-visible'), outline: `${cs.outlineStyle} ${cs.outlineWidth}`, shadow: cs.boxShadow };
+    });
+    ok(`${label}: control: focus fell back to <main>, from a key`, f.tag === 'MAIN' && f.visible, JSON.stringify(f));
+    ok(`${label}: and no outline or ring is drawn round it`,
+      (f.outline.startsWith('none') || f.outline.endsWith(' 0px')) && f.shadow === 'none', JSON.stringify(f));
+    await ctx.close();
+  }
+});
 
 console.log(`\n${counts.pass} passed, ${fails.length} failed`);
 await browser.close();

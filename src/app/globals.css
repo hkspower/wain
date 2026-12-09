@@ -267,6 +267,31 @@ html {
   }
 }
 
+/* And while the call bar is up, under the bar too (WainAiCall's «answered»).
+   Focus scrolled a result to the foot of the screen, which was under it: a
+   card 95% hidden at 1280×800 and at 390×844, «رسّلها» wholly (2 December's
+   call-centre scan, C15; WCAG 2.4.11). 3.8125rem is the bar, measured, as
+   for سالم's frame above; 0.25rem is the focus ring, which draws 4px outside
+   its target; and where the tab bar is drawn the bar stands on it, 4.25rem
+   more. The room this needs at the page's end is there: main's 5rem above,
+   and the body's own 4.25rem where the tab bar is drawn. */
+html[data-call-bar] {
+  scroll-padding-bottom: calc(4.0625rem + env(safe-area-inset-bottom));
+}
+@media (max-width: 639.98px) {
+  html[data-call-bar] {
+    scroll-padding-bottom: calc(8.3125rem + env(safe-area-inset-bottom));
+  }
+}
+@media (display-mode: standalone) {
+  html[data-call-bar] {
+    scroll-padding-bottom: calc(8.3125rem + env(safe-area-inset-bottom));
+  }
+}
+html[data-standalone="true"][data-call-bar] {
+  scroll-padding-bottom: calc(8.3125rem + env(safe-area-inset-bottom));
+}
+
 /* App version (installed to the home screen). The bottom tab bar becomes the
    primary navigation, so content clears it, the call sheet moves up out of the tab bar's way, and the page stops
    rubber-banding at its edges the way a document does.
@@ -361,6 +386,15 @@ html[data-standalone="true"] body {
 /* Visible keyboard focus for all interactive elements */
 :where(a, button, input, select, textarea):focus-visible {
   @apply outline-none ring-2 ring-sea-600 ring-offset-2 ring-offset-sand-50;
+}
+
+/* <main> takes focus only as a fallback: after the call sheet closes on a page
+   with no launcher (WainAiCall, UX survey M15), and, once that has given it a
+   tabindex, as the skip link's target. It is not a control, and after a key
+   the browser drew its own outline round the whole page (2 December's
+   call-centre scan, C37). */
+main[tabindex="-1"]:focus {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

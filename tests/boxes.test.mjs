@@ -66,7 +66,7 @@ console.log('\n── /search: شوق\'s answer, the map, the share panel ──
 {
   const p = await open(ctx, '/search/?q=' + encodeURIComponent('قهوة'));
   await p.locator('[data-map-frame]').first().waitFor({ timeout: 10000 }).catch(() => {});
-  const answer = await style(p, 'section[aria-live="polite"]', ['backgroundImage', 'borderTopLeftRadius', 'backgroundColor']);
+  const answer = await style(p, 'section[aria-label*="شوق"]', ['backgroundImage', 'borderTopLeftRadius', 'backgroundColor']);
   ok('شوق\'s answer has no gradient', answer?.backgroundImage === 'none', JSON.stringify(answer));
   ok('and the outer corner', answer?.borderTopLeftRadius === OUTER, JSON.stringify(answer));
   const map = await style(p, '[data-map-frame]', ['borderTopLeftRadius']);

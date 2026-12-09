@@ -97,41 +97,54 @@ export default function ShouqAnswer({
   return (
     <section
       aria-label={`${WAIN_AI_COPY.name} — ${WAIN_AI_COPY.role}`}
-      /**
-       * The one live region on this page.
-       *
-       * The result count used to be the only thing announced, so a screen
-       * reader heard «٧ نتيجة» and nothing about what any of them were. Two
-       * polite regions on one page announce twice per query, so this takes the
-       * role and the count gives it up: the answer names the top place, which
-       * is strictly more than a number.
-       *
-       * `aria-atomic` because half an updated sentence is worse than a whole
-       * one repeated.
-       */
-      aria-live="polite"
-      aria-atomic="true"
       className="mb-4 rounded-3xl border border-coral-200 bg-white p-4 sm:p-5 shadow-xs"
     >
-      <div className="flex items-start gap-2.5">
-        <span aria-hidden="true" className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-coral-600 text-white">
-          <IconShouq className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xs font-semibold text-coral-800">{WAIN_AI_COPY.name}</h2>
-          {before.map((part, i) => (
-            <Part key={`b${i}`} part={part} />
-          ))}
-          {lead >= 0 && <Part part={parts[lead]} lead />}
-          {after.map((part, i) => (
-            <Part key={`a${i}`} part={part} />
-          ))}
+      <div
+        /**
+         * The page's one live region for what was found (the call bar, while
+         * it is up, carries its own for the call).
+         *
+         * The result count used to be the only thing announced, so a screen
+         * reader heard «٧ نتيجة» and nothing about what any of them were. Two
+         * polite regions on one page announce twice per query, so this takes
+         * the role and the count gives it up: the answer names the top place,
+         * which is strictly more than a number.
+         *
+         * `aria-atomic` because half an updated sentence is worse than a whole
+         * one repeated.
+         *
+         * Her words, not the card. The section was the region until 2
+         * December, and «اسمعها» sat inside it: the button reads «وقّف الصوت»
+         * while she speaks and «اسمعها» after, so every spoken answer changed
+         * the region twice more, and each change asked a screen reader for the
+         * whole card again, over the device voice reading the same sentences
+         * (2 December's call-centre scan, C13). The heat warning is inside,
+         * because it is a caution; the folded rest, «اسمعها» and the two ways
+         * on are outside. No class: the card looks as it did.
+         */
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div className="flex items-start gap-2.5">
+          <span aria-hidden="true" className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-coral-600 text-white">
+            <IconShouq className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xs font-semibold text-coral-800">{WAIN_AI_COPY.name}</h2>
+            {before.map((part, i) => (
+              <Part key={`b${i}`} part={part} />
+            ))}
+            {lead >= 0 && <Part part={parts[lead]} lead />}
+            {after.map((part, i) => (
+              <Part key={`a${i}`} part={part} />
+            ))}
+          </div>
         </div>
-      </div>
 
-      {warnings.map((part, i) => (
-        <Part key={i} part={part} />
-      ))}
+        {warnings.map((part, i) => (
+          <Part key={i} part={part} />
+        ))}
+      </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         {rest.length > 0 ? (
