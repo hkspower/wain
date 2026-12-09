@@ -249,6 +249,15 @@ export const PAINTS: Paint[] = [
 
   // --- mono, but a colour: the grey with an argument in it
   { id: "paint-mauve", hex: 0x806986, family: "mono" },
+  // Six colours added to fill gaps in the booth, each at least 12 dE from
+  // every other paint (tests/paints.mjs): amber, cobalt, jade and crimson in
+  // their own hues, plum as a dark purple, and lilac as a light purple.
+  { id: "paint-amber", hex: 0xf7b538, family: "loud" },
+  { id: "paint-cobalt", hex: 0x1a5aa6, family: "cool" },
+  { id: "paint-jade", hex: 0x2aa878, family: "cool" },
+  { id: "paint-crimson", hex: 0xa0163a, family: "warm" },
+  { id: "paint-plum", hex: 0x35163f, family: "loud" },
+  { id: "paint-lilac", hex: 0xcdb0e6, family: "loud" },
 ];
 
 /**

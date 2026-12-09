@@ -250,6 +250,12 @@ export const PARTS: Part[] = [
   { id: "paint-rose", cat: "paint", name: "Rose", ar: "وردي", price: 250, desc: "Rose, full respray. Cosmetic." },
   { id: "paint-coral", cat: "paint", name: "Coral", ar: "مرجاني", price: 250, desc: "Coral, full respray. Cosmetic." },
   { id: "paint-yellow", cat: "paint", name: "Sun Yellow", ar: "أصفر", price: 250, desc: "Sun yellow, full respray. Cosmetic." },
+  { id: "paint-amber", cat: "paint", name: "Amber", ar: "كهرماني", price: 250, desc: "Amber, full respray. Cosmetic." },
+  { id: "paint-cobalt", cat: "paint", name: "Cobalt", ar: "كوبالت", price: 250, desc: "Cobalt, full respray. Cosmetic." },
+  { id: "paint-jade", cat: "paint", name: "Jade", ar: "يشمي", price: 250, desc: "Jade green, full respray. Cosmetic." },
+  { id: "paint-crimson", cat: "paint", name: "Crimson", ar: "قرمزي", price: 250, desc: "Crimson, full respray. Cosmetic." },
+  { id: "paint-plum", cat: "paint", name: "Plum", ar: "برقوقي", price: 250, desc: "Deep plum, full respray. Cosmetic." },
+  { id: "paint-lilac", cat: "paint", name: "Lilac", ar: "ليلكي", price: 200, desc: "Lilac, full respray. Cosmetic." },
   // Finish — exclusive, and orthogonal to colour. Any colour can be had
   // in any of the three.
   { id: "finish-gloss", cat: "finish", name: "Gloss Lacquer", ar: "لمعة", price: 0, desc: "Mirror clearcoat over any colour, the showroom finish. Free. Cosmetic." },
