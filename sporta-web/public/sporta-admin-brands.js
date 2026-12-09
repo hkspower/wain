@@ -25932,6 +25932,7 @@
   var CSS = [
     '.spt-cs{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:0 0 1rem}',
     '.spt-cs-field{position:relative;flex:1 1 16rem;min-width:0}',
+    '.spt-cs-sort{display:flex;flex-direction:column;gap:.25rem;flex:0 1 13rem;min-width:0;font-size:.875rem;color:#475569}',
     '.spt-cs-input{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem 2.75rem .5rem .8rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit}',
     '.spt-cs-input:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
     '.spt-cs-clear{position:absolute;inset-inline-end:.25rem;top:50%;transform:translateY(-50%);box-sizing:border-box;min-width:2.5rem;min-height:2.5rem;border:0;background:transparent;color:#475569;font:inherit;font-size:1.25rem;cursor:pointer}',
@@ -25947,8 +25948,8 @@
   }
 
   var T = {
-    en: { label: 'Search products by name or item code (SKU)', ph: 'Name or item code (SKU)', clear: 'Clear search', shown: 'Showing {n} of {m}', none: 'No product matches.', skuFail: 'Item codes could not be read. Name search still works.' },
-    ar: { label: 'ابحث عن المنتج بالاسم أو رمز الصنف', ph: 'الاسم أو رمز الصنف', clear: 'مسح البحث', shown: 'يظهر {n} من {m}', none: 'لا يوجد منتج مطابق.', skuFail: 'تعذّرت قراءة رموز الأصناف. البحث بالاسم ما زال يعمل.' }
+    en: { label: 'Search products by name or item code (SKU)', ph: 'Name or item code (SKU)', clear: 'Clear search', shown: 'Showing {n} of {m}', none: 'No product matches.', skuFail: 'Item codes could not be read. Name search still works.', sort: 'Order', shop: 'Shop order', byBrand: 'By brand (A to Z)' },
+    ar: { label: 'ابحث عن المنتج بالاسم أو رمز الصنف', ph: 'الاسم أو رمز الصنف', clear: 'مسح البحث', shown: 'يظهر {n} من {m}', none: 'لا يوجد منتج مطابق.', skuFail: 'تعذّرت قراءة رموز الأصناف. البحث بالاسم ما زال يعمل.', sort: 'الترتيب', shop: 'ترتيب المتجر', byBrand: 'حسب العلامة (أ إلى ي)' }
   }
   function lang() { return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en' }
   function t(k, v) { var s = (T[lang()] || T.en)[k] || ''; if (v) Object.keys(v).forEach(function (x) { s = s.replace('{' + x + '}', String(v[x])) }); return s }
@@ -25961,7 +25962,7 @@
   }
   function code(s) { return fold(s).replace(/[\s\-_.]/g, '') }
 
-  var state = { q: '', codes: [], loadedAt: 0, loading: false, failed: false, box: null, sig: null, lastQ: null, lastLang: null }
+  var state = { q: '', codes: [], loadedAt: 0, loading: false, failed: false, box: null, sig: null, lastQ: null, lastLang: null, sortBrand: false }
 
   // Every item code with the English and Arabic name of its product. Read at most once a minute.
   // SEARCH-1206: refreshed every 15 s, and at once (at most every 4 s) when a search finds nothing: a size added a moment ago
@@ -26012,6 +26013,73 @@
     return false
   }
 
+  // BRAND-SORT-1206: "By brand (A to Z)" reorders the rows of the Catalogue list. Each product's brand comes from the products_all read and
+  // its brands from the brands read (one GET each, at most once a minute). A row is matched to a product by the longest listed name it
+  // holds. Rows are moved within their own list only, and the shop's order comes back exactly when the sort is switched off.
+  var brands = { products: null, names: {}, loadedAt: 0, loading: false }
+  function loadBrands() {
+    if (brands.loading || Date.now() - brands.loadedAt < 60000) return
+    brands.loading = true
+    var get = function (r) { return fetch(API + '?r=' + r, { method: 'GET', credentials: 'same-origin', headers: { 'X-Sporta-Admin': '1' } }).then(function (x) { return x.ok ? x.json() : null }, function () { return null }) }
+    Promise.all([get('products_all'), get('brands')]).then(function (rs) {
+      var rows = Array.isArray(rs[0]) ? rs[0] : null
+      var list = Array.isArray(rs[1]) ? rs[1] : []
+      if (rows) {
+        brands.products = rows.map(function (p) {
+          return { en: fold(p.name_en), ar: fold(p.name_ar), brand: p.brand_slug ? String(p.brand_slug) : '' }
+        })
+      }
+      brands.names = {}
+      list.forEach(function (b) { if (b && b.slug) brands.names[String(b.slug)] = fold(b.name_en || b.name_ar || b.slug) })
+      // the brand order is used only when the brand names came in; without them the shop's order stays
+      brands.ok = !!rows && list.length > 0
+      brands.loadedAt = Date.now()
+    }).catch(function () { brands.loadedAt = Date.now() }).then(function () { brands.loading = false; apply() })
+  }
+  // The brand name a row sorts under: '' for a row with no brand (listed last), null when the row is not a known product.
+  function brandOfRow(title) {
+    if (!brands.products || !brands.ok) return null
+    var ft = fold(title), best = null, bestLen = 0
+    for (var i = 0; i < brands.products.length; i++) {
+      var p = brands.products[i]
+      var hit = (p.en && ft.indexOf(p.en) >= 0 && p.en.length) ? p.en.length : (p.ar && ft.indexOf(p.ar) >= 0 ? p.ar.length : 0)
+      if (hit > bestLen) { bestLen = hit; best = p }
+    }
+    if (!best) return null
+    if (!best.brand) return ''
+    return brands.names[best.brand] || best.brand
+  }
+  // Rows of one list in the wanted order: the shop's order (the order they had when first seen), or by brand A to Z with the
+  // unbranded rows last; ties keep the shop's order. Moves a row only when the list is not in that order already.
+  function reorder(rows) {
+    var groups = []
+    rows.forEach(function (row) {
+      if (!row.hasAttribute('data-spt-cs-ord')) row.setAttribute('data-spt-cs-ord', String(row.__sptSeq || (row.__sptSeq = ++seq)))
+      var parent = row.parentNode
+      var g = groups.filter(function (x) { return x.parent === parent })[0]
+      if (!g) { g = { parent: parent, rows: [] }; groups.push(g) }
+      g.rows.push(row)
+    })
+    groups.forEach(function (g) {
+      var ord = function (r) { return Number(r.getAttribute('data-spt-cs-ord')) }
+      var wanted = g.rows.slice().sort(function (a, b) {
+        if (state.sortBrand) {
+          var ba = brandOfRow(titleOf(a)), bb = brandOfRow(titleOf(b))
+          var ka = ba === null ? 2 : ba === '' ? 1 : 0, kb = bb === null ? 2 : bb === '' ? 1 : 0
+          if (ka !== kb) return ka - kb
+          if (ba !== bb) return ba < bb ? -1 : 1
+        }
+        return ord(a) - ord(b)
+      })
+      var same = wanted.every(function (r, i) { return r === g.rows[i] })
+      if (same) return
+      // the rows of this list in the desired order, each put back before the next one: only these rows move
+      var anchor = g.rows[g.rows.length - 1].nextSibling
+      wanted.forEach(function (r) { g.parent.insertBefore(r, anchor) })
+    })
+  }
+  var seq = 0
+
   // The Catalogue screen: the page whose header reads "Catalogue" (English or Arabic).
   function findHeader() {
     var hs = document.querySelectorAll('.admin-page-header h1')
@@ -26046,6 +26114,8 @@
       if (ok) { if (row.hasAttribute(HIDE)) row.removeAttribute(HIDE) } else if (!row.hasAttribute(HIDE)) row.setAttribute(HIDE, '1')
       if (inView(row)) { total++; if (ok) shown++ }
     })
+    // BRAND-SORT-1206: the order of the rows (only when a list is not in the wanted order already)
+    try { reorder(rows) } catch (e) { /* a list this block cannot order keeps the shop's order */ }
     paintCount(page, shown, total)
     // nothing matched: the item codes may be newer than the last read, so ask for them again (rate-limited in loadCodes)
     if (q && total > 0 && shown === 0) loadCodes(true)
@@ -26071,7 +26141,18 @@
     input.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.q) { e.preventDefault(); input.value = ''; state.q = ''; clear.hidden = true; apply(); input.focus() } })
     input.addEventListener('focus', function () { loadCodes() })
     clear.addEventListener('click', function () { input.value = ''; state.q = ''; clear.hidden = true; apply(); input.focus() })
-    field.appendChild(input); field.appendChild(clear); box.appendChild(field); box.appendChild(count)
+    // BRAND-SORT-1206: the order of the list (shop order, or by brand A to Z)
+    var sortWrap = document.createElement('label'); sortWrap.className = 'spt-cs-sort'
+    var sortLab = document.createElement('span'); sortLab.textContent = t('sort')
+    var sortSel = document.createElement('select'); sortSel.className = 'spt-cs-input'; sortSel.setAttribute('data-spt-cs-sort', '1')
+    var optShop = document.createElement('option'); optShop.value = 'shop'; optShop.textContent = t('shop')
+    var optBrand = document.createElement('option'); optBrand.value = 'brand'; optBrand.textContent = t('byBrand')
+    sortSel.appendChild(optShop); sortSel.appendChild(optBrand)
+    sortSel.value = state.sortBrand ? 'brand' : 'shop'
+    sortSel.addEventListener('change', function () { state.sortBrand = sortSel.value === 'brand'; if (state.sortBrand) loadBrands(); apply() })
+    sortWrap.appendChild(sortLab); sortWrap.appendChild(sortSel)
+    box.__sptSortLabels = function () { sortLab.textContent = t('sort'); optShop.textContent = t('shop'); optBrand.textContent = t('byBrand') }
+    field.appendChild(input); field.appendChild(clear); box.appendChild(field); box.appendChild(sortWrap); box.appendChild(count)
     header.parentNode.insertBefore(box, header.nextSibling)
     state.box = box
     state.sig = null
@@ -26086,8 +26167,9 @@
       if (box && box.parentNode) box.parentNode.removeChild(box)
       mount(header)
     }
-    if (state.lastLang !== lang() && state.box.__sptLabels) { state.lastLang = lang(); state.box.__sptLabels() }
+    if (state.lastLang !== lang() && state.box.__sptLabels) { state.lastLang = lang(); state.box.__sptLabels(); if (state.box.__sptSortLabels) state.box.__sptSortLabels() }
     loadCodes()
+    if (state.sortBrand) loadBrands()
     apply()
   }
 

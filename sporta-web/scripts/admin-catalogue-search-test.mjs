@@ -68,7 +68,8 @@ function makeApi() {
       const f = fault(rec.r)
       if (f) { if (f.drop) return route.abort('failed'); res = out(f.status, { error: 'x' }) }
       else if (rec.r === 'variants') res = out(200, clone(st.variants))
-      else if (rec.r === 'products_all') res = out(200, clone(PRODUCTS))
+      else if (rec.r === 'products_all') res = out(200, clone(st.products || PRODUCTS))
+      else if (rec.r === 'brands') res = out(200, clone(st.brands || []))
       else res = out(200, [])
     }
     await route.fulfill({ status: res.status, contentType: 'application/json', body: JSON.stringify(res.body) })
@@ -250,6 +251,68 @@ head('SEARCH-1206: an Arabic name is found on a phone row, and a size added a mo
   const v = await visibleRows(pg)
   is(v.length === 1 && has(v, 'Run Shorts'), 'a size added a moment ago is found by its code within about six seconds (SEARCH-1206)', JSON.stringify(v))
   is(errors.length === 0, 'no page errors', errors.join(' | '))
+  await t.ctx.close()
+}
+
+// ================================================================================================ 6b. BRAND-SORT-1206: order by brand
+// the shown rows of the products table (the table with the most rows: the page also has a one-row comparison table, ordered on its own)
+const productRows = (pg) => pg.evaluate(() => {
+  const tbs = Array.from(document.querySelectorAll('tbody'))
+  const best = tbs.map((tb) => Array.from(tb.querySelectorAll('tr')))
+    .sort((a, b) => b.length - a.length)[0] || []
+  return best.filter((r) => r.getClientRects().length > 0 && !r.hasAttribute('data-spt-cs-hidden'))
+    .map((r) => { const td = r.querySelector('td'); const s = td && td.querySelector('span'); return (s || td || r).textContent.trim() })
+})
+head('BRAND-SORT-1206: "By brand (A to Z)" orders the list; the shop order comes back exactly')
+{
+  // two products carry a brand, the rest none: Nike (Air Max 90) and Vanquish (Vanquish Tee White)
+  const api = makeApi()
+  api.st.products = PRODUCTS.map((p) => ({ ...p, brand_slug: p.slug === 'air-max-90' ? 'nike' : p.slug === 'vanquish-tee-white' ? 'vanquish' : null }))
+  api.st.brands = [{ id: 1, slug: 'vanquish', name_en: 'Vanquish', name_ar: 'فانكويش', active: 1 }, { id: 2, slug: 'nike', name_en: 'Nike', name_ar: 'نايكي', active: 1 }]
+  const t = await open({ api })
+  const sel = t.pg.locator('[data-spt-cs-sort]')
+  is(await sel.count() === 1, 'the order control is drawn in the search box')
+  is(await sel.inputValue() === 'shop', 'the order starts as the shop order')
+  is((await sel.locator('option').allTextContents()).length === 2, 'the control offers two orders: the shop order and by brand')
+  const shop = await productRows(t.pg)
+  await sel.selectOption('brand'); await codesReady(t.pg)
+  const byBrand = await productRows(t.pg)
+  is(byBrand[0] === 'Air Max 90' && byBrand[1] === 'Vanquish Tee White', 'by brand: the Nike product, then Vanquish, then the rest', JSON.stringify(byBrand))
+  is(eq(byBrand.slice(2), shop.filter((n) => n !== 'Air Max 90' && n !== 'Vanquish Tee White')), 'by brand: the unbranded rows keep the shop order')
+  await sel.selectOption('shop'); await codesReady(t.pg)
+  is(eq(await productRows(t.pg), shop), 'switching back restores the shop order exactly')
+  await sel.selectOption('brand'); await codesReady(t.pg)
+  await typeQ(t.pg, 'run')
+  is((await productRows(t.pg)).join('|') === 'Run Shorts', 'name search still works with the brand order (one row: Run Shorts)')
+  await typeQ(t.pg, ''); await codesReady(t.pg)
+  is(eq(await productRows(t.pg), byBrand), 'clearing the search keeps the brand order')
+  is(t.errors.length === 0, 'no page error with the brand order', JSON.stringify(t.errors))
+  await t.ctx.close()
+}
+{
+  // the brands read fails: the sort falls back to the shop order and the page keeps working
+  const api = makeApi()
+  api.st.products = PRODUCTS.map((p) => ({ ...p, brand_slug: p.slug === 'air-max-90' ? 'nike' : null }))
+  api.fail('brands', { status: 500 })
+  const t = await open({ api })
+  const shop = await productRows(t.pg)
+  await t.pg.locator('[data-spt-cs-sort]').selectOption('brand'); await codesReady(t.pg)
+  is(eq(await productRows(t.pg), shop), 'a failed brands read keeps the shop order (nothing is lost or hidden)')
+  is(t.errors.length === 0, 'a failed brands read is not a page error', JSON.stringify(t.errors))
+  await t.ctx.close()
+}
+
+{
+  // MUTANT: the rows are never moved: the brand order must not appear (the check above would fail)
+  const cut = BRANDS_JS.replace('try { reorder(rows) } catch', 'try { void rows } catch')
+  is(cut !== BRANDS_JS, 'the mutant removed the reorder call (it changed the file)')
+  const api = makeApi()
+  api.st.products = PRODUCTS.map((p) => ({ ...p, brand_slug: p.slug === 'air-max-90' ? 'nike' : p.slug === 'vanquish-tee-white' ? 'vanquish' : null }))
+  api.st.brands = [{ id: 1, slug: 'vanquish', name_en: 'Vanquish', name_ar: 'فانكويش', active: 1 }, { id: 2, slug: 'nike', name_en: 'Nike', name_ar: 'نايكي', active: 1 }]
+  const t = await open({ js: cut, api })
+  const shop = await productRows(t.pg)
+  await t.pg.locator('[data-spt-cs-sort]').selectOption('brand'); await codesReady(t.pg)
+  is(eq(await productRows(t.pg), shop), 'the mutant keeps the shop order (the brand order check would have failed)')
   await t.ctx.close()
 }
 
