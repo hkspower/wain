@@ -174,7 +174,7 @@ if (!existsSync(join(OUT, "index.html"))) {
      showed a bare return. enterkeyhint names it (Safari iOS 13.4+). */
   const keyHint = (page, id) => {
     const html = existsSync(join(OUT, page)) ? readFileSync(join(OUT, page), "utf8") : "";
-    const tag = html.match(new RegExp(`<input[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? html.match(/<input[^>]*type="search"[^>]*>/)?.[0] ?? "";
+    const tag = html.match(new RegExp(`<(?:input|textarea)[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? html.match(/<input[^>]*type="search"[^>]*>/)?.[0] ?? "";
     return tag.match(/\benterkeyhint="([^"]+)"/i)?.[1] ?? null;
   };
   // سالم's box is in the static HTML; /search's is drawn on the client (the

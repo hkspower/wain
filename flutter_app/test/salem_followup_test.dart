@@ -13,6 +13,7 @@ import 'package:wain/ai/tools.dart';
 import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/places.g.dart';
 import 'package:wain/data/salem_followup.dart';
+import 'package:wain/data/salem_suggest.dart' as sug;
 import 'package:wain/data/search.dart' show elsewhereNamed;
 
 Map<String, Object?> _wire(FollowUp f) => {
@@ -233,5 +234,81 @@ void main() {
       'عشا رومانسي مو غالي',
     );
     expect(r.slugs.first, 'romantic');
+  });
+
+  // سالم's typing help replays the web's own offers (the `suggest` block):
+  // the same chips for every draft, the same «قصدك:», the same buttons under
+  // an answer and the same starters for each of the 288 hours of the year.
+  group('typing help, as the site offers it', () {
+    final s = fixture['suggest'] as Map<String, dynamic>;
+    final g = sug.Guide(searchIndex, kPlaces);
+    ChatContext ctxFor(String q, ({int month, int hour}) clock) {
+      final ranked = chatRanked(q, searchIndex, kPlaces, clock);
+      final shown = ranked.take(8).toList();
+      return ChatContext(query: q, ranked: ranked, seen: shown, shown: shown);
+    }
+
+    test('the topic in «يدوّر عن…»', () {
+      for (final r in (s['askedFor'] as List).cast<Map>()) {
+        expect(sug.askedFor(r['m'] as String), r['out'], reason: r['m']);
+      }
+    });
+
+    test('suggestions while typing', () {
+      final cases = (s['drafts'] as List).cast<Map>();
+      expect(
+        cases.where((c) => (c['out'] as List).isNotEmpty).length,
+        greaterThan(100),
+      );
+      for (final c in cases) {
+        final clock = (month: c['month'] as int, hour: c['hour'] as int);
+        final ctx = c['base'] == null
+            ? null
+            : ctxFor(c['base'] as String, clock);
+        final out = sug.suggest(c['d'] as String, ctx, g, clock);
+        expect(
+          [
+            for (final x in out) {'label': x.label, 'send': x.send},
+          ],
+          c['out'],
+          reason: '«${c['d']}» on «${c['base']}» at $clock',
+        );
+      }
+    });
+
+    test('«قصدك:» on a near miss', () {
+      final cases = (s['meant'] as List).cast<Map>();
+      expect(cases.where((c) => c['out'] != null).length, greaterThan(5));
+      for (final c in cases) {
+        final clock = (month: c['month'] as int, hour: c['hour'] as int);
+        final m = sug.meant(c['m'] as String, null, g, clock);
+        expect(
+          m == null ? null : {'word': m.word, 'fixed': m.fixed, 'line': m.line},
+          c['out'],
+          reason: c['m'] as String,
+        );
+      }
+    });
+
+    test('the buttons under an answer', () {
+      for (final c in (s['buttons'] as List).cast<Map>()) {
+        final clock = (month: c['month'] as int, hour: c['hour'] as int);
+        final ctx = ctxFor(c['q'] as String, clock);
+        expect(
+          ctx.shown.isEmpty ? null : sug.buttonsFor(ctx, g, clock),
+          c['out'],
+          reason: '«${c['q']}» at $clock',
+        );
+      }
+    });
+
+    test('the starters for every hour of the year', () {
+      final cases = (s['starters'] as List).cast<Map>();
+      expect(cases.length, 288);
+      for (final c in cases) {
+        final clock = (month: c['month'] as int, hour: c['hour'] as int);
+        expect(sug.startersFor(g, clock), c['out'], reason: '$clock');
+      }
+    });
   });
 }

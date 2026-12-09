@@ -36,7 +36,9 @@ export const WAIN_AI_CHAT_COPY = {
   // Until the first line of a conversation arrives she has said nothing, and a
   // bare input box under an empty transcript reads as a page that did not load.
   starterLabel: "جرّب تسأل:",
-  starters: ["قهوة هادية", "طلعة مع العيال", "عشا على البحر", "شي رخيص"],
+  // The starters themselves are drawn by lib/salem-suggest-ui.tsx for the
+  // hour (startersFor); the fixed four left this object so /callcenter, at its
+  // 178K budget, does not carry a list it no longer draws (9 December).
   // The typing dots vanished after 45s with no word; this is the word. It
   // said «منها» — her reply, on سالم's page — and the app always said «وصلنا».
   noReply: "ما وصلنا رد — جرّب مرة ثانية.",

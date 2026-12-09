@@ -27,9 +27,7 @@ import { startSalemChat, type SalemChatHandle, type SalemFailure, type SalemStat
 import { markAgentUnavailable, markSalemLineUnavailable, salemLineAvailable } from "@/lib/agent-health";
 import { callListening } from "@/lib/wain-ai-bus";
 import { usePlaces } from "@/lib/usePlaces";
-import { formatOpenPlace, formatShowPlaces } from "@/lib/salem-tools";
 import { CHOICE_MAX } from "@/lib/hangout";
-import { PLACES_COUNT, countAr, toArabicDigits } from "@/lib/place-kit";
 import { PRICE_LABEL } from "@/lib/place-words";
 
 /** A typed-chat line — سالم's own reply, the visitor's own, a note from this
@@ -50,7 +48,8 @@ type ChatLine =
   // scroll keeps it in view with the reply (see the scroll effect). `picked`:
   // the line also names the place picked there. `fresh`: the divider of a new
   // conversation («ابدأ من جديد»), which the scroll reads a reply from.
-  | { role: "user" | "agent" | "system"; text: string; handoff?: true; picked?: true; fresh?: true }
+  // `offers`: «قصدك:» — one corrected message under a near miss (lib/salem-suggest.ts).
+  | { role: "user" | "agent" | "system"; text: string; handoff?: true; picked?: true; fresh?: true; offers?: [string, string] }
   | { role: "places"; query: string; slugs: string[]; chips?: string[]; ctx?: ChatContext }
   | { role: "place"; slug: string }
   | { role: "where"; slug: string };
@@ -277,7 +276,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
   // start of a reply otherwise. The resize effect re-holds only the bottom.
   const anchorRef = useRef<"bottom" | "start">("bottom");
   const contentRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   // A restart started from the keyboard hands the keyboard back to the box once
   // the new line is open (its button is gone by then, and the box is disabled
   // while it was pressed).
@@ -306,6 +305,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       mod: typeof import("@/lib/search");
       order: typeof import("@/lib/answer-order");
       follow: typeof import("@/lib/salem-followup");
+      tools: typeof import("@/lib/salem-tools");
       index: import("@/lib/search").SearchIndex;
       areas: Map<string, string>;
     }> | null = null;
@@ -316,11 +316,15 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
         import("@/lib/search"),
         import("@/lib/answer-order"),
         import("@/lib/salem-followup"),
+        // The sentences a tool result is said in are only needed once the
+        // engine has an answer, so they ride with it and not with the page.
+        import("@/lib/salem-tools"),
       ]).then(
-        ([mod, order, follow]) => ({
+        ([mod, order, follow, tools]) => ({
           mod,
           order,
           follow,
+          tools,
           index: mod.buildIndex(places),
           areas: follow.areaIndex(places),
         }),
@@ -329,6 +333,27 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           // after the first, for the rest of the visit.
           pending = null;
           throw err;
+        }
+      ));
+  }, [places]);
+
+  // سالم's typing help, on demand only: /callcenter had 81 bytes of its
+  // first-load budget left (9 December), so the module is fetched on the first
+  // focus of the box or when the starters are due, and every piece of it falls
+  // back to today's behaviour until it is here (lib/salem-suggest.ts).
+  const [sug, setSug] = useState<import("@/lib/salem-suggest-ui").Help | null>(null);
+  const sugRef = useRef(sug);
+  sugRef.current = sug;
+  const [doing, setDoing] = useState("");
+  const queuedRef = useRef("");
+  const loadSuggest = useMemo(() => {
+    let p: Promise<void> | null = null;
+    return () =>
+      (p ??= import("@/lib/salem-suggest-ui").then(
+        (m) => setSug(m.help(places)),
+        () => {
+          // Forgotten, so the next focus tries again.
+          p = null;
         }
       ));
   }, [places]);
@@ -509,7 +534,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       // Bounded: a search chunk stuck on a weak connection kept the dots up and
       // the box locked for ever. Ten seconds, then say so; the next message
       // tries again.
-      const { mod, order, follow, index, areas } = await Promise.race([
+      const { mod, order, follow, tools, index, areas } = await Promise.race([
         loadIndex(),
         new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("timeout")), FREE_REPLY_MS)),
       ]);
@@ -518,6 +543,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       const bySlug = (slug: string) => placeBySlug(places, slug);
       const screen = follow.screenOf(ctx, bySlug);
       const intent = follow.readFollowUp(q, ctx, activeRef.current, areas, screen);
+      await sug?.beat(intent, setDoing);
       const lines: ChatLine[] = [];
       let parts: SpeechPart[] = [];
       const opener = "opener" in intent && intent.opener ? `${WAIN_AI_CHAT_COPY.opener[intent.opener]} ` : "";
@@ -539,7 +565,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       ) => {
         const next = follow.contextOf(query, ranked, seen, slugs, wide);
         const shown = slugs.flatMap((s) => bySlug(s) ?? []);
-        lines.push({ role: "places", query, slugs, chips: follow.followUpChips(next, shown, clock), ctx: next });
+        lines.push({ role: "places", query, slugs, chips: sug ? sug.chips(next, clock) : follow.followUpChips(next, shown, clock), ctx: next });
         ctxRef.current = next;
         // The place picked with the agent before, when this answer has it: «وينه؟»
         // and «كم سعره؟» then mean the one the visitor had already chosen.
@@ -578,15 +604,10 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       } else if (intent.kind === "count") {
         // The answer on screen, or the whole guide when there is none. Said,
         // and nothing remembered changes.
-        if (ctx && ctx.shown.length > 0 && !intent.all) {
-          const seen = ctx.seen.length < ctx.ranked.length ? toArabicDigits(ctx.seen.length) : null;
-          say(`${opener}${C.count(countAr(ctx.ranked.length, PLACES_COUNT), ctx.query, seen)}`);
-        } else {
-          say(`${opener}${C.countAll(countAr(places.length, PLACES_COUNT))}`);
-        }
+        // Worded in the follow-up module (countLine), for the budget.
+        say(opener + follow.countLine(ctx, !!intent.all, places.length, C));
       } else if (ctx && intent.kind === "beyond") {
-        const ordinal = intent.at <= C.ordinals.length ? C.ordinals[intent.at - 1] : C.ordinalNumber(toArabicDigits(intent.at));
-        say(`${opener}${C.beyond(ordinal, countAr(ctx.shown.length, PLACES_COUNT), follow.nextPlaces(ctx).length > 0)}`);
+        say(opener + follow.beyondLine(ctx, intent.at, C));
       } else if (ctx && intent.kind === "reject") {
         // A «no» to the answer: it stays, and he asks what instead.
         say(`${opener}${C.reject(ctx.shown.length === 1, follow.nextPlaces(ctx).length > 0)}`);
@@ -644,7 +665,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
         } else {
           // What fits the narrowing goes first, and the lead is said only for a
           // first place that fits it (follow.fitHits).
-          const fit = follow.fitHits(hits, within, intent, bySlug, (h) => formatShowPlaces(intent.query, h, places).slugs);
+          const fit = follow.fitHits(hits, within, intent, bySlug, (h) => tools.formatShowPlaces(intent.query, h, places).slugs);
           const { slugs, inside } = fit;
           const spoken = answerParts(inside, slugs.flatMap((slug) => bySlug(slug) ?? []), clock);
           answerLine(spoken, fit.fits ? sameTopLead(ctx, slugs, within, intent.added) : "");
@@ -660,9 +681,11 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           // شنو؟» while the chip under that answer still worked (14 October).
           const where = follow.elsewhereNamed(query, index);
           const kept = !!ctx && ctx.shown.length > 0;
-          say(`${opener}${where ? C.elsewhere(where) : kept ? C.freeEmptyKept : C.freeEmpty}`);
+          const mt = !where && sug ? sug.meant(q, ctx, clock) : null;
+          if (mt) lines.push({ role: "agent", text: opener + mt.line, offers: [mt.word, mt.fixed] });
+          else say(`${opener}${where ? C.elsewhere(where) : kept ? C.freeEmptyKept : C.freeEmpty}`);
         } else {
-          const { slugs } = formatShowPlaces(query, hits, places);
+          const { slugs } = tools.formatShowPlaces(query, hits, places);
           const found = slugs.flatMap((slug) => bySlug(slug) ?? []);
           const spoken = answerParts(hits, found, clock);
           answerLine(spoken);
@@ -675,6 +698,9 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       setMessages((prev) => [...prev, { role: "system", text: WAIN_AI_CHAT_COPY.noReply }]);
     } finally {
       setPending(false);
+      const next = queuedRef.current;
+      queuedRef.current = "";
+      if (next) void answerLocally(next);
     }
   }
 
@@ -830,17 +856,19 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
         show_places: async ({ query }) => {
           const q = String(query ?? "").trim();
           if (!q) return "ما وصلت كلمات بحث — ما تغيّر شي عند الزائر.";
-          const { mod, order, index } = await loadIndexRef.current();
+          const { mod, order, index, tools } = await loadIndexRef.current();
           const live = placesRef.current;
           const { hits } = order.answerOrder(q, mod.search(q, index, { limit: 40 }), index, live);
-          const { spoken, slugs } = formatShowPlaces(q, hits, live);
-          setMessages((prev) => [...prev, { role: "places", query: q, slugs }]);
+          const { spoken, slugs } = tools.formatShowPlaces(q, hits, live);
           const ranked = hits.filter((h) => h.doc.kind === "place").map((h) => h.doc.id.replace(/^place:/, ""));
+          const chips = sugRef.current ? sugRef.current.agent(q, ranked, slugs, setDoing) : undefined;
+          setMessages((prev) => [...prev, { role: "places", query: q, slugs, chips }]);
           writeJob("salem-chat", { asked: q, shown: slugs, ranked });
           return spoken;
         },
         open_place: async ({ slug }) => {
-          const { spoken, slug: opened } = formatOpenPlace(String(slug ?? ""), placesRef.current);
+          const { tools } = await loadIndexRef.current();
+          const { spoken, slug: opened } = tools.formatOpenPlace(String(slug ?? ""), placesRef.current);
           if (opened) {
             setMessages((prev) => [...prev, { role: "place", slug: opened }]);
             const name = placesRef.current.find((p) => p.slug === opened)?.nameAr ?? opened;
@@ -992,6 +1020,8 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       el.scrollTop = el.scrollHeight;
     });
     ro.observe(content);
+    // A taller box shrinks the log: re-hold the bottom then too.
+    if (listRef.current) ro.observe(listRef.current);
     return () => ro.disconnect();
     // The log is created afresh around a restored conversation (logKey), and
     // its content with it: observe the new one.
@@ -1010,6 +1040,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
   useEffect(() => {
     if (!typing) {
       setSlow(false);
+      setDoing("");
       return;
     }
     const t = setTimeout(() => setSlow(true), 10_000);
@@ -1033,7 +1064,16 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
     // Held while his greeting is not in: a message sent before it crossed the
     // greeting, which then read as the answer to it. The draft stays
     // in the box, and the send button waits with it.
-    if (!text || status !== "connected" || pending || awaitingGreeting) return false;
+    // A line typed during the free answer's 0.4s «يدوّر عن…» used to be held
+    // and, in review, never reached the transcript (9 December): the free
+    // build queues it instead and answers it the moment this one is out.
+    if (!text || status !== "connected" || awaitingGreeting) return false;
+    if (pending) {
+      if (!freeRef.current || queuedRef.current) return false;
+      queuedRef.current = text;
+      setMessages((prev) => [...prev, { role: "user", text }]);
+      return true;
+    }
     // iOS lets speechSynthesis talk only once a speak() has run inside a tap,
     // and drops the rest without an error or an end (WebKit, SpeechSynthesis).
     // Reading aloud remembered from an earlier visit therefore said nothing on
@@ -1177,6 +1217,9 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
   // the first answer with places in it — a «هلا» answered «هلا والله! قول لي
   // وش تبي» is still a conversation with nothing in it, and the four starters
   // are the quickest way on from there.
+  // What the help module's controls act through (lib/salem-suggest-ui.tsx).
+  const kit = { draft, setDraft, submit, inputRef, ctx: ctxRef.current, busy: pending || awaitingGreeting, ready };
+
   const showStarters =
     status === "connected" &&
     !pending &&
@@ -1184,6 +1227,12 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
     (free
       ? !messages.some((m) => m.role === "places" || m.role === "place" || m.role === "where")
       : !messages.some((m) => m.role === "user"));
+
+  // The starters wait for the help module (none is in the HTML, so nothing is
+  // swapped under a finger); asked for as soon as they are due.
+  useEffect(() => {
+    if (showStarters) void loadSuggest();
+  }, [showStarters, loadSuggest]);
 
   // A refusal for credits, and a line that never opened, switch the page to
   // our own search (answerHere) instead of failing it, so in practice only a
@@ -1449,6 +1498,10 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
               >
                 {m.text}
               </p>
+              {/* «قصدك:» — one button, part of his sentence (lib/salem-suggest.ts). */}
+              {m.role === "agent" && m.offers && sug && (
+                <sug.m.Offer kit={kit} offer={m.offers} />
+              )}
             </div>
           );
         })}
@@ -1460,6 +1513,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
             <ReplyFace />
             <p data-typing="" className="animate-bubble-in flex h-10 items-center rounded-2xl rounded-es-md bg-white px-4 text-ink-900">
               <span className="sr-only">{WAIN_AI_CHAT_COPY.typing}</span>
+              {sug && <sug.m.Doing t={doing} />}
               <span aria-hidden="true" className="flex items-center gap-1.5">
                 {[0, 160, 320].map((delay) => (
                   <span
@@ -1474,30 +1528,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
             {slow && <p className="animate-bubble-in ps-9 text-xs text-sand-200">{WAIN_AI_CHAT_COPY.slow}</p>}
           </div>
         )}
-        {showStarters && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs text-sand-200">{WAIN_AI_CHAT_COPY.starterLabel}</span>
-            {WAIN_AI_CHAT_COPY.starters.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={!ready}
-                onClick={(e) => {
-                  // The starters leave with the first message, and a keyboard's
-                  // focus left with them to <body>. From the keyboard
-                  // the focus goes to the box; a tap does not, so the keyboard
-                  // does not come up over the answer.
-                  const keyboard = e.currentTarget.matches(":focus-visible");
-                  submit(q);
-                  if (keyboard) focusBox();
-                }}
-                className="inline-flex min-h-10 items-center rounded-full border border-white/20 bg-white/10 px-4 text-sm text-white transition hover:bg-white/20 disabled:opacity-50"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
+        {showStarters && sug && <sug.m.Starters kit={kit} />}
         {/* No `role="alert"`: this sits inside the transcript's own live log,
             which announces each addition already, and a second live region
             inside it was read out twice. `data-failure` is what the
@@ -1554,26 +1585,43 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           iPhone's home indicator in the installed app (9 December). */}
       <form
         onSubmit={send}
-        className={`flex shrink-0 items-stretch gap-2 bg-sea-950 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${inline ? "standalone:pb-3 standalone:pointer-coarse:has-[#salem-q:focus]:pb-[calc(0.75rem+env(safe-area-inset-bottom))]" : ""} ${wide}`}
+        className={`flex shrink-0 flex-wrap items-end gap-2 bg-sea-950 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${inline ? "standalone:pb-3 standalone:pointer-coarse:has-[#salem-q:focus]:pb-[calc(0.75rem+env(safe-area-inset-bottom))]" : ""} ${wide}`}
       >
         <label htmlFor="salem-q" className="sr-only">
           {WAIN_AI_CHAT_COPY.placeholder}
         </label>
-        <input
-          id="salem-q"
-          dir={textDir(draft)}
-          // «إرسال» on the iPhone keyboard's key, not a bare return: iOS names
-          // the key from a form's action, and this form has none (8 October).
-          enterKeyHint="send"
-          ref={inputRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={ready && status === "connected" ? WAIN_AI_CHAT_COPY.placeholder : statusLine}
-          disabled={!ready || status !== "connected"}
-          // No `disabled:opacity-*` — the box already reads a normal white
-          // field, and the header's own status line is what says "not yet".
-          className="h-11 min-w-0 flex-1 rounded-full bg-white px-4 text-base text-ink-900 placeholder:text-ink-400 disabled:cursor-not-allowed"
-        />
+        {sug && <sug.m.Row kit={kit} />}
+        <div className="relative min-w-0 flex-1">
+          <textarea
+            id="salem-q"
+            // No `disabled:opacity-*` — the box already reads a normal white
+            // field, and the header's own status line is what says "not yet".
+            className="block h-11 w-full resize-none rounded-3xl bg-white py-2.5 ps-4 pe-12 text-base text-ink-900 placeholder:text-ink-400 disabled:cursor-not-allowed"
+            dir={textDir(draft)}
+            // «إرسال» on the iPhone keyboard's key, not a bare return: iOS names
+            // the key from a form's action, and this form has none (8 October).
+            enterKeyHint="send"
+            ref={inputRef}
+            value={draft}
+            onFocus={() => void loadSuggest()}
+            onKeyDown={(e) => {
+              // Enter and Shift+Enter send: a line break cannot be typed (a
+              // pasted text keeps its breaks and goes as one message). The
+              // help module adds Escape and the return of a soft keyboard. (No
+              // apostrophe in this comment: tests/safari.test.mjs reads the
+              // attributes of a field as text, and a quote here swallowed the tag.)
+              // Enter from an IME is stopped by the help module (it picks a word).
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={ready && status === "connected" ? WAIN_AI_CHAT_COPY.placeholder : statusLine}
+            disabled={!ready || status !== "connected"}
+          />
+          {draft && sug && <sug.m.Clear kit={kit} />}
+        </div>
         <button
           type="submit"
           // A tap moved focus from the box to this button, which then

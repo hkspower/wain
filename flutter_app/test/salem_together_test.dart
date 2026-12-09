@@ -135,12 +135,18 @@ Future<void> _pump(
   await t.pumpWidget(_host(q: q, from: from, clock: clock));
   await t.pump();
   await t.pump(const Duration(milliseconds: 400));
+  // A handed-over question is a search too, held behind «يدوّر عن…».
+  await t.pump(kFreeBeat);
+  await t.pump(const Duration(milliseconds: 400));
 }
 
 Future<void> _ask(WidgetTester t, String text) async {
   await t.enterText(find.byKey(const ValueKey('chat-input')), text);
   await t.testTextInput.receiveAction(TextInputAction.send);
   await t.pump();
+  // A searched answer is held 0.4s behind «يدوّر عن…» (kFreeBeat), then the
+  // map settles as it always did.
+  await t.pump(kFreeBeat);
   await t.pump(const Duration(milliseconds: 400));
 }
 
@@ -247,8 +253,9 @@ void main() {
       find.descendant(of: block, matching: find.byType(ShareHangout)),
       findsOneWidget,
     );
-    // The web's own chips for «مطعم» on a January evening (the fixture).
-    for (final c in const ['أرخص', 'للعيال', 'غيره', 'وين بالضبط؟']) {
+    // The web's own buttons for «مطعم» on a January evening (buttonsFor,
+    // the fixture's `suggest.buttons`): each one changes the list.
+    for (final c in const ['أرخص', 'بالسالمية', 'على البحر', 'غيره']) {
       expect(find.byKey(ValueKey('chat-chip-$c')), findsOneWidget, reason: c);
     }
     expect(find.text(ChatCopy.followLabel), findsOneWidget);
@@ -270,6 +277,7 @@ void main() {
     final ranked = chatRanked('مطعم', searchIndex, kPlaces, _january8pm);
     await t.tap(find.byKey(const ValueKey('chat-chip-غيره')));
     await t.pump();
+    await t.pump(kFreeBeat);
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('غيره'), findsWidgets, reason: 'his bubble');
     expect(find.textContaining(ChatCopy.moreIntro), findsOneWidget);
@@ -1110,6 +1118,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('chat-send')));
     await t.pump();
     expect(_inputFocus(t).hasFocus, isTrue, reason: 'a tapped send');
+    await t.pump(kFreeBeat);
     expect(t.testTextInput.isVisible, isTrue);
     await t.enterText(find.byKey(const ValueKey('chat-input')), 'بحر');
     await t.testTextInput.receiveAction(TextInputAction.send);

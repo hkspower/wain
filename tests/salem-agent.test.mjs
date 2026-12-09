@@ -27,6 +27,17 @@ import { readFileSync } from 'node:fs';
  */
 const B = process.env.WAIN_URL || 'http://localhost:4190';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+// Every context at a winter evening, 19:00 in Kuwait: the starters follow the
+// hour and the season (lib/salem-suggest.ts), and the parts below click the
+// four this moment offers by name.
+{
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async (...a) => {
+    const c = await open(...a);
+    await c.clock.setFixedTime(new Date('2027-01-15T16:00:00Z'));
+    return c;
+  };
+}
 import { makeCheck, makeSection } from './harness/check.mjs';
 const { ok, fails, counts } = makeCheck();
 // Each new part runs in its own section: a throw is one red line named after
@@ -1359,6 +1370,45 @@ await section('/callcenter keeps his line across a tab switch (C1)', async () =>
     !!where && where.reply[0] >= where.log[0] - 1 && where.reply[0] <= where.log[0] + 60, JSON.stringify(where));
   ok('no page errors', errs.length === 0, errs.join(' | '));
   await c.close();
+});
+
+await section('the help module in the agent build: words, buttons, «قصدك:»', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar-KW' });
+  await ctx.addInitScript(() => {
+    class FakeSocket {
+      constructor(url) { this.url = url; this.readyState = 0; this.sent = []; this.listeners = {}; window.__salemSocket = this; }
+      addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
+      send(data) { this.sent.push(data); }
+      close() { this.readyState = 3; }
+      emit(type, evt) { for (const fn of this.listeners[type] ?? []) fn(evt); }
+    }
+    FakeSocket.CONNECTING = 0; FakeSocket.OPEN = 1; FakeSocket.CLOSING = 2; FakeSocket.CLOSED = 3;
+    window.WebSocket = FakeSocket;
+  });
+  const p = await ctx.newPage();
+  await p.goto(`${B}/salem/`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !!window.__salemSocket, null, { timeout: 6000 }).catch(() => {});
+  const emit = (d) => p.evaluate((d) => window.__salemSocket.emit('message', { data: JSON.stringify(d) }), d).catch(() => {});
+  await p.evaluate(() => { const s = window.__salemSocket; s.readyState = 1; s.emit('open', {}); }).catch(() => {});
+  await emit({ type: 'conversation_initiation_metadata' });
+  await emit({ type: 'agent_response', agent_response_event: { agent_response: 'هلا والله!' } });
+  await p.getByRole('button', { name: 'قهوة هادية', exact: true }).waitFor({ timeout: 5000 }).catch(() => {});
+  await p.locator('#salem-q').fill('ابي قهوة').catch(() => {});
+  await p.locator('#salem-q').press('Enter').catch(() => {});
+  await emit({ type: 'client_tool_call', client_tool_call: { tool_call_id: 't1', tool_name: 'show_places', parameters: { query: 'قهوة' } } });
+  await p.locator('[data-typing]', { hasText: 'يدوّر عن «قهوة»…' }).waitFor({ timeout: 3000 }).catch(() => {});
+  ok('after show_places «قهوة», his bubble says «يدوّر عن «قهوة»…»', await p.locator('[data-typing]', { hasText: 'يدوّر عن «قهوة»…' }).isVisible().catch(() => false));
+  const chips = await p.locator('[data-followups] button').allTextContents();
+  await emit({ type: 'agent_response', agent_response_event: { agent_response: 'جرّب هذي.' } });
+  await p.locator('[data-followups] button').first().waitFor({ timeout: 3000 }).catch(() => {});
+  const after = await p.locator('[data-followups] button').allTextContents();
+  ok('and a row of buttons comes with the cards', (chips.length || after.length) > 0, after.join('، '));
+  const sentBefore = await p.evaluate(() => window.__salemSocket.sent.length).catch(() => 0);
+  await p.locator('[data-followups] button').first().click({ timeout: 2000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  const sent = await p.evaluate((n) => window.__salemSocket.sent.slice(n).map((x) => JSON.parse(x)), sentBefore).catch(() => []);
+  ok('a tap sends exactly one user_message, its label', sent.length === 1 && sent[0].type === 'user_message' && sent[0].text === after[0], JSON.stringify(sent));
+  await ctx.close();
 });
 
 await browser.close();

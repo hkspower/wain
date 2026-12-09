@@ -26,7 +26,11 @@ sealed class ChatLine {}
 class ChatText extends ChatLine {
   final String role;
   final String text;
-  ChatText(this.role, this.text);
+
+  /// «قصدك:» — one correction under his miss line (S2): what the button says
+  /// and what tapping it sends.
+  final ({String label, String send})? offer;
+  ChatText(this.role, this.text, {this.offer});
 
   /// Played its arrival once; a ListView rebuilds rows as they scroll back
   /// into view, and a line must not slide in a second time.

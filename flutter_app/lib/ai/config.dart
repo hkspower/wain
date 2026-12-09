@@ -253,6 +253,13 @@ abstract final class CallCopy {
 
 abstract final class ChatCopy {
   static const placeholder = 'اكتب رسالتك…';
+
+  /// The × in the box (the owner's word, 9 December; the web's `CLEAR`).
+  static const clear = 'امسح';
+
+  /// Over the starters and the suggestions while typing — the web's
+  /// `WAIN_AI_CHAT_COPY.starterLabel`, the same words.
+  static const starterLabel = 'جرّب تسأل:';
   static const send = 'إرسال';
   static const connecting = 'نوصّل سالم…';
   static const connected = 'متصل';

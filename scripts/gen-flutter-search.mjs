@@ -48,7 +48,10 @@ writeFileSync(
     `export { answerParts } from ${JSON.stringify(join(ROOT, "src/lib/voice-lines.ts"))};\n` +
     // سالم's memory reads a short reply against the last answer, folding words
     // with this same search's `normalise` — so it is replayed with it too.
-    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, onScreenIndex, fitFirst, elsewhereNamed } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n`
+    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, onScreenIndex, fitFirst, elsewhereNamed } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n` +
+    // سالم's typing help checks every offer by asking the chat's own answer
+    // path what it would show, so it is replayed on the same search.
+    `export * as Sug from ${JSON.stringify(join(ROOT, "src/lib/salem-suggest.ts"))};\n`
 );
 const bundle = join(tmp, "entry.mjs");
 execSync(
@@ -328,6 +331,63 @@ for (const q of followBases) {
     });
   }
 }
+/* سالم's typing help (S1–S4, T3): the web's own suggestions, corrections,
+   buttons and starters, so the app offers exactly what the site offers. Every
+   offer there is checked against the chat's answer path, so a drift in either
+   port shows here as a different list. */
+const G = S.Sug.guide(S.places, index);
+const sugClocks = [{ month: 0, hour: 19 }, { month: 6, hour: 13 }];
+const ctxFor = (q, clock) => {
+  const ranked = chatRanked(q, clock);
+  const shown = ranked.slice(0, 8);
+  return { query: q, ranked, seen: shown, shown };
+};
+const heads = (w, max = 5) => Array.from({ length: Math.min(w.length, max) - 1 }, (_, i) => w.slice(0, i + 2));
+const drafts = [...new Set([
+  ...["مطعم", "قهوة", "سوق", "مول", "متحف", "حديقة", "بحر", "شاطئ", "عشا", "كافيه", "برجر", "سمك"].flatMap((w) => heads(w)),
+  ...S.places.filter((_, i) => i % 3 === 0).map((p) => p.nameAr.slice(0, 4)),
+  ...S.places.filter((_, i) => i % 4 === 1).map((p) => p.areaAr.slice(0, 3)),
+  "ار", "أرخ", "دا", "داخ", "بر", "برا", "عل", "على ال", "غي", "غير", "أه", "لل", "للع", "بال", "بس", "بح", "بسا", "بمد",
+  "سوق السم", "سوق المب", "متحف وط", "متحف ال", "أبي قه", "وين أت", "مطعم بح", "قهوة هاد", "kah", "kahw", "ba7", "cof", "mall", "muse", "avenu",
+  "هلا", "يلا نطلع", "ق", "", "  ", "أبي", "وين", "مكان", "شي حلو", "مطعم سمك على البحر بالسالمية",
+  // A name must hold the draft's earlier word, and a chip keeps the other words (review, 9 December).
+  "متحف أب", "متحف سو", "مطعم السمك", "مطعم السم", "ابي اكل السمك",
+])];
+const missMessages = [
+  "سمج", "وينالمباركية", "بوظة", "اللي", "مطعن", "قهوه", "kahwa", "gahwa", "ابيمطعم", "سوك", "متحق", "بحرر", "مووول", "شلون", "الافنيوز",
+  "كافي", "حديقه", "شاطيء", "ريستورانت", "cofee", "sooq", "ابي ساحل", "قهوة بالسالميه", "تراثث",
+  // Words the chat itself still finds nothing for (the only ones that reach «قصدك:»).
+  "ترات", "سوج", "جهوة", "كرج",
+];
+const askedForMessages = [
+  "قهوة", "هلا، أبي قهوة", "مرحبا أبي مطعم لو سمحت", "السلام عليكم وين أتعشى؟", "يعني بحر", "طيب مول", "أبي شي حلو!", "وين أطلع اليوم؟",
+  "قهوة هادية.", "لو سمحت", "هلا", "متحف\u002c تراث" /* a typed Latin comma, escaped so audit:arabic reads it as input */, "بحر يعني", "أرخص", "داخلي", "kahwa", "عشا على البحر", "مطعم رخيص بالسالمية",
+];
+const buttonBases = ["مطعم", "قهوة", "بحر", "عيال", "وين أتعشى", "مطعم رخيص", "سوق", "مول", "متحف", "حديقة", "عشا", "شاطئ", "تراث", "برجر", "كافيه بالسالمية"];
+const buttonClocks = [{ month: 0, hour: 19 }, { month: 6, hour: 13 }, { month: 6, hour: 21 }, { month: 0, hour: 9 }];
+const suggestFixture = {
+  askedFor: askedForMessages.map((m) => ({ m, out: S.Sug.askedFor(m) })),
+  drafts: sugClocks.flatMap((clock) =>
+    [null, "قهوة", "مطعم"].flatMap((base) => {
+      const ctx = base ? ctxFor(base, clock) : null;
+      return drafts.map((d) => ({ d, base, month: clock.month, hour: clock.hour, out: S.Sug.suggest(d, ctx, G, clock) }));
+    })
+  ),
+  meant: sugClocks.flatMap((clock) =>
+    missMessages.map((m) => ({ m, month: clock.month, hour: clock.hour, out: S.Sug.meant(m, null, G, clock) }))
+  ),
+  buttons: buttonClocks.flatMap((clock) =>
+    buttonBases.map((q) => {
+      const ctx = ctxFor(q, clock);
+      return { q, month: clock.month, hour: clock.hour, out: ctx.shown.length ? S.Sug.buttonsFor(ctx, G, clock) : null };
+    })
+  ),
+  starters: Array.from({ length: 12 * 24 }, (_, i) => {
+    const clock = { month: Math.floor(i / 24), hour: i % 24 };
+    return { ...clock, out: S.Sug.startersFor(G, clock) };
+  }),
+};
+
 const fixture = {
   docs: docs.length,
   cases: queries.map((q) => ({
@@ -341,6 +401,7 @@ const fixture = {
   })),
   answers,
   followups,
+  suggest: suggestFixture,
   // A part of Kuwait the catalogue has nothing in, named back as it was typed.
   elsewhere: [
     ...queries, "الجهراء", "بالجهراء", "للجهراء", "بسلوى", "كافيه في الفروانية", "صباح السالم", "بصباح السالم",

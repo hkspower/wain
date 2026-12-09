@@ -19,6 +19,7 @@ import '../data/models.dart';
 import '../data/places.g.dart';
 import '../data/answer_order.dart' show AnswerClock, kuwaitClock, readAsks;
 import '../data/salem_followup.dart';
+import '../data/salem_suggest.dart' as sug;
 import '../data/search.dart' show elsewhereNamed;
 import '../data/text_kit.dart'
     show countAr, kPlacesCount, kPriceLabel, toArabicDigits;
@@ -130,6 +131,79 @@ class _SalemScreenState extends State<SalemScreen> {
   /// that never comes says so instead of leaving the dots up for ever.
   bool _waiting = false;
   Timer? _waitTimer;
+
+  /// «يدوّر عن «X»…» in his typing bubble (T3): set while a free answer is
+  /// held for [kFreeBeat], and while his agent's show_places has drawn and he
+  /// has not yet replied. A message waits for it, as for [_waiting].
+  String? _doing;
+  Timer? _beatTimer;
+
+  /// The suggestions while typing (S1), worked out in memory after a quiet
+  /// 120ms — nothing is fetched, stored or sent per keystroke.
+  List<sug.Suggestion> _suggestions = const [];
+  Timer? _suggestTimer;
+
+  /// The catalogue, read once for the typing help; every offer is checked
+  /// against the chat's own answer path (data/salem_suggest.dart).
+  static final sug.Guide _guide = sug.Guide(searchIndex, kPlaces);
+
+  /// The starters for this hour, worked out once per hour.
+  (int, int)? _startersAt;
+  List<String> _starters = const [];
+
+  bool get _typing => _waiting || _doing != null;
+
+  /// The starters for this build (S4), worked out in [build]: in the
+  /// transcript, as the web's are, so on a short screen they scroll with it
+  /// rather than squeezing the box. Empty while the suggestions are up.
+  List<String> _startersRow = const [];
+
+  /// The row under the newest line: the typing bubble or the starters.
+  int get _tail => (_typing || _startersRow.isNotEmpty) ? 1 : 0;
+
+  List<String> _startersFor(BuildContext context, bool connected) {
+    final mq = MediaQuery.of(context);
+    final short = mq.size.height - mq.viewInsets.bottom < 360;
+    final suggesting =
+        !short && _input.text.trim().length >= 2 && _suggestions.isNotEmpty;
+    final asked = _free
+        ? _entries.any(
+            (l) => l is ChatPlaces || l is ChatPlace || l is ChatWhere,
+          )
+        : _entries.any((l) => l is ChatText && l.role == 'user') ||
+              // His agent talking on with nobody asking: the starters would
+              // sit under his newest line and push it off a 320 screen
+              // (salem_layout_test, fourteen replies).
+              _entries
+                      .whereType<ChatText>()
+                      .where((l) => l.role == 'agent')
+                      .length >
+                  1;
+    return !suggesting && connected && !_typing && !asked
+        ? _startersNow()
+        : const [];
+  }
+
+  Widget _startersBlock(bool connected) => Padding(
+    key: const ValueKey('chat-starters'),
+    padding: const EdgeInsets.only(top: 4),
+    child: Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          ChatCopy.starterLabel,
+          style: wainText(WainText.xs, color: WainColors.sand200),
+        ),
+        for (final q in _startersRow)
+          _SuggestChip(
+            key: ValueKey('chat-starters-$q'),
+            label: q,
+            onPressed: connected && !_typing ? () => _submit(q) : null,
+          ),
+      ],
+    ),
+  );
   static const _waitLimit = Duration(seconds: 45);
 
   void _wait(bool on) {
@@ -142,6 +216,11 @@ class _SalemScreenState extends State<SalemScreen> {
           })
         : null;
     if (mounted && _waiting != on) setState(() => _waiting = on);
+    // His reply has come (or will not): the «يدوّر عن…» his show_places set
+    // goes with the dots.
+    if (!on && _doing != null && _beatTimer == null && mounted) {
+      setState(() => _doing = null);
+    }
   }
 
   /// No session opens until the visitor has agreed to what happens to the
@@ -160,6 +239,7 @@ class _SalemScreenState extends State<SalemScreen> {
     // His free call's question comes here, to this chat, while it is open —
     // or waits for this one when the call opened it (call_controller.dart).
     _offAsk = _call?.onSalemAsk(_answerOwn);
+    _input.addListener(_onDraft);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final asked = _call?.takeSalemAsk();
       if (asked != null) _answerOwn(asked);
@@ -285,7 +365,29 @@ class _SalemScreenState extends State<SalemScreen> {
           // An empty question draws nothing: the site answers the agent with
           // its sentence and no block (app-salem#8).
           if (r.total < 0) return r.spoken;
-          _add(ChatPlaces(q, r.slugs));
+          // His buttons under the cards, checked on the guide's own search
+          // (the owner, 9 December); no context, so a tap goes to his agent.
+          final ranked = r.ranked.isEmpty ? r.slugs : r.ranked;
+          _add(
+            ChatPlaces(
+              q,
+              r.slugs,
+              r.slugs.isEmpty
+                  ? null
+                  : sug.buttonsFor(
+                      ChatContext(
+                        query: q,
+                        ranked: ranked,
+                        seen: r.slugs,
+                        shown: r.slugs,
+                      ),
+                      _guide,
+                      (widget.clock ?? kuwaitClock)(),
+                    ),
+            ),
+          );
+          final doing = sug.workingLine(readFollowUp(q, null, null, _areas));
+          if (doing.isNotEmpty && mounted) setState(() => _doing = doing);
           if (q.isNotEmpty) {
             writeJob(
               JobAgent.salemChat,
@@ -327,7 +429,7 @@ class _SalemScreenState extends State<SalemScreen> {
       return null;
     }
     if (index < 0) return null;
-    return _entries.length + (_waiting ? 1 : 0) - 1 - index;
+    return _entries.length + _tail - 1 - index;
   }
 
   void _add(ChatLine e) {
@@ -497,7 +599,7 @@ class _SalemScreenState extends State<SalemScreen> {
   /// the answer a chip was offered under — see [ChatPlaces.context].
   bool _submit(String raw, [ChatContext? asked]) {
     final text = raw.trim();
-    if (text.isEmpty || _status != ChatStatus.connected || _waiting) {
+    if (text.isEmpty || _status != ChatStatus.connected || _typing) {
       return false;
     }
     HapticFeedback.lightImpact();
@@ -508,7 +610,7 @@ class _SalemScreenState extends State<SalemScreen> {
     // the review of 14 November). Only a typed line goes to the socket.
     if (_free || asked != null) {
       _add(ChatText('user', text));
-      _answerLocally(text, asked);
+      _beatThenAnswer(text, asked);
       return true;
     }
     _handle?.send(text);
@@ -543,6 +645,66 @@ class _SalemScreenState extends State<SalemScreen> {
     }
     _add(ChatText('user', q));
     _answerLocally(q);
+  }
+
+  /// A searched answer is held [kFreeBeat] behind «يدوّر عن «X»…», so the line
+  /// is seen (the owner's choice, 9 December); not under reduced motion, and
+  /// not for a message that is not a search.
+  void _beatThenAnswer(String text, [ChatContext? asked]) {
+    final ctx = asked ?? _ctx;
+    final line = sug.workingLine(
+      readFollowUp(
+        text,
+        ctx,
+        _active,
+        _areas,
+        ctx == null
+            ? null
+            : onScreenIndex([for (final s in ctx.shown) ?getPlace(s)]),
+      ),
+    );
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (line.isEmpty || still) {
+      _answerLocally(text, asked);
+      return;
+    }
+    setState(() => _doing = line);
+    _beatTimer = Timer(kFreeBeat, () {
+      _beatTimer = null;
+      if (!mounted) return;
+      setState(() => _doing = null);
+      _answerLocally(text, asked);
+    });
+  }
+
+  /// The draft changed: the suggestions are worked out once it is quiet.
+  void _onDraft() {
+    _suggestTimer?.cancel();
+    final draft = _input.text;
+    if (draft.trim().length < 2) {
+      if (_suggestions.isNotEmpty) setState(() => _suggestions = const []);
+      return;
+    }
+    _suggestTimer = Timer(const Duration(milliseconds: 120), () {
+      if (!mounted) return;
+      final next = sug.suggest(
+        _input.text,
+        _ctx,
+        _guide,
+        (widget.clock ?? kuwaitClock)(),
+      );
+      if (next.isEmpty && _suggestions.isEmpty) return;
+      setState(() => _suggestions = next);
+    });
+  }
+
+  List<String> _startersNow() {
+    final c = (widget.clock ?? kuwaitClock)();
+    if (_startersAt != (c.month, c.hour)) {
+      _startersAt = (c.month, c.hour);
+      _starters = sug.startersFor(_guide, c);
+    }
+    return _starters;
   }
 
   /// The catalogue's areas, for «السالمية» — and «salmiya» — after an
@@ -602,14 +764,8 @@ class _SalemScreenState extends State<SalemScreen> {
         shown: slugs,
         wide: wide,
       );
-      final shown = [for (final s in slugs) ?getPlace(s)];
       lines.add(
-        ChatPlaces(
-          query,
-          slugs,
-          followUpChips(next, shown, month: clock.month, hour: clock.hour),
-          next,
-        ),
+        ChatPlaces(query, slugs, sug.buttonsFor(next, _guide, clock), next),
       );
       _ctx = next;
       // The place picked with the agent before, when this answer has it:
@@ -805,13 +961,23 @@ class _SalemScreenState extends State<SalemScreen> {
         // while the chip under that answer still worked (14 October).
         final where = elsewhereNamed(query, searchIndex);
         final kept = ctx != null && ctx.shown.isNotEmpty;
-        say(
-          '$opener${where != null
-              ? ChatCopy.elsewhere(where)
-              : kept
-              ? ChatCopy.freeEmptyKept
-              : ChatCopy.freeEmpty}',
-        );
+        final fix = where == null ? sug.meant(q, ctx, _guide, clock) : null;
+        if (fix != null) {
+          // «ما لقيت «X». قصدك:» and one button that sends the correction.
+          final text = '$opener${fix.line}';
+          lines.add(
+            ChatText('agent', text, offer: (label: fix.word, send: fix.fixed)),
+          );
+          parts = [SpeechPart(text: text)];
+        } else {
+          say(
+            '$opener${where != null
+                ? ChatCopy.elsewhere(where)
+                : kept
+                ? ChatCopy.freeEmptyKept
+                : ChatCopy.freeEmpty}',
+          );
+        }
       } else {
         final slugs = ranked.take(8).toList();
         final spoken = spokenFor(slugs);
@@ -836,6 +1002,8 @@ class _SalemScreenState extends State<SalemScreen> {
     if (_app?.salemReadAloud ?? false) _voice?.stop();
     _offAsk?.call();
     _waitTimer?.cancel();
+    _beatTimer?.cancel();
+    _suggestTimer?.cancel();
     _retryTimer?.cancel();
     _handle?.close();
     _input.dispose();
@@ -861,6 +1029,7 @@ class _SalemScreenState extends State<SalemScreen> {
   @override
   Widget build(BuildContext context) {
     final connected = _status == ChatStatus.connected;
+    _startersRow = _startersFor(context, connected);
     final over =
         _status == ChatStatus.disconnected || _status == ChatStatus.error;
     final inset = MediaQuery.viewInsetsOf(context).bottom;
@@ -941,13 +1110,17 @@ class _SalemScreenState extends State<SalemScreen> {
                   controller: _scroll,
                   reverse: true,
                   padding: const EdgeInsets.all(12),
-                  itemCount: _entries.length + (_waiting ? 1 : 0),
+                  itemCount: _entries.length + _tail,
                   findChildIndexCallback: _rowOf,
                   // Reversed: row 0 is the newest — the typing bubble while
                   // she writes, otherwise her latest line.
                   itemBuilder: (_, row) {
-                    final i = _entries.length + (_waiting ? 1 : 0) - 1 - row;
-                    if (i == _entries.length) return const _TypingBubble();
+                    final i = _entries.length + _tail - 1 - row;
+                    if (i == _entries.length) {
+                      return _typing
+                          ? _TypingBubble(doing: _doing)
+                          : _startersBlock(connected);
+                    }
                     final line = _entries[i];
                     final child = _line(line, i, connected);
                     return identical(line, _replyStart)
@@ -1003,52 +1176,10 @@ class _SalemScreenState extends State<SalemScreen> {
                     style: wainText(WainText.xs, color: WainColors.sand200),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          onTapOutside: _dismissKeyboard,
-                          key: const ValueKey('chat-input'),
-                          controller: _input,
-                          enabled: connected,
-                          // The key sends and keeps the keyboard up, as the
-                          // site's box does (15 October): the platform's own
-                          // submit would unfocus the box.
-                          textInputAction: TextInputAction.send,
-                          onEditingComplete: () {},
-                          onSubmitted: (_) => _send(),
-                          style: wainText(
-                            WainText.base,
-                            color: WainColors.ink800,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: ChatCopy.placeholder,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // Inside the box's tap region, so a tap on send is not a
-                      // tap outside it: the keyboard stays up (app-salem#5).
-                      TextFieldTapRegion(
-                        child: IconButton.filled(
-                          key: const ValueKey('chat-send'),
-                          tooltip: ChatCopy.send,
-                          onPressed: connected ? _send : null,
-                          style: IconButton.styleFrom(
-                            backgroundColor: WainColors.sea600,
-                            minimumSize: const Size(48, 48),
-                          ),
-                          icon: WainSvg.icon(
-                            'send',
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _input,
+                  builder: (context, draft, _) =>
+                      _foot(context, draft, connected),
                 ),
               ],
             ],
@@ -1057,6 +1188,152 @@ class _SalemScreenState extends State<SalemScreen> {
       ),
     );
   }
+
+  /// The foot: the starters or the suggestions, then the box and send.
+  Widget _foot(BuildContext context, TextEditingValue draft, bool connected) {
+    final mq = MediaQuery.of(context);
+    // Under 360 tall the transcript keeps its room: no suggestion row and a
+    // two-line box (the owner, 9 December) — the web's window height, which a
+    // keyboard shrinks, so the keyboard is taken off here too.
+    final tall = mq.size.height - mq.viewInsets.bottom;
+    final short = tall < 360;
+    final suggestions = short || draft.text.trim().length < 2
+        ? const <sug.Suggestion>[]
+        : _suggestions;
+    Widget row(String key, List<(String, String)> items) => Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: SizedBox(
+        height: 48,
+        // Every chip is built (at most three): a lazy list would leave the
+        // ones past the edge unbuilt.
+        child: SingleChildScrollView(
+          key: ValueKey(key),
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              Center(
+                child: Text(
+                  ChatCopy.starterLabel,
+                  style: wainText(WainText.xs, color: WainColors.sand200),
+                ),
+              ),
+              for (final (label, send) in items)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: Center(
+                    child: _SuggestChip(
+                      key: ValueKey('$key-$label'),
+                      label: label,
+                      onPressed: connected && !_typing
+                          ? () {
+                              if (_submit(send)) _input.clear();
+                            }
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // One slot, always there: a row that comes and goes must not shift
+        // the box in the tree, or the box is rebuilt and loses its focus —
+        // the keyboard dropped after the first message took the starters away.
+        if (suggestions.isNotEmpty)
+          // Inside the box's tap region, so a tap on a suggestion keeps the
+          // keyboard where it is until the answer is drawn.
+          TextFieldTapRegion(
+            child: row('chat-suggest', [
+              for (final x in suggestions) (x.label, x.send),
+            ]),
+          )
+        else
+          const SizedBox.shrink(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  onTapOutside: _dismissKeyboard,
+                  key: const ValueKey('chat-input'),
+                  controller: _input,
+                  enabled: connected,
+                  // It grows to three lines, two on a short screen,
+                  // then scrolls inside itself (T2). The keyboard's
+                  // key still sends: a typed line break is not part
+                  // of a question.
+                  minLines: 1,
+                  // One at 300 or less, as the web's `fit`.
+                  maxLines: tall <= 300 ? 1 : (short ? 2 : 3),
+                  keyboardType: TextInputType.text,
+                  // The key sends and keeps the keyboard up, as the
+                  // site's box does (15 October): the platform's own
+                  // submit would unfocus the box.
+                  textInputAction: TextInputAction.send,
+                  onEditingComplete: () {},
+                  onSubmitted: (_) => _send(),
+                  style: wainText(WainText.base, color: WainColors.ink800),
+                  decoration: InputDecoration(
+                    hintText: ChatCopy.placeholder,
+                    suffixIcon: draft.text.isEmpty
+                        ? null
+                        : IconButton(
+                            key: const ValueKey('chat-clear'),
+                            tooltip: ChatCopy.clear,
+                            onPressed: _input.clear,
+                            icon: const Icon(Icons.close, size: 18),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Inside the box's tap region, so a tap on send is not a
+              // tap outside it: the keyboard stays up (app-salem#5).
+              TextFieldTapRegion(
+                child: IconButton.filled(
+                  key: const ValueKey('chat-send'),
+                  tooltip: ChatCopy.send,
+                  onPressed: connected ? _send : null,
+                  style: IconButton.styleFrom(
+                    backgroundColor: WainColors.sea600,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  icon: WainSvg.icon('send', size: 20, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// How long «يدوّر عن…» shows before a free answer replaces it (the owner,
+/// 9 December; the web's `BEAT_MS`).
+const Duration kFreeBeat = Duration(milliseconds: 400);
+
+/// A chip in the foot or under his miss line: the follow-up chips' look.
+class _SuggestChip extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  const _SuggestChip({super.key, required this.label, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) => ActionChip(
+    label: Text(label, style: wainText(WainText.sm, color: Colors.white)),
+    backgroundColor: Colors.white.withValues(alpha: 0.1),
+    side: const BorderSide(color: Colors.white24),
+    shape: const StadiumBorder(),
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    onPressed: onPressed,
+  );
 }
 
 /// The greeting answered in front of an answer: «وعليكم السلام!».
@@ -1094,7 +1371,25 @@ extension on _SalemScreenState {
   Widget _line(ChatLine line, int i, bool connected) {
     switch (line) {
       case ChatText t:
-        return _Bubble(t, live: identical(t, _liveLine));
+        final bubble = _Bubble(t, live: identical(t, _liveLine));
+        final offer = t.offer;
+        if (offer == null) return bubble;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            bubble,
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _SuggestChip(
+                key: ValueKey('chat-meant-${offer.label}'),
+                label: offer.label,
+                onPressed: connected && !_typing
+                    ? () => _submit(offer.send)
+                    : null,
+              ),
+            ),
+          ],
+        );
       case ChatPlaces p:
         final places = [for (final s in p.slugs) ?getPlace(s)];
         // The chips belong to the newest answer only: under an older one they
@@ -1105,7 +1400,7 @@ extension on _SalemScreenState {
           line: p,
           places: places,
           query: p.query,
-          chips: latest && !_waiting && connected ? p.chips : null,
+          chips: latest && !_typing && connected ? p.chips : null,
           onChip: (c) => _submit(c, p.context),
           onActive: latest
               ? (slug) {
@@ -1365,7 +1660,10 @@ BorderRadiusDirectional _bubbleRadius({required bool mine}) {
 /// Her bubble while she is writing — the height of one line of her reply,
 /// on her side, so the reply lands where the dots were.
 class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
+  /// What he is looking for, «يدوّر عن «X»…» (T3), shown in place of the
+  /// dots; null for the plain «يكتب…».
+  final String? doing;
+  const _TypingBubble({this.doing});
 
   @override
   Widget build(BuildContext context) {
@@ -1383,7 +1681,15 @@ class _TypingBubble extends StatelessWidget {
             color: Colors.white,
             borderRadius: _bubbleRadius(mine: false),
           ),
-          child: const TypingDots(label: ChatCopy.typing),
+          child: doing == null
+              ? const TypingDots(label: ChatCopy.typing)
+              : Text(
+                  doing!,
+                  key: const ValueKey('chat-doing'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: wainText(WainText.sm, color: WainColors.ink700),
+                ),
         ),
       ),
     );

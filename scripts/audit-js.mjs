@@ -132,6 +132,24 @@ for (const r of routes) {
   if (r.gz / 1024 > BUDGET_KB) err(`${r.route} ships ${kb(r.gz)} (${r.gz} B) of JS, over the ${BUDGET_KB}K budget`);
 }
 
+/* سالم's typing help (lib/salem-suggest.ts) must stay on demand. On
+   9 December /callcenter had 81 bytes of its budget left and the owner chose
+   not to raise it, so the module is reached only by a runtime import() on
+   first focus. A static import anywhere would pull it into a page's first
+   load: its MARKER string in any chunk a page's HTML names fails here, by
+   route. The three routes that hold the chat are printed to the byte. */
+for (const r of routes) {
+  const carries = r.chunks.find((c) => {
+    const f = join(OUT, decodeURIComponent(c));
+    return existsSync(f) && readFileSync(f, "utf8").includes("__SALEM_SUGGEST__");
+  });
+  if (carries) err(`${r.route} loads lib/salem-suggest.ts up front (${carries}); it must stay a runtime import()`);
+}
+for (const name of ["/callcenter/", "/salem/", "/search/"]) {
+  const r = routes.find((x) => x.route === name);
+  if (r) console.log(`  ${name.padEnd(13)} ${r.gz} bytes gzipped (${kb(r.gz)} of ${BUDGET_KB}K)`);
+}
+
 /* ── 4. What every page pays regardless ───────────────────────────────────
    The shared floor is the number that matters most: it is paid by the
    privacy page and the About page, which have nothing to run. */

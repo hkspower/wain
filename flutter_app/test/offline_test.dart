@@ -82,6 +82,8 @@ void main() {
     expect(find.text(ChatCopy.freeGreeting), findsOneWidget);
     await t.enterText(find.byType(TextField), 'قهوة');
     await t.testTextInput.receiveAction(TextInputAction.send);
+    // A searched answer is held 0.4s behind «يدوّر عن…» (kFreeBeat).
+    await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text(ChatCopy.freeEmpty), findsNothing);
     expect(find.byType(PlaceCard), findsWidgets);

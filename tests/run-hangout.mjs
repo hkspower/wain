@@ -145,6 +145,7 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
 
   console.log("\n════ سالم: his own page ════");
   failed += (await run("node", ["tests/salem.test.mjs"], { env })) === 0 ? 0 : 1;
+  failed += (await run("node", ["tests/salem-privacy.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ مع بعض: سالم, شوق, the hangout and the map as one ════");
   failed += (await run("node", ["tests/together.test.mjs"], { env })) === 0 ? 0 : 1;

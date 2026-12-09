@@ -48,6 +48,7 @@ import type { Place } from "@/lib/places";
 import { COMPANY_WORDS, foldWords, isTopicless, normalise } from "@/lib/search";
 import { readAsks } from "@/lib/answer-order";
 import { isKuwaitNight, isSummerMonth } from "@/lib/kuwait-time";
+import { PLACES_COUNT, countAr, toArabicDigits } from "@/lib/place-kit";
 import {
   OPENERS,
   SILENT,
@@ -969,6 +970,32 @@ export function sameTopLead(
   const changed = kept.length < prev.ranked.length || slugs.join() !== prev.shown.join();
   if (!changed) return "";
   return `${readAsks(added).cheap ? copy.refineSameTopCheaper : copy.refineSameTop} `;
+}
+
+/**
+ * «كم مكان؟» and a position past the end, as he says them. Here, behind the
+ * chat's dynamic import, and not in SalemChat: with the typing help's hooks in
+ * the page /callcenter sat 69 bytes over its 178K first-load budget
+ * (9 December).
+ */
+type CountCopy = {
+  count: (n: string, query: string, seen: string | null) => string;
+  countAll: (n: string) => string;
+  ordinals: readonly string[];
+  ordinalNumber: (n: string) => string;
+  beyond: (ordinal: string, n: string, more: boolean) => string;
+};
+export function countLine(ctx: ChatContext | null | undefined, all: boolean, total: number, C: CountCopy): string {
+  // The answer on screen, or the whole guide when there is none.
+  if (ctx && ctx.shown.length > 0 && !all) {
+    const seen = ctx.seen.length < ctx.ranked.length ? toArabicDigits(ctx.seen.length) : null;
+    return C.count(countAr(ctx.ranked.length, PLACES_COUNT), ctx.query, seen);
+  }
+  return C.countAll(countAr(total, PLACES_COUNT));
+}
+export function beyondLine(ctx: ChatContext, at: number, C: CountCopy): string {
+  const ordinal = at <= C.ordinals.length ? C.ordinals[at - 1] : C.ordinalNumber(toArabicDigits(at));
+  return C.beyond(ordinal, countAr(ctx.shown.length, PLACES_COUNT), nextPlaces(ctx).length > 0);
 }
 
 export function screenOf(ctx: ChatContext | null | undefined, bySlug: (slug: string) => Place | undefined) {
