@@ -1334,3 +1334,84 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
   }
 }
 /* ===== end ADD STYLE 1202 */
+
+/* ==== BOXES 1212 (2026-12-09, owner: "redesign all boxes", after the product page name and price check) =====================
+ * The summary column of a product page is a stack of boxes: the brand plate, the Size and Fit cards, the quantity row, the
+ * delivery / payment / returns panel. They shared the 16px corner and the 13% hairline but nothing else, so the column read as
+ * loose parts (measured at 390 and 1280px, the captured live storefront):
+ *  - side insets 12px (Size, Fit), 12px (brand plate) and 20px (info panel): their first letters sat on three different edges;
+ *  - gaps between boxes of 8, 16 and 32px;
+ *  - the info panel a cool grey (#f6f7f8) beside the white cards;
+ *  - on a phone the quantity row was the only control group with no box.
+ * One panel system now, no markup touched:
+ *  [bx-1] every box: the shop's 16px corner and 13% hairline (unchanged), the SAME 1rem side inset, so every label and line in
+ *         the column starts on one edge. Multi-row boxes (Size, Fit, info) 1rem top and bottom; one-row boxes (brand plate,
+ *         quantity) .75rem, so they do not grow taller than their one line needs. Tablets (768-1023px) use a .75rem
+ *         side inset for every box (their narrow column needs it for a 7-size ladder), desktops (1024px up) 1.25rem.
+ *  [bx-2] one .75rem gap between boxes (the first box keeps the bundle's 1rem under the price line).
+ *  [bx-3] phone (the bar carries Add, so the row is the caption and the stepper only): the quantity row is a panel like Size and
+ *         Fit. From 768px the row carries Add and Buy now and keeps its own look.
+ *  [bx-4] the info panel takes a warm tint of the brand's beige (#faf8f5; its slate text 7.2:1) instead of the cool grey, the
+ *         same inset and hairline as the others.
+ * The line under the price is already the same 13% hairline (the bundle's var(--line)); it is not touched.
+ * The reserved line under the size chips (1.5rem for "only 2 left", see [sizes-prod-3]) is kept: removing it moves the page
+ * when the stock list arrives. Colours that change are light-theme only; a dark theme keeps the bundle's own. Radii are
+ * untouched (PRODUCT SHAPE 1119: 16px card, 12px control). */
+
+/* [bx-1] */
+:root .storefront-root .catalog-product-page .catalog-product-options > div,
+:root .storefront-root .catalog-product-page .catalog-product-reassurance {
+  padding: 1rem;
+}
+:root .storefront-root .catalog-product-page .campaign-brand-plate {
+  padding: .75rem 1rem;
+}
+/* tablet: the summary column is only ~380px wide, and a 7-size ladder needs every pixel of a .75rem inset to stay on one row of
+ * 44px chips (test:product-layout), so all the boxes take .75rem there */
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root .storefront-root .catalog-product-page .catalog-product-options > div,
+  :root .storefront-root .catalog-product-page .catalog-product-reassurance {
+    padding: 1rem .75rem;
+  }
+  :root .storefront-root .catalog-product-page .campaign-brand-plate {
+    padding-inline: .75rem;
+  }
+}
+@media (min-width: 1024px) {
+  :root .storefront-root .catalog-product-page .catalog-product-options > div,
+  :root .storefront-root .catalog-product-page .catalog-product-reassurance {
+    padding: 1rem 1.25rem;
+  }
+  :root .storefront-root .catalog-product-page .campaign-brand-plate {
+    padding-inline: 1.25rem;
+  }
+}
+
+/* [bx-2] */
+:root .storefront-root .catalog-product-page .catalog-product-options {
+  margin-top: .75rem;
+}
+:root .storefront-root .catalog-product-page .catalog-product-options > div:not(:last-child) {
+  margin-block-end: .75rem;
+}
+:root .storefront-root .catalog-product-page .catalog-product-reassurance {
+  margin-top: .75rem;
+}
+
+/* [bx-3] */
+@media screen and (max-width: 767px) {
+  :root .storefront-root .catalog-product-page .product-purchase-row {
+    margin-top: .75rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--line, #171a1e21);
+    border-radius: 1rem;
+    background-color: var(--surface, #fff);
+  }
+}
+
+/* [bx-4] */
+:root:not([data-theme="dark"]) .storefront-root .catalog-product-page .catalog-product-reassurance {
+  background-color: #faf8f5;
+  border-color: #171a1e21;
+}
+/* ==== end BOXES 1212 */
