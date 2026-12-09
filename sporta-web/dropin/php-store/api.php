@@ -688,8 +688,8 @@ if ($r === 'say') {
 if ($r === 'review_invite') {
     $order = store_review_order(
         $db,
-        trim((string)($_GET['o'] ?? '')),
-        trim((string)($_GET['t'] ?? '')),
+        store_text_arg($_GET['o'] ?? null),
+        store_text_arg($_GET['t'] ?? null),
     );
     // ONE ANSWER FOR "no such order", "wrong signature" and "cancelled". They
     // are the same thing to the caller and telling them apart would turn this
@@ -716,8 +716,8 @@ if ($r === 'review') {
     $in = store_body(8192);
     $order = store_review_order(
         $db,
-        trim((string)($in['track_id'] ?? '')),
-        trim((string)($in['token'] ?? '')),
+        store_text_arg($in['track_id'] ?? null),
+        store_text_arg($in['token'] ?? null),
     );
     if (!$order) store_fail('invalid_review_link', 404);
 

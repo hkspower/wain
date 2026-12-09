@@ -8,7 +8,7 @@ header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
 $route = is_string($_GET['r'] ?? null) ? $_GET['r'] : '';
 $method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
-$get = ['me', 'orders', 'verify_email'];
+$get = ['me', 'orders', 'verify_email', 'loyalty'];
 $post = ['register', 'login', 'logout', 'profile', 'forgot_password', 'reset_password', 'change_password',
     'verify_resend'];
 if (!in_array($route, array_merge($get, $post), true)) store_fail('not_found', 404);
@@ -42,6 +42,15 @@ store_throttle($db, 'customer_' . $route, ...$limit);
 if ($route === 'me') {
     $me = customer_current_user($db);
     store_out($me === null ? null : customer_public_verified($db, $me));
+}
+// The signed-in customer's loyalty points (loyalty.php). Phase 1: the balance and the rate, nothing
+// to spend. A signed-out visitor gets null, the same answer `me` gives.
+if ($route === 'loyalty') {
+    $me = customer_current_user($db);
+    if ($me === null) store_out(null);
+    $cfg = store_loyalty_config($db);
+    store_out(['enabled' => $cfg['enabled'], 'earn_per_kwd' => $cfg['earn_per_kwd'],
+               'balance' => store_loyalty_balance($db, (int)$me['id'])]);
 }
 // The link in the verification mail. A GET because it is opened from a mail
 // client; it answers with a redirect to the account page that drops the token

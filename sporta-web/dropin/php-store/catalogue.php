@@ -287,6 +287,42 @@ function store_catalogue_product(array $row, array $load): array {
     ];
 }
 
+/** SEO-1202: one product as a crawler reads its page head (seo-page.php): the SAME listing rule, effective price, photos and size states the
+ *  catalogue reads (store_catalogue_product), plus what the page head needs and the catalogue does not: the descriptions, the brand's names and,
+ *  while a sale with an end date runs, that end (UTC, as stored). Null when the shop does not list the product (switched off, gone, or hidden by
+ *  product-listable.php), which the page answers with the app's 404. Read only; one product row, its size rows and the photo folder.
+ *  @return array<string, mixed>|null */
+function store_catalogue_product_page(PDO $db, string $slug): ?array {
+    require_once __DIR__ . '/product-listable.php';
+    $q = $db->prepare(
+        'select p.slug, p.name_en, p.name_ar, p.desc_en, p.desc_ar, p.price, p.sale_price, p.sale_starts_at, p.sale_ends_at, p.featured, p.featured_sort,
+                p.category, p.image, p.images, p.brand_slug,
+                b.slug as b_slug, b.name_en as b_name_en, b.name_ar as b_name_ar
+           from products p
+           left join brands b on b.slug = p.brand_slug and b.active = 1
+          where p.slug = ? and p.active = 1
+          limit 1'
+    );
+    $q->execute([$slug]);
+    $row = $q->fetch();
+    if (!$row || store_filter_listable($db, [$row]) === []) return null;
+    $v = $db->prepare('select size, (stock > 0) as in_stock from product_variants where slug = ?');
+    $v->execute([$slug]);
+    $sizes = [];
+    foreach ($v->fetchAll() as $one) {
+        $size = store_size_canonical((string)$one['size']);
+        $sizes[$size] = ($sizes[$size] ?? false) || (bool)$one['in_stock'];   // two rows that fold to one size: in stock if either is
+    }
+    $p = store_catalogue_product($row, ['sizes' => [$slug => $sizes], 'photos' => store_catalogue_photo_files([$slug => true])]);
+    $end = $p['on_sale'] && is_string($row['sale_ends_at'] ?? null) && trim($row['sale_ends_at']) !== '' ? trim($row['sale_ends_at']) : null;
+    return $p + [
+        'desc_en' => (string)($row['desc_en'] ?? ''), 'desc_ar' => (string)($row['desc_ar'] ?? ''),
+        'brand_name_en' => $p['brand'] !== null ? trim((string)($row['b_name_en'] ?? '')) : '',
+        'brand_name_ar' => $p['brand'] !== null ? trim((string)($row['b_name_ar'] ?? '')) : '',
+        'sale_ends_at' => $end,
+    ];
+}
+
 function store_catalogue_sort_name(array $p): string { return mb_strtolower($p['name_en'] !== '' ? $p['name_en'] : $p['name_ar']); }
 
 /** The public payload (see CATALOGUE-V2.md): revision, generated_at, count, settings, categories, brands, products.
