@@ -3263,7 +3263,7 @@
       "needs": "browser",
       "parallelSafe": true,
       "timeoutSec": 240,
-      "minOk": 9,
+      "minOk": 10,
       "parse": "auto",
       "measuredSec": 40,
       "quick": false,
