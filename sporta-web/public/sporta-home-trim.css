@@ -46,7 +46,8 @@
   }
   .campaign-home .home-feature-item > div { text-align: center; }
   .campaign-home .home-feature-icon { width: 2.875rem; height: 2.875rem; border-radius: 0.875rem; }
-  .campaign-home .home-feature-icon svg { width: 1.375rem; height: 1.375rem; }
+  /* FEATURE ICONS 1210: the glyph was 22px in a 46px tile (about half of it); 24px leaves an 11px margin each side. */
+  .campaign-home .home-feature-icon svg { width: 1.5rem; height: 1.5rem; }
   .campaign-home .home-feature-title { font-size: 1rem; font-weight: 800; line-height: 1.4; }
   .campaign-home .home-feature-sub { font-size: 0.875rem; line-height: 1.5; }
 }
@@ -89,6 +90,8 @@
    * was centred, the words start-aligned inside a box 54px wider than them). The floor is a little over the longest Arabic line (8.25rem = 132px at 390px; the widest line is 110px in the shop font and 131px in a fallback font, which the suite uses): the widest
    * card is centred to the pixel, the others by half the difference; the tiles still stand in one column. English is unchanged (6-24px). */
   :root[lang="ar"] .campaign-home .home-feature-item > div { min-width: 8.25rem; }
+  /* FEATURE ICONS 1210: on a phone the glyph was 20px in a 42px tile; 24px leaves a 9px margin each side. */
+  .campaign-home .home-feature-icon svg { width: 1.5rem; height: 1.5rem; }
 }
 @media (max-width: 719.98px), (min-width: 960px) {
   /* [fb-2] */
