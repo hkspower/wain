@@ -6876,3 +6876,80 @@
   } catch (e) { /* the quote is what it was */ }
 })()
 /* ===== NEW CUSTOMER QUOTE 1210 - end ===== */
+
+/* ===== SCROLL RESTORE 1210: going back returns the shopper to where they were =====
+ * The browser restores a page's scroll position when you go back, but it does so at once: on the shop the product list is
+ * a short placeholder until it loads, so the browser clamps the position to the placeholder's height and the shopper comes
+ * back about half way down (measured at 390 px: left at 1400, back at 708; 1280 px: back at 493). This takes over: the
+ * browser's own restore is turned off, each page's position is remembered for this tab (sessionStorage, cleared when the
+ * tab closes), and a back or forward step, or a reload, puts it back once the page is tall enough. Any touch, wheel, key or
+ * press stops the restore at once, and it gives up after 4 seconds. Forward navigation is unchanged: a new page starts at its top.
+ */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaScrollRestore) return
+    window.__sportaScrollRestore = true
+    var KEY = 'sporta_scroll_v1'
+    var MAX = 60
+    var timer = 0
+    function load() {
+      try { var m = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return m && typeof m === 'object' ? m : {} } catch (e) { return {} }
+    }
+    function save(m) {
+      try {
+        var keys = Object.keys(m)
+        if (keys.length > MAX) keys.slice(0, keys.length - MAX).forEach(function (k) { delete m[k] })
+        sessionStorage.setItem(KEY, JSON.stringify(m))
+      } catch (e) { /* no storage: the page still works, it just starts at the top */ }
+    }
+    function here() { return location.pathname + location.search }
+    function remember() {
+      timer = 0
+      var m = load()
+      m[here()] = Math.round(window.scrollY || 0)
+      save(m)
+    }
+    window.addEventListener('scroll', function () { if (!timer) timer = setTimeout(remember, 150) }, { passive: true })
+    window.addEventListener('pagehide', function () { clearTimeout(timer); remember() })
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' } catch (e) { /* the browser keeps its own */ }
+    function restore(target) {
+      var stopped = false
+      var lastChange = Date.now()
+      var started = Date.now()
+      var events = ['wheel', 'touchstart', 'keydown', 'mousedown']
+      var mo = null
+      try {
+        mo = new MutationObserver(function () { lastChange = Date.now() })
+        mo.observe(document.body, { childList: true, subtree: true })
+      } catch (e) { mo = null }
+      function done() { stopped = true; cleanup(); if (mo) mo.disconnect() }
+      function stop() { done() }
+      function cleanup() { events.forEach(function (ev) { window.removeEventListener(ev, stop, true) }) }
+      events.forEach(function (ev) { window.addEventListener(ev, stop, { capture: true, passive: true }) })
+      // The new page first draws and then settles (the router moves the page to its top, then the list fills in). Scroll only
+      // once it has been still for 300 ms and is tall enough; scrolling earlier lands on the old page and is undone.
+      function attempt() {
+        if (stopped) return
+        var still = Date.now() - lastChange >= 300
+        if (still && document.documentElement.scrollHeight >= target + window.innerHeight * 0.5) {
+          window.scrollTo({ top: target, left: 0, behavior: 'instant' })
+          if (Math.abs(window.scrollY - target) < 2) { done(); return }
+        }
+        if (Date.now() - started > 6000) { done(); return }
+        setTimeout(attempt, 60)
+      }
+      attempt()
+    }
+    window.addEventListener('popstate', function () {
+      var y = load()[here()]
+      if (typeof y === 'number' && y > 0) restore(y)
+    })
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]
+    if (nav && nav.type === 'reload') {
+      var y0 = load()[here()]
+      if (typeof y0 === 'number' && y0 > 0) restore(y0)
+    }
+  } catch (e) { /* the page starts at the top, as it did */ }
+})()
+/* ===== SCROLL RESTORE 1210 - end ===== */
