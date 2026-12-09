@@ -1720,15 +1720,23 @@ if ($r === 'products_all') {
 if ($r === 'product_image_upload' && $method === 'POST') {
     // The read limit must match the checks below (review 2026-12-09, major): with the 16 MiB default a 13 to 25 MB original was refused
     // with request_too_large before the 25 MiB check could see it.
+    // REVIEW 2026-12-09 (second review, major): a 25 MiB original is about 34 MiB of JSON text, and the text, its decoded copy and the bytes
+    // together run past PHP's 128 MB memory_limit on the live server (a 24 MiB file died with "Allowed memory size exhausted", a fatal
+    // 500 with no JSON). This one route needs room for those copies, so it raises its own limit (the rest of the site keeps the default),
+    // and the body is released before the image is decoded.
+    ini_set('memory_limit', '256M');
     $b = store_body(34 * 1024 * 1024);
     $data = (string)($b['data'] ?? '');
     $name = (string)($b['name'] ?? 'product-image');
+    unset($b);
     // 25 MiB of file = about 34 MiB of base64 text (4/3), plus the "data:image/...;base64," prefix.
     if (strlen($data) > 34 * 1024 * 1024) store_fail('image_too_large', 413);
     if (!preg_match('#^data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$#', $data, $m)) {
         store_fail('image_bad_format');
     }
+    unset($data);
     $bytes = base64_decode($m[2], true);
+    unset($m);
     if ($bytes === false || $bytes === '' || strlen($bytes) > 25 * 1024 * 1024) {
         store_fail('image_too_large', 413);
     }
@@ -2652,7 +2660,13 @@ if ($r === 'accounts_report') {
         unset($monthValues['Inventories'], $monthValues['InventoriesAsOf'], $monthValues['InventoriesAtPeriodEnd']);
         $months[] = ['month' => $m, 'from' => $from, 'to' => $to, 'values' => $monthValues];
     }
-    $yearOut = xbrl_build($db, sprintf('%04d-01-01', $y), sprintf('%04d-12-31', $y), $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
+    try {
+        $yearOut = xbrl_build($db, sprintf('%04d-01-01', $y), sprintf('%04d-12-31', $y), $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
+    } catch (RuntimeException $e) {
+        // REVIEW 2026-12-09 (second review, minor): the year total is built outside the month loop's catch; the same clear answer as the months.
+        if ($e->getMessage() === 'amount_out_of_range') store_fail('amount_out_of_range', 422);
+        throw $e;
+    }
     store_out(['year' => $y, 'basis' => 'before_expenses', 'months' => $months, 'year_total' => $yearOut['values']]);
 }
 

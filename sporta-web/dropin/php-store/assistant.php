@@ -5950,11 +5950,13 @@ function assistant_redact(string $s): string
     // has no letters, so a token with both letters and digits is set aside as "[order]" (no digit in it, so nothing joins to it) and put
     // back, unchanged, after the card rule. A card glued to "SP" with digits only is not set aside (review 2026-12-02 still holds).
     $setAside = [];
-    // A run with 13 or more digits in a row is a card, never an order (review 2026-12-09, blocker: "SP4111111111111111x" was set aside and
-    // passed unmasked, and so did "sp4111111111111111a please"): the lookahead below leaves such a run to the card rule.
-    $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?![A-Za-z0-9]*\d{13})(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
+    // REVIEW 2026-12-09 (second review, blocker, still open after the first fix): a set-aside token may hold at most 10 digits. Order numbers are
+    // "SP" plus base-36 characters (about 4 digits in 14 characters), and card digits split by a letter ("SP411111111111a1111") are not
+    // order digits. The digit-only order number is "SP" plus exactly 11 digits (the date-and-sequence form), so only that length is let
+    // through unmasked after SP; 8 to 13 digits after SP were let through before and split cards passed ("SP411111111111 1111").
+    $s = preg_replace_callback('/(?<![A-Za-z0-9])SP[ \-]?(?![A-Za-z0-9]*\d(?:[A-Za-z0-9]*\d){10})(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{6,28}(?![A-Za-z0-9])/i',
         static function (array $m) use (&$setAside): string { $setAside[] = $m[0]; return '[order]'; }, $s) ?? $s;
-    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{8,13}(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,30}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
+    $s = preg_replace('/(?<![\p{Nd}])(?!(?<=[Ss][Pp])\p{Nd}{11}(?!\p{Nd}))(?:\p{Nd}[^\p{Nd}\n]{0,3}?){12,30}\p{Nd}(?![\p{Nd}])/u', '[card number removed]', $s) ?? $s;
     // A security code, a PIN or a one-time code, with its digits.
     //
     // The keyword is matched on the customer's OWN spelling, so the Arabic is written for both: «كلمة السر» (ta marbuta) as well

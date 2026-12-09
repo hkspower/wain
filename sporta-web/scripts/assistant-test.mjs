@@ -3146,11 +3146,20 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
   KEEP.forEach((k, i) => is(K[i] === k, `still left alone: ${k}`, K[i]))
   // review 2026-12-09 (blocker): a card glued to "SP" with a letter after it was set aside as an order and passed unmasked. Masked in full now,
   // and an order number with letters followed by a phone is still kept whole with its phone.
-  const LATE = ['SP4111111111111111x', 'sp4111111111111111a please', 'SP1UYQXK2LHQ06N 96599887766']
+  const LATE = ['SP4111111111111111x', 'sp4111111111111111a please', 'SP1UYQXK2LHQ06N 96599887766',
+    // review 2026-12-09 (second review, blocker): one letter inside a card, a zero-width space inside it, 13 digits glued to SP, Arabic-Indic digits split by a letter
+    'card SP4111a111111111111 thanks', 'card SP411111111111a 1111 thanks', 'card SP411111111111\u200b1111x thanks', 'card SP4111111111111x thanks', 'card SP4111111111111 please', 'card SP\u0664\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661a\u0661\u0661\u0661\u0661 thanks']
+  // the same order that keeps its phone, with letters in the order number, is still kept whole (the phone may follow it)
+  const LATE_KEEP = ['SP1UYQXK2LHQ06N, 96599887766', 'SP26112600011 55512345']
   const L = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, LATE)
   is(!/1111/.test(L[0]) && /card number removed/.test(L[0]), `masked in full, a letter after the digits: ${JSON.stringify(LATE[0])}`, L[0])
   is(!/1111/.test(L[1]) && /card number removed/.test(L[1]), `masked in full, a letter and a phrase after the digits: ${JSON.stringify(LATE[1])}`, L[1])
   is(L[2] === LATE[2], `the order with letters and its phone are kept whole: ${JSON.stringify(LATE[2])}`, L[2])
+  const LATE_ALL = LATE.slice(3)
+  const LM = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, LATE_ALL)
+  LATE_ALL.forEach((t, i) => is(/card number removed/.test(LM[i]) && !/1111|٤١١١|١١١١/.test(LM[i]), `split or glued card masked: ${JSON.stringify(t)}`, LM[i]))
+  const LK = await php(`require ${JSON.stringify(AP)}; echo json_encode(array_map('assistant_redact', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, LATE_KEEP)
+  LATE_KEEP.forEach((t, i) => is(LK[i] === t, `order number and phone kept: ${JSON.stringify(t)}`, LK[i]))
   const long = '9'.repeat(40) + ' x'.repeat(3000)
   const t0 = Date.now()
   await php(`require ${JSON.stringify(AP)}; echo json_encode(assistant_redact(json_decode($argv[1])));`, long)

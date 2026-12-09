@@ -1724,3 +1724,12 @@ guaranteed to be the baseline commit's).
   not an overflow limit; the monthly and yearly export answer `amount_out_of_range` (422) instead of a generic 500.
   **Open, owner decisions (not changed):** a REFUNDED or VOIDED order keeps its loyalty points (phase 2 decision); `hero` default size changed tall -> short
   (commit 3ef7e9f9), visible on a shop with no saved hero size. A fresh independent review and the full gate must run on the fixed HEAD before any deploy.
+- **Correction and second review, full deploy of 167fbdb4 (2026-12-09): still NOT deployed.** The entry above said the card blocker was fixed. The second
+  independent review (of 585f37bc) found it still open in split forms: a letter or a zero-width space inside a card glued to "SP", 13 digits glued to SP, and
+  Arabic-Indic digits split by a letter all passed unmasked. Fixed in the next commit: a set-aside order token may hold at most 10 digits (order numbers are
+  "SP" plus base-36 characters, about 4 digits), and the digit-only exemption after SP is exactly 11 digits (the date-and-sequence order form). Residual, accepted
+  and named: a card whose first 11 digits follow "SP" directly and whose remaining digits follow after a space ("card SP41111111111 1111") still passes; the
+  order-and-phone case ("SP26112600011 55512345" and "SP1UYQXK2LHQ06N 96599887766") is kept. A real order number with 11 or more digits in 14 base-36
+  characters (about 1 in 6,000) is masked as a card and its lookup is lost; accepted. The memory finding is fixed: the photo route raises its OWN memory ceiling
+  to 256M (the rest of the site keeps 128M) and frees the body before decoding (a 25 MiB replay peaks at about 102 MB). Loyalty answer now says "paid orders, at
+  the rate the shop sets" (no "every"). The year-total refusal is caught too.
