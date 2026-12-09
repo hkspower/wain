@@ -96,218 +96,259 @@ class _Sheet extends StatelessWidget {
     return Material(
       key: const ValueKey('call-sheet'),
       color: WainColors.ink900,
-      child: _FitOrScroll(
-        padding: EdgeInsets.fromLTRB(20, top + 16, 20, bottom + 16),
-        child: Column(
-          children: [
-            // Put the sheet away without hanging up — the page she opened is
-            // under it, and a phone's own call screen shrinks the same way.
-            if (call.active)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                // No tooltip: the sheet sits above the navigator, so there
-                // is no Overlay for one to float in. The label is the name.
-                child: Semantics(
-                  button: true,
-                  label: CallCopy.minimise,
-                  excludeSemantics: true,
-                  child: IconButton(
-                    key: const ValueKey('call-minimise'),
-                    onPressed: call.minimise,
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white,
-                      size: 30,
+      child: _SheetFocus(
+        child: _FitOrScroll(
+          padding: EdgeInsets.fromLTRB(20, top + 16, 20, bottom + 16),
+          child: Column(
+            children: [
+              // Put the sheet away without hanging up — the page she opened is
+              // under it, and a phone's own call screen shrinks the same way.
+              if (call.active)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  // No tooltip: the sheet sits above the navigator, so there
+                  // is no Overlay for one to float in. The label is the name.
+                  child: Semantics(
+                    button: true,
+                    label: CallCopy.minimise,
+                    excludeSemantics: true,
+                    child: IconButton(
+                      key: const ValueKey('call-minimise'),
+                      onPressed: call.minimise,
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Colors.white,
+                        size: 30,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            Text(
-              CallCopy.centre,
-              style: wainText(WainText.sm, color: WainColors.sand300),
-            ),
-            const SizedBox(height: 4),
-            // The ONE announced region: the phase word. The clock is a sibling.
-            // A node of its own (`container`), or the flag merges up into the
-            // sheet's node and the region is the whole sheet, clock included:
-            // it did until 11 November, so the announced text changed every
-            // second of a call. Its label is [_announcedPhase], not the word
-            // on screen.
-            Semantics(
-              container: true,
-              liveRegion: true,
-              label: _announcedPhase,
-              excludeSemantics: true,
-              child: Text(
-                _phaseWord,
-                key: const ValueKey('call-phase'),
-                textAlign: TextAlign.center,
-                style: wainText(
-                  WainText.base,
-                  weight: FontWeight.w600,
-                  color: _tone,
-                ),
-              ),
-            ),
-            if (live || call.phase == CallPhase.ended)
               Text(
-                _clock(call.elapsed),
-                key: const ValueKey('call-clock'),
+                CallCopy.centre,
                 style: wainText(WainText.sm, color: WainColors.sand300),
               ),
-            const Spacer(),
-            _Face(
-              speaking: speaking,
-              ringing: call.phase == CallPhase.ringing,
-              image: copy.face,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              copy.name,
-              style: wainText(
-                WainText.s3xl,
-                weight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-            Text(
-              copy.role,
-              style: wainText(WainText.sm, color: WainColors.sand300),
-            ),
-            const SizedBox(height: 16),
-            if (call.phase == CallPhase.ringing)
-              Text(
-                copy.greeting,
-                textAlign: TextAlign.center,
-                style: wainText(
-                  WainText.base,
-                  color: WainColors.sand100,
-                  height: 1.7,
+              const SizedBox(height: 4),
+              // The ONE announced region: the phase word. The clock is a sibling.
+              // A node of its own (`container`), or the flag merges up into the
+              // sheet's node and the region is the whole sheet, clock included:
+              // it did until 11 November, so the announced text changed every
+              // second of a call. Its label is [_announcedPhase], not the word
+              // on screen.
+              Semantics(
+                container: true,
+                liveRegion: true,
+                label: _announcedPhase,
+                excludeSemantics: true,
+                child: Text(
+                  _phaseWord,
+                  key: const ValueKey('call-phase'),
+                  textAlign: TextAlign.center,
+                  style: wainText(
+                    WainText.base,
+                    weight: FontWeight.w600,
+                    color: _tone,
+                  ),
                 ),
-              )
-            else if (live) ...[
-              // The free call shows what it has heard as it hears it — the
-              // web's sheet does the same with its transcript. Until then it
-              // asks, because there the caller speaks first. On an agent call
-              // the agent does (its greeting), so «قول وش تبي…» told the
-              // caller to talk over it: that sheet says the line is open, as
-              // the web's has since 1 October (11 November here).
+              ),
+              if (live || call.phase == CallPhase.ended)
+                Text(
+                  _clock(call.elapsed),
+                  key: const ValueKey('call-clock'),
+                  style: wainText(WainText.sm, color: WainColors.sand300),
+                ),
+              const Spacer(),
+              _Face(
+                speaking: speaking,
+                ringing: call.phase == CallPhase.ringing,
+                image: copy.face,
+              ),
+              const SizedBox(height: 20),
               Text(
-                call.heard.isNotEmpty
-                    ? call.heard
-                    : (call.local ? CallCopy.listening : copy.onTheLine),
-                key: const ValueKey('call-heard'),
-                textAlign: TextAlign.center,
+                copy.name,
                 style: wainText(
-                  WainText.lg,
-                  weight: FontWeight.w600,
+                  WainText.s3xl,
+                  weight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 4),
               Text(
-                CallCopy.listeningExamples,
+                copy.role,
                 style: wainText(WainText.sm, color: WainColors.sand300),
               ),
-            ],
-            // What she did to the page that is now behind this sheet.
-            if (call.lastAction != null) ...[
-              const SizedBox(height: 14),
-              Semantics(
-                // Its own node, for the same reason as the phase word's.
-                container: true,
-                liveRegion: true,
-                child: Container(
-                  key: const ValueKey('call-last-action'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
+              const SizedBox(height: 16),
+              if (call.phase == CallPhase.ringing)
+                Text(
+                  copy.greeting,
+                  textAlign: TextAlign.center,
+                  style: wainText(
+                    WainText.base,
+                    color: WainColors.sand100,
+                    height: 1.7,
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(99),
+                )
+              else if (live) ...[
+                // The free call shows what it has heard as it hears it — the
+                // web's sheet does the same with its transcript. Until then it
+                // asks, because there the caller speaks first. On an agent call
+                // the agent does (its greeting), so «قول وش تبي…» told the
+                // caller to talk over it: that sheet says the line is open, as
+                // the web's has since 1 October (11 November here).
+                Text(
+                  call.heard.isNotEmpty
+                      ? call.heard
+                      : (call.local ? CallCopy.listening : copy.onTheLine),
+                  key: const ValueKey('call-heard'),
+                  textAlign: TextAlign.center,
+                  style: wainText(
+                    WainText.lg,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
                   ),
-                  child: Text(
-                    call.lastAction!,
-                    style: wainText(
-                      WainText.sm,
-                      weight: FontWeight.w600,
-                      color: WainColors.sun200,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  CallCopy.listeningExamples,
+                  style: wainText(WainText.sm, color: WainColors.sand300),
+                ),
+              ],
+              // What she did to the page that is now behind this sheet.
+              if (call.lastAction != null) ...[
+                const SizedBox(height: 14),
+                Semantics(
+                  // Its own node, for the same reason as the phase word's.
+                  container: true,
+                  liveRegion: true,
+                  child: Container(
+                    key: const ValueKey('call-last-action'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      call.lastAction!,
+                      style: wainText(
+                        WainText.sm,
+                        weight: FontWeight.w600,
+                        color: WainColors.sun200,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-            const Spacer(),
-            if (call.phase == CallPhase.ringing || live) ...[
-              const SizedBox(height: 8),
-              _RoundButton(
-                key: const ValueKey('call-hangup'),
-                color: WainColors.coral600,
-                icon: Icons.call_end,
-                label: CallCopy.hangUp,
-                onTap: call.hangUp,
-              ),
-            ],
-            // A refusal the app can no longer ask about: only Settings undoes
-            // it, so the way there is a button, not just a sentence. The same
-            // for a phone that cannot listen (the speech permission is its
-            // own switch on iOS), which was a dead end until 14 October — and
-            // that one also offers the question typed, to سالم.
-            if (call.phase == CallPhase.failed &&
-                (call.error == CallCopy.micBlocked ||
-                    call.error == CallCopy.speechUnavailable)) ...[
-              FilledButton(
-                key: const ValueKey('call-open-settings'),
-                onPressed: openAppSettings,
-                style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.sun300,
-                  foregroundColor: WainColors.ink900,
-                  minimumSize: const Size(220, 48),
+              ],
+              const Spacer(),
+              if (call.phase == CallPhase.ringing || live) ...[
+                const SizedBox(height: 8),
+                _RoundButton(
+                  key: const ValueKey('call-hangup'),
+                  color: WainColors.coral600,
+                  icon: Icons.call_end,
+                  label: CallCopy.hangUp,
+                  onTap: call.hangUp,
                 ),
-                child: Text(
-                  CallCopy.openSettings,
-                  style: wainText(WainText.base, weight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            // The generic failure offers the typed chat too, as the web's
-            // failure screen does (25 November): a caller who cannot get
-            // through still has a second way to ask.
-            if (call.phase == CallPhase.failed &&
-                (call.error == CallCopy.speechUnavailable ||
-                    call.error == CallCopy.callFailed)) ...[
-              FilledButton(
-                key: const ValueKey('call-type-salem'),
-                onPressed: call.typeToSalem,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: WainColors.ink900,
-                  minimumSize: const Size(220, 48),
-                ),
-                child: Text(
-                  CallCopy.typeToSalem,
-                  style: wainText(WainText.base, weight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            if (over) ...[
-              // The place the call put on screen, one tap from its last
-              // screen — the web's ended sheet has had it since 3 October.
-              if (call.lastSlug != null) ...[
-                FilledButton.icon(
-                  key: const ValueKey('call-share-last'),
-                  onPressed: call.shareLastPlace,
+              ],
+              // A refusal the app can no longer ask about: only Settings undoes
+              // it, so the way there is a button, not just a sentence. The same
+              // for a phone that cannot listen (the speech permission is its
+              // own switch on iOS), which was a dead end until 14 October — and
+              // that one also offers the question typed, to سالم.
+              if (call.phase == CallPhase.failed &&
+                  (call.error == CallCopy.micBlocked ||
+                      call.error == CallCopy.speechUnavailable)) ...[
+                FilledButton(
+                  key: const ValueKey('call-open-settings'),
+                  onPressed: openAppSettings,
                   style: FilledButton.styleFrom(
-                    backgroundColor: WainColors.coral600,
-                    foregroundColor: Colors.white,
+                    backgroundColor: WainColors.sun300,
+                    foregroundColor: WainColors.ink900,
                     minimumSize: const Size(220, 48),
                   ),
-                  icon: WainSvg.icon('send', size: 16, color: Colors.white),
-                  label: Text(
-                    CallCopy.shareLast,
+                  child: Text(
+                    CallCopy.openSettings,
+                    style: wainText(WainText.base, weight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              // The generic failure offers the typed chat too, as the web's
+              // failure screen does (25 November): a caller who cannot get
+              // through still has a second way to ask. In the line of whoever
+              // the call was with: it compared HER line only, so his failed
+              // call offered nothing (2 December).
+              if (call.phase == CallPhase.failed &&
+                  (call.error == CallCopy.speechUnavailable ||
+                      call.error == copy.callFailed)) ...[
+                FilledButton(
+                  key: const ValueKey('call-type-salem'),
+                  onPressed: call.typeToSalem,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: WainColors.ink900,
+                    minimumSize: const Size(220, 48),
+                  ),
+                  child: Text(
+                    CallCopy.typeToSalem,
+                    style: wainText(WainText.base, weight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (over) ...[
+                // The place the call put on screen, one tap from its last
+                // screen — the web's ended sheet has had it since 3 October.
+                if (call.lastSlug != null) ...[
+                  FilledButton.icon(
+                    key: const ValueKey('call-share-last'),
+                    onPressed: call.shareLastPlace,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: WainColors.coral600,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(220, 48),
+                    ),
+                    icon: WainSvg.icon('send', size: 16, color: Colors.white),
+                    label: Text(
+                      CallCopy.shareLast,
+                      style: wainText(
+                        WainText.base,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                // The same question, typed, with سالم — switching used to mean
+                // starting over (the web's last screen has the same button). Her
+                // calls only: see CallController.canContinueWithSalem.
+                if (call.canContinueWithSalem) ...[
+                  FilledButton(
+                    key: const ValueKey('call-to-salem'),
+                    onPressed: call.continueWithSalem,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: WainColors.ink900,
+                      minimumSize: const Size(220, 48),
+                    ),
+                    child: Text(
+                      CallCopy.toSalem,
+                      style: wainText(WainText.base, weight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                FilledButton(
+                  key: const ValueKey('call-again'),
+                  // Redials whoever this call was with.
+                  onPressed: () => call.start(persona: call.persona),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: WainColors.sea600,
+                    minimumSize: const Size(220, 48),
+                  ),
+                  child: Text(
+                    CallCopy.callAgain,
                     style: wainText(
                       WainText.base,
                       weight: FontWeight.w600,
@@ -316,66 +357,94 @@ class _Sheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-              ],
-              // The same question, typed, with سالم — switching used to mean
-              // starting over (the web's last screen has the same button). Her
-              // calls only: see CallController.canContinueWithSalem.
-              if (call.canContinueWithSalem) ...[
-                FilledButton(
-                  key: const ValueKey('call-to-salem'),
-                  onPressed: call.continueWithSalem,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: WainColors.ink900,
-                    minimumSize: const Size(220, 48),
-                  ),
+                TextButton(
+                  key: const ValueKey('call-close'),
+                  onPressed: call.closeSheet,
                   child: Text(
-                    CallCopy.toSalem,
-                    style: wainText(WainText.base, weight: FontWeight.w600),
+                    CallCopy.close,
+                    style: wainText(WainText.base, color: WainColors.sand100),
                   ),
                 ),
-                const SizedBox(height: 8),
               ],
-              FilledButton(
-                key: const ValueKey('call-again'),
-                // Redials whoever this call was with.
-                onPressed: () => call.start(persona: call.persona),
-                style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.sea600,
-                  minimumSize: const Size(220, 48),
-                ),
-                child: Text(
-                  CallCopy.callAgain,
-                  style: wainText(
-                    WainText.base,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                key: const ValueKey('call-close'),
-                onPressed: call.closeSheet,
-                child: Text(
-                  CallCopy.close,
-                  style: wainText(WainText.base, color: WainColors.sand100),
+              // What the microphone is for, and the way to the privacy page, in
+              // every phase — the web's sheet since 26 November (M10). The app's
+              // said it while ringing only, and the only way to /privacy from a
+              // call was the consent sheet's «التفاصيل», which the free call,
+              // sending its audio to the phone's own recogniser, never shows.
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      copy.micNote,
+                      style: wainText(WainText.xs, color: WainColors.sand300),
+                    ),
+                    TextButton(
+                      key: const ValueKey('call-privacy'),
+                      onPressed: call.openPrivacy,
+                      style: TextButton.styleFrom(
+                        foregroundColor: WainColors.sand300,
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: Text(
+                        CallCopy.privacy,
+                        style: wainText(WainText.xs, color: WainColors.sand300)
+                            .copyWith(
+                              decoration: TextDecoration.underline,
+                              decorationColor: WainColors.sand300,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-            if (call.phase == CallPhase.ringing)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  copy.micNote,
-                  style: wainText(WainText.xs, color: WainColors.sand300),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// The sheet takes keyboard focus when it opens, as the web's panel.focus()
+/// does: with the page under it out of reach (main.dart), focus was left on
+/// nothing, and over /search the sheet's own hang-up was not within sixteen
+/// Tabs (2 December). The scope itself is focused, not a control, so no focus
+/// ring is drawn for a hardware keyboard; Tab starts at its first control and
+/// goes round inside it. Asked after the first frame rather than with
+/// `autofocus`, which Flutter applies only while the enclosing scope holds no
+/// focus — and the page's may still be on its way out.
+class _SheetFocus extends StatefulWidget {
+  final Widget child;
+  const _SheetFocus({required this.child});
+
+  @override
+  State<_SheetFocus> createState() => _SheetFocusState();
+}
+
+class _SheetFocusState extends State<_SheetFocus> {
+  final _scope = FocusScopeNode(debugLabel: 'call sheet');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_scope.hasFocus) _scope.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scope.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FocusScope(node: _scope, child: widget.child);
 }
 
 /// The sheet's column: the height of the screen when it fits, as it always

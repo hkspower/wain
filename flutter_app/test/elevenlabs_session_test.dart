@@ -99,7 +99,7 @@ void main() {
     s.listen(
       onConnected: onConnected ?? () {},
       onSpeaking: (_) {},
-      onDisconnected: () {},
+      onDisconnected: ({dropped = false}) {},
       onError: errors.add,
     );
     await s.start(agentId: 'agent_test', tools: const {});
@@ -190,7 +190,7 @@ void main() {
       s.listen(
         onConnected: () {},
         onSpeaking: (_) {},
-        onDisconnected: () {},
+        onDisconnected: ({dropped = false}) {},
         onError: errors.add,
       );
       await expectLater(
@@ -214,7 +214,7 @@ void main() {
         s.listen(
           onConnected: () {},
           onSpeaking: (_) {},
-          onDisconnected: () {},
+          onDisconnected: ({dropped = false}) {},
           onError: errors.add,
         );
         await expectLater(
@@ -225,6 +225,34 @@ void main() {
         s.dispose();
       },
     );
+
+    // 2 December. Her widget and his typed chat were refused at start with
+    // this reason on the live site, the account off for both agents at once.
+    // What 0.6.1's token request carries when it is refused this way was not
+    // measured (the sentence was read off the web socket's close); the
+    // session hands the controller whatever context comes with it, and the
+    // controller must know the sentence there as it knows the credits words.
+    test('the refusal of 2 December, in a start\'s context, is the account '
+        'too', () async {
+      final c = CallController(
+        sessionFactory: ({required bool local}) => ElevenLabsSession(
+          line: (cb, t) => line = _Line(cb, t)
+            ..refuse = Exception(
+              'Failed to fetch token (403): The AI agent you are trying to '
+              'reach is not available.',
+            ),
+        ),
+        places: kPlaces,
+        indexOf: () => searchIndex,
+        navigate: (_) {},
+        shouqAgentId: 'agent_test',
+      );
+      await c.start();
+      expect(c.phase, CallPhase.failed);
+      expect(c.error, CallCopy.agentUnavailable);
+      expect(AgentHealth.instance.available, isFalse);
+      c.dispose();
+    });
 
     test('the caller is told the agent is not available, and the redial is '
         'the free call', () async {
@@ -252,6 +280,48 @@ void main() {
       expect(c.isFree(CallPersona.shouq), isTrue);
       await c.start();
       expect(locals, [false, true], reason: 'our own search next');
+      c.dispose();
+    });
+  });
+
+  // C40, 2 December. A line that drops is a failed call — the web's rule
+  // since 12 November — and in elevenlabs_agents 0.6.1 a drop is not an
+  // error: the LiveKit room's own disconnect reaches `onDisconnect` with the
+  // reason 'error', the agent leaving the room with 'agent', and our own
+  // hang-up with 'user' (livekit_manager.dart, conversation_client.dart). The
+  // session passed no reason on, so a dropped line read «انتهت المكالمة»,
+  // the way calls end.
+  group('a live line that closes', () {
+    Future<CallController> live() async {
+      final c = CallController(
+        sessionFactory: ({required bool local}) =>
+            ElevenLabsSession(line: (cb, t) => line = _Line(cb, t)),
+        places: kPlaces,
+        indexOf: () => searchIndex,
+        navigate: (_) {},
+        shouqAgentId: 'agent_test',
+      );
+      await c.start();
+      line.setStatus(ConversationStatus.connected);
+      line.metadata();
+      expect(c.phase, CallPhase.live);
+      return c;
+    }
+
+    test('by the room dropping is a failed call', () async {
+      final c = await live();
+      line.callbacks.onDisconnect?.call(DisconnectionDetails(reason: 'error'));
+      expect(c.phase, CallPhase.failed);
+      expect(c.error, CallCopy.callFailed);
+      expect(c.sheetOpen, isTrue);
+      c.dispose();
+    });
+
+    test('by the agent leaving is an ending', () async {
+      final c = await live();
+      line.callbacks.onDisconnect?.call(DisconnectionDetails(reason: 'agent'));
+      expect(c.phase, CallPhase.ended);
+      expect(c.error, isNull);
       c.dispose();
     });
   });

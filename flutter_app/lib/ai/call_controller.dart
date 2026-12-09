@@ -33,11 +33,14 @@ typedef ToolHandler = Future<String> Function(Map<String, dynamic> params);
 /// The session, behind an interface so the controller is testable without a
 /// microphone, LiveKit or a network.
 abstract class AgentSession {
-  /// Wire the events before [start].
+  /// Wire the events before [start]. [onDisconnected]'s `dropped`: the line
+  /// went by itself, neither end having closed it — elevenlabs_agents 0.6.1's
+  /// reason 'error', the LiveKit room's own disconnect. Without it a dropped
+  /// line read as the agent hanging up (C40, 2 December).
   void listen({
     required void Function() onConnected,
     required void Function(bool speaking) onSpeaking,
-    required void Function() onDisconnected,
+    required void Function({bool dropped}) onDisconnected,
     required void Function(String message) onError,
   });
 
@@ -97,7 +100,7 @@ class CallController extends ChangeNotifier {
   /// call starts ringing (not mid-sentence, on the first tool call).
   final SearchIndex Function() indexOf;
 
-  /// Routes the app (`/search?q=…`, `/places/<slug>`).
+  /// Routes the app (`/search?q=…`, `/places/<slug>`, `/salem`, `/privacy`).
   final void Function(String location) navigate;
   final MicCheck? checkMic;
   final Duration dialTimeout;
@@ -140,6 +143,28 @@ class CallController extends ChangeNotifier {
   /// Bumped on every start/teardown so a late event from a dead session can
   /// never resurrect a call that was hung up.
   int _token = 0;
+
+  /// His free call's question, heard on this device: kept until the sheet
+  /// steps aside ([_heardForSalem]), then handed to his chat — to one that is
+  /// open ([_salemChats]), or held for the one that opens to take it
+  /// ([takeSalemAsk]).
+  String? _heardForSalem;
+  String? _salemAsk;
+  final List<void Function(String question)> _salemChats = [];
+
+  /// His chat, while it is mounted: it answers his free call's question
+  /// itself. Returns the way to stop.
+  VoidCallback onSalemAsk(void Function(String question) answer) {
+    _salemChats.add(answer);
+    return () => _salemChats.remove(answer);
+  }
+
+  /// The question his free call heard, for the chat opened to answer it; once.
+  String? takeSalemAsk() {
+    final q = _salemAsk;
+    _salemAsk = null;
+    return q;
+  }
 
   CallPhase get phase => _phase;
   String? get error => _error;
@@ -199,6 +224,15 @@ class CallController extends ChangeNotifier {
       _phase == CallPhase.live ||
       _phase == CallPhase.answering;
 
+  /// A microphone is open for the call: the phone's recogniser or the agent's
+  /// line. The web's `callListening()`. Nothing may be read aloud with the
+  /// device voice while it is: her show_places opens /search mid-call, and
+  /// /search read its answer into the open line, where the agent can take it
+  /// for the caller cutting in; سالم's chat did the same with his reply
+  /// (2 December, as the web since 10 and 12 November). The free call's own
+  /// answering moment is not listening: its recogniser has had its words.
+  bool get listening => active && !(_local && _phase == CallPhase.answering);
+
   /// The call is going on with its sheet put away, the way a phone's own call
   /// shrinks to a bar when you go and look at something else.
   bool get minimised => active && !_sheetOpen;
@@ -238,6 +272,8 @@ class CallController extends ChangeNotifier {
     _lastAction = null;
     _lastQuery = null;
     _lastSlug = null;
+    _heardForSalem = null;
+    _salemAsk = null;
     if (isOffline?.call() ?? false) {
       _error = copy.offline;
       _sheetOpen = true;
@@ -306,7 +342,9 @@ class CallController extends ChangeNotifier {
           // device stays there (agent_job.dart, #1 of the 14 October handover).
           final job = jobToTell(jobAgentOf(_persona));
           if (job != null) {
-            session.tell(jobContext(job, _nameOf, salem: _persona == CallPersona.salem));
+            session.tell(
+              jobContext(job, _nameOf, salem: _persona == CallPersona.salem),
+            );
           }
         }
       },
@@ -316,16 +354,23 @@ class CallController extends ChangeNotifier {
           return;
         _set(speaking ? CallPhase.answering : CallPhase.live);
       },
-      onDisconnected: () {
+      onDisconnected: ({bool dropped = false}) {
         if (token != _token) return;
         if (_local) {
           // The answer is on the search screen now; the sheet steps aside.
+          // Or, on his call, his chat takes the question now, as the web's
+          // hands it over when its sheet does: answered under the full sheet,
+          // the chat's new line would be under BlockSemantics, where a screen
+          // reader cannot reach it.
           final s = _session;
+          final his = _heardForSalem;
+          _heardForSalem = null;
           _teardown();
           _session = null;
           _sheetOpen = false;
           _set(CallPhase.idle);
           s?.dispose();
+          if (his != null) _askSalem(his);
           return;
         }
         if (_phase == CallPhase.ringing) {
@@ -335,6 +380,20 @@ class CallController extends ChangeNotifier {
           // المكالمة» over a clock at ٠٠:٠٠ until 11 November. Through
           // `_finish`, not `_fail`: the line is already gone, and `_fail`
           // would call `end()` on it with nobody to catch what it throws.
+          _error = copy.callFailed;
+          _finish(CallPhase.failed);
+          return;
+        }
+        if (dropped) {
+          // A line that opened and then dropped is a failed call, said in the
+          // failure line with its ways on — the web's rule since 12 November.
+          // It read «انتهت المكالمة» over a clock, which says the call ended
+          // the way calls end (2 December). The agent leaving the room
+          // ('agent') and our own hang-up are endings. Unmeasured: whether
+          // the server's end of a call (the agent's end_call, the length
+          // limit) ever closes the room before the agent has left it, which
+          // would read as a drop; the agent leaving first is what the SDK's
+          // own reasons assume.
           _error = copy.callFailed;
           _finish(CallPhase.failed);
           return;
@@ -358,6 +417,12 @@ class CallController extends ChangeNotifier {
         } else if (_phase == CallPhase.ringing) {
           _fail(copy.callFailed);
         } else {
+          // Not the failure line: what elevenlabs_agents 0.6.1 hands
+          // `onError` once the line is open names one undecodable packet, a
+          // tool or a send, never the line («ما قدرنا نوصلك» would tell a
+          // caller who has talked for minutes that they could not be
+          // reached). The line's own drop is a disconnect (above). Whether
+          // such an error should end the call at all is still open.
           _finish(CallPhase.ended);
         }
       },
@@ -415,12 +480,25 @@ class CallController extends ChangeNotifier {
       salem: _persona == CallPersona.salem,
     );
     if (r.query.isEmpty) return r.spoken;
-    navigate('/search?q=${Uri.encodeQueryComponent(r.query)}');
-    _lastAction = lastActionForSearch(
-      r.query,
-      r.total,
-      _local ? const [] : r.names,
-    );
+    // His free call is answered in HIS chat, the page it was placed from, as
+    // the web's is (WainAiCall.tsx). It went to /search with `go`, which
+    // dropped his chat from the stack, and her answer card answered a
+    // question asked of him (2 December; recorded as likely on 14 October,
+    // first measured then). The chat takes it when the sheet steps aside.
+    // His agent call's show_places still opens /search, as on the web.
+    final his = _local && _persona == CallPersona.salem;
+    if (his) {
+      _heardForSalem = r.query;
+    } else {
+      navigate('/search?q=${Uri.encodeQueryComponent(r.query)}');
+    }
+    // His chat answers the words, often not as a search («الثاني» is its own
+    // second, «شكراً» is thanks), so his sheet says what it heard and no
+    // count: «دوّرت لك «الثاني» — ٣ أماكن» was read out by the action region
+    // over an answer that said something else. The web's free call line.
+    _lastAction = his
+        ? lastActionForSearch(r.query, -1)
+        : lastActionForSearch(r.query, r.total, _local ? const [] : r.names);
     _lastQuery = r.query;
     _lastSlug = r.slugs.isEmpty ? null : r.slugs.first;
     // Whose job the places become, for whichever agent the caller turns to
@@ -429,15 +507,37 @@ class CallController extends ChangeNotifier {
     // order, and «كمّل مع سالم» there writes those places. What it wrote was
     // heard and answered on the device, so it is marked local: no agent is
     // told it (jobToTell).
-    writeJob(
-      jobAgentOf(_persona),
-      asked: r.query,
-      shown: _local ? const [] : r.slugs,
-      ranked: _local ? const [] : r.ranked,
-      local: _local,
-    );
+    //
+    // Except over his chat's own list: a spoken «الثاني» then means the place
+    // the chat showed second, and this write replaced that list with the one
+    // word and nothing shown (2 December; the web's `chatKeepsJob`). The chat
+    // writes the job of its own answer.
+    final held = his ? readJob() : null;
+    final chatKeepsJob =
+        held != null && held.by == JobAgent.salemChat && held.shown.isNotEmpty;
+    if (!chatKeepsJob) {
+      writeJob(
+        jobAgentOf(_persona),
+        asked: r.query,
+        shown: _local ? const [] : r.slugs,
+        ranked: _local ? const [] : r.ranked,
+        local: _local,
+      );
+    }
     notifyListeners();
     return r.spoken;
+  }
+
+  /// His free call's question, to his chat: brought back to the top, or
+  /// opened, by `/salem` (main.dart), and answered there on the device —
+  /// never sent to his agent, whatever the chat is connected to.
+  void _askSalem(String question) {
+    navigate('/salem');
+    if (_salemChats.isNotEmpty) {
+      _salemChats.last(question);
+    } else {
+      _salemAsk = question;
+    }
   }
 
   Future<String> _openPlace(Map<String, dynamic> params) async {
@@ -489,6 +589,19 @@ class CallController extends ChangeNotifier {
     if (slug == null || active) return;
     closeSheet();
     navigate('/places/$slug?share=1');
+  }
+
+  /// «الخصوصية» on the sheet, the web's link since 26 November (M10). On a
+  /// call it opens beside the call, which must not hang up for it: the sheet
+  /// shrinks to its bar and the page is pushed over the one under it. After a
+  /// call the sheet closes first, so the page it opens is the one you see.
+  void openPrivacy() {
+    if (active) {
+      minimise();
+    } else {
+      closeSheet();
+    }
+    navigate('/privacy');
   }
 
   /// «اكتب لسالم» on a phone that cannot listen: the same question, typed.

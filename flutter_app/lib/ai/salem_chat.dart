@@ -52,9 +52,13 @@ String cleanReply(String text) => text
 
 /// The server refused for something no retry this minute changes — the
 /// account out of credits, as every conversation was on 2 October («[quota_
-/// exceeded] You've run out of credits»). The web's `isUnavailable`, ported.
+/// exceeded] You've run out of credits»), or the account's agents refused at
+/// the door, as his chat was on 2 December («The AI agent you are trying to
+/// reach is not available.», code 3000; agent_health.dart has the record).
+/// The web's `isUnavailable`, ported; the same pattern as `isQuotaRefusal`.
 bool isUnavailable(String reason) => RegExp(
-  r'quota_exceeded|run out of credits|insufficient[_ ]credits',
+  r'quota_exceeded|run out of credits|insufficient[_ ]credits'
+  r'|the ai agent you are trying to reach is not available',
   caseSensitive: false,
 ).hasMatch(reason);
 

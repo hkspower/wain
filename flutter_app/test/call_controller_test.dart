@@ -241,18 +241,62 @@ void main() {
       },
     );
 
+    // What elevenlabs_agents 0.6.1 reports to `onError` after the line is
+    // open names a packet, a tool or a send — 'Data stream error' is one
+    // undecodable data message — never the line itself, so the failure line
+    // («ما قدرنا نوصلك») would tell a caller who has been talking for
+    // minutes that they could not be reached. The line's own drop arrives as
+    // a disconnect (below).
     test(
       'an error after connecting ends the call, it does not blame the dial',
       () async {
-        final sessions = <FakeSession>[];
-        final c = testController(sessions: sessions);
-        await c.start();
-        sessions.single.onConnected!();
-        sessions.single.onError!('x');
-        expect(c.phase, CallPhase.ended);
-        c.dispose();
+        for (final persona in CallPersona.values) {
+          final sessions = <FakeSession>[];
+          final c = testController(
+            sessions: sessions,
+            salemAgentId: 'agent_salem_test',
+          );
+          await c.start(persona: persona);
+          sessions.single.onConnected!();
+          sessions.single.onError!('Data stream error');
+          expect(c.phase, CallPhase.ended, reason: persona.name);
+          expect(c.error, isNull, reason: persona.name);
+          c.dispose();
+        }
       },
     );
+
+    // C40, 2 December, the web's rule of 12 November: a line that opened and
+    // then dropped is a failed call, said with the failure line and its ways
+    // on. It read «انتهت المكالمة» over a clock, which says the call ended
+    // the way calls end. The agent leaving, and our own hang-up, are still
+    // endings.
+    test('a live line that drops is a failed call, in the line\'s own words; '
+        'one the agent closed is an ending', () async {
+      for (final persona in CallPersona.values) {
+        final sessions = <FakeSession>[];
+        final c = testController(
+          sessions: sessions,
+          salemAgentId: 'agent_salem_test',
+        );
+        await c.start(persona: persona);
+        sessions.single.onConnected!();
+        sessions.single.onDisconnected!(dropped: true);
+        expect(c.phase, CallPhase.failed, reason: persona.name);
+        expect(c.error, persona.copy.callFailed, reason: persona.name);
+        expect(c.sheetOpen, isTrue);
+        expect(sessions.single.disposed, isTrue);
+        c.dispose();
+      }
+      final sessions = <FakeSession>[];
+      final c = testController(sessions: sessions);
+      await c.start();
+      sessions.single.onConnected!();
+      sessions.single.onDisconnected!();
+      expect(c.phase, CallPhase.ended);
+      expect(c.error, isNull);
+      c.dispose();
+    });
 
     test('a second tap while a call is active does nothing', () async {
       final sessions = <FakeSession>[];
@@ -309,9 +353,11 @@ void main() {
     });
 
     test('the free call\'s line names nobody: there is no voice to match', () async {
+      AgentHealth.instance.markUnavailable();
+      addTearDown(AgentHealth.instance.reset);
       final sessions = <FakeSession>[];
       final c = testController(sessions: sessions);
-      await c.start(persona: CallPersona.salem); // no Salem agent: free
+      await c.start(); // her agent refused lately: her free call
       expect(sessions.single.local, isTrue);
       sessions.single.onConnected!();
       await sessions.single.tools['show_places']!({'query': 'قهوة'});
@@ -320,6 +366,21 @@ void main() {
         'دوّرت لك «قهوة» — '
         '${countAr(placeHits('قهوة', searchIndex, kPlaces).length, kPlacesCount)}',
       );
+      c.dispose();
+    });
+
+    // His free call is answered in his chat, often not as a search: «الثاني»
+    // is the chat's second, and «— ٣ أماكن» under it was a count of word hits
+    // the chat's answer then contradicted. What was heard, and no count: the
+    // web's free call line (2 December).
+    test('his free call\'s line is what it heard, with no count', () async {
+      final sessions = <FakeSession>[];
+      final c = testController(sessions: sessions);
+      await c.start(persona: CallPersona.salem); // no Salem agent: free
+      expect(sessions.single.local, isTrue);
+      sessions.single.onConnected!();
+      await sessions.single.tools['show_places']!({'query': 'الثاني'});
+      expect(c.lastAction, 'دوّرت لك «الثاني»');
       c.dispose();
     });
 
@@ -907,7 +968,9 @@ void main() {
       expect(
         job.shown,
         isEmpty,
-        reason: 'the search screen shows the places, in its own order',
+        reason:
+            'his chat answers the words, and writes the places it shows '
+            'itself',
       );
       c.dispose();
     });

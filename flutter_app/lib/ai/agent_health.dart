@@ -42,7 +42,16 @@ class AgentHealth {
 /// refusal there does not make the next call the free one, unlike the web,
 /// where the chat marks the account off for both. Keep the two patterns the
 /// same by hand.
+///
+/// And the server's other refusal at the door. At about 11:22 UTC on
+/// 2 December two real sessions on the live site, her widget and his typed
+/// chat, were refused at start with code 3000 and «The AI agent you are trying
+/// to reach is not available.». Both agents at once, so it is the account;
+/// read as anything else, a call rang the agent again instead of falling back
+/// to the free one. Matched as the whole sentence, as the web does, so a line
+/// that is merely busy is not taken for it.
 bool isQuotaRefusal(String text) => RegExp(
-  r'quota_exceeded|run out of credits|insufficient[_ ]credits',
+  r'quota_exceeded|run out of credits|insufficient[_ ]credits'
+  r'|the ai agent you are trying to reach is not available',
   caseSensitive: false,
 ).hasMatch(text);

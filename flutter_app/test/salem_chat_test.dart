@@ -342,6 +342,47 @@ void main() {
     },
   );
 
+  // 2 December, about 11:22 UTC: his typed chat on the live site was refused
+  // at start with code 3000 and this reason, and so was her widget. Both
+  // agents at once, so it is the account; the chat read it as a plain refusal
+  // and offered its retry at once.
+  test('the refusal of 2 December, as a close at the door, says unavailable; '
+      'so does it as an error message', () async {
+    const reason = 'The AI agent you are trying to reach is not available.';
+    var unavailable = 0;
+    final statuses = <ChatStatus>[];
+    startSalemChat(
+      agentId: 'a',
+      connect: agent.factory,
+      onStatus: statuses.add,
+      onMessage: (_) {},
+      onToolUnavailable: () {},
+      onUnavailable: () => unavailable++,
+    );
+    await agent.connected.future;
+    await agent.socket!.close(3000, reason);
+    await until(() => statuses.contains(ChatStatus.error));
+    expect(unavailable, 1);
+
+    final a2 = FakeAgent();
+    await a2.start();
+    var said = 0;
+    final s2 = <ChatStatus>[];
+    startSalemChat(
+      agentId: 'a',
+      connect: a2.factory,
+      onStatus: s2.add,
+      onMessage: (_) {},
+      onToolUnavailable: () {},
+      onUnavailable: () => said++,
+    );
+    await a2.connected.future;
+    a2.say({'type': 'error', 'code': 3000, 'message': reason});
+    await until(() => s2.contains(ChatStatus.error));
+    expect(said, 1);
+    await a2.stop();
+  });
+
   test('the copy says so without naming the provider', () {
     expect(ChatCopy.unavailable, contains('مو متاح الحين'));
     expect(ChatCopy.unavailable, isNot(contains('جرّب مرة ثانية')));

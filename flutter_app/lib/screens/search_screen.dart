@@ -203,6 +203,12 @@ class _SearchScreenState extends State<SearchScreen> {
       final sig = '${hits.isEmpty ? 'none' : hits.first.doc.id}|${hits.length}';
       if (sig == _lastSpoken) return;
       _lastSpoken = sig;
+      // Not into a call's open microphone: her show_places opens this screen
+      // mid-call, and the device voice read the answer over her, where the
+      // agent could take it for the caller cutting in (2 December; the web's
+      // callListening() at fire time). Counted as said, so it is not read out
+      // once the call ends either — she has already said it.
+      if (context.read<CallController?>()?.listening ?? false) return;
       context.read<VoiceService>().speak(_answer(q, hits, hitPlaces));
     });
   }
@@ -257,7 +263,9 @@ class _SearchScreenState extends State<SearchScreen> {
     };
     final hitPlaces = _placesOf(hits);
     // Her answer, once, for the card and for the voice.
-    final parts = q.isEmpty ? const <SpeechPart>[] : _answer(q, hits, hitPlaces);
+    final parts = q.isEmpty
+        ? const <SpeechPart>[]
+        : _answer(q, hits, hitPlaces);
     final recommends = parts.any((p) => p.key?.startsWith('try-') ?? false);
     // The active place must still be in the results, or the panel would point
     // at something the list no longer shows.
@@ -302,6 +310,10 @@ class _SearchScreenState extends State<SearchScreen> {
                   // مكالمتك»: the web's /search forgets `asked` on the first
                   // edit (14 October). Nothing to do without a controller.
                   context.read<CallController?>()?.forgetLastQueryUnless(_q);
+                  // And it is the job: answered on this device, it replaces
+                  // the one an earlier agent left, which the next agent was
+                  // told as the visitor's latest question (2 December).
+                  noteTypedQuestion(_q);
                   setState(() {});
                 },
                 onClear: () => setState(() => _controller.clear()),
@@ -328,7 +340,12 @@ class _SearchScreenState extends State<SearchScreen> {
               const SizedBox(height: 20),
               if (q.isEmpty) ...[
                 _Suggestions(
-                  onPick: (s) => setState(() => _controller.text = s),
+                  onPick: (s) {
+                    // A suggestion is a question typed here (the web's
+                    // review of 14 November, search 511).
+                    noteTypedQuestion(s);
+                    setState(() => _controller.text = s);
+                  },
                 ),
                 const SizedBox(height: 20),
                 const _EmptyWaysOn(),
@@ -368,61 +385,61 @@ class _SearchScreenState extends State<SearchScreen> {
                     },
                   ),
                 if (hits.isNotEmpty) ...[
-                Text(
-                  countAr(hits.length, kResultsCount),
-                  style: wainText(WainText.sm, color: WainColors.ink500),
-                ),
-                const SizedBox(height: 12),
-                if (hitPlaces.isNotEmpty && !_mapOpen)
-                  _MapBar(
-                    count: hitPlaces.length,
-                    onOpen: () => setState(() => _mapOpen = true),
+                  Text(
+                    countAr(hits.length, kResultsCount),
+                    style: wainText(WainText.sm, color: WainColors.ink500),
                   ),
-                if (hitPlaces.isNotEmpty && _mapOpen) ...[
-                  _MapHeader(
-                    count: hitPlaces.length,
-                    onHide: () => setState(() => _mapOpen = false),
-                  ),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(
-                    // As tall as it is wide, up to half the screen: 260px was
-                    // a letterbox for a country whose places run wide and
-                    // shallow. The site's opened map is ~370 at 390 for the
-                    // same reason.
-                    builder: (context, box) {
-                      final screen = MediaQuery.sizeOf(context).height;
-                      final h = box.maxWidth
-                          .clamp(0.0, screen * 0.5)
-                          .clamp(300.0, 520.0)
-                          .toDouble();
-                      return WainMap(
-                        key: const ValueKey('search-map'),
-                        places: hitPlaces,
-                        activeSlug: active,
-                        onActive: (s) => setState(() => _activeSlug = s),
-                        onOpen: (p) => context.push('/places/${p.slug}'),
-                        height: h,
-                      );
-                    },
-                  ),
-                ],
-                const SizedBox(height: 12),
-                for (var i = 0; i < hits.length; i++)
-                  _ResultRow(
-                    hit: hits[i],
-                    active: hits[i].doc.id == 'place:$active',
-                    onHover: (slug) => setState(() => _activeSlug = slug),
-                  ),
-                if (hitPlaces.isNotEmpty && active != null)
-                  KeyedSubtree(
-                    key: _shareKey,
-                    child: ShareHangout(
-                      key: const ValueKey('search-hangout'),
-                      place: hitPlaces.firstWhere((p) => p.slug == active),
-                      choices: hitPlaces.take(kChoiceMax).toList(),
-                      onChoose: (s) => setState(() => _activeSlug = s),
+                  const SizedBox(height: 12),
+                  if (hitPlaces.isNotEmpty && !_mapOpen)
+                    _MapBar(
+                      count: hitPlaces.length,
+                      onOpen: () => setState(() => _mapOpen = true),
                     ),
-                  ),
+                  if (hitPlaces.isNotEmpty && _mapOpen) ...[
+                    _MapHeader(
+                      count: hitPlaces.length,
+                      onHide: () => setState(() => _mapOpen = false),
+                    ),
+                    const SizedBox(height: 8),
+                    LayoutBuilder(
+                      // As tall as it is wide, up to half the screen: 260px was
+                      // a letterbox for a country whose places run wide and
+                      // shallow. The site's opened map is ~370 at 390 for the
+                      // same reason.
+                      builder: (context, box) {
+                        final screen = MediaQuery.sizeOf(context).height;
+                        final h = box.maxWidth
+                            .clamp(0.0, screen * 0.5)
+                            .clamp(300.0, 520.0)
+                            .toDouble();
+                        return WainMap(
+                          key: const ValueKey('search-map'),
+                          places: hitPlaces,
+                          activeSlug: active,
+                          onActive: (s) => setState(() => _activeSlug = s),
+                          onOpen: (p) => context.push('/places/${p.slug}'),
+                          height: h,
+                        );
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < hits.length; i++)
+                    _ResultRow(
+                      hit: hits[i],
+                      active: hits[i].doc.id == 'place:$active',
+                      onHover: (slug) => setState(() => _activeSlug = slug),
+                    ),
+                  if (hitPlaces.isNotEmpty && active != null)
+                    KeyedSubtree(
+                      key: _shareKey,
+                      child: ShareHangout(
+                        key: const ValueKey('search-hangout'),
+                        place: hitPlaces.firstWhere((p) => p.slug == active),
+                        choices: hitPlaces.take(kChoiceMax).toList(),
+                        onChoose: (s) => setState(() => _activeSlug = s),
+                      ),
+                    ),
                 ] else if (_memoSpecial is! SocialSpecial)
                   // «شكراً», «مع السلامة»: nothing was asked, so there is no
                   // dead end to announce — her word back is the whole of it.
@@ -817,36 +834,36 @@ class _AnswerLine extends StatelessWidget {
           runSpacing: 8,
           children: [
             if (onShare != null)
-            FilledButton.icon(
-              key: const ValueKey('answer-share'),
-              onPressed: onShare,
-              style: FilledButton.styleFrom(
-                backgroundColor: WainColors.coral700,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(0, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(WainRadius.xl),
+              FilledButton.icon(
+                key: const ValueKey('answer-share'),
+                onPressed: onShare,
+                style: FilledButton.styleFrom(
+                  backgroundColor: WainColors.coral700,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(WainRadius.xl),
+                  ),
+                ),
+                icon: WainSvg.icon('send', size: 16, color: Colors.white),
+                label: Text(
+                  'رسّلها للربع',
+                  style: wainText(
+                    WainText.sm,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-              icon: WainSvg.icon('send', size: 16, color: Colors.white),
-              label: Text(
-                'رسّلها للربع',
-                style: wainText(
-                  WainText.sm,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
             OutlinedButton(
               key: const ValueKey('answer-salem'),
               // Whether the question came from her call (the search a call's
               // show_places opened) or from this box — his chat says which.
               // Only HER call counts, as `canContinueWithSalem` already says: a
-              // call with him opens this screen too (his free call lands here,
-              // and either call's show_places does), and his chat then said
-              // «من مكالمتك مع شوق» — and told his agent so — of a call that
-              // was with him.
+              // call with him opens this screen too (his agent call's
+              // show_places does; his free call did until 2 December), and his
+              // chat then said «من مكالمتك مع شوق» — and told his agent so — of
+              // a call that was with him.
               onPressed: () {
                 final call = context.read<CallController?>();
                 final fromCall =

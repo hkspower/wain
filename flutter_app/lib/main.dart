@@ -90,7 +90,10 @@ class _WainAppState extends State<WainApp> {
           return LocalSession(
             onHeard: (words) => _call.hear(words),
             // The search screen speaks its own answer once voice is on — the
-            // web's free call turns it on the same way.
+            // web's free call turns it on the same way. On his call too, as
+            // the web's does (WainAiCall.tsx), though his answer is in his
+            // chat, which reads aloud by its own switch: there this only
+            // readies /search's voice for the next answer there.
             onAnswered: (_) => widget.state.setVoiceEnabled(true),
           );
         },
@@ -103,12 +106,16 @@ class _WainAppState extends State<WainApp> {
     // there, and so does سالم's chat from the call's last screen; a search is
     // the Search tab, switched to with its query.
     navigate: (location) {
-      // His chat is already the top route: «اكتب لسالم» from a call placed in
-      // it stays there. A second chat over it kept its own copy of the lines
-      // and saved over the other's, so the first conversation was lost
-      // (app-salem#4).
-      if (location == '/salem' && _onSalemChat()) return;
-      if (location.startsWith('/places/') || location.startsWith('/salem')) {
+      // His chat is already in the stack: «اكتب لسالم» from a call placed in
+      // it, or his free call's question, goes back to that chat. A second
+      // chat over it kept its own copy of the lines and saved over the
+      // other's, so the first conversation was lost (app-salem#4).
+      if (location == '/salem' && _toSalemChat()) return;
+      // /privacy is pushed too: from the call sheet it opens over the page,
+      // so back returns there, and `go` would have dropped that page.
+      if (location.startsWith('/places/') ||
+          location.startsWith('/salem') ||
+          location == '/privacy') {
         _router.push(location);
       } else {
         _router.go(location);
@@ -122,10 +129,22 @@ class _WainAppState extends State<WainApp> {
 
   StreamSubscription<Uri>? _links;
 
-  /// Whether his chat is the route on top (see the `navigate` above).
-  bool _onSalemChat() {
+  /// Brings his chat back to the top when it is in the stack, and says
+  /// whether it was (see the `navigate` above). What was opened over it
+  /// during his call is popped down to the chat's own page, found by its key
+  /// rather than counted: a count of the router's pages left a dialog or a
+  /// sheet over them uncounted, so the last pop took the dialog and the chat
+  /// stayed covered. `isFirst` stops it whatever happens.
+  bool _toSalemChat() {
     final matches = _router.routerDelegate.currentConfiguration.matches;
-    return matches.isNotEmpty && matches.last.matchedLocation == '/salem';
+    final at = matches.lastIndexWhere((m) => m.matchedLocation == '/salem');
+    if (at < 0) return false;
+    final chat = matches[at].pageKey;
+    _router.routerDelegate.navigatorKey.currentState?.popUntil(
+      (r) =>
+          r.isFirst || (r.settings is Page && (r.settings as Page).key == chat),
+    );
+    return true;
   }
 
   @override
@@ -239,8 +258,18 @@ class _WainAppState extends State<WainApp> {
           child: Stack(
             textDirection: TextDirection.rtl,
             children: [
+              // While the full call sheet is up the page under it takes no
+              // keyboard focus. BlockSemantics hides it from a screen reader,
+              // not from the keyboard: Tab walked the hidden page, and Enter on
+              // «ابدأ الكتابة» behind a live call pushed his chat under the
+              // sheet (2 December; the web made its page inert on 10 November).
               Positioned.fill(
-                child: OfflineFrame(child: child ?? const SizedBox.shrink()),
+                child: Selector<CallController, bool>(
+                  selector: (_, c) => c.sheetOpen,
+                  builder: (_, open, frame) =>
+                      ExcludeFocus(excluding: open, child: frame!),
+                  child: OfflineFrame(child: child ?? const SizedBox.shrink()),
+                ),
               ),
               const CallOverlay(),
             ],

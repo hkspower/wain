@@ -561,8 +561,8 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    // A call with HIM opens this screen too — his free call lands here in
-    // the app, and either call's show_places does — and the card filed the
+    // A call with HIM opens this screen too — his agent call's show_places
+    // does (his free call did until 2 December) — and the card filed the
     // job as a call with her: his chat said «من مكالمتك مع شوق» and his agent
     // was told so, of a call that was with him. Her written answer's, as the
     // web's card says after any call that did not write its `asked`.
@@ -586,7 +586,10 @@ void main() {
       final job = readJob()!;
       expect(job.by, JobAgent.shouqAnswer);
       expect(job.asked, 'بحر');
-      expect(jobContext(job, _nameOf, salem: true), isNot(contains('مكالمته مع شوق')));
+      expect(
+        jobContext(job, _nameOf, salem: true),
+        isNot(contains('مكالمته مع شوق')),
+      );
       await t.pumpWidget(const SizedBox());
     });
   });

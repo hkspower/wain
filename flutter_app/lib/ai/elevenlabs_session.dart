@@ -58,14 +58,14 @@ class ElevenLabsSession implements AgentSession {
   AgentLine? _client;
   void Function()? _onConnected;
   void Function(bool)? _onSpeaking;
-  void Function()? _onDisconnected;
+  void Function({bool dropped})? _onDisconnected;
   void Function(String)? _onError;
 
   @override
   void listen({
     required void Function() onConnected,
     required void Function(bool speaking) onSpeaking,
-    required void Function() onDisconnected,
+    required void Function({bool dropped}) onDisconnected,
     required void Function(String message) onError,
   }) {
     _onConnected = onConnected;
@@ -87,7 +87,13 @@ class ElevenLabsSession implements AgentSession {
         onStatusChange: ({required status}) {
           if (status == ConversationStatus.connected) _flush();
         },
-        onDisconnect: (_) => _onDisconnected?.call(),
+        // 0.6.1 says why the line closed: 'agent' when the agent left the
+        // room, 'user' for our own end, 'error' when the room itself
+        // disconnected (livekit_manager.dart). The reason was dropped here,
+        // so a line that went by itself read as her hanging up (C40,
+        // 2 December).
+        onDisconnect: (d) =>
+            _onDisconnected?.call(dropped: d.reason == 'error'),
         onModeChange: ({required mode}) =>
             _onSpeaking?.call(mode == ConversationMode.speaking),
         onError: _error,

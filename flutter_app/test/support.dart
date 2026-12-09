@@ -14,7 +14,7 @@ import 'package:wain/main.dart';
 class FakeSession implements AgentSession {
   void Function()? onConnected;
   void Function(bool)? onSpeaking;
-  void Function()? onDisconnected;
+  void Function({bool dropped})? onDisconnected;
   void Function(String)? onError;
   Map<String, ToolHandler> tools = {};
   String? startedAgent;
@@ -30,7 +30,7 @@ class FakeSession implements AgentSession {
   void listen({
     required void Function() onConnected,
     required void Function(bool speaking) onSpeaking,
-    required void Function() onDisconnected,
+    required void Function({bool dropped}) onDisconnected,
     required void Function(String message) onError,
   }) {
     this.onConnected = onConnected;

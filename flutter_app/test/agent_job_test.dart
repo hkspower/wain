@@ -575,4 +575,86 @@ void main() {
       lessThan(5),
     );
   });
+
+  // The web's noteTypedQuestion (review of 14 November, search#1), ported
+  // case for case on 2 December: the app's /search box had no port of it, so
+  // a question typed there left the job an earlier agent wrote, and the next
+  // agent was told the older question as the visitor's latest.
+  group('a question typed on /search', () {
+    test('replaces an earlier agent\'s list, and is local', () {
+      final s = _Store();
+      writeJob(
+        JobAgent.salemChat,
+        asked: 'قهوة',
+        shown: ['mubarakiya-tea-houses', 'gulf-road-cafes'],
+        ranked: ['mubarakiya-tea-houses', 'gulf-road-cafes'],
+        picked: 'gulf-road-cafes',
+        store: s,
+        now: T,
+      );
+      noteTypedQuestion('  بحر  ', store: s, now: T + 1000);
+      final j = readJob(store: s, now: T + 1000)!;
+      expect(j.asked, 'بحر');
+      expect(j.by, JobAgent.shouqAnswer);
+      expect(j.shown, isEmpty);
+      expect(j.picked, isNull);
+      expect(j.local, isTrue);
+      expect(jobToTell(JobAgent.salemCall, store: s, now: T + 1000), isNull);
+    });
+
+    test('an empty box keeps the job it found', () {
+      final s = _Store();
+      writeJob(
+        JobAgent.salemChat,
+        asked: 'قهوة',
+        shown: ['souq-sharq'],
+        store: s,
+        now: T,
+      );
+      noteTypedQuestion('   ', store: s, now: T + 1000);
+      expect(readJob(store: s, now: T + 1000)!.asked, 'قهوة');
+    });
+
+    test('a typing run keeps the stamp of its first question', () {
+      final s = _Store();
+      noteTypedQuestion('ب', store: s, now: T);
+      noteTypedQuestion('بح', store: s, now: T + 600000);
+      noteTypedQuestion('بحر', store: s, now: T + 1200000);
+      final j = readJob(store: s, now: T + 1200000)!;
+      expect(j.asked, 'بحر');
+      expect(j.at, T);
+      expect(
+        readJob(store: s, now: T + kJobTtl.inMilliseconds + 1),
+        isNull,
+        reason: 'gone at the half hour from the first keystroke',
+      );
+    });
+
+    test('retyping the same question changes nothing, not even on an '
+        'agent\'s list', () {
+      final s = _Store();
+      writeJob(
+        JobAgent.salemChat,
+        asked: 'قهوة',
+        shown: ['mubarakiya-tea-houses', 'gulf-road-cafes'],
+        ranked: ['mubarakiya-tea-houses', 'gulf-road-cafes'],
+        picked: 'gulf-road-cafes',
+        store: s,
+        now: T,
+      );
+      noteTypedQuestion(' قهوة ', store: s, now: T + 1000);
+      final j = readJob(store: s, now: T + 1000)!;
+      expect(j.by, JobAgent.salemChat);
+      expect(j.shown, hasLength(2));
+      expect(j.picked, 'gulf-road-cafes');
+      expect(j.local, isFalse);
+      expect(jobToTell(JobAgent.shouqCall, store: s, now: T + 1000), isNotNull);
+    });
+
+    test('with no job held, a typed question starts one', () {
+      final s = _Store();
+      noteTypedQuestion('بحر', store: s, now: T);
+      expect(readJob(store: s, now: T)!.local, isTrue);
+    });
+  });
 }

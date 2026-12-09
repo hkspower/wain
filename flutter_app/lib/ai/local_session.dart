@@ -193,9 +193,16 @@ class LocalSession implements AgentSession {
 
   void Function()? _connected;
   void Function(bool)? _speaking;
-  void Function()? _disconnected;
+  void Function({bool dropped})? _disconnected;
   void Function(String)? _error;
   bool _done = false;
+
+  /// The answer has started: the search is open under the sheet. Once only.
+  /// The cap and the final result could each reach the answer — a final word
+  /// landing while the cap's answer was still awaiting the search opened
+  /// /search twice and spoke twice (14 October). And from here on the
+  /// recogniser has nothing more to say (see [_finish]).
+  bool _answering = false;
   Timer? _answer;
   Timer? _cap;
   Timer? _silence;
@@ -204,7 +211,7 @@ class LocalSession implements AgentSession {
   void listen({
     required void Function() onConnected,
     required void Function(bool speaking) onSpeaking,
-    required void Function() onDisconnected,
+    required void Function({bool dropped}) onDisconnected,
     required void Function(String message) onError,
   }) {
     _connected = onConnected;
@@ -221,9 +228,8 @@ class LocalSession implements AgentSession {
     // No speech service, or its permission refused: said as a failure while
     // still «ringing», which the controller turns into a sentence.
     final ok = await _rec.init(
-      onError: (e) => _finish(
-        error: _silenceErrors.contains(e) ? kNoSpeech : 'recognizer',
-      ),
+      onError: (e) =>
+          _finish(error: _silenceErrors.contains(e) ? kNoSpeech : 'recognizer'),
     );
     if (_done) return;
     if (!ok) {
@@ -234,13 +240,9 @@ class LocalSession implements AgentSession {
     final ids = await _rec.localeIds().catchError((_) => <String>[]);
     if (_done) return;
     var heard = '';
-    // Once only. The cap and the final result could each reach here — a
-    // final word landing while the cap's answer was still awaiting the search
-    // opened /search twice and spoke twice (14 October).
-    var answering = false;
     Future<void> answer() async {
-      if (_done || answering) return;
-      answering = true;
+      if (_done || _answering) return;
+      _answering = true;
       _cap?.cancel();
       _silence?.cancel();
       _speaking?.call(true);
@@ -288,7 +290,18 @@ class LocalSession implements AgentSession {
   void tell(String text) {}
 
   void _finish({String? error}) {
-    if (_done) return;
+    // An error from the recogniser after the answer has started is not the
+    // call's any more: it failed the call over the search it had just opened,
+    // and the full sheet came back with «ما سمعناك» or «جوالك ما يقدر يسمعك»
+    // over the answer (2 December). speech_to_text 7.5.0 drops an error only
+    // once it reports itself not listening after a stop() — anyone's, the
+    // cap's included — so one passes while the plugin still says it is
+    // listening: after a final result, where this call stops nothing (the
+    // pause is the plugin's own), and in the moment after the cap's stop.
+    // Only the answer's timer or the hang-up ends a call that has answered,
+    // as on the web, whose call stops hearing its engine once it has
+    // answered.
+    if (_done || (error != null && _answering)) return;
     _done = true;
     _answer?.cancel();
     _cap?.cancel();

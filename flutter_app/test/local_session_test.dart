@@ -153,21 +153,25 @@ void main() {
 
   // 14 October: a Salem call with no Salem agent is the same free call, under
   // his name — it must not wait for, or reach for, her agent.
-  test(
-    'a Salem call with no Salem agent is the free call, and answers',
-    () async {
-      final rec = FakeRecognizer();
-      final c = controllerWith(rec);
-      await c.start(persona: CallPersona.salem);
-      expect(c.persona, CallPersona.salem);
-      expect(c.phase, CallPhase.live, reason: 'listening, not «failed»');
-      rec.say!('قهوة', true);
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(went.single, startsWith('/search?q='));
-      expect(answered, ['قهوة']);
-      c.dispose();
-    },
-  );
+  // And answers in HIS chat (2 December). It went to /search, which dropped
+  // his chat from the stack, and her answer card answered a question asked of
+  // him; the web answers it in his chat. The chat takes it when the sheet
+  // steps aside, as the web hands it over when its sheet does.
+  test('a Salem call with no Salem agent is the free call, and answers in his '
+      'chat', () async {
+    final rec = FakeRecognizer();
+    final c = controllerWith(rec);
+    await c.start(persona: CallPersona.salem);
+    expect(c.persona, CallPersona.salem);
+    expect(c.phase, CallPhase.live, reason: 'listening, not «failed»');
+    rec.say!('قهوة', true);
+    await Future<void>.delayed(Duration.zero);
+    expect(went, isEmpty, reason: 'nothing moves under the sheet');
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(went, ['/salem'], reason: 'his chat, not her search card');
+    expect(answered, ['قهوة']);
+    c.dispose();
+  });
 
   test('heard nothing: «ما سمعناك», not a silent end', () async {
     final rec = FakeRecognizer();
@@ -372,6 +376,77 @@ void main() {
         c.dispose();
       },
     );
+  });
+
+  // 2 December. A recogniser error that came after the answer, inside the
+  // answer's 700 ms, failed the call over the search it had just opened: the
+  // full sheet came back with «ما سمعناك», or with «جوالك ما يقدر يسمعك» and
+  // its Settings button, over the answer. speech_to_text 7.5.0 drops an error
+  // only once it reports itself not listening after a stop(), and this call
+  // stops nothing after a final word. The web stops hearing its engine once
+  // it has answered.
+  group('once it has answered, a late recogniser error changes nothing', () {
+    for (final e in [
+      'error_no_match',
+      'error_speech_timeout',
+      'error_client',
+    ]) {
+      test('$e after the final word', () async {
+        final rec = FakeRecognizer();
+        final c = controllerWith(
+          rec,
+          answerDelay: const Duration(milliseconds: 200),
+        );
+        await c.start();
+        rec.say!('قهوة', true);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.phase, CallPhase.answering);
+        rec.fail!(e);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.phase, CallPhase.answering, reason: 'not failed');
+        expect(c.error, isNull);
+        expect(went, hasLength(1));
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(c.phase, CallPhase.idle, reason: 'the answer still ends it');
+        expect(c.sheetOpen, isFalse);
+        c.dispose();
+      });
+    }
+
+    // The likelier way on a phone: the cap stops a recogniser that is still
+    // listening and answers with the partial word, and an error arriving
+    // while the plugin still reports itself listening goes through.
+    test('after the cap answered with a partial word', () async {
+      final rec = FakeRecognizer();
+      final c = controllerWith(
+        rec,
+        maxListen: const Duration(milliseconds: 40),
+        answerDelay: const Duration(milliseconds: 200),
+      );
+      await c.start();
+      rec.say!('قهوة', false);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(rec.stopped, isTrue, reason: 'the cap has landed');
+      expect(went, hasLength(1));
+      rec.fail!('error_no_match');
+      await Future<void>.delayed(Duration.zero);
+      expect(c.phase, isNot(CallPhase.failed));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(c.phase, CallPhase.idle);
+      c.dispose();
+    });
+
+    test('control: an error before the answer still fails the call', () async {
+      final rec = FakeRecognizer();
+      final c = controllerWith(rec);
+      await c.start();
+      rec.say!('قه', false);
+      rec.fail!('error_no_match');
+      await Future<void>.delayed(Duration.zero);
+      expect(c.phase, CallPhase.failed);
+      expect(c.error, CallCopy.noSpeech);
+      c.dispose();
+    });
   });
 
   test(

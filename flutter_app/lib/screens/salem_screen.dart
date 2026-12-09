@@ -108,6 +108,11 @@ class _SalemScreenState extends State<SalemScreen> {
   VoiceService? _voice;
   AppState? _app;
 
+  /// The call, for its listening state and for his free call's question;
+  /// read from socket callbacks too, so held rather than looked up.
+  CallController? _call;
+  VoidCallback? _offAsk;
+
   /// The handed-over question, until it has been asked.
   String? _handoff;
 
@@ -151,6 +156,14 @@ class _SalemScreenState extends State<SalemScreen> {
     super.initState();
     _voice = Provider.of<VoiceService?>(context, listen: false);
     _app = Provider.of<AppState?>(context, listen: false);
+    _call = Provider.of<CallController?>(context, listen: false);
+    // His free call's question comes here, to this chat, while it is open —
+    // or waits for this one when the call opened it (call_controller.dart).
+    _offAsk = _call?.onSalemAsk(_answerOwn);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final asked = _call?.takeSalemAsk();
+      if (asked != null) _answerOwn(asked);
+    });
     final q = widget.initialQuery?.trim() ?? '';
     if (q.isNotEmpty) _handoff = q.length > 120 ? q.substring(0, 120) : q;
     if (_free) {
@@ -380,6 +393,10 @@ class _SalemScreenState extends State<SalemScreen> {
 
   void _readAloud(List<SpeechPart> parts) {
     if (parts.isEmpty || !context.read<AppState>().salemReadAloud) return;
+    // Not into a call's open microphone: a reply typed while his call is up,
+    // or after «كلّم سالم» was tapped, was read into the line (2 December; the
+    // web's callListening(), 12 November).
+    if (_call?.listening ?? false) return;
     _voice?.speak(parts, persona: PersonaId.salem);
   }
 
@@ -484,7 +501,12 @@ class _SalemScreenState extends State<SalemScreen> {
       return false;
     }
     HapticFeedback.lightImpact();
-    if (_free) {
+    // A chip under an answer made here ([asked]) is answered here too, on
+    // his agent's socket as well: the list it means — his free call's answer
+    // — was never his agent's, and «غيره» or «أرخص» sent down the socket went
+    // to an agent that had not seen it (2 December; the web's `submit` since
+    // the review of 14 November). Only a typed line goes to the socket.
+    if (_free || asked != null) {
       _add(ChatText('user', text));
       _answerLocally(text, asked);
       return true;
@@ -493,6 +515,34 @@ class _SalemScreenState extends State<SalemScreen> {
     _add(ChatText('user', text));
     _wait(true);
     return true;
+  }
+
+  /// His free call's question, heard on this device: the visitor's own line
+  /// here, answered here from our own search — whatever this chat is connected
+  /// to, and whether or not a reply is on its way. [_submit] would send it to
+  /// his agent when the chat is on its socket (his call is free while the
+  /// account is off and the chat still open), which is the voice provider the
+  /// free call said its words would not reach; and it refuses while a reply is
+  /// awaited, which dropped the question (the web's `own` handover). A
+  /// follow-up, not a new question: «الثاني» means what this chat showed —
+  /// on a socket, the list his agent showed, which the job holds.
+  void _answerOwn(String question) {
+    final q = question.trim();
+    if (q.isEmpty || !mounted) return;
+    if (!_free) {
+      final held = readJob();
+      if (held != null && held.shown.isNotEmpty) {
+        _ctx = ChatContext(
+          query: held.asked,
+          ranked: held.ranked.isEmpty ? held.shown : held.ranked,
+          seen: held.shown,
+          shown: held.shown,
+        );
+        _active = held.picked;
+      }
+    }
+    _add(ChatText('user', q));
+    _answerLocally(q);
   }
 
   /// The catalogue's areas, for «السالمية» after an answer.
@@ -753,6 +803,7 @@ class _SalemScreenState extends State<SalemScreen> {
   void dispose() {
     // Leaving the chat should not leave him talking.
     if (_app?.salemReadAloud ?? false) _voice?.stop();
+    _offAsk?.call();
     _waitTimer?.cancel();
     _retryTimer?.cancel();
     _handle?.close();

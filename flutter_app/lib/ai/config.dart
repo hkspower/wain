@@ -217,6 +217,9 @@ abstract final class CallCopy {
   static const noAnswer =
       'طوّلنا نرن وما وصلنا — تأكد إنك سمحت بالمايك وجرّب مرة ثانية.';
   static const micNote = 'يحتاج إذن المايك عشان تكلّمها.';
+
+  /// The link after the microphone note — the web sheet's, the same word.
+  static const privacy = 'الخصوصية';
   static const micDenied = 'ما وصلنا صوتك — تأكد إن المايك مسموح للتطبيق.';
   static const offline = 'ما فيه إنترنت — شوق تحتاج اتصال عشان ترد.';
   static const micBlocked =

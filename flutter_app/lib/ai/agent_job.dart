@@ -231,6 +231,32 @@ void writeJob(
   }
 }
 
+/// A question the visitor typed on /search — the web's `noteTypedQuestion`,
+/// ported on 2 December with its cases. It is answered on this device, so it
+/// is the latest question and it is local: it replaces whatever job an earlier
+/// agent left, which the next agent was otherwise told as the question the
+/// visitor had just asked (the web's review of 14 November, search#1). The
+/// same question as the job holds changes nothing, whoever wrote it — a space
+/// typed after a word must not wipe the places an agent showed. A local job is
+/// replaced in place and keeps its stamp, so the half hour runs from the first
+/// question of a typing run, not from each keystroke. An empty box keeps the
+/// job it found.
+void noteTypedQuestion(String asked, {JobStore? store, int? now}) {
+  final text = asked.trim();
+  if (text.isEmpty) return;
+  final held = readJob(store: store, now: now);
+  if (held != null && held.asked == _cut(text, _maxAsked)) return;
+  writeJob(
+    JobAgent.shouqAnswer,
+    asked: text,
+    shown: const [],
+    local: true,
+    store: store,
+    now: now,
+    at: held != null && held.local ? held.at : null,
+  );
+}
+
 /// The place the visitor pointed at or opened, kept with the job it belongs
 /// to. It stays in the job where the job showed it, or where the agent that
 /// wrote the answer offered it — the question stays with it. Anything else
