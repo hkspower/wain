@@ -1863,6 +1863,19 @@
          again and could sit on a heading until the next scroll. Re-check when a
          transition ends. */
       document.addEventListener("transitionend", onScroll, { passive: true });
+      /* the reveal also moves a heading DURING its transition, not only when it
+         lands: for the length of a transition the pill is re-checked each frame
+         (at most about a second after the last one starts, so a transition that
+         never ends cannot keep it running). */
+      var liveUntil = 0, liveRaf = 0;
+      function liveTick() {
+        place();
+        liveRaf = performance.now() < liveUntil ? requestAnimationFrame(liveTick) : 0;
+      }
+      document.addEventListener("transitionrun", function () {
+        liveUntil = performance.now() + 900;
+        if (!liveRaf) liveRaf = requestAnimationFrame(liveTick);
+      }, { passive: true });
       addEventListener("resize", function () { measure(); onScroll(); });
       /* the pill is measured once and cached, so the measurement has to wait for
          the Arabic label to be set in Cairo: measured in the fallback face the
