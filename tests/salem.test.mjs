@@ -126,7 +126,9 @@ await section('a finger on a card does not move the map under it (iPhone)', asyn
   // content under a tap as a hover menu and drops the click — the first tap on
   // any card but the first opened nothing (8 October). Chromium has no such
   // observer, so what is held here is the cause: a finger's pointerenter
-  // chooses nothing, and a mouse's still does (so the check can see a choice).
+  // lights nothing, and a mouse's lights the card (so the check can see the
+  // ring). Since 2 December a mouse only LIGHTS it: the share panel's place is
+  // moved by a choice alone (C8, the section after this one).
   const { ctx, p } = await fresh('/salem/');
   await ask(p, 'قهوة');
   const second = p.locator('[data-salem-places]').last().locator('li[data-slug]').nth(1);
@@ -143,10 +145,423 @@ await section('a finger on a card does not move the map under it (iPhone)', asyn
   await enter('touch');
   await p.waitForTimeout(300);
   ok('a finger touching it chooses nothing, so the map stays still under the tap', (await ringed()) === false);
+  // The share panel's place: the plan line names it.
+  const pressed = () => p.locator('[data-salem-places]').last().locator('[data-plan-what]')
+    .first().textContent({ timeout: 2000 }).then((t) => t?.trim() ?? null, () => null);
+  const restingChoice = await pressed();
   await enter('mouse');
   await p.waitForTimeout(300);
-  ok('a mouse pointing at it still chooses it', (await ringed()) === true);
+  ok('a mouse pointing at it lights it', (await ringed()) === true);
+  ok('…and does not choose it: the share panel stays on the place it was on', (await pressed()) === restingChoice && !!restingChoice,
+    `${await pressed()} vs ${restingChoice}`);
   await ctx.close();
+});
+
+/** The share panel's chosen place, the job's pick, and the ring, on the newest answer. */
+const choiceState = (p) => p.evaluate(() => {
+  const block = [...document.querySelectorAll('[data-salem-places]')].at(-1);
+  const job = (() => { try { return JSON.parse(sessionStorage.getItem('wain:job:v1') ?? 'null'); } catch { return null; } })();
+  return {
+    // The share panel's place: its plan line names it.
+    pressed: block?.querySelector('[data-plan-what]')?.textContent.trim() ?? null,
+    picked: job?.picked ?? null,
+    ringed: [...(block?.querySelectorAll('li[data-slug]') ?? [])].filter((li) => li.className.includes('ring-sun-400')).map((li) => li.dataset.slug),
+  };
+}).catch(() => null);
+/** The newest answer's cards: slug and name, in order. */
+const answerCards = (p) => p.locator('[data-salem-places]').last().locator('li[data-slug]').evaluateAll((lis) =>
+  lis.map((li) => ({ slug: li.dataset.slug, name: li.querySelector('h2')?.textContent.trim() ?? '', text: li.textContent }))).catch(() => []);
+/** The share panel's «أي مكان؟» chips on the newest answer, opened with «غيّر» first. */
+async function placeChips(p) {
+  const block = p.locator('[data-salem-places]').last();
+  const change = block.getByRole('button', { name: 'غيّر' });
+  if (await change.count()) await change.first().click({ timeout: 3000 }).catch(() => {});
+  return block.locator('fieldset').filter({ has: p.locator('legend', { hasText: 'أي مكان؟' }) }).locator('button');
+}
+
+await section('a mouse crossing a card lights it; only a choice moves the panel, the job and «وينه؟» (C8)', async () => {
+  /* On a desktop a mouse passing over the third card chose it: the share panel
+     moved to it, «وينه؟» and «كم سعره؟» answered about it, and the handover job
+     told the next agent the visitor had picked it (2 December's scan, C8 — the
+     split /search was given on 26 November, M1). The keyboard's version of the
+     same: tabbing across the cards chose the last one crossed. */
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW' });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(10_000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.route('**openstreetmap.org**', (r) => r.abort());
+  await p.goto(`${B}/salem/`, { waitUntil: 'networkidle' });
+  await ask(p, 'مطعم');
+  const cards = await answerCards(p);
+  ok('control: «مطعم» has at least three cards', cards.length >= 3, JSON.stringify(cards.slice(0, 4)));
+  const [first, , third] = cards;
+  const rest = await choiceState(p);
+  ok('control: at rest the panel is on the first place and nothing is picked', rest?.pressed === first?.name && rest?.picked === null, JSON.stringify(rest));
+
+  const card3 = p.locator('[data-salem-places]').last().locator('li[data-slug]').nth(2);
+  await card3.locator('a').first().focus({ timeout: 2000 }).catch(() => {});
+  await p.waitForTimeout(200);
+  let s = await choiceState(p);
+  ok('keyboard focus on the third card lights it', JSON.stringify(s?.ringed) === JSON.stringify([third?.slug]), JSON.stringify(s));
+  ok('…and chooses nothing: the panel and the job are where they were', s?.pressed === first?.name && s?.picked === null, JSON.stringify(s));
+  await p.evaluate(() => document.activeElement?.blur()).catch(() => {});
+
+  const box = await card3.boundingBox().catch(() => null);
+  if (box) await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await p.waitForTimeout(300);
+  s = await choiceState(p);
+  ok('a mouse over the third card lights it', JSON.stringify(s?.ringed) === JSON.stringify([third?.slug]), JSON.stringify(s));
+  ok('…and the share panel stays on the first place', s?.pressed === first?.name, JSON.stringify(s));
+  ok('…and the job is not told it was picked', s?.picked === null, JSON.stringify(s));
+  const input = await p.locator('#salem-q').boundingBox().catch(() => null);
+  if (input) await p.mouse.move(input.x + input.width / 2, input.y + input.height / 2, { steps: 4 });
+  await p.waitForTimeout(300);
+  s = await choiceState(p);
+  ok('the mouse leaving it puts the light out', (s?.ringed ?? ['?']).length === 0, JSON.stringify(s));
+  await ask(p, 'وينه؟');
+  let said = await lastSaid(p);
+  ok('«وينه؟» after the mouse crossed a card is about the first place', said.includes(first?.name ?? '∅') && !said.includes(third?.name ?? '∅'), said);
+
+  const chosen = await placeChips(p);
+  await chosen.filter({ hasText: third?.name ?? '∅' }).first().click({ timeout: 3000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  s = await choiceState(p);
+  ok('a choice in the panel moves it', s?.pressed === third?.name, JSON.stringify(s));
+  ok('…and is the pick the job carries', s?.picked === third?.slug, JSON.stringify(s));
+  await ask(p, 'كم سعره؟');
+  said = await lastSaid(p);
+  ok('…and «كم سعره؟» is then about it', said.includes(third?.name ?? '∅'), said);
+  ok('no page errors', errors.length === 0, errors.join(' | '));
+  // A guard, true before as well (focus chose then): a card clicked is a
+  // choice, and the place it opens is the pick the job carries.
+  const second = cards[1];
+  await p.locator('[data-salem-places]').first().locator('li[data-slug]').nth(1).locator('a').first().click({ timeout: 3000 }).catch(() => {});
+  await p.waitForURL((u) => new URL(u).pathname.startsWith('/places/'), { timeout: 6000 }).catch(() => {});
+  const opened = await p.evaluate(() => { try { return JSON.parse(sessionStorage.getItem('wain:job:v1') ?? 'null')?.picked ?? null; } catch { return null; } }).catch(() => null);
+  ok('a card clicked opens its place, and is the pick the job carries', !!second && opened === second.slug && new URL(p.url()).pathname === `/places/${second.slug}/`, `${opened} at ${p.url()}`);
+  await ctx.close();
+});
+
+/** A pin on the newest answer's map for a place other than `not` (or for
+ *  `want`), whose middle a pointer reaches, with the map scrolled into the
+ *  transcript's view first. */
+const pinOn = (p, not, want = null) => p.evaluate(([skip, only]) => {
+  const block = [...document.querySelectorAll('[data-salem-places]')].at(-1);
+  block?.querySelector('[data-map-frame]')?.scrollIntoView({ block: 'center' });
+  for (const a of block?.querySelectorAll('[data-map-frame] a[href^="/places/"]') ?? []) {
+    const slug = a.getAttribute('href').match(/^\/places\/([^/?#]+)/)?.[1];
+    if (!slug || slug === skip || (only && slug !== only)) continue;
+    const r = a.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    if (hit && a.contains(hit)) return { slug, x, y };
+  }
+  return null;
+}, [not, want]).catch(() => null);
+
+await section('a pin opened is a choice on every device; a pin focused is not (C8, the map)', async () => {
+  /* With the cards split into «lit» and «chosen», the map chose only where
+     there is no hover: on a desktop a pin clicked opened its place and the
+     handover job never heard of it — the strongest choice a visitor makes —
+     and where there is no hover a pin FOCUSED (a tablet's keyboard, a screen
+     reader moving the focus) still chose every pin it crossed (the review of
+     2 December). A pin is a choice when it is clicked or tapped, on every
+     device, and never when it is only focused. */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW' });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(10_000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.route('**openstreetmap.org**', (r) => r.abort());
+    await p.goto(`${B}/salem/`, { waitUntil: 'networkidle' });
+    await ask(p, 'مطعم');
+    const cards = await answerCards(p);
+    const pin = await pinOn(p, cards[0]?.slug);
+    ok('desktop: control: a pin for another place is on the map, and reachable', !!pin, JSON.stringify(pin));
+    if (pin) {
+      await p.mouse.move(pin.x, pin.y, { steps: 4 });
+      await p.mouse.click(pin.x, pin.y);
+    }
+    await p.waitForURL((u) => new URL(u).pathname.startsWith('/places/'), { timeout: 6000 }).catch(() => {});
+    ok('desktop: control: the pin opened its place', !!pin && new URL(p.url()).pathname === `/places/${pin.slug}/`, p.url());
+    const picked = await p.evaluate(() => { try { return JSON.parse(sessionStorage.getItem('wain:job:v1') ?? 'null')?.picked ?? null; } catch { return null; } }).catch(() => null);
+    ok('desktop: …and it is the pick the job carries', !!pin && picked === pin.slug, `${picked} vs ${pin?.slug}`);
+    ok('desktop: no page errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, p, errors } = await fresh('/salem/');
+    await p.route('**openstreetmap.org**', (r) => r.abort());
+    await ask(p, 'مطعم');
+    const cards = await answerCards(p);
+    const pin = await pinOn(p, cards[0]?.slug);
+    ok('a phone: control: a pin for another place is on the map, and reachable', !!pin, JSON.stringify(pin));
+    const rest = await choiceState(p);
+    await p.evaluate((slug) => [...document.querySelectorAll('[data-salem-places]')].at(-1)
+      ?.querySelector(`[data-map-frame] a[href^="/places/${slug}"]`)?.focus(), pin?.slug).catch(() => {});
+    await p.waitForTimeout(300);
+    const focusedOn = await p.evaluate(() => document.activeElement?.getAttribute('href') ?? null).catch(() => null);
+    ok('a phone: control: the pin has the focus', !!pin && !!focusedOn?.startsWith(`/places/${pin.slug}`), String(focusedOn));
+    let s = await choiceState(p);
+    ok('a phone: a pin focused chooses nothing: the share panel stays', !!rest?.pressed && s?.pressed === rest.pressed, `${s?.pressed} vs ${rest?.pressed}`);
+    ok('a phone: …and the job is not told it was picked', s?.picked === rest?.picked, `${s?.picked} vs ${rest?.picked}`);
+    await p.evaluate(() => document.activeElement?.blur()).catch(() => {});
+    await p.waitForTimeout(200);
+    // Measured again: the focus may have moved the transcript under it.
+    const at = pin && (await pinOn(p, cards[0]?.slug, pin.slug));
+    if (at) await p.touchscreen.tap(at.x, at.y).catch(() => {});
+    await p.waitForTimeout(400);
+    s = await choiceState(p);
+    const name = cards.find((c) => c.slug === pin?.slug)?.name;
+    ok('a phone: a pin tapped chooses its place, and stays on the page', !!name && s?.pressed === name && new URL(p.url()).pathname === '/salem/',
+      `${s?.pressed} vs ${name} at ${p.url()}`);
+    ok('a phone: …and is the pick the job carries', !!pin && s?.picked === pin.slug, `${s?.picked} vs ${pin?.slug}`);
+    ok('a phone: no page errors', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+});
+
+await section('a choice in the share panel moves the rail sideways, not the transcript (C8)', async () => {
+  /* The choice brought its card into view with scrollIntoView, which scrolls
+     every box above it too: on a phone the transcript went back up from the
+     share panel just pressed to the rail, and on /callcenter the page itself
+     moved. */
+  const { ctx, p, errors } = await fresh('/salem/', { width: 320, height: 568 });
+  await ask(p, 'مطعم');
+  await p.waitForTimeout(1700);
+  const chips = await placeChips(p);
+  await p.waitForTimeout(300);
+  const set = await p.evaluate(() => {
+    const log = document.querySelector('[role="log"]');
+    const block = [...document.querySelectorAll('[data-salem-places]')].at(-1);
+    const fieldset = [...(block?.querySelectorAll('fieldset') ?? [])].find((f) => f.querySelector('legend')?.textContent.includes('أي مكان'));
+    if (!log || !fieldset) return null;
+    log.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+    log.scrollTop += fieldset.getBoundingClientRect().top - log.getBoundingClientRect().top - 40;
+    return true;
+  }).catch(() => null);
+  await p.waitForTimeout(400);
+  const before = await p.evaluate(() => {
+    const log = document.querySelector('[role="log"]');
+    const rail = [...document.querySelectorAll('[data-salem-places] ul')].at(-1);
+    return { top: log.scrollTop, railAbove: rail.getBoundingClientRect().bottom <= log.getBoundingClientRect().top + 1 };
+  }).catch(() => null);
+  ok('control: the share panel is in view and the rail is above it', !!set && !!before?.railAbove, JSON.stringify(before));
+  const last = await chips.last().textContent({ timeout: 2000 }).then((t) => t?.trim(), () => null);
+  await chips.last().click({ timeout: 3000 }).catch(() => {});
+  await p.waitForTimeout(900);
+  const after = await p.evaluate((name) => {
+    const log = document.querySelector('[role="log"]');
+    const rail = [...document.querySelectorAll('[data-salem-places] ul')].at(-1);
+    const li = [...rail.querySelectorAll('li[data-slug]')].find((x) => x.querySelector('h2')?.textContent.trim() === name);
+    const r = rail.getBoundingClientRect(), c = li?.getBoundingClientRect();
+    return { top: log.scrollTop, inRail: !!c && c.left >= r.left - 1 && c.right <= r.right + 1 };
+  }, last).catch(() => null);
+  ok('control: the chip chosen is a place in the rail', !!last && after !== null, String(last));
+  ok('the transcript did not move', !!before && !!after && Math.abs(after.top - before.top) <= 2, JSON.stringify({ before, after }));
+  ok('…and its card is in the rail\'s own view', !!after?.inRail, JSON.stringify(after));
+  ok('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+});
+
+/**
+ * What a screen reader is handed: the text added INSIDE a live log that was
+ * already on the page. A log inserted with its content in it is not counted
+ * (a region's first content is not announced), nor is anything under an
+ * aria-live="off" below the log, or hidden. Counting starts once the parser
+ * is done. The same recorder as callcenter.test.mjs.
+ */
+const LIVE_RECORDER = () => {
+  window.__announced = [];
+  const spoken = (node) => {
+    if (node.nodeType === 3) return node.textContent;
+    if (node.nodeType !== 1 || node.getAttribute('aria-live') === 'off' || node.hidden || node.getAttribute('aria-hidden') === 'true') return '';
+    let s = '';
+    for (const c of node.childNodes) s += spoken(c);
+    return s;
+  };
+  new MutationObserver((records) => {
+    for (const r of records) {
+      const target = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+      const log = target?.closest('[role="log"]');
+      if (!log || log.getAttribute('aria-live') === 'off') continue;
+      const off = target.closest('[aria-live="off"]');
+      if (off && off !== log && log.contains(off)) continue;
+      // Added under something hidden (the share panel's closed chips): not read.
+      const unseen = target.closest('[hidden], [aria-hidden="true"]');
+      if (unseen && log.contains(unseen)) continue;
+      for (const n of r.addedNodes) {
+        const t = spoken(n).trim();
+        if (t) window.__announced.push(t);
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => { window.__announced = []; });
+};
+async function recorded(path, viewport = { width: 390, height: 844 }, init) {
+  const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true, locale: 'ar-KW' });
+  await ctx.addInitScript(LIVE_RECORDER);
+  if (init) await ctx.addInitScript(init);
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(10_000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.route('**openstreetmap.org**', (r) => r.abort());
+  await p.goto(`${B}${path}`, { waitUntil: 'networkidle' });
+  return { ctx, p, errors };
+}
+const announced = (p) => p.evaluate(() => window.__announced.join(' ¶ ')).catch(() => null);
+
+await section('a place reply is read out as his sentence, not as every card and button (C12)', async () => {
+  /* One «قهوة» queued 550–900 characters in the polite log: the whole rail of
+     cards, the map's buttons and the follow-up chips, after his one line
+     (2 December's scan, C12). The cards stay in the log to be read at will;
+     only his words, and the share panel's outcome, are spoken as they come. */
+  const { ctx, p, errors } = await recorded('/salem/', { width: 390, height: 844 }, () => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    window.open = () => null;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } });
+  });
+  await p.evaluate(() => { window.__announced = []; });
+  await ask(p, 'قهوة');
+  const said = await lastSaid(p);
+  const cards = await answerCards(p);
+  const heard = (await announced(p)) ?? '';
+  ok('control: the answer has cards', cards.length >= 2, JSON.stringify(cards.map((c) => c.slug)));
+  ok('his sentence is read out', !!said && heard.includes(said.trim()), heard.slice(0, 200));
+  // A card read whole: its name, area, rating and price in one run. The names
+  // alone are not the test — the share panel names its place, and is read.
+  ok('the cards are not read out as they arrive', cards.length > 0 && cards.every((c) => !heard.includes(c.text)),
+    cards.filter((c) => heard.includes(c.text)).map((c) => c.slug).join(', ') || heard.slice(0, 200));
+  ok('nor the map\'s link', !heard.includes('شوف الكل بالبحث'), heard.slice(0, 300));
+  const row = await p.locator('[data-followups]').last().textContent({ timeout: 2000 }).catch(() => null);
+  ok('nor the follow-up chips', !!row && !heard.includes(row), String(row));
+  await p.evaluate(() => { window.__announced = []; });
+  await p.locator('[role="log"]').getByRole('button', { name: 'رسّلها' }).first().click().catch(() => {});
+  await p.waitForTimeout(500);
+  ok('the share panel\'s outcome is still read out', ((await announced(p)) ?? '').includes('انتسخت'), String(await announced(p)));
+  ok('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+});
+
+await section('a kept conversation is not read out again when the chat comes back (C18)', async () => {
+  /* The kept transcript was added to the live log after the chat mounted, so
+     every return to /salem re-read the whole old conversation — about twenty
+     additions and a thousand characters (2 December's scan, C18). */
+  const { ctx, p, errors } = await recorded('/salem/');
+  await ask(p, 'بحر');
+  await ask(p, 'شكراً');
+  await p.reload({ waitUntil: 'networkidle' }).catch(() => {});
+  await p.waitForTimeout(1200);
+  ok('control: reloaded, the conversation is back', (await p.locator('[role="log"] p', { hasText: /^بحر$/ }).count()) === 1);
+  ok('…and none of it is read out again', (await announced(p)) === '', String(await announced(p)).slice(0, 200));
+  await ask(p, 'مطعم');
+  const said = await lastSaid(p);
+  ok('…while his next reply still is', !!said && ((await announced(p)) ?? '').includes(said.trim()), String(await announced(p)).slice(0, 200));
+
+  await p.locator('[role="log"] a[href^="/places/"]').first().click({ timeout: 3000 }).catch(() => {});
+  await p.waitForURL((u) => new URL(u).pathname.startsWith('/places/'), { timeout: 6000 }).catch(() => {});
+  ok('control: a card opened its place', new URL(p.url()).pathname.startsWith('/places/'), p.url());
+  await p.evaluate(() => { window.__announced = []; }).catch(() => {});
+  await p.goBack().catch(() => {});
+  await p.waitForURL((u) => new URL(u).pathname === '/salem/', { timeout: 6000 }).catch(() => {});
+  await p.locator('[role="log"] p', { hasText: /^مطعم$/ }).first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(1000);
+  ok('control: Back from the place, the conversation is back', (await p.locator('[role="log"] p', { hasText: /^مطعم$/ }).count()) === 1);
+  ok('…and none of it is read out again', (await announced(p)) === '', String(await announced(p)).slice(0, 200));
+  ok('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+});
+
+await section('a message is laid out in its own direction, and the empty box is right to left (C3)', async () => {
+  /* dir="auto" (26 November, M11) takes the first strong letter: «KFC وين أقرب
+     واحد؟» became a left-to-right line, read «وين أقرب واحد؟ KFC», and the empty
+     box — no letter at all — was left to right with its placeholder against
+     the send button (2 December's scan, C3). Latin alone stays left to right. */
+  const { ctx, p, errors } = await fresh('/salem/');
+  const box = p.locator('#salem-q');
+  await box.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  ok('the empty box is right to left', await box.evaluate((el) => el.matches(':dir(rtl)')).catch(() => false));
+  await box.fill('ok').catch(() => {});
+  ok('control: Latin typed in it is left to right', await box.evaluate((el) => el.matches(':dir(ltr)')).catch(() => false));
+  await box.fill('   ').catch(() => {});
+  ok('…and spaces alone are right to left', await box.evaluate((el) => el.matches(':dir(rtl)')).catch(() => false));
+  await box.fill('').catch(() => {});
+  const glyphs = (text) => p.evaluate((t) => {
+    const el = [...document.querySelectorAll('[role="log"] .justify-end p')].filter((e) => e.textContent === t).at(-1);
+    const node = el?.firstChild;
+    if (!node) return null;
+    const left = (i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect().left; };
+    const s = node.textContent;
+    const all = [...s].map((ch, i) => (ch.trim() ? left(i) : Infinity));
+    return { rtl: el.matches(':dir(rtl)'), min: Math.min(...all),
+      K: s.includes('K') ? left(s.indexOf('K')) : null, waw: s.includes('و') ? left(s.indexOf('و')) : null,
+      q: s.includes('؟') ? left(s.indexOf('؟')) : null,
+      k: s.includes('k') ? left(s.indexOf('k')) : null, bang: s.includes('!') ? left(s.indexOf('!')) : null };
+  }, text).catch(() => null);
+  const mixed = 'KFC وين أقرب واحد؟';
+  await ask(p, mixed);
+  const m = await glyphs(mixed);
+  ok('a message with Arabic in it is right to left, whatever it starts with', m?.rtl === true, JSON.stringify(m && { rtl: m.rtl }));
+  ok('…so it reads «KFC وين…» from the right: the brand starts the line', !!m && m.K !== null && m.waw !== null && m.K > m.waw, JSON.stringify(m && { K: m.K, waw: m.waw }));
+  ok('…and «؟» ends it, on the left', !!m && m.q !== null && m.q <= m.min + 0.5, JSON.stringify(m && { q: m.q, min: m.min }));
+  const latin = 'ok thx!';
+  await ask(p, latin);
+  const l = await glyphs(latin);
+  ok('control: Latin alone is still left to right, «!» after it on the right', !!l && !l.rtl && l.k !== null && l.bang !== null && l.bang > l.k, JSON.stringify(l && { rtl: l.rtl, k: l.k, bang: l.bang }));
+  ok('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+});
+
+/** /salem's header against its frame: one row at the usual size, nothing pushed off at large text. */
+const salemHeader = (p) => p.evaluate(() => {
+  const head = document.querySelector('header');
+  if (!head) return null;
+  const frame = head.parentElement.getBoundingClientRect();
+  const r = (el) => { const b = el.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top) }; };
+  const pill = head.querySelector('[data-shouq-launcher]');
+  const pb = pill.getBoundingClientRect();
+  const hit = document.elementFromPoint(pb.left + pb.width / 2, pb.top + pb.height / 2);
+  const name = head.querySelector('h1');
+  return {
+    frame: { l: Math.round(frame.left), r: Math.round(frame.right) },
+    first: r(head.firstElementChild), pill: r(pill), read: r(head.querySelector('button[aria-pressed]')),
+    name: { client: name.clientWidth, scroll: name.scrollWidth }, pillHit: !!hit && pill.contains(hit),
+  };
+}).catch(() => null);
+const within = (box, frame) => !!box && box.l >= frame.l - 0.5 && box.r <= frame.r + 0.5;
+
+await section('his header wraps at large text instead of pushing his call off (C17)', async () => {
+  /* At 200% text, or a phone zoomed to 200% (195 CSS px), the header's row ran
+     past the frame: «كلّم سالم» was clipped off whole and his name was 0px wide
+     (2 December's scan, C17). The usual sizes stay one row. */
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    const { ctx, p } = await fresh('/salem/', { width, height });
+    const m = await salemHeader(p);
+    ok(`${width}: his header is one row: the call is level with the back button`, !!m && Math.abs(m.pill.t - m.first.t) <= 1, JSON.stringify(m));
+    await ctx.close();
+  }
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW' });
+    const p = await ctx.newPage();
+    await p.goto(`${B}/salem/`, { waitUntil: 'networkidle' });
+    const m = await salemHeader(p);
+    ok('1280: his header is one row', !!m && Math.abs(m.pill.t - m.first.t) <= 1, JSON.stringify(m));
+    await ctx.close();
+  }
+  for (const [label, viewport, text] of [['390 at 200% text', { width: 390, height: 844 }, '200%'], ['195, a phone zoomed to 200%', { width: 195, height: 422 }, null]]) {
+    const { ctx, p } = await fresh('/salem/', viewport);
+    if (text) await p.evaluate((t) => { document.documentElement.style.fontSize = t; }, text).catch(() => {});
+    await p.waitForTimeout(300);
+    const m = await salemHeader(p);
+    ok(`${label}: «كلّم سالم» is inside the frame`, !!m && within(m.pill, m.frame), JSON.stringify(m));
+    ok(`${label}: …and a tap reaches it`, !!m?.pillHit, JSON.stringify(m));
+    ok(`${label}: «اقرا لي الردود» is inside the frame`, !!m && within(m.read, m.frame), JSON.stringify(m));
+    ok(`${label}: his name is shown whole`, !!m && m.name.client > 0 && m.name.scroll <= m.name.client + 1, JSON.stringify(m?.name));
+    await ctx.close();
+  }
 });
 
 await section('he answers what is said, not only what is searched', async () => {

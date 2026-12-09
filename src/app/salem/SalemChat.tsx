@@ -179,6 +179,22 @@ function scrollOwn(el: HTMLElement, top: number, behavior: ScrollBehavior, hold:
 const isCardLine = (m: ChatLine) => m.role === "places" || m.role === "place" || m.role === "where";
 
 /**
+ * The direction a line is laid out in, for the bubbles and the box: left to
+ * right only when it has a letter and none of them is Arabic («ok thx!»,
+ * «ba7ar», a link), right to left otherwise — empty, spaces, an emoji, digits.
+ * Not dir="auto" (UX survey M11, 26 November): auto takes the first strong
+ * letter, so «KFC وين أقرب واحد؟» became a line laid out left to right, read
+ * «وين أقرب واحد؟ KFC», and the empty box, with no letter at all, was ltr with
+ * its placeholder against the send button (2 December's scan, C3).
+ * Script_Extensions, so a lone «؟» or «،» counts as Arabic.
+ */
+const ARABIC = /\p{Script_Extensions=Arabic}/u;
+const LETTER = /\p{L}/u;
+function textDir(text: string): "ltr" | "rtl" {
+  return LETTER.test(text) && !ARABIC.test(text) ? "ltr" : "rtl";
+}
+
+/**
  * This chat's window on a phone held sideways, for its maps (SearchMap's
  * `maxHeight`): the screen's short side less the header, the notice and the
  * box (69 + 49 + 68px) and a margin. Fitted at the wide frame's 2.2:1, «بحر»'s
@@ -205,11 +221,23 @@ function sidewaysRoom(): number {
   return sideways && short <= PHONE_SHORT_SIDE_PX ? short - SIDEWAYS_CHROME_PX : 0;
 }
 
-export default function SalemChat({ inline = false }: { inline?: boolean } = {}) {
+export default function SalemChat({ inline = false, active = true }: { inline?: boolean; active?: boolean } = {}) {
   /* On the full-screen /salem the rows centre a 42rem column with padding
      of 50% − 21rem. Inline, in /callcenter's narrow column, that padding went
      negative and every row touched the box's edge (UX survey M5). */
   const wide = inline ? "" : "md:px-[calc(50%-21rem)]";
+  // His name heads /salem. Inline it sits under /callcenter's own h1, which
+  // the page lacked: his name was its only h1, and only on his tab (C43).
+  const Name = inline ? "h2" : "h1";
+  /* `active`: on /callcenter this chat stays mounted behind شوق's tab, its line
+     open, so a switch keeps the conversation (CallCenter.tsx, C1). A reply that
+     arrives there is kept, and not read aloud over her tab; a reading under way
+     stops when his tab is left. */
+  const shownRef = useRef(active);
+  shownRef.current = active;
+  useEffect(() => {
+    if (!active) stopVoice();
+  }, [active]);
   const [free, setFree] = useState(FREE);
   const freeRef = useRef(FREE);
   const [status, setStatus] = useState<SalemStatus>(FREE ? "connected" : "connecting");
@@ -328,13 +356,26 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
   // lives on its socket, and a transcript restored without the session behind
   // it would be a chat that cannot answer. Restored after mount — the HTML is
   // one file for everybody.
+  //
+  // And into a NEW log, not the one on the page: added to the live log that
+  // was already there, the whole old conversation was read out again on every
+  // return (about twenty additions, a thousand characters; 2 December's scan,
+  // C18). `logKey` makes React create the log afresh in the same commit as the
+  // restored lines, so they are its first content. That a live region does not
+  // read out what it is created with is assumed, as the suites' recorder
+  // models it in Chromium; no screen reader was run. The lines after them are
+  // read. Reading storage while rendering instead would differ from the HTML
+  // as sent: the hydration error (React's 418) this page has met.
   const restoredRef = useRef(false);
+  const [logKey, setLogKey] = useState(0);
   function restoreKept(): boolean {
     try {
       const raw = sessionStorage.getItem(KEPT);
       const kept = raw ? (JSON.parse(raw) as { messages?: ChatLine[]; ctx?: ChatContext | null }) : null;
       if (!kept?.messages?.length) return false;
       setMessages(kept.messages);
+      setLogKey((k) => k + 1);
+      lastTopRef.current = 0;
       ctxRef.current = kept.ctx ?? null;
       return true;
     } catch {
@@ -394,7 +435,12 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
     params.delete("q");
     params.delete("from");
     const rest = params.toString();
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+    // The hash too: /callcenter keeps its tab there (#salem, CallCenter.tsx).
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`
+    );
   }, []);
   useEffect(() => {
     const ask = (event: Event) => {
@@ -620,7 +666,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
         }
       }
       setMessages((prev) => [...prev, ...lines]);
-      if (readAloudRef.current && parts.length) speak(parts, { persona: "salem" });
+      if (readAloudRef.current && shownRef.current && parts.length) speak(parts, { persona: "salem" });
     } catch {
       setMessages((prev) => [...prev, { role: "system", text: WAIN_AI_CHAT_COPY.noReply }]);
     } finally {
@@ -753,7 +799,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
         // talk over the caller and into the open microphone. /search holds its
         // voice for the same reason (callListening, lib/wain-ai-bus.ts; R14,
         // 15 October's sweep).
-        if (m.role === "agent" && readAloudRef.current && !callListening()) speak([{ text: m.text }], { persona: "salem" });
+        if (m.role === "agent" && readAloudRef.current && shownRef.current && !callListening()) speak([{ text: m.text }], { persona: "salem" });
       },
       onNoReply: () => setMessages((prev) => [...prev, { role: "system", text: WAIN_AI_CHAT_COPY.noReply }]),
       onSlow: () => setSlow(true),
@@ -831,7 +877,24 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
   // nothing has been asked since it, so the divider and his greeting are on
   // screen. Read from the newest reply's first line, as it was, that line was
   // the previous conversation's, and the view went back to it.
+  //
+  // Behind شوق's tab on /callcenter (`active` false) the transcript has no
+  // size, so a follow there scrolled nothing, and his tab came back with the
+  // reply starting at the transcript's foot (the review of the C1 change). It
+  // waits for the tab instead; a return with nothing new leaves the view where
+  // the visitor left it.
+  const shownBeforeRef = useRef(active);
+  const missedRef = useRef(false);
   useEffect(() => {
+    const was = shownBeforeRef.current;
+    shownBeforeRef.current = active;
+    if (!active) {
+      if (was) followUntilRef.current = 0;
+      else missedRef.current = true;
+      return;
+    }
+    if (!was && !missedRef.current) return;
+    missedRef.current = false;
     const el = listRef.current;
     if (!el || !stickRef.current) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -909,7 +972,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
       if (el.scrollTop >= Math.min(before, to) - 1 && el.scrollTop <= Math.max(before, to) + 1) toStart();
     });
     return () => cancelAnimationFrame(raf);
-  }, [messages, pending, status, free]);
+  }, [messages, pending, status, free, active]);
 
   // The transcript's content is not one fixed height: a map is fitted after its
   // reply is drawn, and the typing dots grow a «ثواني ويرد عليك» line. While the
@@ -926,7 +989,9 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
     });
     ro.observe(content);
     return () => ro.disconnect();
-  }, []);
+    // The log is created afresh around a restored conversation (logKey), and
+    // its content with it: observe the new one.
+  }, [logKey]);
 
   // A restart from the keyboard: its button is gone once the line is connecting,
   // and the box is disabled while the button was pressed, so the focus is handed
@@ -1169,12 +1234,27 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
     // Inline (on /callcenter, as one tab of two): the same chat in the page's
     // flow, not over it. The fixed frame and its `data-salem-frame` marker are
     // for the page of its own only — that marker moves the call bar to the edge.
+    //
+    // Its floor is the visible height less the tabs above it (and the tab bar
+    // below, where one is drawn), up to 24rem and never under 14.5rem. A flat
+    // 24rem made the frame taller than a sideways phone, so the box loaded
+    // below the fold, and at 390×500 under the tab bar (2 December's scan,
+    // C23). A floor of the visible height alone would clip the box under an
+    // Android keyboard, which shrinks the window (the 15 October /salem
+    // defect).
+    //
+    // And never less than its own rows (min-content: the transcript, size-
+    // contained, counts as its own floor only). At 200% text the header wraps
+    // to three rows (C17), and the frame, still at its floor, cut the box off
+    // below it, where no scroll reaches (the review of the C17 and C23
+    // changes). The floor is folded into the height, max(), as min-height is
+    // taken by min-content.
     <div
       ref={frameRef}
       {...(inline ? {} : { "data-salem-frame": "" })}
       className={
         inline
-          ? "relative flex h-[min(42rem,calc(100dvh-14rem))] min-h-[24rem] flex-col overflow-hidden rounded-2xl bg-sea-950 text-white"
+          ? "relative flex h-[max(min(42rem,calc(100dvh-14rem)),clamp(14.5rem,calc(100dvh-5.5rem),24rem))] max-sm:h-[max(min(42rem,calc(100dvh-14rem)),clamp(14.5rem,calc(100dvh-9.75rem-env(safe-area-inset-bottom)),24rem))] standalone:h-[max(min(42rem,calc(100dvh-14rem)),clamp(14.5rem,calc(100dvh-9.75rem-env(safe-area-inset-bottom)),24rem))] min-h-min flex-col overflow-hidden rounded-2xl bg-sea-950 text-white"
           : "fixed inset-x-0 top-0 z-10 flex h-[var(--vvh,100dvh)] flex-col overflow-hidden bg-sea-950 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-white"
       }
     >
@@ -1182,8 +1262,14 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           (`md:px-[calc(50%-21rem)]`): the chat used to run the whole
           window, her replies against one edge, the visitor's against the
           other, and a 1200px input box (7 October). The bars stay full
-          width; only what is in them lines up. */}
-      <header className={`flex shrink-0 items-center gap-3 border-b border-white/10 bg-sea-950 px-4 py-3 ${wide}`}>
+          width; only what is in them lines up.
+
+          It wraps: the row is 16rem of fixed controls and his name, and at
+          200% text, or a phone zoomed to 200%, it ran past the frame, which
+          clipped «كلّم سالم» off whole and his name to 0px (2 December's
+          scan, C17). The name keeps 2.5rem, which every usual width from
+          320px leaves it, so those stay one row. */}
+      <header className={`flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 bg-sea-950 px-4 py-3 ${wide}`}>
         {/* In the header, not floating: this page is one fixed frame, so the
             header never scrolls away and a floating circle would sit on his
             portrait. Opened from a shared link, there is no page of ours
@@ -1202,8 +1288,8 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           height={144}
           className="size-11 shrink-0 rounded-full object-cover"
         />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-base font-bold text-white">{SALEM_NAME}</h1>
+        <div className="min-w-10 flex-1">
+          <Name className="truncate font-display text-base font-bold text-white">{SALEM_NAME}</Name>
           <p aria-live="polite" className="truncate text-xs text-sand-200">
             {statusLine}
           </p>
@@ -1233,6 +1319,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           without the visitor touching it, and a screen reader heard none of
           his replies — only the header's status line was a live region. */}
       <div
+        key={logKey}
         ref={listRef}
         role="log"
         aria-live="polite"
@@ -1259,7 +1346,9 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
         onTouchStart={() => { followUntilRef.current = 0; }}
         onPointerDown={() => { followUntilRef.current = 0; }}
         onKeyDown={() => { followUntilRef.current = 0; }}
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 ${wide}`}
+        // Inline, size-contained, so the frame's min-content (above) counts the
+        // transcript as its own floor, 2.5rem of room, and not as its length.
+        className={`${inline ? "min-h-18 contain-size" : "min-h-0"} flex-1 overflow-y-auto overscroll-contain px-4 py-4 ${wide}`}
       >
       <div ref={contentRef} className="space-y-3">
         {messages.map((m, i) => {
@@ -1329,7 +1418,8 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
             if (!place) return null;
             return (
               <div key={i} className="space-y-2">
-                <div className="w-48">
+                {/* Not read out as it arrives: see SalemPlacesResult's rail. */}
+                <div className="w-48" aria-live="off">
                   <PlaceCard place={place} headingLevel={2} />
                 </div>
                 <ShareHangout place={place} quiet />
@@ -1342,12 +1432,13 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
           return (
             <div key={i} data-line={i} className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               {m.role !== "user" && <ReplyFace />}
-              {/* dir="auto": a message typed in Latin letters or Arabizi
-                  («ok thx!») is laid out left to right inside the bubble, so
-                  its punctuation is not flung to the wrong end (UX survey M11,
-                  26 November). The bubble's own side does not change. */}
+              {/* A message typed in Latin letters or Arabizi («ok thx!») is
+                  laid out left to right inside the bubble, so its punctuation
+                  is not flung to the wrong end (UX survey M11); anything with
+                  Arabic in it stays right to left (textDir). The bubble's own
+                  side does not change. */}
               <p
-                dir="auto"
+                dir={textDir(m.text)}
                 className={`animate-bubble-in max-w-[80%] whitespace-pre-line wrap-anywhere rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   m.role === "user" ? "rounded-ee-md bg-sea-600 text-white" : "rounded-es-md bg-white text-ink-900"
                 }`}
@@ -1463,7 +1554,7 @@ export default function SalemChat({ inline = false }: { inline?: boolean } = {})
         </label>
         <input
           id="salem-q"
-          dir="auto"
+          dir={textDir(draft)}
           // «إرسال» on the iPhone keyboard's key, not a bare return: iOS names
           // the key from a form's action, and this form has none (8 October).
           enterKeyHint="send"
@@ -1522,18 +1613,60 @@ function SalemPlacesResult({
   onChip?: (chip: string, keyboard: boolean) => void;
   onActive?: (slug: string) => void;
 }) {
-  const [activeSlug, setActiveSlug] = useState<string | null>(null);
-  const target = placeBySlug(places, activeSlug) ?? places[0];
+  // The place chosen: the share panel's, and what «وينه؟», «كم سعره؟» and the
+  // handover job mean (onActive). Only a choice moves it: a card or a pin
+  // clicked (by a mouse, a finger, or Enter), or a chip in the share panel.
+  const [chosen, setChosen] = useState<string | null>(null);
+  // The place lit: a card or a pin under the mouse or the keyboard's focus. It
+  // rings the card and lifts the pin, and moves nothing else. The two were one
+  // state, so a mouse crossing the third card on its way to the box chose it:
+  // the share panel moved, «وينه؟» answered about it, and the next agent was
+  // told the visitor had picked it — and tabbing across the cards did the same
+  // (2 December's scan, C8; /search was split the same way on 26 November, M1).
+  // At rest the ring, the pin and the panel still name one place.
+  const [lit, setLit] = useState<string | null>(null);
+  const shown = lit ?? chosen;
+  const target = placeBySlug(places, chosen) ?? places[0];
   const railRef = useRef<HTMLUListElement>(null);
 
-  const choose = (slug: string | null) => {
-    setActiveSlug(slug);
-    if (!slug) return;
+  // Brings a card into the rail's own view, sideways only — a pin pressed for
+  // the seventh place pointed at a card off the screen. It was scrollIntoView,
+  // which scrolls every box above the rail too: from the share panel just
+  // pressed the transcript went back up to the rail, and on /callcenter the
+  // page itself moved (C8). The card's start meets the rail's, where it snaps.
+  const reveal = (slug: string) => {
+    const rail = railRef.current;
+    const card = rail?.querySelector<HTMLElement>(`[data-slug="${slug}"]`);
+    if (!rail || !card) return;
+    const r = rail.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+    if (c.left >= r.left && c.right <= r.right) return;
+    const style = getComputedStyle(rail);
+    const pad = parseFloat(style.scrollPaddingInlineStart) || 0;
+    const left = style.direction === "rtl" ? c.right - (r.right - pad) : c.left - (r.left + pad);
+    rail.scrollBy({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const choose = (slug: string) => {
+    setChosen(slug);
     onActive?.(slug);
-    // Bring its card into the rail's view — the rail scrolls sideways, and a
-    // pin pressed for the seventh place pointed at a card off the screen.
-    const card = railRef.current?.querySelector<HTMLElement>(`[data-slug="${slug}"]`);
-    card?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    reveal(slug);
+  };
+  // The map lights its pin under a pointer or the focus, as /search's
+  // mapActive does, and chooses nothing.
+  const fromMap = (slug: string | null) => {
+    setLit(slug);
+    if (slug) reveal(slug);
+  };
+  // A pin's click is the choice, on every device, read in the capture phase,
+  // before the pin's own: on a desktop that click opens the place, and with
+  // the map choosing only where there is no hover, the place a visitor opened
+  // from the map never reached the job; where there is no hover the pin's
+  // focus chose, so a keyboard or a screen reader crossing the pins picked
+  // each one (the review of the C8 change). The pins are the map's only links
+  // into /places/.
+  const fromPinClick = (e: React.MouseEvent) => {
+    const slug = (e.target as Element).closest?.('a[href^="/places/"]')?.getAttribute("href")?.split("/")[2];
+    if (slug && places.some((p) => p.slug === slug)) choose(slug);
   };
 
   if (!target) {
@@ -1551,30 +1684,40 @@ function SalemPlacesResult({
           snapped to the scroller's own edge, which the bleed puts on the
           screen's: the recommended place sat flush at 0px, 16px out of line
           with the rest of the answer (15 October) — the home page's rail had
-          the same fix already. */}
-      <ul role="list" ref={railRef} className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1">
+          the same fix already.
+
+          The rail, the map box and the chips are aria-live="off": they sit in
+          the transcript's polite log, and one «قهوة» queued 550–900 characters
+          of cards, map buttons and chips after his one line (2 December's
+          scan, C12). They stay in the log to be read at will. What is read
+          out as it comes is his sentence, and the share panel: once as it
+          arrives (it is not inside any of these), then its outcome lines. */}
+      <ul role="list" ref={railRef} aria-live="off" className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1">
         {places.map((place) => (
           <li
             key={place.slug}
             data-slug={place.slug}
             // A mouse only. On an iPhone a finger «enters» the card at
-            // touchstart; choosing it then pops its pin out of a map bubble,
+            // touchstart; lighting it then pops its pin out of a map bubble,
             // and iOS reads new content under a tap as a hover menu and drops
             // the click — the first tap on any card but the first opened
-            // nothing (8 October, WebKit's ContentChangeObserver). A tap still
-            // chooses it, through the focus and the page it opens.
-            onPointerEnter={(e) => e.pointerType === "mouse" && choose(place.slug)}
-            onFocus={() => choose(place.slug)}
+            // nothing (8 October, WebKit's ContentChangeObserver). A tap
+            // chooses it with the click, once iOS has taken the tap.
+            onPointerEnter={(e) => e.pointerType === "mouse" && setLit(place.slug)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setLit(null)}
+            onFocus={() => setLit(place.slug)}
+            onBlur={() => setLit(null)}
+            onClick={() => choose(place.slug)}
             className={`w-40 shrink-0 snap-start rounded-3xl transition ${
-              place.slug === activeSlug ? "ring-2 ring-sun-400 ring-offset-2 ring-offset-sea-950" : ""
+              place.slug === shown ? "ring-2 ring-sun-400 ring-offset-2 ring-offset-sea-950" : ""
             }`}
           >
             <PlaceCard place={place} headingLevel={2} />
           </li>
         ))}
       </ul>
-      <div className="rounded-3xl border border-line bg-white p-4 sm:p-5 text-ink-900">
-        <SearchMap places={places} active={activeSlug} onActive={choose} compact maxHeight={sidewaysRoom} />
+      <div aria-live="off" onClickCapture={fromPinClick} className="rounded-3xl border border-line bg-white p-4 sm:p-5 text-ink-900">
+        <SearchMap places={places} active={shown} onActive={fromMap} compact maxHeight={sidewaysRoom} />
         <Link
           href={`/search/?q=${encodeURIComponent(query)}`}
           className="mt-2 inline-flex min-h-tap items-center gap-1.5 text-xs font-semibold text-sea-700 underline-offset-2 hover:underline"
@@ -1587,7 +1730,7 @@ function SalemPlacesResult({
           choice to make, `onChoose` closing over this turn's own state. */}
       <ShareHangout place={target} choices={places.length > 1 ? places.slice(0, CHOICE_MAX) : undefined} onChoose={choose} quiet />
       {chips && chips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 pt-1" data-followups="">
+        <div aria-live="off" className="flex flex-wrap items-center gap-2 pt-1" data-followups="">
           <span className="text-xs text-sand-200">{WAIN_AI_CHAT_COPY.followLabel}</span>
           {chips.map((c) => (
             <button
@@ -1605,10 +1748,11 @@ function SalemPlacesResult({
   );
 }
 
-/** «وين بالضبط؟» — one place, on the map, with the way there. */
+/** «وين بالضبط؟» — one place, on the map, with the way there. Not read out as
+ *  it arrives: his sentence above it says where (see SalemPlacesResult). */
 function SalemWhere({ place }: { place: Place }) {
   return (
-    <div className="space-y-2 rounded-3xl border border-line bg-white p-4 sm:p-5 text-ink-900">
+    <div aria-live="off" className="space-y-2 rounded-3xl border border-line bg-white p-4 sm:p-5 text-ink-900">
       <SearchMap places={[place]} active={place.slug} compact maxHeight={sidewaysRoom} />
       <div className="flex flex-wrap gap-2">
         <a

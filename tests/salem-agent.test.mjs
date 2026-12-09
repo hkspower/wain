@@ -460,8 +460,13 @@ console.log('\n── out of credits: he answers from وين\'s own search inste
   }).catch(() => {});
   const log = qp.locator('[role="log"]');
   await log.getByText('دليل وين').first().waitFor({ timeout: 4000 }).catch(() => {});
-  ok('the transcript says the voice service is out and he answers from the guide',
+  ok('the transcript says the service is out and he answers from the guide',
     await log.getByText('دليل وين').count() > 0);
+  // A typed chat that spoke nothing was told «الخدمة الصوتية» was out
+  // (2 December's scan, C26). The owner's wording names the service alone.
+  const system = await log.locator('p[data-system]').allTextContents().catch(() => []);
+  ok('…in the owner\'s words, which name no voice',
+    system.includes('الخدمة مو متاحة الحين — أجاوبك من دليل وين.') && !system.some((t) => t.includes('الصوتية')), JSON.stringify(system));
   ok('no dead-end banner', await qp.locator('p[data-failure]').count() === 0);
   await qp.waitForFunction(() => !document.getElementById('salem-q')?.disabled, null, { timeout: 4000 }).catch(() => {});
   ok('the box is open', await qp.locator('#salem-q').isEnabled().catch(() => false));
@@ -652,7 +657,7 @@ console.log('\n── out of credits: he answers from وين\'s own search inste
     const { c, p, errs } = await socketPage('/salem/', () => {
       sessionStorage.setItem('wain:salem:v1', JSON.stringify({
         messages: [
-          { role: 'system', text: 'الخدمة الصوتية مو متاحة الحين — أجاوبك من دليل وين.' },
+          { role: 'system', text: 'الخدمة مو متاحة الحين — أجاوبك من دليل وين.' },
           { role: 'user', text: 'أبي أبراج' },
           { role: 'agent', text: 'جرّب أبراج الكويت.' },
           { role: 'place', slug: 'kuwait-towers' },
@@ -1231,6 +1236,127 @@ await section('a typed reply is not read aloud into a call that is on the line',
   await p.waitForTimeout(300);
   ok('a reply that comes while the call is on the line is not read into it', !(await p.evaluate(() => window.__said.some((t) => t.includes('ردّ أثناء المكالمة')))), JSON.stringify(await p.evaluate(() => window.__said)));
   ok('…but it is on the page', (await p.locator('[role="log"]').getByText('ردّ أثناء المكالمة').count()) > 0);
+  ok('no page errors', errs.length === 0, errs.join(' | '));
+  await c.close();
+});
+
+await section('/callcenter keeps his line across a tab switch (C1)', async () => {
+  /**
+   * The tabs rendered only the chosen panel, so leaving his tab unmounted his
+   * chat: its socket closed, and each return opened a new conversation with a
+   * new greeting — three tab openings, three sessions — and the visitor's
+   * question, his answer and the half-typed message were gone (2 December's
+   * scan, C1). His chat now opens on the first choice of his tab and stays.
+   * Read aloud is on here, so the switch is also where a reply that arrives
+   * behind شوق's tab is checked: it is kept, and not spoken over her tab.
+   */
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-KW' });
+  await c.addInitScript(() => {
+    localStorage.setItem('wain-salem-read', '1');
+    window.__said = [];
+    class Utt { constructor(t) { this.text = t; } }
+    window.SpeechSynthesisUtterance = Utt;
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speak(u) { window.__said.push(u.text); setTimeout(() => u.onend?.(), 10); },
+      cancel() {}, getVoices() { return [{ lang: 'ar-KW', name: 'stub' }]; } } });
+    // Every line his chat opens, and whether the page closed it. Each opens on
+    // its own, as a real one would, so a second line starts a second
+    // conversation and is counted as one.
+    window.__lines = [];
+    class Socket {
+      constructor(url) {
+        this.url = String(url); this.readyState = 0; this.sent = []; this.listeners = {}; this.closedByPage = false;
+        if (this.url.includes('agent_test_salem')) {
+          window.__lines.push(this); window.__salemSocket = this;
+          setTimeout(() => { if (this.readyState === 0) { this.readyState = 1; this.emit('open', {}); } }, 0);
+        }
+      }
+      addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
+      send(d) { this.sent.push(d); }
+      close() { if (this.readyState !== 3) this.closedByPage = true; this.readyState = 3; }
+      emit(type, evt) {
+        for (const fn of this.listeners[type] ?? []) {
+          try { fn(evt); } catch (e) { setTimeout(() => { throw e; }); }
+        }
+      }
+    }
+    Socket.CONNECTING = 0; Socket.OPEN = 1; Socket.CLOSING = 2; Socket.CLOSED = 3;
+    window.WebSocket = Socket;
+  });
+  const p = await c.newPage();
+  p.setDefaultTimeout(10_000);
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${B}/callcenter/`, { waitUntil: 'networkidle' });
+  ok('a visitor who never opens his tab opens no line', await p.evaluate(() => window.__lines.length === 0));
+  const choose = async (name) => {
+    await p.getByRole('tab', { name, exact: true }).click({ timeout: 3000 }).catch(() => {});
+    await p.waitForTimeout(200);
+  };
+  await choose('سالم');
+  await p.waitForFunction(() => window.__salemSocket?.readyState === 1, null, { timeout: 6000 }).catch(() => {});
+  await p.evaluate(() => {
+    const s = window.__salemSocket;
+    if (!s) return;
+    s.emit('message', { data: JSON.stringify({ type: 'conversation_initiation_metadata' }) });
+    s.emit('message', { data: JSON.stringify({ type: 'agent_response', agent_response_event: { agent_response: 'هلا والله! شنو تبي اليوم؟' } }) });
+  }).catch(() => {});
+  await p.waitForFunction(() => !document.getElementById('salem-q')?.disabled, null, { timeout: 4000 }).catch(() => {});
+  await p.locator('#salem-q').fill('قهوة').catch(() => {});
+  await p.locator('#salem-q').press('Enter').catch(() => {});
+  await p.evaluate(() => window.__salemSocket?.emit('message', { data: JSON.stringify({
+    type: 'agent_response', agent_response_event: { agent_response: 'أبشر، مقاهي المباركية.' } }) })).catch(() => {});
+  await p.locator('[role="log"] p', { hasText: 'مقاهي المباركية' }).first().waitFor({ timeout: 4000 }).catch(() => {});
+  ok('control: with his tab shown, his reply is read aloud', await p.evaluate(() => window.__said.some((t) => t.includes('مقاهي المباركية'))).catch(() => false));
+  await p.locator('#salem-q').fill('وين أحس').catch(() => {});
+  for (let i = 0; i < 2; i++) {
+    await choose('شوق');
+    await choose('سالم');
+  }
+  const lines = await p.evaluate(() => window.__lines.map((s) => ({
+    closed: s.closedByPage,
+    starts: s.sent.filter((d) => String(d).includes('conversation_initiation_client_data')).length,
+  }))).catch(() => []);
+  ok('two switches later, his chat has opened one line', lines.length === 1, JSON.stringify(lines));
+  ok('…which the page has not closed', lines.length > 0 && lines.every((l) => !l.closed), JSON.stringify(lines));
+  ok('…and one conversation was started on it', lines.reduce((n, l) => n + l.starts, 0) === 1, JSON.stringify(lines));
+  const log = p.locator('[role="log"]');
+  ok('the question and his answer are still there',
+    (await log.locator('p', { hasText: /^قهوة$/ }).count()) === 1 && (await log.getByText('أبشر، مقاهي المباركية.').count()) === 1);
+  ok('the half-typed message is still in the box', (await p.locator('#salem-q').inputValue().catch(() => null)) === 'وين أحس');
+
+  /* And a reply that comes behind her tab is where a reply is read from when
+     his tab comes back: at its start, at the top of the transcript. Hidden,
+     the transcript has no size, so the page's own follow did nothing; shown
+     again it stood where the question had left it, the reply starting at the
+     transcript's foot (the review of 2 December). So the transcript is made
+     taller than its box first, and the reply is long. */
+  await p.evaluate(() => window.__salemSocket?.emit('message', { data: JSON.stringify({
+    type: 'agent_response', agent_response_event: { agent_response: `تفاصيل: ${'كلام يطوّل الردّ '.repeat(40)}` } }) })).catch(() => {});
+  await p.waitForTimeout(300);
+  await p.locator('#salem-q').press('Enter').catch(() => {});
+  await log.locator('p', { hasText: /^وين أحس$/ }).first().waitFor({ timeout: 4000 }).catch(() => {});
+  await p.waitForTimeout(900);
+  await choose('شوق');
+  const behind = `ردّ وراء التبويب. ${'وهذا كلام طويل يملأ السطور '.repeat(25)}`;
+  await p.evaluate((text) => window.__salemSocket?.emit('message', { data: JSON.stringify({
+    type: 'agent_response', agent_response_event: { agent_response: text } }) }), behind).catch(() => {});
+  await p.waitForTimeout(400);
+  ok('a reply that comes while شوق\'s tab is shown is not read aloud over it',
+    !(await p.evaluate(() => window.__said.some((t) => t.includes('ردّ وراء التبويب'))).catch(() => true)));
+  await choose('سالم');
+  ok('…and it is in his chat when his tab comes back', (await log.getByText('ردّ وراء التبويب').count()) === 1);
+  await p.waitForTimeout(1200);
+  const where = await p.evaluate(() => {
+    const el = document.querySelector('[role="log"]');
+    const reply = [...el.querySelectorAll('p')].find((x) => x.textContent.startsWith('ردّ وراء التبويب'));
+    if (!reply) return null;
+    const l = el.getBoundingClientRect(), r = reply.getBoundingClientRect();
+    return { log: [Math.round(l.top), Math.round(l.bottom)], reply: [Math.round(r.top), Math.round(r.bottom)], tall: el.scrollHeight > el.clientHeight };
+  }).catch(() => null);
+  ok('control: the transcript is taller than its box', !!where?.tall, JSON.stringify(where));
+  ok('…and the reply is read from its start: at the top of the transcript, on screen',
+    !!where && where.reply[0] >= where.log[0] - 1 && where.reply[0] <= where.log[0] + 60, JSON.stringify(where));
   ok('no page errors', errs.length === 0, errs.join(' | '));
   await c.close();
 });

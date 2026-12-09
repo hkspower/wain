@@ -55,7 +55,9 @@ export const WAIN_AI_CHAT_COPY = {
   // changes that, so he does not offer one: the page answers from وين's own
   // search (lib/agent-health.ts) and says so once, in the transcript. It used
   // to be «سالم مو متاح الحين» with a retry button that waited 30 seconds.
-  agentFallback: "الخدمة الصوتية مو متاحة الحين — أجاوبك من دليل وين.",
+  // Not «الخدمة الصوتية»: the chat is typed, and a visitor who only typed was
+  // told a voice had failed (2 December's scan, C26; the owner's wording).
+  agentFallback: "الخدمة مو متاحة الحين — أجاوبك من دليل وين.",
   // The free build (no agent id for سالم, see wain-ai.ts): no agent behind the box,
   // so سالم answers from وين's own search inside the page. Every line here is
   // something this page does itself, so a greeting written in advance is
