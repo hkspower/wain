@@ -1609,3 +1609,40 @@ Owner: "make full improve sporta ai to answar all question". Still a rule engine
   whole site inside the job; plan first, then apply with `SPORTA_DEPLOY_CONFIRM` = the full SHA.
 - A PHP limit or a shared compose change needs an explicit owner yes and a restart plan; the restart tools restart a whole compose project.
 - The Bash privacy plugin can refuse commands that name `public/sporta-admin-brands.js`: use Grep and Read for that file.
+
+## Session record (2026-12-09: product page, bag, Arabic names, admin gallery, register) — built, NOT deployed
+
+Add-on files only (no API, no migration). Every item is on `claude/sporta-integration-tveo8b`; nothing below is live. Release scope when the owner says
+"deploy": `--only sporta-shadows.css,sporta-product-fix.css,sporta-admin-knet.css` (read the plan's live -> release bytes; the live files are not
+guaranteed to be the baseline commit's).
+
+- **PRODUCT ALIGN 1212** (`7c075052`, `sporta-shadows.css`): the product summary's description and "You save" line centre like the price.
+- **BOXES 1212** (`1fb8bd34`, `sporta-product-fix.css`, end of file): one panel system for the summary column (same side inset 1rem / .75rem on tablets /
+  1.25rem from 1024px, one .75rem gap, the info panel a warm beige, the quantity row a panel on a phone). The reserved line under the sizes stays.
+- **ARABIC NAMES 1213 / ITEM COUNTERS 1213** (`fee856ed`, `sporta-shadows.css`): Arabic names 15px / weight 700 / line height 1.6 on cards (the grid's
+  `[pk-3]` weight is `!important`, so the rule names the card and is `!important` too), title weight 700 on 1.5, bag and drawer names 1.6. The "N items"
+  pill on the bag, the count in the drawer heading and the "N items" beside the checkout's Order summary are hidden; **the header bag badge stays**
+  (the owner's "items counter" was read as the text counts; ask before removing the badge).
+- **GALLERY 1213** (`fee856ed`, `addons-src/sporta-admin-knet.css`, then `npm run build:addon-css`): the product editor's photo gallery (compiled
+  `.admin-image-gallery`): tiles up to 11rem wide at the start edge (the compiled auto-fill grid left three photos in the left fifth of the panel),
+  three across on a phone, 3:4, "Preview" a corner chip, captions 12px in `var(--admin-muted)`.
+- **REGISTER LAYOUT 1213** (`sporta-shadows.css`, proof `npm run test:register-layout-1213`, 33 checks with mutants, in the gate): the registration card
+  (and sign-in / reset, same card): eyebrow, title and lead on one axis; "Continue as a guest" an outlined 48px button; from 1024px a 36rem card,
+  2.5rem section padding, Full name and Email on one row (only the three-field form: with the sign-up birthday picker, `SIGNUP_BIRTHDAY` in
+  `birthday.js`, off today, it stays one column), Create account inside an 800px-tall first screen (was y=864 at 1280). `test:register-contact` now
+  lets the card be wider from 1024px; it stays 157 ok.
+- Gate: `test:assistant-returns` (21 checks, rig) is registered; `test:release-gate` reads 204 passed, 0 failed.
+- Proof of the batch (captured storefront, Chromium): cart-ux 342, checkout-ux 377, account-1120 172, account-form 49, register-contact 157, words-colours 355,
+  center-text 133, colours-1118 15, product-names 126, product-layout 98, product-shape-1119 48, addon-css-slim 84, admin-buttons 33, admin-product-editor 135.
+  `test:product-brand-1118` has two failures with and without these changes.
+- Scans written this day, findings NOT fixed (owner decides): **return window** (14 days on home, About text and FAQ, Terms, product, checkout vs "within
+  2 days" on /returns and `merchantReturnDays` 2 in the product JSON-LD; the owner's setting is 2), **product meta description fallback** in
+  `sporta-features.js` still says "Same-day delivery, KNET and cash on delivery" (delivery is 24 hours and KNET is off), the home "Sporta Outlet / Up to 60%
+  off" tile links to `/shop?sale=1` which shows "No matching products" in the capture, Terms "Last updated: 28 October 2026"; guest order: "Remember these details"
+  is ON by default and stores name, phone and address in `localStorage` (`sporta.delivery`) after an order, a stale "Please check the highlighted fields."
+  stays after the fields are fixed, the English phone error runs 7px under the pay bar on a phone; bag: a line whose size the stock feed does not list shows no
+  warning, the desktop step indicator is left while "Your bag" is centred; the repo's `TrackOrder.jsx` ignores `?trackid=` (the live build reads it).
+- Scheduled check-in 2026-12-09 15:3x UTC: sandbox up, all 13 suites green (native 683, knet 174, tpay 88, assistant 2,319, install-sql 11, arabic 67, seo 33,
+  contrast 4, areas 18, native-e2e 26, config 32, admin-polish 681, addons-brands 141; 0 FAIL).
+- Mistakes to know: a shell command that names `public/sporta-admin-brands.js` is refused by the privacy plugin (use Grep / Read); the compiled storefront
+  mounts the bag drawer OUTSIDE `.storefront-root`, so a rule for it must not start with that class.

@@ -249,6 +249,7 @@
     "test:db-center": "node scripts/db-center-test.mjs",
     "test:admin-js-audit": "node scripts/admin-js-audit-test.mjs",
     "test:register-contact": "node scripts/register-contact-test.mjs",
+    "test:register-layout-1213": "node scripts/register-layout-1213-test.mjs",
     "test:iconset": "node scripts/iconset-test.mjs",
     "test:icon-library": "node scripts/icon-library-test.mjs",
     "test:storefront-polish": "node scripts/storefront-polish-test.mjs",

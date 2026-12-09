@@ -92,7 +92,10 @@ async function checks() {
       is(off.focus.style === 'none' && on.focus.style === 'solid' && on.focus.width >= 2, `${w}px [rc-3]: a focused text box gets a 2px ring like the dropdowns (it had none)`, `${off.focus.style} -> ${on.focus.style} ${on.focus.width}px ${on.focus.color}`)
       is(off.swBorder.startsWith('0px') && on.swBorder === '1px solid' && on.swGap >= off.swGap, `${w}px [rc-4]: a hairline separates the form from "sign in / guest / help"`, `${off.swBorder} -> ${on.swBorder}, gap ${off.swGap.toFixed(0)} -> ${on.swGap.toFixed(0)}`)
       is(off.sup.td === 'none' && on.sup.td === 'underline' && Math.abs(on.sup.fs - on.sup.swFs) < 0.5 && on.sup.h >= 44, `${w}px [rc-4]: "Need help signing in?" is underlined, as large as the line above it, 44px tall`, `${off.sup.td}/${off.sup.fs} -> ${on.sup.td}/${on.sup.fs}, h ${on.sup.h}`)
-      is(on.overflow <= 0 && on.inputs.join() === off.inputs.join() && Math.abs(on.card.w - off.card.w) < 0.5, `${w}px: no sideways scroll, text boxes and card width unchanged`, `overflow ${on.overflow}, inputs ${on.inputs.join('/')}`)
+      // REGCONTACT leaves the card width alone; from 1024px the card is wider on purpose (REGISTER LAYOUT 1213, 36rem, proven by
+      // test:register-layout-1213), so there it may only be wider, never narrower
+      const cardOk = w >= 1024 ? on.card.w >= off.card.w - 0.5 : Math.abs(on.card.w - off.card.w) < 0.5
+      is(on.overflow <= 0 && on.inputs.join() === off.inputs.join() && cardOk, `${w}px: no sideways scroll, text boxes unchanged, card width unchanged (wider from 1024px)`, `overflow ${on.overflow}, inputs ${on.inputs.join('/')}`)
       const small = on.taps.filter((t) => t.h < 43.5 && t.n)
       is(small.length === 0, `${w}px: every control on the form is at least 44px tall`, small.map((t) => t.n + ' ' + t.h.toFixed(0)).join(', '))
     }

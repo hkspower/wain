@@ -188,6 +188,7 @@
       "seo",
       "assistant",
       "assistant-faq",
+      "assistant-returns",
       "assistant-admin",
       "review",
       "install-sql",
@@ -307,6 +308,7 @@
       "product-names",
       "product-ux-1120",
       "product-share-ink",
+      "register-layout-1213",
       "hero-feel",
       "icons-1118",
       "icons-design-1212",
@@ -1004,6 +1006,21 @@
       "triggers": [
         "public/sporta-product-fix.css",
         "public/sporta-ui-colours.css"
+      ]
+    },
+    {
+      "name": "register-layout-1213",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 33,
+      "parse": "auto",
+      "measuredSec": 18,
+      "quick": false,
+      "note": "needs the live mirror (scripts/live-mirror.mjs); SKIPs without it",
+      "triggers": [
+        "public/sporta-shadows.css",
+        "public/birthday.js"
       ]
     },
     {
@@ -2581,6 +2598,21 @@
         "@php-all",
         "@rig",
         "@storefront-js"
+      ]
+    },
+    {
+      "name": "assistant-returns",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 21,
+      "parse": "auto",
+      "measuredSec": 5,
+      "quick": false,
+      "note": "the order-return lookup and eligibility answers of Sporta AI (assistant.php, returns.php); the card mask keeps an order number",
+      "triggers": [
+        "@php-all",
+        "@rig"
       ]
     },
     {
