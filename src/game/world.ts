@@ -6325,9 +6325,9 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
       q.setFromUnitVectors(xAxis, inward);
 
       // The pole stands back behind the kerb; the head hangs over the
-      // inside lane, over the cross street's centreline. The stop line is
-      // 13 m upstream (MARKINGS.stop), so a driver stopped at it has the
-      // head 12.85 m ahead — inside MUTCD's 12.2-55 m, and above the
+      // inside lane, 7 m past the cross street's centreline (MARKINGS.signal).
+      // The stop line is 13 m upstream (MARKINGS.stop), so a driver stopped
+      // at it has the head 19.85 m ahead — inside MUTCD's 12.2-55 m, and above the
       // windscreen header rather than behind it. The constant half-width
       // is honest here: no signalised junction has a swell within 45 m
       // before it or 10 m after (junctions()). SIGNALS.poleLat is the
