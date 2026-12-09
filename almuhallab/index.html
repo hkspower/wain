@@ -573,7 +573,9 @@
        behind the type, and the geometry is the brand's own shapes (the sail
        triangle, rings, a square) drawn at low opacity. Ink, never paper. */
     .hero { position: relative; text-align: center; overflow: hidden;
-      padding: 40px 0 24px; min-height: clamp(420px, calc(100vh - 320px), 680px);
+      /* the bottom padding keeps the counters clear of the scroll cue, which
+         sits in the bottom 40px of the hero */
+      padding: 40px 0 56px; min-height: clamp(420px, calc(100vh - 320px), 680px);
       display: flex; flex-direction: column; justify-content: center; }
     /* The wash is two faint radial hints painted directly on the art layer —
        they fade to nothing well before any edge, so there is no clipped blur
@@ -1093,7 +1095,7 @@
       nav.site { padding-bottom: 8px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; }
       main { padding: 16px 12px 40px; }
-      .hero { padding: 24px 0 32px; min-height: 0; }
+      .hero { padding: 24px 0 64px; min-height: 0; }
       h2.section { margin-top: 24px; }
       .hero .lead { font-size: 16px; }
       /* The hero has no min-height on a phone, so everything in it pushes the
@@ -1813,7 +1815,9 @@
          of it left the pill hidden for three quarters of a phone page —
          which is not a working button either. Measured both ways. */
       var titles = [].slice.call(document.querySelectorAll(
-        "h1, h2, h3, .btn, button, [role=button]"))
+        /* the counters too: a disc in the corner of a figure and its label is a
+           figure covered, not a line clipped */
+        "h1, h2, h3, .btn, button, [role=button], .stat"))
         /* the pill's own label is a <b>: without this it collides with
            itself and hides on every pixel of the page */
         .filter(function (t) { return !fab.contains(t); });
