@@ -31,8 +31,12 @@ echo "OK archive $GOT, build $EXPECT_COMMIT, $(find "$WORK/stage" -type f | wc -
 
 mkdir -p "$SITE/storage/pre-free-$STAMP"
 cp -a "$SITE/public_html/." "$SITE/storage/pre-free-$STAMP/"
-find "$SITE/public_html" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+# The archive is the static export: it has no api/. The PHP endpoints live only
+# in public_html/api, so they are kept across the replace. Three deploys on
+# 9 December ran without this and the site answered 404 on /api/wain.php.
+find "$SITE/public_html" -mindepth 1 -maxdepth 1 ! -name api -exec rm -rf {} +
 cp -a "$WORK/stage/." "$SITE/public_html/"
+[ -f "$SITE/public_html/api/wain.php" ] || echo "WARNING no api/wain.php in public_html: the back end answers 404"
 grep -q "\"commit\": *\"$EXPECT_COMMIT\"" "$SITE/public_html/build.json" || { echo "STOP after copy"; exit 1; }
 docker build -t apache-wain "$SITE"
 docker compose -p apache -f "$COMPOSE" up -d --no-deps --force-recreate wain
