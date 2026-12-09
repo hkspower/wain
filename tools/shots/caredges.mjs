@@ -410,9 +410,15 @@ const fail = [];
 // other side: it FELL on all eight when the crown was smoothed, which
 // is less of each body given over to rolled-over edge.
 //
-// So the trade was a real one and it went the right way. What is left
-// is to bring the smoothed stand-in's crown nearer the Blender shell's
-// shape, per silhouette — not to put the corrugation back.
+// So the trade was a real one and it went the right way, and the crown
+// was never what kept the stand-in's shoulder soft. Its flank is the
+// extrusion's cap, an outline with no vertex inside it, and earcut cut it
+// into slivers from the bonnet to the nose and tail; crowned, those
+// leaned the door in under the shoulder. build_assets.py cuts the loft's
+// identical cap by a rule that follows the crown, and extrudeProfile now
+// cuts the nine bodies by the same rule (cars.ts fitFlankToCrown), which
+// took the stand-in column from 82-272 mm to 10-35 mm with every vertex
+// where it was. Do not put the corrugation back to chase this number.
 const STANDIN_RATIO = 2.5;
 const STANDIN_FLOOR = 0.05;
 const byStyle = new Map(procedural.map((r) => [r.style, r]));

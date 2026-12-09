@@ -13,6 +13,7 @@ import { HEAD_FLARE, lampFlareMaterial } from "./flare";
 import { drawTeamLogo, type TeamLogo } from "./teams";
 import { CLEAR_OPACITY, glassLook, type TintFilm } from "./tint";
 import { BODY_EULER_ORDER, WHEEL_EULER_ORDER } from "./suspension";
+import { FLANK_CUTS } from "./flankcuts";
 
 // Procedural sedans with a real silhouette: the body and glasshouse are
 // bevel-extruded side profiles (smoothed normals), riding on spoked
@@ -912,22 +913,36 @@ export function crownFor(style: BodyStyle, slot: string): CrownSpec {
  */
 const PLAN_HOLD = 0.41;
 
-export function crownShell(geo: THREE.BufferGeometry, c: CrownSpec): THREE.BufferGeometry {
+/** What crownShell measures on a shell before it moves anything: 32
+ *  stations along the length, each with its half-width, top and bottom.
+ *  Split out so a point that is NOT a vertex can be asked where the crown
+ *  would put it (fitFlankToCrown, tests/standin.mjs) with the arithmetic
+ *  crownShell itself uses, rather than a second copy of it. */
+export interface CrownStations {
+  z0: number;
+  span: number;
+  halfW: Float32Array;
+  topY: Float32Array;
+  botY: Float32Array;
+}
+const CROWN_STATIONS = 32;
+
+export function crownStations(geo: THREE.BufferGeometry): CrownStations | null {
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const n = pos.count;
-  if (!n) return geo;
+  if (!n) return null;
 
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   const z0 = bb.min.z;
   const z1 = bb.max.z;
   const span = z1 - z0;
-  if (!(span > 1e-4)) return geo;
+  if (!(span > 1e-4)) return null;
 
   // Thirty-two stations along the car: fine enough that a windscreen
   // base and a roof do not share one, coarse enough that a single stray
   // vertex cannot define a station on its own.
-  const N = 32;
+  const N = CROWN_STATIONS;
   const maxX = new Float32Array(N).fill(1e-4);
   const maxY = new Float32Array(N).fill(-1e9);
   const minY = new Float32Array(N).fill(1e9);
@@ -961,91 +976,432 @@ export function crownShell(geo: THREE.BufferGeometry, c: CrownSpec): THREE.Buffe
     }
     return out;
   };
-  const halfW = sm(maxX, 1e-4);
-  const topY = sm(maxY, -1e9);
-  const botY = sm(minY, 1e9);
+  return { z0, span, halfW: sm(maxX, 1e-4), topY: sm(maxY, -1e9), botY: sm(minY, 1e9) };
+}
 
-  /**
-   * Where a vertex sits BETWEEN stations, not which one it fell in.
-   *
-   * This is the whole difference between bodywork and a corrugated
-   * roof. Measuring in 32 buckets is right — the comment above says
-   * why — but APPLYING the measurement by bucket makes the
-   * displacement a step function: two vertices a millimetre apart on
-   * either side of a boundary get a different half-width, a different
-   * top and a different bottom, so the surface jumps. Thirty-two
-   * boundaries, thirty-two ridges.
-   *
-   * It is worst on the CANOPY, which is barely two metres of z with the
-   * roofline climbing through all of it, so topY moves hard from one
-   * station to the next and every boundary shows. But it is on the
-   * BONNET too, and that is the one people look at: probed down the
-   * centreline of the Deera's hood, the skin climbed for five or six
-   * samples and then dropped 10 to 18 mm, over and over, with a period
-   * of 140 mm — 4.5 m of car over 32 stations. On screen that is a
-   * venetian blind, and every car in this game was wearing one.
-   *
-   * Sampling at the station's CENTRE (the 0.5) keeps the interpolation
-   * symmetric, so the crown still peaks where it was measured to.
-   */
-  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const crownLerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-  for (let i = 0; i < n; i++) {
-    // Stations are measured in buckets either way; `smooth` decides
-    // whether they are APPLIED as a step or as a ramp.
-    let k0: number, k1: number, kt: number;
-    if (c.smooth) {
-      const f = Math.min(N - 1, Math.max(0, ((pos.getZ(i) - z0) / span) * N - 0.5));
-      k0 = Math.floor(f);
-      k1 = Math.min(N - 1, k0 + 1);
-      kt = f - k0;
-    } else {
-      k0 = k1 = station(pos.getZ(i));
-      kt = 0;
-    }
-    const hw = lerp(halfW[k0], halfW[k1], kt);
-    const hi = lerp(topY[k0], topY[k1], kt);
-    const lo = lerp(botY[k0], botY[k1], kt);
-    if (!(hw > 1e-3) || !(hi - lo > 1e-3)) continue;
+/**
+ * Where the crown puts the point (x, y, z): writes x and y into `out` and
+ * returns true, or returns false (and `out` holds the point unmoved) where
+ * the station is too narrow or too thin to crown.
+ *
+ * Where a point sits BETWEEN stations, not which one it fell in.
+ *
+ * This is the whole difference between bodywork and a corrugated
+ * roof. Measuring in 32 buckets is right — the comment in crownStations
+ * says why — but APPLYING the measurement by bucket makes the
+ * displacement a step function: two vertices a millimetre apart on
+ * either side of a boundary get a different half-width, a different
+ * top and a different bottom, so the surface jumps. Thirty-two
+ * boundaries, thirty-two ridges.
+ *
+ * It is worst on the CANOPY, which is barely two metres of z with the
+ * roofline climbing through all of it, so topY moves hard from one
+ * station to the next and every boundary shows. But it is on the
+ * BONNET too, and that is the one people look at: probed down the
+ * centreline of the Deera's hood, the skin climbed for five or six
+ * samples and then dropped 10 to 18 mm, over and over, with a period
+ * of 140 mm — 4.5 m of car over 32 stations. On screen that is a
+ * venetian blind, and every car in this game was wearing one.
+ *
+ * Sampling at the station's CENTRE (the 0.5) keeps the interpolation
+ * symmetric, so the crown still peaks where it was measured to.
+ */
+export function crownPoint(
+  st: CrownStations,
+  c: CrownSpec,
+  x: number,
+  y: number,
+  z: number,
+  out: [number, number]
+): boolean {
+  const N = CROWN_STATIONS;
+  const { z0, span, halfW, topY, botY } = st;
+  out[0] = x;
+  out[1] = y;
+  // Stations are measured in buckets either way; `smooth` decides
+  // whether they are APPLIED as a step or as a ramp.
+  let k0: number, k1: number, kt: number;
+  if (c.smooth) {
+    const f = Math.min(N - 1, Math.max(0, ((z - z0) / span) * N - 0.5));
+    k0 = Math.floor(f);
+    k1 = Math.min(N - 1, k0 + 1);
+    kt = f - k0;
+  } else {
+    k0 = k1 = Math.min(N - 1, Math.max(0, Math.floor(((z - z0) / span) * N)));
+    kt = 0;
+  }
+  const hw = crownLerp(halfW[k0], halfW[k1], kt);
+  const hi = crownLerp(topY[k0], topY[k1], kt);
+  const lo = crownLerp(botY[k0], botY[k1], kt);
+  if (!(hw > 1e-3) || !(hi - lo > 1e-3)) return false;
 
-    const x = pos.getX(i);
+  const u = Math.min(1, Math.abs(x) / hw);                  // across
+  const t = Math.min(1, Math.max(0, (y - lo) / (hi - lo))); // up
+
+  // Flank: full width at the shoulder, pulled in above and below it.
+  // Cosine rather than a sine bump so the widest point is a smooth
+  // maximum instead of a crease.
+  const d = (t - c.shoulder) / (t >= c.shoulder ? 1 - c.shoulder : c.shoulder || 1);
+  const pull = c.tuck * (1 - Math.cos(Math.min(1, Math.abs(d)) * Math.PI)) * 0.5;
+
+  // Plan taper: full width across the wheelbase and both arches, drawn
+  // in over the overhangs. Same cosine as the tuck so the transition
+  // is a smooth maximum rather than a crease, and zero across the hold
+  // band so the car's own half-width — its bounding box, its widthFix
+  // and every part hung off flankX — is untouched.
+  const zf = (z - z0) / span;
+  const past = Math.max(0, Math.abs(zf - 0.5) - PLAN_HOLD);
+  const nip =
+    (c.plan ?? 0) *
+    (1 - Math.cos(Math.min(1, past / (0.5 - PLAN_HOLD)) * Math.PI)) *
+    0.5;
+  out[0] = x * (1 - pull) * (1 - nip);
+
+  // Top surface: dome it. Weighted by how near the top of ITS OWN
+  // station the point is, so the rocker is untouched and the roof
+  // takes the full drop, and by u squared so the fall is a parabola
+  // across the car — which is the shape a stamped panel actually is.
+  if (t > 0.5) {
+    const w = (t - 0.5) / 0.5;
+    out[1] = y - c.roof * u * u * w * w;
+  }
+  return true;
+}
+
+export function crownShell(geo: THREE.BufferGeometry, c: CrownSpec): THREE.BufferGeometry {
+  const st = crownStations(geo);
+  if (!st) return geo;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const out: [number, number] = [0, 0];
+  for (let i = 0, n = pos.count; i < n; i++) {
     const y = pos.getY(i);
-    const u = Math.min(1, Math.abs(x) / hw);                  // across
-    const t = Math.min(1, Math.max(0, (y - lo) / (hi - lo))); // up
-
-    // Flank: full width at the shoulder, pulled in above and below it.
-    // Cosine rather than a sine bump so the widest point is a smooth
-    // maximum instead of a crease.
-    const d = (t - c.shoulder) / (t >= c.shoulder ? 1 - c.shoulder : c.shoulder || 1);
-    const pull = c.tuck * (1 - Math.cos(Math.min(1, Math.abs(d)) * Math.PI)) * 0.5;
-
-    // Plan taper: full width across the wheelbase and both arches, drawn
-    // in over the overhangs. Same cosine as the tuck so the transition
-    // is a smooth maximum rather than a crease, and zero across the hold
-    // band so the car's own half-width — its bounding box, its widthFix
-    // and every part hung off flankX — is untouched.
-    const zf = (pos.getZ(i) - z0) / span;
-    const past = Math.max(0, Math.abs(zf - 0.5) - PLAN_HOLD);
-    const nip =
-      (c.plan ?? 0) *
-      (1 - Math.cos(Math.min(1, past / (0.5 - PLAN_HOLD)) * Math.PI)) *
-      0.5;
-    pos.setX(i, x * (1 - pull) * (1 - nip));
-
-    // Top surface: dome it. Weighted by how near the top of ITS OWN
-    // station the vertex is, so the rocker is untouched and the roof
-    // takes the full drop, and by u squared so the fall is a parabola
-    // across the car — which is the shape a stamped panel actually is.
-    if (t > 0.5) {
-      const w = (t - 0.5) / 0.5;
-      pos.setY(i, y - c.roof * u * u * w * w);
-    }
+    if (!crownPoint(st, c, pos.getX(i), y, pos.getZ(i), out)) continue;
+    pos.setX(i, out[0]);
+    if (out[1] !== y) pos.setY(i, out[1]);
   }
   pos.needsUpdate = true;
   smoothNormals(geo);
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
+}
+
+/**
+ * Re-cut a flat flank so its crowned facets follow the crowned surface:
+ * tools/blender/build_assets.py's flank_triangles and _fit_to_crown, the
+ * same rule with the same numbers, so the stand-in body and the authored
+ * loft that replaces it have the same flank.
+ *
+ * Why it matters. The flank of an extrusion is its cap: earcut of the
+ * outline, n - 2 triangles on n outline points and none inside, and the
+ * rocker is one straight edge with no vertex along it. A crown moves only
+ * vertices, so once it has run the flank IS whatever those triangles span.
+ * Earcut joins bonnet points to nose and tail points four and five metres
+ * away, which carry the plan taper and the full tuck; crowned, those
+ * slivers lean the door 30 to 60 degrees for several centimetres under the
+ * shoulder. check:caredges measured it: stand-in sedan 82, pony 272, suv
+ * 225 mm of soft shoulder, against 15 to 27 mm on the loft. The loft's
+ * flank is the same kind of cap, cut differently, and it stands upright.
+ *
+ * `tris` are local ids into X, Y, Z (all on one x plane), in whatever cut
+ * they came with. Stage 1 (skipped when `delaunay` is false) flips them to
+ * the constrained Delaunay cut; stage 2 swaps diagonals for as long as a
+ * swap brings the two crowned facets closer to the crowned surface. The
+ * outline edges are never interior, so they are never flipped. Returns the
+ * triangles (winding not normalised) and stage 2's swap count, or null if
+ * a stage did not settle.
+ */
+const FLANK_THIN = 1e-6;   // m: no swap may leave a triangle lower than this
+const FLANK_SAMPLE = 0.05; // m: lattice step a candidate triangle is costed at
+const FLANK_PASSES = 4000; // a guard, not a budget: every swap lowers a bounded total
+const flankLattices = new Map<number, Float64Array>();
+function flankLattice(m: number): Float64Array {
+  let l = flankLattices.get(m);
+  if (!l) {
+    const a: number[] = [];
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) a.push(i / m, j / m, (m - i - j) / m);
+    l = new Float64Array(a);
+    flankLattices.set(m, l);
+  }
+  return l;
+}
+
+export function cutFlank(
+  tris: number[][],
+  X: Float64Array,
+  Y: Float64Array,
+  Z: Float64Array,
+  st: CrownStations,
+  c: CrownSpec,
+  delaunay = true
+): { tris: number[][]; swaps: number } | null {
+  const n = X.length;
+  const T = tris.map((t) => t.slice());
+  const CX = new Float64Array(n), CY = new Float64Array(n);
+  const cp: [number, number] = [0, 0];
+  for (let i = 0; i < n; i++) {
+    crownPoint(st, c, X[i], Y[i], Z[i], cp);
+    CX[i] = cp[0];
+    CY[i] = cp[1];
+  }
+  // In the cap's own plane: (z, y).
+  const turn = (p: number, q: number, r: number) =>
+    (Z[q] - Z[p]) * (Y[r] - Y[p]) - (Y[q] - Y[p]) * (Z[r] - Z[p]);
+
+  /** Lawson: re-cut strictly convex quads along their other diagonal for
+   *  as long as `better` says so. Returns the swaps made, or -1 if it did
+   *  not settle within FLANK_PASSES. */
+  const lawson = (better: (a: number, b: number, cc: number, d: number, t1: number[], t2: number[]) => boolean) => {
+    let total = 0;
+    for (let pass = 0; pass < FLANK_PASSES; pass++) {
+      const edges = new Map<number, number[]>();
+      T.forEach((t, ti) => {
+        for (let k = 0; k < 3; k++) {
+          const i = t[k], j = t[(k + 1) % 3];
+          const key = i < j ? i * n + j : j * n + i;
+          const e = edges.get(key);
+          if (e) e.push(ti); else edges.set(key, [ti]);
+        }
+      });
+      const used = new Uint8Array(T.length);
+      let swaps = 0;
+      for (const [key, ts] of edges) {
+        if (ts.length !== 2 || used[ts[0]] || used[ts[1]]) continue;
+        let a = Math.floor(key / n), b = key % n;
+        const t1 = T[ts[0]], t2 = T[ts[1]];
+        const cc = t1.find((v) => v !== a && v !== b)!, d = t2.find((v) => v !== a && v !== b)!;
+        if (turn(a, b, cc) < 0) [a, b] = [b, a];
+        if (turn(cc, a, d) <= 0 || turn(d, b, cc) <= 0) continue; // only a strictly convex quad
+        if (!better(a, b, cc, d, t1, t2)) continue;
+        T[ts[0]] = [cc, a, d];
+        T[ts[1]] = [cc, d, b];
+        used[ts[0]] = used[ts[1]] = 1;
+        swaps++;
+      }
+      total += swaps;
+      if (!swaps) return total;
+    }
+    return -1;
+  };
+
+  // 1. Constrained Delaunay, by flips from the cut it came with.
+  const inCircle = (a: number, b: number, cc: number, d: number) => {
+    const adx = Z[a] - Z[d], ady = Y[a] - Y[d], bdx = Z[b] - Z[d], bdy = Y[b] - Y[d];
+    const cdx = Z[cc] - Z[d], cdy = Y[cc] - Y[d];
+    return (adx * adx + ady * ady) * (bdx * cdy - cdx * bdy) -
+      (bdx * bdx + bdy * bdy) * (adx * cdy - cdx * ady) +
+      (cdx * cdx + cdy * cdy) * (adx * bdy - bdx * ady);
+  };
+  if (delaunay && lawson((a, b, cc, d) => inCircle(cc, a, b, d) > 1e-18) < 0) return null;
+
+  // 2. Toward the crown. A triangle's cost is how far its facet (the plane
+  //    through its three crowned corners) sits from the crowned surface,
+  //    squared, averaged over a lattice and times its area.
+  const memo = new Map<number, [number, number]>();
+  const cost = (a: number, b: number, cc: number): [number, number] => {
+    const s0 = Math.min(a, b, cc), s2 = Math.max(a, b, cc), s1 = a + b + cc - s0 - s2;
+    const key = (s0 * n + s1) * n + s2;
+    const hit = memo.get(key);
+    if (hit) return hit;
+    const L = (p: number, q: number) => Math.hypot(X[p] - X[q], Y[p] - Y[q], Z[p] - Z[q]);
+    const edge = Math.max(L(a, b), L(b, cc), L(cc, a));
+    const area = 0.5 * Math.abs(turn(a, b, cc));
+    const lat = flankLattice(Math.min(40, Math.max(2, Math.ceil(edge / FLANK_SAMPLE))));
+    let sum = 0;
+    for (let i = 0; i < lat.length; i += 3) {
+      const l0 = lat[i], l1 = lat[i + 1], l2 = lat[i + 2];
+      crownPoint(st, c,
+        l0 * X[a] + l1 * X[b] + l2 * X[cc],
+        l0 * Y[a] + l1 * Y[b] + l2 * Y[cc],
+        l0 * Z[a] + l1 * Z[b] + l2 * Z[cc], cp);
+      const gx = cp[0] - (l0 * CX[a] + l1 * CX[b] + l2 * CX[cc]);
+      const gy = cp[1] - (l0 * CY[a] + l1 * CY[b] + l2 * CY[cc]);
+      sum += gx * gx + gy * gy;
+    }
+    const out: [number, number] = [area * sum / (lat.length / 3), (2 * area) / Math.max(edge, 1e-12)];
+    memo.set(key, out);
+    return out;
+  };
+  const swaps = lawson((a, b, cc, d, t1, t2) => {
+    const n1 = cost(cc, a, d), n2 = cost(cc, d, b);
+    if (n1[1] < FLANK_THIN || n2[1] < FLANK_THIN) return false;
+    const was = cost(t1[0], t1[1], t1[2])[0] + cost(t2[0], t2[1], t2[2])[0];
+    return n1[0] + n2[0] < was * (1 - 1e-6) - 1e-15;
+  });
+  return swaps < 0 ? null : { tris: T, swaps };
+}
+
+/**
+ * The cuts, stored. cutFlank is deterministic, but it is 40 ms a body on a
+ * desktop and four times that on a phone, all of it on the main thread
+ * while the game loads, so it is run once by scripts/gen-flank-cuts.mjs
+ * and src/game/flankcuts.ts carries the answer. Each entry is keyed by a
+ * fingerprint of everything the cut depends on: the rule's version and
+ * numbers, the crown, the stations it measures and the flank's outline in
+ * the order the cut numbers it. Change any of them and the key changes, so
+ * a stale table cannot be applied to a body it was not made for: the cut
+ * is computed instead (correct, only slower) with a console warning, and
+ * test:standin fails until the table is regenerated.
+ *
+ * globalThis.__nrFlank steers it for the tools: { record: {} } computes
+ * every cut and collects it (the generator); { verify: true } also
+ * computes the cuts the table supplies and records whether they agree
+ * (geo.userData.flankCutVerified; test:standin).
+ */
+const FLANK_RULE = 1;
+type FlankHooks = { record?: Record<string, string>; verify?: boolean };
+
+function flankFingerprint(
+  c: CrownSpec,
+  st: CrownStations,
+  X: Float64Array,
+  Y: Float64Array,
+  Z: Float64Array,
+  tris: number[][]
+): string {
+  const q = (v: number) => Math.round(v * 1e6);
+  const parts: (string | number)[] = [
+    `r${FLANK_RULE}`, CROWN_STATIONS, FLANK_SAMPLE, FLANK_THIN, PLAN_HOLD,
+    `c${c.tuck},${c.roof},${c.shoulder},${c.plan ?? 0},${c.smooth ? 1 : 0}`,
+    q(st.z0), q(st.span),
+  ];
+  for (const a of [st.halfW, st.topY, st.botY]) for (const v of a) parts.push(q(v));
+  parts.push("v");
+  for (let i = 0; i < X.length; i++) parts.push(q(X[i]), q(Y[i]), q(Z[i]));
+  parts.push("t");
+  for (const t of tris) parts.push(t[0], t[1], t[2]);
+  const text = parts.join(",");
+  // Two FNV-1a lanes with different offsets: 64 bits of key.
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ ch, 0x01000193 + 0x200) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
+
+/** Triangles as little-endian uint16 triples, base64. */
+function encodeCut(tris: number[][]): string {
+  const bytes = new Uint8Array(tris.length * 6);
+  const dv = new DataView(bytes.buffer);
+  tris.forEach((t, i) => { for (let k = 0; k < 3; k++) dv.setUint16(i * 6 + k * 2, t[k], true); });
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+/** The stored cut for an n-point outline, or null if it is not a
+ *  triangulation of one: n - 2 triangles on ids below n, no edge shared by
+ *  more than two of them, and exactly n edges on the boundary. */
+function decodeCut(b64: string | undefined, n: number): number[][] | null {
+  if (!b64) return null;
+  let bin: string;
+  try { bin = atob(b64); } catch { return null; }
+  if (bin.length !== (n - 2) * 6) return null;
+  const tris: number[][] = [];
+  const edges = new Map<number, number>();
+  for (let i = 0; i < n - 2; i++) {
+    const t = [0, 1, 2].map((k) => bin.charCodeAt(i * 6 + k * 2) | (bin.charCodeAt(i * 6 + k * 2 + 1) << 8));
+    if (t.some((v) => v >= n) || t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) return null;
+    for (let k = 0; k < 3; k++) {
+      const a = t[k], b = t[(k + 1) % 3];
+      const key = a < b ? a * n + b : b * n + a;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
+    tris.push(t);
+  }
+  let boundary = 0;
+  for (const m of edges.values()) {
+    if (m > 2) return null;
+    if (m === 1) boundary++;
+  }
+  return boundary === n ? tris : null;
+}
+
+const sameCut = (a: number[][], b: number[][]) =>
+  a.length === b.length && a.every((t, i) => t[0] === b[i][0] && t[1] === b[i][1] && t[2] === b[i][2]);
+
+/**
+ * Cut an extruded BODY's two flank caps with cutFlank, against the crown
+ * the shell is about to get. INDEX BUFFER ONLY: no vertex moves and none
+ * is added, so the stations crownShell measures, every vertex it moves,
+ * the bounding box, flankX and every anchor hung off them are bit-for-bit
+ * what they were. Run on the merged, rotated, UNCROWNED shell. Anything
+ * unexpected leaves earcut's cut in place and returns false.
+ */
+function fitFlankToCrown(geo: THREE.BufferGeometry, c: CrownSpec): boolean {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const index = geo.index;
+  if (!index) return false;
+  const st = crownStations(geo);
+  if (!st) return false;
+
+  // Both caps: every triangle whose three corners lie on the widest plane.
+  // 1e-5 is check-shell-caps' ON_FLANK; the first bevel ring is 0.39 mm in.
+  let capx = 0;
+  for (let i = 0; i < pos.count; i++) capx = Math.max(capx, Math.abs(pos.getX(i)));
+  const ON = 1e-5;
+  const slotsR: number[] = [], slotsL: number[] = [];
+  const triCount = index.count / 3;
+  for (let t = 0; t < triCount; t++) {
+    const xa = pos.getX(index.getX(3 * t)), xb = pos.getX(index.getX(3 * t + 1)), xd = pos.getX(index.getX(3 * t + 2));
+    if (xa > capx - ON && xb > capx - ON && xd > capx - ON) slotsR.push(t);
+    else if (xa < ON - capx && xb < ON - capx && xd < ON - capx) slotsL.push(t);
+  }
+  const verts: number[] = [];
+  const local = new Map<number, number>();
+  for (const t of slotsR)
+    for (let k = 0; k < 3; k++) {
+      const v = index.getX(3 * t + k);
+      if (!local.has(v)) { local.set(v, verts.length); verts.push(v); }
+    }
+  const n = verts.length;
+  if (n < 4 || slotsR.length !== n - 2 || slotsL.length !== slotsR.length) return false;
+
+  // The left cap is the right one mirrored: pair its vertices by (y, z).
+  const yz = (v: number) => `${Math.round(pos.getY(v) * 1e6)},${Math.round(pos.getZ(v) * 1e6)}`;
+  const leftAt = new Map<string, number>();
+  for (const t of slotsL) for (let k = 0; k < 3; k++) { const v = index.getX(3 * t + k); leftAt.set(yz(v), v); }
+  const mirror = verts.map((v) => leftAt.get(yz(v)));
+  if (mirror.some((v) => v === undefined) || leftAt.size !== n) return false;
+
+  const X = Float64Array.from(verts, (v) => pos.getX(v));
+  const Y = Float64Array.from(verts, (v) => pos.getY(v));
+  const Z = Float64Array.from(verts, (v) => pos.getZ(v));
+  const tris = slotsR.map((t) => [0, 1, 2].map((k) => local.get(index.getX(3 * t + k))!));
+
+  // The stored cut if there is one for exactly this flank, else the rule.
+  const hooks = (globalThis as { __nrFlank?: FlankHooks }).__nrFlank;
+  const fp = flankFingerprint(c, st, X, Y, Z, tris);
+  const stored = hooks?.record ? null : decodeCut(FLANK_CUTS[fp], n);
+  let cutTris = stored;
+  if (!stored || hooks?.verify) {
+    const fresh = cutFlank(tris, X, Y, Z, st, c);
+    if (!fresh) return false;
+    if (stored) geo.userData.flankCutVerified = sameCut(stored, fresh.tris);
+    else {
+      cutTris = fresh.tris;
+      if (hooks?.record) hooks.record[fp] = encodeCut(fresh.tris);
+      else console.warn("extrudeProfile: src/game/flankcuts.ts has no cut for this body; computed it instead. Run npm run gen:flankcuts.");
+    }
+  }
+  geo.userData.flankCut = stored ? "table" : "computed";
+
+  // Back into the same slots: the right flank faces +x, the left is the
+  // same triangles mirrored and turned over, so the two stay twins.
+  const arr = index.array as Uint16Array | Uint32Array;
+  cutTris!.forEach(([a, b, cc], i) => {
+    const nx = (Y[b] - Y[a]) * (Z[cc] - Z[a]) - (Z[b] - Z[a]) * (Y[cc] - Y[a]);
+    if (nx < 0) [b, cc] = [cc, b];
+    const r = slotsR[i], l = slotsL[i];
+    arr[3 * r] = verts[a]; arr[3 * r + 1] = verts[b]; arr[3 * r + 2] = verts[cc];
+    arr[3 * l] = mirror[a]!; arr[3 * l + 1] = mirror[cc]!; arr[3 * l + 2] = mirror[b]!;
+  });
+  index.needsUpdate = true;
+  return true;
 }
 
 /**
@@ -1065,7 +1421,11 @@ function extrudeProfile(
   /** Which crown to give the finished section. Omitted leaves the old
    *  flat-sided extrusion, which is right for anything that genuinely
    *  is a slab. */
-  crown?: CrownSpec
+  crown?: CrownSpec,
+  /** "crown": cut the flank caps against the crown, as build_assets.py
+   *  cuts the authored loft's (fitFlankToCrown). The nine bodies use it;
+   *  canopies and roofs keep earcut's cut. */
+  flank: "earcut" | "crown" = "earcut"
 ): THREE.BufferGeometry {
   // Every profile is authored as if the car sat on the wheels it used to
   // have; BODY_DROP is what puts it back on the ones it has now.
@@ -1114,6 +1474,10 @@ function extrudeProfile(
   geo = mergeVertices(geo, 1e-3);
   // Profile length axis (x) onto the car's forward axis (+Z)
   geo.rotateY(-Math.PI / 2);
+  if (crown && flank === "crown") {
+    geo.userData.flankFit = fitFlankToCrown(geo, crown);
+    if (!geo.userData.flankFit) console.warn("extrudeProfile: flank fit fell back to earcut");
+  }
   if (crown) crownShell(geo, crown);
   /**
    * The forwardmost point of the roof, recorded on the geometry.
@@ -1293,6 +1657,7 @@ const bodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.sedan.body,
+  "crown",
 );
 
 /**
@@ -1384,6 +1749,7 @@ const superBodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.super.body,
+  "crown",
 );
 const superCanopyGeo = extrudeProfile(
   [
@@ -1461,6 +1827,7 @@ const pickupBodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.pickup.body,
+  "crown",
 );
 const pickupCanopyGeo = extrudeProfile(
   [
@@ -1516,6 +1883,7 @@ const suvBodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.suv.body,
+  "crown",
 );
 const suvCanopyGeo = extrudeProfile(
   [
@@ -1564,6 +1932,7 @@ const zxBodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.zx.body,
+  "crown",
 );
 const zxCanopyGeo = extrudeProfile(
   [
@@ -1617,6 +1986,7 @@ const ponyBodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.pony.body,
+  "crown",
 );
 const ponyCanopyGeo = extrudeProfile(
   [
@@ -1663,6 +2033,7 @@ const gtrBodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.gtr.body,
+  "crown",
 );
 const gtrCanopyGeo = extrudeProfile(
   [
@@ -1710,6 +2081,7 @@ const rx7BodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.rx7.body,
+  "crown",
 );
 const rx7CanopyGeo = extrudeProfile(
   [
@@ -1772,6 +2144,7 @@ const hatchBodyGeo = extrudeProfile(
   BODY_EDGE,
   2,
   CROWN_BY_STYLE.hatch.body,
+  "crown",
 );
 // The cabin sits FORWARD. Authored first with the screen base back at
 // z 0.74 it came out with a long bonnet and the glasshouse pushed over
@@ -10072,7 +10445,11 @@ export function createCar(colors: CarColors): THREE.Group {
     // to: at any angle but dead side-on it reads as floating beside the
     // car. The full-length stripe already solved this by sampling the
     // shell per column and standing 12 mm off whatever it finds, so the
-    // mark is built the same way. (The rally pack's own flank decals
+    // mark is built the same way — at 22 mm, not the stripe's 12, the
+    // standoff the rally pack's roundel and wordmark use, so that a
+    // Full-Length Side Graphic passes UNDER the skull as it passes under
+    // those. At an equal standoff the two decals lay in one plane on the
+    // loft and fought for it across half the skull. (The rally pack's own flank decals
     // still use the old placement; moving those moves five silhouettes'
     // worth of decisions and is not this car's job.)
     // Hung from the chrome belt, in the flank's clear lane below it.
@@ -10086,8 +10463,7 @@ export function createCar(colors: CarColors): THREE.Group {
     // stops 10 mm under its lower edge, 16 mm below its centre line, and
     // takes its height from there downward. There is bodywork all the way
     // to the sill, so the band is not centred on the crease: it stands
-    // lower, over the bead, which lies inside the authored flank and
-    // shows through the mark only on the extruded fallback.
+    // lower, over the bead, and the bead is cut short of it (below).
     const beltAt = (group.userData.beltY as number | undefined) ?? d.beltY;
     const laneTop = beltAt - 0.016 - 0.01;
     // The arch is a circle, so the lower the band the further forward its
@@ -10109,13 +10485,13 @@ export function createCar(colors: CarColors): THREE.Group {
     };
     // The flank marks, built against a shell and rebuilt against the
     // next. flankRibbon asks the shell where its skin is, and the shell
-    // this is first built against is the extrusion — which tucks in under
-    // the shoulder, 118 mm at the sill line — whereas the one the car
-    // wears is the authored loft, whose flank is nearly vertical. A band
-    // laid on the extrusion is buried in the loft for its lower
-    // two-thirds (measured: 26% of the artwork showing, horns and brow
-    // only), so refitShell builds it again from the loft, the way the
-    // lamps and the face are.
+    // this is first built against is the extrusion, whereas the one the
+    // car wears is the authored loft. The two flanks now agree (both are
+    // cut by the same rule, see fitFlankToCrown), but they are still two
+    // meshes, so refitShell builds the band again from the loft, the way
+    // the lamps and the face are. (Before the extrusion's flank was cut
+    // like the loft's it tucked in 118 mm at the sill line, and a band
+    // laid on it showed 26% of the artwork on the loft.)
     //
     // As big as the quarter will honestly carry, found by asking it, and
     // largest first: the first height the panel accepts is the one worn.
@@ -10142,7 +10518,7 @@ export function createCar(colors: CarColors): THREE.Group {
           // Nothing longer than the run itself.
           if (h > runCtr + runLen / 2 - back) continue;
           const zc = back + h / 2;
-          const ribbon = flankRibbon(proxy, sign, zc - h / 2, zc + h / 2, yMid, h, 0.012, 48, false, 5);
+          const ribbon = flankRibbon(proxy, sign, zc - h / 2, zc + h / 2, yMid, h, 0.022, 48, false, 5);
           if (!ribbon) continue;
           const m = new THREE.Mesh(ribbon, mark);
           m.userData.decal = "demon-flank";
@@ -10153,6 +10529,34 @@ export function createCar(colors: CarColors): THREE.Group {
       }
     };
     buildFlankMarks(bGeo);
+    // The character crease stops FLANK_GAP short of the mark, the way the
+    // beltline stripe does. While the extrusion's flank leaned in under the
+    // shoulder the bead was placed against that lean and ended up inside
+    // the authored flank, where the mark could be laid over it unseen; now
+    // that both flanks are cut alike it stands on the paint of both, and
+    // left whole it would run through the skull (test:demonmarks: 52% of
+    // the artwork showing). Trimmed against the largest mark the quarter
+    // could take, so whichever size the shell accepts, the bead clears it.
+    {
+      let markFront = -Infinity;
+      for (const h of [0.28, 0.24, 0.22, 0.2]) markFront = Math.max(markFront, rearLimit(laneTop, laneTop - h) + h);
+      const rearEnd = markFront + FLANK_GAP;
+      for (const o of [...group.children]) {
+        if (!(o instanceof THREE.Mesh) || o.userData.flank !== "crease") continue;
+        const geo = o.geometry as THREE.BufferGeometry;
+        geo.computeBoundingBox();
+        const half = (geo.boundingBox!.max.z - geo.boundingBox!.min.z) / 2;
+        const back = o.position.z - half, front = o.position.z + half;
+        if (back >= rearEnd) continue;
+        geo.dispose();
+        if (front - rearEnd < 0.1) {
+          group.remove(o);
+          continue;
+        }
+        o.geometry = roundedBox(0.035, 0.05, front - rearEnd, 0.016);
+        o.position.z = (front + rearEnd) / 2;
+      }
+    }
     {
       const refitBefore = group.userData.refitShell as ((g: THREE.BufferGeometry) => void) | undefined;
       group.userData.refitShell = (geo: THREE.BufferGeometry) => {

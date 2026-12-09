@@ -130,6 +130,8 @@
     "test:digits": "node tests/digits.mjs",
     "test:demon": "node tests/demon.mjs",
     "test:demonmarks": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/demonmarks.mjs",
+    "gen:flankcuts": "node --experimental-strip-types --no-warnings --import ./tools/parity/ts-resolve.mjs scripts/gen-flank-cuts.mjs",
+    "test:standin": "node --experimental-strip-types --no-warnings --import ./tools/parity/ts-resolve.mjs tests/standin.mjs",
     "test:distance": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/distance.mjs",
     "test:drivetrain": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/drivetrain.mjs",
     "test:dynamics": "node tests/dynamics.mjs",
