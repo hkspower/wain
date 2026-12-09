@@ -851,6 +851,9 @@
       background: var(--panel-2); border: 1px solid var(--border-input); border-radius: 8px;
       padding: 20px 12px 6px; transition: border-color .2s ease; }
     .qform textarea { min-height: 96px; resize: vertical; }
+    /* the browser's default placeholder grey measured about 4.2:1 on these fields,
+       under the 4.5:1 floor; --code-dim is 5.05:1 on --panel-2 */
+    .qform ::placeholder { color: var(--code-dim); opacity: 1; }
     .qform input:focus, .qform select:focus, .qform textarea:focus { outline: none; border-color: var(--tint); }
     .qform label { position: absolute; inset-inline-start: 12px; top: 13px; color: var(--muted);
       font-size: 14px; pointer-events: none; transition: top .18s ease, font-size .18s ease; }
@@ -1120,7 +1123,10 @@
       /* stacked, a channel's 240px basis became its HEIGHT: each card was 240px
          tall with the content floating in the middle (about 300px of blank
          scroll for the three). Size it to its content. */
-      .channel { flex: none; }
+      .channel { flex: none; padding: 10px 14px; }
+      /* the card's height was its text block's line box: 86px for a title and one
+         line, most of it leading. The leading is tightened on phones only. */
+      .channel b, .channel span.v { line-height: 1.4; }
       .channels { flex-direction: column; }
       /* the chips were 11px, the one size a phone reader cannot make out */
       ul.feats li { font-size: 14px; }
