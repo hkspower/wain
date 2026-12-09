@@ -5429,6 +5429,24 @@ function roundelTexture(num: number): THREE.CanvasTexture {
     ctx.lineWidth = S * 0.042;
     ctx.strokeStyle = "#15161a";
     ctx.stroke();
+    // A thin inner ring, the way a die-cut rally roundel is printed: a
+    // second line just inside the border that frames the number and
+    // gives the disc a finished edge rather than a flat sticker rim.
+    ctx.beginPath();
+    ctx.arc(c2, c2, S * 0.4, 0, Math.PI * 2);
+    ctx.lineWidth = S * 0.008;
+    ctx.strokeStyle = "rgba(21,22,26,0.55)";
+    ctx.stroke();
+    // A soft top-lit sheen on the vinyl: lighter at the top, a touch
+    // darker at the bottom, under the lettering.
+    const sheen = ctx.createLinearGradient(0, c2 - S * 0.45, 0, c2 + S * 0.45);
+    sheen.addColorStop(0, "rgba(255,255,255,0.35)");
+    sheen.addColorStop(0.5, "rgba(255,255,255,0)");
+    sheen.addColorStop(1, "rgba(0,0,0,0.07)");
+    ctx.beginPath();
+    ctx.arc(c2, c2, S * 0.44, 0, Math.PI * 2);
+    ctx.fillStyle = sheen;
+    ctx.fill();
     ctx.fillStyle = "#15161a";
     ctx.textAlign = "center";
     // Heavier and larger than it was: 800 weight at 0.5 of the disc
@@ -5495,6 +5513,30 @@ function beltStripeTexture(): THREE.CanvasTexture {
   band(38, 14, "rgba(12,13,16,0.75)", 2.5);
   band(10, 20, "#f2f4f7");
   band(38, 14, "#c1121f");
+  // Finish: a cut-vinyl highlight along the top edge of each band and a
+  // soft shade along the bottom, clipped to the bands so the swept ends
+  // keep their shape. Low alpha, so the two base colours do not move.
+  const sheen = (y: number, h: number, hi: number, lo: number) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(26 * kx, y * ky);
+    ctx.lineTo(486 * kx, y * ky);
+    ctx.lineTo(506 * kx, (y + h / 2) * ky);
+    ctx.lineTo(486 * kx, (y + h) * ky);
+    ctx.lineTo(26 * kx, (y + h) * ky);
+    ctx.lineTo(6 * kx, (y + h / 2) * ky);
+    ctx.closePath();
+    ctx.clip();
+    const g = ctx.createLinearGradient(0, y * ky, 0, (y + h) * ky);
+    g.addColorStop(0, `rgba(255,255,255,${hi})`);
+    g.addColorStop(0.45, "rgba(255,255,255,0)");
+    g.addColorStop(1, `rgba(0,0,0,${lo})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y * ky, W, h * ky);
+    ctx.restore();
+  };
+  sheen(10, 20, 0.5, 0.1);
+  sheen(38, 14, 0.3, 0.2);
   beltStripeTex = new THREE.CanvasTexture(c);
   beltStripeTex.colorSpace = THREE.SRGBColorSpace;
   beltStripeTex.anisotropy = 16;
@@ -5881,6 +5923,21 @@ function flagDecalTexture(): THREE.CanvasTexture {
   c.height = H;
   const ctx = c.getContext("2d")!;
   const third = H / 3;
+  // Rounded corners, as a die-cut sticker has: everything below is
+  // clipped to the rounded rectangle, and the keyline follows it.
+  const R = W * 0.03;
+  const rounded = () => {
+    ctx.beginPath();
+    ctx.moveTo(R, 0);
+    ctx.arcTo(W, 0, W, H, R);
+    ctx.arcTo(W, H, 0, H, R);
+    ctx.arcTo(0, H, 0, 0, R);
+    ctx.arcTo(0, 0, W, 0, R);
+    ctx.closePath();
+  };
+  ctx.save();
+  rounded();
+  ctx.clip();
   ctx.fillStyle = "#007a3d";
   ctx.fillRect(0, 0, W, third);
   ctx.fillStyle = "#f4f4f4";
@@ -5895,12 +5952,20 @@ function flagDecalTexture(): THREE.CanvasTexture {
   ctx.lineTo(0, H);
   ctx.closePath();
   ctx.fill();
+  // No gloss over the bands: tests/decals.mjs reads the three band colours
+  // and their boundaries from the pixels, so the flag stays flat colour.
+  ctx.restore();
   // A printed decal has an edge. Without one the white band runs
   // straight into white paint and the flag loses its top and bottom on
   // exactly the cars the sticker pack is most often bought for.
   ctx.strokeStyle = "#15161a";
   ctx.lineWidth = W * 0.008;
-  ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, W - ctx.lineWidth, H - ctx.lineWidth);
+  ctx.save();
+  ctx.translate(ctx.lineWidth / 2, ctx.lineWidth / 2);
+  ctx.scale((W - ctx.lineWidth) / W, (H - ctx.lineWidth) / H);
+  rounded();
+  ctx.restore();
+  ctx.stroke();
   flagDecalTex = new THREE.CanvasTexture(c);
   flagDecalTex.colorSpace = THREE.SRGBColorSpace;
   // Anisotropy is what keeps the hoist edge from smearing when the flank
