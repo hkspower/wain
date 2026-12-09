@@ -1,7 +1,7 @@
 import { buildIndex, search } from "@/lib/search";
 import { places } from "@/lib/places";
 import { answerParts } from "@/lib/voice-lines";
-import { answerOrder } from "@/lib/answer-order";
+import { answerOrder, readAsks } from "@/lib/answer-order";
 
 /**
  * Is the answer actually right?
@@ -325,7 +325,7 @@ console.log("\n── the same Kuwaiti word, however it is spelled ──");
      why this asserts on all four rather than on the Kuwaiti spelling alone. */
   const dish = ask("مچبوس").hitPlaces[0]?.slug;
   ok("the catalogue has the dish under its Kuwaiti spelling", !!dish, String(dish));
-  for (const q of ["مجبوس", "مكبوس", "كبسة"]) {
+  for (const q of ["مجبوس", "مكبوس", "كبسة", "مندي"]) {
     const got = ask(q).hitPlaces.map((p) => p.slug);
     ok(`«${q}» reaches it too`, got.includes(dish), got.slice(0, 3).join(", ") || "لا شي");
   }
@@ -413,6 +413,210 @@ console.log("\n── how a question is read before it is searched ──");
     top("ابيييي بحرررر")?.nameAr.startsWith("شاطئ"), show("ابيييي بحرررر"));
   ok("two words with the space lost: «مطعمسمك»", top("مطعمسمك")?.slug === "fish-market", show("مطعمسمك"));
   ok("and «سوقالمباركية»", top("سوقالمباركية")?.slug === "souq-al-mubarakiya", show("سوقالمباركية"));
+}
+
+/* 2 December — rows from 4,793 measured turns. A row is here because it was
+   wrong before its fix; the note says how. `missedIn` is what the answer
+   would say it does not have — «ما عندي «…» بالضبط» — read from the order
+   itself, because this file's ask() does not pass it on to the sentence. */
+const missedIn = (q, clock = CLOCK) => answerOrder(q, search(q, index, { limit: 40 }), index, places, clock).missed ?? [];
+const row = (q, wanted, note) => {
+  const t = ask(q).hitPlaces[0];
+  const m = missedIn(q);
+  ok(`«${q}» → ${wanted.join("/")}, nothing owned up to  (${note})`,
+    !!t && wanted.includes(t.category) && m.length === 0,
+    t ? `got ${t.category}: ${t.nameAr}${m.length ? ` — ما عندي «${m.join("» و«")}»` : ""}` : "no result at all");
+};
+
+console.log("\n── the words around a question are not the question ──");
+{
+  row("وين أشتري تمر", ["shopping"], "«أشتري» was quoted back as missing; buying is the shopping the guide has");
+  row("بدي قهوة", ["coffee"], "the Levantine «I want», quoted back");
+  row("ابغا قهوة", ["coffee"], "the Gulf «I want» as it is typed");
+  row("أريد مطعم", ["restaurants"], "and the one a speech recogniser writes");
+  row("خذني مطعم", ["restaurants"], "«take me»");
+  row("وين أشوف متحف", ["culture"], "«where do I see»");
+}
+
+/** The same first place as the question without the extra word. */
+const sameAs = (q, bare, note) => {
+  const a = ask(q).hitPlaces[0], b = ask(bare).hitPlaces[0];
+  ok(`«${q}» leads as «${bare}» does  (${note})`, !!a && a.slug === b?.slug, `${a?.nameAr ?? "لا شي"} vs ${b?.nameAr ?? "لا شي"}`);
+};
+
+console.log("\n── tomorrow is not a burger ──");
+{
+  // «باجر» has no posting, and the typo repair made it «برجر»: every one of
+  // these led with شارع سالم المبارك, the burger street.
+  sameAs("قهوة باجر", "قهوة", "tomorrow, beside coffee");
+  sameAs("قهوة باجر الصبح", "قهوة الصبح", "…and the morning is still asked for");
+  sameAs("وين أتغدى باجر", "وين أتغدى", "lunch");
+  sameAs("طلعة عيال باجر", "عيال", "the kids");
+  row("قهوة بكرة", ["coffee"], "«بكرة» was ب + «كرة», the towers' globe, and quoted back");
+  sameAs("قهوة بالعيد", "قهوة", "«بالعيد» fuzzed onto «باليد» and led with a souq");
+}
+
+console.log("\n── who is coming is not what is wanted ──");
+{
+  row("عشا مع زوجتي", ["restaurants"], "«ما عندي «زوجتي» بالضبط» was said in front of the right restaurant");
+  row("قهوة مع صديقاتي", ["coffee"], "and «صديقاتي» in front of the right café");
+  row("غدا مع الوالدة", ["restaurants", "fastfood"], "«الوالدة», as a mother is spoken of");
+}
+
+console.log("\n── spelling and glue the folds missed ──");
+{
+  row("قهوة عالبحر", ["coffee"], "«عال» is «على ال» said fast; it was a stranger, and quoted back");
+  row("ابيقهوة", ["coffee"], "the space lost after «ابي»: found nothing");
+  sameAs("سمج مشوي", "سمك مشوي", "the «ج» spelling of «سمچ»");
+  sameAs("أبي آكل سمچ", "أبي آكل سمك", "and «سمچ» itself, at the weight of a typed word");
+}
+
+console.log("\n── the verb, the plural or the loanword of a thing the guide has ──");
+/**
+ * The index does not stem, so the verb of a tag («أسبح» for «سباحة», «نكشت»
+ * for «كشتة», «أصور» for «تصوير»), its singular («قماش» for «أقمشة», «دلة»
+ * for «دلال») or the loanword for it («تاورز», «الأكواريوم», «سي فود») had
+ * nothing to land on: one literal posting in prose, the fuzzy pass, or «ما
+ * لقيت شي». Each row names the place or the kind the word is for.
+ */
+{
+  const first = (q, slug, note) => {
+    const t = ask(q).hitPlaces[0];
+    ok(`«${q}» → ${slug}  (${note})`, t?.slug === slug, t ? `got ${t.slug}` : "no result at all");
+  };
+  first("وين أشتري قماش", "souq-al-watiya", "the fabric souq is tagged «أقمشة»");
+  first("أبي أشتري دلة", "souq-al-safafeer", "the coppersmiths' souq is tagged «دلال قهوة»");
+  first("الأكواريوم", "kuwait-science-centre", "the aquarium is the Scientific Center's");
+  first("كويت تاورز", "kuwait-towers", "the towers, as English says them in Arabic letters");
+  row("كويت تاورز", ["landmarks"], "…with no «ما عندي «تاورز»» in front of them");
+  row("وين نكشت", ["outdoors"], "the verb of «كشتة»");
+  row("وين نتسحر", ["restaurants", "fastfood", "coffee", "shopping"], "suhoor is somewhere open late, as «غبقة» is");
+  row("قهاوي", ["coffee"], "the Kuwaiti plural of «قهوة»");
+  row("ابي كوفي شوب", ["coffee"], "«شوب» was quoted back as missing");
+  row("مطعم سي فود", ["restaurants", "shopping"], "«سي» and «فود» were quoted back as missing");
+  ok("«مأكولات بحرية» is somewhere to eat, not the sea city",
+    ["restaurants", "shopping"].includes(ask("مأكولات بحرية").hitPlaces[0]?.category), ask("مأكولات بحرية").hitPlaces[0]?.nameAr);
+  ok("«وين أسبح» offers more than the one beach whose prose says the word", ask("وين أسبح").hitPlaces.length >= 4,
+    `${ask("وين أسبح").hitPlaces.length}`);
+  ok("«وين أصور» finds the places tagged «تصوير»", ask("وين أصور").hitPlaces[0]?.tagsAr.includes("تصوير"), ask("وين أصور").hitPlaces[0]?.nameAr);
+  ok("«عندي ضيوف أجانب» is what a tourist is shown", ask("عندي ضيوف أجانب").hitPlaces[0]?.slug === ask("سياح").hitPlaces[0]?.slug,
+    ask("عندي ضيوف أجانب").hitPlaces[0]?.nameAr);
+  const free = (p) => JSON.stringify(p).includes("مجانا") || JSON.stringify(p).includes("مجاناً");
+  for (const q of ["مكان مجاني", "ببلاش"]) {
+    const got = ask(q).hitPlaces;
+    ok(`«${q}» is all three free places, as «بلاش» is`, got.length >= 3 && got.slice(0, 3).every(free), got.map((p) => p.nameAr).join("، "));
+  }
+  // «مسبح» has its own posting: an entry diluted it, and the beach led.
+  ok("«أبي أسبح بمسبح» still leads with the water park", ask("أبي أسبح بمسبح").hitPlaces[0]?.slug === "aqua-park", ask("أبي أسبح بمسبح").hitPlaces[0]?.nameAr);
+  ok("«ثري سكستي» is still مجمع ٣٦٠, with nothing owned up to",
+    ask("ثري سكستي").hitPlaces[0]?.slug === "mall-360" && missedIn("ثري سكستي").length === 0, missedIn("ثري سكستي").join());
+}
+
+console.log("\n── a Latin keyboard reads like an Arabic one ──");
+/* «place» fuzzed onto «palace», «am» prefix-matched «amricani», and the
+   Arabizi verbs and the English name of a place were strangers (2 December). */
+{
+  const firstIs = (q, slug, note) => {
+    const t = ask(q).hitPlaces[0];
+    ok(`«${q}» → ${slug}  (${note})`, t?.slug === slug, t ? `got ${t.slug}` : "no result at all");
+  };
+  const shisha = ask("place for shisha").hitPlaces[0];
+  ok("«place for shisha» leads with a place that has shisha", !!shisha?.shisha, shisha?.nameAr);
+  row("i am hungry", ["restaurants", "fastfood"], "«am» prefix-matched «amricani»");
+  row("abi gahwa", ["coffee"], "«abi» was quoted back");
+  firstIs("jaber bridge", "sheikh-jaber-causeway", "the causeway, not the cultural centre");
+  firstIs("aquarium", "kuwait-science-centre", "found nothing");
+  ok("«3yal» finds somewhere for the kids", ask("3yal").hitPlaces.length > 0, "nothing");
+  // Guards: names that already worked.
+  firstIs("aqua park", "aqua-park", "unchanged");
+  firstIs("kuwait towers", "kuwait-towers", "unchanged");
+}
+
+console.log("\n── ranking: the thing asked for, by name, in its area, for the hour (U05 U06 U13 U14 U20 U22 U26) ──");
+/* Measured on 4,793 Kuwaiti turns (2 December): a place asked for by name lost
+   to a night damper or a category boost and was then said not to be had; a
+   one-letter guess onto prose counted as an answer; an area was one more word. */
+{
+  const at = (q, clock) => {
+    const { hits, missed } = answerOrder(q, search(q, index, { limit: 40 }), index, places, clock);
+    const hp = hits.filter((h) => h.doc.kind === "place").map((h) => bySlug.get(h.doc.id.replace(/^place:/, ""))).filter(Boolean);
+    return { hits, hp, missed: missed ?? [] };
+  };
+  const NIGHT = { month: 0, hour: 20 };
+  const leads = (q, slug, clock = CLOCK, note = "") => {
+    const r = at(q, clock);
+    ok(`«${q}» at ${clock.hour}:00 leads with ${slug}${note ? `  (${note})` : ""}`, r.hp[0]?.slug === slug && r.missed.length === 0,
+      `${r.hp.slice(0, 3).map((p) => p.slug).join(", ") || "لا شي"} ${JSON.stringify(r.missed)}`);
+  };
+  // U05: a name leads at every hour, and is never «not had».
+  leads("مول الأفنيوز", "the-avenues", NIGHT, "a morning damper at night");
+  leads("سوق السمك", "fish-market", NIGHT);
+  leads("حديقة الحيوان", "kuwait-zoo", NIGHT);
+  leads("الأفنيوز بالليل", "the-avenues", { month: 0, hour: 10 });
+  leads("كافيهات شارع الخليج", "gulf-road-cafes", { month: 6, hour: 14 });
+  {
+    const r = at("أرخص من الأفنيوز", NIGHT);
+    ok("«أرخص من الأفنيوز» does not lead with the Avenues", r.hp[0]?.slug !== "the-avenues", r.hp[0]?.slug);
+  }
+  // U14: the place that answers both words leads.
+  {
+    const r = at("مطعم فيه شيشة", CLOCK);
+    ok("«مطعم فيه شيشة» leads with a place that has shisha", !!r.hp[0]?.shisha, r.hp[0]?.slug);
+    for (const q of ["مطعم على البحر", "مطاعم على البحر"]) {
+      const t = at(q, CLOCK);
+      ok(`«${q}» leads with a restaurant by the sea, nothing owned up to`,
+        t.hp[0]?.category === "restaurants" && t.hp[0]?.tagsAr.includes("بحر") && t.missed.length === 0,
+        `${t.hp[0]?.slug} ${JSON.stringify(t.missed)}`);
+    }
+    leads("مطعم سمك", "fish-market", CLOCK);
+    ok("guard: «مطعم عايلة» leads with a restaurant", at("مطعم عايلة", CLOCK).hp[0]?.category === "restaurants", at("مطعم عايلة", CLOCK).hp[0]?.slug);
+  }
+  // U20: the name people use.
+  leads("برج الكويت", "kuwait-towers");
+  ok("«المارينا» leads with a place called Marina", /مارينا/.test(at("المارينا", CLOCK).hp[0]?.nameAr ?? ""), at("المارينا", CLOCK).hp[0]?.nameAr);
+  ok("«الجزيرة» leads with an island", ["green-island", "failaka-island"].includes(at("الجزيرة", CLOCK).hp[0]?.slug), at("الجزيرة", CLOCK).hp[0]?.slug);
+  leads("مجمع الأفنيوز", "the-avenues");
+  for (const q of ["الأبراج فيها مطعم؟", "مطعم بالأبراج"]) ok(`«${q}» leads with the towers`, at(q, CLOCK).hp[0]?.slug === "kuwait-towers", at(q, CLOCK).hp[0]?.slug);
+  ok("guard: «قهوة على البحر» is still coffee", at("قهوة على البحر", CLOCK).hp[0]?.category === "coffee", at("قهوة على البحر", CLOCK).hp[0]?.slug);
+  // U06: a guess and a stray prose word are not an answer.
+  for (const q of ["أبي برياني", "مكان حق دراجات هوائية"]) {
+    const r = at(q, CLOCK);
+    ok(`«${q}» names no place`, r.hp.length === 0, r.hp.slice(0, 2).map((p) => p.slug).join(", "));
+  }
+  // A guess at the word, or a place on one word of three: offered, but owned up to.
+  for (const q of ["المطار", "وين أشتري تذاكر مباراة؟", "في صيدلية مفتوحة الحين؟"]) {
+    const r = at(q, CLOCK);
+    ok(`«${q}» names no place, or says what it does not have`, r.hp.length === 0 || r.missed.length > 0, r.hp[0]?.slug);
+  }
+  for (const q of ["الافنيوس", "فيلكه", "مارنا مول"]) {
+    ok(`guard: the typo «${q}» still lands`, at(q, CLOCK).hp.length > 0, "nothing");
+  }
+  // U26: the area is where the answer must be.
+  leads("متحف حولي", "bait-al-othman");
+  for (const [q, area] of [["مطعم بالفحيحيل", "الفحيحيل"], ["بحر بالسالمية", "السالمية"], ["الخيران الجنوبية", "الخيران"]]) {
+    const t = at(q, CLOCK).hp[0];
+    ok(`«${q}» leads with a place in ${area}`, t?.areaAr === area, t ? `${t.slug} in ${t.areaAr}` : "لا شي");
+  }
+  ok("«الوفرة بعيدة؟» leads with the farms", at("الوفرة بعيدة؟", CLOCK).hp[0]?.slug === "wafra-farms", at("الوفرة بعيدة؟", CLOCK).hp[0]?.slug);
+  ok("guard: «شاطئ بمدينة الكويت» leads with a beach", /شاطئ/.test(at("شاطئ بمدينة الكويت", CLOCK).hp[0]?.nameAr ?? ""), at("شاطئ بمدينة الكويت", CLOCK).hp[0]?.nameAr);
+  // U22: asks read from more of the ways people say them.
+  const lunch = at("أبي أتغدى", CLOCK).hp[0]?.slug, breakfast = at("وين أفطر", CLOCK).hp[0]?.slug;
+  for (const q of ["وين أتريق", "وين نتريق"]) ok(`«${q}» leads as «وين أفطر» does`, at(q, CLOCK).hp[0]?.slug === breakfast, `${at(q, CLOCK).hp[0]?.slug} vs ${breakfast}`);
+  ok("«وين أتريق» reads the morning", readAsks("وين أتريق").part === "morning");
+  ok("«ابي اتغده» reads midday", readAsks("ابي اتغده").part === "midday");
+  ok("«شي ما يكلف» reads cheap", readAsks("شي ما يكلف").cheap);
+  ok("«ميزانيتي قليلة» reads cheap", readAsks("ميزانيتي قليلة").cheap);
+  ok("«أبي طلعة داخل الكويت» is not an indoor ask", !readAsks("أبي طلعة داخل الكويت").inside);
+  ok("«ضيوف من برا الكويت» is not an outdoor ask", !readAsks("ضيوف من برا الكويت").outside);
+  ok("guard: «مكان داخلي» is still indoors", readAsks("مكان داخلي").inside);
+  void lunch;
+  // U13: a negation that leaves nothing answers with the picks, minus what was ruled out.
+  {
+    const r = answerOrder("أبي مكان مو مول", search("أبي مكان مو مول", index, { limit: 40 }), index, places, CLOCK);
+    const hp = r.hits.filter((h) => h.doc.kind === "place").map((h) => bySlug.get(h.doc.id.replace(/^place:/, "")));
+    ok("«أبي مكان مو مول» is a pick with no mall in it", r.fallback && hp.length > 0 && !hp.some((p) => p.category === "shopping"),
+      `${r.fallback ? "picks" : "searched"}: ${hp.slice(0, 3).map((p) => p?.slug).join(", ")}`);
+  }
 }
 
 console.log(`\n${pass} passed, ${fails.length} failed`);

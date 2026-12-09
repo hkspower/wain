@@ -545,10 +545,9 @@ class _SalemScreenState extends State<SalemScreen> {
     _answerLocally(q);
   }
 
-  /// The catalogue's areas, for «السالمية» after an answer.
-  static final Map<String, String> _areas = areaIndex(
-    kPlaces.map((p) => p.areaAr),
-  );
+  /// The catalogue's areas, for «السالمية» — and «salmiya» — after an
+  /// answer.
+  static final Map<String, String> _areas = areaIndex(kPlaces);
 
   /// The free chat's reply: our own search, our own words, no wire — read
   /// against the last answer first (data/salem_followup.dart), so «أرخص»,
@@ -560,7 +559,11 @@ class _SalemScreenState extends State<SalemScreen> {
   void _answerLocally(String q, [ChatContext? asked]) {
     final clock = (widget.clock ?? kuwaitClock)();
     final ctx = asked ?? _ctx;
-    final intent = readFollowUp(q, ctx, _active, _areas);
+    // The places on screen by name, for «شرق» under souqs and «قريب منه».
+    final screen = ctx == null
+        ? null
+        : onScreenIndex([for (final s in ctx.shown) ?getPlace(s)]);
+    final intent = readFollowUp(q, ctx, _active, _areas, screen);
     final lines = <ChatLine>[];
     var parts = <SpeechPart>[];
     final opener = intent.opener == null
@@ -589,13 +592,15 @@ class _SalemScreenState extends State<SalemScreen> {
       List<String> slugs,
       List<String> ranked,
       List<String> seen,
-      List<SpeechPart> spoken,
-    ) {
+      List<SpeechPart> spoken, [
+      List<String>? wide,
+    ]) {
       final next = ChatContext(
         query: query,
         ranked: ranked,
         seen: seen,
         shown: slugs,
+        wide: wide,
       );
       final shown = [for (final s in slugs) ?getPlace(s)];
       lines.add(
@@ -667,7 +672,7 @@ class _SalemScreenState extends State<SalemScreen> {
     } else if (intent.kind == FollowUpKind.count) {
       // The answer on screen, or the whole guide when there is none. Said,
       // and nothing remembered changes.
-      if (ctx != null && ctx.shown.isNotEmpty) {
+      if (ctx != null && ctx.shown.isNotEmpty && !intent.all) {
         final seen = ctx.seen.length < ctx.ranked.length
             ? toArabicDigits(ctx.seen.length)
             : null;
@@ -699,7 +704,14 @@ class _SalemScreenState extends State<SalemScreen> {
       } else {
         final spoken = placeParts(getPlace(slugs.first)!);
         answerLine(spoken, '${ChatCopy.moreIntro} ');
-        showList(ctx.query, slugs, ctx.ranked, [...ctx.seen, ...slugs], spoken);
+        showList(
+          ctx.query,
+          slugs,
+          ctx.ranked,
+          [...ctx.seen, ...slugs],
+          spoken,
+          ctx.wide,
+        );
       }
     } else if (intent.kind == FollowUpKind.pick ||
         intent.kind == FollowUpKind.where) {
@@ -720,6 +732,8 @@ class _SalemScreenState extends State<SalemScreen> {
                   ),
                 ),
               ]
+            : intent.facts
+            ? [SpeechPart(text: ChatCopy.factNote(place.nameAr))]
             : placeParts(place);
         answerLine(parts);
         lines.add(ChatPlace(place.slug));
@@ -734,9 +748,12 @@ class _SalemScreenState extends State<SalemScreen> {
         intent.kind == FollowUpKind.refine &&
         intent.area != null) {
       // The last answer, in that area — its own places, in its own order.
+      // From the list before any area cut, so a second area replaces the
+      // first.
       final area = intent.area!;
+      final pool = ctx.wide ?? ctx.ranked;
       final there = [
-        for (final s in ctx.ranked)
+        for (final s in pool)
           if (getPlace(s)?.areaAr == area) s,
       ];
       if (there.isEmpty) {
@@ -745,24 +762,38 @@ class _SalemScreenState extends State<SalemScreen> {
         final slugs = there.take(8).toList();
         final spoken = spokenFor(slugs);
         answerLine(spoken, sameTopLead(slugs, there));
-        showList(intent.query!, slugs, there, slugs, spoken);
+        showList(intent.query!, slugs, there, slugs, spoken, pool);
       }
     } else if (ctx != null && intent.kind == FollowUpKind.refine) {
       // Narrowed, and kept to what the last answer found: «قهوة» then «أرخص»
       // is cheaper coffee, not everything cheap.
-      final within = withinAnswer(
-        chatRanked(intent.query!, searchIndex, kPlaces, clock),
-        ctx,
-      );
+      final hits = placeHits(intent.query!, searchIndex, kPlaces, clock);
+      final within = withinAnswer([
+        for (final h in hits)
+          if (getPlace(h.doc.id.substring(6)) != null) h.doc.id.substring(6),
+      ], ctx);
       if (within.isEmpty) {
         // Nothing fits both — say so, and leave the last answer where it is
         // rather than replacing it with the dead end.
         say('$opener${ChatCopy.refineNone}');
       } else {
-        final slugs = within.take(8).toList();
+        // What fits the narrowing goes first, and the lead is said only for
+        // a first place that fits it (`fitFirst`, the web's glue).
+        final tokensOf = {
+          for (final h in hits) h.doc.id.substring(6): h.tokens,
+        };
+        final fit = fitFirst(within.take(8).toList(), intent.added!, (s) {
+          final p = getPlace(s)!;
+          return (
+            priceLevel: p.priceLevel,
+            setting: p.setting,
+            tokens: tokensOf[s] ?? const <String>[],
+          );
+        }, intent.query);
+        final slugs = fit.slugs;
         final spoken = spokenFor(slugs);
-        answerLine(spoken, sameTopLead(slugs, within));
-        showList(intent.query!, slugs, within, slugs, spoken);
+        answerLine(spoken, fit.fits ? sameTopLead(slugs, within) : '');
+        showList(intent.query!, slugs, within, slugs, spoken, ctx.wide);
       }
     } else {
       final query = intent.query ?? q;

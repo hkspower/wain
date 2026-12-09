@@ -227,6 +227,7 @@ class _SearchScreenState extends State<SearchScreen> {
     special: _memoSpecial,
     opener: _memoOpener,
     missed: _memoMissed,
+    firstIsPage: hits.isNotEmpty && hits.first.doc.kind == 'page',
   );
 
   /// What the card shows: the lead line with the notes around it — a

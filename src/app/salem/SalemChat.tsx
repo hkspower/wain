@@ -322,7 +322,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           order,
           follow,
           index: mod.buildIndex(places),
-          areas: follow.areaIndex(places.map((p) => p.areaAr)),
+          areas: follow.areaIndex(places),
         }),
         (err) => {
           // Forget a failure: a remembered rejection failed every message
@@ -515,8 +515,9 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       ]);
       const clock = order.kuwaitClock();
       const ctx = asked ?? ctxRef.current;
-      const intent = follow.readFollowUp(q, ctx, activeRef.current, areas);
       const bySlug = (slug: string) => placeBySlug(places, slug);
+      const screen = follow.screenOf(ctx, bySlug);
+      const intent = follow.readFollowUp(q, ctx, activeRef.current, areas, screen);
       const lines: ChatLine[] = [];
       let parts: SpeechPart[] = [];
       const opener = "opener" in intent && intent.opener ? `${WAIN_AI_CHAT_COPY.opener[intent.opener]} ` : "";
@@ -528,8 +529,15 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
 
       // Cards for a list of slugs, the answer's own sentence, and the memory
       // and the chips that go with them.
-      const showList = (query: string, slugs: string[], ranked: string[], seen: string[], spoken: SpeechPart[]) => {
-        const next: ChatContext = { query, ranked, seen, shown: slugs };
+      const showList = (
+        query: string,
+        slugs: string[],
+        ranked: string[],
+        seen: string[],
+        spoken: SpeechPart[],
+        wide?: string[]
+      ) => {
+        const next = follow.contextOf(query, ranked, seen, slugs, wide);
         const shown = slugs.flatMap((s) => bySlug(s) ?? []);
         lines.push({ role: "places", query, slugs, chips: follow.followUpChips(next, shown, clock), ctx: next });
         ctxRef.current = next;
@@ -554,19 +562,13 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       // «قهوة» then «للعيال» or «هادي», and «بحر» then «برا», gave back the
       // same places in the same order, and «ضيّقتها لك» said a narrowing had
       // happened that had not (15 October). Those repeat the answer as it is.
-      const sameTopLead = (prev: ChatContext, slugs: string[], kept: string[], added: string) => {
-        if (slugs[0] !== prev.shown[0]) return "";
-        const changed = kept.length < prev.ranked.length || slugs.join() !== prev.shown.join();
-        if (!changed) return "";
-        const { refineSameTopCheaper, refineSameTop } = WAIN_AI_CHAT_COPY;
-        return `${order.readAsks(added).cheap ? refineSameTopCheaper : refineSameTop} `;
-      };
+      const sameTopLead = (prev: ChatContext, slugs: string[], kept: string[], added: string) =>
+        follow.sameTopLead(prev, slugs, kept, added, WAIN_AI_CHAT_COPY);
       const search = (query: string) => {
         const { hits } = order.answerOrder(query, mod.search(query, index, { limit: 40 }), index, places, clock);
         const ranked = hits.filter((h) => h.doc.kind === "place").map((h) => h.doc.id.replace(/^place:/, ""));
         return { hits, ranked: ranked.filter((s) => bySlug(s)) };
       };
-      const slugOf = (h: { doc: { id: string } }) => h.doc.id.replace(/^place:/, "");
 
       const C = WAIN_AI_CHAT_COPY;
       if (intent.kind === "social") {
@@ -576,7 +578,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
       } else if (intent.kind === "count") {
         // The answer on screen, or the whole guide when there is none. Said,
         // and nothing remembered changes.
-        if (ctx && ctx.shown.length > 0) {
+        if (ctx && ctx.shown.length > 0 && !intent.all) {
           const seen = ctx.seen.length < ctx.ranked.length ? toArabicDigits(ctx.seen.length) : null;
           say(`${opener}${C.count(countAr(ctx.ranked.length, PLACES_COUNT), ctx.query, seen)}`);
         } else {
@@ -596,7 +598,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           const top = bySlug(slugs[0])!;
           const spoken = [{ key: `try-${top.slug}`, text: placeTryLine(top) }, ...whenParts(top, clock.month, clock.hour)];
           answerLine(spoken, `${WAIN_AI_CHAT_COPY.moreIntro} `);
-          showList(ctx.query, slugs, ctx.ranked, [...ctx.seen, ...slugs], spoken);
+          showList(ctx.query, slugs, ctx.ranked, [...ctx.seen, ...slugs], spoken, ctx.wide);
         }
       } else if (intent.kind === "pick" || intent.kind === "where") {
         const place = bySlug(intent.slug)!;
@@ -607,7 +609,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           // instead of the place's try-line (14 October).
           parts = intent.price
             ? [{ text: C.priceNote(place.nameAr, PRICE_LABEL[place.priceLevel] ?? "") }]
-            : [{ key: `try-${place.slug}`, text: placeTryLine(place) }, ...whenParts(place, clock.month, clock.hour)];
+            : (follow.factParts(intent, place) ?? [{ key: `try-${place.slug}`, text: placeTryLine(place) }, ...whenParts(place, clock.month, clock.hour)]);
           answerLine(parts);
           lines.push({ role: "place", slug: place.slug });
         } else {
@@ -619,15 +621,16 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
         }
       } else if (ctx && intent.kind === "refine" && intent.area) {
         // The last answer, in that area — its own places, in its own order.
+        // From the list before any area cut (follow.inArea).
         const area = intent.area;
-        const there = ctx.ranked.filter((s) => bySlug(s)?.areaAr === area);
+        const { pool, there } = follow.inArea(ctx, area, bySlug);
         if (there.length === 0) {
           say(`${opener}${WAIN_AI_CHAT_COPY.areaNone(area)}`);
         } else {
           const slugs = there.slice(0, 8);
           const spoken = answerParts([], slugs.flatMap((s) => bySlug(s) ?? []), clock);
           answerLine(spoken, sameTopLead(ctx, slugs, there, intent.added));
-          showList(intent.query, slugs, there, slugs, spoken);
+          showList(intent.query, slugs, there, slugs, spoken, pool);
         }
       } else if (ctx && intent.kind === "refine") {
         // Narrowed, and kept to what the last answer found: «قهوة» then «أرخص»
@@ -639,12 +642,13 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           // rather than replacing it with the dead end.
           say(`${opener}${WAIN_AI_CHAT_COPY.refineNone}`);
         } else {
-          const keep = new Set(within);
-          const inside = hits.filter((h) => h.doc.kind !== "place" || keep.has(slugOf(h)));
-          const { slugs } = formatShowPlaces(intent.query, inside, places);
+          // What fits the narrowing goes first, and the lead is said only for a
+          // first place that fits it (follow.fitHits).
+          const fit = follow.fitHits(hits, within, intent, bySlug, (h) => formatShowPlaces(intent.query, h, places).slugs);
+          const { slugs, inside } = fit;
           const spoken = answerParts(inside, slugs.flatMap((slug) => bySlug(slug) ?? []), clock);
-          answerLine(spoken, sameTopLead(ctx, slugs, within, intent.added));
-          showList(intent.query, slugs, within, slugs, spoken);
+          answerLine(spoken, fit.fits ? sameTopLead(ctx, slugs, within, intent.added) : "");
+          showList(intent.query, slugs, within, slugs, spoken, ctx.wide);
         }
       } else {
         const query = intent.kind === "new" || intent.kind === "refine" ? intent.query : q;

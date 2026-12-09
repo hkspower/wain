@@ -129,7 +129,7 @@ for (const f of all) {
 const BUDGET_KB = 178;
 routes.sort((a, b) => b.gz - a.gz);
 for (const r of routes) {
-  if (r.gz / 1024 > BUDGET_KB) err(`${r.route} ships ${kb(r.gz)} of JS, over the ${BUDGET_KB}K budget`);
+  if (r.gz / 1024 > BUDGET_KB) err(`${r.route} ships ${kb(r.gz)} (${r.gz} B) of JS, over the ${BUDGET_KB}K budget`);
 }
 
 /* ── 4. What every page pays regardless ───────────────────────────────────
@@ -303,7 +303,7 @@ console.log(`audit-js: ${routes.length} routes, ${all.length} shared chunks\n`);
 console.log(`  every page pays ${kb(sharedGz)} gzipped in ${shared.size} shared chunks`);
 console.log(`  lightest ${routes.at(-1).route} ${kb(routes.at(-1).gz)}   heaviest ${routes[0].route} ${kb(routes[0].gz)}   budget ${BUDGET_KB}K\n`);
 const show = routes.filter((r) => !r.route.startsWith("/places/") || r.route === "/places/kuwait-towers/");
-for (const r of show.slice(0, 12)) console.log(`  ${kb(r.gz).padStart(7)}  ${r.route}`);
+for (const r of show.slice(0, 12)) console.log(`  ${kb(r.gz).padStart(7)}  ${r.route}  (${r.gz} B of ${BUDGET_KB * 1024})`);
 console.log(
   `\n  on demand, in no page's HTML: ${kb(onDemandGz)} in ${onDemand.length} files` +
     (mapChunks.length ? `  — the live map is ${kb(mapGz)} of it` : "") +

@@ -337,6 +337,12 @@ abstract final class ChatCopy {
       : more
       ? 'ما عجبتك؟ قول لي وش تبي بدالها، أو قول «غيره» وأوريك غيرها.'
       : 'ما عجبتك؟ قول لي وش تبي بدالها وأدوّر لك.';
+
+  /// A fact the guide does not hold — its hours, a booking, its number (the
+  /// web's `FACT_NOTE`, the owner's line of 2 December).
+  static String factNote(String name) =>
+      '$name: ما عندي ساعات دوامه ولا رقمه — عندي وصفه وأحسن وقت له، ومكانه على الخريطة تحت.';
+
   static String priceNote(String name, String band) => band.isNotEmpty
       ? '$name: ما عندي أسعاره بالضبط، بس مستواه «$band».'
       : '$name: ما عندي أسعاره بالضبط.';

@@ -168,7 +168,10 @@ final Map<String, List<String>> _synonymLookup = () {
 
 // How a query is read before it is scored — `readQuery` on the web, whose
 // comments carry the reasons. Tables are generated as written and folded here.
-final Set<String> _filler = {for (final w in kFiller) normalise(w)};
+// Every going-out word is filler too (`FILLER_SET` on the web).
+final Set<String> _filler = {
+  for (final w in [...kFiller, ...kGoingOut]) normalise(w),
+};
 final Set<String> _negators = {for (final w in kNegators) normalise(w)};
 final Set<String> _want = {for (final w in kWantWords) normalise(w)};
 Map<String, List<String>> _foldTable(Map<String, List<String>> table) => {
@@ -180,6 +183,9 @@ final Map<String, List<String>> _rewrite = _foldTable(kRewrite);
 final List<List<String>> _phrasePairs = [
   for (final pair in kElsewherePhrases) [for (final w in pair) tokenize(w)[0]],
 ];
+
+/// A typed token plus its synonyms (`variantsOf` on the web).
+List<String> variantsOf(String token) => _variantsOf(token);
 
 List<String> _variantsOf(String token) {
   final out = <String>[token];
@@ -193,7 +199,13 @@ List<String> _variantsOf(String token) {
 /// under its clitic: «للبنات» reaches «بنات» (`synonymsOf` on the web).
 List<String> _synonymsOf(String token) =>
     _synonymLookup[token] ??
+    _synonymLookup[_weOf(token)] ??
     [for (final t in _declitic(token)) ...?_synonymLookup[t]];
+
+/// «نشوف» is «أشوف» said by two people: the tables hold a verb once, as «I»
+/// (`weOf` on the web).
+String _weOf(String token) =>
+    token.startsWith('ن') ? 'ا${token.substring(1)}' : token;
 
 List<String> _declitic(String token) {
   final out = <String>[];
@@ -201,7 +213,17 @@ List<String> _declitic(String token) {
     if (t.length > 1 && !out.contains(t) && t != token) out.add(t);
   }
 
-  for (final p in const ['بال', 'وال', 'فال', 'كال', 'لل']) {
+  for (final p in const [
+    'بهال',
+    'عهال',
+    'بال',
+    'وال',
+    'فال',
+    'كال',
+    'لل',
+    'عال',
+    'هال',
+  ]) {
     if (token.startsWith(p) && token.length > p.length + 1) {
       add(token.substring(p.length));
     }
@@ -319,6 +341,12 @@ class SearchIndex {
   }
 
   bool hasTerm(String t) => _postings.containsKey(t);
+
+  /// The words of the area documents' titles (`index.areaTerms`).
+  Set<String> get areaTerms => _areaTerms;
+
+  /// A category's words to its id (`index.categoryTerms`).
+  Map<String, String> get categoryTerms => _categoryTerms;
 }
 
 typedef _Cand = ({String term, double boost});
@@ -375,20 +403,65 @@ void _stableSort<T>(List<T> list, int Function(T, T) cmp) {
 /// «مطعمسمك» → «مطعم» + «سمك»: only for a token the index cannot place at
 /// all, and only into two known words of three letters or more.
 List<String> _splitGlued(String token, SearchIndex index) {
-  bool known(String t) =>
-      t.length > 1 &&
-      (index._postings.containsKey(t) || _synonymLookup.containsKey(t));
-  if (token.length < 5 || known(token) || _declitic(token).any(known)) {
-    return [token];
-  }
+  if (token.length < 5 || _placeable(token, index)) return [token];
   if (index._terms.any((t) => t.startsWith(token))) return [token];
   for (var i = token.length - 3; i >= 3; i--) {
     final left = token.substring(0, i);
     var right = token.substring(i);
     if (right.length > 3 && right.startsWith('ال')) right = right.substring(2);
-    if (right.length >= 3 && known(left) && known(right)) return [left, right];
+    if (right.length >= 3 && _known(left, index) && _placeable(right, index)) {
+      return [left, right];
+    }
   }
   return [token];
+}
+
+/// A word the reading can place as it stands: an index term, or in a table
+/// (`known` on the web).
+bool _known(String t, SearchIndex index) =>
+    t.length > 1 &&
+    (index._postings.containsKey(t) ||
+        _synonymLookup.containsKey(t) ||
+        _rewrite.containsKey(t) ||
+        _isFiller(t) ||
+        _isWhen(t));
+
+/// …or under the particle glued to it.
+bool _placeable(String t, SearchIndex index) =>
+    _known(t, index) || _declitic(t).any((d) => _known(d, index));
+
+final RegExp _doubled = RegExp(r'(\p{L})\1', unicode: true);
+
+/// «سووق» — each pair of one letter read as one, only for a token nothing
+/// can place and only when that is a word (`undouble` on the web).
+String _undouble(String token, SearchIndex index) {
+  if (_placeable(token, index)) return token;
+  final once = token.replaceAllMapped(_doubled, (m) => m[1]!);
+  return _placeable(once, index) ? once : token;
+}
+
+final RegExp _vowelLetter = RegExp('[اهيوةى]');
+final RegExp _verbPrefix = RegExp('[انيت]');
+
+/// Whether a misspelt-key reading is a GUESS at another word: one letter
+/// swapped, not a final vowel letter nor a verb prefix (`isGuess` on the web).
+bool _isGuess(String typed, String key) {
+  if (typed.length != key.length || typed == key) return false;
+  var i = 0;
+  while (typed[i] == key[i]) {
+    i++;
+  }
+  if (i == typed.length - 1 &&
+      _vowelLetter.hasMatch(typed[i]) &&
+      _vowelLetter.hasMatch(key[i])) {
+    return false;
+  }
+  if (i == 0 &&
+      _verbPrefix.hasMatch(typed[0]) &&
+      _verbPrefix.hasMatch(key[0])) {
+    return false;
+  }
+  return true;
 }
 
 /// «مطعن» read as «مطعم»: a token the index cannot place at all, one letter
@@ -409,6 +482,41 @@ String _misspeltKey(String token, SearchIndex index) {
 
 final Set<String> _goingOut = {for (final w in kGoingOut) normalise(w)};
 final Set<String> _nearSet = {for (final w in kNearWords) normalise(w)};
+final Set<String> _whenSet = {for (final w in kWhenWords) normalise(w)};
+final Set<String> _companySet = {for (final w in kCompanyWords) normalise(w)};
+final RegExp _dontKnow = RegExp(r'^ا(دري|عرف)$');
+
+/// A question's tokens with the «ما» of «ما أدري» taken off (`queryTokens`).
+List<String> _queryTokens(String query) {
+  final raw = tokenize(query);
+  return [
+    for (var i = 0; i < raw.length; i++)
+      if (!(_negators.contains(raw[i]) &&
+          i + 1 < raw.length &&
+          _dontKnow.hasMatch(raw[i + 1])))
+        raw[i],
+  ];
+}
+
+final RegExp _underParticle = RegExp(
+  '^(?:[بوف]ال|لل|[عه]ال|و(?=.{3})|ب(?=.{4}))',
+);
+
+/// The word under one glued particle (`under` on the web).
+String _under(String t) => t.replaceFirst(_underParticle, '');
+
+bool _isWhen(String t) => _whenSet.contains(t) || _whenSet.contains(_under(t));
+bool _isCompany(String t) =>
+    _companySet.contains(t) || _companySet.contains(_under(t));
+
+/// A token the query drops beside a real word (`isFiller` on the web).
+bool _isFiller(String t) =>
+    _filler.contains(t) || _filler.contains(_weOf(t)) || _isCompany(t);
+
+final RegExp _latinWord = RegExp(r'^[a-z]+$');
+final RegExp _latinStart = RegExp('^[a-z]');
+final RegExp _softLetter = RegExp('[اويىهة]');
+final RegExp _softClitic = RegExp('[وبلف]');
 
 /// A reading confident enough to say the document answers that word.
 const double _confident = 0.62;
@@ -417,10 +525,8 @@ const double _confident = 0.62;
 /// knows: filler and a word for «near», and nothing else (`isNearOnly` on
 /// the web).
 bool isNearOnly(String query) {
-  final raw = tokenize(query);
-  return raw.isNotEmpty &&
-      raw.every(_filler.contains) &&
-      raw.any(_nearSet.contains);
+  final raw = _queryTokens(query);
+  return raw.isNotEmpty && raw.every(_isFiller) && raw.any(_nearSet.contains);
 }
 
 /// The readings of a token with a glued particle taken off, longest prefix
@@ -430,15 +536,25 @@ List<String> declitic(String token) => _declitic(token);
 /// The words the engine searched for, as it read them — what a hit's
 /// [SearchHit.tokens] are a subset of (`readWords` on the web).
 List<String> readWords(String query, SearchIndex index) =>
-    _readQuery(query, index)?.raw ?? const [];
+    _readQuery(query, index)?.typed ?? const [];
 
 /// «وين أروح الحين?» — a wish to go out with nothing to search for: every
 /// token filler, and one of them a going-out word (`isTopicless` on the web).
+final RegExp _vowelEnd = RegExp('[اهةى]');
+final Set<String> _nice = {'حلو', 'زين'}.map(normalise).toSet();
+
 bool isTopicless(String query) {
-  final raw = tokenize(query);
+  final raw = _queryTokens(query);
   return raw.isNotEmpty &&
-      raw.every(_filler.contains) &&
-      raw.any(_goingOut.contains);
+      // «أبي مكان حلو» (isTopicless on the web).
+      List.generate(raw.length, (i) => i).every(
+        (i) =>
+            _isFiller(raw[i]) ||
+            _isWhen(raw[i]) ||
+            (_nice.contains(raw[i]) && i > 0 && _goingOut.contains(raw[i - 1])),
+      ) &&
+      raw.any((t) => _goingOut.contains(t) || _isCompany(t)) &&
+      !raw.any(_nearSet.contains);
 }
 
 final RegExp _gluedAl = RegExp('^[بوفك]ال');
@@ -482,15 +598,38 @@ String? elsewhereNamed(String query, SearchIndex index) {
 /// Filler out, «حار» rewritten, negations turned into an opposite and a set
 /// of documents to push down, glued words split. Null when the question names
 /// a place the catalogue has nothing in.
-({List<String> raw, Set<int> pushedDown})? _readQuery(
-  String query,
-  SearchIndex index,
-) {
-  var raw = tokenize(query);
-  final meaningful = raw.where((t) => !_filler.contains(t)).toList();
-  if (meaningful.isNotEmpty) raw = meaningful;
+({List<String> raw, List<String> typed, Set<int> guess, Set<int> pushedDown})?
+_readQuery(String query, SearchIndex index) {
+  var raw = [
+    for (final t in _queryTokens(query))
+      for (final u in _splitGlued(_undouble(t, index), index))
+        if (!_isWhen(u))
+          (u.length > 1 &&
+                      (u[0] == 'و' || u[0] == 'ف') &&
+                      _negators.contains(u.substring(1))) ||
+                  u == 'الا'
+              ? 'مو'
+              : u,
+  ];
+  final meaningful = [
+    for (var i = 0; i < raw.length; i++)
+      if (!_isFiller(raw[i]) ||
+          (_want.contains(raw[i]) && i > 0 && _negators.contains(raw[i - 1])))
+        raw[i],
+  ];
+  if (meaningful.isNotEmpty) {
+    raw = meaningful;
+  } else if (raw.length != 1 ||
+      !index.docs.any(
+        (d) =>
+            tokenize(d.title).contains(raw[0]) ||
+            (d.kind == 'place' &&
+                d.keywords.any((k) => tokenize(k).join(',') == raw[0])),
+      )) {
+    raw = [];
+  }
   raw = [
-    for (final t in raw) ...(_rewrite[t] ?? [t]),
+    for (final t in raw) ...(_rewrite[t] ?? _rewrite[_under(t)] ?? [t]),
   ];
 
   final pushedDown = <int>{};
@@ -517,10 +656,14 @@ String? elsewhereNamed(String query, SearchIndex index) {
     kept.addAll(_antonyms[unwanted] ?? const <String>[]);
     i = j;
   }
-  raw = [
-    for (final t in kept)
-      for (final u in _splitGlued(t, index)) _misspeltKey(u, index),
-  ];
+  // The word as typed is kept beside its reading: it is what the answer
+  // quotes and what a hit's `tokens` name.
+  final typed = kept;
+  raw = [for (final t in kept) _misspeltKey(t, index)];
+  final guess = {
+    for (var i = 0; i < raw.length; i++)
+      if (_isGuess(typed[i], raw[i])) i,
+  };
 
   bool elsewhere(String t) =>
       kElsewhereInKuwait.contains(t) && !index._postings.containsKey(t);
@@ -530,7 +673,7 @@ String? elsewhereNamed(String query, SearchIndex index) {
       if (raw[i] == pair[0] && raw[i + 1] == pair[1]) return null;
     }
   }
-  return (raw: raw, pushedDown: pushedDown);
+  return (raw: raw, typed: typed, guess: guess, pushedDown: pushedDown);
 }
 
 List<SearchHit> search(
@@ -542,6 +685,8 @@ List<SearchHit> search(
   final read = _readQuery(query, index);
   if (read == null || read.raw.isEmpty) return const [];
   final raw = read.raw;
+  final typed = read.typed;
+  final guess = read.guess;
   final pushedDown = read.pushedDown;
   final n = index.docs.length;
   final scores = <int, double>{};
@@ -549,8 +694,40 @@ List<SearchHit> search(
   final hitTokens = <int, Set<String>>{};
   // The query words a doc answered with a confident reading — SearchHit.tokens.
   final hitSure = <int, Set<String>>{};
+  // …and the ones it answered only through a guess at the typed word.
+  final hitGuess = <int, Set<String>>{};
+  // One letter added or dropped, and it is a vowel letter, a clitic in front
+  // or a Latin «s» at the end (`softEdit` on the web).
+  bool softEdit(String a, String b) {
+    final long = a.length > b.length ? a : b;
+    final short = a.length > b.length ? b : a;
+    if (_latinWord.hasMatch(b)) return true;
+    // «شاورمه» for «شاورما» (`softEdit` on the web).
+    if (a.length == b.length) {
+      return a.isNotEmpty &&
+          a.substring(0, a.length - 1) == b.substring(0, b.length - 1) &&
+          _vowelEnd.hasMatch(a[a.length - 1]) &&
+          _vowelEnd.hasMatch(b[b.length - 1]);
+    }
+    if (long.length != short.length + 1) return false;
+    var at = 0;
+    while (at < short.length && short[at] == long[at]) {
+      at++;
+    }
+    if (long.substring(0, at) + long.substring(at + 1) != short) return false;
+    return _softLetter.hasMatch(long[at]) ||
+        (at == 0 && _softClitic.hasMatch(long[0])) ||
+        (at == short.length && long[at] == 's');
+  }
 
-  for (final rawToken in raw) {
+  bool ownName(int docIndex, String term) {
+    final d = index.docs[docIndex];
+    return tokenize(d.title).contains(term) ||
+        (d.area != null && tokenize(d.area!).contains(term));
+  }
+
+  for (var at = 0; at < raw.length; at++) {
+    final rawToken = raw[at];
     for (final token in _variantsOf(rawToken)) {
       final isTyped = token == rawToken;
       for (final c in _candidates(token, index)) {
@@ -568,8 +745,16 @@ List<SearchHit> search(
           scores[p.docIndex] = (scores[p.docIndex] ?? 0) + add;
           (hitTerms[p.docIndex] ??= <String>{}).add(c.term);
           (hitTokens[p.docIndex] ??= <String>{}).add(rawToken);
-          if (c.boost >= _confident) {
-            (hitSure[p.docIndex] ??= <String>{}).add(rawToken);
+          final own =
+              c.boost > _confident ||
+              softEdit(token, c.term) ||
+              ownName(p.docIndex, c.term);
+          if (c.boost >= _confident && own && !guess.contains(at)) {
+            (hitSure[p.docIndex] ??= <String>{}).add(typed[at]);
+          } else if ((c.boost >= _confident && guess.contains(at)) ||
+              _latinStart.hasMatch(token) ||
+              ownName(p.docIndex, c.term)) {
+            (hitGuess[p.docIndex] ??= <String>{}).add(typed[at]);
           }
         }
       }
@@ -620,6 +805,7 @@ List<SearchHit> search(
             (pushedDown.contains(docIndex) ? 0.1 : 1.0),
         (hitTerms[docIndex] ?? const <String>{}).toList(),
         (hitSure[docIndex] ?? const <String>{}).toList(),
+        hitGuess[docIndex]?.toList(),
       ),
     );
   });

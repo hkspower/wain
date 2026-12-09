@@ -21,7 +21,7 @@ import 'package:wain/data/answer_order.dart' show AnswerClock;
 import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/models.dart';
 import 'package:wain/data/places.g.dart';
-import 'package:wain/data/salem_followup.dart' show whereLine;
+import 'package:wain/data/salem_followup.dart' show fitFirst, whereLine;
 import 'package:wain/data/text_kit.dart'
     show countAr, kPlacesCount, kPriceLabel, toArabicDigits;
 import 'package:wain/data/voice_lines.dart';
@@ -306,7 +306,16 @@ void main() {
       ))
         if (had.contains(s)) s,
     ];
-    expect(_railSlugs(t, _newest('chat-places')), narrowed.take(8).toList());
+    // The cheapest band of what it found goes first (`fitFirst`, the web's
+    // U28): «عشا» → «أرخص» kept a dearer place on top under «أرخصها».
+    final fit = fitFirst(narrowed.take(8).toList(), 'أرخص', (s) {
+      final p = getPlace(s)!;
+      return (priceLevel: p.priceLevel, setting: p.setting, tokens: const []);
+    }, 'مطعم أرخص');
+    final cheapest = [for (final s in narrowed.take(8)) getPlace(s)!.priceLevel]
+        .reduce((a, b) => a < b ? a : b);
+    expect(getPlace(fit.slugs.first)!.priceLevel, cheapest);
+    expect(_railSlugs(t, _newest('chat-places')), fit.slugs);
     await t.pumpWidget(const SizedBox());
   });
 
@@ -916,14 +925,20 @@ void main() {
     // Not pumpAndSettle: the chat's dots and the sun never settle.
     await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('the find screen'), findsOneWidget, reason: 'the double tap goes back, to the fallback');
+    expect(
+      find.text('the find screen'),
+      findsOneWidget,
+      reason: 'the double tap goes back, to the fallback',
+    );
     handle.dispose();
   });
 
   // 14 November review, A3: the back button and the map's move toggle excluded
   // their own tap, so a screen reader's double tap reached a button with no
   // action. The same rule as the two above.
-  testWidgets('«رجوع» and «حرّك الخريطة» act for a screen reader too', (t) async {
+  testWidgets('«رجوع» and «حرّك الخريطة» act for a screen reader too', (
+    t,
+  ) async {
     final handle = t.ensureSemantics();
     await _pump(t);
     expect(
@@ -934,7 +949,11 @@ void main() {
     await t.pump();
     t.semantics.tap(find.semantics.byLabel('حرّك الخريطة'));
     await t.pump();
-    expect(find.text('ثبّت الخريطة'), findsOneWidget, reason: 'the double tap moves the map');
+    expect(
+      find.text('ثبّت الخريطة'),
+      findsOneWidget,
+      reason: 'the double tap moves the map',
+    );
     handle.dispose();
   });
 

@@ -378,7 +378,10 @@ export function answerParts(
   if (opts.special?.kind === "elsewhere") return [...echo, ...open, { text: elsewhereLine(opts.special.name) }];
 
   const top = places[0];
-  if (!top) {
+  // A page the search put first is the answer: «سياسة الخصوصية» found the
+  // privacy page at 4.48 and named أبراج الكويت (3.39) under «ما عندي
+  // «الخصوصية» بالضبط» (U02, 2 December).
+  if (!top || hits[0]?.doc.kind === "page") {
     if (hits.length === 0) {
       return [...echo, ...open, { key: "search-empty", text: GENERIC_LINES["search-empty"] }];
     }

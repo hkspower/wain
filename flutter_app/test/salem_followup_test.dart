@@ -22,6 +22,8 @@ Map<String, Object?> _wire(FollowUp f) => {
   if (f.area != null) 'area': f.area,
   if (f.slug != null) 'slug': f.slug,
   if (f.price) 'price': true,
+  if (f.facts) 'about': 'facts',
+  if (f.all) 'all': true,
   if (f.at != null) 'at': f.at,
   if (f.act != null) 'act': f.act!.name,
   if (f.what != null) 'what': f.what!.name,
@@ -29,21 +31,25 @@ Map<String, Object?> _wire(FollowUp f) => {
 };
 
 void main() {
-  final fixture =
-      jsonDecode(File('test/fixtures/search_parity.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final fixture = jsonDecode(
+    File('test/fixtures/search_parity.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final follow = fixture['followups'] as Map<String, dynamic>;
-  final areas = areaIndex(kPlaces.map((p) => p.areaAr));
+  // Rows, as the chat passes them: «salmiya» reads too.
+  final areas = areaIndex(kPlaces);
 
-  test('with nothing remembered, every message is read as the web reads it', () {
-    for (final r in (follow['noContext'] as List).cast<Map>()) {
-      expect(
-        _wire(readFollowUp(r['m'] as String, null, null, areas)),
-        r['out'],
-        reason: r['m'] as String,
-      );
-    }
-  });
+  test(
+    'with nothing remembered, every message is read as the web reads it',
+    () {
+      for (final r in (follow['noContext'] as List).cast<Map>()) {
+        expect(
+          _wire(readFollowUp(r['m'] as String, null, null, areas)),
+          r['out'],
+          reason: r['m'] as String,
+        );
+      }
+    },
+  );
 
   test('a part of Kuwait with nothing in it is named back as it was typed', () {
     final cases = (fixture['elsewhere'] as List).cast<Map>();
@@ -74,6 +80,23 @@ void main() {
         'new', 'refine', 'more', 'pick', 'where', 'social', 'ask', //
         'count', 'beyond', 'reject',
       ]),
+    );
+    // The readings the 2 December lanes added are replayed, not only listed.
+    expect(
+      reads.any((r) => (r['out'] as Map)['about'] == 'facts'),
+      isTrue,
+      reason: 'a fact the guide does not hold',
+    );
+    expect(
+      reads.any((r) => (r['out'] as Map)['all'] == true),
+      isTrue,
+      reason: 'a count of the whole guide',
+    );
+    expect(
+      [for (final c in contexts) ...(c['reads'] as List).cast<Map>()]
+          .any((r) => r['fit'] != null),
+      isTrue,
+      reason: 'a narrowing ordered by what fits it',
     );
     final acts = {for (final r in reads) (r['out'] as Map)['act']};
     expect(
@@ -114,6 +137,7 @@ void main() {
           shown: shown,
         );
         final shownPlaces = [for (final s in shown) getPlace(s)!];
+        final screen = onScreenIndex(shownPlaces);
         expect(
           followUpChips(ctx, shownPlaces, month: clock.month, hour: clock.hour),
           c['chips'],
@@ -132,24 +156,82 @@ void main() {
         expect(nextPlaces(ctx), c['next'], reason: '«غيره»');
         for (final r in (c['reads'] as List).cast<Map>()) {
           final m = r['m'] as String;
-          final out = readFollowUp(m, ctx, r['active'] as String?, areas);
+          final out = readFollowUp(
+            m,
+            ctx,
+            r['active'] as String?,
+            areas,
+            screen,
+          );
           expect(_wire(out), r['out'], reason: '«$m» (${r['active']})');
           if (out.kind == FollowUpKind.refine) {
             // What the chat shows for it: the last answer in that area, or
             // the narrowed question's places that the last answer found.
-            final refined = out.area != null
-                ? [
-                    for (final s in ranked)
-                      if (getPlace(s)!.areaAr == out.area) s,
-                  ]
-                : withinAnswer(
-                    chatRanked(out.query!, searchIndex, kPlaces, clock),
-                    ctx,
-                  );
-            expect(refined, r['refined'], reason: 'the answer to «$m»');
+            if (out.area != null) {
+              expect(
+                [
+                  for (final s in ranked)
+                    if (getPlace(s)!.areaAr == out.area) s,
+                ],
+                r['refined'],
+                reason: 'the answer to «$m»',
+              );
+            } else {
+              final hits = placeHits(
+                out.query!,
+                searchIndex,
+                kPlaces,
+                clock,
+              ).where((h) => getPlace(h.doc.id.substring(6)) != null).toList();
+              final refined = withinAnswer([
+                for (final h in hits) h.doc.id.substring(6),
+              ], ctx);
+              expect(refined, r['refined'], reason: 'the answer to «$m»');
+              final tokensOf = {
+                for (final h in hits) h.doc.id.substring(6): h.tokens,
+              };
+              final fit = fitFirst(refined.take(8).toList(), out.added!, (s) {
+                final p = getPlace(s)!;
+                return (
+                  priceLevel: p.priceLevel,
+                  setting: p.setting,
+                  tokens: tokensOf[s] ?? const <String>[],
+                );
+              }, out.query);
+              final want = r['fit'] as Map;
+              expect(fit.slugs, want['slugs'], reason: 'what fits «$m» first');
+              expect(fit.fits, want['fits'], reason: 'whether «$m» leads');
+            }
           }
         }
       },
     );
   }
+
+  // Review of 9 December, mirrored from the web suite.
+  test('«شيل السالمية» asks the question again without the area', () {
+    const ctx = ChatContext(
+      query: 'مطعم السالمية',
+      ranked: ['the-avenues'],
+      seen: ['the-avenues'],
+      shown: ['the-avenues'],
+    );
+    final r = readFollowUp('شيل السالمية', ctx, null, areas);
+    expect(r.kind, FollowUpKind.newQuestion);
+    expect(r.query, 'مطعم');
+  });
+
+  test('«مو غالي» after «عشا رومانسي» keeps the romantic place first', () {
+    final rows = {
+      'romantic': (priceLevel: 2, setting: 'indoor', tokens: ['رومانسي']),
+      'cheap': (priceLevel: 1, setting: 'indoor', tokens: <String>[]),
+    };
+    final r = fitFirst(
+      ['romantic', 'cheap'],
+      'مو غالي',
+      (s) => rows[s]!,
+      'عشا رومانسي مو غالي',
+    );
+    expect(r.slugs.first, 'romantic');
+  });
 }

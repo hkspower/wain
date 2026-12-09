@@ -7,7 +7,7 @@ import { IconCompass, IconGo, IconPinSolid, IconStar } from "@/components/icons"
 import { categoryTint, getCategory, toArabicDigits, toArabicNumber } from "@/lib/place-kit";
 // Search reads every record, so this one keeps the catalogue on purpose.
 import { places } from "@/lib/places";
-import { highlight, type DocKind, type SearchHit } from "@/lib/search";
+import type { DocKind, SearchHit, highlight as Highlight } from "@/lib/search";
 
 const KIND_LABEL: Record<DocKind, string> = {
   place: "مكان",
@@ -24,7 +24,7 @@ const KIND_TONE: Record<DocKind, string> = {
 };
 
 /** Wrap matched words so it is obvious why a result came back. */
-function Marked({ text, matched }: { text: string; matched: string[] }) {
+function Marked({ text, matched, highlight }: { text: string; matched: string[]; highlight: typeof Highlight }) {
   return (
     <>
       {highlight(text, matched).map((part, i) =>
@@ -140,8 +140,14 @@ export default function SearchResults({
   activeSlug = null,
   onActiveSlug,
   listboxId,
+  highlight,
 }: {
   hits: SearchHit[];
+  /** The search engine's own marker, handed down by the page: the engine loads
+   *  on the first question (SearchClient), and a static import of it here
+   *  would put it back in /search's first load. There are no hits to mark
+   *  before it has loaded. */
+  highlight: typeof Highlight;
   activeIndex?: number;
   onNavigate?: () => void;
   /** Slug currently highlighted on the map, so the pair reads as one view. */
@@ -202,14 +208,14 @@ export default function SearchResults({
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-semibold text-ink-900">
-                  <Marked text={hit.doc.title} matched={hit.matched} />
+                  <Marked text={hit.doc.title} matched={hit.matched} highlight={highlight} />
                 </span>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${KIND_TONE[hit.doc.kind]}`}>
                   {KIND_LABEL[hit.doc.kind]}
                 </span>
               </span>
               <span className="mt-0.5 block truncate text-xs text-ink-500">
-                <Marked text={hit.doc.subtitle} matched={hit.matched} />
+                <Marked text={hit.doc.subtitle} matched={hit.matched} highlight={highlight} />
               </span>
             </span>
             {hit.doc.kind === "place" && <PlaceMeta id={hit.doc.id} />}

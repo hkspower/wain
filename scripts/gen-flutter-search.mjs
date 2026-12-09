@@ -27,6 +27,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECK = process.argv.includes("--check");
 const DART = join(ROOT, "flutter_app/lib/data/search_data.g.dart");
 const FIXTURE = join(ROOT, "flutter_app/test/fixtures/search_parity.json");
+/* The questions and chat messages the web's red-first assertions of 2 December
+   ask with — harvested once from those suites — so every new reading (the
+   typed spelling and its guess mark, the named place, the area rule, the
+   chat's spellings, positions, facts and constraints) is replayed in Dart and
+   not only the readings the lists above happened to cover. */
+const UNDERSTAND = JSON.parse(readFileSync(join(ROOT, "flutter_app/test/fixtures/understand_cases.json"), "utf8"));
 
 const tmp = mkdtempSync(join(tmpdir(), "wain-flutter-search-"));
 const entry = join(tmp, "entry.ts");
@@ -42,7 +48,7 @@ writeFileSync(
     `export { answerParts } from ${JSON.stringify(join(ROOT, "src/lib/voice-lines.ts"))};\n` +
     // سالم's memory reads a short reply against the last answer, folding words
     // with this same search's `normalise` — so it is replayed with it too.
-    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, elsewhereNamed } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n`
+    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, onScreenIndex, fitFirst, elsewhereNamed } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n`
 );
 const bundle = join(tmp, "entry.mjs");
 execSync(
@@ -118,6 +124,9 @@ const List<List<String>> kElsewherePhrases = [${S.ELSEWHERE_PHRASES.map(list).jo
 /// answered with the hour's default pick (answer_order.dart).
 const List<String> kGoingOut = ${list(S.GOING_OUT)};
 const List<String> kNearWords = ${list(S.NEAR_WORDS)};
+/// \`WHEN_WORDS\` and \`COMPANY_WORDS\`: dropped from a query (search.ts says why).
+const List<String> kWhenWords = ${list(S.WHEN_WORDS)};
+const List<String> kCompanyWords = ${list(S.COMPANY_WORDS)};
 
 /// \`GOOGLE_FIGURES\` from place-reviews.ts: secondhand ratings that may ORDER
 /// near-equal matches and may never be shown. (rating, count or null,
@@ -162,7 +171,7 @@ const phrases = [
   "ابيييي بحرررر","مارينا مووول","شاورمااا","مطاعممم","مطعمسمك","سوقالمباركية","سالمهي",
   "حر وايد","على","وين","ابي","أبي أطلع","وين نطلع","وين اودي اهلي","أكل حار","مشي","رياضة",
 ];
-const queries = [...new Set([...names, ...plausible, ...shisha, ...phrases])];
+const queries = [...new Set([...names, ...plausible, ...shisha, ...phrases, ...UNDERSTAND.questions])];
 const index = S.buildIndex(S.places);
 /* The answer, at four Kuwait clocks: a winter afternoon, a summer afternoon,
    a summer night, a winter morning. The hits are the place hits /search asks
@@ -190,6 +199,7 @@ const answerQueries = [
   "السالمية", "حولي", "بالسالمية", "شي رخيص", "سوق الجمعة", "مكان هادي", "العيال",
   // 14 October: a thanks, a welcome or a nod is said to a person on /search too.
   "يعطيك الصحة", "مشكورين", "الله يحفظك", "حياك الله", "ابشر", "خلاص", "يلا", "ما شاء الله", "ما فهمت",
+  ...UNDERSTAND.questions,
 ];
 const clocks = [{ month: 0, hour: 14 }, { month: 7, hour: 14 }, { month: 7, hour: 21 }, { month: 0, hour: 8 }];
 const bySlug = new Map(S.places.map((p) => [p.slug, p]));
@@ -261,13 +271,17 @@ const followMessages = [
   "ما فيه شي بالسالمية؟", "ما في مكان هادي؟", "ما عندك شي رخيص؟",
   "كم مكان فيه؟", "كم عدد الأماكن؟", "عددهم كم؟", "كم واحد؟", "كم مكان عندك؟",
   "الخامس", "السادس", "العاشر", "رقم 12", "وين السادس؟",
+  ...UNDERSTAND.messages,
 ];
-const followBases = ["مطعم", "قهوة", "بحر", "عيال", "وين أتعشى", "مطعم رخيص", "سوق"];
+// «السالمية» (an area said first), «وين نروح» (the hour's picks) and «مول»
+// (a place named by a word of its name, «مارينا») joined on 2 December.
+const followBases = ["مطعم", "قهوة", "بحر", "عيال", "وين أتعشى", "مطعم رخيص", "سوق", "السالمية", "وين نروح", "مول"];
 const followClocks = [{ month: 0, hour: 20 }, { month: 7, hour: 13 }];
 // The catalogue's areas, as the chat reads «السالمية» after an answer.
-const areas = S.areaIndex(S.places.map((p) => p.areaAr));
+// Rows, as SalemChat passes them: a row carries its English area too.
+const areas = S.areaIndex(S.places);
 const followups = {
-  noContext: followMessages.map((m) => ({ m, out: S.readFollowUp(m, null, null, areas) })),
+  noContext: [...new Set(followMessages)].map((m) => ({ m, out: S.readFollowUp(m, null, null, areas) })),
   contexts: [],
 };
 for (const q of followBases) {
@@ -276,17 +290,25 @@ for (const q of followBases) {
     const shown = ranked.slice(0, 8);
     const ctx = { query: q, ranked, seen: shown, shown };
     const shownPlaces = shown.map((s) => bySlug.get(s));
+    const screen = S.onScreenIndex(shownPlaces);
     // What the chat shows for a narrowing: the last answer in that area, or
-    // the narrowed question's places that the last answer had found.
+    // the narrowed question's places that the last answer had found — and,
+    // for the second, what fits the narrowing first (fitFirst, as
+    // SalemChat's glue calls it, with each place's own matched words).
     const read = (m, active) => {
-      const out = S.readFollowUp(m, ctx, active, areas);
-      const refined =
-        out.kind !== "refine"
-          ? null
-          : out.area
-            ? ranked.filter((s) => bySlug.get(s).areaAr === out.area)
-            : S.withinAnswer(chatRanked(out.query, clock), ctx);
-      return { m, active: active ?? null, out, refined };
+      const out = S.readFollowUp(m, ctx, active, areas, screen);
+      let refined = null;
+      let fit = null;
+      if (out.kind === "refine" && out.area) {
+        refined = ranked.filter((s) => bySlug.get(s).areaAr === out.area);
+      } else if (out.kind === "refine") {
+        const hits = S.answerOrder(out.query, S.search(out.query, index, { limit: 40 }), index, S.places, clock).hits
+          .filter((h) => h.doc.kind === "place" && bySlug.has(h.doc.id.slice(6)));
+        refined = S.withinAnswer(hits.map((h) => h.doc.id.slice(6)), ctx);
+        const tokensOf = new Map(hits.map((h) => [h.doc.id.slice(6), h.tokens]));
+        fit = S.fitFirst(refined.slice(0, 8), out.added, (s) => ({ ...bySlug.get(s), tokens: tokensOf.get(s) ?? [] }), out.query);
+      }
+      return { m, active: active ?? null, out, refined, ...(fit ? { fit } : {}) };
     };
     followups.contexts.push({
       q,
@@ -297,7 +319,9 @@ for (const q of followBases) {
       chipsWhenAllSeen: S.followUpChips({ ...ctx, seen: ranked }, shownPlaces, clock),
       next: S.nextPlaces(ctx),
       reads: [
-        ...followMessages.map((m) => read(m)),
+        ...[...new Set(followMessages)].map((m) => read(m)),
+        // Pointed at the third: «اللي بعده», «قريب منه», «متى يفتح؟».
+        ...["اللي بعده", "اللي قبله", "قريب منه", "مطعم قريب منه", "متى يفتح؟", "كم سعره؟"].map((m) => read(m, shown[2] ?? null)),
         read("وين بالضبط؟", shown[3] ?? null),
         read("وين بالضبط؟", "not-a-place"),
       ],
@@ -308,7 +332,12 @@ const fixture = {
   docs: docs.length,
   cases: queries.map((q) => ({
     q,
-    hits: S.search(q, index, { limit: 20 }).map((h) => ({ id: h.doc.id, score: h.score, matched: h.matched, tokens: h.tokens })),
+    hits: S.search(q, index, { limit: 20 }).map((h) => ({
+      id: h.doc.id, score: h.score, matched: h.matched, tokens: h.tokens, ...(h.guessed ? { guessed: h.guessed } : {}),
+    })),
+    // The words as typed after filler, rewrite and negation (readWords): what
+    // the answer quotes back.
+    read: S.readWords(q, index),
   })),
   answers,
   followups,

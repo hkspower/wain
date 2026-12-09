@@ -15,11 +15,11 @@ import CategoryIcon from "@/components/CategoryIcon";
 import { IconCall, IconClose, IconCompass, IconMap, IconSearch } from "@/components/icons";
 import { RESULTS_COUNT, categories, countAr, toArabicDigits } from "@/lib/place-kit";
 import { usePlaces } from "@/lib/usePlaces";
-import { buildIndex, search, type DocKind } from "@/lib/search";
+import type { DocKind } from "@/lib/search";
 import { useListboxKeys } from "@/lib/useListboxKeys";
 import { answerParts } from "@/lib/voice-lines";
+import { kuwaitHour, kuwaitMonth } from "@/lib/kuwait-time";
 import type { Place } from "@/lib/places";
-import { answerOrder, kuwaitClock, readQuestion } from "@/lib/answer-order";
 import { speak, stop as stopVoice, useVoice } from "@/lib/voice";
 import { haptic } from "@/lib/haptics";
 import { callActive, callListening } from "@/lib/wain-ai-bus";
@@ -37,6 +37,9 @@ const FILTERS: { id: DocKind | "all"; label: string }[] = [
 const LISTBOX_ID = "wain-search-results";
 
 const SUGGESTIONS = ["قهوة هادية", "طلعة مع العيال", "بحر", "أكل كويتي", "متحف", "السالمية"];
+
+type Engine = Pick<typeof import("@/lib/search"), "buildIndex" | "search" | "highlight"> &
+  Pick<typeof import("@/lib/answer-order"), "answerOrder" | "kuwaitClock" | "readQuestion">;
 
 export default function SearchClient() {
   const router = useRouter();
@@ -98,10 +101,44 @@ export default function SearchClient() {
    */
   const deferredQ = useDeferredValue(q);
   /** True while the results on screen are for an older query than the box. */
-  const settling = deferredQ !== q;
+  /**
+   * The engine (search, answer-order and their word tables), loaded on the
+   * first question rather than with the page. The owner kept the 178K budget
+   * (9 December) when the engine and its word tables took /search to 180.3K;
+   * an empty box shows suggestions, categories and featured places, none of
+   * which read it. Until it arrives a question is «not finished»:
+   * the same quiet state as a query still settling, never the dead end.
+   *
+   * A failed load is not remembered: webpack forgets a chunk that failed, so
+   * «جرّب مرة ثانية» asks for it again rather than replaying the rejection
+   * (a remembered rejection failed every later message on /salem once).
+   */
+  const [engine, setEngine] = useState<Engine | null>(null);
+  const [engineFailed, setEngineFailed] = useState(false);
+  const [engineTry, setEngineTry] = useState(0);
+  const wantsEngine = !!q.trim();
+  useEffect(() => {
+    if (!wantsEngine || engine) return;
+    let live = true;
+    setEngineFailed(false);
+    // The two modules by themselves, not through one module of our own: /salem
+    // and the call import exactly these, so webpack reuses their chunks, and a
+    // new async chunk would add its name to the runtime every route loads.
+    Promise.all([import("@/lib/search"), import("@/lib/answer-order")]).then(
+      ([s, o]) =>
+        live &&
+        setEngine({ buildIndex: s.buildIndex, search: s.search, highlight: s.highlight, answerOrder: o.answerOrder, kuwaitClock: o.kuwaitClock, readQuestion: o.readQuestion }),
+      () => live && setEngineFailed(true)
+    );
+    return () => {
+      live = false;
+    };
+  }, [wantsEngine, engine, engineTry]);
+  const engineWaiting = !!deferredQ.trim() && !engine;
+  const settling = deferredQ !== q || (engineWaiting && !engineFailed);
 
   // Rebuilt whenever the place data changes (admin edits arrive live).
-  const index = useMemo(() => buildIndex(places), [places]);
+  const index = useMemo(() => (engine ? engine.buildIndex(places) : null), [engine, places]);
 
   /**
    * The hits in the order her answer gives them — `answerOrder`, the one
@@ -119,6 +156,10 @@ export default function SearchClient() {
    * word the place named did not answer — rides through to the answer.
    */
   const { hits, fallback, clock, special, opener, missed } = useMemo(() => {
+    if (!engine || !index) {
+      return { hits: [], fallback: false, clock: { month: kuwaitMonth(), hour: kuwaitHour() }, special: undefined, opener: undefined, missed: undefined };
+    }
+    const { answerOrder, kuwaitClock, readQuestion, search } = engine;
     const clock = kuwaitClock();
     const read = readQuestion(deferredQ);
     const raw = read.social ? [] : search(read.query, index, { limit: 40, kinds: kind === "all" ? undefined : [kind] });
@@ -132,7 +173,7 @@ export default function SearchClient() {
       opener: ordered.opener,
       missed: ordered.missed,
     };
-  }, [deferredQ, index, kind, places]);
+  }, [deferredQ, engine, index, kind, places]);
 
   // The place hits, in result order, resolved back to full records so the map
   // can plot them. Only places carry coordinates — categories, areas and pages
@@ -199,9 +240,10 @@ export default function SearchClient() {
     // The default picks ARE the results for a topicless question; counting
     // the search's own matches for «وين» and «حين» would offer tabs onto
     // nothing she said.
+    if (!engine || !index) return { all: 0, place: 0, category: 0, area: 0, page: 0 };
     const all = fallback
-      ? answerOrder(deferredQ, [], index, places).hits
-      : search(readQuestion(deferredQ).query, index, { limit: 200 });
+      ? engine.answerOrder(deferredQ, [], index, places).hits
+      : engine.search(engine.readQuestion(deferredQ).query, index, { limit: 200 });
     return {
       all: all.length,
       place: all.filter((h) => h.doc.kind === "place").length,
@@ -209,7 +251,7 @@ export default function SearchClient() {
       area: all.filter((h) => h.doc.kind === "area").length,
       page: all.filter((h) => h.doc.kind === "page").length,
     };
-  }, [deferredQ, index, fallback, places]);
+  }, [deferredQ, engine, index, fallback, places]);
 
   // A kind filter chosen for an earlier query can have nothing for the new
   // one. Left alone it becomes a dead end: the chip stays selected but
@@ -286,7 +328,7 @@ export default function SearchClient() {
    */
   const answer = useMemo(
     () =>
-      deferredQ.trim()
+      deferredQ.trim() && engine
         ? answerParts(hits, hitPlaces, {
             asked: asked && asked === deferredQ.trim() ? asked : undefined,
             // Kuwait's month and hour, read with the hits rather than at module
@@ -302,7 +344,7 @@ export default function SearchClient() {
             missed,
           })
         : [],
-    [deferredQ, hits, hitPlaces, asked, clock, special, opener, missed]
+    [deferredQ, engine, hits, hitPlaces, asked, clock, special, opener, missed]
   );
 
   // صوت وين: once a search settles, say the best suggestion out loud —
@@ -629,6 +671,7 @@ export default function SearchClient() {
                 activeSlug={activeSlug}
                 onActiveSlug={setActiveSlug}
                 listboxId={LISTBOX_ID}
+                highlight={engine!.highlight}
               />
               {/* After the list. It used to come first, as «the only thing on
                   this page that finishes the errand» — and on a phone that put
@@ -640,6 +683,21 @@ export default function SearchClient() {
                 activeSlug={planSlug}
                 onActiveSlug={pick}
               />
+            </div>
+          ) : engineFailed && engineWaiting ? (
+            /* The engine's chunk did not arrive (a dropped line, a deploy that
+               replaced it). The page and the box still work; this asks for it
+               again. Same words as the site's own error page. */
+            <div role="alert" className="rounded-3xl border border-dashed border-line-strong bg-sand-100 py-10 text-center">
+              <p className="font-display text-xl font-semibold text-ink-900">صار خلل بهالصفحة</p>
+              <button
+                type="button"
+                data-engine-retry
+                onClick={() => setEngineTry((n) => n + 1)}
+                className="mt-5 inline-flex min-h-tap items-center rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-800"
+              >
+                جرّب مرة ثانية
+              </button>
             </div>
           ) : settling ? (
             /* Nothing yet for the newest query, but the older one is still being

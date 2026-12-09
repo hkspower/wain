@@ -49,14 +49,12 @@ const Map<String, String> kGenericLines = {
   'social-how': 'بخير الحمدلله!',
   'social-thanks': 'العفو! إذا تبي شي ثاني، قول لي.',
   'social-afia': 'الله يعافيك! إذا تبي شي ثاني، قول لي.',
-  'social-help':
-      'أدوّر لك وين تطلع بالكويت — قهوة، بحر، مطاعم، طلعة عيال، أسواق. قول لي وش تبي.',
+  'social-help': 'أدوّر لك وين تطلع بالكويت — قهوة، بحر، مطاعم، طلعة عيال، أسواق. قول لي وش تبي.',
   'social-bye': 'مع السلامة! تلاقيني هني إذا احتجت شي.',
   'social-ok': 'تمام!',
   'social-no': 'ماشي! إذا غيّرت رايك، قول لي.',
   'ask-what': 'قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.',
-  'ask-area':
-      'ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.',
+  'ask-area': 'ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.',
 };
 
 /// The lines that name the speaker: «مين أنت؟» and «أنت شوق؟».
@@ -240,6 +238,7 @@ List<SpeechPart> answerParts(
   Special? special,
   SocialAct? opener,
   List<String>? missed,
+  bool firstIsPage = false,
 }) {
   final a = asked?.trim();
   final echo = (a != null && a.isNotEmpty)
@@ -260,7 +259,9 @@ List<SpeechPart> answerParts(
       break;
   }
 
-  if (places.isEmpty) {
+  // A page the search put first is the answer: «سياسة الخصوصية» found the
+  // privacy page and named a place under a note (the web's U02).
+  if (places.isEmpty || firstIsPage) {
     if (hitTitles.isEmpty) {
       return [
         ...echo,

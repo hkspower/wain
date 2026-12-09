@@ -46,5 +46,16 @@ class SearchHit {
   /// it to own up to a word the place it names did not match.
   final List<String> tokens;
 
-  const SearchHit(this.doc, this.score, this.matched, [this.tokens = const []]);
+  /// Words this document answers only through a guess at what was typed
+  /// (`SearchHit.guessed` on the web): searched and offered, never claimed as
+  /// answered. Null when there are none, as the web leaves the field out.
+  final List<String>? guessed;
+
+  const SearchHit(
+    this.doc,
+    this.score,
+    this.matched, [
+    this.tokens = const [],
+    this.guessed,
+  ]);
 }

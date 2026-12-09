@@ -69,7 +69,17 @@ void main() {
           (want[i]['tokens'] as List).cast<String>(),
           reason: 'the words #$i answers with confidence',
         );
+        expect(
+          got[i].guessed,
+          (want[i]['guessed'] as List?)?.cast<String>(),
+          reason: 'the words #$i answers only through a guess',
+        );
       }
+      expect(
+        readWords(q, index),
+        (c['read'] as List).cast<String>(),
+        reason: 'the words as typed, after filler and rewrite',
+      );
     });
   }
 

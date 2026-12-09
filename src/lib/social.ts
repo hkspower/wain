@@ -12,7 +12,8 @@
  *
  * Each phrase is folded the way a message is, so «شكراً» and «شكرا» are one
  * entry, and matched as whole words at a word boundary: «السلام» opens
- * «السلام عليكم» and is never looked for inside «قصر السلام».
+ * «السلام عليكم» and is not looked for inside «قصر السلام» — which until
+ * 2 December held in the middle of a message and not at its end (`ONE_THING`).
  *
  * Imports the search's own `normalise`, so a word is folded here exactly as
  * the index folds it. Nothing here reads the catalogue.
@@ -31,47 +32,109 @@ export type SocialAct = Opener | "how" | "thanks" | "afia" | "who" | "notShouq" 
  * so the «غيره» after them asked «عن شنو؟». The ways a Kuwaiti closes a
  * message are many more than «شكراً»; the common ones are here, each folded
  * the way a message is («الصحة» and «الصحه» are one entry).
+ *
+ * A phrase is written once. What is said to a woman or to several is read
+ * from it (`saidTo`), and a word of address in front of a phrase is read as
+ * one (`VOCATIVE`) — so «شلونج» and «شلونكم», «هلا والله», «يا هلا», «يلا
+ * باي» and «الله يعطيك العافيه» have no entry of their own.
  */
 const SOCIAL: [SocialAct, string[]][] = [
-  ["salam", ["السلام عليكم", "سلام عليكم", "السلام عليكم ورحمه الله", "السلام عليكم ورحمه الله وبركاته", "السلام", "سلام"]],
-  ["greet", ["هلا", "هلا والله", "هلا وغلا", "هلا فيك", "هلا بك", "يا هلا", "اهلا", "اهلين", "اهلا وسهلا", "مرحبا", "مرحبتين", "هاي", "هلو", "hi", "hello", "hey", "salam",
-    "حياك", "حياك الله", "حياكم", "حياكم الله", "الله يحييك", "الله يحييكم", "سلامات"]],
+  ["salam", ["السلام عليكم", "سلام عليكم", "سلامو عليكم", "السلام عليكم ورحمه الله", "السلام عليكم ورحمه الله وبركاته", "السلام", "سلام"]],
+  // «ألو» is the first word of every call, and the free call lands its heard
+  // words on /search: it was «ما لقيت شي بهالكلمة». An Eid wish is a hello
+  // too — «عيدكم مبارك» was answered with شارع حمد المبارك.
+  ["greet", ["هلا", "هلا وغلا", "هلا فيك", "هلا بك", "اهلا", "اهلين", "اهلا وسهلا", "مرحبا", "مرحبتين", "هاي", "هااي", "هلو", "hi", "hello", "hey", "hala", "salam",
+    "حياك", "الله يحييك", "سلامات", "الو", "alo", "تسمعني", "انت موجود", "انت موجوده",
+    "عيدك مبارك", "عيد مبارك", "كل عام وانت بخير", "كل عام وانتم بخير", "عساكم من عواده"]],
   ["morning", ["صباح الخير", "صباح النور", "صباح الورد", "صباحو", "good morning"]],
   ["evening", ["مساء الخير", "مساء النور", "مساء الورد", "مسا الخير", "good evening"]],
-  ["how", ["شلونك", "شلونكم", "شلونك اليوم", "شلون حالك", "شخبارك", "شخبارك اليوم", "شلون الحال", "كيفك", "كيف حالك", "عساك بخير", "عساك طيب", "how are you"]],
-  ["thanks", ["شكرا", "شكرا لك", "شكرا جزيلا", "مشكور", "مشكوره", "تسلم", "تسلم يدك", "تسلم ايدك", "ما قصرت", "كفو", "مرسي", "ميرسي", "ثانكس", "ثانكيو", "جزاك الله خير", "يزاك الله خير", "الله يجزاك خير", "thanks", "thank you", "thx", "ty",
+  ["how", ["شلونك", "اشلونك", "شلونك اليوم", "شلون حالك", "شخبارك", "شخبارك اليوم", "شلون الحال", "كيفك", "كيف حالك", "عساك بخير", "عساك طيب", "how are you", "shlonik"]],
+  ["thanks", ["شكرا", "شكرن", "شكرا لك", "شكرا جزيلا", "مشكور", "مشكوره", "تسلم", "تسلم يدك", "تسلم ايدك", "ما قصرت", "كفو", "مرسي", "ميرسي", "ثانكس", "ثانكيو", "جزاك الله خير", "يزاك الله خير", "الله يجزاك خير", "thanks", "thanks a lot", "thank you", "thank you so much", "thank you very much", "thankyou", "thx", "tnx", "ty", "shukran", "mashkoor",
     "مشكورين", "تسلمون", "تسلمين", "يسلمو", "يسلموا", "يسلمو ايدك", "ما تقصر", "ما تقصرون", "ما قصرتوا", "كفيت ووفيت",
-    "الله يحفظك", "الله يحفظكم", "الله يسعدك", "الله يسعدكم", "الله يوفقك", "الله يوفقكم", "الله يخليك", "ربي يحفظك",
+    "الله يحفظك", "الله يسعدك", "الله يوفقك", "الله يخليك", "ربي يحفظك",
     "ربي يسعدك", "عساك على القوه", "عساك عالقوه", "ممنون", "ممنونك", "ممنونين", "تشكر", "thank u"]],
-  ["afia", ["يعطيك العافيه", "الله يعطيك العافيه", "عطاك الله العافيه", "يعطيكم العافيه", "الله يعطيكم العافيه",
-    "يعطيك الف عافيه", "الله يعطيك الف عافيه", "يعطيك الصحه", "الله يعطيك الصحه"]],
-  ["who", ["مين انت", "منو انت", "من انت", "انت مين", "انت منو", "شنو اسمك", "وش اسمك", "شسمك", "شو اسمك", "اسمك", "شنو انت", "انت شنو", "انت بوت", "انت روبوت", "انت انسان", "who are you", "what is your name", "whats your name"]],
-  ["notShouq", ["انت شوق", "انتي شوق", "هذي شوق", "انت شوق ولا سالم"]],
+  ["afia", ["يعطيك العافيه", "عطاك الله العافيه", "يعطيك الف عافيه", "يعطيك الصحه"]],
+  // «منو معاي؟», «أكلم منو؟» — how «مين أنت» is asked down a phone.
+  ["who", ["مين انت", "منو انت", "من انت", "انت مين", "انت منو", "شنو اسمك", "وش اسمك", "شسمك", "شو اسمك", "اسمك", "شنو انت", "انت شنو", "انت بوت", "انت روبوت", "انت انسان",
+    "انت روبوت ولا انسان", "انت انسان ولا روبوت", "انت حقيقي", "انت ذكاء اصطناعي", "منو معاي", "اكلم منو",
+    "انت سالم", "وين سالم", "ابي سالم", "ابي اكلم سالم",
+    "who are you", "what is your name", "whats your name"]],
+  // «وين شوق؟» after an answer was read as «وين؟» — where the first place is —
+  // because her name came off as a word of address. Asked for by name, or
+  // asked whether one is the other, each says who is answering.
+  ["notShouq", ["انت شوق", "هذي شوق", "انت شوق ولا سالم", "وين شوق", "ابي شوق", "ابي اكلم شوق", "شلون اكلم شوق"]],
   // «ما فهمت», «ما أدري» — lost, not refusing: told what to type, never read
-  // as a «no» to the answer (salem-followup.ts reads «ما…» that way).
-  ["help", ["شنو تقدر تسوي", "شنو تسوي", "وش تقدر تسوي", "وش تسوي", "شتسوي", "شنو عندك", "وش عندك", "شعندك", "ساعدني", "كيف استخدمك", "شلون استخدمك", "شلون استخدمه", "help",
+  // as a «no» to the answer (salem-followup.ts reads «ما…» that way). And
+  // «شلون تشتغلين؟» is what she does: searched, it was الكوت مول, whose
+  // prose says «تشتغل».
+  ["help", ["شنو تقدر تسوي", "شنو تسوي", "شنو تسوي بالضبط", "وش تقدر تسوي", "وش تسوي", "شتسوي", "شنو عندك", "وش عندك", "شعندك", "ساعدني", "ممكن تساعدني", "كيف استخدمك", "شلون استخدمك", "شلون استخدمه", "شلون تشتغل", "شلون تشتغلين", "شلون يشتغل", "help", "what can you do",
     "ما فهمت", "ما فهمتك", "مو فاهم", "ما ادري", "مادري", "ما اعرف", "محتار"]],
-  ["bye", ["مع السلامه", "باي", "باي باي", "يلا باي", "يلا سلام", "فمان الله", "في امان الله", "تصبح علي خير", "تصبحون علي خير", "الله وياك", "bye", "bye bye", "goodbye"]],
+  ["bye", ["مع السلامه", "باي", "يلا سلام", "فمان الله", "في امان الله", "تصبح علي خير", "تصبحون علي خير", "الله وياك", "bye", "goodbye"]],
   // «ابشر», «خلاص», «بس» and «يلا» on their own are a nod, not a search and
   // not a hello: «يلا» alone was answered «هلا والله!», and «بس» with a beach.
-  ["ok", ["اوكي", "اوك", "اوكيه", "ok", "okay", "تمام", "طيب", "زين", "ماشي", "حلو", "ايه", "اي", "اكيد", "نعم", "يب", "يس", "yes", "هه", "ه", "هاها", "lol",
-    "ابشر", "ابشري", "ابشروا", "خلاص", "تم", "بس", "عدل", "يلا", "يالله", "يلا يلا", "انزين",
+  ["ok", ["اوكي", "اوك", "اوكيه", "ok", "okay", "تمام", "طيب", "زين", "ماشي", "حلو", "ايه", "اي", "ايه هذا", "اي هذا", "اكيد", "نعم", "يب", "يس", "yes", "هه", "ه", "هاها", "lol",
+    "ابشر", "ابشري", "ابشروا", "خلاص", "تم", "بس", "عدل", "يلا", "يالله", "انزين",
     // Praise and «never mind»: three of them open with «ما» and are no «no».
     "ما شاء الله", "ماشاء الله", "ماشالله", "تبارك الله", "حلوه", "روعه", "رهيب", "واو", "wow", "nice",
     "ما يخالف", "مايخالف", "ما عليه", "ماعليه", "لا باس", "مو مشكله", "عادي"]],
   ["no", ["لا", "لا شكرا", "لا مشكور", "no", "no thanks"]],
 ];
+/*
+ * 2 December, off 4,793 replayed turns: the table held what is said to a man.
+ * Said to شوق — «شلونج», «شنو اسمج؟», «يعطيج العافية», «شنو تسوين؟» — the
+ * same things were searched, and answered with a tower, a café, «ما لقيت شي».
+ * So each phrase is also read as it is said to a woman and to several: the
+ * «ك» of the second person as «ج», as «تش» (how the fold writes «چ») and as
+ * «كم», «انت» as «انتي», and the table's few verbs in the feminine. Derived
+ * where the table is loaded, because this module is on every page that has
+ * the search: listed, the 73 forms those turns needed measured 162 bytes
+ * gzipped more than the rule (2,927 against 2,765, minified), and the rule
+ * reads every phrase. All folded, as the table is.
+ */
+/** A word of the table as it is said to a woman: «تسوي» → «تسوين»,
+ *  «ساعدني» → «ساعديني», «ما قصرت» → «ما قصرتي». */
+function her(w: string): string {
+  return w
+    .replace(/^(انت|وانت|قصرت)$/, "$1ي")
+    .replace(/^(تسوي|شتسوي)$/, "$1ن")
+    .replace(/^(تقدر|تصبح|تقصر)$/, "$1ين")
+    .replace(/([^ي])ني$/, "$1يني");
+}
+/** A final «ك» that is no «you»: «اوك» is the nod, and «اوج» is no word. */
+const NOT_YOU = /^(او|مبار|تبار)ك$/;
+function saidTo(phrase: string, you: string, toHer?: boolean): string {
+  return phrase
+    .split(" ")
+    .map((w) => (NOT_YOU.test(w) ? w : (toHer ? her(w) : w).replace(/ك$/, you)))
+    .join(" ");
+}
 /** Phrase (folded words, space-joined) → what it is. */
 const SOCIAL_PHRASES = new Map<string, SocialAct>();
 for (const [act, phrases] of SOCIAL) {
-  for (const p of phrases) SOCIAL_PHRASES.set(splitWords(normalise(p)).join(" "), act);
+  for (const p of phrases) {
+    const k = splitWords(normalise(p)).join(" ");
+    SOCIAL_PHRASES.set(k, act);
+    // A phrase the table lists outright keeps its own act.
+    for (const v of [saidTo(k, "ج", true), saidTo(k, "تش", true), saidTo(k, "كم")]) {
+      if (!SOCIAL_PHRASES.has(v)) SOCIAL_PHRASES.set(v, act);
+    }
+  }
 }
 const LONGEST_PHRASE = Math.max(...[...SOCIAL_PHRASES.keys()].map((k) => k.split(" ").length));
 /** Said to a person, around anything: «يا سالم», «والله», «لو سمحت». */
 export const VOCATIVE = foldWords([
   "يا", "سالم", "شوق", "اخوي", "اختي", "حبيبي", "حبيبتي", "والله", "بالله", "الله", "يلا", "يالله", "طال", "عمرك",
-  "لو", "سمحت", "سمحتي", "بليز", "please", "تكفى", "تكفين", "ياخي", "يالغالي", "الغالي", "الغاليه",
+  "لو", "سمحت", "سمحتي", "بليز", "please", "sir", "تكفى", "تكفين", "ياخي", "يالغالي", "الغالي", "الغاليه",
 ]);
+/*
+ * «شنو تسوي إنت؟», «شنو عندك عيل؟», «وش تقدرين تسوين لي؟», «thanks man» —
+ * one small word around a phrase left all of it to the search («تسوي» fuzzed
+ * onto «تسوق»: الصالحية). These are said to a person only when the rest of
+ * the message is: off a question they are left on, because «عيل» is one
+ * letter from «عيال» and a word taken off a question without a word said is
+ * how «شارع سالم» lost its «سالم».
+ */
+const AROUND = foldWords(["انت", "انتي", "انا", "لي", "عيل", "man"]);
 export const OPENERS = new Set<SocialAct>(["salam", "greet", "morning", "evening"]);
 /** Taken off the front or the back of a question without a word said back. */
 export const SILENT = new Set<SocialAct>(["thanks", "afia", "ok"]);
@@ -107,14 +170,40 @@ function phraseBefore(words: string[], j: number, from: number): { act: SocialAc
  * noted; the caller decides what to take off.
  */
 export function socialFrame(w: string[]): { lead: SocialAct[]; trail: SocialAct[]; i: number; j: number } {
+  const all = frame(w, true);
+  return all.i >= all.j ? all : frame(w, false);
+}
+/*
+ * A word is said to a person only where it is not a word of the question
+ * (2 December, off 4,793 replayed turns). «سالم» is a word of «شارع سالم
+ * المبارك» and «السلام» of «قصر السلام»: taken off the end, «شارع سالم» was
+ * searched as «شارع» and led with شارع حمد المبارك, and «متحف قصر السلام»
+ * as «متحف قصر». And «حلو» and «زين» are what the index writes on every
+ * well-rated place (search.ts): off the end of «ابي شي حلو» they left «ابي
+ * شي» — بيت لوذان, with «ما عندي «ابي» بالضبط».
+ *
+ * So a word stays beside the word it belongs to, and only there. Kept after
+ * any word, «حلو» was a thing the place had to have: «أبي ريوق حلو» gained
+ * «ما عندي «حلو» بالضبط», and «هل الأفنيوز حلو؟» stopped leading with
+ * الأفنيوز. And only these two words: with «حلوه» kept as well, «قهوة حلوة»
+ * became «ما عندي «حلوة» بالضبط». Matched against folded words; nothing here
+ * reads the catalogue.
+ */
+const ONE_THING = /^(شارع|قصر|متحف) (سالم|السلام|سلام)$|^سالم (المبارك|مبارك)$|^(مكان|شي) (حلو|زين)$/;
+function frame(w: string[], around: boolean): { lead: SocialAct[]; trail: SocialAct[]; i: number; j: number } {
+  const address = (x: string) => VOCATIVE.has(x) || (around && AROUND.has(x));
   const lead: SocialAct[] = [];
   let i = 0;
   while (i < w.length) {
     const p = phraseAt(w, i);
-    if (p) {
+    // «إنت شنو تسوين؟» — «انت شنو» is a phrase of its own («who»), and taking
+    // it left «تسوين» to the search. A word said to a person gives way to the
+    // phrase after it when that reads more of the message.
+    const after = p && p.len > 1 && address(w[i]) ? phraseAt(w, i + 1) : null;
+    if (p && !(after && after.len >= p.len)) {
       lead.push(p.act);
       i += p.len;
-    } else if (VOCATIVE.has(w[i])) {
+    } else if (address(w[i]) && !ONE_THING.test(`${w[i]} ${w[i + 1]}`)) {
       i += 1;
     } else break;
   }
@@ -122,10 +211,11 @@ export function socialFrame(w: string[]): { lead: SocialAct[]; trail: SocialAct[
   let j = w.length;
   while (j > i) {
     const p = phraseBefore(w, j, i);
+    if (j - 1 > i && (!p || p.len === 1) && ONE_THING.test(`${w[j - 2]} ${w[j - 1]}`)) break;
     if (p) {
       trail.unshift(p.act);
       j -= p.len;
-    } else if (VOCATIVE.has(w[j - 1])) {
+    } else if (address(w[j - 1])) {
       j -= 1;
     } else break;
   }

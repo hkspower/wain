@@ -44,6 +44,9 @@
  *   together      — سالم, شوق, the hangout and the map as one: the map and
  *                   the memory in his chat, the handoffs, his voice, the
  *                   shortlist and /pick, the invitation's way on.
+ *   search-engine-lazy — /search's engine loads on the first question: a
+ *                   shared ?q= link answers with no dead-end flash, and a
+ *                   chunk that fails leaves a retry that works.
  *   salem         — his own page, structure and client-side state only; see
  *                   the file's own header for why a live ElevenLabs
  *                   connection is deliberately not part of what is asserted.
@@ -117,6 +120,7 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
 
   console.log("\n════ صفحة البحث: the list first, the map beside it ════");
   failed += (await run("node", ["tests/search-layout.test.mjs"], { env })) === 0 ? 0 : 1;
+  failed += (await run("node", ["tests/search-engine-lazy.test.mjs"], { env })) === 0 ? 0 : 1;
   failed += (await run("node", ["tests/map-layout.test.mjs"], { env })) === 0 ? 0 : 1;
   failed += (await run("node", ["tests/boxes.test.mjs"], { env })) === 0 ? 0 : 1;
   failed += (await run("node", ["tests/borders.test.mjs"], { env })) === 0 ? 0 : 1;
