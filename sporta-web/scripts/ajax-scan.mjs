@@ -3,6 +3,7 @@
 //
 //   node scripts/ajax-scan.mjs                       all pages, ar + en, 390 and 1280 px
 //   SCAN_OUT=/path/out.json node scripts/ajax-scan.mjs   also writes every call as JSON
+//   SCAN_BASE=https://www.sporta.com.kw node scripts/ajax-scan.mjs   the LIVE site (page loads only, read-only)
 //
 // Per call: the method, the route (the api's r= parameter, or the path), the status, the time it took, the size, and the
 // cache header. The report lists the calls that failed (4xx and 5xx, and the ones that never answered), the same call made
@@ -17,9 +18,11 @@ const VIEWS = [390, 1280]
 const LANGS = ['ar', 'en']
 const SLUG = 'cagliari-calcio-sweatshirt-navy'
 
-if (!liveDir()) { console.log('no live capture (set SPORTA_LIVE_CAPTURE): ajax scan skipped'); process.exit(0) }
+// SCAN_BASE=https://www.sporta.com.kw: scan the live site instead of the capture (GET page loads only; nothing is posted by this script)
+const LIVE = (process.env.SCAN_BASE || '').replace(/\/$/, '')
+if (!LIVE && !liveDir()) { console.log('no live capture (set SPORTA_LIVE_CAPTURE): ajax scan skipped'); process.exit(0) }
 
-const { base, close } = await serveLive()
+const { base, close } = LIVE ? { base: LIVE, close: async () => {} } : await serveLive()
 const browser = await chromium.launch()
 const calls = []
 const pageErrors = []
