@@ -273,6 +273,7 @@
     "test:admin-remove-product": "node scripts/admin-remove-product-test.mjs",
     "test:admin-inventory-photos": "node scripts/admin-inventory-photos-test.mjs",
     "test:admin-inventory-costs": "node scripts/admin-inventory-costs-test.mjs",
+    "test:seo-organization": "node scripts/seo-organization-test.mjs",
     "test:admin-inventory-product-editor": "node scripts/admin-inventory-product-editor-test.mjs",
     "test:product-delete": "node scripts/product-delete-test.mjs",
     "test:prices-1118": "node scripts/prices-1118-test.mjs",

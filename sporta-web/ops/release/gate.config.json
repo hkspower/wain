@@ -3910,6 +3910,17 @@
       "note": "needs the rig AND a built dist/ (bash scripts/sandbox.sh builds it): the mutants copy dist/index.html and the database-down check reads dist/llms.txt"
     },
     {
+      "name": "seo-organization",
+      "needs": "none",
+      "parallelSafe": true,
+      "timeoutSec": 120,
+      "minOk": 19,
+      "parse": "auto",
+      "measuredSec": 3,
+      "quick": false,
+      "triggers": ["@php-all", "dropin/php-store/seo-page.php"]
+    },
+    {
       "name": "product-card-1202",
       "needs": "browser",
       "parallelSafe": false,
