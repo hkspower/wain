@@ -14,4 +14,12 @@ ok(/s-maxage=300/.test(t) && !/31536000, s-maxage/.test(t), "pages capped at 5 m
 ok(/immutable" env=NR_GLB/.test(t) && /no-cache" env=NR_BUILD/.test(t), "glb and build.json rules");
 const opens = (t.match(/<IfModule/g) || []).length, closes = (t.match(/<\/IfModule>/g) || []).length;
 ok(opens === closes, "IfModule blocks balanced");
+// The game asks for car-gtr.glb?v=<hash>: the immutable rule must match the query too.
+{
+  const m = t.match(/SetEnvIf Request_URI "([^"]+)" NR_GLB/);
+  const re = new RegExp(m[1].replace(/\\\\/g, "\\"));
+  const ok = re.test("/models/car-gtr.glb?v=abc123") && re.test("/models/car-gtr.glb") && !re.test("/models/car-gtr.glbx");
+  console.log((ok ? "ok  " : "FAIL") + " glb rule matches with and without ?v=");
+  if (!ok) process.exitCode = 1;
+}
 process.exit(bad ? 1 : 0);

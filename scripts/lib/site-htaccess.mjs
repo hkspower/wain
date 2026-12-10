@@ -55,9 +55,9 @@ Options -Indexes
   Header always set Access-Control-Max-Age "86400" env=NR_CORS
 
   # Mirrors next.config.ts publicHeaders.
-  SetEnvIf Request_URI "\\.glb$" NR_GLB
+  SetEnvIf Request_URI "\\.glb(\\?|$)" NR_GLB
   Header always set Cache-Control "public, max-age=31536000, immutable" env=NR_GLB
-  SetEnvIf Request_URI "^/models/build\\.json$" NR_BUILD
+  SetEnvIf Request_URI "^/models/build\\.json(\\?|$)" NR_BUILD
   Header always set Cache-Control "public, no-cache" env=NR_BUILD
 </IfModule>
 `;
