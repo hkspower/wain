@@ -256,6 +256,8 @@ for (const [w, lang] of [[390, 'en'], [390, 'ar'], [360, 'en'], [360, 'ar'], [76
   is(holds(CHECK.controls, m), `${tag}: an ask link and a share button, both at least 44px each way`, JSON.stringify(m && m.pact && [m.pact.kids, m.pact.wa && m.pact.wa.rect, m.pact.share && m.pact.share.rect]))
   is(holds(CHECK.layout, m), `${tag}: the two sit inside the row, no label wrapped, nothing scrolls sideways`, JSON.stringify(m && m.pact && [m.pact.rect, m.pact.wa.rect, m.pact.share.rect]))
   is(holds(CHECK.oneLine, m), `${tag}: ...on one line, not stacked`, JSON.stringify(m && m.pact && [m.pact.wa.rect, m.pact.share.rect]))
+  // PRODUCT ACTIONS 1213 [pa-1]: from 390px each button has half the line (at 360px "Ask on WhatsApp" needs more than half and keeps its words' width)
+  if (w >= 390) is(holds((x) => Math.abs(x.pact.wa.rect.w - x.pact.share.rect.w) <= 1, m), `${tag}: ...as an equal pair, half the row each`, JSON.stringify(m && m.pact && [m.pact.wa.rect.w, m.pact.share.rect.w]))
   is(holds(CHECK.label, m, lang), `${tag}: the words are the page's language ("${T[lang].ask}": visible label, accessible name, group name)`, JSON.stringify(m && m.pact && [m.pact.wa.text, m.pact.wa.aria, m.pact.aria]))
   is(holds(CHECK.shareLabel, m, lang, false), `${tag}: no share sheet in this browser, so the button says "${T[lang].copy}" with the link icon`, JSON.stringify(m && m.pact && m.pact.share && [m.pact.share.text, m.pact.share.icon.cls]))
   is(holds(CHECK.link, m, lang), `${tag}: the ask link is wa.me/<the footer's number> with a message that names the product and ends with its canonical address`, JSON.stringify(m && m.pact && [m.pact.wa.href, m.footerWa, m.canon]))
@@ -306,6 +308,8 @@ const still = (a, b) => {
   is(holds((x) => x.after.copied.length === 1 && x.after.copied[0] === CANON('en') && x.after.shared.length === 0, f), 'Copy link puts the canonical address (not the address bar, which carries a tracking tail here) on the clipboard, once', f.error || JSON.stringify(f.after && f.after.copied))
   is(holds((x) => x.after.pact.share.text === T.en.copied && x.after.pact.live === T.en.copied && x.after.pact.liveRole === 'status', f), 'and says so: in the button and in a polite live region', f.error || JSON.stringify(f.after && [f.after.pact.share.text, f.after.pact.live]))
   is(holds((x) => x.later.pact.share.text === T.en.copy && x.later.pact.live === '' && x.later.pact.share.icon.cls.includes('--link'), f), 'about 2.6 s later the button and the live region are back to rest', f.error || JSON.stringify(f.later && [f.later.pact.share.text, f.later.pact.live]))
+  // PRODUCT ACTIONS 1213 [pa-4]: the icon says it too, a tick while "Link copied" shows (the set's check glyph), the link icon after
+  is(holds((x) => x.after.pact.share.icon.cls.includes('--done') && /url\(/.test(x.after.pact.share.icon.mask) && !x.later.pact.share.icon.cls.includes('--done'), f), 'while it says "Link copied" the icon is a tick, and the link icon again after', f.error || JSON.stringify(f.after && [f.after.pact.share.icon.cls, f.later.pact.share.icon.cls]))
   is(holds((x) => still(x.before, x.after) && still(x.before, x.later), f), 'the confirmation moves nothing: the row keeps its place and size, and each button its place and width inside it (the words swap, the boxes stay)', f.error || JSON.stringify(f.before && f.after && [f.before.sy, f.after.sy, f.before.pact.rect, f.after.pact.rect, f.before.pact.share.rect, f.after.pact.share.rect, f.before.pact.wa.rect, f.after.pact.wa.rect]))
 }
 {
@@ -315,6 +319,7 @@ const still = (a, b) => {
 {
   const f = await pressFlow({}, { w: 390, lang: 'en', stubs: [false, 'fail'] })
   is(holds((x) => x.after.pact.share.text === T.en.failed && x.after.pact.live === T.en.failed && still(x.before, x.after), f), 'a clipboard that refuses (and no legacy copy): the button says the copy failed, and nothing moves', f.error || JSON.stringify(f.after && f.after.pact.share.text))
+  is(holds((x) => x.after.pact.share.icon.cls.includes('--fail') && /url\(/.test(x.after.pact.share.icon.mask), f), '...with a cross for an icon (PRODUCT ACTIONS 1213 [pa-4])', f.error || JSON.stringify(f.after && f.after.pact.share.icon.cls))
 }
 {
   // a folded phone's cover screen (344px): the two buttons are on the edge of fitting one line; the confirmation must not tip them over
@@ -454,6 +459,7 @@ const MUT = [
   ['[pux-3] no icons', cssM(CSS, '/* [pux-3]', '/* [pux-4]'), snap, { w: 390, lang: 'en' }, (f) => CHECK.icons(f.m)],
   ['[pux-4] the dark theme', cssM(CSS, '/* [pux-4]', '/* [pux-5]'), snap, { w: 390, lang: 'en', theme: 'dark' }, (f) => CHECK.darkLook(f.m)],
   ['[pux-5] print', cssM(CSS, '/* [pux-5]', '/* ==== end PRODUCT UX 1120'), snap, { w: 390, lang: 'en', print: true }, CHECK.printed],
+  ['[pa-1] the pair is not equal', cssM(CSS, '/* [pa-1] */', '/* [pa-2] */'), snap, { w: 1280, lang: 'en' }, (f) => Math.abs(f.m.pact.wa.rect.w - f.m.pact.share.rect.w) <= 1],
   ['the dark sold-out price rule', shM('html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-image a > span.absolute.inset-x-0[class*="bg-ink"]) .catalog-card-info .price-card {\n  color: #a8b3c0 !important;\n}\n', ''), snap, { w: 390, lang: 'en', theme: 'dark' }, (f) => CHECK.soldDark(f.m)],
   ['the block is off', featM('if (window.__sportaProductActions || location.pathname', 'if (true || location.pathname'), snap, { w: 390, lang: 'en' }, (f) => CHECK.placed(f.m)],
   ['the row is never placed', featM('if (list.nextSibling !== box) list.parentNode.insertBefore(box, list.nextSibling)', ''), snap, { w: 390, lang: 'en' }, (f) => CHECK.placed(f.m)],
@@ -475,10 +481,14 @@ for (const [label, m, fl, o, check] of MUT) {
 }
 // the behaviours that need a press: the copy path and the share path
 const PMUT = [
-  ['the copy handler does nothing', featM('copyText(S.url).then(function (ok) { say(ok ? t.copied : t.failed) })', ''), { w: 390, lang: 'en', stubs: [false, 'ok'] }, (f) => f.after.copied.length === 1 && f.after.pact.share.text === T.en.copied],
+  ['the copy handler does nothing', featM('copyText(S.url).then(function (ok) { say(ok ? t.copied : t.failed, ok) })', ''), { w: 390, lang: 'en', stubs: [false, 'ok'] }, (f) => f.after.copied.length === 1 && f.after.pact.share.text === T.en.copied],
   ['the share handler does nothing', featM('var r = navigator.share({ title: S.name, text: window.__sportaShareText || S.name, url: S.url })', 'var r = null'), { w: 390, lang: 'en', stubs: [true, 'ok'] }, (f) => f.after.shared.length === 1],
   ['the confirmation never goes away', featM("flash = setTimeout(function () { flash = 0; live.textContent = ''; labels() }, 2600)", 'flash = 1'), { w: 390, lang: 'en', stubs: [false, 'ok'] }, (f) => f.later.pact.share.text === T.en.copy],
-  ['[pux-2b] the confirmation width is not reserved', cssM(CSS, '/* [pux-2b]', '/* [pux-3]'), { w: 390, lang: 'en', stubs: [false, 'ok'] }, (f) => still(f.before, f.after) && still(f.before, f.later)],
+  // 336px: since PRODUCT ACTIONS 1213 [pa-1] the two buttons share the line equally, so at 390px the confirmation fits either way; the
+  // reservation is what holds the row still where one button is at its own words' width (measured: without it, en 328-340px moves)
+  ['[pux-2b] the confirmation width is not reserved', cssM(CSS, '/* [pux-2b]', '/* [pux-3]'), { w: 336, lang: 'en', stubs: [false, 'ok'] }, (f) => still(f.before, f.after) && still(f.before, f.later)],
+  ['[pa-4] the icon does not change', featM("shareIcon.className = 'sporta-pact__icon sporta-pact__icon--' + (ok ? 'done' : 'fail')", ''), { w: 390, lang: 'en', stubs: [false, 'ok'] }, (f) => f.after.pact.share.icon.cls.includes('--done')],
+  ['[pa-4] the tick has no glyph', cssM(CSS, '/* [pa-4] */', '/* [pa-5] */'), { w: 390, lang: 'en', stubs: [false, 'ok'] }, (f) => /url\(/.test(f.after.pact.share.icon.mask)],
   ['the legacy copy is gone', featM("var ok = !!(document.execCommand && document.execCommand('copy'))", 'var ok = true'), { w: 390, lang: 'en', stubs: [false, 'fail'] }, (f) => f.after.pact.share.text === T.en.failed],
 ]
 for (const [label, m, o, check] of PMUT) {

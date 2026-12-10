@@ -3316,11 +3316,13 @@
       // whatever it says, so nothing in the row moves, and the row cannot wrap under its own message, when the confirmation comes and goes
       shareLabel.setAttribute('data-ghost-1', t.copied)
       shareLabel.setAttribute('data-ghost-2', t.failed)
-      shareIcon.className = 'sporta-pact__icon sporta-pact__icon--' + (S.can ? 'share' : 'link')
+      if (!flash) shareIcon.className = 'sporta-pact__icon sporta-pact__icon--' + (S.can ? 'share' : 'link')
     }
-    function say(text) {
+    // PRODUCT ACTIONS 1213: the icon says it too while the words show (a tick, a cross; same 20px box, so nothing moves)
+    function say(text, ok) {
       live.textContent = text
       shareLabel.textContent = text
+      shareIcon.className = 'sporta-pact__icon sporta-pact__icon--' + (ok ? 'done' : 'fail')
       if (flash) clearTimeout(flash)
       flash = setTimeout(function () { flash = 0; live.textContent = ''; labels() }, 2600)
     }
@@ -3351,7 +3353,7 @@
           if (r && typeof r.catch === 'function') r.catch(function () {})   // a closed sheet is not an error worth showing
           return
         }
-        copyText(S.url).then(function (ok) { say(ok ? t.copied : t.failed) })
+        copyText(S.url).then(function (ok) { say(ok ? t.copied : t.failed, ok) })
       } catch (e) {}
     }
 

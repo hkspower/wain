@@ -1056,7 +1056,7 @@
       "needs": "browser",
       "parallelSafe": false,
       "timeoutSec": 300,
-      "minOk": 21,
+      "minOk": 29,
       "parse": "auto",
       "measuredSec": 60,
       "quick": false,

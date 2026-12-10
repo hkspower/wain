@@ -1771,3 +1771,15 @@ guaranteed to be the baseline commit's).
 - Shoppers still cannot open Sporta AI: the top-bar button is hidden ([tacc-1]) and the AI menu tab is gated off (`SPORTA_CONFIG.aiTab`).
 - Committed, not deployed: shop category chips shown again (`0c17e72d`), home tile kicker / brief colours and the Outlet label (`90ff8805`),
   modern add-to-cart finish and no brand chip (`1d0b0423`), admin icon snapshot (`f5a147e1`), SIZES-order test (`1ef71365`).
+- Built, NOT deployed (owner: "improve share button and contact us icons"): **PRODUCT ACTIONS 1213** (`sporta-product-fix.css` [pa-1..5] +
+  `sporta-features.js` PRODUCT ACTIONS 1120 `say()`): the product page's "Ask on WhatsApp" and black Share / Copy link buttons are an equal pair
+  (half the row each from 390 px; neither narrower than its own words), the WhatsApp icon #B34D00 (logo orange in dark), the Share icon the logo
+  orange on the black button (the owner's black, SHARE 1122, kept), a tick / cross icon while "Link copied" / "Copy failed" shows.
+  **CONTACT ICONS 1213** (`sporta-shadows.css`, before ICON SET): each /contact card glyph (26 px) sits centred in a 48 px, 12 px-corner tile of 10%
+  logo orange (16% dark), drawn as the card's own background image at its content corner (mirrored in Arabic); glyphs #B34D00 (4.8:1 on the tile),
+  the logo orange in dark; headings 22 px lower. Proof: `test:product-share-ink` 29 (icon colours), `test:register-contact` 194 (CI checks + 3
+  mutants; the REGCONTACT checks now compare against the file without this later section), `test:product-ux-1120` 177 ok (equal pair, tick, cross,
+  3 new mutants; the `[pux-2b]` mutant moved to 336 px where the reserved width still matters). Its 14 failures = the 13 known data failures of
+  today's mirror + "the row arrives without a layout shift" (0.0049): measured identical on the unchanged code under the suite's load conditions,
+  sources the size options and brand plate, not the row (flaky in that suite). Release: `--only sporta-product-fix.css,sporta-features.js,
+  sporta-shadows.css` (each carries other undeployed sections: read the plan's bytes).

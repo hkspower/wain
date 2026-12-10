@@ -1423,3 +1423,57 @@ html[data-theme="dark"] #product-size-options [role="group"] > button:disabled {
   }
 }
 /* ==== end ADD MODERN 1213 */
+
+
+/* ==== PRODUCT ACTIONS 1213 (2026-12-10, owner: "improve product page ux io / improve share button and contact us icons") ====
+ * The row under the reassurance panel (PRODUCT UX 1120 [pux-2..5], SHARE 1122, SHARE 1202) as it was: the WhatsApp question a white
+ * button, the owner's black Share beside it, each as wide as its own words (303 / 260px at 1280, 193 / 153px at 390), both icons in the
+ * button's ink. Now:
+ *   [pa-1] the two buttons share the line EQUALLY (each starts from nothing and grows; neither gets narrower than its own words, the
+ *          confirmation words of [pux-2b] included), so the row reads as one pair; where they do not fit one line they stack as before.
+ *   [pa-2] the WhatsApp icon is drawn in the brand's dark orange (#B34D00, the colour of the reassurance icons right above it: 5.3:1 on
+ *          white), the logo orange in the dark theme; on hover the button takes a faint orange ground and line.
+ *   [pa-3] the Share icon is the logo orange on the black button (the Buy now pill's pair: black with orange), the label stays white.
+ *   [pa-4] while "Link copied" / "Copy failed" shows, the icon is a tick / a cross (the script swaps the class; same 20px box, so nothing
+ *          moves). The icons are the icon set's own (--sig-check, --sig-close), with a drawn stand-in if that section is ever absent.
+ *   [pa-5] Windows high contrast keeps the system colours for every icon of the row.
+ * The ask button keeps its ink, its 1px line at 20% and its 12px corner at rest (the Back control's twin); the black Share is unchanged. */
+
+/* [pa-1] */
+:root .sporta-pact > .sporta-pact__btn {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+@media (max-width: 479.98px) {
+  /* a phone: 4px less side padding lets "Ask on WhatsApp" fit half a 358px row, so the two are equal there too */
+  :root .sporta-pact > .sporta-pact__btn { padding-inline: .75rem; }
+}
+
+/* [pa-2] */
+:root .sporta-pact__btn[data-sporta-pact="ask"] .sporta-pact__icon { background-color: #b34d00; }
+:root[data-theme="dark"] .sporta-pact__btn[data-sporta-pact="ask"] .sporta-pact__icon { background-color: #ff7b17; }
+:root .sporta-pact__btn[data-sporta-pact] { transition: background-color .15s ease, border-color .15s ease; }
+@media (hover: hover) {
+  :root .sporta-pact__btn[data-sporta-pact="ask"]:hover { background-color: #fff6ee; border-color: rgba(179, 77, 0, .45); }
+  :root[data-theme="dark"] .sporta-pact__btn[data-sporta-pact="ask"]:hover { background-color: rgba(255, 123, 23, .08); border-color: rgba(255, 123, 23, .45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .sporta-pact__btn[data-sporta-pact] { transition: none; }
+}
+
+/* [pa-3] */
+:root .sporta-pact__btn[data-sporta-pact="share"] .sporta-pact__icon { background-color: #ff7b17; }
+
+/* [pa-4] */
+.sporta-pact__icon--done {
+  --sporta-pact-mask: var(--sig-check, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"));
+}
+.sporta-pact__icon--fail {
+  --sporta-pact-mask: var(--sig-close, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"));
+}
+
+/* [pa-5] */
+@media (forced-colors: active) {
+  :root .sporta-pact__btn[data-sporta-pact] .sporta-pact__icon { background-color: CanvasText; }
+}
+/* ==== end PRODUCT ACTIONS 1213 */

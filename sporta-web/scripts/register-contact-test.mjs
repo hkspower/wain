@@ -7,12 +7,20 @@
 //
 // MUTATION: the section's checks are run once more with the section removed as "on"; at least 30 of them must fail
 // (a suite that passes without the CSS proves nothing).
+// CONTACT ICONS 1213 (a later section, 2026-12-10): the contact cards' glyph tiles, checked on their own at the end (ar + en, 320 / 390 /
+// 1280px, dark), each of its three blocks cut in turn.
 import { chromium } from 'playwright'
 import { open, SHADOWS } from './lib/register-page.mjs'
 
 const MARK = '/* ==== REGCONTACT:'
 if (!SHADOWS.includes(MARK)) { console.error('no REGCONTACT section in public/sporta-shadows.css'); process.exit(1) }
 const OFF = SHADOWS.split(MARK)[0]
+// CONTACT ICONS 1213 (a later section) puts each card's glyph in a 48px tile and so moves every card's heading 22px down: the REGCONTACT
+// checks compare against the file without it (RC_ON), and that section is proven on its own at the end (CI checks + mutants).
+const CI_START = '/* ==== CONTACT ICONS 1213', CI_END = '/* ==== end CONTACT ICONS 1213 */'
+const ciAt = SHADOWS.indexOf(CI_START), ciEnd = SHADOWS.indexOf(CI_END)
+if (ciAt < 0 || ciEnd < ciAt || SHADOWS.indexOf(CI_START, ciAt + 1) >= 0) { console.error('no single CONTACT ICONS 1213 section in public/sporta-shadows.css'); process.exit(1) }
+const RC_ON = SHADOWS.slice(0, ciAt) + SHADOWS.slice(ciEnd + CI_END.length)
 let pass = 0, fail = 0, silent = false
 const is = (ok, msg, detail = '') => { if (ok) { pass++; if (!silent) console.log('ok   ' + msg) } else { fail++; if (!silent) console.log('FAIL ' + msg + (detail ? '  — ' + detail : '')) } }
 const head = (t) => { if (!silent) console.log(`\n=== ${t} ${'='.repeat(Math.max(0, 60 - t.length))}`) }
@@ -101,7 +109,7 @@ async function checks() {
     }
     head(`contact (${lang})`)
     for (const w of [320, 390, 768, 1280]) {
-      const off = await contact(lang, w, OFF), on = await contact(lang, w, SHADOWS)
+      const off = await contact(lang, w, OFF), on = await contact(lang, w, RC_ON)
       const [a, b] = on.div, [a0, b0] = off.div
       const offTouch = Math.abs(b0.t - a0.b) < 1 && Math.abs(b0.l - a0.l) < 1
       if (w < 768) {
@@ -148,6 +156,61 @@ for (const lang of ['ar', 'en']) for (const w of [390, 1280]) {
 const mf = fail, mt = pass + fail
 silent = false; pass = P; fail = F
 is(mf === mt, `without the REGCONTACT section all ${mt} section checks fail`, `${mf} of ${mt} failed`)
+
+// ==== CONTACT ICONS 1213: each /contact card's glyph in a 48px tile (the card's own background image at its content corner), centred,
+// in the brand's dark orange; the heading moves down by the tile, nothing else changes. "off" = the file without the section.
+async function icons(lang, w, css, dark = false) {
+  const { p, ctx } = await open(browser, 'contact', lang, w, css, 2400)
+  if (dark) { await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')); await p.waitForTimeout(800) }   // the build's icons ease their colour
+  const m = await p.evaluate(() => {
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    return { overflow: document.documentElement.scrollWidth - innerWidth, cards: [...document.querySelectorAll('.support-card')].map((c) => {
+      const cs = getComputedStyle(c), b = c.getBoundingClientRect(), n = (v) => parseFloat(v) || 0
+      const box = { l: b.left + n(cs.borderLeftWidth) + n(cs.paddingLeft), r: b.right - n(cs.borderRightWidth) - n(cs.paddingRight), t: b.top + n(cs.borderTopWidth) + n(cs.paddingTop) }
+      const svg = c.querySelector(':scope > svg'), shown = svg && getComputedStyle(svg).display !== 'none'
+      let g
+      if (shown) { const r = svg.getBoundingClientRect(); g = { start: rtl ? box.r - r.right : r.left - box.l, top: r.top - box.t, w: r.width, color: getComputedStyle(svg).color } }
+      else { const bf = getComputedStyle(c, '::before'); g = { start: n(bf.marginInlineStart), top: n(bf.marginTop), w: n(bf.width), color: bf.backgroundColor } }
+      const h = c.querySelector('strong').getBoundingClientRect()
+      return { w: b.width, img: decodeURIComponent(cs.backgroundImage), origin: cs.backgroundOrigin, size: cs.backgroundSize, pos: cs.backgroundPosition, rtl, g, head: h.top - box.t, text: c.innerText.replace(/\s+/g, ' ').trim() }
+    }) }
+  })
+  await ctx.close()
+  return m
+}
+const rgbOf = (c) => (/rgba?\((\d+), (\d+), (\d+)/.exec(c) || []).slice(1).map(Number)
+const lumOf = (rgb) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]) }
+const contrastOf = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+const TILE_LIGHT = [255, 123, 23].map((v) => 255 * 0.9 + v * 0.1)   // 10% logo orange on the white card
+const CI = {
+  tile: (m, op) => m.cards.length === 4 && m.cards.every((c) => /<rect width='48' height='48' rx='12' fill='#FF7B17'/.test(c.img) && c.img.includes(`fill-opacity='${op}'`) && c.origin === 'content-box' && c.size === '48px 48px' && c.pos === (c.rtl ? '100% 0%' : '0% 0%')),
+  centred: (m) => m.cards.every((c) => Math.abs(c.g.w - 26) < 0.5 && Math.abs(c.g.start - 11) < 0.6 && Math.abs(c.g.top - 11) < 0.6),
+  below: (m) => m.cards.every((c) => c.head >= 48 + 8),
+  colour: (m, rgb) => m.cards.every((c) => c.g.color === rgb),
+}
+head('CONTACT ICONS 1213: a tile behind every contact card glyph')
+for (const lang of ['ar', 'en']) for (const w of [320, 390, 1280]) {
+  const off = await icons(lang, w, RC_ON), on = await icons(lang, w, SHADOWS), tag = `${lang} ${w}px`
+  is(!off.cards.some((c) => c.img.includes('rect')) && CI.tile(on, '.1'), `${tag} [ci-1]: every card has a 48px, 12px-corner tile of 10% logo orange at its content corner (${lang === 'ar' ? 'right' : 'left'} top)`, JSON.stringify(on.cards.map((c) => [c.pos, c.size, c.origin])))
+  is(CI.centred(on) && !CI.centred(off), `${tag} [ci-2]: each glyph keeps its 26px and is centred in the tile (11px from its start and top edges)`, JSON.stringify(on.cards.map((c) => c.g)))
+  is(CI.below(on) && on.cards.every((c, i) => Math.abs(c.head - off.cards[i].head - 22) < 0.6), `${tag} [ci-2]: each heading sits under the tile, 22px lower than before, nothing else moved`, JSON.stringify(on.cards.map((c, i) => [off.cards[i].head.toFixed(1), c.head.toFixed(1)])))
+  is(CI.colour(on, 'rgb(179, 77, 0)') && on.cards.every((c) => contrastOf(rgbOf(c.g.color), TILE_LIGHT) >= 4.5), `${tag} [ci-3]: every glyph is the brand's dark orange #B34D00, 4.5:1 or more on its tile`, JSON.stringify(on.cards.map((c) => c.g.color)))
+  is(on.overflow <= 0 && on.cards.every((c, i) => Math.abs(c.w - off.cards[i].w) < 0.5 && c.text === off.cards[i].text), `${tag}: no sideways scroll, card widths and words unchanged`, String(on.overflow))
+}
+{
+  const on = await icons('en', 1280, SHADOWS, true)
+  is(CI.tile(on, '.16') && CI.colour(on, 'rgb(255, 123, 23)'), 'dark theme: the tile is 16% logo orange and every glyph the logo orange', JSON.stringify(on.cards.map((c) => c.g.color)))
+}
+for (const [label, a, b, check] of [
+  ['[ci-1] no tile', '/* [ci-1] */', '/* [ci-2] */', (m) => CI.tile(m, '.1')],
+  ['[ci-2] glyph not centred', '/* [ci-2] */', '/* [ci-3] */', (m) => CI.centred(m) && CI.below(m)],
+  ['[ci-3] glyph colour', '/* [ci-3] */', '/* ==== end CONTACT ICONS 1213 */', (m) => CI.colour(m, 'rgb(179, 77, 0)')],
+]) {
+  const i = SHADOWS.indexOf(a, ciAt), j = SHADOWS.indexOf(b, i + 1)
+  if (i < 0 || j < 0 || j > ciEnd + CI_END.length) { is(false, `mutant "${label}": its block was found inside the section`); continue }
+  const cut = SHADOWS.slice(0, i) + SHADOWS.slice(j)
+  for (const lang of ['ar', 'en']) is(check(await icons(lang, 390, SHADOWS)) && !check(await icons(lang, 390, cut)), `mutant "${label}" (${lang}): the check passes on the real file and goes red with the block cut`)
+}
 
 await browser.close()
 console.log(`\n${pass} passed, ${fail} failed`)
