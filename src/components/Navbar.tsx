@@ -2,12 +2,12 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 
 const links = [
-  { href: "/explore", label: "Explore" },
   // The game has two doors now: this one opens the page that explains
   // it, in either language, and the next one starts the engine.
   { href: "/game", label: "The Game" },
   { href: "/race", label: "Race 🏁" },
   { href: "/hub", label: "Online Hub" },
+  { href: "/explore", label: "Places" },
   { href: "/about", label: "About" },
 ];
 
@@ -41,8 +41,8 @@ export default function Navbar() {
         </div>
 
         <div className="site-nav-end">
-          <Link href="/explore" className="site-cta">
-            Find a place
+          <Link href="/race" className="site-cta">
+            Play now
           </Link>
           {/* A details element opens with no script, so the menu works before
               anything has loaded. Shown on phones only (see globals.css). */}

@@ -17,11 +17,11 @@ export default function Footer() {
           </div>
 
           <div className="flex items-center gap-4 text-sm text-white/60">
-            <Link href="/explore" className="inline-flex min-h-8 items-center transition hover:text-brand-400">
-              Explore
+            <Link href="/race" className="inline-flex min-h-8 items-center transition hover:text-brand-400">
+              Play
             </Link>
             <Link href="/game" className="inline-flex min-h-8 items-center transition hover:text-brand-400">
-              Night Racers
+              The Game
             </Link>
             <Link href="/about" className="inline-flex min-h-8 items-center transition hover:text-brand-400">
               About
