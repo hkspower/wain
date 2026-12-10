@@ -23,7 +23,7 @@ Options -Indexes
 </FilesMatch>
 
 # One host: the bare domain goes to https://www. HTTPS itself is left to
-# Hostinger's Force-HTTPS toggle: the CDN terminates TLS, so %{HTTPS}
+# Hostinger's Force-HTTPS toggle: the CDN terminates TLS, so the HTTPS variable
 # can read "off" at the origin and a rule on it would loop.
 <IfModule mod_rewrite.c>
   RewriteEngine On
