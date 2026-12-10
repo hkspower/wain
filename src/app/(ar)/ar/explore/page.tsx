@@ -28,7 +28,7 @@ export default function ArabicExplore() {
             >
               <div className={`relative flex h-40 items-center justify-center bg-gradient-to-br ${p.gradient}`}>
                 <span className="text-6xl drop-shadow-md transition group-hover:scale-110">{p.emoji}</span>
-                <span className="absolute left-3 top-3 rounded-full bg-night-900/90 px-2.5 py-1 text-xs font-semibold text-white/85">
+                <span className="absolute start-3 top-3 rounded-full bg-night-900/90 px-2.5 py-1 text-xs font-semibold text-white/85">
                   ⭐ {p.rating.toFixed(1)}
                 </span>
               </div>

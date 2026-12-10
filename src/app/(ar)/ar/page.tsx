@@ -91,7 +91,7 @@ export default function ArabicHome() {
         <div className="mt-10 grid gap-8 sm:grid-cols-3">
           {HOWTO.steps.slice(0, 3).map((s) => (
             <div key={s.icon} className="relative rounded-2xl border border-white/10 p-6">
-              <span className="absolute -top-4 right-6 grid size-8 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
+              <span className="absolute -top-4 start-6 grid size-8 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
                 {s.icon}
               </span>
               <h3 className="mt-2 font-bold text-white">{s.title.ar}</h3>
