@@ -1573,6 +1573,13 @@ html[data-cluster-theme="neon"] .tach-cluster {
   align-items: center;
   justify-content: space-between;
 }
+/* Desktop: logo, links and button sit on a 1fr / auto / 1fr grid, so the
+   links are centred on the bar rather than on whatever space is left
+   between a wide logo and a narrower button. */
+@media (min-width: 640px) {
+  .site-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; }
+  .site-nav-end { justify-self: end; }
+}
 .site-footer { padding-block: 2.5rem; }
 /* The header: a row of links on desktop; on phones the links give way to a
    menu, so nothing is pushed off the side of the screen. */
