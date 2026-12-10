@@ -68,9 +68,12 @@ const FACTS = () => {
   }
 }
 
-const open = async (srv, { path = '/shop', lang = 'en', w = 390, h = 800 } = {}) => {
+const open = async (srv, { path = '/shop', lang = 'en', w = 390, h = 800, on = true } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500, serviceWorkers: 'block' })
   await ctx.addInitScript((l) => { try { localStorage.setItem('lang', l) } catch (e) { /* no storage */ } }, lang)
+  // the tab is HELD on the shop: it is on only where the config says so (window.SPORTA_CONFIG.aiTab). config.js assigns the whole object,
+  // so the flag is added at assignment; `on: false` leaves the shop's own config alone (the tab must not appear).
+  if (on) await ctx.addInitScript(() => { let v; Object.defineProperty(window, 'SPORTA_CONFIG', { configurable: true, get() { return v }, set(x) { v = Object.assign({}, x, { aiTab: true }) } }) })
   const p = await ctx.newPage(); const errs = []
   p.setDefaultTimeout(12000)
   p.on('pageerror', (e) => errs.push(e.message))
@@ -111,6 +114,16 @@ const CHECK = {
 }
 
 // ============================================================================================================ 1. layout, real file
+head('held: with the shop\'s own config the tab is not added (the menu row is what it was)')
+{
+  const f = await withServer({}, async (srv) => {
+    const t = await open(srv, { w: 390, on: false })
+    const shown = await t.p.evaluate(() => !!document.querySelector('[data-sporta-ai-tab]'))
+    await t.ctx.close()
+    return { shown }
+  })
+  is(!f.shown, 'with window.SPORTA_CONFIG.aiTab unset, no AI tab is added to the menu row')
+}
 head('the real file on the real compiled storefront')
 for (const [w, lang] of [[390, 'en'], [390, 'ar'], [1280, 'en'], [1280, 'ar']]) {
   for (const path of PAGES) {

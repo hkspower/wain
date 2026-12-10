@@ -6298,6 +6298,9 @@
 ;(function () {
   'use strict'
   try {
+    // HELD (owner, 2026-12-10, "hold the AI tab"): the tab is off on the shop until the live assistant code is confirmed. It is switched on by
+    // window.SPORTA_CONFIG.aiTab === true, which the shop's config.js does not set (the test rig sets it). Nothing else of the block changes.
+    if (!(window.SPORTA_CONFIG && window.SPORTA_CONFIG.aiTab === true)) return
     if (window.__sportaAiTab) return
     window.__sportaAiTab = true
     if (location.pathname.indexOf('/backends') === 0) return
