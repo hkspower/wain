@@ -9,6 +9,8 @@ import {
   Alexandria,
   Dela_Gothic_One,
   Reem_Kufi,
+  Big_Shoulders,
+  Geist_Mono,
 } from "next/font/google";
 import { hubHintOrigin } from "@/game/net";
 import { assetHintOrigin } from "@/game/cdn";
@@ -114,6 +116,19 @@ const naskh = Noto_Naskh_Arabic({
 // setting one line. Loaded as a variable font — one file covering
 // 100 to 900 — because the alternative is picking three static weights
 // and finding the fourth is the one a card needs.
+// The logo's own faces, for the website's headings and labels only: the
+// wordmark is set in Big Shoulders and its small print in Geist Mono, so
+// the page and the mark share a voice. The game keeps its own stack.
+const bigShoulders = Big_Shoulders({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--ff-site-display",
+});
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--ff-site-mono",
+});
+
 const alexandria = Alexandria({
   subsets: ["latin", "arabic"],
   variable: "--ff-alexandria",
@@ -149,7 +164,7 @@ export default function RootLayout({
     // declaration invalid — which silently dropped every family.
     <html
       lang="en"
-      className={`${jakarta.variable} ${barlow.variable} ${plexAr.variable} ${cairo.variable} ${naskh.variable} ${alexandria.variable} ${dela.variable} ${reem.variable}`}
+      className={`${jakarta.variable} ${barlow.variable} ${plexAr.variable} ${cairo.variable} ${naskh.variable} ${alexandria.variable} ${dela.variable} ${reem.variable} ${bigShoulders.variable} ${geistMono.variable}`}
     >
       {/*
         Resolve the hub before the player needs it.

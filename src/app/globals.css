@@ -1642,12 +1642,14 @@ html[data-cluster-theme="neon"] .tach-cluster {
    grn-btn), in the website's black, red and white palette.
    --------------------------------------------------------------- */
 .site-h {
-  font-family: var(--font-display);
-  font-weight: 600;
+  /* Big Shoulders is Latin-only; Arabic headings fall through to the
+     existing display stack. */
+  font-family: var(--ff-site-display), var(--font-display);
+  font-weight: 700;
   letter-spacing: 0.01em;
 }
 .site-label {
-  font-family: var(--font-display);
+  font-family: var(--ff-site-mono), var(--font-display);
   font-weight: 600;
   font-size: 0.6875rem;
   letter-spacing: 0.22em;
