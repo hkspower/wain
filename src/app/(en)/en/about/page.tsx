@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FeatureIcon from "@/components/FeatureIcon";
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 
@@ -64,7 +65,7 @@ export default function AboutPage() {
               key={item.title}
               className="rounded-2xl border border-white/10 bg-night-800/50 p-5"
             >
-              <span className="text-2xl">{item.emoji}</span>
+              <FeatureIcon emoji={item.emoji} className="size-6" />
               <h2 className="site-h mt-2 font-bold text-white">{item.title}</h2>
               <p className="mt-1 text-sm text-white/60">{item.text}</p>
             </div>

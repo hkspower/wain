@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FeatureIcon from "@/components/FeatureIcon";
 import type { Metadata } from "next";
 import { AR } from "@/lib/i18n";
 
@@ -21,7 +22,7 @@ export default function ArabicAbout() {
         <div className="mt-12 grid gap-4 sm:grid-cols-3">
           {AR.about.cards.map((c) => (
             <div key={c.title} className="rounded-2xl border border-white/10 bg-night-800/50 p-5">
-              <span className="text-2xl">{c.emoji}</span>
+              <FeatureIcon emoji={c.emoji} className="size-6" />
               <h2 className="site-h mt-2 font-bold text-white">{c.title}</h2>
               <p className="mt-1 text-sm text-white/60">{c.text}</p>
             </div>
