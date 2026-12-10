@@ -1053,6 +1053,20 @@
       ]
     },
     {
+      "name": "grid-last-row",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 300,
+      "minOk": 25,
+      "parse": "auto",
+      "measuredSec": 12,
+      "quick": false,
+      "triggers": [
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
       "name": "product-names",
       "needs": "browser",
       "parallelSafe": true,

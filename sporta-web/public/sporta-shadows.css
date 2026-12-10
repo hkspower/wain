@@ -2752,6 +2752,27 @@ html[lang="ar"] .invoice-table__row td > span.mt-0\.5::before { content: "الم
   :root .storefront-root .catalog-page:has(.product-grid) .product-grid.grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 }
 /* ==== end FULL WIDTH 1220 */
+
+/* ==== GRID LAST ROW 1210 (2026-12-10, owner: "improve grids layout") ==========================================================
+ * From 1600px the shop grid is five across (FULL WIDTH 1220). A page of 32 products then ends with two cards on the left and the
+ * rest of the last row empty (32 = six rows of five, then two). From 1600px the cards are laid out as a wrapping row that centres
+ * its last row: the same five columns, the same 20px gutter, and each card one fifth of the row less the gutters. A page with
+ * fewer than five products is centred too (it was left-aligned). Below 1600px nothing here applies (four across, as before).
+ * Proof: npm run test:grid-last-row (rig-free; fixture with the real rules). */
+@media (min-width: 1600px) {
+  :root .storefront-root .catalog-page:has(.product-grid) .product-grid.grid {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+  }
+  :root .storefront-root .catalog-page:has(.product-grid) .product-grid.grid > * {
+    flex: 0 0 calc((100% - 80px) / 5);
+    max-width: calc((100% - 80px) / 5);
+    min-width: 0;
+  }
+}
+/* ==== end GRID LAST ROW 1210 */
 /* ==== SALE EMPTY 1213 (2026-12-10: the sale page with nothing on sale; script: sporta-features.js SALE EMPTY 1213)
  * The compiled "no matching products" text is hidden only on the sale page while nothing is on sale; the block that replaces it
  * is ours. Links are 44px high, one ink outline, the logo orange only as a focus ring. */

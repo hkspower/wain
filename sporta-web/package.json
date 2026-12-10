@@ -70,6 +70,7 @@
     "test:home-brands": "node scripts/home-brands-test.mjs",
     "test:product-names": "node scripts/product-names-test.mjs",
     "test:product-sku": "node scripts/product-sku-test.mjs",
+    "test:grid-last-row": "node scripts/grid-last-row-test.mjs",
     "test:size-chooser": "node scripts/size-chooser-test.mjs",
     "test:ai-full-layout": "node scripts/ai-full-layout-test.mjs",
     "test:product-ux-1120": "node scripts/product-ux-1120-test.mjs",
