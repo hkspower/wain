@@ -16,14 +16,14 @@ export default function Footer() {
             <span className="text-sm text-white/70">— {SITE.tagline}</span>
           </div>
 
-          <div className="flex items-center gap-6 text-sm text-white/60">
-            <Link href="/explore" className="transition hover:text-brand-400">
+          <div className="flex items-center gap-4 text-sm text-white/60">
+            <Link href="/explore" className="inline-flex min-h-8 items-center transition hover:text-brand-400">
               Explore
             </Link>
-            <Link href="/game" className="transition hover:text-brand-400">
+            <Link href="/game" className="inline-flex min-h-8 items-center transition hover:text-brand-400">
               Night Racers
             </Link>
-            <Link href="/about" className="transition hover:text-brand-400">
+            <Link href="/about" className="inline-flex min-h-8 items-center transition hover:text-brand-400">
               About
             </Link>
           </div>
