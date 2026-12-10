@@ -82,8 +82,10 @@ const showroom = async (kd, beaten) => {
 /** The showroom card for a car, as the player sees it. */
 const card = () =>
   page.evaluate((name) => {
+    // The Black Demon's card names this car in its own lock text, so it is
+    // skipped: the card wanted is the one that is the GTR.
     const b = [...document.querySelectorAll("button")].find((el) =>
-      el.textContent?.includes(name)
+      el.textContent?.includes(name) && !el.textContent.includes("Black Demon")
     );
     if (!b) return null;
     return { disabled: b.disabled, text: b.textContent.replace(/\s+/g, " ").trim() };
@@ -138,7 +140,7 @@ console.log(
 
 await page.evaluate((name) => {
   [...document.querySelectorAll("button")]
-    .find((el) => el.textContent?.includes(name))
+    .find((el) => el.textContent?.includes(name) && !el.textContent.includes("Black Demon"))
     ?.click();
 }, "Zeta 300 GTR");
 await page.waitForTimeout(600);
@@ -219,7 +221,9 @@ await page.waitForTimeout(1500);
 
 const apex = await page.evaluate(async (id) => {
   const res = await fetch("/api/grn/v1/cars").then((r) => r.json());
-  const cars = res.cars ?? res;
+  // The Black Demon is bought on top of the GTR (its lock asks for this car
+  // in the driveway), so it is the one machine above it and is left out.
+  const cars = (res.cars ?? res).filter((c) => c.id !== "black-demon");
   const me = cars.find((c) => c.id === id);
   const tune = window.__grnTuneFor(id);
   return {
