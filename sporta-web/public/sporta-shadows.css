@@ -630,8 +630,9 @@ html[data-theme="dark"] .storefront-root :is(p, li, span).text-amber-700 { color
  *             floor is a share of the width (.55 x it), but a tile whose copy wraps one line more is taller than the floor, so the
  *             column stepped up and down. One implicit row track of 1fr makes every row the tallest tile's height. 390px and up
  *             are already even (197px) and do not change. (The repo's sporta-cat-tiles.css carries the same two declarations as
- *             [gs-t1], part of an unreviewed, undeployed grid-style change; they are repeated here so this fix does not wait for
- *             it, and the two together are harmless: the same value twice.)
+ *             [gs-t1] in sporta-cat-tiles.css, which is an unreviewed grid-style change and is NOT live. This block is the rule
+ *             the shop runs (live since the 2026-12-09 release of this file); the two declarations are the same value, so the
+ *             copy in sporta-cat-tiles.css, if it were ever shipped, changes nothing.)
  *   [tiles-2] 768-1279px: Men and Women use the 1216 x 706 desktop photograph (1.72 : 1) in a box that is 1.08 : 1 at 768px and
  *             1.35 : 1 at 1024px; object-fit: cover shows the middle 63% / 78% of it and the live class `object-center` put the
  *             window in the middle, which cut the athlete (the man's arm at 768px in English, the woman's arm and hip in Arabic;
@@ -1243,9 +1244,10 @@ body > div.fixed.inset-0.z-40:has(+ aside.campaign-cart-drawer) {
     background: linear-gradient(to right, rgba(17,17,19,.9) 0%, rgba(17,17,19,.78) 50%, rgba(17,17,19,.45) 80%, rgba(17,17,19,0) 96%) !important;
   }
 }
-/* [sog-5b] English phones: the copy sits at the start edge, so the bottom scrim alone left the brief light (live: Women 3.23,
- * Outlet 2.63 p95 per sporta-cat-tiles.css [gs-t2], which is unreviewed and not live). The bottom ramp and the side ramp are
- * stacked as [gs-t2] does, with the bottom ramp at .58 at 30% (the [gs-t2] .5 measured Women 4.46 in its worst strip).
+/* [sog-5b] English phones: the copy sits at the start edge, so the bottom scrim alone left the brief light (the live scan
+ * measured Women 3.23, Outlet 2.63 p95 on the bottom scrim alone). This rule is the one the shop runs (live since the
+ * 2026-12-09 release of this file). [gs-t2] in sporta-cat-tiles.css is an unreviewed variant and is NOT live: this block
+ * uses a bottom ramp of .58 at 30% where [gs-t2] has .5 (which measured Women 4.46 in its worst strip).
  * Arabic phones are untouched. */
 @media (max-width: 767.98px) {
   :root[dir="ltr"] .campaign-home .home-category-grid .campaign-category .cat-scrim {
