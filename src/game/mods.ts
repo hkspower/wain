@@ -2176,9 +2176,13 @@ export function computeEffects(
   const limitMs = car.topSpeedKmh / 3.6;
   const launchCar = {
     ceiling: Math.max(115, limitMs * 1.25),
-    gripAccel,
-    downforce,
-    tractionMult,
+    // The traction as DELIVERED too. These used to be the live numbers, so
+    // a diff, tyres or coilovers raised the cap the solver met the card
+    // against and it solved a LOWER thrust: the car with the better diff
+    // launched slower (0-100 4.62 s -> 4.73 s on the Anniversary).
+    gripAccel: stockRef ? stockRef.gripAccel : gripAccel,
+    downforce: stockRef ? stockRef.downforce : downforce,
+    tractionMult: stockRef ? stockRef.tractionMult : tractionMult,
     driveShare: driveShareFor(car.drive),
     // The block as DELIVERED, not as swapped: the card describes the
     // car the showroom sells, so a player who fits a different engine
