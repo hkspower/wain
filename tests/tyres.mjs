@@ -199,10 +199,13 @@ console.log(
 // they sit at whatever angle they were left at for ever. That is a
 // false pass, not a failure: "the wheels did not turn" is exactly what
 // the locked-wheel check is looking for.
+// A rear-drive car with the power to break traction from a standstill: the
+// starter car no longer spins its wheels on a launch (wheelspin 0), so it
+// cannot show a burnout. Everything below is about the wheels, not the car.
 await page.evaluate(() => {
   localStorage.setItem("gulf-road-nights-garage", JSON.stringify({
-    car: "wain-special", cars: ["wain-special"], kd: 99999,
-    builds: { "wain-special": { owned: ["brakes-race", "intake-basic"],
+    car: "sahara-v12", cars: ["sahara-v12"], kd: 99999,
+    builds: { "sahara-v12": { owned: ["brakes-race", "intake-basic"],
       equipped: { brakes: "brakes-race", intake: "intake-basic" } } },
   }));
   window.__grnEngine.applyGarage();
