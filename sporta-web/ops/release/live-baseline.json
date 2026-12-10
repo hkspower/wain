@@ -48,9 +48,10 @@
     },
     "files": {
       "public/sporta-features.js": {
-        "ref": "95d8de3df4c79b2a04a70d21f0e1f5e68d77aaf9",
-        "deploy": "deploy-20261120T013130Z-95d8de3",
-        "date": "2026-11-20"
+        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
+        "deploy": "deploy-20261210T180903Z-f9bea57",
+        "date": "2026-12-10",
+        "note": "Deployed with the pending add-on set at f9bea576 (plan and apply, 4 replaced, no shrink). Served bytes measured after the copy."
       },
       "public/sporta-images.css": {
         "ref": "88bccf54cc7ad7c8f82af85c176ac7fa344370c2",
@@ -58,9 +59,10 @@
         "date": "2026-11-19"
       },
       "public/sporta-product-fix.css": {
-        "ref": "95d8de3df4c79b2a04a70d21f0e1f5e68d77aaf9",
-        "deploy": "deploy-20261120T013130Z-95d8de3",
-        "date": "2026-11-20"
+        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
+        "deploy": "deploy-20261210T180903Z-f9bea57",
+        "date": "2026-12-10",
+        "note": "Deployed with the pending add-on set at f9bea576 (plan and apply, 4 replaced, no shrink). Served bytes measured after the copy."
       },
       "public/sporta-shadows.css": {
         "ref": "639998f4585bbfe7a70f8c7149b3cd82bba84292",
@@ -98,10 +100,10 @@
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "52f08b4b66dac48bcba514a6027db86a77a00c05",
-        "deploy": "deploy-20261209T071731Z-52f08b4",
-        "date": "2026-12-09",
-        "note": "admin release at 52f08b4b (catalogue search: order by brand A to Z; outerwear category named Sporta Outlet in the admin). Read back from the deploy log: 1 replaced (1788548 -> 1794084 bytes), DEPLOY_OK. Undo: compose --rollback deploy-20261209T071731Z-52f08b4."
+        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
+        "deploy": "deploy-20261210T180903Z-f9bea57",
+        "date": "2026-12-10",
+        "note": "Deployed at f9bea576 (deploy-20261210T180903Z-f9bea57, 4 files replaced, served bytes measured after the copy). Earlier: admin release at 52f08b4b (catalogue search: order by brand A to Z; outerwear category named Sporta Outlet in the admin). Read back from the deploy log: 1 replaced (1788548 -> 1794084 bytes), DEPLOY_OK. Undo: compose --rollback deploy-20261209T071731Z-52f08b4."
       },
       "public/sporta-catalogue.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
@@ -169,10 +171,10 @@
         "date": "2026-11-19"
       },
       "public/sporta-admin-knet.css": {
-        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
-        "deploy": "deploy-20261206T071206Z-ec7c1e3",
-        "date": "2026-12-06",
-        "note": "shipped by another session at 02:37 UTC, read back from the deploy job log"
+        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
+        "deploy": "deploy-20261210T180903Z-f9bea57",
+        "date": "2026-12-10",
+        "note": "Deployed at f9bea576 (deploy-20261210T180903Z-f9bea57, 4 files replaced, served bytes measured after the copy). Earlier: shipped by another session at 02:37 UTC, read back from the deploy job log"
       }
     }
   },
