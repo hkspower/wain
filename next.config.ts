@@ -65,7 +65,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   ...(isExport
     ? { output: "export" as const, images: { unoptimized: true } }
-    : { headers: async () => publicHeaders }),
+    : {
+        headers: async () => publicHeaders,
+        // The places guide was /explore; /places was its first name.
+        redirects: async () => [
+          { source: "/places", destination: "/explore", permanent: true },
+        ],
+      }),
 };
 
 export default nextConfig;
