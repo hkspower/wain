@@ -19,7 +19,7 @@ import { BASE, REFINE, MIRROR, GLYPHS } from './lib/admin-iconset-rules.mjs'
 export const SRC = join(ROOT, 'addons-src', 'sporta-admin-knet.css')
 export const START = '/* ==== ADMINICONS'
 export const END = '/* ==== end ADMINICONS */'
-export const NEXT = '/* ==== SIZES:'   // new sections go BEFORE this one (sizes-admin-test checks it is last)
+export const NEXT = '/* ==== SIZES:'   // new sections go BEFORE this one (admin-iconset-test checks the only sections allowed after it)
 
 export const section = () => {
   const G = glyphs(ADMIN_SET)

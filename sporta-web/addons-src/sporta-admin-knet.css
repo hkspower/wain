@@ -2165,8 +2165,9 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
 }
 
 /* ==== SIZES: /backends compact density (owner request 2026-11-03, "reduce over sizes all", admin lane) ====
-   Everything above this line is untouched; this section is the last thing in the file, so a cut at its first line gives the file as
-   it was (scripts/sizes-admin-test.mjs does exactly that to measure BEFORE).
+   Everything above this line is untouched. The three sections written after it (PHONE 1202, PHONE FOCUS 1204, INVENTORY 1202) stay
+   after it on purpose: they must win over SIZES on desktop. Moved above it, 204 elements of the desktop Inventory screen change
+   (measured 2026-12-10). scripts/admin-iconset-test.mjs holds that order.
 
    MEASURED first, on the captured live admin (the real compiled markup under the real compiled rules, light and dark, in Arabic and
    English, at 320 / 360 / 390 / 768 (touch and mouse) / 1280, plus 1366 where the live page was measured 2026-11-02) and calibrated against that
