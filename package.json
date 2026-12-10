@@ -103,6 +103,7 @@
     "test:areas": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/areas.mjs",
     "test:aspect": "node --experimental-strip-types tests/aspect.mjs",
     "test:assets": "node tests/assets.mjs",
+    "test:site-htaccess": "node tests/site-htaccess.mjs",
     "test:audio": "node tests/audio.mjs",
     "test:audio-quality": "node tests/audio-quality.mjs",
     "test:blacks": "node tests/blacks.mjs",
