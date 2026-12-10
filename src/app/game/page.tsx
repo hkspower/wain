@@ -6,7 +6,7 @@ import { INTRO, NAME, TAGLINE } from "@/lib/gameSite";
 import GameSite from "./GameSite";
 
 export const metadata: Metadata = {
-  title: `${NAME.en} — ${NAME.ar}`,
+  title: { absolute: `${NAME.en} — ${NAME.ar}` },
   description: INTRO.en,
   keywords: [
     "Night Racers", "متسابقو الليل", "night racing", "racing game",
