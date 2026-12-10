@@ -1,5 +1,6 @@
 "use client";
 
+import { featuredFirst } from "@/lib/featured";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { assetUrl } from "@/game/cdn";
 import {
@@ -1009,7 +1010,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                     </span>
                   </h3>
                   <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {CARS.filter((c) => c.cls === cls).map((c) => {
+                    {featuredFirst(CARS.filter((c) => c.cls === cls)).map((c) => {
                       const owned = garage.cars.includes(c.id);
                       const driving = garage.car === c.id;
                       const affordable = garage.kd >= c.price;
