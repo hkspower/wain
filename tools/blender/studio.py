@@ -59,7 +59,14 @@ CAR_EXPOSURE_EV = {
     "hawally-2t": -1.5,
     "sahara-v12": -1.0,
     "efreet-rx": -0.5,
+    # black: its body and wing edge sank into the black stage at 0.737, so it is
+    # shot brighter (and with a stronger rim, see RIM_BOOST).
+    "black-demon": 1.0,
 }
+
+# Per-car multiplier on the Rim light's energy, so a black car's roofline and
+# wing edge read against the stage. Every other car keeps 1.0.
+RIM_BOOST = {"black-demon": 2.2}
 
 
 def exposure_for(car_id):
@@ -125,7 +132,7 @@ def floor(mn, mx):
             "roughness": 0.40, "specular": 0.4}
 
 
-def rig(mn, mx):
+def rig(mn, mx, car_id=None):
     """The five area lights. Each: name, loc, target, energy (Blender watts),
     size (x), size_y (y), spread_deg, color, down=True for the strip,
     which hangs level, pointing straight down, long along the car, and
@@ -147,7 +154,7 @@ def rig(mn, mx):
         # pool across the lower right of every hero shot. A studio would
         # flag it off the floor; Blender's light linking does the same.
         {"name": "Rim", "loc": (c[0] - 0.5 * L, c[1] + 1.4 * L, gz + 2.2 * H + 1.0), "target": tgt,
-         "energy": 1400, "size": 2.2, "size_y": 1.2, "spread_deg": 80, "color": (0.95, 0.97, 1.0), "floor": False},
+         "energy": 1400 * RIM_BOOST.get(car_id, 1.0), "size": 2.2, "size_y": 1.2, "spread_deg": 80, "color": (0.95, 0.97, 1.0), "floor": False},
         {"name": "Sodium", "loc": (c[0] - 1.3 * L, c[1] + 0.6 * L, gz + 0.45 * H), "target": (c[0], c[1], gz + 0.5 * H),
          "energy": 260, "size": 1.6, "size_y": 0.6, "spread_deg": 70, "color": SODIUM},
         # The strip: long, thin, straight down over the roof, along the car,

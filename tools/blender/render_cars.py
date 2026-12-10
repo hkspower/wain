@@ -146,7 +146,7 @@ def add_area(name, loc, target, energy, size, size_y=None, spread_deg=180, color
     return ob
 
 
-def studio(mn, mx):
+def studio(mn, mx, car_id=None):
     """The stage, lit for a car whose world bounds are mn..mx (metres).
     The numbers live in tools/blender/studio.py, shared with the 3ds Max
     render pack; this builds them in Blender."""
@@ -165,7 +165,7 @@ def studio(mn, mx):
 
     # The lights are hidden from camera rays (they still light, and still
     # appear in the paint's reflections).
-    for L in studio_def.rig(tuple(mn), tuple(mx)):
+    for L in studio_def.rig(tuple(mn), tuple(mx), car_id):
         ob = add_area(L["name"], L["loc"], L["target"], energy=L["energy"], size=L["size"], size_y=L["size_y"],
                       spread_deg=L["spread_deg"], color=L["color"])
         if L.get("down"):
@@ -347,7 +347,7 @@ def render_car(rec):
         mx.z += lift
     mats = len(bpy.data.materials)
     images = len(bpy.data.images)
-    studio(mn, mx)
+    studio(mn, mx, cid)
     exposure = studio_def.exposure_for(cid) if args.exposure is None else args.exposure
     configure(sc, out_png, exposure)
     log(f"{cid}: {len(imported)} objects, {tris} polys, {mats} materials, {images} images, "

@@ -1,5 +1,6 @@
 "use client";
 
+import { FEATURED_CAR_ID, featuredFirst } from "@/lib/featured";
 import Link from "next/link";
 import { assetUrl } from "@/game/cdn";
 import { useEffect, useState } from "react";
@@ -256,18 +257,23 @@ export default function GameSite({
         <p className="max-w-3xl leading-7 text-white/70">{t(FLEET.body)}</p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cars.map((c) => (
+          {featuredFirst(cars).map((c) => (
             <article
               key={c.id}
-              className="overflow-hidden rounded-2xl border border-white/10 bg-steel-900/60"
+              className={`overflow-hidden rounded-2xl border bg-steel-900/60 ${
+                c.id === FEATURED_CAR_ID
+                  ? "border-sodium-400/50 sm:col-span-2 lg:col-span-3"
+                  : "border-white/10"
+              }`}
             >
               <img
                 src={assetUrl(`/cars/${c.id}.webp`)}
                 alt={ar ? c.ar : c.name}
                 width={480}
                 height={180}
-                loading="lazy"
-                className="w-full bg-night-900 object-cover"
+                fetchPriority={c.id === FEATURED_CAR_ID ? "high" : undefined}
+                loading={c.id === FEATURED_CAR_ID ? "eager" : "lazy"}
+                className={`w-full bg-night-900 object-cover ${c.id === FEATURED_CAR_ID ? "sm:max-h-[28rem]" : ""}`}
               />
               <div className="p-4">
                 <div className="flex items-baseline justify-between gap-3">
