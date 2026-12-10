@@ -1,5 +1,3 @@
-import { SITE } from "@/lib/site";
-import type { Metadata } from "next";
 import {
   Plus_Jakarta_Sans,
   Barlow_Condensed,
@@ -12,11 +10,6 @@ import {
   Big_Shoulders,
   Geist_Mono,
 } from "next/font/google";
-import { hubHintOrigin } from "@/game/net";
-import { assetHintOrigin } from "@/game/cdn";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -121,6 +114,10 @@ const naskh = Noto_Naskh_Arabic({
 // the page and the mark share a voice. The game keeps its own stack.
 const bigShoulders = Big_Shoulders({
   subsets: ["latin"],
+  // The build looks up this face's fallback metrics and the lookup fails
+  // intermittently ("Failed to find font override values"). Without the
+  // override the page falls back to the stack in globals.css instead.
+  adjustFontFallback: false,
   weight: ["600", "700", "800"],
   variable: "--ff-site-display",
 });
@@ -134,77 +131,5 @@ const alexandria = Alexandria({
   variable: "--ff-alexandria",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title: {
-    default: `${SITE.name} — ${SITE.tagline}`,
-    template: `%s | ${SITE.name}`,
-  },
-  description: SITE.description,
-  creator: SITE.name,
-  publisher: SITE.name,
-  keywords: ["Night Racers", "racing game", "night racing", "Kuwait", "Gulf Road", "arcade racer"],
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  const hubOrigin = hubHintOrigin();
-  // The asset host, when the build has one (cdn.ts). The first .glb is
-  // requested the moment the engine boots, so its DNS/TCP/TLS should
-  // already be done by then; nothing is emitted for the same-origin
-  // default, for the same reason nothing is emitted for a localhost hub.
-  const assetOrigin = assetHintOrigin();
-  return (
-    // The font variables go on <html>, not <body>: the composed stacks in
-    // globals.css live at :root and reference them, and a var() that is
-    // undefined on the element where it is substituted makes the whole
-    // declaration invalid — which silently dropped every family.
-    <html
-      lang="en"
-      className={`${jakarta.variable} ${barlow.variable} ${plexAr.variable} ${cairo.variable} ${naskh.variable} ${alexandria.variable} ${dela.variable} ${reem.variable} ${bigShoulders.variable} ${geistMono.variable}`}
-    >
-      {/*
-        Resolve the hub before the player needs it.
-
-        This is the only host the game contacts that the browser has not
-        already looked up. The six font families above do not count:
-        next/font downloads them at build time and serves them from this
-        origin, so there is no runtime trip to fonts.gstatic.com to warm —
-        which is why there are no hints for them and should not be.
-
-        The hub connection is made at the worst moment there is. The
-        player has just pressed "race online" and is watching a spinner
-        while a DNS lookup, a TCP handshake and a TLS negotiation all
-        happen for the first time, in series, in front of them. Both hints
-        are emitted because they do different jobs: dns-prefetch reliably
-        removes the lookup, and preconnect additionally warms the socket
-        where the browser will reuse it. Neither is load-bearing — the
-        connection works exactly as before without them.
-
-        Nothing is emitted when the hub is localhost, which is the default:
-        a hint for a host that needs no resolution is markup that costs a
-        parse and buys nothing.
-      */}
-      {hubOrigin && (
-        <head>
-          <link rel="dns-prefetch" href={hubOrigin} />
-          <link rel="preconnect" href={hubOrigin} crossOrigin="anonymous" />
-        </head>
-      )}
-      {assetOrigin && (
-        <head>
-          <link rel="dns-prefetch" href={assetOrigin} />
-          <link rel="preconnect" href={assetOrigin} crossOrigin="anonymous" />
-        </head>
-      )}
-      <body className="flex min-h-screen flex-col font-sans">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
-      </body>
-    </html>
-  );
-}
+/** The class list on <html>: every face as a CSS variable. */
+export const fontClassNames = `${jakarta.variable} ${barlow.variable} ${plexAr.variable} ${cairo.variable} ${naskh.variable} ${alexandria.variable} ${dela.variable} ${reem.variable} ${bigShoulders.variable} ${geistMono.variable}`;

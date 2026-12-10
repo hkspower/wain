@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: place.name,
     description: place.tagline,
+    alternates: { languages: { en: `/places/${place.slug}`, ar: `/ar/places/${place.slug}` } },
   };
 }
 

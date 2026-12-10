@@ -18,7 +18,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const place = getPlace(slug);
   const t = place && PLACES_AR[place.slug];
   if (!place || !t) return { title: AR.notFound };
-  return { title: `${place.nameAr} | متسابقو الليل`, description: t.tagline };
+  return {
+    title: `${place.nameAr} | متسابقو الليل`,
+    description: t.tagline,
+    alternates: { languages: { en: `/places/${place.slug}`, ar: `/ar/places/${place.slug}` } },
+  };
 }
 
 export default async function ArabicPlacePage({ params }: Props) {
