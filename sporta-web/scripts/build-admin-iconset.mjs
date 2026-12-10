@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ROOT, glyphs, maskSvg, uri, TIERS } from './build-iconset.mjs'
+import { ROOT, ADMIN_SET, glyphs, maskSvg, uri, TIERS } from './build-iconset.mjs'
 import { BASE, REFINE, MIRROR, GLYPHS } from './lib/admin-iconset-rules.mjs'
 
 export const SRC = join(ROOT, 'addons-src', 'sporta-admin-knet.css')
@@ -22,7 +22,7 @@ export const END = '/* ==== end ADMINICONS */'
 export const NEXT = '/* ==== SIZES:'   // new sections go BEFORE this one (sizes-admin-test checks it is last)
 
 export const section = () => {
-  const G = glyphs()
+  const G = glyphs(ADMIN_SET)
   for (const n of GLYPHS) if (!G[n]) throw new Error(`no source for glyph "${n}" in brand/iconset`)
   const L = []
   L.push(`${START} (2026-11-11, owner: "fix backends with frontends", look part) ===============================================

@@ -25,7 +25,7 @@ import { serve, addons, knetSource, knetServed, ALL } from './lib/admin-css-full
 import { ROOT } from './lib/sizes-admin-page.mjs'
 import { generated } from './build-addon-css.mjs'
 import { section as iconSection, splice as iconSplice, START, END, SRC } from './build-admin-iconset.mjs'
-import { glyphs } from './build-iconset.mjs'
+import { glyphs, ADMIN_SET } from './build-iconset.mjs'
 import { BASE, REFINE, GLYPHS, EXPECT_NAV, EXPECT_TAB } from './lib/admin-iconset-rules.mjs'
 
 let pass = 0, fail = 0
@@ -58,7 +58,7 @@ head('the sections and their sources')
   is(urls.length > 0 && urls.every((u) => u.startsWith('data:image/svg+xml')), 'the only url() are inline data:image/svg+xml glyphs', urls.filter((u) => !u.startsWith('data:image/svg+xml')).join())
   is(!/https?:\/\/(?!www\.w3\.org)/.test(code), 'no external address')
   is(!/!important/.test(code), 'no !important (the refinements win by specificity and order)')
-  const G = glyphs()
+  const G = glyphs(ADMIN_SET)
   for (const n of GLYPHS) is(!!G[n], `glyph "${n}" has a source in brand/iconset`)
   for (const n of GLYPHS) is(sec.includes(`--sai-${n}:`) && sec.includes(`data-glyph='${n}'`) || sec.includes(`data-glyph=%27${n}%27`) || sec.includes(`data-glyph='${n}'`), `glyph "${n}" is in the section`)
   is(built(SRCTXT) === knetServed(), 'public/sporta-admin-knet.css is exactly the build of addons-src (npm run build:addon-css)')

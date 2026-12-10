@@ -30,8 +30,11 @@ export const TIERS = { sm: 1.5, lg: 1.75 }
 export const EXTRA_VARS = ['share']
 
 // ---- the sources ---------------------------------------------------------------------------------------------------
-export const glyphs = () => Object.fromEntries(readdirSync(SET).filter((f) => f.endsWith('.svg')).sort().map((f) => {
-  const src = readFileSync(join(SET, f), 'utf8')
+// The admin's own snapshot (brand/iconset-admin, the 24 glyphs /backends draws): the admin keeps its drawings while the storefront
+// set is redrawn. Pass it to glyphs() to read it.
+export const ADMIN_SET = join(ROOT, '..', 'brand', 'iconset-admin')
+export const glyphs = (dir = SET) => Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith('.svg')).sort().map((f) => {
+  const src = readFileSync(join(dir, f), 'utf8')
   const name = f.slice(0, -4)
   const title = (src.match(/<title>([^<]*)<\/title>/) || [])[1] || name
   const inner = src.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>[^<]*<\/title>/, '').trim()
