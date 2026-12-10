@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
+  alternates: { languages: { en: "/about", ar: "/ar/about" } },
   title: "About",
   description: SITE.description,
 };
