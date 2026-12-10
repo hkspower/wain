@@ -271,5 +271,23 @@ attempt("with no job held, a typed question starts one", () => {
   ok("a local job exists for it", readJob(s, T) && readJob(s, T).local === true);
 });
 
+attempt("each write re-arms one sweep timer, not one per write", () => {
+  // A keystroke-by-keystroke typed question wrote once per key and armed a
+  // 30-minute timer per write (review, handover-2). One pending sweep is enough.
+  const pending = new Set();
+  let next = 0;
+  globalThis.window = {
+    setTimeout(_fn) { const id = ++next; pending.add(id); return id; },
+    clearTimeout(id) { pending.delete(id); },
+  };
+  try {
+    const s = store();
+    for (let i = 0; i < 25; i++) noteTypedQuestion("قهوة" + "ه".repeat(i), s, T + i);
+    ok("one sweep timer is pending after 25 writes", pending.size <= 1, `pending ${pending.size}`);
+  } finally {
+    delete globalThis.window;
+  }
+});
+
 console.log(`\n${counts.pass} passed, ${fails.length} failed`);
 if (fails.length) process.exit(1);

@@ -146,8 +146,17 @@ export function writeJob(
   } catch {
     // Full or blocked: the next agent starts fresh, as it did before.
   }
-  if (typeof window !== "undefined" && store) window.setTimeout(() => pruneJob(store), JOB_TTL_MS + 1000);
+  // One sweep at a time: a keystroke-by-keystroke question wrote once per key,
+  // and each write used to leave a 30-minute timer behind (review, handover-2).
+  // The sweep is armed for the stamp the job carries, so a rewrite that keeps
+  // an older stamp still drops the job on that stamp's half hour.
+  if (typeof window !== "undefined" && store) {
+    if (sweepTimer !== null) window.clearTimeout(sweepTimer);
+    sweepTimer = window.setTimeout(() => pruneJob(store), Math.max(0, value.at + JOB_TTL_MS + 1000 - now));
+  }
 }
+
+let sweepTimer: number | null = null;
 
 /** Drops the job if it is stale, and does nothing otherwise. Called on each
  *  page load and on coming back to the tab (WainAi), and by the timer that

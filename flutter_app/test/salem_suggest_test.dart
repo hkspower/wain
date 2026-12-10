@@ -130,6 +130,10 @@ void main() {
       await t.enterText(_box, 'قهوة');
       await t.testTextInput.receiveAction(TextInputAction.send);
       await t.pump();
+      // The box was cleared by the first send, so the second action must carry
+      // the same words again, or it would find nothing to send whatever the
+      // guard did. The beat is still up, so only the _typing guard can refuse it.
+      await t.enterText(_box, 'قهوة');
       await t.testTextInput.receiveAction(TextInputAction.send);
       await t.pump(_beat);
       await t.pump(_beat);

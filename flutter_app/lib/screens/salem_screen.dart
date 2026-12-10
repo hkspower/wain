@@ -494,7 +494,10 @@ class _SalemScreenState extends State<SalemScreen> {
   }
 
   void _readAloud(List<SpeechPart> parts) {
-    if (parts.isEmpty || !context.read<AppState>().salemReadAloud) return;
+    // A reply that lands after the chat was left (the socket closes, but a
+    // frame already in flight is still delivered) must not read `context`:
+    // on an unmounted State that throws (review, app-calls-5).
+    if (!mounted || parts.isEmpty || !(_app?.salemReadAloud ?? false)) return;
     // Not into a call's open microphone: a reply typed while his call is up,
     // or after «كلّم سالم» was tapped, was read into the line (2 December; the
     // web's callListening(), 12 November).
