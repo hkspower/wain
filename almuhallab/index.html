@@ -380,7 +380,7 @@
     .arrow:hover { background: var(--panel-2); }
     .arrow:disabled { opacity: .35; cursor: default; }
     .arrow:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-    .arrow .ic { width: 18px; height: 18px; }
+    .arrow .ic { width: 18px; height: 18px; stroke-width: calc(38.4px / 18); }
     .arrow.prev .ic { transform: scaleX(-1); }  /* RTL: previous returns rightwards */
 
     .railwrap { position: relative; margin-top: 12px; }
@@ -424,7 +424,7 @@
     .fnode { flex: none; background: var(--panel); border: 1px solid var(--border);
       border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 8px;
       min-width: 0; }
-    .fnode .ic { width: 18px; height: 18px; }
+    .fnode .ic { width: 18px; height: 18px; stroke-width: calc(38.4px / 18); }
     .fnode b { font-size: 14px; display: block; line-height: 1.4; }
     .fnode span { font-size: 14px; color: var(--muted); display: block; line-height: 1.4; }
     .fnode.hub { border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
@@ -662,7 +662,7 @@
     /* 24px on both axes: the cue measured 22 wide, the only target on the
        site under the WCAG 2.2 floor */
     .scrollcue { padding: 4px; }
-    .scrollcue .ic { transform: rotate(-90deg); width: 24px; height: 24px; display: block; }
+    .scrollcue .ic { transform: rotate(-90deg); width: 24px; height: 24px; display: block; stroke-width: calc(38.4px / 24); }
 
 
     /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
@@ -687,8 +687,8 @@
        every device. These are stroked paths that inherit currentColor, weigh a
        few hundred bytes in total, and need no font to load. */
     .ic { width: 20px; height: 20px; flex: none; stroke: var(--tint); color: var(--tint); fill: none;
-      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
-    .ic.sm { width: 16px; height: 16px; stroke-width: 2; }
+      stroke-width: calc(38.4px / 20); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
+    .ic.sm { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
     .btn.primary .ic { stroke: #fff; color: #fff; }
     .card h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
@@ -696,7 +696,7 @@
        own tile at the head of the card, big enough to read at a glance. */
     .tile { width: 38px; height: 38px; border-radius: 12px; background: var(--panel-2);
       display: grid; place-items: center; flex: none; }
-    .card .tile .ic { width: 21px; height: 21px; }
+    .card .tile .ic { width: 21px; height: 21px; stroke-width: calc(38.4px / 21); }
     .card .chip { margin-top: auto; }
     .chip {
       font-size: 14px; font-weight: 700; border-radius: 999px; padding: 4px 8px;
@@ -828,7 +828,7 @@
       color: var(--text); }
     .channel:hover { border-color: var(--tint); }
     .channel .tile { width: 40px; height: 40px; border-radius: 12px; }
-    .channel .tile .ic { width: 22px; height: 22px; }
+    .channel .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .channel .t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .channel b { font-size: 16px; }
     .channel span.v { color: var(--muted); font-size: 14px; direction: ltr; unicode-bidi: isolate;
@@ -975,7 +975,7 @@
        measured: at 16/12 it grew to 203x67 and started covering content at
        two more scroll positions, dropping the share of the page it is
        actually visible on. Smaller pill, more of it seen. */
-    .callfab .ic { stroke: #fff; color: #fff; width: 22px; height: 22px; }
+    .callfab .ic { stroke: #fff; color: #fff; width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .callfab b { font-size: 14px; font-weight: 800; line-height: 1.25; display: block; }
     .callfab span { font-size: 14px; color: var(--on-bar); display: block; }
     /* a live ring: the assistant is answering now, not a form that waits */
@@ -1008,7 +1008,7 @@
         padding: 0; width: 56px; height: 56px; min-height: 56px;
         justify-content: center; gap: 0; }
       .callfab .fabtext { display: none; }
-      .callfab .ic { width: 24px; height: 24px; }
+      .callfab .ic { width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
     }
 
     /* ═══════ footer: the company, the map of the site, the channels ═══════
@@ -1051,7 +1051,7 @@
     .fcontact a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted);
       padding: 6px 0; min-height: 32px; transition: color .18s ease; }
     .fcontact a:hover { color: var(--tint); }
-    .fcontact .ic { width: 16px; height: 16px; stroke: var(--muted); color: var(--muted);
+    .fcontact .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); stroke: var(--muted); color: var(--muted);
       transition: stroke .18s ease, color .18s ease; }
     .fcontact a:hover .ic { stroke: var(--tint); color: var(--tint); }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
@@ -1070,7 +1070,7 @@
       font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
       background: var(--panel); transition: border-color .18s ease, transform .18s ease; }
     .base .top:hover { border-color: var(--tint); transform: translateY(-2px); }
-    .base .top .ic { width: 14px; height: 14px; transform: rotate(90deg); }
+    .base .top .ic { width: 14px; height: 14px; stroke-width: calc(38.4px / 14); transform: rotate(90deg); }
 
     /* The sticky bar covers whatever an in-page link jumps to, so every anchor
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
@@ -1201,7 +1201,6 @@
     <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke="none" d="M5 11.9 3.6 15.8l3.5-.6z"/><path fill="currentColor" stroke="none" d="M19 11.9l1.4 3.9-3.5-.6z"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.4" width="18" height="13.2" rx="2.2"/><path d="m3.8 7 8.2 6 8.2-6"/></symbol>
     <symbol id="i-automation" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.6v3M12 18.4v3M21.4 12h-3M5.6 12h-3M18.6 5.4l-2.1 2.1M7.5 16.5l-2.1 2.1M18.6 18.6l-2.1-2.1M7.5 7.5 5.4 5.4"/></symbol>
-    <symbol id="i-tailor" viewBox="0 0 24 24"><path d="M3.4 8.6 12 3.6l8.6 5v6.8L12 20.4l-8.6-5z"/><path d="M12 11.6v8.8M3.6 8.7 12 13.5l8.4-4.8"/></symbol>
     <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2.8" y="7.2" width="18.4" height="13" rx="2.4"/><path d="M8.6 7.2V5.6a2 2 0 0 1 2-2h2.8a2 2 0 0 1 2 2v1.6"/><path d="M2.8 12.4h18.4M10.4 12.4v2.2h3.2v-2.2"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 4.8 6.1v6c0 4.3 3 7.3 7.2 8.7 4.2-1.4 7.2-4.4 7.2-8.7v-6z"/><path d="m8.8 12.2 2.2 2.2 4.2-4.4"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M14.5 6 9 12l5.5 6"/></symbol>
@@ -1209,13 +1208,6 @@
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.6a4.1 4.1 0 1 1 .5-8.15A5.3 5.3 0 0 1 18 11.9a3.4 3.4 0 0 1-.4 6.7z"/></symbol>
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="m14.3 3.7 6 6L12 18l-7.6 2.2L6.6 12.6z"/><path d="M4.4 20.2 10 14.6"/><circle cx="11" cy="13.6" r="1.2"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.8 5.4 13.4h5L9 21.2l7.6-10.6h-5z"/></symbol>
-    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 15.5a7.5 7.5 0 1 1 15 0"/><path d="M12 15.5 16 9.8"/><circle cx="12" cy="15.5" r="1.2"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.6"/><path d="m15 15 5 5"/></symbol>
-    <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.8" y="4.8" width="13.4" height="9.6" rx="1.8"/><path d="M6.8 18h5.4"/><path d="M9.5 14.4V18"/><rect x="16.8" y="9.2" width="4.6" height="8.8" rx="1.4"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.6 8.4 4.5L12 12.6 3.6 8.1z"/><path d="m5.4 11.7-1.8 1L12 17.2l8.4-4.5-1.8-1"/><path d="m5.4 16.2-1.8 1L12 21.7l8.4-4.5-1.8-1"/></symbol>
-    <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4.5 13.2a7.5 7.5 0 0 1 15 0"/><rect x="3.4" y="12.6" width="3.6" height="6" rx="1.6"/><rect x="17" y="12.6" width="3.6" height="6" rx="1.6"/><path d="M19 18.6v.6a2.6 2.6 0 0 1-2.6 2.6H13"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.4V7h-3.6"/></symbol>
-    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 3.6l1.7 4.6 4.6 1.7-4.6 1.7L12 16.2l-1.7-4.6-4.6-1.7 4.6-1.7z"/><circle cx="18.6" cy="17.4" r="1.4"/><circle cx="5.8" cy="18.6" r="1"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.6 3.4 3.8 10.2l6.4 2.6 2.6 7.4z"/><path d="m10.2 12.8 5.2-5.2"/></symbol>
     <!-- The AI mark: a chip with a spark inside. The services card draws its own
          copy inline because the spark animates and part-level animation cannot
@@ -1223,11 +1215,8 @@
     <symbol id="i-ai" viewBox="0 0 24 24"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.6 3.4v2.8M14.4 3.4v2.8M9.6 17.8v2.8M14.4 17.8v2.8M3.4 9.6h2.8M3.4 14.4h2.8M17.8 9.6h2.8M17.8 14.4h2.8"/><path fill="currentColor" stroke="none" d="M12 8.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.6" width="6" height="11.4" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0"/><path d="M12 18v3.4"/><path d="M8.6 21.4h6.8"/></symbol>
     <!-- the AI employee: a person, with the same spark the AI chip carries -->
-    <symbol id="i-agent" viewBox="0 0 24 24"><circle cx="10.4" cy="8.6" r="3.5"/><path d="M4.2 20.4a6.2 6.2 0 0 1 12.4 0"/><path fill="currentColor" stroke="none" d="M18.7 3.1l.85 2.25 2.25.85-2.25.85-.85 2.25-.85-2.25-2.25-.85 2.25-.85z"/></symbol>
     <!-- an assistant that installs inside a site you already have -->
-    <symbol id="i-plugin" viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4"/><path d="M3.2 8.4h17.6"/><circle cx="6" cy="6.4" r=".75" fill="currentColor" stroke="none"/><path d="M9 11.6h6.6a1.9 1.9 0 0 1 1.9 1.9v1.9a1.9 1.9 0 0 1-1.9 1.9h-3.2l-2.6 1.9v-1.9H9a1.9 1.9 0 0 1-1.9-1.9v-1.9A1.9 1.9 0 0 1 9 11.6Z"/></symbol>
     <!-- rebuilding the site you already run -->
-    <symbol id="i-upgrade" viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4"/><path d="M3.2 8.4h17.6"/><circle cx="6" cy="6.4" r=".75" fill="currentColor" stroke="none"/><path d="M12 17.2v-5.6"/><path d="m9.3 14.3 2.7-2.7 2.7 2.7"/></symbol>
   </svg>
 
   <header>
