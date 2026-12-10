@@ -2409,6 +2409,7 @@ export class GameEngine {
       name: this.tune.carName,
       nameAr: this.tune.carNameAr,
       lengthM: this.tune.lengthM,
+        widthMul: this.tune.widthMul,
       crew: this.tune.crew ?? undefined,
       exhaust: this.tune.exhaust,
     }));
@@ -4463,6 +4464,7 @@ export class GameEngine {
         // building it a different size from the one you can buy is two
         // answers to the same question.
         lengthM: rivalCar?.lengthM,
+        widthMul: rivalCar?.widthMul,
       })
     );
     this.scene.add(mesh);
@@ -5141,6 +5143,7 @@ export class GameEngine {
         name: this.tune.carName,
         nameAr: this.tune.carNameAr,
         lengthM: this.tune.lengthM,
+        widthMul: this.tune.widthMul,
         crew: this.tune.crew ?? undefined,
         exhaust: this.tune.exhaust,
       })

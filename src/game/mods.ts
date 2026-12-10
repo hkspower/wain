@@ -720,6 +720,9 @@ export interface CarModel {
    * meant the only way to know how long a car was was to measure it.
    */
   lengthM: number;
+  /** Body width as a multiple of the width its style and length give (default 1).
+   *  Wider than the silhouette it evokes, for the cars that are drawn that way. */
+  widthMul?: number;
   /** Tank, litres. Real sizes for the shape of car: a three-door
    *  carries forty-odd, a pickup eighty. With the burn model in
    *  engines.ts this is what decides how far the machine goes between
@@ -890,6 +893,7 @@ export const CARS: CarModel[] = [
     locked: { rivals: 8, car: "zeta-300-gtr" },
     engine: "v8-57",
     lengthM: 4.66,
+    widthMul: 1.1,
     tankLitres: 82,
     power: 1.85,
     topSpeedKmh: 415,
@@ -1885,6 +1889,8 @@ export interface TuneEffects {
   tankLitres: number;
   /** Overall length in metres — the shell is fitted to it. */
   lengthM: number;
+  /** Body width multiple (see Car.widthMul). */
+  widthMul: number;
   aspiration: Aspiration;
   boostMult: number; // extra accel fraction at full boost
   hasNos: boolean;
@@ -2218,6 +2224,7 @@ export function computeEffects(
     engine,
     tankLitres: car.tankLitres,
     lengthM: car.lengthM,
+    widthMul: car.widthMul ?? 1,
     aspiration,
     boostMult,
     hasNos: has("nos"),

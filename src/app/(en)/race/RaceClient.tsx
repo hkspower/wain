@@ -2666,6 +2666,7 @@ function raceCut(): { w: number; h: number } | null {
             finish: tune.finish,
             stickers: tune.stickers,
             lengthM: tune.lengthM,
+            widthMul: tune.widthMul,
             crew: tune.crew ?? undefined,
           },
           reduced,
@@ -2684,6 +2685,7 @@ function raceCut(): { w: number; h: number } | null {
                   kit: "attack" as const,
                   spoiler: false,
                   lengthM: prize.lengthM,
+                  widthMul: prize.widthMul,
                 }
               : {
                   body: next.bodyColor,
@@ -2697,6 +2699,7 @@ function raceCut(): { w: number; h: number } | null {
                   kit: rivalCar(next)?.kit,
                   stickers: true,
                   lengthM: rivalCar(next)?.lengthM,
+                  widthMul: rivalCar(next)?.widthMul,
                 },
           }
         );
