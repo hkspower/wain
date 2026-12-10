@@ -40,7 +40,7 @@ function photo_base(?string $ref): string
  *
  * @return array<string, list<string>>
  */
-function photo_refs(PDO $db, ?string $dir = null): array
+function photo_refs(PDO $db): array
 {
     $refs = [];
     $rows = $db->query('select slug, image, images from products')->fetchAll(PDO::FETCH_ASSOC);
@@ -49,23 +49,6 @@ function photo_refs(PDO $db, ?string $dir = null): array
         foreach (explode(',', (string)($row['images'] ?? '')) as $part) $names[] = photo_base($part);
         foreach (array_unique(array_filter($names, static fn ($n) => $n !== '')) as $name) {
             $refs[$name][] = (string)$row['slug'];
-        }
-    }
-    // THE SLUG PHOTO (review 2026-12-03, blocker 1): on the live catalogue products.image and products.images are EMPTY and the shop
-    // finds a product's photographs by file name (<slug>.<ext>, <slug>-view-<n>.<ext>; see product-listable.php). Without this a delete
-    // would remove the only photo of a live product with no refusal. A file counts as shown by every product whose slug is its name
-    // or starts it followed by a dash (conservative: it can over-protect a file, never remove one that is in use).
-    if ($dir !== null && is_dir($dir)) {
-        $slugs = array_map(static fn (array $r): string => (string)$r['slug'], $rows);
-        foreach (scandir($dir) ?: [] as $name) {
-            if (!photo_name_ok($name) || !is_file($dir . '/' . $name)) continue;
-            $base = strtolower(pathinfo($name, PATHINFO_FILENAME));
-            foreach ($slugs as $slug) {
-                if ($slug === '') continue;
-                if ($base === $slug || str_starts_with($base, $slug . '-')) {
-                    if (!in_array($slug, $refs[$name] ?? [], true)) $refs[$name][] = $slug;
-                }
-            }
         }
     }
     return $refs;
@@ -80,7 +63,7 @@ function photo_refs(PDO $db, ?string $dir = null): array
 function photo_list(PDO $db, string $dir): array
 {
     $out = [];
-    $refs = photo_refs($db, $dir);
+    $refs = photo_refs($db);
     $names = is_dir($dir) ? scandir($dir) : [];
     foreach (is_array($names) ? $names : [] as $name) {
         if (!photo_name_ok($name) || !is_file($dir . '/' . $name)) continue;
@@ -131,10 +114,6 @@ function photo_rename(PDO $db, string $dir, mixed $from, mixed $to): array
     if ($from === $to) throw new RuntimeException('photo_name_invalid');
     if (!is_file($dir . '/' . $from)) throw new RuntimeException('photo_not_found');
     if (file_exists($dir . '/' . $to)) throw new RuntimeException('photo_name_taken');
-    // A product that lists the file in its image column is repointed below. A product that shows it ONLY by its name (the slug
-    // convention) cannot be repointed, so the rename would leave it with no photo: refuse, and name it.
-    $byName = array_diff(photo_refs($db, $dir)[$from] ?? [], photo_refs($db)[$from] ?? []);
-    if ($byName) throw new PhotoInUse(array_values(array_unique($byName)));
 
     $db->beginTransaction();
     try {
@@ -180,7 +159,7 @@ function photo_delete(PDO $db, string $dir, mixed $name): array
 {
     if (!photo_name_ok($name)) throw new RuntimeException('photo_name_invalid');
     if (!is_file($dir . '/' . $name)) throw new RuntimeException('photo_not_found');
-    $shown = photo_refs($db, $dir)[$name] ?? [];
+    $shown = photo_refs($db)[$name] ?? [];
     $shown = array_values(array_unique($shown));
     if ($shown) throw new PhotoInUse($shown);
     if (!@unlink($dir . '/' . $name)) throw new RuntimeException('photo_delete_failed');

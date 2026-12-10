@@ -429,8 +429,6 @@ $activityActions = [
     // writes their row itself, and listing them too wrote every change twice (AUTH-06).
     'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save',
     'site_icon_save', 'site_icon_reset', 'catalogue_settings_save',
-    // The owner's categories (categories.php): the list saved, and products moved from one category to another.
-    'categories_save', 'categories_move',
     // A photograph renamed or removed from the shop's folder is an administrator change.
     'photo_rename', 'photo_delete',
 ];
@@ -580,9 +578,6 @@ if (in_array($r, ['mfa_start', 'mfa_confirm', 'mfa_cancel'], true) && $method ==
 // They are never silently joined by matching phone or email strings.
 if (in_array($r, ['crm_list', 'crm_detail', 'crm_save', 'crm_create', 'crm_note'], true)) {
     require_once __DIR__ . '/crm.php';
-    // REVIEW 2026-12-03 (blocker 2): the CRM reads orders.customer_email, which the applied migrations do not create. Until the owner
-    // applies it (a backup first), the CRM says so plainly instead of failing with a 500 on every route.
-    if (!store_column_exists($db, 'orders', 'customer_email')) store_fail('crm_schema_missing', 503);
     $isWrite = in_array($r, ['crm_save', 'crm_create', 'crm_note'], true);
     if ($method !== ($isWrite ? 'POST' : 'GET')) store_fail('method_not_allowed', 405);
     store_throttle($db, $isWrite ? 'crm_write' : 'crm_read', $isWrite ? 30 : 60, 60);
@@ -1663,19 +1658,10 @@ function store_admin_switch(array $b, string $key, ?bool $absent = null): bool {
 // (a discount rule: a category no product carries would never apply, and the admin
 // would show the rule as live) an unknown category is refused. Without it (a product,
 // which may open a new category) the typed text is kept, trimmed.
-//
-// CATEGORIES-1202: a value equal (trimmed, ignoring case) to a SET-UP category's slug, English name or Arabic name
-// (categories.php; the four built-ins when the owner has saved nothing) is that category: a product stores its SLUG,
-// the key the shop's filter chips and /shop?category= use. A discount rule is matched by exact string against the
-// products' own spelling (store_discounts_for), so for a rule the slug is settled below to the spelling the products
-// carry, the same way a typed spelling always was.
 function store_admin_category(PDO $db, mixed $typed, bool $mustExist): ?string {
     $t = trim(store_input_string($typed, 'category', 400));
     if ($t === '') return null;
-    $setUp = store_categories_match($db, $t);
-    if ($setUp !== null && !$mustExist) return $setUp;
-    if ($setUp !== null) $t = $setUp;
-    $q =$db->prepare('select category from products where category = ? group by category order by count(*) desc limit 1');
+    $q = $db->prepare('select category from products where category = ? group by category order by count(*) desc limit 1');
     $q->execute([$t]);
     $found = $q->fetchColumn();
     if ($found !== false && $found !== null && $found !== '') return (string)$found;
@@ -2345,14 +2331,6 @@ if ($r === 'customer' && $method === 'POST') {
         $exists->execute([$id]);
         if (!$exists->fetchColumn()) store_fail('order_not_found', 404);
     }
-    // G5: a NEW picking list not yet sent to the logistics company carries the address it was queued with. Rebuild it from the
-    // order as it now stands (the same builder that queued it), so the courier gets the corrected address. Only kind 'new' is
-    // rewritten: a payment or cancellation notice keeps the text it was queued with (its status is read at send time). Sent
-    // rows are left alone. Runs after the order is confirmed to exist, so a missing id never reaches the builder (review 2026-12-03).
-    $fresh = json_encode(store_fulfilment_payload($db, $id), JSON_UNESCAPED_UNICODE);
-    if ($fresh !== false) {
-        $db->prepare("update fulfilment_outbox set payload = ? where order_id = ? and kind = 'new' and sent_at is null")->execute([$fresh, $id]);
-    }
     store_out(['ok' => true]);
 }
 
@@ -2615,31 +2593,6 @@ if ($r === 'xbrl_export') {
     header('Cache-Control: no-store');
     echo $out['xml'];
     exit;
-}
-
-// Monthly and yearly accounts (owner, 2026-11-25: "make account system for yearly and monthly reports"). The figures are
-// BEFORE expenses: the shop records no expenses, so none are shown or invented. Each month and the year are one xbrl_build()
-// call (the same figures as the XBRL export: sales, refunds, cost of goods, gross profit, delivery income, stock). Reads only.
-if ($r === 'accounts_report') {
-    if ($method !== 'GET') store_fail('method_not_allowed', 405);
-    require_once __DIR__ . '/xbrl.php';
-    $year = is_string($_GET['year'] ?? null) ? $_GET['year'] : '';
-    if (!preg_match('/^(20\d\d)$/', $year)) store_fail('invalid_year', 400);
-    $y = (int)$year;
-    $settings = store_setting($db, 'inventory_finance');
-    $months = [];
-    for ($m = 1; $m <= 12; $m++) {
-        $from = sprintf('%04d-%02d-01', $y, $m);
-        $to = (new DateTimeImmutable($from))->modify('last day of this month')->format('Y-m-d');
-        $out = xbrl_build($db, $from, $to, $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
-        // REVIEW 2026-12-03 (major 4): Inventories is the stock on hand TODAY, not at the end of each month, so it is not a monthly
-        // figure. It stays in the year total below, where InventoriesAsOf says when it was counted.
-        $monthValues = $out['values'];
-        unset($monthValues['Inventories'], $monthValues['InventoriesAsOf'], $monthValues['InventoriesAtPeriodEnd']);
-        $months[] = ['month' => $m, 'from' => $from, 'to' => $to, 'values' => $monthValues];
-    }
-    $yearOut = xbrl_build($db, sprintf('%04d-01-01', $y), sprintf('%04d-12-31', $y), $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
-    store_out(['year' => $y, 'basis' => 'before_expenses', 'months' => $months, 'year_total' => $yearOut['values']]);
 }
 
 if ($r === 'inventory_movements') {
@@ -3291,25 +3244,6 @@ if ($r === 'catalogue_settings_save' && $method === 'POST') {
     if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') store_fail('bad_request', 403);
     if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) store_fail('request_too_large', 413);
     store_out(store_catalogue_save($db, store_body(65536)));
-}
-
-// THE OWNER'S CATEGORIES (categories.php, settings row `categories`; CATEGORIES-1202.md). The read carries every set-up category in the owner's order
-// with its product counts (total, switched on, listed by the shop's own rule) and the stored spellings that fold to it, then the categories products
-// carry that are not set up. The save takes the whole list, all or nothing (400 with a token for the first bad entry, 409 category_builtin /
-// category_in_use for a built-in or a category with products left out). The move gives every product of one category another, in one
-// transaction. Admin-only (session + X-Sporta-Admin, like every route here), JSON only, and logged by the shutdown hook ($activityActions).
-if ($r === 'categories' && $method === 'GET') {
-    store_out(store_categories_admin($db));
-}
-if ($r === 'categories_save' && $method === 'POST') {
-    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') store_fail('bad_request', 403);
-    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) store_fail('request_too_large', 413);
-    store_out(store_categories_save($db, store_body(65536)));
-}
-if ($r === 'categories_move' && $method === 'POST') {
-    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') store_fail('bad_request', 403);
-    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 4096) store_fail('request_too_large', 413);
-    store_out(store_categories_move($db, store_body(4096)));
 }
 
 // THE SITE ICON (favicon), attached to the SEO screen and kept in the database (site-icon.php). The read carries no picture data: the screen shows the
