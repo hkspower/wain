@@ -73,7 +73,8 @@ function assistant_normalise(string $s): string
     // is «مسوول» after it), and that double is a real spelling, not a stretch. The keywords go through this function
     // too (assistant_needle), so a list that spells a word once still matches a stretched one. Measured on the rig:
     // «تووصيل كم» and «ارجااع المنتج» were «ما لقيت شي يطابق كلامك» before this.
-    $s = preg_replace('/(\p{Arabic})\1{2,}/u', '$1', $s) ?? $s;
+    // Arabic-Indic and Eastern digits are not letters: «١٠٠٠» (1000) keeps its three zeros, so the lookahead skips a digit as the first char.
+    $s = preg_replace('/(?![\x{0660}-\x{0669}\x{06F0}-\x{06F9}])(\p{Arabic})\1{2,}/u', '$1', $s) ?? $s;
     // A DOUBLED YA IN THE MIDDLE OF A WORD IS NOT A STRETCH: «تغيير» (change) is spelled with two yaas, and
     // collapsing it made the keyword «تغير», which sits inside «يتغير» (it changes). «يتغير المقاس بعد الغسيل
     // يصغر؟» was sent to returns. A yaa doubled at the END of a word is a stretch («ابيي»), and so is a doubled
@@ -2830,6 +2831,12 @@ function assistant_return_reply(array $found, bool $ar): string
     }
     $openEn = $open > 0 ? ' You already have an open request on this order; follow it on the Returns page.' : '';
     $openAr = $open > 0 ? ' عندك طلب مفتوح على هذا الطلب، تابعه من صفحة الإرجاع.' : '';
+    // No line rows at all (most orders carry none): the pieces are not known here, so no claim is made about them.
+    if (empty($o['items'])) {
+        return $ar
+            ? "ما قدرت أحدد قطع الطلب {$track} من هنا. تقدر تطلب {$action} من صفحة الإرجاع برقم الطلب ورقم الهاتف، أو راسلنا على واتساب."
+            : "I cannot see the pieces of order {$track} here. You can request {$action} on the Returns page with the order number and phone, or message us on WhatsApp.";
+    }
     if (!$lines) {
         return $ar
             ? "كل قطع الطلب {$track} عليها طلب إرجاع أو استبدال. تابعه من صفحة الإرجاع."
