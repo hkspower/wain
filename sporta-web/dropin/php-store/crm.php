@@ -12,24 +12,6 @@ function crm_parse_key(string $key): ?array {
     if (preg_match('/^phone:(965[569][0-9]{7})$/D', $key, $m)) {
         return ['source' => 'phone', 'phone' => $m[1], 'key' => $key];
     }
-    if (preg_match('/^email:([^@\s]{1,64}@[^@\s]{1,190})$/D', $key, $m)) {
-        return ['source' => 'email', 'email' => $m[1], 'key' => $key];
-    }
-    return null;
-}
-
-/**
- * The contact a guest order belongs to: its valid phone; when it has none (an old order imported from OpenCart, or one typed without a
- * number), its e-mail address, lower-cased. Null when it has neither, so the order stays in Orders only.
- * @return array{key: string, source: string, phone: string, email: string}|null
- */
-function crm_guest_key(mixed $rawPhone, mixed $rawEmail): ?array {
-    $phone = store_phone((string)($rawPhone ?? ''));
-    if ($phone !== null) return ['key' => 'phone:' . $phone, 'source' => 'phone', 'phone' => $phone, 'email' => ''];
-    $email = strtolower(trim((string)($rawEmail ?? '')));
-    if ($email !== '' && strlen($email) <= 190 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
-        return ['key' => 'email:' . $email, 'source' => 'email', 'phone' => '', 'email' => $email];
-    }
     return null;
 }
 
@@ -94,12 +76,12 @@ function crm_all_contacts(PDO $db): array {
             (string)($row['phone'] ?? ''), (string)$row['email']);
     }
 
-    $orders = $db->query("select g.customer_account_id, g.customer_phone, g.customer_email, g.order_count,
+    $orders = $db->query("select g.customer_account_id, g.customer_phone, g.order_count,
                                 g.order_total, g.paid_total, g.open_cod_count,
                                 g.open_cod_total, o.customer_name,
                                 o.customer_area, o.track_id, o.created_at, o.id as latest_order_id
                            from (
-                             select customer_account_id, customer_phone, customer_email,
+                             select customer_account_id, customer_phone,
                                     count(*) as order_count,
                                     sum(amount) as order_total,
                                     sum(case when payment_status = 'paid' then amount else 0 end) as paid_total,
@@ -108,14 +90,13 @@ function crm_all_contacts(PDO $db): array {
                                     sum(case when payment_method = 'cod' and payment_status = 'pending'
                                                    and fulfilment_status <> 'cancelled' then amount else 0 end) as open_cod_total,
                                     max(created_at) as latest_at
-                               from orders group by customer_account_id, customer_phone, customer_email
+                               from orders group by customer_account_id, customer_phone
                            ) g join orders o on o.id = (
                              select max(o2.id) from orders o2
                               where (o2.customer_account_id = g.customer_account_id
                                      or (o2.customer_account_id is null and g.customer_account_id is null))
                                 and (o2.customer_phone = g.customer_phone
                                      or (o2.customer_phone is null and g.customer_phone is null))
-                                and (o2.customer_email <=> g.customer_email)
                                 and o2.created_at = g.latest_at
                            )");
     while ($row = $orders->fetch(PDO::FETCH_ASSOC)) {
@@ -128,12 +109,11 @@ function crm_all_contacts(PDO $db): array {
                 $contacts[$key] = crm_empty_contact($key, 'account', (string)($row['customer_name'] ?? ''));
             }
         } else {
-            // A valid phone is the contact; an order with no usable phone is keyed by its e-mail. With neither it stays in Orders only.
-            $guest = crm_guest_key($row['customer_phone'] ?? null, $row['customer_email'] ?? null);
-            if ($guest === null) continue;
-            $key = $guest['key'];
+            $phone = store_phone((string)($row['customer_phone'] ?? ''));
+            if ($phone === null) continue; // Orders remains the source for malformed legacy phones.
+            $key = 'phone:' . $phone;
             if (!isset($contacts[$key])) {
-                $contacts[$key] = crm_empty_contact($key, $guest['source'], (string)($row['customer_name'] ?? ''), $guest['phone'], $guest['email']);
+                $contacts[$key] = crm_empty_contact($key, 'phone', (string)($row['customer_name'] ?? ''), $phone);
             }
         }
         $contact = &$contacts[$key];
@@ -163,7 +143,7 @@ function crm_all_contacts(PDO $db): array {
         $parsed = crm_parse_key($key);
         if ($parsed === null) continue;
         if (!isset($contacts[$key])) {
-            if ($parsed['source'] !== 'phone') continue; // An account was deleted; an e-mail contact exists only through its orders.
+            if ($parsed['source'] === 'account') continue; // An account was deleted.
             $contacts[$key] = crm_empty_contact($key, 'phone', '', $parsed['phone']);
         }
         $c = &$contacts[$key];
@@ -221,7 +201,7 @@ function crm_interest_category_ar(string $key): string { return CRM_INTEREST_AR[
 function crm_interests_map(PDO $db): array {
     $names = [];
     foreach ($db->query('select slug, name_en, name_ar from brands') as $b) $names[(string)$b['slug']] = ['en' => (string)$b['name_en'], 'ar' => (string)$b['name_ar']];
-    $rows = $db->query("select o.customer_account_id, o.customer_phone, o.customer_email, p.category, p.brand_slug, i.size,
+    $rows = $db->query("select o.customer_account_id, o.customer_phone, p.category, p.brand_slug, i.size,
                                sum(i.qty) as qty, sum(i.qty * i.unit_price) as spend,
                                min(i.unit_price) as price_min, max(i.unit_price) as price_max,
                                min(o.created_at) as first_at, max(o.created_at) as last_at
@@ -229,15 +209,15 @@ function crm_interests_map(PDO $db): array {
                           join order_items i on i.order_id = o.id
                           join products p on p.id = i.product_id
                          where o.fulfilment_status <> 'cancelled' and o.payment_status not in ('failed', 'voided')
-                         group by o.customer_account_id, o.customer_phone, o.customer_email, p.category, p.brand_slug, i.size");
+                         group by o.customer_account_id, o.customer_phone, p.category, p.brand_slug, i.size");
     $acc = [];
     while ($r = $rows->fetch(PDO::FETCH_ASSOC)) {
         $accountId = (int)($r['customer_account_id'] ?? 0);
         if ($accountId > 0) $key = 'account:' . $accountId;
         else {
-            $guest = crm_guest_key($r['customer_phone'] ?? null, $r['customer_email'] ?? null);
-            if ($guest === null) continue;
-            $key = $guest['key'];
+            $phone = store_phone((string)($r['customer_phone'] ?? ''));
+            if ($phone === null) continue;
+            $key = 'phone:' . $phone;
         }
         $a = &$acc[$key];
         $a ??= ['cat' => [], 'brand' => [], 'size' => [], 'items' => 0, 'spend' => 0, 'pmin' => null, 'pmax' => null, 'first' => null, 'last' => null];
@@ -276,58 +256,6 @@ function crm_interests_map(PDO $db): array {
             'price_min' => $a['pmin'] / 1000, 'price_max' => $a['pmax'] / 1000, 'price_avg' => round($a['spend'] / $a['items'] / 1000, 3),
             'first_order_at' => $a['first'], 'last_order_at' => $a['last'],
         ];
-    }
-    return $out;
-}
-
-/** Which contact an order row belongs to, named the same way crm_all_contacts names one: the account first, else the guest key. */
-function crm_row_contact_key(array $r): ?string {
-    $accountId = (int)($r['customer_account_id'] ?? 0);
-    if ($accountId > 0) return 'account:' . $accountId;
-    $guest = crm_guest_key($r['customer_phone'] ?? null, $r['customer_email'] ?? null);
-    return $guest === null ? null : $guest['key'];
-}
-
-/**
- * What each contact bought, product by product, for the contact page (owner request 2026-12-10: "add at crm what shopper bought as interest"):
- * the shop's name for the product, the sizes and units taken, and the day it was last bought. The same rows as crm_interests_map (an order the
- * shop cancelled, a failed or a voided payment is not counted). Nothing is stored and nothing is written by reading it.
- * Returns, per contact key: { count: products bought in all, items: the 20 most recently bought }.
- */
-function crm_purchases_map(PDO $db): array {
-    $rows = $db->query("select o.customer_account_id, o.customer_phone, o.customer_email, p.id as product_id, p.slug,
-                               p.name_en, p.name_ar, i.size, sum(i.qty) as qty, max(o.created_at) as last_at
-                          from orders o
-                          join order_items i on i.order_id = o.id
-                          join products p on p.id = i.product_id
-                         where o.fulfilment_status <> 'cancelled' and o.payment_status not in ('failed', 'voided')
-                         group by o.customer_account_id, o.customer_phone, o.customer_email, p.id, p.slug, p.name_en, p.name_ar, i.size");
-    $acc = [];
-    while ($r = $rows->fetch(PDO::FETCH_ASSOC)) {
-        $key = crm_row_contact_key($r);
-        if ($key === null) continue;
-        $pid = (int)$r['product_id'];
-        $a = &$acc[$key][$pid];
-        $a ??= ['slug' => (string)$r['slug'], 'name_en' => (string)$r['name_en'], 'name_ar' => (string)$r['name_ar'], 'sizes' => [], 'qty' => 0, 'last_at' => null];
-        $qty = (int)$r['qty'];
-        $size = trim((string)($r['size'] ?? ''));
-        if ($size !== '' && $size !== 'ONE') $a['sizes'][$size] = ($a['sizes'][$size] ?? 0) + $qty;
-        $a['qty'] += $qty;
-        $last = (string)$r['last_at'];
-        if ($a['last_at'] === null || strcmp($last, $a['last_at']) > 0) $a['last_at'] = $last;
-        unset($a);
-    }
-    $out = [];
-    foreach ($acc as $key => $products) {
-        $list = [];
-        foreach ($products as $p) {
-            $list[] = [
-                'slug' => $p['slug'], 'name_en' => $p['name_en'], 'name_ar' => $p['name_ar'],
-                'sizes' => array_values(array_map('strval', array_keys($p['sizes']))), 'qty' => $p['qty'], 'last_at' => $p['last_at'],
-            ];
-        }
-        usort($list, static fn ($x, $y): int => (strcmp((string)$y['last_at'], (string)$x['last_at'])) ?: strcmp((string)$x['slug'], (string)$y['slug']));
-        $out[$key] = ['count' => count($list), 'items' => array_slice($list, 0, 20)];
     }
     return $out;
 }
@@ -444,8 +372,6 @@ function crm_detail(PDO $db, string $key, int $ordersPage, int $notesPage): ?arr
     $interests = crm_interests_map($db)[$key] ?? null;
     $contact['interests'] = $interests;
     $contact['interest_labels'] = crm_interest_labels($interests);
-    // the products they bought, one line each (the contact page's "What they bought"); an empty list when no line was bought
-    $contact['purchases'] = crm_purchases_map($db)[$key] ?? ['count' => 0, 'items' => []];
     $contact['suggested_tags'] = crm_interest_suggested_tags($interests, $contact['tags']);
     $ordersOffset = ($ordersPage - 1) * 20;
     if ($parsed['source'] === 'account') {
@@ -465,15 +391,13 @@ function crm_detail(PDO $db, string $key, int $ordersPage, int $notesPage): ?arr
         // from the detail. Stream rows and stop after this bounded page.
         $orders = $db->query('select id, track_id, created_at, amount, payment_method,
                                     payment_status, fulfilment_status, customer_name,
-                                    customer_phone, customer_email, customer_area, customer_governorate
+                                    customer_phone, customer_area, customer_governorate
                                from orders where customer_account_id is null or customer_account_id = 0
                               order by created_at desc, id desc');
         $orderRows = [];
         $seen = 0;
         while ($row = $orders->fetch(PDO::FETCH_ASSOC)) {
-            // The same contact rule as crm_all_contacts: this order's phone, or its e-mail when it has no usable phone.
-            $guest = crm_guest_key($row['customer_phone'] ?? null, $row['customer_email'] ?? null);
-            if ($guest === null || $guest['key'] !== $key) continue;
+            if (store_phone((string)($row['customer_phone'] ?? '')) !== $parsed['phone']) continue;
             if ($seen++ < $ordersOffset) continue;
             $orderRows[] = $row;
             if (count($orderRows) === 21) break;
@@ -502,9 +426,6 @@ function crm_detail(PDO $db, string $key, int $ordersPage, int $notesPage): ?arr
 function crm_save_input(array $body): array {
     $key = $body['key'] ?? null;
     if (!is_string($key) || crm_parse_key($key) === null) return ['error' => 'invalid_contact'];
-    // REVIEW 2026-12-03 (major 3): crm_contacts.contact_key is varchar(40): a longer key is refused here, before the insert. Reads are not
-    // affected: an e-mail contact that orders created can be listed and opened whatever its key length.
-    if (strlen($key) > 40) return ['error' => 'invalid_contact'];
     $name = $body['display_name'] ?? '';
     if (!is_string($name)) return ['error' => 'invalid_name'];
     $name = trim($name);
@@ -536,7 +457,6 @@ function crm_note_input(array $body): array {
     $key = $body['key'] ?? null;
     $note = $body['note'] ?? null;
     if (!is_string($key) || crm_parse_key($key) === null) return ['error' => 'invalid_contact'];
-    if (strlen($key) > 40) return ['error' => 'invalid_contact']; // crm_notes.contact_key is varchar(40) too
     if (!is_string($note)) return ['error' => 'invalid_note'];
     $note = trim($note);
     if (mb_strlen($note) < 2 || mb_strlen($note) > 2000 || preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u', $note)) return ['error' => 'invalid_note'];
@@ -552,11 +472,6 @@ function crm_key_exists(PDO $db, string $key): bool {
         if ($q->fetchColumn()) return true;
         $q = $db->prepare('select 1 from orders where customer_account_id = ? limit 1');
         $q->execute([$parsed['id']]);
-        return (bool)$q->fetchColumn();
-    }
-    if ($parsed['source'] === 'email') {
-        $q = $db->prepare('select 1 from orders where lower(trim(customer_email)) = ? limit 1');
-        $q->execute([$parsed['email']]);
         return (bool)$q->fetchColumn();
     }
     return true; // A new manual phone contact is permitted.

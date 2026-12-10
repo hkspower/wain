@@ -118,37 +118,6 @@ function store_product_hidden_reasons(array $row, array $photoSlugs, ?array $sku
     return $why;
 }
 
-// WARNINGS, NOT HIDING. What a product lacks that does NOT take it off the shop, so the owner can see it in /backends and fill it in:
-// an Arabic name, a description in each language, a brand, a category, and a sale that makes no sense (a sale price at or above the
-// base price, or a sale that ends before it starts). Listing is decided by store_product_hidden_reasons() alone; nothing here changes it.
-//   name_ar   no Arabic name (the shop shows the Arabic name on the Arabic pages)
-//   desc_en   no English description (the product page and the search copy use it)
-//   desc_ar   no Arabic description
-//   brand     no brand tag (the product page then shows no brand line)
-//   category  no category (the product is in no category page)
-//   sale      a sale price that is not below the base price (it would show a "sale" that costs more, or the same)
-//   sale_dates a sale that ends before it starts
-// @return list<string>
-function store_product_missing_values(array $row): array {
-    $why = [];
-    if (trim((string)($row['name_ar'] ?? '')) === '') $why[] = 'name_ar';
-    if (trim((string)($row['desc_en'] ?? '')) === '') $why[] = 'desc_en';
-    if (trim((string)($row['desc_ar'] ?? '')) === '') $why[] = 'desc_ar';
-    if (trim((string)($row['brand_slug'] ?? '')) === '') $why[] = 'brand';
-    if (trim((string)($row['category'] ?? '')) === '') $why[] = 'category';
-    $sale = $row['sale_price'] ?? null;
-    if ($sale !== null && trim((string)$sale) !== '' && is_numeric($sale) && (float)$sale > 0
-        && is_numeric($row['price'] ?? null) && (float)$sale >= (float)$row['price']) {
-        $why[] = 'sale';
-    }
-    $start = trim((string)($row['sale_starts_at'] ?? ''));
-    $end = trim((string)($row['sale_ends_at'] ?? ''));
-    if ($start !== '' && $end !== '' && strtotime($end) !== false && strtotime($start) !== false && strtotime($end) < strtotime($start)) {
-        $why[] = 'sale_dates';
-    }
-    return $why;
-}
-
 // True when the product is listed. Price is the shop's own column (a sale price never rescues a product that has no base price).
 function store_product_listable(array $row, array $photoSlugs, ?array $skuSlugs = null): bool {
     return store_product_hidden_reasons($row, $photoSlugs, $skuSlugs) === [];

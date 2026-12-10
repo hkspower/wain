@@ -67,11 +67,10 @@ return [
     'trusted_proxy_ips' => [],
 
     // ---- Cron shared secret ----
-    // The cron scripts run from the server's own cron as a command line job
-    // (`docker exec ... php cron-fulfilment.php`), so they need no key over the
-    // web. The web address is denied in dropin/php-store/.htaccess: a key in a URL
-    // ends up in access logs. Keep this value long and random; the scripts still
-    // read it for a CLI run.
+    // hPanel -> Advanced -> Cron Jobs calls cron-fulfilment.php with this in
+    // the query string, so a stranger cannot make the server send mail:
+    //   wget -qO- "https://www.sporta.com.kw/api/cron-fulfilment.php?key=PASTE_THE_SAME_VALUE"
+    // Any long random string. Change it here and in the cron line together.
     'cron_key' => '',
 
     // ---- Stock holds (cron-stock.php --release, every 15 minutes) ----

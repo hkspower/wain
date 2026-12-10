@@ -2,22 +2,24 @@
 /*
  * The size limits for an uploaded product photo, in one place (admin.php product_image_upload, and the tests).
  *
- * Owner decision 2026-12-04: an original is accepted at FULL size, whatever its pixel count. The FILE SIZE is the only cap:
- * 25 MiB, checked in admin.php before anything is decoded. There is no pixel cap and no side cap, so a camera or phone original
- * (8000 x 6000 = 48 megapixels, or larger) is written unchanged, the way the owner asked.
+ * Two different limits, on purpose:
+ *   - the FILE SIZE (10 MiB) is checked in admin.php before anything is decoded;
+ *   - the PIXEL COUNT is checked here, from the header, after the picture is recognised. A PNG of a few hundred kilobytes can
+ *     declare a canvas of hundreds of megapixels: it passes every byte limit, and the first thing that decodes it (a browser, the
+ *     variants job) must hold the whole picture in memory.
  *
- * Still refused: a zero or missing side (the header is unusable). Nothing is ever resized or re-encoded here.
- *
- * Known cost, accepted by the owner: a PNG of a few hundred kilobytes can declare a canvas of very many megapixels, and whatever
- * decodes it later (a browser, the variants job) must hold the whole picture in memory. Keep the variants job on a machine with
- * memory to spare.
+ * A camera photograph is 24 megapixels at most (6000 x 4000). A larger photo is REFUSED, never resized: the owner's rule is that an
+ * uploaded photo is written unchanged, so the shop asks for a smaller file rather than changing the one it was given.
  */
 
-const STORE_PHOTO_MIN_SIDE = 1;
+const STORE_PHOTO_MAX_SIDE = 6000;
+const STORE_PHOTO_MAX_PIXELS = 24000000;
 
 /**
  * True when a picture of this size may be stored. The header gives the size; a zero or missing side is never acceptable.
  */
 function store_photo_size_ok(int $width, int $height): bool {
-    return $width >= STORE_PHOTO_MIN_SIDE && $height >= STORE_PHOTO_MIN_SIDE;
+    if ($width < 1 || $height < 1) return false;
+    if ($width > STORE_PHOTO_MAX_SIDE || $height > STORE_PHOTO_MAX_SIDE) return false;
+    return $width * $height <= STORE_PHOTO_MAX_PIXELS;
 }
