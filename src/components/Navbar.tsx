@@ -15,13 +15,15 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-night-900/80 backdrop-blur-md">
       <nav className="site-container site-nav">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid size-9 place-items-center rounded-xl bg-brand-600 text-lg text-white shadow-sm">
-            🏁
-          </span>
-          <span className="text-xl font-extrabold tracking-tight text-white">
-            Night<span className="text-brand-400">Racers</span>
-          </span>
+        <Link href="/" className="flex items-center gap-2" aria-label={SITE.name}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/night-racers-wordmark.webp"
+            alt={SITE.name}
+            width={155}
+            height={24}
+            className="h-6 w-auto"
+          />
           <span className="hidden text-sm font-medium text-white/70 sm:inline" dir="rtl" lang="ar">
             {SITE.nameAr}
           </span>

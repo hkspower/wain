@@ -7,12 +7,15 @@ export default function Footer() {
       <div className="site-container site-footer">
         <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
           <div className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-base text-white">
-              🏁
-            </span>
-            <span className="font-bold text-white">
-              Night<span className="text-brand-400">Racers</span>
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/night-racers-wordmark.webp"
+              alt={SITE.name}
+              width={113}
+              height={18}
+              className="h-[18px] w-auto"
+              loading="lazy"
+            />
             <span className="text-sm text-white/70">— {SITE.tagline}</span>
           </div>
 
