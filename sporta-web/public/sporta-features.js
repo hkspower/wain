@@ -6589,4 +6589,44 @@
     window.addEventListener('popstate', queue)
   } catch (e) { /* the logos keep their own pictures */ }
 })()
+/* ===== OUTLET 1213 - the home "Outlet" tile =====================================================================
+ * The tile promised discounts up to 60% and linked to /shop?sale=1, which was empty: no product is on sale. The shop
+ * names its outerwear category "Sporta Outlet", so the tile now opens /shop?category=outerwear. The tile is a router
+ * link, so changing its href alone would not move the app: a plain click is taken here and the router is sent to the new
+ * address, and the link's own address is kept in step for copy and middle-click. A modified click (new tab) follows the
+ * link as it is. Only the outlet tile (its picture) is changed; the copy is the owner's to decide.
+ */
+;(function () {
+  'use strict'
+  try {
+    var FROM = '/shop?sale=1', TO = '/shop?category=outerwear'
+    if (window.__sportaOutletTile) return
+    window.__sportaOutletTile = true
+    var sel = '.home-category-grid a[href="' + FROM + '"]'
+    var fix = function () {
+      var links = document.querySelectorAll(sel)
+      for (var i = 0; i < links.length; i++) links[i].setAttribute('href', TO)
+    }
+    fix()
+    var pending = false
+    if (document.body) new MutationObserver(function () {
+      if (pending) return
+      pending = true
+      requestAnimationFrame(function () { pending = false; fix() })
+    }).observe(document.body, { childList: true, subtree: true })
+    document.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      var a = e.target && e.target.closest ? e.target.closest('.home-category-grid a') : null
+      if (!a || a.getAttribute('target')) return
+      var href = a.getAttribute('href')
+      if (href !== FROM && href !== TO) return
+      if (!a.querySelector('img[src*="art-outlet"]')) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      history.pushState(history.state, '', TO)
+      window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+    }, true)
+  } catch (e) { /* the tile keeps the link the build gave it */ }
+})()
+/* ===== OUTLET 1213 - end ========================================================================================= */
 /* ===== LOGO TRIM 1220 - end ======================================================================================= */
