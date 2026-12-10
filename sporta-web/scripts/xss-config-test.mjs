@@ -181,6 +181,10 @@ const apiConfig = {
   admin_mail_from: 'qa-cs@sporta.com.kw', customer_mail_from: 'qa-cs@sporta.com.kw',
   admin_reset_url: 'https://www.sporta.com.kw/backends', order_cooldown_seconds: 0,
   admin_session_dir: join(tmp, 'sessions'), rate_limit_secret: 'xss-rate-secret-0123456789',
+  // The 2026-11-19 auto-hide rules are OFF here: this suite stages no product photos or SKUs, so with the defaults (ON) its
+  // product pages are hidden and render WITHOUT their structured data, and the JSON checks below read nothing. The listing
+  // rules are proven by test:product-listing; this suite proves what a listed product's page does with hostile text.
+  hide_products_without_photo: false, hide_products_without_sku: false,
 }
 const knetConfig = {
   env: 'test', test_url: 'https://kpaytest.com.kw/kpg/PaymentHTTP.htm', production_url: 'https://kpay.com.kw/kpg/PaymentHTTP.htm',
