@@ -280,6 +280,58 @@ function crm_interests_map(PDO $db): array {
     return $out;
 }
 
+/** Which contact an order row belongs to, named the same way crm_all_contacts names one: the account first, else the guest key. */
+function crm_row_contact_key(array $r): ?string {
+    $accountId = (int)($r['customer_account_id'] ?? 0);
+    if ($accountId > 0) return 'account:' . $accountId;
+    $guest = crm_guest_key($r['customer_phone'] ?? null, $r['customer_email'] ?? null);
+    return $guest === null ? null : $guest['key'];
+}
+
+/**
+ * What each contact bought, product by product, for the contact page (owner request 2026-12-10: "add at crm what shopper bought as interest"):
+ * the shop's name for the product, the sizes and units taken, and the day it was last bought. The same rows as crm_interests_map (an order the
+ * shop cancelled, a failed or a voided payment is not counted). Nothing is stored and nothing is written by reading it.
+ * Returns, per contact key: { count: products bought in all, items: the 20 most recently bought }.
+ */
+function crm_purchases_map(PDO $db): array {
+    $rows = $db->query("select o.customer_account_id, o.customer_phone, o.customer_email, p.id as product_id, p.slug,
+                               p.name_en, p.name_ar, i.size, sum(i.qty) as qty, max(o.created_at) as last_at
+                          from orders o
+                          join order_items i on i.order_id = o.id
+                          join products p on p.id = i.product_id
+                         where o.fulfilment_status <> 'cancelled' and o.payment_status not in ('failed', 'voided')
+                         group by o.customer_account_id, o.customer_phone, o.customer_email, p.id, p.slug, p.name_en, p.name_ar, i.size");
+    $acc = [];
+    while ($r = $rows->fetch(PDO::FETCH_ASSOC)) {
+        $key = crm_row_contact_key($r);
+        if ($key === null) continue;
+        $pid = (int)$r['product_id'];
+        $a = &$acc[$key][$pid];
+        $a ??= ['slug' => (string)$r['slug'], 'name_en' => (string)$r['name_en'], 'name_ar' => (string)$r['name_ar'], 'sizes' => [], 'qty' => 0, 'last_at' => null];
+        $qty = (int)$r['qty'];
+        $size = trim((string)($r['size'] ?? ''));
+        if ($size !== '' && $size !== 'ONE') $a['sizes'][$size] = ($a['sizes'][$size] ?? 0) + $qty;
+        $a['qty'] += $qty;
+        $last = (string)$r['last_at'];
+        if ($a['last_at'] === null || strcmp($last, $a['last_at']) > 0) $a['last_at'] = $last;
+        unset($a);
+    }
+    $out = [];
+    foreach ($acc as $key => $products) {
+        $list = [];
+        foreach ($products as $p) {
+            $list[] = [
+                'slug' => $p['slug'], 'name_en' => $p['name_en'], 'name_ar' => $p['name_ar'],
+                'sizes' => array_values(array_map('strval', array_keys($p['sizes']))), 'qty' => $p['qty'], 'last_at' => $p['last_at'],
+            ];
+        }
+        usort($list, static fn ($x, $y): int => (strcmp((string)$y['last_at'], (string)$x['last_at'])) ?: strcmp((string)$x['slug'], (string)$y['slug']));
+        $out[$key] = ['count' => count($list), 'items' => array_slice($list, 0, 20)];
+    }
+    return $out;
+}
+
 /** The short labels a row shows and the search box finds: the top two categories and the top two brands, as the shop writes them. */
 function crm_interest_labels(?array $i): array {
     if ($i === null) return [];
@@ -392,6 +444,8 @@ function crm_detail(PDO $db, string $key, int $ordersPage, int $notesPage): ?arr
     $interests = crm_interests_map($db)[$key] ?? null;
     $contact['interests'] = $interests;
     $contact['interest_labels'] = crm_interest_labels($interests);
+    // the products they bought, one line each (the contact page's "What they bought"); an empty list when no line was bought
+    $contact['purchases'] = crm_purchases_map($db)[$key] ?? ['count' => 0, 'items' => []];
     $contact['suggested_tags'] = crm_interest_suggested_tags($interests, $contact['tags']);
     $ordersOffset = ($ordersPage - 1) * 20;
     if ($parsed['source'] === 'account') {

@@ -98,6 +98,26 @@ let xKey, gKey
   is(yi.interests === null && JSON.stringify(yi.interest_labels) === '[]' && JSON.stringify(yi.suggested_tags) === '[]', 'an account whose order has no lines: interests null, no labels, no suggested tags')
 }
 
+// ------------------------------------------------------------------------------------------- what they bought (the contact page's list)
+{
+  // one line per product, the shop's names, the sizes and units taken, the day it was last bought; the same orders as the interests
+  const brief = (p) => JSON.stringify(p.items.map((it) => [it.slug, it.qty, [...it.sizes].sort(), it.last_at]))
+  const pX = (await admin('crm_detail&key=' + encodeURIComponent(xKey))).body.contact.purchases
+  is(pX && pX.count === 3 && brief(pX) === JSON.stringify([['crmint-p1', 3, ['M', 'S'], '2026-10-31 10:00:00'], ['crmint-p2', 1, ['M'], '2026-10-01 10:00:00'], ['crmint-p3', 1, ['L'], '2026-09-01 10:00:00']]),
+    'X bought three products: the refunded and the unpaid cash order count, the cancelled and the failed one do not; newest first, units and sizes', pX && brief(pX))
+  is(pX && pX.items[0].name_en === 'crmint crmint-p1' && pX.items[0].name_ar === 'منتج' && Object.keys(pX.items[0]).sort().join() === 'last_at,name_ar,name_en,qty,sizes,slug',
+    'each line carries the shop names (English and Arabic) and nothing else of the order', pX && JSON.stringify(pX.items[0]))
+  const pG = (await admin('crm_detail&key=' + encodeURIComponent(gKey))).body.contact.purchases
+  is(pG && pG.count === 2 && brief(pG) === JSON.stringify([['crmint-p1', 1, [], '2026-10-20 09:00:00'], ['crmint-p4', 2, [], '2026-10-10 09:00:00']]),
+    'the guest typed two ways bought two products; a line with no size or "one size" carries no size', pG && brief(pG))
+  const yKey = (await mine()).find((c) => c.name === 'crmint-test Y')?.key
+  const pY = (await admin('crm_detail&key=' + encodeURIComponent(yKey))).body.contact.purchases
+  is(pY && pY.count === 0 && Array.isArray(pY.items) && pY.items.length === 0, 'an account whose order has no lines: no purchases, an empty list', JSON.stringify(pY))
+  const pAgain = (await admin('crm_detail&key=' + encodeURIComponent(xKey))).body.contact.purchases
+  is(JSON.stringify(pAgain) === JSON.stringify(pX), 'reading the purchases twice gives the same answer')
+  is(Number(await sql('select count(*) from crm_contacts')) === crmRowsBefore, 'reading the purchases wrote no CRM row')
+}
+
 // ------------------------------------------------------------------------------------------------------------ the list rows and the search
 {
   const all = await mine()

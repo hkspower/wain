@@ -49,9 +49,17 @@ const INT_A = {
   brands: [{ slug: 'alpha', name_en: 'Alpha', name_ar: 'ألفا', qty: 4 }], sizes: [{ size: 'M', qty: 3 }, { size: 'L', qty: 1 }], items: 5,
   price_min: 10, price_max: 30, price_avg: 16, first_order_at: '2026-09-01 10:00:00', last_order_at: '2026-10-31 10:00:00',
 }
+// what they bought, one line per product (the server's contact.purchases): three products bought, the page's list holds two of them
+const PURCH = {
+  count: 3,
+  items: [
+    { slug: 'crmint-p1', name_en: 'Cagliari Shirt', name_ar: 'قميص كالياري', sizes: ['M', 'S'], qty: 3, last_at: '2026-10-31 10:00:00' },
+    { slug: 'crmint-p2', name_en: 'Alpha Cap', name_ar: 'قبعة ألفا', sizes: [], qty: 1, last_at: '2026-10-01 10:00:00' },
+  ],
+}
 const DETAIL = {
-  'account:1': { ...CONTACTS[0], display_name: '', paid_total: 60, open_cod_total: 20, order_total: 80, note_count: 0, follow_up_at: null, interests: INT_A, suggested_tags: ['women', 'outerwear', 'Alpha'] },
-  'account:2': { ...CONTACTS[1], display_name: '', paid_total: 0, open_cod_total: 0, order_total: 0, note_count: 0, follow_up_at: null, interests: null, interest_labels: [], suggested_tags: [] },
+  'account:1': { ...CONTACTS[0], display_name: '', paid_total: 60, open_cod_total: 20, order_total: 80, note_count: 0, follow_up_at: null, interests: INT_A, purchases: PURCH, suggested_tags: ['women', 'outerwear', 'Alpha'] },
+  'account:2': { ...CONTACTS[1], display_name: '', paid_total: 0, open_cod_total: 0, order_total: 0, note_count: 0, follow_up_at: null, interests: null, interest_labels: [], purchases: { count: 0, items: [] }, suggested_tags: [] },
 }
 
 // the live CRM's markup with a stand-in for React: the search box keeps its text in fxState (as the screen's onChange does) and every change reads crm_list again
@@ -233,6 +241,10 @@ head('the contact page')
   is(/KWD 10\.000 to KWD 30\.000 a piece, KWD 16\.000 on average/.test(c.text), 'the price range and the average', c.text)
   is(/Sep 1, 2026|1 Sept?\.? 2026|Sept?\.? 1, 2026/.test(c.text) && /Oct 31, 2026|31 Oct 2026/.test(c.text) && /about one order every 15 days/.test(c.text), 'first and last order, and "about one order every 15 days" (60 days over 4 gaps)', c.text.slice(-200))
   is(JSON.stringify(c.tags) === '["+ women","+ outerwear","+ Alpha"]', 'the tags the owner could add', JSON.stringify(c.tags))
+  is(/What they bought/.test(c.text) && /Cagliari Shirt/.test(c.text) && /M · S · 3 units · /.test(c.text) && /Alpha Cap/.test(c.text) && /1 unit/.test(c.text) && /and 1 more/.test(c.text),
+    'what they bought: the shop\'s name for each product, its sizes and units, the day it was last bought, and "and 1 more" for the line past the list', c.text.slice(0, 400))
+  const bought = await pg.evaluate(() => [...document.querySelectorAll('.cin-card .cin-list li')].map((li) => li.textContent))
+  is(bought.length === 3 && /Cagliari Shirt/.test(bought[0]) && /M · S/.test(bought[0]) && !/Alpha Cap.*M/.test(bought[1]), 'the list: two product lines and the "more" line, newest first, a size only where there is one', JSON.stringify(bought))
   // taking tags: only the screen's Tags box is filled
   const tag = (name) => pg.evaluate((n) => { [...document.querySelectorAll('.cin-card button')].find((b) => b.textContent === '+ ' + n).click() }, name)
   await tag('women'); await sleep(200)

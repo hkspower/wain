@@ -22551,13 +22551,15 @@
       top: 'What your customers want', topHint: 'Press one to see those customers. The numbers are customers among the ones listed.', topClear: 'Press again to show everyone.', contacts: '{n} customers',
       title: 'Interests', none: 'No order lines yet. Interests appear after this contact’s first order with items.', units: '{n} units', cat: 'Looks for', brands: 'Brands', sizes: 'Sizes', price: 'Pays',
       priceText: '{min} to {max} a piece, {avg} on average', first: 'First order', last: 'Last order', every: 'about one order every {n} days', add: 'Add to tags', added: 'Added to the Tags box. Press Save contact to keep it.',
-      have: 'That tag is already there.', full: 'A contact can have up to 8 tags.', long: 'The Tags box is full.', noTags: 'The Tags box was not found.', kwd: 'KWD'
+      have: 'That tag is already there.', full: 'A contact can have up to 8 tags.', long: 'The Tags box is full.', noTags: 'The Tags box was not found.', kwd: 'KWD',
+      bought: 'What they bought', more: 'and {n} more'
     },
     ar: {
       top: 'ماذا يريد عملاؤك', topHint: 'اضغط على واحد لترى هؤلاء العملاء. الأرقام هي عملاء ضمن القائمة.', topClear: 'اضغط مرة أخرى لعرض الجميع.', contacts: '{n} عملاء',
       title: 'الاهتمامات', none: 'لا توجد بنود طلب بعد. تظهر الاهتمامات بعد أول طلب فيه منتجات.', units: '{n} قطع', cat: 'يبحث عن', brands: 'الماركات', sizes: 'المقاسات', price: 'يدفع',
       priceText: 'من {min} إلى {max} للقطعة، ومتوسطه {avg}', first: 'أول طلب', last: 'آخر طلب', every: 'تقريباً طلب كل {n} يوم', add: 'أضف إلى الوسوم', added: 'أُضيفت إلى حقل الوسوم. اضغط حفظ جهة الاتصال لتبقى.',
-      have: 'هذا الوسم موجود.', full: 'لجهة الاتصال حتى 8 وسوم.', long: 'حقل الوسوم ممتلئ.', noTags: 'لم يُعثر على حقل الوسوم.', kwd: 'د.ك'
+      have: 'هذا الوسم موجود.', full: 'لجهة الاتصال حتى 8 وسوم.', long: 'حقل الوسوم ممتلئ.', noTags: 'لم يُعثر على حقل الوسوم.', kwd: 'د.ك',
+      bought: 'ما اشتراه', more: 'و{n} أخرى'
     }
   }
   var S = { contacts: {}, details: {}, top: null, lastKey: '', lang: 'en' }
@@ -22624,6 +22626,7 @@
     '.cin-row{display:grid;gap:.25rem}.cin-row b{font-size:.8125rem;font-weight:700;color:var(--cin-muted)}',
     '.cin-bars{display:grid;gap:.375rem}.cin-bar{display:grid;grid-template-columns:minmax(5rem,9rem) 1fr auto;align-items:center;gap:.5rem;font-size:.8125rem}',
     '.cin-bar i{display:block;height:.5rem;border-radius:999px;background:var(--cin-chip);overflow:hidden}.cin-bar i span{display:block;height:100%;border-radius:999px;background:var(--cin-bar)}',
+    '.cin-list{display:grid;gap:.375rem;margin:0;padding:0;list-style:none}.cin-list li{display:grid;gap:.125rem;font-size:.8125rem;color:var(--cin-text)}.cin-list small{color:var(--cin-muted)}',
     '.cin-note{min-height:1.3em;font-size:.8125rem;font-weight:600;color:var(--cin-muted)}'
   ].join('\n')
   function styleOnce() { if (document.getElementById('cin-style')) return; var s = el('style'); s.id = 'cin-style'; s.textContent = CSS; document.head.appendChild(s) }
@@ -22755,7 +22758,7 @@
     var c = S.details[S.lastKey] && S.details[S.lastKey].name === name ? S.details[S.lastKey] : null
     var metrics = aside.querySelector('.crm-drawer__metrics')
     if (!c || !metrics) { if (card) card.remove(); return }
-    var sig = [c.key, S.lang, JSON.stringify(c.interests), (c.suggested_tags || []).join('|')].join('#')
+    var sig = [c.key, S.lang, JSON.stringify(c.interests), JSON.stringify(c.purchases || null), (c.suggested_tags || []).join('|')].join('#')
     if (card && card.getAttribute('data-k') === sig && card.previousElementSibling === metrics) return
     if (card) card.remove()
     card = el('section', 'cin-card'); card.setAttribute('data-cin', 'card'); card.setAttribute('data-k', sig); card.setAttribute('aria-label', t('title'))
@@ -22783,6 +22786,22 @@
     var orders = Number(c.order_count || 0), span = (new Date(String(i.last_order_at).replace(' ', 'T')) - new Date(String(i.first_order_at).replace(' ', 'T'))) / 86400000
     if (orders >= 2 && span >= 1) rhythm += ' · ' + t('every', { n: Math.max(1, Math.round(span / (orders - 1))) })
     card.appendChild(row(t('first') + ' / ' + t('last'), el('p', '', rhythm)))
+    // what they bought, one line per product (the server's `purchases`): the shop's name, the sizes, the units and the day it was last bought
+    var pu = c.purchases
+    if (pu && Array.isArray(pu.items) && pu.items.length) {
+      var list = el('ul', 'cin-list')
+      pu.items.forEach(function (it) {
+        var li = el('li'), name = S.lang === 'ar' && it.name_ar ? it.name_ar : (it.name_en || it.slug)
+        li.appendChild(el('b', '', name))
+        var bits = []
+        if (it.sizes && it.sizes.length) bits.push(it.sizes.join(' · '))
+        bits.push(t('units', { n: it.qty })); bits.push(day(it.last_at))
+        li.appendChild(el('small', '', bits.join(' · ')))
+        list.appendChild(li)
+      })
+      if (Number(pu.count) > pu.items.length) list.appendChild(el('li', 'cin-muted', t('more', { n: Number(pu.count) - pu.items.length })))
+      card.appendChild(row(t('bought'), list))
+    }
     var tags = c.suggested_tags || []
     if (tags.length) {
       var note = el('p', 'cin-note'); note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite')
