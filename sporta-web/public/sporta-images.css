@@ -255,14 +255,4 @@ html:lang(en) .brand-bar__item > span:dir(rtl) {
   padding-inline: 1rem !important;
 }
 .storefront-root main .campaign-brand-bar .brand-bar__track { margin-block: 0 !important; }
-/* BRANDBAR 1202 (owner, 2026-12-02: "fix brands style"). From 1024px the build lays the bar out as TWO grid columns (the heading's, sized to
- * its content, then the track's). With the heading hidden the track fell into the first, content-sized column: 219px wide at 1280px (215 at
- * 1024px, 221 at 1536px), its tiles squeezed to their 88px floor, a long name wrapped to two lines and the third tile ran out of the track
- * (scrollWidth 289 > 219). The bar is one column now and the track takes the whole width; a short list (four brands or fewer) sits in the
- * middle of the strip (`safe center`: a row that overflows still starts at its start edge, so no tile is ever cut off on the unreachable side). */
-@media (min-width: 1024px) {
-  .storefront-root main .campaign-brand-bar { grid-template-columns: minmax(0, 1fr) !important; }
-  .storefront-root main .campaign-brand-bar .brand-bar__track { grid-column: 1 / -1; width: 100%; }
-}
-.storefront-root main .campaign-brand-bar .brand-bar__track:has(> li:first-child:nth-last-child(-n+4)) { justify-content: safe center; }
 /* ==== end BRANDBAR 1122 */
