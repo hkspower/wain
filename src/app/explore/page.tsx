@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import ExploreClient from "./ExploreClient";
 
 export const metadata: Metadata = {
-  title: "Explore",
-  description: "Search and filter the best places to visit across Kuwait.",
+  title: "Places",
+  description: "The places along the Gulf Road: where to go in Kuwait before or after the race.",
 };
 
 export default function ExplorePage() {

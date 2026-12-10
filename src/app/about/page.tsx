@@ -29,16 +29,16 @@ export default function AboutPage() {
           on.
         </p>
         <p>
-          Race it on the web, or find the places that inspired the road in the
-          Explore guide. Either way, the only thing left to argue about is who is
-          driving.
+          It runs in the browser with nothing to install. The places guide is
+          still here for the spots along the road; the only thing left to argue
+          about is who is driving.
         </p>
       </div>
 
       <div className="mt-12 grid gap-4 sm:grid-cols-3">
         {[
-          { emoji: "🇰🇼", title: "Local first", text: "Curated by people who actually live here." },
-          { emoji: "✨", title: "Quality over quantity", text: "Every place earns its spot." },
+          { emoji: "🌙", title: "A real clock", text: "The sky over the Gulf Road is the real one, and racing opens at midnight." },
+          { emoji: "💡", title: "Flash to race", text: "Flash your headlights at a rival, agree a stake, and settle it." },
           { emoji: "🗣️", title: "Bilingual", text: "English and Arabic, side by side." },
         ].map((item) => (
           <div key={item.title} className="rounded-2xl border border-white/10 bg-night-800/50 p-5">
@@ -51,10 +51,10 @@ export default function AboutPage() {
 
       <div className="mt-12">
         <Link
-          href="/explore"
+          href="/race"
           className="inline-block rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700"
         >
-          Start exploring →
+          Play now →
         </Link>
       </div>
     </div>

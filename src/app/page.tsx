@@ -1,144 +1,106 @@
 import Link from "next/link";
-import PlaceCard from "@/components/PlaceCard";
-import { categories, getFeaturedPlaces, places } from "@/lib/places";
+import { assetUrl } from "@/game/cdn";
+import { CTA, GALLERY, HOWTO, INTRO, PILLARS, TAGLINE } from "@/lib/gameSite";
+import { SITE } from "@/lib/site";
+
+const shot = (file: string) => assetUrl(`/game/${file}`);
+const shot800 = (file: string) => assetUrl(`/game/${file.replace(".webp", "@800.webp")}`);
 
 export default function HomePage() {
-  const featured = getFeaturedPlaces();
-
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50 via-night-950 to-night-950">
-        <div className="pointer-events-none absolute -top-24 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-brand-900/60 blur-3xl" />
-        <div className="relative mx-auto max-w-6xl px-4 py-20 text-center sm:px-6 sm:py-28">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-900 bg-night-900 px-4 py-1.5 text-sm font-medium text-brand-400 shadow-sm">
-            🇰🇼 Your guide to Kuwait
+      {/* Hero — a real frame from the game behind the name. */}
+      <section className="relative overflow-hidden bg-night-950">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={shot("night.webp")}
+          srcSet={`${shot800("night.webp")} 800w, ${shot("night.webp")} 1600w`}
+          sizes="100vw"
+          alt="The corniche at half past two in the morning"
+          className="absolute inset-0 size-full object-cover opacity-45"
+          fetchPriority="high"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night-950/40 via-night-950/60 to-night-950" />
+        <div className="relative mx-auto max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-36">
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-900 bg-night-900/80 px-4 py-1.5 text-sm font-medium text-brand-400">
+            🇰🇼 Kuwait · Midnight to 05:50
           </p>
           <h1 className="site-h mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-            Night Racers.{" "}
+            {SITE.name}.{" "}
             <span className="bg-gradient-to-r from-brand-600 to-brand-400 bg-clip-text text-transparent">
               Own the road.
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-white/60">
-            <span dir="rtl" lang="ar" className="font-semibold text-white/85">
-              متسابقو الليل
+          <p className="mx-auto mt-6 max-w-xl text-lg text-white/70">
+            <span dir="rtl" lang="ar" className="font-semibold text-white/90">
+              {SITE.nameAr}
             </span>{" "}
-            — race the Gulf Road after dark. Take on rivals from Salmiya to the
-            Towers, and build the car that beats them.
+            — {TAGLINE.en}
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/race"
-              className="site-btn site-btn-primary rounded-xl px-6 py-3"
-            >
-              Start racing →
+            <Link href="/race" className="site-btn site-btn-primary rounded-xl px-6 py-3">
+              Play now →
             </Link>
-            <Link
-              href="/about"
-              className="site-btn site-btn-ghost rounded-xl px-6 py-3"
-            >
-              What is Night Racers?
+            <Link href="/game" className="site-btn site-btn-ghost rounded-xl px-6 py-3">
+              About the game
             </Link>
           </div>
-
           <div className="mt-14 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-sm text-white/70">
-            <span>
-              <strong className="text-white/85">{places.length}</strong> curated places
-            </span>
-            <span>
-              <strong className="text-white/85">6</strong> categories
-            </span>
-            <span>
-              <strong className="text-white/85">100%</strong> local picks
-            </span>
+            <span><strong className="text-white/90">8.5 km</strong> Gulf Road lap</span>
+            <span><strong className="text-white/90">Browser</strong> nothing to install</span>
+            <span><strong className="text-white/90">Online</strong> hub and crews</span>
           </div>
         </div>
       </section>
 
-      {/* Categories */}
+      {/* What it is */}
       <section className="site-section">
-        <div className="mb-8 flex items-end justify-between">
-          <div>
-            <h2 className="site-h text-2xl font-bold text-white sm:text-3xl">
-              Browse by mood
-            </h2>
-            <p className="mt-1 text-white/60">Whatever the plan, there&apos;s a place.</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {categories.map((cat) => (
-            <Link
-              key={cat.name}
-              href={`/explore?category=${encodeURIComponent(cat.name)}`}
-              className="group rounded-2xl border border-white/10 bg-night-900 p-5 text-center shadow-sm transition hover:-translate-y-1 hover:border-brand-900 hover:shadow-md"
-            >
-              <span className="text-3xl transition group-hover:scale-110">{cat.emoji}</span>
-              <h3 className="mt-3 text-sm font-bold text-white">{cat.name}</h3>
-              <p className="mt-1 text-xs text-white/70">{cat.blurb}</p>
-            </Link>
+        <p className="mx-auto max-w-3xl text-center text-lg text-white/70">{INTRO.en}</p>
+        <div className="mt-12 grid gap-6 sm:grid-cols-2">
+          {PILLARS.slice(0, 4).map((p) => (
+            <div key={p.title.en} className="rounded-2xl border border-white/10 bg-night-900 p-6">
+              <span className="text-3xl">{p.icon}</span>
+              <h3 className="site-h mt-3 text-lg font-bold text-white">{p.title.en}</h3>
+              <p className="mt-2 text-sm text-white/70">{p.body.en}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* Featured */}
+      {/* Frames from the game */}
       <section className="bg-night-900">
         <div className="site-section">
-          <div className="mb-8 flex items-end justify-between">
-            <div>
-              <h2 className="site-h text-2xl font-bold text-white sm:text-3xl">
-                Featured this week
-              </h2>
-              <p className="mt-1 text-white/60">The places everyone&apos;s talking about.</p>
-            </div>
-            <Link
-              href="/explore"
-              className="hidden text-sm font-semibold text-brand-400 hover:text-brand-400 sm:block"
-            >
-              View all →
-            </Link>
-          </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {featured.map((place) => (
-              <PlaceCard key={place.slug} place={place} />
+          <h2 className="site-h text-2xl font-bold text-white sm:text-3xl">From the road</h2>
+          <p className="mt-1 text-white/60">Real frames from the game, not mock-ups.</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+            {GALLERY.slice(1, 4).map((g) => (
+              <figure key={g.src} className="overflow-hidden rounded-2xl border border-white/10">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={shot800(g.src)}
+                  alt={g.alt.en}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover"
+                />
+              </figure>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How it works */}
+      {/* How to start */}
       <section className="site-section">
         <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">
-          How it works
+          {HOWTO.heading.en}
         </h2>
         <div className="mt-10 grid gap-8 sm:grid-cols-3">
-          {[
-            {
-              step: "1",
-              emoji: "🔎",
-              title: "Search or browse",
-              text: "Filter by category, area, or vibe — beaches, souqs, museums, malls.",
-            },
-            {
-              step: "2",
-              emoji: "📖",
-              title: "Get the local story",
-              text: "Every place comes with highlights, the best time to go, and honest tips.",
-            },
-            {
-              step: "3",
-              emoji: "🚗",
-              title: "Go!",
-              text: "Settle the group chat debate once and for all. Yalla, let's go.",
-            },
-          ].map((item) => (
-            <div key={item.step} className="relative rounded-2xl border border-white/10 p-6">
+          {HOWTO.steps.slice(0, 3).map((s) => (
+            <div key={s.icon} className="relative rounded-2xl border border-white/10 p-6">
               <span className="absolute -top-4 left-6 grid size-8 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
-                {item.step}
+                {s.icon}
               </span>
-              <span className="text-3xl">{item.emoji}</span>
-              <h3 className="mt-3 font-bold text-white">{item.title}</h3>
-              <p className="mt-1 text-sm text-white/60">{item.text}</p>
+              <h3 className="mt-2 font-bold text-white">{s.title.en}</h3>
+              <p className="mt-1 text-sm text-white/60">{s.body.en}</p>
             </div>
           ))}
         </div>
@@ -147,20 +109,22 @@ export default function HomePage() {
       {/* CTA */}
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-700 to-brand-500 px-6 py-14 text-center shadow-xl">
-          <div className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-night-900/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-12 -left-10 size-56 rounded-full bg-brand-600/20 blur-2xl" />
-          <h2 className="site-h text-3xl font-bold text-white sm:text-4xl">
-            Ready for the Gulf Road?
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-white">
-            Stop scrolling the group chat. Find tonight&apos;s plan in under a minute.
-          </p>
-          <Link
-            href="/explore"
-            className="mt-8 inline-block rounded-xl bg-night-900 px-7 py-3 font-bold text-brand-400 shadow-md transition hover:bg-night-800"
-          >
-            Explore places →
-          </Link>
+          <h2 className="site-h text-3xl font-bold text-white sm:text-4xl">{CTA.heading.en}</h2>
+          <p className="mx-auto mt-3 max-w-md text-white">{CTA.body.en}</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/race"
+              className="inline-block rounded-xl bg-night-900 px-7 py-3 font-bold text-brand-400 shadow-md transition hover:bg-night-800"
+            >
+              {CTA.play.en} →
+            </Link>
+            <Link
+              href="/hub"
+              className="inline-block rounded-xl border border-white/40 px-7 py-3 font-bold text-white transition hover:bg-white/10"
+            >
+              {CTA.hub.en}
+            </Link>
+          </div>
         </div>
       </section>
     </>
