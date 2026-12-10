@@ -28,3 +28,16 @@ zip's files over the site. It does not delete anything.
 - **Not in this zip:** the service worker, the stylesheets, the service pages and the fonts already on the
   server. The page keeps the server's current `sw.js`.
 - **Files** are `0644`, so the deployer keeps the modes.
+
+## The company page (10 December, second build)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-company-8519b123.zip` | `index.html`, `favicon.svg`, `og.png`, `sitemap.xml`, `robots.txt`, `llms.txt`, `404.html`, `manifest.webmanifest`, `icon.svg`, `logo.svg` | `8519b12354b0a65c56c492f17cf2599f18868b4c46736cd71b7c8565f2cfee0c` |
+
+- **The company page** as it stands on `claude/almuhalla-code-editor-hbzc8z` at `8270055`: the darker card
+  and panel borders (`--border` #959fab), the English "Contact us" button in the hero, and the «مشاريعنا الخاصة»
+  rail. It replaces `almuhallab-company-ccd79b53.zip` for the company page.
+- **Not in this zip:** `nizam.html`, `nokhatha.html` and `admin.html`, which also carry the new border token.
+  They need their own zips.
+- **Files** are `0644`, so the deployer keeps the modes.
