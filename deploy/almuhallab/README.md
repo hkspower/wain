@@ -15,3 +15,16 @@ zip's files over the site. It does not delete anything.
 - **Not in this zip:** the service worker, the stylesheets, the service pages and the fonts already on
   the server. The page keeps the server's current `sw.js`, and the fonts it references are on the server.
 - **Files** are `0644`, so the deployer keeps the modes.
+
+## The company page (10 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-company-ccd79b53.zip` | `index.html`, `favicon.svg`, `og.png`, `sitemap.xml`, `robots.txt`, `llms.txt`, `404.html`, `manifest.webmanifest`, `icon.svg`, `logo.svg` | `ccd79b53891799cc510ae69d2b8ece1b54cc6dc55727c0ff97a954b39f6fcbe4` |
+
+- **The company page** as it stands on `main` at `51512fc`: the fixed masthead with its spacer, the phone
+  bar without the tagline at the top, the voice button, the 14px labels, the 1.6px icon line, the colour
+  and token tidy-up, and the markup fixes.
+- **Not in this zip:** the service worker, the stylesheets, the service pages and the fonts already on the
+  server. The page keeps the server's current `sw.js`.
+- **Files** are `0644`, so the deployer keeps the modes.
