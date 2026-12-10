@@ -1168,6 +1168,11 @@ html[data-sporta-viewer-lock="gutter"] { scrollbar-gutter: stable; }
 }
 .catalog-product-lightbox[data-sporta-strip][data-sporta-loading]::before { inset-block: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
 @media (max-height: 559px) { .catalog-product-lightbox[data-sporta-strip][data-sporta-loading]::before { inset-block: 1rem; } }
+/* [pro-z] The open viewer is above the page's own fixed purchase row. On a phone that row's Add (and View bag) button is fixed at
+ * z-index 61 and the compiled lightbox at 60, so the button was drawn over the filmstrip's third thumbnail: a tap there added the
+ * product to the bag instead of showing the photo (viewer-pro: "a tap on the third thumbnail shows the third photo"; images-viewer
+ * crashed on the same cover). The viewer is a full-screen overlay, so lifting it above the row changes nothing it covers. */
+.catalog-product-lightbox:has(.sporta-viewer-zoombar) { z-index: 70; }
 @media (prefers-reduced-motion: reduce) {
   .catalog-product-lightbox[data-sporta-viewer],
   .catalog-product-lightbox[data-sporta-viewer] > img { animation: none; }
