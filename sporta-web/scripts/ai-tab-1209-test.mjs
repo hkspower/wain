@@ -11,7 +11,7 @@
 //               one line, 44px or more, the "AI" in the logo orange and the word readable on the header; no sideways scroll; the header is exactly as
 //               tall as without the block. 360 / 375 / 414 px: the row holds all seven without scrolling; 340 and 320 px: it scrolls inside itself
 //               and the last tab can be brought fully on screen. The product page has no menu (PRODUCT BACK 1120): no tab is shown. /backends: none.
-//   OPEN        a click opens the build's own panel (the compiled launcher is pressed, not copied), aria-expanded follows it, a second click closes it,
+//   OPEN        a click opens the build's own panel (the compiled launcher is pressed, not copied), aria-expanded follows it, its own close button closes it (the full-screen panel covers the tab while open),
 //               the panel's own close button closes it and the tab follows; a panel opened by the launcher itself is reflected on the tab.
 //   KEYBOARD    Tab reaches it right after Account, the focus ring is the menu row's own (the same 3px ring as the Account tab beside it), Enter opens, Space closes.
 //   RESILIENCE  the language toggle (React re-renders the header), a removed tab (it comes back and works), a second tab (removed), moving between
@@ -178,7 +178,9 @@ const openFlow = flow(async (srv, f, o) => {
   f.start = await opened(p)
   await p.click('[data-sporta-ai-tab] button'); await p.waitForSelector(PANEL, { timeout: 8000 }).catch(() => {}); await settle(p)
   f.open = await opened(p)
-  await p.click('[data-sporta-ai-tab] button'); await settle(p)
+  // the panel is full-screen on a phone and a large sheet on a desktop (AI FULL 1210): it covers the tab row while open, so it is closed
+  // by its own button here; the tab's state is read after the close, as before
+  await p.click(PANEL + ' > header > button'); await settle(p)
   f.closed = await opened(p)
   // the panel opened by the build's own launcher (a script presses it): the tab must show it
   await p.evaluate(() => document.querySelector('.app-header .navbar-ai').click()); await p.waitForSelector(PANEL, { timeout: 8000 }).catch(() => {}); await settle(p)
@@ -198,13 +200,13 @@ const OPEN = {
   hover: (f) => !f.error && f.hover === ORANGE,
   follows: (f) => !f.error && f.byLauncher.panel === true && f.byLauncher.expanded === 'true' && f.byClose.panel === false && f.byClose.expanded === 'false',
 }
-head('a click opens the build\'s own panel, a second click closes it, the tab follows the panel')
+head('a click opens the build\'s own panel, its own close button closes it (the full-screen panel covers the tab while open), the tab follows the panel')
 for (const [w, lang] of [[390, 'en'], [390, 'ar'], [1280, 'en'], [1280, 'ar']]) {
   const f = await openFlow({}, { path: '/shop', lang, w })
   const tag = `${lang} ${w}px`
   is(holds(OPEN.start, f), `${tag}: closed at first: aria-expanded false`, f.error || JSON.stringify(f.start))
   is(holds(OPEN.opens, f), `${tag}: a click opens the assistant panel; the tab says expanded and turns the logo orange; the compiled launcher says the same`, f.error || JSON.stringify(f.open))
-  is(holds(OPEN.closes, f), `${tag}: a second click closes it`, f.error || JSON.stringify(f.closed))
+  is(holds(OPEN.closes, f), `${tag}: its own close button closes it (the full-screen panel covers the tab while open)`, f.error || JSON.stringify(f.closed))
   is(holds(OPEN.follows, f), `${tag}: a panel opened by the launcher shows on the tab, and the panel's own close button clears it`, f.error || JSON.stringify([f.byLauncher, f.byClose]))
   if (w >= 1024) is(!f.error && f.hover === ORANGE, `${tag}: hover turns the word the logo orange`, f.error || String(f.hover))
   is(f.errs.length === 0, `${tag}: no page error while it opens and closes`, f.errs.join(' | '))
@@ -253,12 +255,16 @@ const keepFlow = flow(async (srv, f, o) => {
   f.removed = await read()
   await p.click('[data-sporta-ai-tab] button'); await p.waitForSelector(PANEL, { timeout: 8000 }).catch(() => {}); await settle(p)
   f.backWorks = await opened(p)
-  await p.click('[data-sporta-ai-tab] button'); await settle(p)
+  // the panel is full-screen on a phone and a large sheet on a desktop (AI FULL 1210): it covers the tab row while open, so it is closed
+  // by its own button here; the tab's state is read after the close, as before
+  await p.click(PANEL + ' > header > button'); await settle(p)
   await p.evaluate(() => { const li = document.querySelector('[data-sporta-ai-tab]'); li.parentNode.insertBefore(li.cloneNode(true), li) }); await p.waitForTimeout(500)
   f.cloned = await read()
   await p.click('[data-sporta-ai-tab] button'); await p.waitForSelector(PANEL, { timeout: 8000 }).catch(() => {}); await settle(p)
   f.clonedWorks = await opened(p)
-  await p.click('[data-sporta-ai-tab] button'); await settle(p)
+  // the panel is full-screen on a phone and a large sheet on a desktop (AI FULL 1210): it covers the tab row while open, so it is closed
+  // by its own button here; the tab's state is read after the close, as before
+  await p.click(PANEL + ' > header > button'); await settle(p)
   await p.evaluate(() => document.querySelector('.app-header .navbar-ai').remove())
   const before = f.t.errs.length
   await p.click('[data-sporta-ai-tab] button'); await p.waitForTimeout(500)
