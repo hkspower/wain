@@ -102,7 +102,7 @@ export default function GameSite({
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-night-950/70 via-night-950/80 to-night-950" />
 
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pb-28 sm:pt-20">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {/* ${arc} so the pill takes the Arabic face in Arabic mode.
                 .grn-label tracks 0.22em, and in Arabic that does not
                 letterspace the phrase, it breaks the joins — the one
@@ -413,13 +413,13 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
   // its own script. A single toggle labelled with the language you are
   // NOT reading is a puzzle in the one place a reader cannot afford one.
   return (
-    <div className="flex overflow-hidden rounded-lg border border-white/15 text-sm">
+    <div className="flex overflow-hidden rounded-lg border border-white/25 bg-night-950/80 text-sm backdrop-blur">
       <button
         type="button"
         onClick={() => onChange("en")}
         aria-pressed={lang === "en"}
         className={`px-3 py-1.5 font-semibold transition ${
-          lang === "en" ? "bg-night-900 text-night-950" : "text-white/60 hover:text-white"
+          lang === "en" ? "bg-white text-night-950" : "text-white/70 hover:text-white"
         }`}
       >
         English
@@ -430,7 +430,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
         aria-pressed={lang === "ar"}
         lang="ar"
         className={`grn-ar px-3 py-1.5 font-semibold transition ${
-          lang === "ar" ? "bg-night-900 text-night-950" : "text-white/60 hover:text-white"
+          lang === "ar" ? "bg-white text-night-950" : "text-white/70 hover:text-white"
         }`}
       >
         العربية

@@ -1633,6 +1633,9 @@ html[data-cluster-theme="neon"] .tach-cluster {
 @media (max-width: 639px) {
   .site-nav-links { display: none; }
   .site-menu { display: block; }
+  /* Phone touch targets: at least 44px tall. */
+  .site-cta { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  .site-footer a { min-height: 2.75rem; }
   .site-cta { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
 }
 
