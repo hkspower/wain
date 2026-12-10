@@ -83,15 +83,16 @@
         "note": "the static fallback, used only while the database is down: the shop's 32 products, not the catalogue's 46"
       },
       "public/sporta-ui-colours.css": {
-        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
-        "deploy": "deploy-20261206T071206Z-ec7c1e3",
-        "date": "2026-12-06",
-        "note": "shipped by another session at 02:37 UTC, read back from the deploy job log"
+        "ref": "1e9b6e1d8af6bb5a0d6ceba7f74da15f7617bb05",
+        "deploy": "deploy-20261210T181729Z-1e9b6e1",
+        "date": "2026-12-10",
+        "note": "Deployed at 1e9b6e1d with the pending CSS set (plan and apply, 2 replaced; the other seven were already identical to live). Served bytes measured after the copy. Earlier: shipped by another session at 02:37 UTC, read back from the deploy job log"
       },
       "public/sporta-home-trim.css": {
-        "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
-        "deploy": "deploy-20261119T173728Z-e5224be",
-        "date": "2026-11-19"
+        "ref": "1e9b6e1d8af6bb5a0d6ceba7f74da15f7617bb05",
+        "deploy": "deploy-20261210T181729Z-1e9b6e1",
+        "date": "2026-12-10",
+        "note": "Deployed at 1e9b6e1d with the pending CSS set (plan and apply, 2 replaced; the other seven were already identical to live). Served bytes measured after the copy."
       },
       "public/sporta-admin-brands.js": {
         "ref": "96c0382ea668fd27c352eba76c112491cb506093",
