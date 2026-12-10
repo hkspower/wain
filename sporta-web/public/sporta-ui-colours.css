@@ -393,3 +393,52 @@ html:not(.dark):not([data-theme="dark"]) .admin-login .admin-login__form-panel :
   background-color: #171a1e;
 }
 /* ==== end TILE-FALLBACK-1112 */
+
+/* ==== AI FULL 1210 (2026-12-10, owner: "make sporta ai full layout ajax") =======================================================
+ * The Sporta AI panel was a floating card: 24rem wide and 70% of the screen tall, over the shop. Now it is a full layout:
+ *   phone (under 640px): the whole screen. The header sits under the notch, the conversation fills the middle, the box and Send are at the bottom.
+ *   desktop (640px and up): one large centred sheet, 56rem wide and up to 48rem tall, with the answers at 16px.
+ * The box is already 16px (the shop's own form rule, so a phone does not zoom in on focus) and 48px tall, and this section leaves it alone.
+ * The starter questions are 27px tall on a desktop and get 44px here (on a phone the shop's own 44px tap rule already gives them that). The answers already come in without a page reload (a fetch to api.php?r=assistant that appends the answer in place); this
+ * section changes the shape and the type only. The compiled panel's own classes are kept: its box is set here with !important.
+ * Proof: npm run test:ai-full-layout (phone and desktop geometry, text sizes, the box and the answer by fetch, no navigation). */
+[role="dialog"]:has(> header > img[src$="favicon-192.png"]) {
+  inset: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+}
+[role="dialog"]:has(> header > img[src$="favicon-192.png"]) [class*="max-w-[85%]"] {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+[role="dialog"]:has(> header > img[src$="favicon-192.png"]) button.rounded-full {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+@media (min-width: 640px) {
+  [role="dialog"]:has(> header > img[src$="favicon-192.png"]) {
+    inset: auto !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(56rem, calc(100vw - 3rem)) !important;
+    height: min(48rem, calc(100dvh - 3rem)) !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-radius: 1.25rem !important;
+    box-shadow: 0 1.5rem 4rem rgba(23, 26, 30, .28) !important;
+  }
+  [role="dialog"]:has(> header > img[src$="favicon-192.png"]) [class*="max-w-[85%]"] {
+    max-width: 78%;
+  }
+}
+/* ==== end AI FULL 1210 */

@@ -1010,6 +1010,20 @@
       ]
     },
     {
+      "name": "ai-full-layout",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 900,
+      "minOk": 28,
+      "parse": "auto",
+      "measuredSec": 120,
+      "quick": false,
+      "triggers": [
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
       "name": "size-chooser",
       "needs": "browser",
       "parallelSafe": true,
