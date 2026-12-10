@@ -611,6 +611,9 @@ function payrec_export_csv(PDO $db, array $get): never {
     $from = is_string($get['from'] ?? null) ? $get['from'] : '';
     $to = is_string($get['to'] ?? null) ? $get['to'] : '';
     $tz = ($get['tz'] ?? 'kuwait') === 'utc' ? 'utc' : 'kuwait';
+    // The shape is checked first: createFromFormat() THROWS (an uncaught ValueError, a 500) on a NUL byte, and a
+    // date with a NUL in it is simply not a date.
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $to)) store_fail('invalid_dates');
     $a = DateTimeImmutable::createFromFormat('!Y-m-d', $from, new DateTimeZone('UTC'));
     $z = DateTimeImmutable::createFromFormat('!Y-m-d', $to, new DateTimeZone('UTC'));
     if (!$a || !$z || $a->format('Y-m-d') !== $from || $z->format('Y-m-d') !== $to) store_fail('invalid_dates');

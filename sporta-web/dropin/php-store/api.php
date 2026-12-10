@@ -269,7 +269,9 @@ if ($r === 'content') {
     // storefront makes one request for everything the owner can reword.
     // The favicon the owner picked (null until one is): the same answer carries it so a page the SEO renderer did not serve (the cart, the
     // checkout, the account pages) can point its icon links at it too, with no extra request.
-    store_out(store_site_content($db) + ['returns' => store_returns_policy($db), 'site_icon' => store_site_icon_urls($db)]);
+    // The owner's categories (CATEGORIES-1202, categories.php): names, order and shown / hidden, the four built-ins when nothing is saved.
+    store_out(store_site_content($db) + ['returns' => store_returns_policy($db), 'site_icon' => store_site_icon_urls($db),
+        'categories' => store_categories_public($db)]);
 }
 
 // One size of the owner's favicon, as PNG bytes. The ?v= is the content hash (site-icon.php), so the answer is cached for a year and a new icon is a
@@ -407,7 +409,17 @@ if ($r === 'discount' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
     $priced = store_price_lines($db, $items);
     $sub = array_sum(array_column($priced, 'line_fils'));
-    $res = store_discounts_for($db, $priced, $sub, $code);
+    // The same signed-in session the order route reads (the header, a JSON body, not cross-site), so the quote and the
+    // order compute the new-customer offer from the same account (review 2026-12-09: a guest quote never sees it).
+    $quoteAccountId = null;
+    if (($_SERVER['HTTP_X_SPORTA_CUSTOMER'] ?? '') === '1'
+        && strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) === 'application/json'
+        && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'cross-site') {
+        $quoteUser = customer_current_user($db);
+        $quoteAccountId = $quoteUser === null ? null : (int)$quoteUser['id'];
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    }
+    $res = store_discounts_for($db, $priced, $sub, $code, $quoteAccountId);
     // Only a FAILED lookup stays counted. A shopper re-checking a basket with
     // a code that works is not guessing; a script walking SAVE10, SAVE15,
     // SAVE20 is, and thirty wrong answers in ten minutes is far past anyone
@@ -686,8 +698,8 @@ if ($r === 'say') {
 if ($r === 'review_invite') {
     $order = store_review_order(
         $db,
-        trim((string)($_GET['o'] ?? '')),
-        trim((string)($_GET['t'] ?? '')),
+        store_text_arg($_GET['o'] ?? null),
+        store_text_arg($_GET['t'] ?? null),
     );
     // ONE ANSWER FOR "no such order", "wrong signature" and "cancelled". They
     // are the same thing to the caller and telling them apart would turn this
@@ -714,8 +726,8 @@ if ($r === 'review') {
     $in = store_body(8192);
     $order = store_review_order(
         $db,
-        trim((string)($in['track_id'] ?? '')),
-        trim((string)($in['token'] ?? '')),
+        store_text_arg($in['track_id'] ?? null),
+        store_text_arg($in['token'] ?? null),
     );
     if (!$order) store_fail('invalid_review_link', 404);
 
@@ -1018,7 +1030,7 @@ if ($r === 'order' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     // not a guess, and must never be refused because of somebody else's
     // guessing. A code that works gives its hit back.
     $discountAttempt = trim($discountCode) !== '' ? store_discount_attempt($db) : null;
-    $disc = store_discounts_for($db, $lines, $subtotalFils, $discountCode);
+    $disc = store_discounts_for($db, $lines, $subtotalFils, $discountCode, $customerAccountId);
     if ($disc['error'] !== null) store_fail($disc['error']);
     if ($discountAttempt !== null) store_discount_succeeded($db, $discountAttempt);
     $discountFils = $disc['total_fils'];
@@ -1215,7 +1227,7 @@ if ($r === 'order' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // discount-release.mysql.sql imported yet.
         if ($disc['applied'] && store_column_exists($db, 'orders', 'discount_ids')) {
             $db->prepare('update orders set discount_ids = ? where id = ?')->execute([
-                json_encode(array_values(array_map('intval', array_column($disc['applied'], 'id')))),
+                json_encode(array_values(array_filter(array_map('intval', array_column($disc['applied'], 'id')), fn ($i) => $i > 0))),
                 $orderId,
             ]);
         }

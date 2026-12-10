@@ -882,6 +882,10 @@ function store_wa_e164(?string $raw): ?string {
 // The customer's WhatsApp "confirmed" is skipped for a cancelled order for the
 // same reason: it would tell someone their cancelled order is confirmed.
 function store_payment_settled(PDO $db, int $orderId, string $newStatus, string $fulfilment = 'unfulfilled'): void {
+    // Loyalty points for a paid order (loyalty.php): once, idempotent, never throws.
+    // A cancelled order whose money was collected still keeps its points, the same as
+    // its paid mark (see the note above); phase 2 decides refunds.
+    if ($newStatus === 'paid') store_loyalty_earn($db, $orderId);
     $noShip = in_array($fulfilment, ['shipped', 'delivered', 'cancelled'], true);
     // 'failed' keeps its message whatever the state: a "PAYMENT FAILED — do
     // not ship" is never wrong, and no caller passes it today.
@@ -2217,7 +2221,7 @@ function store_setting_row(PDO $db, string $name, bool $invalidate = false): arr
 // and a home page that renders nothing because a SELECT missed is a worse
 // outcome than a home page that renders the values it shipped with.
 const STORE_SETTING_DEFAULTS = [
-    'hero'      => ['speed_ms' => 6500, 'shuffle' => false, 'size' => 'tall', 'autoplay' => true],
+    'hero'      => ['speed_ms' => 6500, 'shuffle' => false, 'size' => 'short', 'autoplay' => true],
     'promo_bar' => ['enabled' => false, 'text_en' => '', 'text_ar' => '', 'href' => '',
                     'starts_at' => null, 'ends_at' => null, 'tone' => 'brand',
                     'show_dot' => true, 'alignment' => 'center'],
@@ -2319,7 +2323,17 @@ const STORE_CONTENT_MAX_OVERRIDES = 300;
 const STORE_CONTENT_MAX_BYTES = 60000;
 const STORE_CONTENT_CONTACT_KEYS = [
     'phone', 'whatsapp', 'email', 'address_en', 'address_ar', 'instagram', 'tiktok', 'snapchat', 'x',
+    'google_ads_id', 'google_ads_label', 'meta_pixel_id', 'tiktok_pixel_id',
 ];
+// Google Ads (owner, 2026-12-03: "add google ads setup", store the ID only): the conversion account ID ("AW-" and 6 to 12 digits) and
+// the conversion label. Stored for the day the owner decides on consent; NO tag is loaded from them by this release.
+const STORE_GOOGLE_ADS_ID_RE = '/^AW-[0-9]{6,12}$/D';
+const STORE_GOOGLE_ADS_LABEL_RE = '/^[A-Za-z0-9_\\-]{4,40}$/D';
+// Paid-social pixels (owner, 2026-12-03: "make sponsor setup social media"): the Meta Pixel ID is 15 or 16 digits, the
+// TikTok Pixel code is 20 upper-case letters or digits. Stored here; the storefront loads a pixel only after the shopper
+// accepts cookies (sporta-features.js PIXELS-1203), so a stored ID alone sends nothing.
+const STORE_META_PIXEL_RE = '/^[0-9]{15,16}$/D';
+const STORE_TIKTOK_PIXEL_RE = '/^[A-Z0-9]{20}$/D';
 // Digits (Western or Arabic-Indic) next to a Kuwaiti-dinar mark, either side.
 const STORE_CONTENT_PRICE_RE = '/(?:[0-9\x{0660}-\x{0669}][0-9\x{0660}-\x{0669}.,\x{066B}\x{066C}]*[\s\x{00A0}\x{202F}]*(?:KWD|K\.?\s?D\.?|\x{062F}\.?\s?\x{0643}\.?)(?![A-Za-z\x{0600}-\x{06FF}]))|(?:(?<![A-Za-z\x{0600}-\x{06FF}])(?:KWD|K\.?\s?D\.?|\x{062F}\.?\s?\x{0643}\.?)[\s\x{00A0}\x{202F}]*[0-9\x{0660}-\x{0669}])/iu';
 
@@ -2416,6 +2430,22 @@ function store_content_contact(mixed $raw): array {
     foreach (['instagram', 'tiktok', 'snapchat', 'x'] as $network) {
         $out[$network] = store_content_social($raw[$network] ?? null, $network);
     }
+    $gid = trim(store_input_string($raw['google_ads_id'] ?? null, 'contact_google_ads_id', 32));
+    if ($gid !== '' && !preg_match(STORE_GOOGLE_ADS_ID_RE, $gid)) store_fail('invalid_contact_google_ads_id');
+    $out['google_ads_id'] = $gid;
+    $glabel = trim(store_input_string($raw['google_ads_label'] ?? null, 'contact_google_ads_label', 64));
+    if ($glabel !== '' && !preg_match(STORE_GOOGLE_ADS_LABEL_RE, $glabel)) store_fail('invalid_contact_google_ads_label');
+    // A label without its account ID would be an orphan that the storefront can never use (review 2026-12-03).
+    // When the save does not send the ID at all, the stored ID is merged in by store_site_content_save, which checks again.
+    if ($glabel !== '' && $gid === '' && is_array($raw) && array_key_exists('google_ads_id', $raw)) store_fail('google_ads_label_needs_id');
+    $out['google_ads_label'] = $glabel;
+    // Paid-social pixels: digits only (the Meta ID is sent as typed without spaces), upper-case code for TikTok.
+    $meta = preg_replace('/[\s\-]/', '', store_ascii_digits(store_input_string($raw['meta_pixel_id'] ?? null, 'contact_meta_pixel_id', 32))) ?? '';
+    if ($meta !== '' && !preg_match(STORE_META_PIXEL_RE, $meta)) store_fail('invalid_contact_meta_pixel_id');
+    $out['meta_pixel_id'] = $meta;
+    $tt = strtoupper(trim(store_input_string($raw['tiktok_pixel_id'] ?? null, 'contact_tiktok_pixel_id', 32)));
+    if ($tt !== '' && !preg_match(STORE_TIKTOK_PIXEL_RE, $tt)) store_fail('invalid_contact_tiktok_pixel_id');
+    $out['tiktok_pixel_id'] = $tt;
     return $out;
 }
 
@@ -2443,6 +2473,11 @@ function store_site_content(PDO $db): array {
         $value = $stored[$key] ?? '';
         $contact[$key] = is_string($value) ? mb_substr($value, 0, 300) : '';
     }
+    // A stored Google Ads value that does not match its rule is read as empty (a row edited by hand is never shown as an ID).
+    if (!preg_match(STORE_GOOGLE_ADS_ID_RE, $contact['google_ads_id'])) $contact['google_ads_id'] = '';
+    if (!preg_match(STORE_GOOGLE_ADS_LABEL_RE, $contact['google_ads_label'])) $contact['google_ads_label'] = '';
+    if (!preg_match(STORE_META_PIXEL_RE, $contact['meta_pixel_id'])) $contact['meta_pixel_id'] = '';
+    if (!preg_match(STORE_TIKTOK_PIXEL_RE, $contact['tiktok_pixel_id'])) $contact['tiktok_pixel_id'] = '';
     $v = $raw['v'] ?? 0;
     return ['v' => is_int($v) && $v > 0 ? $v : 0, 'overrides' => $overrides, 'contact' => $contact, 'share' => store_content_share_read($raw['share'] ?? null)];
 }
@@ -2511,10 +2546,21 @@ function store_site_content_save(PDO $db, array $body): array {
     $share = array_key_exists('share', $body) && $body['share'] !== null
         ? store_content_share($body['share'])
         : store_site_content($db)['share'];
+    $contact = store_content_contact($body['contact'] ?? null);
+    // A save that does not carry the Google Ads keys (the text editor and older screens do not send them) keeps the stored ones.
+    $sentContact = is_array($body['contact'] ?? null) ? $body['contact'] : [];
+    $pixelKeys = ['google_ads_id', 'google_ads_label', 'meta_pixel_id', 'tiktok_pixel_id'];
+    if (array_diff($pixelKeys, array_keys($sentContact)) !== []) {
+        $storedContact = store_site_content($db)['contact'];
+        foreach ($pixelKeys as $k) {
+            if (!array_key_exists($k, $sentContact)) $contact[$k] = $storedContact[$k] ?? '';
+        }
+        if ($contact['google_ads_label'] !== '' && $contact['google_ads_id'] === '') store_fail('google_ads_label_needs_id');
+    }
     $value = [
         'v' => 0,
         'overrides' => array_values($kept),
-        'contact' => store_content_contact($body['contact'] ?? null),
+        'contact' => $contact,
         'share' => $share,
     ];
     // Measured with room for the version number, which is filled in below.
@@ -3284,13 +3330,59 @@ function store_discount_amount(array $d, int $eligibleFils): int {
     return max(0, min($off, $eligibleFils));
 }
 
+// THE NEW-CUSTOMER OFFER (owner, 2026-12-09: "30% for the total from each order for a new registered user's first 3 orders").
+// A signed-in account's first N orders get P% off the goods. Read from the setting new_customer_offer
+// ({"enabled", "percent", "orders"}); a missing or malformed row reads as the defaults (on, 30%, 3 orders).
+// It is an automatic rule: store_discounts_for() ranks it with the others, the 60% cap applies, and the
+// quote and the order compute it from the same code. Only a SIGNED-IN account has it (a guest has no
+// history to count). "Placed" orders are every order except a failed payment and an order the shop
+// cancelled: a shopper cannot reset the count by abandoning a payment.
+const STORE_NEW_CUSTOMER_DEFAULT = ['enabled' => true, 'percent' => 30, 'orders' => 3];
+
+function store_new_customer_offer_config(PDO $db): array {
+    $raw = [];
+    try {
+        $raw = store_setting_row($db, 'new_customer_offer');
+    } catch (Throwable $e) {
+        $raw = [];
+    }
+    $enabled = array_key_exists('enabled', $raw) ? $raw['enabled'] : STORE_NEW_CUSTOMER_DEFAULT['enabled'];
+    if (!is_bool($enabled)) $enabled = !($enabled === 0 || $enabled === '0' || $enabled === 'false');
+    $percent = array_key_exists('percent', $raw) ? $raw['percent'] : STORE_NEW_CUSTOMER_DEFAULT['percent'];
+    $percent = is_numeric($percent) ? (int)$percent : STORE_NEW_CUSTOMER_DEFAULT['percent'];
+    if ($percent < 1 || $percent > 50) $percent = STORE_NEW_CUSTOMER_DEFAULT['percent'];
+    $orders = array_key_exists('orders', $raw) ? $raw['orders'] : STORE_NEW_CUSTOMER_DEFAULT['orders'];
+    $orders = is_numeric($orders) ? (int)$orders : STORE_NEW_CUSTOMER_DEFAULT['orders'];
+    if ($orders < 1 || $orders > 10) $orders = STORE_NEW_CUSTOMER_DEFAULT['orders'];
+    return ['enabled' => $enabled, 'percent' => $percent, 'orders' => $orders];
+}
+
+// The offer as a rule row (id 0: a virtual rule, nothing to count or give back), or null.
+function store_new_customer_offer(PDO $db, ?int $accountId): ?array {
+    if ($accountId === null || $accountId <= 0) return null;
+    $cfg = store_new_customer_offer_config($db);
+    if (!$cfg['enabled']) return null;
+    $q = $db->prepare(
+        "select count(*) from orders
+          where customer_account_id = ? and payment_status <> 'failed' and fulfilment_status <> 'cancelled'"
+    );
+    $q->execute([$accountId]);
+    if ((int)$q->fetchColumn() >= $cfg['orders']) return null;
+    return [
+        'id' => 0, 'kind' => 'auto', 'code' => null, 'type' => 'percent', 'value' => $cfg['percent'],
+        'label' => 'New customer: ' . $cfg['percent'] . '% off your first ' . $cfg['orders'] . ' orders',
+        'min_order' => 0, 'category' => null, 'starts_at' => null, 'ends_at' => null,
+        'usage_limit' => 0, 'used_count' => 0, 'active' => 1,
+    ];
+}
+
 // Every live rule, with the typed code (if any) resolved.
 //
 // Returns ['applied' => [...], 'total_fils' => int, 'error' => ?string]. An
 // unusable code is reported, never silently ignored: a customer who typed
 // SAVE10 and was charged full price will not assume they mistyped, they will
 // assume the shop cheated them.
-function store_discounts_for(PDO $db, array $lines, int $subtotalFils, ?string $code): array {
+function store_discounts_for(PDO $db, array $lines, int $subtotalFils, ?string $code, ?int $customerAccountId = null): array {
     $now = gmdate('Y-m-d H:i:s');
     $applied = [];
     $error = null;
@@ -3324,6 +3416,11 @@ function store_discounts_for(PDO $db, array $lines, int $subtotalFils, ?string $
         if ($usable($d) !== null) continue;
         $off = store_discount_amount($d, $eligible($d['category']));
         if ($off > 0) $scored[] = ['d' => $d, 'off' => $off];
+    }
+    $offer = store_new_customer_offer($db, $customerAccountId);
+    if ($offer !== null) {
+        $offOff = store_discount_amount($offer, $subtotalFils);
+        if ($offOff > 0) $scored[] = ['d' => $offer, 'off' => $offOff];
     }
     usort($scored, fn ($a, $b) => $b['off'] <=> $a['off']);
     foreach ($scored as $s) {
@@ -3386,6 +3483,7 @@ function store_discounts_claim(PDO $db, array $applied): bool {
           where id = ? and (usage_limit = 0 or used_count < usage_limit)'
     );
     foreach ($applied as $a) {
+        if ((int)$a['id'] <= 0) continue; // a virtual rule (the new-customer offer) has no row to count
         $st->execute([$a['id']]);
         if ($st->rowCount() !== 1) return false;
     }
@@ -4221,8 +4319,20 @@ function store_review_sig(string $trackId): string {
     $cfg = store_config();
     // 32 hex characters. This gates a 20% code on one order, not a bank
     // transfer; 128 bits is far past what forging it is worth.
-    return substr(hash_hmac('sha256', 'review' . "\0" . $trackId,
-                            (string)($cfg['cron_key'] ?? '')), 0, 32);
+    // 2026-12-03: signed with a key of its own, derived from the cron key by a purpose label (the same as the invoice key),
+    // so the cron secret is never used directly and a review token cannot be replayed as another kind of token. Review
+    // links sent before this change are still accepted (store_review_sig_legacy).
+    $own = hash_hmac('sha256', 'sporta-review-key-v1', (string)($cfg['cron_key'] ?? ''), true);
+    return substr(hash_hmac('sha256', 'review' . "\0" . $trackId, $own), 0, 32);
+}
+
+// The construction used before 2026-12-03: the same HMAC keyed on the raw cron_key. Review links
+// already sent in e-mail carry it, so it is still ACCEPTED (never issued) so those links keep working.
+// It proves the same thing the new one does (the shop issued the link), so accepting it is no weaker
+// than before the change. Review links never expire, so this stays until the owner sets a date (suggested: 2027-01-31) after which it can be removed.
+function store_review_sig_legacy(string $trackId): string {
+    $cfg = store_config();
+    return substr(hash_hmac('sha256', 'review' . "\0" . $trackId, (string)($cfg['cron_key'] ?? '')), 0, 32);
 }
 
 // Constant-time compare, because a byte-at-a-time strcmp on a signature is a
@@ -4233,7 +4343,10 @@ function store_review_token_ok(string $trackId, string $token): bool {
     // of an empty secret — which is to say, forgeable by anyone who reads this
     // file. Fail closed rather than issue codes to strangers.
     if (($cfg['cron_key'] ?? '') === '') return false;
-    return hash_equals(store_review_sig($trackId), $token);
+    // Both are compared in full (no short-circuit on the first), so the time taken does not say which matched.
+    $current = hash_equals(store_review_sig($trackId), $token);
+    $legacy = hash_equals(store_review_sig_legacy($trackId), $token);
+    return $current || $legacy;
 }
 
 // ------------------------------------------- customer email verification
@@ -4271,10 +4384,14 @@ function customer_verify_ready(PDO $db): bool {
 // verifies (fail closed: the order number still opens the limited invoice).
 const STORE_INVOICE_KEY_TTL = 7 * 86400;
 
+// 2026-12-03 (owner: "make invoice key", answer "keep it, make it safe"): the invoice key is signed with a key of its OWN,
+// derived from the cron key by a purpose label, so the cron secret is never used directly to sign a customer's link and a
+// key made for one purpose cannot be replayed as another. Still bound to the order number and the expiry (7 days). Keys
+// issued before this change are still accepted until they expire (store_invoice_sig_legacy).
 function store_invoice_sig(string $trackId, int $exp): string {
     $cfg = store_config();
-    return substr(hash_hmac('sha256', 'invoice' . "\0" . $trackId . "\0" . $exp,
-                            (string)($cfg['cron_key'] ?? '')), 0, 32);
+    $own = hash_hmac('sha256', 'sporta-invoice-key-v1', (string)($cfg['cron_key'] ?? ''), true);
+    return substr(hash_hmac('sha256', 'invoice' . "\0" . $trackId . "\0" . $exp, $own), 0, 32);
 }
 
 function store_invoice_key(string $trackId, ?int $now = null): ?string {
@@ -4283,12 +4400,22 @@ function store_invoice_key(string $trackId, ?int $now = null): ?string {
     return $exp . '.' . store_invoice_sig($trackId, $exp);
 }
 
+// The signature used before 2026-12-03 (the same HMAC keyed on the raw cron_key). Keys already in customers' hands carry it,
+// so it is still ACCEPTED on read until its own expiry (at most the 7-day TTL, which makes this sunset automatic). It is never issued.
+function store_invoice_sig_legacy(string $trackId, int $exp): string {
+    $cfg = store_config();
+    return substr(hash_hmac('sha256', 'invoice' . "\0" . $trackId . "\0" . $exp, (string)($cfg['cron_key'] ?? '')), 0, 32);
+}
+
 function store_invoice_key_ok(string $trackId, mixed $key, ?int $now = null): bool {
     if (!is_string($key) || $trackId === '' || (string)(store_config()['cron_key'] ?? '') === '') return false;
     if (!preg_match('/^([0-9]{9,11})\.([a-f0-9]{32})$/D', $key, $m)) return false;
     $exp = (int)$m[1];
     if ($exp < ($now ?? time()) || $exp > ($now ?? time()) + STORE_INVOICE_KEY_TTL + 60) return false;
-    return hash_equals(store_invoice_sig($trackId, $exp), $m[2]);
+    // Both are compared in full, so the time taken does not say which one matched.
+    $current = hash_equals(store_invoice_sig($trackId, $exp), $m[2]);
+    $legacy = hash_equals(store_invoice_sig_legacy($trackId, $exp), $m[2]);
+    return $current || $legacy;
 }
 
 // What a caller holding only the order number may see of the buyer: the
@@ -4303,6 +4430,12 @@ function store_invoice_limited_name(string $name): string {
 // The order a review link points at, or null. Only real, non-cancelled orders
 // can be reviewed: there is nothing to say about an order that never happened,
 // and a cancelled one would be a code for no purchase.
+// A query or body value as text: a string is trimmed, anything else (an array from ?t[]=, a number, null) is an empty string,
+// so a crafted request gets a refusal and never a PHP warning from a cast.
+function store_text_arg(mixed $v): string {
+    return is_string($v) ? trim($v) : "";
+}
+
 function store_review_order(PDO $db, string $trackId, string $token): ?array {
     if ($trackId === '' || !store_review_token_ok($trackId, $token)) return null;
     $q = $db->prepare('select o.id, o.track_id, o.customer_name, o.customer_lang,
@@ -4406,6 +4539,9 @@ require_once __DIR__ . '/seo-config.php';
 require_once __DIR__ . '/site-icon.php';
 // The live catalogue (/catalogue, the PDF, the crawler's JSON-LD): one builder and the owner's settings row, no migration: catalogue.php.
 require_once __DIR__ . '/catalogue.php';
+// The owner's categories (names, order, shown or hidden; settings row `categories`, no migration): categories.php (CATEGORIES-1202).
+require_once __DIR__ . '/categories.php';
+require_once __DIR__ . '/loyalty.php';
 
 // ------------------------------------------------- device passcode (quick unlock)
 //
