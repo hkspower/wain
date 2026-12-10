@@ -779,6 +779,15 @@ html[data-theme="dark"] .storefront-root :is(p, li, span).text-amber-700 { color
 }
 /* ==== end SHAPE-1111 */
 
+/* ==== SHAPE 1210 (2026-12-10, owner: "fix them", after the round-shape check of the live pages): the empty-cart tile kept the bundle's
+ * 24px corner, the only box a shopper sees that is off the scale. It takes the scale's "large" role (1.25rem, as the empty wishlist tile
+ * already has). Nothing else changes: the tile's size, its icon and its colour are the bundle's. The hero's pause and arrow buttons and
+ * its dots stay pills, as SHAPE-1111 keeps them. */
+:root .storefront-root .purchase-empty__icon {
+  border-radius: var(--sporta-shape-large, 1.25rem);
+}
+/* ==== end SHAPE 1210 */
+
 /* ==== NAMES-1111: product names on cards and on the product page (2026-11-11, owner: "improve product names") ==========
  * Live audit of the captured markup: a card name is a tailwind line-clamp-2 h3 that the live rules turned into a flow-root box, so
  * the clamp did not hold for a name of three lines (it pushed the price down and the cards in the row came out different), the
