@@ -2467,14 +2467,14 @@ export const TRIKE_NOSE = {
   z: 2.27,
   /** Half the opening across: the tyre's half width, its steering sweep
    *  (about 80 mm at 30 degrees) and a margin. */
-  halfW: 0.235,
+  halfW: 0.46,
   /** The roof of the opening: just above the top of the tyre (0.645) and
    *  under the bonnet's leading edge, which falls to 0.66 at the nose. A
    *  higher roof (0.71 was tried) cuts a notch out of the bonnet's lip. */
-  top: 0.65,
+  top: 1.32,
   /** How far back it runs: behind the tyre, so the wheel stands in a
    *  tunnel and not a notch. */
-  back: 1.8,
+  back: 1.55,
   /** The opening is cut from the ground up, so it also takes whatever
    *  hangs below the nose. */
   floor: -0.5,
@@ -2489,7 +2489,7 @@ export const TRIKE_NOSE = {
  * the machine, so it is named here once for the build (createCar), the
  * wells cut for the tyres, the arches over them and the tests.
  */
-export const TRIKE_FRONT_R = 0.86;
+export const TRIKE_FRONT_R = 1.72;
 export const TRIKE_REAR_R = 1.4;
 
 /** Whether a point (group units) is inside the front wheel's opening. */
@@ -9458,6 +9458,9 @@ export function createCar(colors: CarColors): THREE.Group {
     // rolling rate of every four-wheeled car in the game to fix a
     // three-wheeler.
     if (rMul !== 1) wheel.userData.rMul = rMul;
+    // The nose tyre of a trike stands out past the nose, so it is not part of
+    // the length the card publishes: the fit and tests/size.mjs both skip it.
+    if (colors.trike && Math.abs(wx) < 0.2) wheel.userData.lengthExempt = true;
     group.add(wheel);
     wheels.push(wheel);
     // A wheel on the centreline has no flank to cut an arch into. The
@@ -10787,7 +10790,9 @@ export function createCar(colors: CarColors): THREE.Group {
     // off the paint"; the car's own pictures show a cream plate wider than
     // what it is stuck to).
     const hoodMark = style === "gtr" ? GTR_BULGE_W - 2 * GTR_BULGE_R - 0.02 : 0.8;
-    lay(bCabBack ? 1.15 : 1.45, hoodMark, "demon-hood");
+    // A trike's nose is cut open for its tall front wheel from z 1.55 forward,
+    // so its mark sits back on the bonnet that is left.
+    lay(colors.trike ? 1.3 : bCabBack ? 1.15 : 1.45, hoodMark, "demon-hood");
     // And on the tail, where the car behind is looking. It was on the boot
     // lid, 0.18 m of bare paint between the wiper and the third brake
     // light's bar, and the wing's plane 0.46 m up and its two uprights hid
@@ -11381,6 +11386,7 @@ export function createCar(colors: CarColors): THREE.Group {
     let maxZ = -Infinity;
     group.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || o.userData.noShadow) return;
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.lengthExempt) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (m && (m.transparent || (m.opacity ?? 1) < 1)) return;
       box.setFromObject(o);
