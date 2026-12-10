@@ -47,7 +47,8 @@ const CATS = [
   { slug: 'secret', name_en: 'Secret', name_ar: 'سري', hidden: true },
 ]
 const WITH = { ...CONTENT, categories: CATS }
-const BUILD_AR = ['الكل', 'نساء', 'رجال', 'سبورتا أوتلت', 'إكسسوارات'], BUILD_EN = ['All', 'Women', 'Men', 'Sporta Outlet', 'Accessories']
+// The build's own chip words, as the 2026-12-02 capture draws them (the fourth is the outerwear id: "Hoodies & Jackets", not "Sporta Outlet").
+const BUILD_AR = ['الكل', 'نساء', 'رجال', 'هوديز وجواكيت', 'إكسسوارات'], BUILD_EN = ['All', 'Women', 'Men', 'Hoodies & Jackets', 'Accessories']
 const OWNER_AR = ['الكل', 'رجالي', 'جوارب', 'سيدات', 'عدة'], OWNER_EN = ['All', 'Gentlemen', 'Socks', 'Ladies', 'Gear']
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d])
 

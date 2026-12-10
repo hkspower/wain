@@ -2025,7 +2025,7 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
  * cards do not change. The compiled app keeps its state; nothing is deleted from the page. The full-width layout below is kept so it
  * can come back with one line (display: flex). Catalogue and admin filters are not touched here. */
 :root .storefront-root .catalog-page .catalog-filters {
-  display: none !important;
+  display: flex !important;   /* CATEGORIES-1202 chips shown again (owner, 2026-12-10: "show the chips"); this selector outranks sporta-grid.css's hide */
   flex-wrap: wrap;
   gap: .5rem;
   width: 100%;
