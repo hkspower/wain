@@ -299,7 +299,7 @@ function knet_log(array $cfg, string $event, array $data = []): void
 // with 400 Invalid amount, every captured payment unrecorded. One question,
 // one answer now, and scripts/knet-test.mjs holds it there.
 // Use the store's database connection when the payment config does not repeat
-// it. The order API, KNET and T-Pay must all read the same orders table; making
+// it. The order API, KNET and the CBK hosted page (pay/) must all read the same orders table; making
 // operators copy the same four secrets into three files is both fragile and
 // unnecessary. Explicit payment-folder values still win for test fixtures and
 // unusual deployments.
@@ -339,7 +339,7 @@ function knet_with_store_db(array $cfg): array
     return $cfg;
 }
 
-// The shopper's address, by the one rule the store and T-Pay use
+// The shopper's address, by the one rule the store and the CBK page (pay/) use
 // (sporta_client_ip in api/config-path.php). A standalone drop-in with no
 // resolver has no proxy list to trust, so the direct peer is the answer.
 function knet_client_ip(array $cfg): string
@@ -353,7 +353,7 @@ function knet_client_ip(array $cfg): string
 // (sporta_rate_limit_hit) and key (sporta_rate_limit_key) — the same HMAC the
 // store derives when the two configs name the same database. Keyed on the
 // client's /64 for IPv6 (sporta_rate_identity). It mirrors cbk_rate_hit in the
-// T-Pay dropin: the two gateways are one pair and must be guarded alike.
+// CBK dropin (pay/): the two gateways are one pair and must be guarded alike.
 //
 // Returns null when there is nothing to count with (no resolver, no
 // database, or the table is unreachable): the endpoints keep working, which is
@@ -433,7 +433,7 @@ function knet_pdo(array $cfg): PDO
 // the bank receive paymentInit after paymentInit for the same order and wrote a
 // log line each time. Ten is far past a shopper retrying a declined card; past
 // it the order is refused BEFORE a reference is allocated or anything is sent
-// (the same ceiling as CBK_MAX_ATTEMPTS in the T-Pay dropin), and the shopper
+// (the same ceiling as CBK_MAX_ATTEMPTS in the CBK dropin, pay/), and the shopper
 // starts a new checkout.
 const KNET_MAX_ATTEMPTS = 10;
 
@@ -779,7 +779,7 @@ function knet_settle_order_once(
         $recordResult = $result;
         $reason = $bankPaid ? 'captured' : 'bank_declined';
         if (!$methodMatches) {
-            // A valid KNET callback for a T-Pay/COD order may mean money moved
+            // A valid KNET callback for a COD or earlier CBK-hosted order may mean money moved
             // through the wrong rail. Hold an unpaid order and preserve the
             // bank references for an operator; never mark it paid or trigger
             // fulfilment. An order already paid elsewhere stays paid.

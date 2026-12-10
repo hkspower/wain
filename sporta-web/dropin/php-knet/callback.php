@@ -13,7 +13,7 @@ $cfg = knet_with_store_db(knet_load_config(__DIR__ . '/config.php'));
 // A CEILING ON ONE CLIENT, NOT A THROTTLE ON PAYMENTS. This URL is
 // unauthenticated by design and is reached two ways: by the shopper's browser
 // and by KNET's own server, whose notification is the ONLY record of a
-// captured payment. The T-Pay twin allows thirty returns a minute per client;
+// captured payment. The CBK dropin (pay/) allows thirty returns a minute per client;
 // here the ceiling is 120, because KNET's server calls from one address for
 // every shop customer and a refused notification is a paid order that stays
 // pending (and a reply KNET cannot parse may void the payment). A shop that

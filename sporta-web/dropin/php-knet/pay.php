@@ -8,7 +8,7 @@
 declare(strict_types=1);
 require __DIR__ . '/knet.php';
 knet_require_https();
-// ONE SETUP FOR BOTH: if the T-Pay (CBK hosted) config has `knet_via_cbk` on,
+// ONE SETUP FOR BOTH: if the CBK hosted config (the 'tpay' file, pay/config.php) has `knet_via_cbk` on,
 // KNET is taken there with PayType 1 — same ClientId/Secret/ENCRP_KEY, no
 // Tranportal credentials. The customer is handed to /pay/pay.php with the same
 // track id (the storefront only knows this URL); the order stays a KNET order.
@@ -68,7 +68,7 @@ $cfg = knet_with_store_db(knet_load_config(__DIR__ . '/config.php'));
 // that gets through is one paymentInit redirect to the bank and one line in the
 // payment log, and none of it needs more than a track id — so with no limit a
 // loop here grew the log (on the private mount that also holds the admin
-// sessions) and hammered the bank. The T-Pay twin has the same limit. See also
+// sessions) and hammered the bank. The CBK dropin (pay/) has the same limit. See also
 // KNET_MAX_ATTEMPTS, the ceiling per ORDER. A shopper retrying a declined card
 // starts a handful of times in a minute at most.
 if (($rate = knet_rate_hit($cfg, 'knet_pay', 10, 60)) !== null && !$rate['allowed']) {
