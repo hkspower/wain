@@ -1753,3 +1753,21 @@ guaranteed to be the baseline commit's).
   Suites on this state: assistant 2,335 ok, 0 FAIL; assistant-returns 21 ok, 0 FAIL (its mutant for the placeholder re-pointed).
   Not verified: the post_max_size note from the review (a 3 MB body reached php://input under the PHP 8.3 built-in server with post_max_size 1M); check the live
   server before any php.ini change, since the photo route does not need one for php://input.
+
+## Session record (2026-12-10: Sporta AI release, category fixes) — saved by user request
+
+- **DEPLOYED 2026-12-10 20:15 UTC (owner: "upload sporta ai", then "Review, then deploy"): `deploy-20261210T201544Z-e003175`, DEPLOY_OK**
+  (undo `compose --rollback deploy-20261210T201544Z-e003175`; `--only api`: 3 replaced, 1 added: `api/assistant.php` 454,308 -> 469,756,
+  `api/assistant-faq.php` 338,420 -> 339,875, the inert `install.mysql.sql` regenerated, `loyalty.mysql.sql` added; 73 files the same; health
+  identical before and after, products 32). Gate: independent review NOT READY (two blockers: a false "every piece already has a return request"
+  for orders with no line rows; the stretch-letter rule turned Arabic-Indic 1000 into 10), both fixed in `7aa53a69`, re-review SHIP; suites
+  assistant 2350, assistant-faq 366, assistant-returns 21, assistant-admin 98, 0 FAIL. Read-only check after: `assistant.php`, `assistant-faq.php`,
+  both `.sql` 403; products and `/` 200. Open minors from the review: cancelled orders get the "not delivered yet" returns sentence; "ما عجبني"
+  routes to returns; "outlet" routes to jacket search; an SP order number with a phone on the same line is masked as a card.
+- **THE RECORDED LIVE API BASELINE WAS STALE.** The first plan (snapshot from the recorded baseline) would have rolled back 11 newer live files. The
+  live api is a mix, matched by size and confirmed "same" by the plan: `.htaccess`@721a8980, `admin.php`@f89c6478, `store.php`@a51f6ccf,
+  `catalogue.php`@e474a71b, `api.php` `crm.php` `dbcenter-manifest.php` `seo-page.php` `photo-library.php` `sitemap-products.php`@dff7c59b;
+  `categories.php` and `llms.php` exist ONLY live. Recorded in `ops/release/live-baseline.json`. A file-level api release must start from these.
+- Shoppers still cannot open Sporta AI: the top-bar button is hidden ([tacc-1]) and the AI menu tab is gated off (`SPORTA_CONFIG.aiTab`).
+- Committed, not deployed: shop category chips shown again (`0c17e72d`), home tile kicker / brief colours and the Outlet label (`90ff8805`),
+  modern add-to-cart finish and no brand chip (`1d0b0423`), admin icon snapshot (`f5a147e1`), SIZES-order test (`1ef71365`).
