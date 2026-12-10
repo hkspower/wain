@@ -105,6 +105,8 @@ ap.add_argument("--exposure", type=float, default=None,
                      "GAME_EXPOSURE_EV, the game's own tone curve, except the cars in CAR_EXPOSURE_EV)")
 ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.blend (ignored by git) for inspection")
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
+ap.add_argument("--roll-deg", type=float, default=0.0,
+                help="lean the car about its length axis by this many degrees (body roll), then stand it back on the floor")
 args = ap.parse_args(sys.argv[1:] if "--" not in sys.argv else sys.argv[sys.argv.index("--") + 1:])
 if args.preview:
     args.width, args.height, args.samples = 640, 360, 32
@@ -299,7 +301,8 @@ def render_car(rec):
         return None
     if not valid_glb(glb):
         raise RuntimeError(f"{glb} is not a whole glTF binary (short write?) — re-export it")
-    out_png = os.path.abspath(os.path.join(args.out, f"{cid}.png"))
+    suffix = f"-roll{args.roll_deg:.1f}" if args.roll_deg else ""
+    out_png = os.path.abspath(os.path.join(args.out, f"{cid}{suffix}.png"))
     if not args.force and os.path.exists(out_png) and os.path.getmtime(out_png) > os.path.getmtime(glb):
         log(f"{cid}: {os.path.relpath(out_png)} is newer than its GLB — skipped (--force to redo)")
         return "skipped"
@@ -316,6 +319,14 @@ def render_car(rec):
     if args.finish == "gloss" and not painted:
         raise RuntimeError(f"{cid}: no paint material to make gloss — the glTF has changed shape")
     imported = [o for o in bpy.data.objects if o not in before]
+    if args.roll_deg:
+        # Body roll: the car leans about its length (Y) axis, the way a
+        # corner loads it. The roll is applied to the whole car, then it is
+        # lifted so its lowest point sits on the floor again.
+        for o in imported:
+            if o.parent is None:
+                o.rotation_euler.y = math.radians(args.roll_deg)
+        bpy.context.view_layer.update()
     mn = Vector((math.inf,) * 3)
     mx = Vector((-math.inf,) * 3)
     tris = 0
@@ -327,6 +338,13 @@ def render_car(rec):
             p = o.matrix_world @ Vector(cnr)
             mn = Vector(map(min, mn, p))
             mx = Vector(map(max, mx, p))
+    if args.roll_deg:
+        lift = -mn.z
+        for o in imported:
+            if o.parent is None:
+                o.location.z += lift
+        mn.z += lift
+        mx.z += lift
     mats = len(bpy.data.materials)
     images = len(bpy.data.images)
     studio(mn, mx)
