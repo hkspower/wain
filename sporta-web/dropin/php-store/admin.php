@@ -1708,6 +1708,8 @@ if ($r === 'products_all') {
     foreach ($rows as &$row) {
         $row['hidden_reasons'] = store_product_hidden_reasons($row, $photos, $skus);
         $row['listed'] = (int)$row['active'] === 1 && $row['hidden_reasons'] === [];
+        // Warnings only (product-listable.php): what is missing without hiding the product. Never changes `listed`.
+        $row['missing_values'] = store_product_missing_values($row);
     }
     unset($row);
     store_out($rows);
