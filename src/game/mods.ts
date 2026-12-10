@@ -2180,9 +2180,12 @@ export function computeEffects(
     // a diff, tyres or coilovers raised the cap the solver met the card
     // against and it solved a LOWER thrust: the car with the better diff
     // launched slower (0-100 4.62 s -> 4.73 s on the Anniversary).
-    gripAccel: stockRef ? stockRef.gripAccel : gripAccel,
-    downforce: stockRef ? stockRef.downforce : downforce,
-    tractionMult: stockRef ? stockRef.tractionMult : tractionMult,
+    // Never MORE than delivered (an upgrade must not lower the solved thrust),
+    // but a car with less than delivered (a factory-built car with its parts
+    // stripped) is still solved against what it has, as it always was.
+    gripAccel: stockRef ? Math.min(gripAccel, stockRef.gripAccel) : gripAccel,
+    downforce: stockRef ? Math.min(downforce, stockRef.downforce) : downforce,
+    tractionMult: stockRef ? Math.min(tractionMult, stockRef.tractionMult) : tractionMult,
     driveShare: driveShareFor(car.drive),
     // The block as DELIVERED, not as swapped: the card describes the
     // car the showroom sells, so a player who fits a different engine

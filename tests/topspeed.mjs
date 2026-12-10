@@ -88,10 +88,11 @@ const hi = Math.max(...rows.map((r) => r.stated));
 // The designed spread, end to end. The top of it moved from 400 to 405
 // when the Zeta 300 GTR was added — deliberately, because a car that is
 // locked behind the whole career and is not the fastest thing in the
-// game is a reward that is not one. The floor has not moved and must
+// game is a reward that is not one. The Black Demon, bought on top of it,
+// then took the top to 415. The floor has not moved and must
 // not: the free car you start in is the bottom of this range.
 console.log(`range ${lo} - ${hi} km/h  ` +
-  check(lo === 180 && hi === 405, `range ${lo}-${hi} is not the requested 180-405`));
+  check(lo === 180 && hi === 415, `range ${lo}-${hi} is not the requested 180-415`));
 
 // The governor must also hold against a modded car and against NOS
 const modded = await page.evaluate(async () => {
