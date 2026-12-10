@@ -225,7 +225,7 @@ for (const id of todo) {
       engineCover: t.engineCover ?? undefined, carbon: t.carbon, raceKit: t.raceKit, kit: t.kit,
       headlamps: t.headlamps, tint: t.tint, tintFilm: t.tintFilm, finish: t.finish,
       stickers: t.stickers, fullStripe: t.fullStripe, name: t.carName, nameAr: t.carNameAr,
-      lengthM: t.lengthM, crew: t.crew ?? undefined, exhaust: t.exhaust, stickerNumber,
+      lengthM: t.lengthM, widthMul: t.widthMul, crew: t.crew ?? undefined, exhaust: t.exhaust, stickerNumber,
     };
     const group = window.__grnBuildCar(colors);
     // The authored parts arrive asynchronously. Wait for every shell

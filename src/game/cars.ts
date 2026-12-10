@@ -191,6 +191,8 @@ export interface CarColors {
   /** Overall length in metres. When given, the shell is SCALED until it
    *  measures this — see the fit at the end of createCar. */
   lengthM?: number;
+  /** Body width multiple on top of bodyWidthFor (1 = as the style gives). */
+  widthMul?: number;
   /** The crew this car runs for: emblem and name on the roof.
    *  Absent means a privateer, which is what every car was until now. */
   crew?: { name: string; tag: string; logo: TeamLogo };
@@ -11406,7 +11408,7 @@ export function createCar(colors: CarColors): THREE.Group {
    */
   let widthFix = 1;
   if (colors.lengthM && colors.lengthM > 1) {
-    const want = bodyWidthFor(style, colors.lengthM);
+    const want = bodyWidthFor(style, colors.lengthM) * (colors.widthMul ?? 1);
     const have = flankX * 2 * scale;
     if (have > 0.5) widthFix = THREE.MathUtils.clamp(want / have, 0.8, 1.25);
   }
