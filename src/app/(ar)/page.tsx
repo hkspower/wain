@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FeatureIcon from "@/components/FeatureIcon";
 import type { Metadata } from "next";
 import { assetUrl } from "@/game/cdn";
 import { AR } from "@/lib/i18n";
@@ -61,7 +62,7 @@ export default function ArabicHome() {
         <div className="mt-2 grid gap-6 sm:grid-cols-2">
           {PILLARS.slice(0, 4).map((p) => (
             <div key={p.title.en} className="rounded-2xl border border-white/10 bg-night-900 p-6">
-              <span className="text-3xl">{p.icon}</span>
+              <FeatureIcon emoji={p.icon} />
               <h3 className="site-h mt-3 text-lg font-bold text-white">{p.title.ar}</h3>
               <p className="mt-2 text-sm leading-relaxed text-white/70">{p.body.ar}</p>
             </div>

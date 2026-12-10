@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import FeatureIcon from "@/components/FeatureIcon";
 import { assetUrl } from "@/game/cdn";
 import { CTA, GALLERY, HOWTO, INTRO, PILLARS, TAGLINE } from "@/lib/gameSite";
 import { SITE } from "@/lib/site";
@@ -64,7 +65,7 @@ export default function HomePage() {
         <div className="mt-12 grid gap-6 sm:grid-cols-2">
           {PILLARS.slice(0, 4).map((p) => (
             <div key={p.title.en} className="rounded-2xl border border-white/10 bg-night-900 p-6">
-              <span className="text-3xl">{p.icon}</span>
+              <FeatureIcon emoji={p.icon} />
               <h3 className="site-h mt-3 text-lg font-bold text-white">{p.title.en}</h3>
               <p className="mt-2 text-sm text-white/70">{p.body.en}</p>
             </div>
