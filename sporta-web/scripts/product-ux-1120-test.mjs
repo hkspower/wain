@@ -363,11 +363,12 @@ const routeFlow = flow(async (srv, f, o) => {
   f.step = 'share on the related product'
   await p.locator('[data-sporta-pact="share"]').click(); await p.waitForTimeout(350)
   f.copied = await p.evaluate(() => window.__copied.slice())
+  // the browser's own Back (the page's Back control of PRODUCT BACK 1120 was removed on 2026-12-10)
   f.step = 'related -> Back'
-  await p.click('a[data-sporta-back]'); await p.waitForFunction((h) => location.pathname === h, firstPath); await p.waitForTimeout(700)
+  await p.goBack(); await p.waitForFunction((h) => location.pathname === h, firstPath); await p.waitForTimeout(700)
   f.third = await p.evaluate(FACTS)
   f.step = 'product -> Back to the shop'
-  await p.click('a[data-sporta-back]'); await p.waitForURL(/\/shop/); await p.waitForTimeout(700)
+  await p.goBack(); await p.waitForURL(/\/shop/); await p.waitForTimeout(700)
   f.out = await p.evaluate(FACTS)
   f.step = ''
 })

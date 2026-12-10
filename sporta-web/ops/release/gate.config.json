@@ -302,7 +302,6 @@
       "magic-zoom",
       "logo-trim-1220",
       "no-zoom-badge",
-      "product-back",
       "ajax-memo",
       "topbar-account-1120",
       "ai-tab-1209",
@@ -920,21 +919,6 @@
       ]
     },
     {
-      "name": "product-back",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 1500,
-      "minOk": 165,
-      "parse": "auto",
-      "measuredSec": 780,
-      "quick": false,
-      "triggers": [
-        "@storefront-js",
-        "@storefront-css",
-        "@storefront-src"
-      ]
-    },
-    {
       "name": "ajax-memo",
       "needs": "browser",
       "parallelSafe": false,
@@ -1033,21 +1017,6 @@
       "measuredSec": 40,
       "quick": false,
       "triggers": [
-        "@storefront-css",
-        "@storefront-src"
-      ]
-    },
-    {
-      "name": "product-sku",
-      "needs": "browser",
-      "parallelSafe": true,
-      "timeoutSec": 300,
-      "minOk": 31,
-      "parse": "auto",
-      "measuredSec": 48,
-      "quick": false,
-      "triggers": [
-        "@storefront-js",
         "@storefront-css",
         "@storefront-src"
       ]

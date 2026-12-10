@@ -145,10 +145,10 @@ function stripBlock(src) {
 }
 
 // ============================================================================================================ 2. the product page and the assistant
-head('the product page keeps its Back-only top; the assistant is still in the page')
+head('the product page shows the header again (2026-12-10: the Back control is gone); the assistant is still in the page')
 {
   const { m } = await real({ path: '/product/sgomma-t-shirt-navy', lang: 'en', w: 390 })
-  is(!m.headerShown && m.link && !m.link.shown && m.count === 1, 'the product page shows no header, so no account icon (and no AI): the link is in the hidden header', JSON.stringify([m.headerShown, m.link && m.link.shown, m.count]))
+  is(m.headerShown && m.link && m.link.shown && m.count === 1, 'the product page shows the header with one account icon (the Back-only top of PRODUCT BACK 1120 is gone)', JSON.stringify([m.headerShown, m.link && m.link.shown, m.count]))
 }
 const aiFlow = flow(async (srv, f) => {
   const t = (f.t = await open(srv, { path: '/shop', lang: 'en', w: 390 })), p = t.p

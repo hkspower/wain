@@ -1557,9 +1557,9 @@
       toastText.appendChild(document.createTextNode(' '))   // a space between the two lines for readers that flatten blocks
       if (name) { var sm = document.createElement('small'); sm.textContent = name; sm.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; toastText.appendChild(sm) }
       toastBtn.textContent = t.view + ' (' + digits(count) + ')'
-      // under the header, or (BACK 1120: a product page has no header) under the Back row, whose end is the same edge in Arabic
-      var hd = document.querySelector('.app-header'), bb = document.querySelector('.sporta-back-bar:not([hidden])')
-      if (hd || bb) toast.style.setProperty('--sporta-u3-top', Math.round(Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0, bb ? bb.getBoundingClientRect().bottom : 0) + 12) + 'px')
+      // under the header, whose end is the same edge in Arabic
+      var hd = document.querySelector('.app-header')
+      if (hd) toast.style.setProperty('--sporta-u3-top', Math.round(Math.max(0, hd ? hd.getBoundingClientRect().bottom : 0) + 12) + 'px')
       // phone: the notice sits 12px above the buy bar, whatever height the bar has (it wraps to two lines at large text sizes)
       var bar = document.querySelector('.action-bar'), bh = bar ? bar.getBoundingClientRect().height : 0
       if (bh > 0) toast.style.setProperty('--sporta-u3-bar', Math.round(bh + 12) + 'px')
@@ -7214,105 +7214,5 @@
 })()
 /* ===== SALE EMPTY 1213 - end ===================================================================================== */
 /* ===== OUTLET 1213 - end ========================================================================================= */
-/* ===== PRODUCT SKU 1210 (2026-12-10, owner: "add class sku" / "SKU on the product page") ===================================
- * Each size's SKU code on the product page, so a customer or the owner can quote it. The codes come from the public stock list the size
- * buttons already read (api.php?r=stock, one shared GET; the server sends sku with each size of a LISTED product, so nothing new is exposed).
- * One <div> of ours is added as the LAST child of the size card (#product-size-options): a line "SKU", then the sizes the page shows, in the
- * page's order, each as its size and a code in a span with the class sporta-sku (data-size="M"). A size with no code is skipped; a product with
- * no code at all gets no line. React's nodes are never moved, removed or re-texted; the line is rewritten only when its words change, and put
- * back if the card is redrawn. A failed or empty answer draws nothing. Not on /backends. Styles: PRODUCT SKU 1210 in sporta-product-fix.css.
- */
-;(function () {
-  'use strict'
-  try {
-    if (location.pathname.indexOf('/backends') === 0 || window.__sportaProductSku) return
-    window.__sportaProductSku = 1
-    var BLOCK = 'data-sporta-sku-block', FOLD = { XXL: '2XL', XXXL: '3XL' }
-    var have = { slug: '', rows: null, at: 0 }, asking = false, raf = 0
-    function slug() { var m = /^\/product\/([^/?#]+)/.exec(location.pathname); try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return m ? m[1] : '' } }
-    function card() { return document.getElementById('product-size-options') }
-    function sizeButtons(c) {
-      var g = c.querySelector('[role="group"]')
-      return g ? Array.prototype.slice.call(g.querySelectorAll(':scope > button')) : []
-    }
-    function sizeOf(b) { var s = String(b.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase(); return FOLD[s] || s }
-    // size -> code, for one product, from the public stock rows (a row with no code is no entry)
-    function codesFor(rows, s) {
-      var map = Object.create(null)
-      rows.forEach(function (r) {
-        if (!r || r.slug !== s || typeof r.size !== 'string' || typeof r.sku !== 'string') return
-        var code = r.sku.trim(), size = r.size.trim().toUpperCase(); size = FOLD[size] || size
-        if (code && !map[size]) map[size] = code
-      })
-      return map
-    }
-    function load(s) {
-      if (asking || (have.slug === s && Date.now() - have.at < 60000)) return
-      asking = true
-      var ask = window.__sportaStockShared
-        ? window.__sportaStockShared.get()
-        : fetch('/api/api.php?r=stock', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null })
-      ask.then(function (rows) {
-        asking = false
-        have = { slug: s, rows: Array.isArray(rows) ? rows : null, at: Date.now() }
-        schedule()
-      }, function () {
-        asking = false
-        have = { slug: s, rows: null, at: Date.now() }
-      })
-    }
-    function draw(c, s) {
-      var pairs = []
-      if (have.rows && have.slug === s) {
-        var map = codesFor(have.rows, s)
-        sizeButtons(c).forEach(function (b) {
-          var size = sizeOf(b)
-          if (map[size]) pairs.push({ size: size, code: map[size] })
-        })
-      }
-      var node = c.querySelector(':scope > [' + BLOCK + ']')
-      if (!pairs.length) { if (node) node.remove(); return }
-      var key = s + '\n' + pairs.map(function (p) { return p.size + ' ' + p.code }).join('\n')
-      if (node && node.getAttribute('data-sku-key') === key) return
-      if (!node) { node = document.createElement('div'); node.setAttribute(BLOCK, ''); c.appendChild(node) }
-      node.setAttribute('data-sku-key', key)
-      while (node.firstChild) node.removeChild(node.firstChild)
-      var label = document.createElement('p')
-      label.className = 'sporta-sku-label'
-      label.textContent = 'SKU'
-      var list = document.createElement('ul')
-      list.className = 'sporta-sku-list'
-      pairs.forEach(function (p) {
-        var li = document.createElement('li')
-        var size = document.createElement('span')
-        size.className = 'sporta-sku-size'
-        size.textContent = p.size
-        var code = document.createElement('span')
-        code.className = 'sporta-sku'
-        code.setAttribute('data-size', p.size)
-        code.textContent = p.code
-        li.appendChild(size)
-        li.appendChild(code)
-        list.appendChild(li)
-      })
-      node.appendChild(label)
-      node.appendChild(list)
-    }
-    function sync() {
-      raf = 0
-      var c = card(), s = slug()
-      if (!c || !s) return
-      if (have.slug !== s || Date.now() - have.at >= 60000) load(s)
-      draw(c, s)
-    }
-    function schedule() {
-      if (raf) return
-      raf = requestAnimationFrame(function () { try { sync() } catch (e) { /* the page keeps its own sizes */ } })
-    }
-    schedule()
-    if (document.body) new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true })
-  } catch (e) { /* the page keeps its own sizes */ }
-})()
-/* ===== PRODUCT SKU 1210 - end ===================================================================================== */
 
 /* ===== LOGO TRIM 1220 - end ======================================================================================= */
