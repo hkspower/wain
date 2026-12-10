@@ -1,13 +1,9 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { SITE, copyrightLine } from "@/lib/site";
 import { AR } from "@/lib/i18n";
-import { isArabicPath } from "@/components/Navbar";
 
-export default function Footer() {
-  const ar = isArabicPath(usePathname() || "/");
+export default function Footer({ lang }: { lang: "en" | "ar" }) {
+  const ar = lang === "ar";
   const link = "inline-flex min-h-8 items-center transition hover:text-brand-400";
   return (
     <footer className="border-t border-white/10 bg-night-800">
@@ -33,7 +29,7 @@ export default function Footer() {
             <Link href="/game" className={link}>
               {ar ? AR.footer.game : "The Game"}
             </Link>
-            <Link href={ar ? "/ar/about" : "/about"} className={link}>
+            <Link href={ar ? "/about" : "/en/about"} className={link}>
               {ar ? AR.footer.about : "About"}
             </Link>
           </div>

@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${place.nameAr} | متسابقو الليل`,
     description: t.tagline,
-    alternates: { languages: { en: `/places/${place.slug}`, ar: `/ar/places/${place.slug}` } },
+    alternates: { languages: { en: `/en/places/${place.slug}`, ar: `/places/${place.slug}` } },
   };
 }
 
@@ -39,7 +39,7 @@ export default async function ArabicPlacePage({ params }: Props) {
   return (
     <div dir="rtl" lang="ar" className="grn-ar mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <nav className="mb-6 text-sm text-white/70">
-        <Link href="/ar/explore" className="transition hover:text-brand-400">{AR.place.crumb}</Link>
+        <Link href="/explore" className="transition hover:text-brand-400">{AR.place.crumb}</Link>
         <span className="mx-2">/</span>
         <span>{place.nameAr}</span>
       </nav>
@@ -94,7 +94,7 @@ export default async function ArabicPlacePage({ params }: Props) {
             {related.map((p) => (
               <Link
                 key={p.slug}
-                href={`/ar/places/${p.slug}`}
+                href={`/places/${p.slug}`}
                 className="group overflow-hidden rounded-2xl border border-white/10 bg-night-900 transition hover:-translate-y-1"
               >
                 <div className={`flex h-32 items-center justify-center bg-gradient-to-br ${p.gradient}`}>
@@ -111,7 +111,7 @@ export default async function ArabicPlacePage({ params }: Props) {
       )}
 
       <div className="mt-12 text-center">
-        <Link href="/ar/explore" className="inline-block rounded-xl border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:border-brand-800 hover:text-brand-400">
+        <Link href="/explore" className="inline-block rounded-xl border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:border-brand-800 hover:text-brand-400">
           {AR.place.back}
         </Link>
       </div>

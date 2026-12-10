@@ -6,60 +6,59 @@ import { useEffect } from "react";
 import { SITE } from "@/lib/site";
 import { AR } from "@/lib/i18n";
 
-/** Paths that exist in both languages. Anything else has no Arabic twin. */
-const BILINGUAL = ["/", "/about", "/explore"];
+/** Pages that exist in both languages, by their Arabic address. */
+const BILINGUAL_AR = ["/", "/about", "/explore"];
 
-export function arabicPath(path: string): string {
-  return path === "/" ? "/ar" : `/ar${path}`;
+/** The same page in the other language, or null if there is none.
+ *  Arabic is the root; English lives under /en. */
+export function twinOf(lang: "en" | "ar", pathname: string): string | null {
+  if (lang === "ar") {
+    if (BILINGUAL_AR.includes(pathname) || pathname.startsWith("/places/")) {
+      return pathname === "/" ? "/en" : `/en${pathname}`;
+    }
+    return null;
+  }
+  // English: /en is home, /en/x is x.
+  if (pathname === "/en") return "/";
+  if (pathname.startsWith("/en/")) return pathname.replace(/^\/en/, "");
+  return null;
 }
 
-export function englishPath(path: string): string {
-  const p = path.replace(/^\/ar(?=\/|$)/, "");
-  return p === "" ? "/" : p;
-}
-
-export function isArabicPath(path: string): boolean {
-  return path === "/ar" || path.startsWith("/ar/");
-}
-
-export default function Navbar() {
+export default function Navbar({ lang }: { lang: "en" | "ar" }) {
   const pathname = usePathname() || "/";
-  const ar = isArabicPath(pathname);
+  const ar = lang === "ar";
 
-  // The root layout sets lang="en" once, on the server. The Arabic pages
-  // change the document's language and direction in the browser.
+  // The root layout sets lang on the server. The browser keeps it in step
+  // when the visitor moves between the two trees.
   useEffect(() => {
-    document.documentElement.lang = ar ? "ar" : "en";
+    document.documentElement.lang = lang;
     document.documentElement.dir = ar ? "rtl" : "ltr";
-  }, [ar]);
+  }, [lang, ar]);
 
-  const base = englishPath(pathname);
-  const twin = ar
-    ? base
-    : BILINGUAL.includes(pathname) || pathname.startsWith("/places/")
-      ? arabicPath(pathname)
-      : null;
+  const twin = twinOf(lang, pathname);
 
   const links = ar
     ? [
-        { href: "/ar/explore", label: AR.nav.places },
+        { href: "/explore", label: AR.nav.places },
         { href: "/game", label: AR.nav.game },
         { href: "/race", label: AR.nav.race },
         { href: "/hub", label: AR.nav.hub },
-        { href: "/ar/about", label: AR.nav.about },
+        { href: "/about", label: AR.nav.about },
       ]
     : [
-        { href: "/explore", label: "Places" },
+        { href: "/en/explore", label: "Places" },
         { href: "/game", label: "The Game" },
         { href: "/race", label: "Race 🏁" },
         { href: "/hub", label: "Online Hub" },
-        { href: "/about", label: "About" },
+        { href: "/en/about", label: "About" },
       ];
+
+  const switchLabel = ar ? AR.nav.switchTo : "العربية";
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-night-900/80 backdrop-blur-md">
       <nav className="site-container site-nav">
-        <Link href={ar ? "/ar" : "/"} className="flex items-center gap-2" aria-label={SITE.name}>
+        <Link href={ar ? "/" : "/en"} className="flex items-center gap-2" aria-label={SITE.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/night-racers-wordmark.webp"
@@ -73,7 +72,6 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop: the row of links. Phone: the menu below takes its place. */}
         <div className="site-nav-links">
           {links.map((link) => (
             <Link
@@ -93,14 +91,12 @@ export default function Navbar() {
               lang={ar ? "en" : "ar"}
               className="hidden rounded-lg border border-white/20 px-2.5 py-1.5 text-sm font-semibold text-white/80 transition hover:border-white/40 hover:text-white sm:inline-block"
             >
-              {ar ? AR.nav.switchTo : "العربية"}
+              {switchLabel}
             </Link>
           )}
           <Link href="/race" className="site-cta">
             {ar ? AR.nav.play : "Play now"}
           </Link>
-          {/* A details element opens with no script, so the menu works before
-              anything has loaded. Shown on phones only (see globals.css). */}
           <details className="site-menu">
             <summary className="site-menu-button">{ar ? AR.nav.menu : "Menu"}</summary>
             <div className="site-menu-panel">
@@ -111,7 +107,7 @@ export default function Navbar() {
               ))}
               {twin && (
                 <Link href={twin} lang={ar ? "en" : "ar"} className="site-menu-link">
-                  {ar ? AR.nav.switchTo : "العربية"}
+                  {switchLabel}
                 </Link>
               )}
             </div>

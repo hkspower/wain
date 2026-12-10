@@ -13,7 +13,7 @@ export default function NotFound() {
         This page doesn&apos;t exist — but plenty of great places do.
       </p>
       <Link
-        href="/explore"
+        href="/en/explore"
         className="mt-8 rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-brand-700"
       >
         Find a real place →

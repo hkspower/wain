@@ -64,10 +64,10 @@ export function RootShell({
         </head>
       )}
       <body className="flex min-h-screen flex-col font-sans">
-        <Navbar />
+        <Navbar lang={lang} />
         <main className="flex-1">{children}</main>
-        <Footer />
-        <CookieNotice />
+        <Footer lang={lang} />
+        <CookieNotice lang={lang} />
       </body>
     </html>
   );

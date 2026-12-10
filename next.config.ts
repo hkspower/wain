@@ -69,9 +69,13 @@ const nextConfig: NextConfig = {
     ? { output: "export" as const, images: { unoptimized: true } }
     : {
         headers: async () => publicHeaders,
-        // The places guide was /explore; /places was its first name.
+        // Arabic is the root now. The old /ar addresses and the old English
+        // places addresses move to their new homes.
         redirects: async () => [
-          { source: "/places", destination: "/explore", permanent: true },
+          { source: "/ar", destination: "/", permanent: true },
+          { source: "/ar/:path*", destination: "/:path*", permanent: true },
+          { source: "/places", destination: "/en/explore", permanent: true },
+          { source: "/places/:slug", destination: "/en/places/:slug", permanent: true },
         ],
       }),
 };

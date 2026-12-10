@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: place.name,
     description: place.tagline,
-    alternates: { languages: { en: `/places/${place.slug}`, ar: `/ar/places/${place.slug}` } },
+    alternates: { languages: { en: `/en/places/${place.slug}`, ar: `/places/${place.slug}` } },
   };
 }
 
@@ -36,7 +36,7 @@ export default async function PlacePage({ params }: Props) {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       {/* Breadcrumb */}
       <nav className="mb-6 text-sm text-white/70">
-        <Link href="/explore" className="transition hover:text-brand-400">
+        <Link href="/en/explore" className="transition hover:text-brand-400">
           Explore
         </Link>
         <span className="mx-2">/</span>
@@ -116,7 +116,7 @@ export default async function PlacePage({ params }: Props) {
 
       <div className="mt-12 text-center">
         <Link
-          href="/explore"
+          href="/en/explore"
           className="inline-block rounded-xl border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:border-brand-800 hover:text-brand-400"
         >
           ← Back to explore

@@ -4,12 +4,12 @@ import { places } from "@/lib/places";
 
 // Every public page in both languages. The game pages are English only.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ["", "/about", "/explore", "/game", "/race", "/hub"];
-  const arPages = ["/ar", "/ar/about", "/ar/explore"];
-  const placePaths = places.flatMap((p) => [`/places/${p.slug}`, `/ar/places/${p.slug}`]);
-  return [...pages, ...arPages, ...placePaths].map((path) => ({
+  // Arabic is at the root; English is under /en. The game pages are shared.
+  const pages = ["", "/about", "/explore", "/en", "/en/about", "/en/explore", "/game", "/race", "/hub"];
+  const placePaths = places.flatMap((p) => [`/places/${p.slug}`, `/en/places/${p.slug}`]);
+  return [...pages, ...placePaths].map((path) => ({
     url: `${SITE.url}${path || "/"}`,
     changeFrequency: "weekly" as const,
-    priority: path === "" || path === "/ar" ? 1 : 0.6,
+    priority: path === "" || path === "/en" ? 1 : 0.6,
   }));
 }
