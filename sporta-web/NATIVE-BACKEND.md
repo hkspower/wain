@@ -65,11 +65,13 @@ example config by name, so only `api.php`, `admin.php`, `cron-fulfilment.php`,
    empty and only with the cron key, but a setup tool has no business staying
    on a live server. (`npm run publish` never re-uploads it.)
 
-6. **The warehouse emails.** hPanel → Advanced → Cron Jobs, every 5 minutes:
+6. **The warehouse emails.** On the VPS, host cron runs every 5 minutes inside the container:
 
    ```
-   wget -qO- "https://www.sporta.com.kw/api/cron-fulfilment.php?key=YOUR_CRON_KEY"
+   docker exec -u www-data apache-sporta-1 php /var/www/html/api/cron-fulfilment.php --run
    ```
+
+   The web address is denied since 2026-12-10 (a key in a URL reached the access logs).
 
    A transactional outbox: the message is written in the same transaction as
    the order, so it cannot go missing, and the cron drains it with up to 5

@@ -114,11 +114,13 @@ along with everything else. Safe to re-run.
 wants a copy. The drain refuses to claim anything when it is unset, rather than
 burning retry attempts while the real problem is one missing setting.
 
-**3. Add the cron job.** hPanel → Advanced → Cron Jobs, every 5 minutes:
+**3. Add the cron job.** On the VPS, host cron runs every 5 minutes inside the container:
 
 ```
-wget -qO- "https://www.sporta.com.kw/api/cron-fulfilment.php?key=YOUR_CRON_KEY"
+docker exec -u www-data apache-sporta-1 php /var/www/html/api/cron-fulfilment.php --run
 ```
+
+The web address (`/api/cron-fulfilment.php?key=…`) is denied since 2026-12-10: a key in a URL reached the access logs.
 
 The key is checked with `hash_equals` before anything else happens, so the
 endpoint is inert to anyone who does not have it. Two overlapping runs are

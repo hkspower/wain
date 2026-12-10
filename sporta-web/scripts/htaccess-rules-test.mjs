@@ -484,6 +484,7 @@ const DENY_SUB = ['/sub/.env', '/sub/x.log', '/sub/package.json', '/sub/notes.md
   '/pay/x.log', '/pay/data.json', '/pay/notes.md', '/pay/dump.sql', '/pay/.cbk_token.json', '/pay/cbk-payments.log', '/pay/config.php', '/pay/config.php.bak', '/pay/package.json', '/pay/backup.zip',
   '/api/backup.zip', '/images/products/x.log', '/images/products/dump.sql', '/images/products/data.json', '/hero/x.log', '/hero/data.json',
   '/api/preflight.php', '/api/setup-admin.php', '/api/store.php', '/api/crm.php', '/api/returns.php', '/api/cron-auth.php', '/api/customer-auth.php', '/api/seo-config.php',
+  '/api/cron-stock.php', '/api/cron-fulfilment.php', '/api/cron-voice.php', '/api/cron-whatsapp.php', '/api/cron-birthday.php',
   '/api/seo-runtime.php', '/api/config-path.php', '/api/birthday-lib.php', '/knet/knet.php', '/knet/selftest.php', '/knet/setup-config.php', '/knet/config.example.php',
   '/pay/cbk.php', '/pay/config.example.php',
   '/knet/keystore.bin', '/knet/resource.cgn', '/knet/resource.cgz', '/pay/keystore.bin', '/api/resource.cgn', '/sub/keystore.bin', '/images/products/resource.cgz']

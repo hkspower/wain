@@ -8,7 +8,9 @@
 # denying them, and seed.mysql.sql names every product and cost price.
 # catalogue.php, site-icon.php and product-listable.php only define functions: requested directly they answered 200 with an empty body (2026-11-19),
 # which is not a secret but is not an endpoint either.
-<FilesMatch "^(config\.php|config\.example\.php|store\.php|seo-config\.php|seo-runtime\.php|crm\.php|returns\.php|cron-auth\.php|customer-auth\.php|preflight\.php|setup-admin\.php|catalogue\.php|site-icon\.php|product-listable\.php|.*\.sql)$">
+# The cron scripts are CLI-only on the VPS (host cron runs `docker exec ... php cron-*.php`). Over the web they took the
+# cron key in the URL (?key=), which lands in access logs and signs invoice, receipt and review links: denied by name.
+<FilesMatch "^(config\.php|config\.example\.php|store\.php|seo-config\.php|seo-runtime\.php|crm\.php|returns\.php|cron-auth\.php|cron-stock\.php|cron-fulfilment\.php|cron-voice\.php|cron-whatsapp\.php|cron-birthday\.php|customer-auth\.php|preflight\.php|setup-admin\.php|catalogue\.php|site-icon\.php|product-listable\.php|.*\.sql)$">
   Require all denied
 </FilesMatch>
 

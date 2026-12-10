@@ -41,7 +41,12 @@ function support_ticket_public(PDO $db, array $body): ?array {
                                order by id asc limit 100");
     $messages->execute([$ticket['id']]);
     $rows = $messages->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($rows as &$row) $row['id'] = (int)$row['id'];
+    foreach ($rows as &$row) {
+        $row['id'] = (int)$row['id'];
+        // A staff reply stores the operator's login in author_name (support_admin_reply, for the admin view). The customer
+        // sees the shop's name instead; this covers the replies already stored, with no migration.
+        if ($row['author_kind'] === 'staff') $row['author_name'] = 'Sporta';
+    }
     unset($row, $ticket['id'], $ticket['priority']);
     return ['ticket' => $ticket, 'messages' => $rows];
 }

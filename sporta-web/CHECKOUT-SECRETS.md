@@ -149,10 +149,10 @@ method that can go live before the bank finishes anything.
 
 Orders are queued the moment they are placed; a cron drains the queue.
 
-1. **The cron** — hPanel → Advanced → Cron Jobs, every 5 minutes:
-   ```
-   wget -qO- "https://www.sporta.com.kw/api/cron-fulfilment.php?key=YOUR_CRON_KEY"
-   ```
+1. **The cron** — on the VPS the host cron runs the script every 5 minutes in the
+   container (`docker exec -u www-data apache-sporta-1 php .../api/cron-fulfilment.php --run`).
+   The web address is denied since 2026-12-10 (a key in a URL reached the access logs), so the old
+   hPanel `wget ...?key=` line no longer works.
    Missing → the queue fills up and the warehouse hears nothing.
 
 2. **DNS: SPF, DKIM, DMARC** — the records in `DNS-EMAIL-RECORDS.txt`, added at
