@@ -75,7 +75,6 @@ const nextConfig: NextConfig = {
           { source: "/ar", destination: "/", permanent: true },
           { source: "/ar/:path*", destination: "/:path*", permanent: true },
           { source: "/places", destination: "/en/explore", permanent: true },
-          { source: "/places/:slug", destination: "/en/places/:slug", permanent: true },
         ],
       }),
 };
