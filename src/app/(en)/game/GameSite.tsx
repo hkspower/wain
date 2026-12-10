@@ -89,7 +89,7 @@ export default function GameSite({
       <section className="relative isolate overflow-hidden">
         <img
           src={assetUrl("/game/night.webp")}
-          srcSet={`${assetUrl("/game/night@800.webp")} 800w, ${assetUrl("/game/night.webp")} 1600w`}
+          srcSet={`${assetUrl("/game/night@800.webp")} 800w, ${assetUrl("/game/night.webp")} 1920w`}
           sizes="100vw"
           alt={t({
             en: "Arabian Gulf Street at night, seen from behind a car",

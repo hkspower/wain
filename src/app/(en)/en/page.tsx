@@ -20,7 +20,7 @@ export default function HomePage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={shot("night.webp")}
-          srcSet={`${shot800("night.webp")} 800w, ${shot("night.webp")} 1600w`}
+          srcSet={`${shot800("night.webp")} 800w, ${shot("night.webp")} 1920w`}
           sizes="100vw"
           alt="The corniche at half past two in the morning"
           className="absolute inset-0 size-full object-cover opacity-45"
