@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 // The one cookie this site sets: it remembers that the notice was dismissed.
 // It is strictly necessary for that, so no consent is needed for it.
@@ -18,12 +19,17 @@ function dismissed(): boolean {
 export default function CookieNotice({ lang }: { lang: "en" | "ar" }) {
   const ar = lang === "ar";
   const [show, setShow] = useState(false);
+  // The game screens are full-screen play surfaces with their own controls at
+  // the bottom edge; the notice is for the website pages and would sit over
+  // the HUD and block taps there.
+  const path = usePathname() ?? "";
+  const onGame = /^\/(race|hub|dev)(\/|$)/.test(path);
 
   useEffect(() => {
     setShow(!dismissed());
   }, []);
 
-  if (!show) return null;
+  if (!show || onGame) return null;
 
   const accept = () => {
     try {
