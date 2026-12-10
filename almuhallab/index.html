@@ -393,6 +393,9 @@
     .rail:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 8px; }
     #nokhatha .rail { grid-auto-columns: min(84vw, 320px); }
     #services .rail { grid-auto-columns: min(84vw, 312px); }
+    /* four cards at 240px fit the desktop rail, so it does not slide and the
+       no-slide rule hides its arrows and dots rather than leaving a 72px scroll */
+    #own .rail { grid-auto-columns: min(78vw, 240px); }
 
     /* the white fade marks the edge that still hides content; JS clears the
        fade on the exhausted side via at-start / at-end. Gated behind html.js
@@ -1583,6 +1586,44 @@
       </div>
       <a class="btn primary go" href="nokhatha.html">ادخل النظام ←</a>
     </div>
+
+    <section class="slider" id="own" data-reveal>
+      <div class="rowhead">
+        <div>
+          <h2 class="section">مشاريعنا الخاصة</h2>
+          <p class="sub">أربعة مشاريع نديرها بأنفسنا.</p>
+        </div>
+        <div class="railnav">
+          <button type="button" class="arrow prev" aria-label="السابق"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="arrow next" aria-label="التالي"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+      </div>
+      <div class="railwrap">
+        <div class="rail" tabindex="0" role="group" aria-label="مشاريعنا الخاصة">
+          <div class="card">
+            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span> سبورتا</h3>
+            <p>منصة رياضية رقمية نديرها بأنفسنا.</p>
+            <ul class="feats"><li>موقع</li><li dir="ltr">sporta.com.kw</li></ul>
+          </div>
+          <div class="card">
+            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span> وين</h3>
+            <p>موقع ومنصة نديرها بأنفسنا.</p>
+            <ul class="feats"><li>موقع</li><li dir="ltr">wainkw.com</li></ul>
+          </div>
+          <div class="card">
+            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span> Night Racer</h3>
+            <p>لعبة سباق ليلي نديرها بأنفسنا.</p>
+            <ul class="feats"><li>لعبة</li><li>سباق</li></ul>
+          </div>
+          <div class="card">
+            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span> Q Arena</h3>
+            <p>لعبة Q Arena نديرها بأنفسنا.</p>
+            <ul class="feats"><li>لعبة</li></ul>
+          </div>
+        </div>
+        <div class="dots" aria-hidden="true"></div>
+      </div>
+    </section>
 
     <h2 class="section">لماذا المهلب كود</h2>
     <p class="sub">ثلاثة يمكنك التحقق منها.</p>

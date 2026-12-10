@@ -761,9 +761,10 @@ def home_checks(pg):
     check(S, "النوخذة is named as the unified system",
           pg.inner_text("main").count("النظام الموحد") >= 2)
     cards = pg.eval_on_selector_all(".card", "n=>n.length")
-    # four النوخذة units and seven services: «ما نبنيه لعملك» (5) and «مزايا
-    # تحصل عليها» (10) were removed at the owner's word, 2026-08-20
-    check(S, "the card sections are all present", cards == 11, f"{cards} cards")
+    # four النوخذة units, seven services and four مشاريعنا الخاصة (added at the
+    # owner's request, 2026-12-10): «ما نبنيه لعملك» (5) and «مزايا تحصل عليها»
+    # (10) were removed at the owner's word, 2026-08-20
+    check(S, "the card sections are all present", cards == 15, f"{cards} cards")
     check(S, "the three commitments sit in the band, not a grid",
           pg.eval_on_selector_all(".band .fact", "n=>n.length") == 3)
     check(S, "the retired code editor is gone from the page",
