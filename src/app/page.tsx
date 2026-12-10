@@ -70,8 +70,8 @@ export default function HomePage() {
       {/* Frames from the game */}
       <section className="bg-night-900">
         <div className="site-section">
-          <h2 className="site-h text-2xl font-bold text-white sm:text-3xl">From the road</h2>
-          <p className="mt-1 text-white/60">Real frames from the game, not mock-ups.</p>
+          <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">From the road</h2>
+          <p className="mt-1 text-center text-white/60">Real frames from the game, not mock-ups.</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {GALLERY.slice(1, 4).map((g) => (
               <figure key={g.src} className="overflow-hidden rounded-2xl border border-white/10">
