@@ -1010,6 +1010,20 @@
       ]
     },
     {
+      "name": "size-chooser",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 300,
+      "minOk": 18,
+      "parse": "auto",
+      "measuredSec": 40,
+      "quick": false,
+      "triggers": [
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
       "name": "product-sku",
       "needs": "browser",
       "parallelSafe": true,

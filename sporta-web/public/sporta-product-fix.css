@@ -1403,3 +1403,58 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
   color: #f3f1ec;
 }
 /* ==== end PRODUCT SKU 1210 */
+
+/* ==== SIZE CHOOSER 1210 (2026-12-10, owner: "improve size choicer layout ux ui") ==========================================
+ * The size chips read as buttons, and a sold-out size reads as sold out, without moving anything. Measured on the live product page
+ * (cagliari-calcio-sweatshirt-navy, 8 sizes, Arabic and English, 390 and 1280px, light and dark): the chips' boxes are identical with
+ * and without this section (77 x 44 at 390px, 48 x 46 at 1280px), so no line moves and nothing is re-measured by the layout tests.
+ *   [chip-1] an unselected chip has a 1px outline of #7c838c (3.8:1 on white; was rgba(0,0,0,.15), about 1.4:1, which made the row look
+ *            like text) and ink words at weight 600 (WCAG 1.4.11: a control's outline needs 3:1 where it is what shows the control)
+ *   [chip-2] on a pointer, an unselected chip takes an ink outline and the warm panel tint on hover (none on touch)
+ *   [chip-3] the selected chip keeps the logo orange (#FF7B17, 6.7:1 with the ink words) and its words go to weight 700
+ *   [chip-4] a sold-out chip (disabled, or struck by the live stock read) is a grey fill with a dashed #9aa1aa outline and muted words
+ *            (#5b6573, 5.3:1 on the fill); the line through the words stays, so it reads as sold out before anyone taps it
+ *   [chip-5] dark theme: the same outline logic on the dark card (#6e7782, 3.6:1), hover and sold-out in the dark tints
+ * NOT done, and why: filling a 1280px row (eight chips at 76px) was tried with repeat(auto-fit, minmax(2.75rem, 4.5rem)); the browser
+ * sizes the repeat by the MAXIMUM track width, and the root font scales with the viewport, so the row broke 6 + 2 at 1280px. A fixed
+ * eight-column grid would need the count rules of [sizes-prod-1] rewritten; left for the owner to decide. Focus is unchanged:
+ * the 2px ring at 3px offset (#B34D00 on light, #FF7B17 on dark) from the shop's own focus rule. */
+#product-size-options [role="group"] > button:not(:disabled):not([data-sporta-gone]):not([aria-pressed="true"]) {
+  border-color: #7c838c;
+  color: #171a1e;
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  #product-size-options [role="group"] > button:not(:disabled):not([data-sporta-gone]):not([aria-pressed="true"]):hover {
+    border-color: #171a1e;
+    background-color: #faf8f5;
+  }
+}
+#product-size-options [role="group"] > button[aria-pressed="true"] {
+  font-weight: 700;
+}
+#product-size-options [role="group"] > button:disabled,
+#product-size-options [role="group"] > button[data-sporta-gone] {
+  background-color: #f1f2f4;
+  border-style: dashed;
+  border-color: #9aa1aa;
+  color: #5b6573;
+  opacity: 1;
+}
+html[data-theme="dark"] #product-size-options [role="group"] > button:not(:disabled):not([data-sporta-gone]):not([aria-pressed="true"]) {
+  border-color: #6e7782;
+  color: #e8eaed;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="dark"] #product-size-options [role="group"] > button:not(:disabled):not([data-sporta-gone]):not([aria-pressed="true"]):hover {
+    border-color: #e8eaed;
+    background-color: #232830;
+  }
+}
+html[data-theme="dark"] #product-size-options [role="group"] > button:disabled,
+html[data-theme="dark"] #product-size-options [role="group"] > button[data-sporta-gone] {
+  background-color: #1b2026;
+  border-color: #5b6470;
+  color: #9aa3ae;
+}
+/* ==== end SIZE CHOOSER 1210 */
