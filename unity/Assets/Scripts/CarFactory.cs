@@ -104,15 +104,15 @@ public static class CarFactory
     {
         switch (style)
         {
-            case BodyStyle.ZX: return new Reference { L = 4.31f, W = 1.80f };
-            case BodyStyle.GTR: return new Reference { L = 4.60f, W = 1.79f };
-            case BodyStyle.RX7: return new Reference { L = 4.30f, W = 1.76f };
-            case BodyStyle.Hatch: return new Reference { L = 4.28f, W = 1.79f };
-            case BodyStyle.Pony: return new Reference { L = 4.90f, W = 1.88f };
-            case BodyStyle.Pickup: return new Reference { L = 5.35f, W = 1.95f };
-            case BodyStyle.Super: return new Reference { L = 4.55f, W = 1.94f };
-            case BodyStyle.SUV: return new Reference { L = 4.85f, W = 1.93f };
-            default: return new Reference { L = 4.70f, W = 1.80f };
+            case BodyStyle.ZX: return new Reference { L = 4.525f, W = 1.8f };
+            case BodyStyle.GTR: return new Reference { L = 4.6f, W = 1.785f };
+            case BodyStyle.RX7: return new Reference { L = 4.285f, W = 1.76f };
+            case BodyStyle.Hatch: return new Reference { L = 4.148f, W = 1.735f };
+            case BodyStyle.Pony: return new Reference { L = 4.61f, W = 1.824f };
+            case BodyStyle.Pickup: return new Reference { L = 5.33f, W = 1.855f };
+            case BodyStyle.Super: return new Reference { L = 4.459f, W = 1.924f };
+            case BodyStyle.SUV: return new Reference { L = 4.715f, W = 1.875f };
+            default: return new Reference { L = 4.805f, W = 1.82f };
         }
     }
 
