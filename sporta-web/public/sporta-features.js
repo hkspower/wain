@@ -6628,5 +6628,88 @@
     }, true)
   } catch (e) { /* the tile keeps the link the build gave it */ }
 })()
+/* ===== SALE EMPTY 1213 - the sale page with nothing on sale ====================================================
+ * /shop?sale=1 shows no products when nothing is on sale. Its empty message told the shopper to "clear the search" (this page
+ * has no search) and its heading was the shop's general title. When the page has finished loading with no matching product,
+ * the message is hidden and replaced by one that says nothing is on sale right now and links the four categories (the outerwear
+ * category is the Sporta Outlet). The heading becomes "Sporta sale" / "عروض سبورتا". Nothing changes on a page with products.
+ */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaSaleEmpty) return
+    window.__sportaSaleEmpty = true
+    var COPY = {
+      ar: { h1: 'عروض سبورتا', lead: 'لا توجد منتجات بعروض الآن. تصفّح الفئات:', cats: [['/shop?category=men', 'رجال'], ['/shop?category=women', 'نساء'], ['/shop?category=accessories', 'إكسسوارات'], ['/shop?category=outerwear', 'سبورتا أوتلت']] },
+      en: { h1: 'Sporta sale', lead: 'Nothing is on sale right now. Browse the categories:', cats: [['/shop?category=men', 'Men'], ['/shop?category=women', 'Women'], ['/shop?category=accessories', 'Accessories'], ['/shop?category=outerwear', 'Sporta Outlet']] }
+    }
+    var EMPTY_RE = /No matching products|لم نجد منتجات مطابقة/
+    var isSale = function () { return location.pathname === '/shop' && /(^|&)sale=1(&|$)/.test(location.search.slice(1)) }
+    var copy = function () { return document.documentElement.lang === 'ar' ? COPY.ar : COPY.en }
+    var sync = function () {
+      var main = document.querySelector('main')
+      var block = document.querySelector('[data-sporta-sale-empty]')
+      var h1 = main ? main.querySelector('h1') : null
+      if (!isSale() || !main || !h1) {
+        if (block) block.parentNode.removeChild(block)
+        if (h1 && h1.getAttribute('data-sporta-sale-h1')) { h1.textContent = h1.getAttribute('data-sporta-sale-h1'); h1.removeAttribute('data-sporta-sale-h1') }
+        var quiet0 = document.querySelectorAll('[data-sporta-sale-quiet]')
+        for (var q0 = 0; q0 < quiet0.length; q0++) quiet0[q0].removeAttribute('data-sporta-sale-quiet')
+        return
+      }
+      // the compiled "no matching products" text: the deepest element whose own text says it
+      var found = null
+      var all = main.querySelectorAll('p, div, span, h2, h3')
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i]
+        if (EMPTY_RE.test(el.textContent) && !Array.prototype.some.call(el.children, function (c) { return EMPTY_RE.test(c.textContent) })) { found = el; break }
+      }
+      if (!found) {
+        if (block) block.parentNode.removeChild(block)
+        if (h1.getAttribute('data-sporta-sale-h1')) { h1.textContent = h1.getAttribute('data-sporta-sale-h1'); h1.removeAttribute('data-sporta-sale-h1') }
+        return
+      }
+      var c = copy()
+      if (h1.textContent !== c.h1) {
+        if (!h1.getAttribute('data-sporta-sale-h1')) h1.setAttribute('data-sporta-sale-h1', h1.textContent)
+        h1.textContent = c.h1
+      }
+      if (found.getAttribute('data-sporta-sale-quiet') !== '1') found.setAttribute('data-sporta-sale-quiet', '1')
+      if (!block) {
+        block = document.createElement('div')
+        block.setAttribute('data-sporta-sale-empty', '1')
+        block.className = 'sporta-sale-empty'
+        var lead = document.createElement('p')
+        lead.textContent = c.lead
+        block.appendChild(lead)
+        var nav = document.createElement('nav')
+        nav.setAttribute('aria-label', c.h1)
+        for (var k = 0; k < c.cats.length; k++) {
+          var a = document.createElement('a')
+          a.setAttribute('href', c.cats[k][0])
+          a.textContent = c.cats[k][1]
+          nav.appendChild(a)
+        }
+        block.appendChild(nav)
+        found.parentNode.insertBefore(block, found.nextSibling)
+      } else {
+        var links = block.querySelectorAll('a')
+        if (links.length && links[0].textContent !== c.cats[0][1]) {
+          block.querySelector('p').textContent = c.lead
+          for (var j = 0; j < links.length; j++) links[j].textContent = c.cats[j][1]
+        }
+      }
+    }
+    var pending = false
+    var queue = function () {
+      if (pending) return
+      pending = true
+      requestAnimationFrame(function () { pending = false; try { sync() } catch (e) { /* the page keeps its own text */ } })
+    }
+    queue()
+    if (document.body) new MutationObserver(queue).observe(document.body, { childList: true, subtree: true })
+  } catch (e) { /* the page keeps its own text */ }
+})()
+/* ===== SALE EMPTY 1213 - end ===================================================================================== */
 /* ===== OUTLET 1213 - end ========================================================================================= */
 /* ===== LOGO TRIM 1220 - end ======================================================================================= */
