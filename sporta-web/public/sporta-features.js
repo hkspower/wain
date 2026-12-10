@@ -6573,6 +6573,17 @@
       var y0 = load()[here()]
       if (typeof y0 === 'number' && y0 > 0) restore(y0)
     }
+    // A back or forward step from ANOTHER page (KNET, an outside link) loads this page again, so there is no popstate here, and with
+    // the browser's own restore turned off nothing would put the position back. A page from the back-forward cache (persisted) is
+    // already where it was and is left alone.
+    window.addEventListener('pageshow', function (e) {
+      if (e && e.persisted) return
+      var nb = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]
+      if (nb && nb.type === 'back_forward') {
+        var yb = load()[here()]
+        if (typeof yb === 'number' && yb > 0) restore(yb)
+      }
+    })
   } catch (e) { /* the page starts at the top, as it did */ }
 })()
 /* ===== SCROLL RESTORE 1210 - end ===== */

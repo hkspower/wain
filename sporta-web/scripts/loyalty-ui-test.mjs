@@ -19,6 +19,9 @@ const slice = (src, a, b) => {
 }
 const CARD = slice(FEATURES, '/* ===== LOYALTY 1204 - begin', '/* ===== LOYALTY 1204 - end')
 const ADMIN_BLOCK = slice(ADMIN, '/* ===== ADMIN LOYALTY 1204 - begin', '/* ===== ADMIN LOYALTY 1204 - end')
+// The shipped block is OFF until the loyalty routes are live (LOYALTY_ON in the file). This suite tests the block itself, so it runs
+// the block with the switch on; the default is checked below.
+const ADMIN_ON = ADMIN_BLOCK.replace('var LOYALTY_ON = false', 'var LOYALTY_ON = true')
 
 let pass = 0, fail = 0
 function is(ok, msg, detail = '') {
@@ -103,7 +106,7 @@ async function admin(browser, opts = {}) {
   await page.route('https://admin.test/backends**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8',
     body: `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"></head><body><div class="admin-shell"><main class="admin-content"><div class="admin-page"><div class="admin-page-header"><h1>Settings</h1></div></div></main></div></body></html>` }))
   await page.goto('https://admin.test/backends')
-  await page.addScriptTag({ content: ADMIN_BLOCK })
+  await page.addScriptTag({ content: ADMIN_ON })
   await page.waitForSelector('[data-spt-loy-open]', { timeout: 5000 })
   return { ctx, page, st, writes }
 }
@@ -158,6 +161,7 @@ const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromi
 try {
   if (!CARD) is(false, 'the LOYALTY 1204 block was found in the storefront file')
   else await storefront(browser)
+  is(/var LOYALTY_ON = false/.test(ADMIN_BLOCK), 'the shipped admin block is switched off (LOYALTY_ON = false) until the loyalty routes are live')
   if (!ADMIN_BLOCK) is(false, 'the ADMIN LOYALTY 1204 block was found in the admin file')
   else await adminDialog(browser)
 } catch (e) {

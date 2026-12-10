@@ -19989,7 +19989,9 @@
   // ON (owner, 2026-12-09: "account make costs and total sale price and profit"). The button is drawn. The figures need the API release
   // that carries admin.php accounts_report (dd145582): until it is live, the route answers an error and the dialog says so. Hidden
   // 2026-12-02 for that reason; set this to false to hide it again.
-  var ACCOUNTS_ON = true
+  // ACCOUNTS_ON: off until the accounts_report route is live (the live admin.php has no such route; the 2026-12-09 plan left the
+  // accounts screen out). Turn it on with the API release that carries accounts_report.
+  var ACCOUNTS_ON = false
   if (!ACCOUNTS_ON) return
   if (window.__sportaAccounts) return
   try { Object.defineProperty(window, '__sportaAccounts', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
@@ -25097,6 +25099,10 @@
 ;(function () {
   'use strict'
   try {
+  // LOYALTY_ON: off until the loyalty_settings and loyalty_settings_save routes are live (the live admin.php has neither; the button
+  // would answer an error in the Settings header). Turn it on with the API release that carries them.
+  var LOYALTY_ON = false
+  if (!LOYALTY_ON) return
   if (window.__sportaLoyaltyAdmin) return
   try { Object.defineProperty(window, '__sportaLoyaltyAdmin', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
   var API = '/api/admin.php'
