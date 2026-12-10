@@ -46,7 +46,7 @@ export default async function ArabicPlacePage({ params }: Props) {
 
       <div className={`relative flex h-64 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br ${place.gradient} shadow-lg`}>
         <span className="text-8xl drop-shadow-lg">{place.emoji}</span>
-        <span className="absolute left-4 top-4 rounded-full bg-night-900/90 px-3 py-1.5 text-sm font-bold text-white backdrop-blur">
+        <span className="absolute start-4 top-4 rounded-full bg-night-900/90 px-3 py-1.5 text-sm font-bold text-white backdrop-blur">
           ⭐ {place.rating.toFixed(1)}
         </span>
       </div>
