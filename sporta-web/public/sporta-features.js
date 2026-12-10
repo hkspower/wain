@@ -1832,6 +1832,30 @@
       intro_en: squash(str(r.intro_en, 400)), intro_ar: squash(str(r.intro_ar, 400)),
       points_en: pts(r.points_en), points_ar: pts(r.points_ar)
     }
+    // CATEGORIES-1202: the owner's shop categories (names, order, shown / hidden), the rules of CATEGORIES-1202.md checked entry by entry:
+    // a bad entry is dropped, a repeated slug is dropped, at most 30. Absent or empty = null: the shop keeps the build's own chips.
+    var cl = Array.isArray(j.categories) ? j.categories : (j.categories && typeof j.categories === 'object' && Array.isArray(j.categories.list) ? j.categories.list : null)
+    out.categories = null
+    if (cl) {
+      var cats = [], seenSlug = {}
+      var catName = function (v) {
+        if (typeof v !== 'string' || v.length > 320) return ''
+        var t = v.replace(/^[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+|[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$/g, '')
+        if (!t || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(t)) return ''
+        return Array.from(t).length <= 40 ? t : ''
+      }
+      for (var ci = 0; ci < cl.length && cats.length < 30; ci++) {
+        var ce = cl[ci]
+        if (!ce || typeof ce !== 'object') continue
+        var cs = ce.slug
+        if (typeof cs !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(cs) || cs === 'all' || seenSlug[cs] === 1) continue
+        var cen = catName(ce.name_en), car = catName(ce.name_ar)
+        if (!cen || !car) continue
+        seenSlug[cs] = 1
+        cats.push({ slug: cs, name_en: cen, name_ar: car, hidden: ce.hidden === true })
+      }
+      if (cats.length) out.categories = cats
+    }
     return out
   }
   function isEmpty(d) {
@@ -3182,7 +3206,7 @@
     var LADDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
     var FOLD = { XXL: '2XL', XXXL: '3XL' }
     var stock = null, stockAt = 0, loading = false, timer = 0
-    // ONE stock read for the add-ons of a page (this block needs it): a promise for the rows (null when the list did
+    // ONE stock read for the add-ons of a page (this block and JSONLD-1202 both need it): a promise for the rows (null when the list did
     // not answer), asked again at most once a minute. Non-enumerable, defined once.
     if (!window.__sportaStockShared) {
       var shared = { at: 0, p: null }
@@ -4523,19 +4547,85 @@
  * an InStock availability is dropped (an OutOfStock is kept, because the shop only writes it when it knows), and the
  * two store facts that move with the catalogue and the payment settings are dropped. It edits the script text only:
  * nothing is shown, no request is made, and a script with no such claim is left as it is. */
+/* JSONLD-1202 (2026-12-02, owner: "check seo"): Google renders the page, so the block it reads is the app's, after this one. The live render scan found
+ * two claims the shop cannot keep and one it could make: every product's return policy said 14 days (hard-coded in the build) while the owner's
+ * return window (/backends -> Returns, settings.returns_policy) said 2, and the rule above dropped InStock from EVERY product, so a product with sizes
+ * in stock showed no stock state at all. Now, on top of the rules above:
+ *   - availability comes from the shop's own public stock list (api.php?r=stock, the list the size buttons read): InStock while a size of the product
+ *     is in stock, OutOfStock when every size is sold out, no claim when the product has no size rows; until that list has answered (or if it
+ *     cannot be read) the rule above stands (InStock dropped, OutOfStock kept). One GET per product page, at most one a minute.
+ *   - a MerchantReturnPolicy says the owner's window (merchantReturnDays) while returns are switched on, and is removed while they are off, or
+ *     while the window is not known yet (the SITE CONTENT block's kept copy of api.php?r=content: no request of this block's own).
+ * The app's own text is kept per script (a WeakMap) and every fix starts again from it, so a late answer (the stock list, the fresh content) is
+ * applied by writing the block again, never by editing an edited copy. Same rules as the head the server writes (seo-page.php SEO-1202). */
 ;(function () {
   try {
     if (window.__sportaLdFix) return
     window.__sportaLdFix = true
+    var original = typeof WeakMap === 'function' ? new WeakMap() : null
+    var written = typeof WeakMap === 'function' ? new WeakMap() : null
+    var stock = null, stockAt = 0, stockLoading = false   // stock: slug -> { any: bool } once the list has answered; {} when it could not be read
+    var POLICY = 'MerchantReturnPolicy'
+    function pageSlug() { var m = /^\/product\/([^/?#]+)\/?$/.exec(location.pathname); try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return '' } }
+    function urlSlug(u) {
+      var m = /\/product\/([^/?#]+)/.exec(String(u || ''))
+      try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return '' }
+    }
+    // An Offer names its product by its own url, else by the url of the Product it belongs to (the shop list's offers carry none), else the page's
+    function offerSlug(o, around) { return urlSlug(o && o.url) || around || pageSlug() }
+    // The owner's returns rules as SITE CONTENT keeps them (sanitised there; checked again here): null when not known yet.
+    function returns() {
+      try {
+        var c = JSON.parse(localStorage.getItem('sporta_content_v1') || 'null'), r = c && c.returns
+        if (!r || typeof r !== 'object') return null
+        var d = r.window_days
+        if (typeof d !== 'number' || d % 1 !== 0 || d < 1 || d > 60) return null
+        return { days: d, on: r.allow_return !== false }
+      } catch (e) { return null }
+    }
+    function loadStock() {
+      if (stockLoading || (stock && Date.now() - stockAt < 60000)) return
+      stockLoading = true
+      // the page's one shared stock read (CARD SIZES 1202 defines it), else a read of its own
+      var opts = { credentials: 'same-origin', cache: 'no-store' }
+      try { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(20000) } catch (e) {}
+      ;(window.__sportaStockShared ? window.__sportaStockShared.get() : fetch('/api/api.php?r=stock', opts).then(function (r) { return r.ok ? r.json() : null }))
+        .then(function (rows) {
+          // a map with no prototype (a slug named like an Object method is still just a key); __ok marks a list that answered
+          var map = Object.create(null)
+          if (Array.isArray(rows)) rows.forEach(function (v) {
+            if (!v || typeof v.slug !== 'string' || v.slug === '__ok') return
+            var e = map[v.slug] || (map[v.slug] = { any: false })
+            if (v.in_stock === true || (v.in_stock == null && Number(v.stock) > 0)) e.any = true
+          })
+          map.__ok = Array.isArray(rows)
+          stock = map; stockAt = Date.now()
+        })
+        .catch(function () { stock = Object.create(null); stockAt = Date.now() })
+        .then(function () { stockLoading = false; refixAll() })
+    }
+    function refixAll() {
+      var scripts = document.querySelectorAll('script[type="application/ld+json"]')
+      for (var s = 0; s < scripts.length; s++) fix(scripts[s])
+    }
     function fix(node) {
-      var raw = node.textContent || ''
+      // the blocks the SERVER wrote (seo-page.php: the product before the app replaces it, the catalogue's list) already say only what the shop knows
+      if (node.hasAttribute('data-sporta-ssr-product') || node.hasAttribute('data-sporta-ssr-catalogue')) return
+      // Another block may rewrite a script after this one fixed it (ABOUT puts the live brand names into the FAQ answer): text that is
+      // neither the app's original nor what this block last wrote is the new original, so a later re-fix never writes the old words back.
+      var cur = node.textContent || ''
+      if (original && original.has(node) && cur !== original.get(node) && cur !== (written && written.get(node))) original.set(node, cur)
+      var raw = original && original.has(node) ? original.get(node) : cur
       if (raw.indexOf('@type') < 0) return
       var doc = null
       try { doc = JSON.parse(raw) } catch (e) { return }
+      if (original && !original.has(node)) original.set(node, raw)
+      var rules = returns(), wantStock = false
       var changed = false
-      ;(function walk(o) {
+      ;(function walk(o, around) {
         if (!o || typeof o !== 'object') return
-        if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) walk(o[i]); return }
+        if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) walk(o[i], around); return }
+        if (o['@type'] === 'Product') around = urlSlug(o.url) || around
         // BRAND-1118 (owner: "dont use sporta as product brand"): the build writes brand "SPORTA" for every product whose English name holds no known
         // maker. The shop is the seller, not the maker: the product's real brand (the one its page shows) replaces it, or the claim is dropped.
         if (o['@type'] === 'Product' && o.brand) {
@@ -4548,17 +4638,53 @@
             changed = true
           }
         }
-        if (o['@type'] === 'Offer' && o.availability === 'https://schema.org/InStock') { delete o.availability; changed = true }
+        if (o['@type'] === 'Offer') {
+          var slug = offerSlug(o, around)
+          if (slug) wantStock = true
+          if (stock && stock.__ok && slug) {
+            // JSONLD-1202: the shop's own stock state, or no claim when the product has no size rows
+            var st = Object.prototype.hasOwnProperty.call(stock, slug) ? stock[slug] : null
+            var want = st ? (st.any ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock') : null
+            if (want && o.availability !== want) { o.availability = want; changed = true }
+            if (!want && 'availability' in o) { delete o.availability; changed = true }
+          } else if (o.availability === 'https://schema.org/InStock') { delete o.availability; changed = true }
+          // JSONLD-1202 (review, 2026-12-02): two more claims of the build that nothing the owner sets backs, and that the server's head does
+          // not make: a price "valid until" a year from today (also during a sale that ends sooner) and a flat 1 KWD / 0-1 day delivery (the
+          // owner's shipping settings give areas their own fee and a free-delivery threshold). No claim rather than a wrong one.
+          if ('priceValidUntil' in o) { delete o.priceValidUntil; changed = true }
+          if ('shippingDetails' in o) { delete o.shippingDetails; changed = true }
+        }
+        // JSONLD-1202: the owner's return window, or no return policy while returns are off or the window is not known yet
+        if (o.hasMerchantReturnPolicy) {
+          var pols = Array.isArray(o.hasMerchantReturnPolicy) ? o.hasMerchantReturnPolicy : [o.hasMerchantReturnPolicy]
+          if (!rules || !rules.on) { delete o.hasMerchantReturnPolicy; changed = true }
+          else {
+            for (var q = 0; q < pols.length; q++) {
+              var pol = pols[q]
+              if (!pol || pol['@type'] !== POLICY) continue
+              if (pol.merchantReturnDays !== rules.days) { pol.merchantReturnDays = rules.days; changed = true }
+              if (pol.returnPolicyCategory !== 'https://schema.org/MerchantReturnFiniteReturnWindow') { pol.returnPolicyCategory = 'https://schema.org/MerchantReturnFiniteReturnWindow'; changed = true }
+              // the same policy the server's head describes: the window and the country; "free" and "by mail" are the build's words, not a setting
+              if ('returnFees' in pol) { delete pol.returnFees; changed = true }
+              if ('returnMethod' in pol) { delete pol.returnMethod; changed = true }
+            }
+          }
+        }
         if (o['@type'] === 'OnlineStore') {
           if ('priceRange' in o) { delete o.priceRange; changed = true }
           if ('paymentAccepted' in o) { delete o.paymentAccepted; changed = true }
         }
-        for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) walk(o[k])
-      })(doc)
-      if (changed) node.textContent = JSON.stringify(doc)
+        for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) walk(o[k], around)
+      })(doc, '')
+      // Always from the app's own text: what nothing changes is written back as the app wrote it.
+      var next = changed ? JSON.stringify(doc) : raw
+      if (node.textContent !== next) node.textContent = next
+      if (written) written.set(node, next)
+      if (wantStock) loadStock()
     }
-    var scripts = document.querySelectorAll('script[type="application/ld+json"]')
-    for (var s = 0; s < scripts.length; s++) fix(scripts[s])
+    refixAll()
+    // A late answer is applied by writing the blocks again: the fresh returns rules (SITE CONTENT keeps them and says so) and the stock list (above).
+    window.addEventListener('sporta:content', function () { try { refixAll() } catch (e) { /* the blocks stay as they are */ } })
     // The route writes its own script into <head> after the page is up: fix it as it arrives.
     if (document.head && window.MutationObserver) {
       new MutationObserver(function (list) {
@@ -4580,7 +4706,7 @@
  * mobile scan): a product whose own text is a few words gets only that text as its description (18-25 characters,
  * where a result wants about 70 or more, so it names the product and what the shop sells); /track carries its
  * one-line instruction as its description (32 characters); and a category page (/shop?category=) keeps the shop's
- * heading, so Men, Women, Sporta Outlet and Accessories all have the same H1. This writes the description (and
+ * heading, so Men, Women, Hoodies & Jackets and Accessories all have the same H1. This writes the description (and
  * its Open Graph and Twitter copies) on a product or /track page whose description is under 70 characters, and the
  * heading and the title of a category page, in the page's own language. Nothing else changes: no request, no layout,
  * no other route, and a page whose description is already long is left alone. The copy below is the same text as
@@ -4596,13 +4722,13 @@
         fallback: 'Sporta sportswear in Kuwait. Same-day delivery, KNET and cash on delivery.',
         track: 'Track a Sporta order with your order number. Payment and delivery status in real time.',
         suffix: ' — Sporta',
-        cats: { women: 'Women', men: 'Men', outerwear: 'Sporta Outlet', accessories: 'Accessories' }
+        cats: { women: 'Women', men: 'Men', outerwear: 'Hoodies & Jackets', accessories: 'Accessories' }
       },
       ar: {
         fallback: 'من سبورتا الكويت، توصيل في نفس اليوم، كي نت ودفع عند الاستلام.',
         track: 'تتبّع طلبك من سبورتا برقم الطلب. حالة الدفع والتوصيل لحظة بلحظة.',
         suffix: ' — سبورتا',
-        cats: { women: 'نساء', men: 'رجال', outerwear: 'سبورتا أوتلت', accessories: 'إكسسوارات' }
+        cats: { women: 'نساء', men: 'رجال', outerwear: 'هوديز وجواكيت', accessories: 'إكسسوارات' }
       }
     }
     function metaOf(sel) { return document.head ? document.head.querySelector(sel) : null }
@@ -4632,12 +4758,34 @@
       }
       if (path === '/shop') {
         var key = new URLSearchParams(location.search).get('category')
-        var label = key && Object.prototype.hasOwnProperty.call(C.cats, key) ? C.cats[key] : null
-        if (!label) return
-        if (h1 && (h1.textContent || '').trim() !== label) h1.textContent = label
-        if (document.title !== label + C.suffix) document.title = label + C.suffix
+        // CATEGORIES-1202: the owner's name first (the block of that name answers for a built-in id the owner named, and for a custom category
+        // only while its chip is shown and chosen); else this block's own copy of the build's four names.
+        var own = null
+        try { own = key && window.__sportaCategories && typeof window.__sportaCategories.label === 'function' ? window.__sportaCategories.label(key, lang) : null } catch (e) { own = null }
+        var label = typeof own === 'string' && own ? own : (key && Object.prototype.hasOwnProperty.call(C.cats, key) ? C.cats[key] : null)
+        if (!label) { putBack(h1); return }
+        if (h1 && (h1.textContent || '').trim() !== label) {
+          if (!wrote || wrote.h1 !== h1 || (h1.textContent || '') !== wrote.text) wrote = { h1: h1, orig: h1.textContent || '', title: wrote && wrote.h1 === h1 ? wrote.title : document.title }
+          h1.textContent = label
+          wrote.text = label
+        }
+        if (document.title !== label + C.suffix) { if (wrote && wrote.titleSet !== document.title) wrote.title = document.title; document.title = label + C.suffix; if (wrote) wrote.titleSet = document.title }
+        return
       }
+      putBack(h1)
     }
+    // CATEGORIES-1202: leaving a category (the All chip, Back, another page) gives the heading and the title the app's own words back. The app
+    // does not write them again by itself (its heading's text did not change between its renders), so without this the last category's name
+    // stayed as the shop's heading. Only what this block wrote, and only while it still says what this block wrote, is put back.
+    var wrote = null
+    function putBack(h1) {
+      if (!wrote) return
+      var w = wrote
+      wrote = null
+      if (w.h1 && w.h1.isConnected && (w.h1.textContent || '') === w.text) w.h1.textContent = w.orig
+      if (w.titleSet && document.title === w.titleSet && typeof w.title === 'string') document.title = w.title
+    }
+    window.__sportaMetaRefix = function () { try { fix() } catch (e) {} }
     var queued = false
     function later() {
       if (queued) return
@@ -4655,6 +4803,337 @@
   } catch (e) { /* the page keeps its own text */ }
 })()
 /* ===== META-1117 - end ===== */
+
+/* ===== CATEGORIES-1202 (2026-12-02, owner: "make catogories setup at backends"; contract CATEGORIES-1202.md; proof: npm run test:categories-storefront) ====
+ * The shop's category chips on /shop are the compiled build's: five fixed buttons (All, Women, Men, Hoodies & Jackets, Accessories) in that order,
+ * and ?category= filters only for those four ids (any other value reads as "all"). The owner now names, orders and hides categories in /backends
+ * (settings row `categories`, served in api.php?r=content and kept by SITE CONTENT in sporta_content_v1). This block makes the shop follow it:
+ *   - BUILT-IN chips (the build's four): the owner's name in the page's language (the button's text node, nodeValue only), the owner's order (CSS
+ *     `order`, from one stylesheet of this block keyed on the button's position: the build always draws All + the four in its own order) and
+ *     hidden when the owner hid it or left it out (the address ?category=<id> still filters: products stay listed and reachable).
+ *   - CUSTOM categories (any other slug): a visible one with at least one LISTED product (the public product list, api.php?r=products, asked once
+ *     per page load and only when there is a visible custom category) gets its own chip, a <button> of this block with the build's classes,
+ *     appended after the build's chips. Choosing it puts ?category=<slug> in the address through the router's own history (pushState with the
+ *     router's index, then a popstate the router reads: Back and Forward work), and then: every card of another category is marked
+ *     (data-sporta-cat-out) and hidden by CSS, the build's "load more" button is pressed until every card is drawn (its row is hidden meanwhile),
+ *     the count is the category's (the count's text node, nodeValue), its name is the heading and the title (META-1117 asks this block), and the
+ *     All chip is shown as not pressed. Leaving it (All, another chip, Back) gives every card, the count and the All chip back.
+ *   - React's nodes are never removed, moved or re-classed. The ONE documented exception: the All chip's `is-active` class and `aria-pressed` while
+ *     a custom category is chosen (the app thinks "all" is chosen), put back when it is left.
+ *   - No kept copy with categories, or none in the answer (a server without the setting): the page is exactly as the build draws it; a kept copy
+ *     followed by an answer without categories gives the build's words back.
+ * A custom slug whose products exist is remembered per browser (localStorage sporta_cat_listed_v1: slug -> count, no other data), so a returning
+ * visitor's chips are drawn in the same frame as the build's and the row does not grow under them; the fresh product list corrects it. */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaCategories) return
+    if (!window.MutationObserver || !document.querySelector || !window.WeakMap) return
+    var BUILTIN = ['women', 'men', 'outerwear', 'accessories']   // the build's chip order after All (assets/Shop-*.js, list `_e` of the index chunk)
+    var KEY = 'sporta_content_v1', LISTED_KEY = 'sporta_cat_listed_v1'
+    var cats = null          // the owner's list (sanitised by SITE CONTENT, checked again here), or null: the build's chips as they are
+    var listed = null        // slug -> number of listed products (from the product list, or the remembered copy), or null when not known
+    var products = null      // [{slug, cat, en, ar, den, dar, brand, sale}] once the product list has answered
+    var asked = false
+    var styleEl = null, mo = null, queued = false
+    var chips = {}           // slug -> our chip
+    var allMod = null        // the All chip we changed: { el }
+    var countRec = null      // { node, orig, written }
+    var texts = new WeakMap() // a build chip's text node -> { orig, written }: what the build wrote, what this block wrote over it
+    var clicks = 0, lastActive = ''
+
+    function lang() { return /^en/i.test(document.documentElement.getAttribute('lang') || '') ? 'en' : 'ar' }
+    function onShop() { var p = (location.pathname || '/').replace(/\/+$/, '') || '/'; return p.toLowerCase() === '/shop' }
+    function param() { try { return new URLSearchParams(location.search).get('category') || '' } catch (e) { return '' } }
+    /** The server's fold (catalogue.php store_catalogue_category_slug): lower case, runs of anything but a-z 0-9 _ - become one dash, ends trimmed. */
+    function fold(v) {
+      var s = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
+      return s === '' ? 'other' : s.slice(0, 40)
+    }
+    function digits(n, l) {
+      var s = String(n)
+      if (l !== 'ar') return s
+      var o = ''
+      for (var i = 0; i < s.length; i++) o += /[0-9]/.test(s[i]) ? String.fromCharCode(0x0660 + Number(s[i])) : s[i]
+      return o
+    }
+    function nameOf(c, l) { return l === 'en' ? c.name_en : c.name_ar }
+
+    /** The owner's list, from the kept copy SITE CONTENT wrote (already sanitised there; the shape is checked again, nothing else is trusted). */
+    function readCats() {
+      var c = null
+      try { c = JSON.parse(localStorage.getItem(KEY) || 'null') } catch (e) { c = null }
+      var list = c && Array.isArray(c.categories) ? c.categories : null
+      if (!list) return null
+      var out = [], seen = {}
+      for (var i = 0; i < list.length && out.length < 30; i++) {
+        var e = list[i]
+        if (!e || typeof e !== 'object' || typeof e.slug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(e.slug) || e.slug === 'all' || seen[e.slug]) continue
+        if (typeof e.name_en !== 'string' || typeof e.name_ar !== 'string' || !e.name_en || !e.name_ar || e.name_en.length > 80 || e.name_ar.length > 80) continue
+        seen[e.slug] = 1
+        out.push({ slug: e.slug, name_en: e.name_en, name_ar: e.name_ar, hidden: e.hidden === true })
+      }
+      return out.length ? out : null
+    }
+    function readListed() {
+      try {
+        var j = JSON.parse(localStorage.getItem(LISTED_KEY) || 'null')
+        if (!j || typeof j !== 'object') return null
+        var o = {}
+        for (var k in j) if (/^[a-z0-9][a-z0-9_-]{0,39}$/.test(k) && typeof j[k] === 'number' && j[k] > 0) o[k] = j[k]
+        return o
+      } catch (e) { return null }
+    }
+    function isBuiltin(s) { return BUILTIN.indexOf(s) >= 0 }
+    function entry(s) { if (!cats) return null; for (var i = 0; i < cats.length; i++) if (cats[i].slug === s) return cats[i]; return null }
+    function at(s) { for (var i = 0; cats && i < cats.length; i++) if (cats[i].slug === s) return i; return -1 }
+    /** The custom categories that get a chip: in the owner's list, not hidden, with at least one listed product. */
+    function customs() {
+      var o = []
+      if (!cats || !listed) return o
+      for (var i = 0; i < cats.length; i++) if (!isBuiltin(cats[i].slug) && !cats[i].hidden && listed[cats[i].slug] > 0) o.push(cats[i])
+      return o
+    }
+    function hasVisibleCustom() { if (!cats) return false; for (var i = 0; i < cats.length; i++) if (!isBuiltin(cats[i].slug) && !cats[i].hidden) return true; return false }
+    /** The custom category chosen right now (its chip is shown), or ''. */
+    function active() {
+      if (!onShop()) return ''
+      var p = param()
+      if (!p || isBuiltin(p)) return ''
+      var cs = customs()
+      for (var i = 0; i < cs.length; i++) if (cs[i].slug === p) return p
+      return ''
+    }
+
+    // ------------------------------------------------------------------ the product list (only for custom categories)
+    function ask() {
+      if (asked || !window.fetch) return
+      asked = true
+      fetch('/api/api.php?r=products', { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (r) {
+        return r.ok ? r.json() : null
+      }).then(function (j) {
+        var list = Array.isArray(j) ? j : (j && Array.isArray(j.products) ? j.products : null)
+        if (!list) return
+        var ps = [], n = {}
+        for (var i = 0; i < list.length; i++) {
+          var p = list[i]
+          if (!p || typeof p.slug !== 'string') continue
+          var c = fold(p.category)
+          ps.push({ slug: p.slug, cat: c, en: String(p.name_en || ''), ar: String(p.name_ar || ''), den: String(p.desc_en || ''), dar: String(p.desc_ar || ''), brand: String(p.brand_slug || ''), sale: !!p.on_sale })
+          n[c] = (n[c] || 0) + 1
+        }
+        products = ps
+        listed = n
+        var keep = {}
+        if (cats) for (var k = 0; k < cats.length; k++) if (!isBuiltin(cats[k].slug) && n[cats[k].slug]) keep[cats[k].slug] = n[cats[k].slug]
+        try { localStorage.setItem(LISTED_KEY, JSON.stringify(keep)) } catch (e) { /* this visit only */ }
+        apply()
+      }).catch(function () { /* offline: the remembered copy (or the build's chips) stands */ })
+    }
+
+    // ------------------------------------------------------------------ drawing
+    function sheet() {
+      if (!styleEl) {
+        styleEl = document.createElement('style')
+        styleEl.setAttribute('data-sporta-categories', '')
+        ;(document.head || document.documentElement).appendChild(styleEl)
+      }
+      var css = ''
+      if (cats) {
+        var base = ':root .catalog-page .catalog-filters > button.catalog-filter'
+        css += base + ':nth-child(1){order:-1}'
+        for (var b = 0; b < BUILTIN.length; b++) {
+          var e = entry(BUILTIN[b])
+          css += base + ':nth-child(' + (b + 2) + ')' + (!e || e.hidden ? '{display:none !important}' : '{order:' + at(BUILTIN[b]) + '}')
+        }
+      }
+      // a custom category is chosen: the other cards and the build's "load more" row are not shown (the row's button is pressed by this block)
+      css += ':root[data-sporta-shop-cat] .catalog-page .product-grid > [data-sporta-cat-out]{display:none !important}'
+      css += ':root[data-sporta-shop-cat] .catalog-page div:has(> div.h-px[aria-hidden="true"]){display:none !important}'
+      if (styleEl.textContent !== css) styleEl.textContent = css
+    }
+    function chipClass(on) { return 'catalog-filter flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold transition ' + (on ? 'is-active' : 'text-slate-600') }
+    function cardSlug(card) {
+      var a = card.querySelector && card.querySelector('a[href*="/product/"]')
+      var m = a && /\/product\/([^/?#]+)/.exec(a.getAttribute('href') || '')
+      if (!m) return ''
+      try { return decodeURIComponent(m[1]) } catch (e) { return m[1] }
+    }
+    /** Built-in chips: the owner's name on the build's button (text node only); the build's own words when there is no owner's name (any more). */
+    function names(row) {
+      var l = lang(), btns = row.querySelectorAll(':scope > button.catalog-filter:not([data-sporta-cat])')
+      for (var b = 0; b < BUILTIN.length && b + 1 < btns.length; b++) {
+        var e = entry(BUILTIN[b]), t = btns[b + 1].firstChild
+        if (!t || t.nodeType !== 3 || t.nextSibling) continue
+        var rec = texts.get(t)
+        if (rec && t.nodeValue !== rec.written) { texts.delete(t); rec = null }   // the app wrote its own words again (a language switch)
+        if (!e) { if (rec) { t.nodeValue = rec.orig; texts.delete(t) } continue }
+        var want = nameOf(e, l)
+        if (t.nodeValue === want) continue
+        texts.set(t, { orig: rec ? rec.orig : t.nodeValue, written: want })
+        t.nodeValue = want
+      }
+    }
+    function choose(slug) {
+      try {
+        var u = new URL(location.href)
+        u.searchParams.set('category', slug)   // the other filters stay, as the build's own chips leave them
+        var st = history.state && typeof history.state === 'object' ? history.state : {}
+        var idx = typeof st.idx === 'number' ? st.idx + 1 : 0
+        history.pushState({ usr: null, key: Math.random().toString(36).slice(2, 10), idx: idx }, '', u.pathname + u.search + u.hash)
+        try { window.dispatchEvent(new PopStateEvent('popstate', { state: history.state })) } catch (e) { /* the router follows on the next navigation */ }
+      } catch (e) { /* the chip stays as it is */ }
+      apply()
+    }
+    function drawChips(row, on) {
+      var l = lang(), cs = customs(), want = {}
+      for (var i = 0; i < cs.length; i++) {
+        var c = cs[i]
+        want[c.slug] = 1
+        var el = chips[c.slug]
+        if (!el) {
+          el = document.createElement('button')
+          el.type = 'button'
+          el.setAttribute('data-sporta-cat', c.slug)
+          el.addEventListener('click', (function (s) { return function () { choose(s) } })(c.slug))
+          chips[c.slug] = el
+        }
+        if (el.parentNode !== row) row.appendChild(el)
+        var ord = String(at(c.slug))
+        if (el.style.order !== ord) el.style.order = ord
+        var label = nameOf(c, l)
+        if (el.textContent !== label) el.textContent = label   // our own button: the text is set as text, never parsed
+        var pressed = on === c.slug
+        if (el.className !== chipClass(pressed)) el.className = chipClass(pressed)
+        if (el.getAttribute('aria-pressed') !== String(pressed)) el.setAttribute('aria-pressed', String(pressed))
+      }
+      for (var s in chips) if (!want[s] && chips[s].parentNode) chips[s].parentNode.removeChild(chips[s])
+    }
+    /** The All chip while a custom category is chosen: not pressed (the one change to a React node; put back when the category is left). */
+    function allChip(row, on) {
+      var btn = row && row.querySelector(':scope > button.catalog-filter:not([data-sporta-cat])')
+      if (on) {
+        if (!btn) return
+        if (btn.getAttribute('aria-pressed') !== 'false') btn.setAttribute('aria-pressed', 'false')
+        if (btn.classList.contains('is-active')) { btn.classList.remove('is-active'); btn.classList.add('text-slate-600') }
+        allMod = { el: btn }
+        return
+      }
+      if (!allMod) return
+      var el = allMod.el
+      allMod = null
+      // The app still has "all" chosen (no built-in id in the address): it will not write the class again by itself, so it is put back here.
+      // With a built-in chosen the app has already written its own state for this button.
+      var p = param()
+      if (!el.isConnected || (p && isBuiltin(p))) return
+      if (el.getAttribute('aria-pressed') !== 'true') el.setAttribute('aria-pressed', 'true')
+      if (!el.classList.contains('is-active')) { el.classList.remove('text-slate-600'); el.classList.add('is-active') }
+    }
+    /** The build's own filters on top of the category (Shop chunk: brand, sale, q), so the count is what the cards show. */
+    function matches(p) {
+      var q = '', w = '', x = false
+      try { var sp = new URLSearchParams(location.search); q = (sp.get('q') || '').trim().toLowerCase(); w = (sp.get('brand') || '').trim().toLowerCase(); x = sp.get('sale') === '1' } catch (e) { return true }
+      return (!w || p.brand.toLowerCase() === w) && (!x || p.sale) && (!q || p.en.toLowerCase().indexOf(q) >= 0 || p.ar.indexOf(q) >= 0 || p.den.toLowerCase().indexOf(q) >= 0 || p.dar.indexOf(q) >= 0)
+    }
+    /** Mark the cards of other categories; press the build's "load more" while it is there. True when it was pressed. */
+    function cards(slug) {
+      var grid = document.querySelector('.catalog-page .product-grid')
+      var bySlug = {}
+      if (products) for (var i = 0; i < products.length; i++) bySlug[products[i].slug] = products[i].cat
+      if (grid) {
+        for (var c = grid.firstElementChild; c; c = c.nextElementSibling) {
+          var out = !!slug && (!products || bySlug[cardSlug(c)] !== slug)
+          if (out) { if (!c.hasAttribute('data-sporta-cat-out')) c.setAttribute('data-sporta-cat-out', '') }
+          else if (c.hasAttribute('data-sporta-cat-out')) c.removeAttribute('data-sporta-cat-out')
+        }
+      }
+      if (slug) {
+        var more = document.querySelector('.catalog-page div.h-px[aria-hidden="true"]')
+        var btn = more && more.parentNode && more.parentNode.querySelector('button')
+        if (btn && clicks < 60) { clicks++; try { btn.click() } catch (e) { /* the cards drawn so far stay */ } return true }
+      }
+      return false
+    }
+    function count(slug) {
+      var span = document.querySelector('.catalog-page .catalog-result-count > span:first-child')
+      var t = span && span.firstChild
+      if (slug && products && t && t.nodeType === 3) {
+        var n = 0
+        for (var i = 0; i < products.length; i++) if (products[i].cat === slug && matches(products[i])) n++
+        var want = digits(n, lang())
+        if (!countRec || countRec.node !== t || t.nodeValue !== countRec.written) countRec = { node: t, orig: t.nodeValue, written: want }
+        if (t.nodeValue !== want) t.nodeValue = want
+        countRec.written = want
+        return
+      }
+      if (countRec) {
+        var r = countRec
+        countRec = null
+        if (r.node.isConnected && r.node.nodeValue === r.written) r.node.nodeValue = r.orig
+      }
+    }
+
+    function apply() {
+      queued = false
+      if (mo) mo.takeRecords()
+      var root = document.documentElement
+      var shop = onShop()
+      if (shop && cats && hasVisibleCustom() && !products) ask()
+      sheet()
+      var row = shop ? document.querySelector('.catalog-page .catalog-filters') : null
+      var on = active()
+      if (on !== lastActive) { clicks = 0; lastActive = on }
+      if (on) { if (root.getAttribute('data-sporta-shop-cat') !== on) root.setAttribute('data-sporta-shop-cat', on) }
+      else if (root.hasAttribute('data-sporta-shop-cat')) root.removeAttribute('data-sporta-shop-cat')
+      if (row) { names(row); drawChips(row, on) }
+      else for (var s in chips) if (chips[s].parentNode) chips[s].parentNode.removeChild(chips[s])
+      allChip(row, !!on)
+      var pressed = false
+      if (shop) { pressed = cards(on); count(on) } else { countRec = null }
+      if (window.__sportaMetaRefix) window.__sportaMetaRefix()
+      if (mo) mo.takeRecords()
+      if (pressed) setTimeout(later, 0)   // the build draws the next twelve: mark them (their records may have been taken above)
+    }
+    function later() {
+      if (queued) return
+      queued = true
+      Promise.resolve().then(function () { try { apply() } catch (e) { queued = false } })
+    }
+
+    window.__sportaCategories = {
+      /** The heading for /shop?category=<key> (META-1117 asks): the owner's name of a built-in id, or of the custom category whose chip is chosen. */
+      label: function (key, l) {
+        if (!cats || !key) return null
+        var e = entry(key)
+        if (!e) return null
+        if (isBuiltin(key)) return nameOf(e, l === 'en' ? 'en' : 'ar')
+        return active() === key ? nameOf(e, l === 'en' ? 'en' : 'ar') : null
+      }
+    }
+
+    function load() {
+      cats = readCats()
+      if (!listed) listed = readListed()
+    }
+    function start() {
+      load()
+      mo = new MutationObserver(function () { if (onShop() || lastActive || document.documentElement.hasAttribute('data-sporta-shop-cat')) later() })
+      if (document.body) mo.observe(document.body, { childList: true, subtree: true, characterData: true })
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+      window.addEventListener('popstate', later)
+      window.addEventListener('sporta:content', function () { try { load(); apply() } catch (e) { /* the chips stay as they are */ } })
+      ;['pushState', 'replaceState'].forEach(function (name) {
+        var orig = history[name]
+        if (typeof orig !== 'function') return
+        history[name] = function () { var r = orig.apply(this, arguments); later(); return r }
+      })
+      apply()
+    }
+    if (document.body) start()
+    else document.addEventListener('DOMContentLoaded', function () { try { start() } catch (e) {} }, { once: true })
+  } catch (e) { /* the shop keeps the build's chips */ }
+})()
+/* ===== CATEGORIES-1202 - end ===== */
 
 /* ===== TEXT STYLE (2026-11-18, owner: "make text style editor with fonts selecter") ==================================
  * The owner's text size and heading weight per language (/backends -> Settings -> Text styles, settings.text_style),

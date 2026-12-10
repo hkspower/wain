@@ -74,7 +74,7 @@
     // An own-property check: a stored key such as "constructor" must not match
     // an inherited Object member and leave --hero-h undefined.
     var heroKey = stored('sporta_hero_size')
-    var hero = Object.prototype.hasOwnProperty.call(heroSizes, heroKey) ? heroSizes[heroKey] : heroSizes.short
+    var hero = Object.prototype.hasOwnProperty.call(heroSizes, heroKey) ? heroSizes[heroKey] : heroSizes.tall
     root.style.setProperty('--hero-h', hero[0])
     root.style.setProperty('--hero-h-md', hero[1])
 
