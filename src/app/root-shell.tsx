@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import CookieNotice from "@/components/CookieNotice";
 import { hubHintOrigin } from "@/game/net";
 import { assetHintOrigin } from "@/game/cdn";
 import { fontClassNames } from "@/app/fonts";
@@ -66,6 +67,7 @@ export function RootShell({
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
+        <CookieNotice />
       </body>
     </html>
   );
