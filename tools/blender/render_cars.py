@@ -105,6 +105,8 @@ ap.add_argument("--exposure", type=float, default=None,
                      "GAME_EXPOSURE_EV, the game's own tone curve, except the cars in CAR_EXPOSURE_EV)")
 ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.blend (ignored by git) for inspection")
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
+ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
+                "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
 ap.add_argument("--roll-deg", type=float, default=0.0,
                 help="lean the car about its length axis by this many degrees (body roll), then stand it back on the floor")
 args = ap.parse_args(sys.argv[1:] if "--" not in sys.argv else sys.argv[sys.argv.index("--") + 1:])
@@ -209,6 +211,14 @@ def studio(mn, mx, car_id=None):
     cam = link(bpy.data.objects.new("Cam", cam_d))
     az, el = studio_def.SHOTS["hero"]
     loc, aim, _ = studio_def.fit_camera(tuple(mn), tuple(mx), az, el, args.width / args.height)
+    if args.wheel:
+        w = [float(v) for v in args.wheel.split(",")] + [0.0] * 6
+        waz, wel, wd = w[0], w[1], w[2]
+        # near flank = +X, nose = -Y: the front wheel sits ~0.2 m in from the flank
+        # and ~0.95 m back from the nose, centre about 0.34 m up from the floor.
+        aim = (mx.x - 0.2 + w[3], mn.y + 0.95 + w[4], mn.z + 0.34 + w[5])
+        v = studio_def.view_dir(waz, wel)
+        loc = (aim[0] + v[0] * wd, aim[1] + v[1] * wd, aim[2] + v[2] * wd)
     cam.location = loc
     cam.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     sc.camera = cam
@@ -302,6 +312,8 @@ def render_car(rec):
     if not valid_glb(glb):
         raise RuntimeError(f"{glb} is not a whole glTF binary (short write?) — re-export it")
     suffix = f"-roll{args.roll_deg:.1f}" if args.roll_deg else ""
+    if args.wheel:
+        suffix += "-wheel"
     out_png = os.path.abspath(os.path.join(args.out, f"{cid}{suffix}.png"))
     if not args.force and os.path.exists(out_png) and os.path.getmtime(out_png) > os.path.getmtime(glb):
         log(f"{cid}: {os.path.relpath(out_png)} is newer than its GLB — skipped (--force to redo)")
