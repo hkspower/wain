@@ -18,6 +18,7 @@ const slice = (src, a, b) => {
   return i >= 0 && j > i ? src.slice(i, src.indexOf('\n', j) + 1) : ''
 }
 const CARD = slice(FEATURES, '/* ===== LOYALTY 1204 - begin', '/* ===== LOYALTY 1204 - end')
+const CARD_ON = CARD.replace('var CARD_ON = false', 'var CARD_ON = true')  // the shipped card is off until the loyalty route is live
 const ADMIN_BLOCK = slice(ADMIN, '/* ===== ADMIN LOYALTY 1204 - begin', '/* ===== ADMIN LOYALTY 1204 - end')
 // The shipped block is OFF until the loyalty routes are live (LOYALTY_ON in the file). This suite tests the block itself, so it runs
 // the block with the switch on; the default is checked below.
@@ -45,7 +46,7 @@ async function account(browser, path, loyalty, status = 200) {
     body: `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"></head><body><main><h1>My account</h1><p>dashboard</p></main></body></html>` }))
   await page.goto('https://shop.test' + path)
   await page.addScriptTag({ content: 'window.SPORTA_CONFIG={phpApiUrl:"https://shop.test/api"}' })
-  await page.addScriptTag({ content: CARD })
+  await page.addScriptTag({ content: CARD_ON })
   await sleep(1400)
   return { ctx, page, asks }
 }
@@ -159,6 +160,7 @@ async function adminDialog(browser) {
 
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 try {
+  is(/var CARD_ON = false/.test(CARD), 'the shipped storefront card is switched off (CARD_ON = false) until the loyalty route is live')
   if (!CARD) is(false, 'the LOYALTY 1204 block was found in the storefront file')
   else await storefront(browser)
   is(/var LOYALTY_ON = false/.test(ADMIN_BLOCK), 'the shipped admin block is switched off (LOYALTY_ON = false) until the loyalty routes are live')

@@ -19986,9 +19986,6 @@
   'use strict'
   try {
   if (location.pathname.indexOf('/backends') !== 0) return
-  // ON (owner, 2026-12-09: "account make costs and total sale price and profit"). The button is drawn. The figures need the API release
-  // that carries admin.php accounts_report (dd145582): until it is live, the route answers an error and the dialog says so. Hidden
-  // 2026-12-02 for that reason; set this to false to hide it again.
   // ACCOUNTS_ON: off until the accounts_report route is live (the live admin.php has no such route; the 2026-12-09 plan left the
   // accounts screen out). Turn it on with the API release that carries accounts_report.
   var ACCOUNTS_ON = false

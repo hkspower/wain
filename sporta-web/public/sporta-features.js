@@ -3182,7 +3182,7 @@
     var LADDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
     var FOLD = { XXL: '2XL', XXXL: '3XL' }
     var stock = null, stockAt = 0, loading = false, timer = 0
-    // ONE stock read for the add-ons of a page (this block and JSONLD-1202 both need it): a promise for the rows (null when the list did
+    // ONE stock read for the add-ons of a page (this block needs it): a promise for the rows (null when the list did
     // not answer), asked again at most once a minute. Non-enumerable, defined once.
     if (!window.__sportaStockShared) {
       var shared = { at: 0, p: null }
@@ -5361,11 +5361,38 @@
       ensureLink('alternate', 'ar', bare)
       ensureLink('alternate', 'x-default', bare)
     }
+    // SEO-1202 (live render scan 2026-12-02): the app's hidden "Page not found" section still held its words, so the rendered /catalogue had TWO <h1>,
+    // the first "الصفحة غير موجودة" / "Page not found", which is what a search engine's soft-404 check looks for in a 200 page. The section stays (React
+    // keeps its own tree: no element is removed, moved or re-classed) but its text nodes are emptied (nodeValue only, the way SITE CONTENT writes text)
+    // and given back when the visitor leaves /catalogue while the section is still on the page. A dedicated observer (only on /catalogue) empties what
+    // React writes into it again, e.g. on a language switch.
+    var emptied = [], quietMo = null
+    function quiet() {
+      var main = document.getElementById('main')
+      if (!main) return
+      for (var c = main.firstElementChild; c; c = c.nextElementSibling) {
+        if (c.id === 'sporta-catalogue') continue
+        var w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT, null), t
+        while ((t = w.nextNode())) if (t.nodeValue !== '') { emptied.push([t, t.nodeValue]); t.nodeValue = '' }
+      }
+      if (emptied.length > 400) emptied = emptied.filter(function (e) { return e[0].isConnected })
+      if (!quietMo) {
+        quietMo = new MutationObserver(function () { try { if (isPage()) quiet() } catch (e) { /* ignore */ } })
+        quietMo.observe(main, { childList: true, subtree: true, characterData: true })
+      }
+    }
+    function unquiet() {
+      if (quietMo) { quietMo.disconnect(); quietMo = null }
+      // only text that is still on the page and still empty: what React has since rewritten or removed is React's
+      for (var i = emptied.length - 1; i >= 0; i--) { var e = emptied[i]; if (e[0].isConnected && e[0].nodeValue === '') e[0].nodeValue = e[1] }
+      emptied = []
+    }
     function mount() {
       var main = document.getElementById('main')
       if (!main) return
       addStyle('sporta-cat-hide-css', 'main[data-sporta-cat]>:not(#sporta-catalogue){display:none!important}#sporta-catalogue{min-height:70vh}')
       main.setAttribute('data-sporta-cat', '1')
+      quiet()
       var host = document.getElementById('sporta-catalogue')
       if (!host) { host = document.createElement('div'); host.id = 'sporta-catalogue'; main.appendChild(host) }
       if (host.getAttribute('data-ready')) return
@@ -5401,6 +5428,7 @@
     }
     function unmount() {
       failedAt = 0; tries = 0
+      unquiet()
       var main = document.getElementById('main'); if (main) main.removeAttribute('data-sporta-cat')
       if (page) { try { page.destroy() } catch (e) { /* gone anyway */ } page = null }
       var host = document.getElementById('sporta-catalogue'); if (host) host.remove()
@@ -6190,6 +6218,10 @@
 ;(function () {
   'use strict'
   try {
+    // CARD_ON: off until customer.php?r=loyalty is live (the live server has no such route; a card would make one request per /account visit
+    // and draw nothing). Turn it on with the API release that carries the route.
+    var CARD_ON = false
+    if (!CARD_ON) return
     if (window.__sportaLoyalty) return
     try { Object.defineProperty(window, '__sportaLoyalty', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
     var CARD = 'data-sporta-loyalty'
