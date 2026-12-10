@@ -33,13 +33,13 @@
 //         for the list (a restart) is neither a miss nor a reason to drop a remembered list
 //       - MUTATION: the same checks FAIL when the block is cut out of the file, and the silence check FAILS without its guard
 //  3  public/.htaccess, on a real Apache 2.4 (htaccess-rules-test.mjs, which this runs): the 404 shell is compressed, and all
-//     23 fixed-name add-ons answer an empty 304 to their own gzip / Brotli ETag. MUTATION: the same run FAILS when the two
+//     24 fixed-name add-ons answer an empty 304 to their own gzip / Brotli ETag. MUTATION: the same run FAILS when the two
 //     blocks are taken out of a copy of the file.
 //  4  budgets on what ships from public/: no picture over 100 kB, every .webp smaller than the .jpg it sits beside, fonts
 //     over 50 kB, and the weight of every add-on the live index.html links, printed (INFO) with the two that are admin-only.
 //
 // Measured with it (numbers in PERFORMANCE.md, "Page weight lane, 2026-11-03"): 404 shell 27,272 B -> 10,144 B; one page load of
-// a returning visitor, 23 add-ons: about 145 kB gzip re-sent -> 23 empty 304s; a 3024x4032 phone photograph on a bag thumbnail:
+// a returning visitor, 24 add-ons: about 145 kB gzip re-sent -> 24 empty 304s; a 3024x4032 phone photograph on a bag thumbnail:
 // the original -> an ~8 kB copy.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -583,7 +583,7 @@ document.addEventListener('DOMContentLoaded', function () { if (!window.__manual
 }
 
 // =========================================================================== 3  .htaccess on a real Apache
-head('3  public/.htaccess: the 404 shell and the 23 add-ons, on a real Apache 2.4 (htaccess-rules-test.mjs)')
+head('3  public/.htaccess: the 404 shell and the 24 add-ons, on a real Apache 2.4 (htaccess-rules-test.mjs)')
 {
   const ht = readFileSync(HTACCESS, 'utf8')
   is(/<If "%\{REQUEST_STATUS\} == 404">[\s\S]*?SetOutputFilter BROTLI_COMPRESS;DEFLATE[\s\S]*?<\/If>/.test(ht), 'source: the 404 status gets the compression filters')
@@ -597,9 +597,9 @@ head('3  public/.htaccess: the 404 shell and the 23 add-ons, on a real Apache 2.
     const summary = (out.match(/^\d+ checks:.*$/m) || [''])[0]
     is(r.status === 0 && /, 0 FAIL/.test(summary) && /0 unexpected-pass/.test(summary), 'the whole .htaccess matrix passes on Apache (' + summary + ')', out.split('\n').filter((l) => /^FAIL|^XPASS/.test(l)).slice(0, 4).join(' | '))
     // htaccess-rules-test.mjs prints only what is not ok, so the proof that each of its checks held is: no FAIL, no XPASS, and
-    // the summary line it prints after the 23-file loop does not say "(NOT all)".
+    // the summary line it prints after the 24-file loop does not say "(NOT all)".
     const loop = out.split('\n').find((l) => /add-on files, one page load/.test(l)) || ''
-    is(/^\s*23 add-on files/.test(loop) && !/NOT all/.test(loop) && /, 0 B body as 304 now/.test(loop), 'all 23 add-on files answer an empty 304 to their own gzip and Brotli ETag, keep no-cache, and a stale validator still gets the file', loop.trim())
+    is(/^\s*24 add-on files/.test(loop) && !/NOT all/.test(loop) && /, 0 B body as 304 now/.test(loop), 'all 24 add-on files answer an empty 304 to their own gzip and Brotli ETag, keep no-cache, and a stale validator still gets the file', loop.trim())
     is(!/^(FAIL|XPASS).*(404 shell|photo copy)/m.test(out), 'the 404 shell is gzip for gzip clients, Brotli for br clients, plain for a client with no compression, and a missing photograph copy costs the compressed shell')
     is(!/htaccess-11/.test(out.split('\n').filter((l) => /^XFAIL/.test(l)).join('\n')) && !/XFAIL.*404 shell/.test(out), 'neither is on the known-defect list any more')
     console.log('   ' + (out.split('\n').find((l) => /add-on files, one page load/.test(l)) || '').trim() + `  [${((Date.now() - t0) / 1000).toFixed(1)} s]`)
@@ -618,7 +618,7 @@ head('3  public/.htaccess: the 404 shell and the 23 add-ons, on a real Apache 2.
     const mo = (m.stdout || '') + (m.stderr || '')
     const fails = mo.split('\n').filter((l) => /^FAIL/.test(l))
     const rel = fails.filter((l) => /COMPRESSED|its own gzip ETag|404 shell|photo copy/i.test(l))
-    is(m.status !== 0 && rel.length >= 30, 'MUTATION: without the two blocks the Apache run FAILS on the 304 checks (23 add-ons + 7 files) and the 404-shell checks', `${rel.length} relevant of ${fails.length} FAIL lines, exit ${m.status}`)
+    is(m.status !== 0 && rel.length >= 30, 'MUTATION: without the two blocks the Apache run FAILS on the 304 checks (24 add-ons + 7 files) and the 404-shell checks', `${rel.length} relevant of ${fails.length} FAIL lines, exit ${m.status}`)
   }
 }
 

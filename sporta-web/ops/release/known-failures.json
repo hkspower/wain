@@ -284,13 +284,13 @@
     {
       "suite": "sizes-weight",
       "since": "2026-11-19",
-      "reason": "the add-on count is 24 now, the check says 23",
+      "reason": "public/cats/desktop/art-accessories.jpg is 113 kB, over the 100 kB budget for public/ (since 534671a4, the category photo of the studio backdrop fix); a re-encode under 100 kB changes an owner photo, so it waits for the owner. The add-on count (24) is fixed in the test.",
       "evidence": "120 passed, 1 failed",
       "expect": {
         "exit": 1,
         "fail": 1,
         "names": [
-          "all 23 add-on files answer an empty 304"
+          "no picture in public/ is over 100 kB"
         ],
         "minOk": 120
       }
