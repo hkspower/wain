@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { isArabicPath } from "@/components/Navbar";
+
+// The one cookie this site sets: it remembers that the notice was dismissed.
+// It is strictly necessary for that, so no consent is needed for it.
+const NAME = "nr_cookie_notice";
+const DAYS = 365;
+
+function dismissed(): boolean {
+  try {
+    return document.cookie.split("; ").some((c) => c.startsWith(`${NAME}=`));
+  } catch {
+    return true; // if cookies are blocked, do not nag
+  }
+}
+
+export default function CookieNotice() {
+  const ar = isArabicPath(usePathname() || "/");
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    setShow(!dismissed());
+  }, []);
+
+  if (!show) return null;
+
+  const accept = () => {
+    try {
+      document.cookie = `${NAME}=1; Max-Age=${DAYS * 24 * 60 * 60}; Path=/; SameSite=Lax; Secure`;
+    } catch {
+      // Blocked: the notice simply returns next visit.
+    }
+    setShow(false);
+  };
+
+  return (
+    <div
+      role="region"
+      aria-label={ar ? "ملاحظة الكوكيز" : "Cookie notice"}
+      dir={ar ? "rtl" : "ltr"}
+      lang={ar ? "ar" : "en"}
+      className="fixed inset-x-0 bottom-0 z-[70] border-t border-white/15 bg-night-900/95 px-4 py-3 text-sm text-white/85 shadow-2xl backdrop-blur sm:px-6"
+    >
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
+        <p className="max-w-3xl">
+          {ar
+            ? "يستخدم هذا الموقع كوكيز ضرورية فقط، لتذكّر إخفاء هذا الإشعار. لا نستخدم كوكيز تتبّع أو إعلانات."
+            : "This site uses only one necessary cookie, to remember that you dismissed this notice. We do not use tracking or advertising cookies."}
+        </p>
+        <button
+          type="button"
+          onClick={accept}
+          className="shrink-0 rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white transition hover:bg-brand-700"
+        >
+          {ar ? "حسنا" : "OK"}
+        </button>
+      </div>
+    </div>
+  );
+}
