@@ -1365,3 +1365,61 @@ html[data-theme="dark"] #product-size-options [role="group"] > button:disabled {
   background-image: linear-gradient(to top right, transparent calc(50% - 0.6px), #6f7884 calc(50% - 0.6px), #6f7884 calc(50% + 0.6px), transparent calc(50% + 0.6px));
 }
 /* ==== end SIZE CHOOSER 1210 */
+
+/* ==== ADD MODERN 1213 (owner, 2026-12-10: "make add to cart ux ui style modern") ==========================================
+ * The product page's buy row keeps its colours (the near-black button with the logo-orange words, BUYBAR-1118b), its 12px control
+ * shape (PRODUCT SHAPE 1119), its places and its sizes, so no line moves and every tap target stays 44px or more. What changes is the
+ * finish, and the press stays the shop's own (BUTTON FEEL 1213: scale .97 while held):
+ *   [am-1] the main button (Choose size / Add / View bag), in the row and as the phone's fixed bar: a soft light on its top edge and a low
+ *          shadow under it, a deeper shadow on hover with a pointer. Dark theme: the orange ring of BUYBAR-1118b stays, under the shadow.
+ *   [am-2] Buy now: its outline is a little firmer (22% ink, was 13%) and it takes the warm panel tint on hover.
+ *   [am-3] the quantity stepper: the − and + tint on hover inside the box, with the chip's 8px corner; the count is bold and tabular.
+ *   [am-4] from 768px the sticky buy row is frosted (the page colour at 86% with a 12px blur) instead of flat, so the page shows through. */
+/* [am-1] only the resting button: not disabled ("Sold out"), not "added" (the orange flash of [as-3]), not "in your bag" ([u3-3]). */
+:root .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]):not([data-sporta-state="inbag"]) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px -10px rgba(23, 26, 30, 0.55);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]):not([data-sporta-state="inbag"]):hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 28px -12px rgba(23, 26, 30, 0.6);
+  }
+}
+:root[data-theme="dark"] .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]):not([data-sporta-state="inbag"]) {
+  box-shadow: inset 0 0 0 1.5px #ff7b17, 0 8px 20px -10px rgba(0, 0, 0, 0.7);
+}
+:root .storefront-root .catalog-product-page .product-purchase-row > .product-buy-now-inline:not(:disabled) {
+  border-color: rgba(23, 26, 30, 0.22);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .catalog-product-page .product-purchase-row > .product-buy-now-inline:not(:disabled):hover {
+    background-color: #faf8f5;
+    border-color: rgba(23, 26, 30, 0.45);
+  }
+}
+:root[data-theme="dark"] .storefront-root .catalog-product-page .product-purchase-row > .product-buy-now-inline:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+:root .storefront-root .catalog-product-page .catalog-product-quantity {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:root .storefront-root .catalog-product-page .catalog-product-quantity > button {
+  border-radius: .5rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .catalog-product-page .catalog-product-quantity > button:not(:disabled):hover {
+    background-color: rgba(23, 26, 30, 0.06);
+  }
+  :root[data-theme="dark"] .storefront-root .catalog-product-page .catalog-product-quantity > button:not(:disabled):hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+}
+@media (min-width: 768px) {
+  :root .storefront-root .catalog-product-page .product-purchase-row {
+    background: color-mix(in srgb, var(--canvas, #fff) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    backdrop-filter: saturate(1.4) blur(12px);
+  }
+}
+/* ==== end ADD MODERN 1213 */

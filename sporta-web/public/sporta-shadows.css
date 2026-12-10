@@ -1988,6 +1988,29 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
 }
 /* ==== end ADD FULL WIDTH 1125 */
 
+/* ==== ADD MODERN 1213, grid cards (owner, 2026-12-10: "make add to cart ux ui style modern"; the product page part is in
+ *      sporta-product-fix.css) ======================================================================================
+ * [am-5] the card's add button keeps its orange, its width, its height and its words: it gains a soft orange glow under it, a
+ *        deeper one on hover, and a press. The press is the `scale` property, not `transform`: the button's transform and
+ *        translate are pinned with !important by the earlier card rules, so the shop's scale(.97) never reached it. None with
+ *        reduced motion. */
+:root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden):not(:disabled) {
+  box-shadow: 0 6px 16px -8px rgba(255, 123, 23, 0.55) !important;   /* .catalog-card-add (the copy keeps the class) pins its own with !important */
+  transition: scale 120ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden):not(:disabled):hover {
+    box-shadow: 0 10px 22px -10px rgba(255, 123, 23, 0.7) !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden):not(:disabled):active {
+    scale: 0.97;
+  }
+}
+/* ==== end ADD MODERN 1213, grid cards */
+
 /* ==== CATEGORY FULL WIDTH 1124 (owner: "make full width catogory") ==========================================
  * The home page's category tiles sat inside the page's 1323 px reading column, so on a wide screen they stopped short of
  * the edges. The section that holds them takes the full width; its side padding stays as it was. */

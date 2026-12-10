@@ -3,7 +3,7 @@
 //   npm run test:product-brand-1118
 // Asserted: a product with no brand tag shows no brand line above the title (the build's "SPORTA / MADE FOR YOUR NEXT MOVE" is hidden), the shop's logo does not
 // open the brand plate, there is no brand mark on the photo and the structured data carries no brand (the build wrote "SPORTA"); a product tagged with a real
-// brand shows that brand above the title (Arabic name in Arabic), the plate's maker leads (no shop logo), the mark is on the photo and the structured data
+// brand shows that brand above the title (Arabic name in Arabic), the plate's maker leads (no shop logo), no chip is drawn on the photo (removed 2026-12-10) and the structured data
 // names the brand; a product tagged with the shop's own label "sporta" is treated as having no brand; nothing shifts while the page appears; MUTATIONS.
 import { chromium } from 'playwright'
 import { readFileSync, existsSync } from 'node:fs'
@@ -63,7 +63,7 @@ for (const lang of ['en', 'ar']) {
   const st = await state(pg), want = lang === 'ar' ? 'جيمشارك' : 'Gymshark'
   is(st.line === want && st.lineShown === 'block' && st.eb === 'hidden', `${lang}: the brand "${want}" is named above the title, the build's line is hidden`, JSON.stringify(st))
   is(st.owner === 'none' && st.maker !== 'none' && /Gymshark|جيمشارك/.test(st.plate), `${lang}: the plate leads with the maker and carries no shop logo`, JSON.stringify(st))
-  is(st.mark === 1, `${lang}: the brand mark is on the photo`)
+  is(st.mark === 0, `${lang}: no brand chip on the photo (removed 2026-12-10, owner: "remove brand logo at product images")`)
   is(st.brand === want, `${lang}: the structured data names the brand`, JSON.stringify(st.brand))
   is(st.cls < 0.02, `${lang}: nothing shifts (CLS ${st.cls.toFixed(4)})`)
   is(errors.length === 0, `${lang}: no page errors`, errors.join(' | '))

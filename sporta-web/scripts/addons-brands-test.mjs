@@ -633,131 +633,34 @@ head('product plate links to the brand page')
   await pg.close()
 }
 
-// ============================== 3b. the maker's mark on the product photo (BRANDMARK-1118)
-head("the maker's mark on the product photo")
+// ============================== 3b. no maker's mark on the product photo (BRANDMARK-1118 removed, owner 2026-12-10: "remove brand logo at product images")
+head("no maker's mark on the product photo")
 {
   const MARK = '[data-sporta-brandmark]'
-  const waitMark = (p) => p.waitForFunction((s) => !!document.querySelector(s), MARK, { timeout: 5000 })
-  const mark = (p) => p.evaluate((s) => {
-    const all = document.querySelectorAll(s), m = all[0]
-    if (!m) return { n: 0 }
-    const stage = document.querySelector('.catalog-gallery-stage'), holder = stage.parentElement
-    const hr = holder.getBoundingClientRect(), r = m.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl'
-    const img = m.querySelector('img')
-    const rects = () => [...document.querySelectorAll('.product h1, .campaign-brand-plate, .catalog-gallery-stage, .catalog-gallery')]
-      .map((c) => { const q = c.getBoundingClientRect(); return [q.x, q.y, q.width, q.height].map(Math.round).join(',') }).join(' ')
-    const withMark = rects(); m.style.display = 'none'; const without = rects(); m.style.display = ''
-    return {
-      n: all.length, tag: m.tagName, href: m.getAttribute('href'), label: m.getAttribute('aria-label'), dir: m.getAttribute('dir'),
-      pos: getComputedStyle(m).position, inHolder: m.parentElement === holder, inStage: stage.contains(m),
-      top: Math.round(r.top - hr.top), start: Math.round(rtl ? hr.right - r.right : r.left - hr.left), h: r.height,
-      inside: r.left >= hr.left && r.right <= hr.right && r.top >= hr.top && r.bottom <= hr.bottom,
-      img: img ? img.getAttribute('src') : null, loaded: img ? img.complete && img.naturalWidth > 0 : null, alt: img ? img.getAttribute('alt') : null,
-      text: img ? '' : m.textContent, tt: img ? '' : getComputedStyle(m.firstElementChild).textTransform, same: withMark === without,
-    }
-  }, MARK)
-
+  const count = (p) => p.evaluate((s) => document.querySelectorAll(s).length, MARK)
+  // a product tagged with a brand that has a logo, in English and in Arabic: nothing on the photo, the plate under the price still names the maker
+  for (const path of ['/product/vanquish-tank-navy?lang=en', '/product/vanquish-tank-navy']) {
+    reset()
+    const pg = await open(path)
+    await afterBrands(pg)
+    await settle(pg)
+    const plate = await pg.evaluate(() => !!document.querySelector('.campaign-brand-plate__maker'))
+    is((await count(pg)) === 0 && plate, `${path}: no brand chip on the photo; the plate still names the maker`)
+    await pg.close()
+  }
+  // a chip that an older copy of the add-on left in the page is removed at the next render
   reset()
-  let pg = await open('/product/vanquish-tank-navy?lang=en')
-  await waitMark(pg)
-  let m = await mark(pg)
-  is(m.n === 1 && m.tag === 'A', 'a tagged product with a logo: one mark, a link', `${m.n} ${m.tag}`)
-  is(m.inHolder && !m.inStage, 'it is a child of the gallery\'s own box and a sibling of the stage, so the stage\'s tap never sees it')
-  is(m.pos === 'absolute' && m.top === 12 && m.start === 12 && m.inside, 'absolute, 12px from the top and from the start edge (left in English), inside the photo box', `${m.pos} top ${m.top} start ${m.start}`)
-  is(m.h === 44, 'the whole chip is a 44px touch target', `${m.h}px`)
-  is(m.href === '/shop?brand=vanquish&lang=en' && m.label === 'Shop Vanquish', 'it opens the brand page, keeps ?lang=en and is named "Shop Vanquish"', `${m.href} ${m.label}`)
-  is(m.img === '/api/api.php?r=brand_logo&slug=vanquish&v=bbbbbbbbbbbb' && m.loaded && m.alt === '', 'the logo is the brand\'s own, by slug and content hash, loaded; the link carries the name (alt is empty)', `${m.img} alt="${m.alt}"`)
-  is(m.same, 'it takes no room: the title, the gallery and the plate sit exactly where they do without it')
-  await shot(pg, 'product-mark-en-phone', '.catalog-gallery')
-  for (let i = 0; i < 3; i++) { await pg.evaluate(() => window.fxRerender()); await settle(pg) }
-  m = await mark(pg)
-  is(m.n === 1 && m.href === '/shop?brand=vanquish&lang=en', 'after three wholesale re-renders: still exactly one, still in place', `${m.n}`)
-  const z0 = await pg.evaluate(() => window.fxZoom)
-  await Promise.all([pg.waitForURL(/\/shop\?brand=vanquish/), pg.click(MARK)])
-  const z1 = await pg.evaluate(() => window.fxZoom)
-  is(z0 === 0 && z1 === 0, 'tapping the mark goes to the brand page and does not open the zoom viewer', `${z0} -> ${z1}`)
-  await settle(pg)
-  is((await pg.evaluate((s) => document.querySelectorAll(s).length, MARK)) === 0, 'on /shop there is none')
-  await pg.close()
-
-  reset()
-  pg = await open('/product/vanquish-tank-navy')
-  await waitMark(pg)
-  m = await mark(pg)
-  is(m.dir === 'rtl' && m.start === 12 && m.top === 12, 'Arabic: the START edge is the right one, 12px in', `${m.dir} start ${m.start}`)
-  is(m.label === 'تسوّق فانكويش', 'labelled in Arabic', m.label)
-  await pg.evaluate(() => window.fxLang('en')); await settle(pg)
-  m = await mark(pg)
-  is(m.n === 1 && m.label === 'Shop Vanquish' && m.dir === 'ltr', 'the language toggle rebuilds it in place: one mark, English, left-to-right', `${m.n} ${m.label} ${m.dir}`)
-  await pg.close()
-
-  // a product with no tag: the plate shows a maker's text only if the compiled app has one; no maker, no plate, no mark
-  reset()
-  pg = await open('/product/plain-tee?lang=en')
+  const pg = await open('/product/vanquish-tank-navy?lang=en')
   await afterBrands(pg)
   await settle(pg)
-  is((await mark(pg)).n === 0, 'a product with no maker (no plate): no mark')
-  await pg.close()
-
-  // a brand with no listed products: shown, but not as a link to an empty page; the name as a wordmark (it has no logo)
-  reset()
-  pg = await open('/product/gymshark-phone-strap?lang=en')
-  await waitMark(pg)
-  m = await mark(pg)
-  is(m.n === 1 && m.tag === 'SPAN' && m.href === null, 'a brand with no listed products: the mark is not a link', `${m.tag} ${m.href}`)
-  is(m.img === null && m.text === 'Gymshark' && m.tt === 'uppercase', 'a brand with no logo: its name as a wordmark, in capitals in English', `"${m.text}" ${m.tt}`)
-  await pg.close()
-  reset()
-  state.publicCounts.gymshark = 2
-  pg = await open('/product/gymshark-phone-strap?lang=en')
-  await waitMark(pg)
-  m = await mark(pg)
-  is(m.tag === 'A' && m.href === '/shop?brand=gymshark&lang=en' && m.label === 'Shop Gymshark', 'with products listed the same wordmark is a link', `${m.tag} ${m.href}`)
-  await pg.close()
-
-  // the shop's own label is not a product brand (owner, 2026-11-18: "dont use sporta as product brand"): no mark, and nothing else changes
-  reset()
-  state.publicCounts.sporta = 3
-  pg = await open('/product/sporta-made?lang=en')
-  await pg.waitForTimeout(1800)
-  is(await pg.locator(MARK).count() === 0, 'a product tagged with the shop\'s own label "sporta" gets no brand mark (the shop is not its maker)')
-  await pg.close()
-
-  // a logo the server cannot serve falls back to the wordmark; the page keeps working
-  reset()
-  state.failLogo = true
-  pg = await open('/product/vanquish-tank-navy?lang=en')
-  await waitMark(pg)
-  await pg.waitForFunction((s) => !document.querySelector(s + ' img'), MARK, { timeout: 5000 })
-  m = await mark(pg)
-  is(m.n === 1 && m.img === null && m.text === 'Vanquish', 'a logo that fails to load becomes the name (one mark, no broken image)', `"${m.text}"`)
-  is(m.label === 'Shop Vanquish', 'and it is still the link', m.label)
-  await pg.close()
-
-  // React updating the product in place (product -> product, same layout): only the plate's logo src changes
-  reset()
-  state.publicCounts.ahed = 2
-  pg = await open('/product/vanquish-tank-navy?lang=en')
-  await waitMark(pg)
   await pg.evaluate(() => {
-    history.pushState({}, '', '/product/ahed-hoodie?lang=en')
-    document.querySelector('.campaign-brand-plate__maker img').setAttribute('src', '/api/api.php?r=brand_logo&slug=ahed&v=bbbbbbbbbbbb')
+    const stage = document.querySelector('.catalog-gallery-stage'), old = document.createElement('a')
+    old.setAttribute('data-sporta-brandmark', '')
+    stage.parentElement.appendChild(old)
+    window.fxRerender()
   })
-  await pg.waitForFunction((s) => /brand=ahed/.test((document.querySelector(s) || { getAttribute: () => '' }).getAttribute('href') || ''), MARK, { timeout: 3000 }).catch(() => {})
-  m = await mark(pg)
-  is(m.n === 1 && m.href === '/shop?brand=ahed&lang=en' && m.label === 'Shop AHED', 'product -> product in place: the mark follows the plate (one mark, the new brand)', `${m.n} ${m.href}`)
-  // and a navigation to a product with no maker takes it away
-  await pg.evaluate(() => window.fxNavigate('/product/plain-tee?lang=en')); await settle(pg)
-  is((await mark(pg)).n === 0, 'a page with no maker: the mark is removed')
-  await pg.close()
-
-  // the brand list unavailable: nothing is claimed (no mark, no error)
-  reset()
-  state.brandsDown = true
-  pg = await open('/product/vanquish-tank-navy?lang=en')
-  await afterBrands(pg)
   await settle(pg)
-  is((await mark(pg)).n === 0, 'the public brand list unavailable: no mark (nothing is claimed that the data does not say)')
+  is((await count(pg)) === 0, 'a chip left by an older copy of the add-on is removed on the next render')
   await pg.close()
 }
 
