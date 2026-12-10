@@ -33,11 +33,25 @@
 }
 
 /* Copy: orange kicker with the campaign rule under it, softer brief. */
-.campaign-category__kicker { color: #ff7b17 !important; font-weight: 600 !important; }
+/* The kicker and the brief carry the storefront root in their selector: MONO-1112 (sporta-ui-colours.css) paints every text inside a
+ * dark ground white with !important. Its winning selector is 0,4,0 (.catalog-filter.is-active inside :is()), and it loads after this file, so
+ * this rule is written 0,5,0 (measured 2026-12-10 on the captured home page: the kicker computed rgb(255,255,255) for #ff7b17). */
+:root .storefront-root .home-category-grid .campaign-category .campaign-category__kicker { color: #ff7b17 !important; font-weight: 600 !important; }
 .campaign-category__kicker::after {
   content: ""; display: block; width: 40px; height: 2px; margin-top: 10px; background: #ff7b17;
 }
-.campaign-category__brief { color: #c9cacd !important; }
+:root .storefront-root .home-category-grid .campaign-category .campaign-category__brief { color: #c9cacd !important; }
+
+/* The Outlet tile's label (its badge, now the outerwear name: commit 31349a41) is written as the other three tiles' kicker: orange
+ * words with the campaign rule under them, not a filled pill, so the four tiles read as one set (the file's own rule, line 1). */
+:root .storefront-root .home-category-grid .tile-outlet .campaign-category__badge {
+  display: block !important; background: transparent !important; color: #ff7b17 !important; padding: 0 !important;
+  border-radius: 0 !important; font-size: 12px !important; font-weight: 600 !important; line-height: 1.4 !important;
+  box-shadow: none !important;
+}
+:root .storefront-root .home-category-grid .tile-outlet .campaign-category__badge::after {
+  content: ""; display: block; width: 40px; height: 2px; margin: 10px auto 0; background: #ff7b17;
+}
 
 /* Arrow chip becomes the orange button: black icon on orange, 44px target. */
 .campaign-category__arrow {
