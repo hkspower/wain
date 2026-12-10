@@ -76,15 +76,15 @@ static float StyleRefLength(EGRNBodyStyle Style)
 {
 	switch (Style)
 	{
-	case EGRNBodyStyle::ZX: return 4.31f;
-	case EGRNBodyStyle::GTR: return 4.60f;
-	case EGRNBodyStyle::RX7: return 4.30f;
-	case EGRNBodyStyle::Hatch: return 4.28f;
-	case EGRNBodyStyle::Pony: return 4.90f;
-	case EGRNBodyStyle::Pickup: return 5.35f;
-	case EGRNBodyStyle::Super: return 4.55f;
-	case EGRNBodyStyle::SUV: return 4.85f;
-	default: return 4.70f;
+	case EGRNBodyStyle::ZX: return 4.525f;
+	case EGRNBodyStyle::GTR: return 4.6f;
+	case EGRNBodyStyle::RX7: return 4.285f;
+	case EGRNBodyStyle::Hatch: return 4.148f;
+	case EGRNBodyStyle::Pony: return 4.61f;
+	case EGRNBodyStyle::Pickup: return 5.33f;
+	case EGRNBodyStyle::Super: return 4.459f;
+	case EGRNBodyStyle::SUV: return 4.715f;
+	default: return 4.805f;
 	}
 }
 
@@ -92,15 +92,15 @@ static float StyleRefWidth(EGRNBodyStyle Style)
 {
 	switch (Style)
 	{
-	case EGRNBodyStyle::ZX: return 1.80f;
-	case EGRNBodyStyle::GTR: return 1.79f;
+	case EGRNBodyStyle::ZX: return 1.8f;
+	case EGRNBodyStyle::GTR: return 1.785f;
 	case EGRNBodyStyle::RX7: return 1.76f;
-	case EGRNBodyStyle::Hatch: return 1.79f;
-	case EGRNBodyStyle::Pony: return 1.88f;
-	case EGRNBodyStyle::Pickup: return 1.95f;
-	case EGRNBodyStyle::Super: return 1.94f;
-	case EGRNBodyStyle::SUV: return 1.93f;
-	default: return 1.80f;
+	case EGRNBodyStyle::Hatch: return 1.735f;
+	case EGRNBodyStyle::Pony: return 1.824f;
+	case EGRNBodyStyle::Pickup: return 1.855f;
+	case EGRNBodyStyle::Super: return 1.924f;
+	case EGRNBodyStyle::SUV: return 1.875f;
+	default: return 1.82f;
 	}
 }
 
