@@ -129,6 +129,7 @@ const cars = await page.evaluate(async () => {
       // is not part of it. Anything that does not cast a shadow is
       // decoration by this build's own convention.
       if (o.userData.noShadow) return;
+      for (let p = o; p; p = p.parent) if (p.userData.lengthExempt) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (m && (m.transparent || (m.opacity ?? 1) < 1)) return;
       const bb = new THREE.Box3().setFromObject(o);

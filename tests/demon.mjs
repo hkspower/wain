@@ -671,7 +671,7 @@ check(seen.wheelbase > 3.0, `the wheelbase is ${seen.wheelbase}: the front axle 
 // same page, so a number here is "how much bigger than the fleet's wheel",
 // not a figure copied out of the source it is meant to be checking:
 //
-//   size      rear 1.4x and front 0.86x the fleet's tyre, in width as well
+//   size      rear 1.4x and front 1.72x the fleet's tyre, in width as well
 //             as diameter (this was 0.24 m wide on a 0.81 m tyre: the
 //             length fit's width correction overwrote the multiplier)
 //   ground    all three stand on the road
@@ -782,8 +782,8 @@ const rear = await page.evaluate(async (id) => {
     check(rs.every((x) => Math.abs(x - 1.4) < 0.02) && ws.every((x) => Math.abs(x - 1.4) < 0.03),
       `the rear tyres are ${rs.map((x) => x.toFixed(2))}x across and ${ws.map((x) => x.toFixed(2))}x wide, not 1.4x both ways`));
   console.log(`front size ${ratio(f.dia, fl.dia).toFixed(2)}x across, ${ratio(f.width, fl.width).toFixed(2)}x wide  ` +
-    check(Math.abs(ratio(f.dia, fl.dia) - 0.86) < 0.02 && Math.abs(ratio(f.width, fl.width) - 0.86) < 0.03,
-      `the nose tyre is ${ratio(f.dia, fl.dia).toFixed(2)}x across and ${ratio(f.width, fl.width).toFixed(2)}x wide, not 0.86x both ways`));
+    check(Math.abs(ratio(f.dia, fl.dia) - 1.72) < 0.04 && Math.abs(ratio(f.width, fl.width) - 1.72) < 0.06,
+      `the nose tyre is ${ratio(f.dia, fl.dia).toFixed(2)}x across and ${ratio(f.width, fl.width).toFixed(2)}x wide, not 1.72x both ways`));
   const worstGround = Math.max(...rear.wheels.map((w) => Math.abs(w.bottom)));
   console.log(`ground     the lowest tyre is ${(worstGround * 1000).toFixed(1)} mm off the road  ` +
     check(worstGround < 0.004, `a tyre is ${(worstGround * 1000).toFixed(0)} mm off the road: the hub was not raised with the tyre`));
@@ -835,8 +835,8 @@ const rear = await page.evaluate(async (id) => {
   const k = t2 / t0;
   console.log(`menu       ${menu.count} wheels, rears turn ${k.toFixed(2)}x the front's rate  ` +
     check(menu.count === 3, `the menu's Black Demon has ${menu.count} wheels`) + " " +
-    check(Math.abs(k - 0.86 / 1.4) < 0.04 && Math.abs(t1 / t2 - 1) < 0.02,
-      `the rear tyres turn ${k.toFixed(2)}x as fast as the front one (want ${(0.86 / 1.4).toFixed(2)}): a tyre ${(1.4 / 0.86).toFixed(2)}x the size turning at the small one's rate skates`));
+    check(Math.abs(k - 1.72 / 1.4) < 0.04 && Math.abs(t1 / t2 - 1) < 0.02,
+      `the rear tyres turn ${k.toFixed(2)}x as fast as the front one (want ${(1.72 / 1.4).toFixed(2)}): a tyre ${(1.4 / 1.72).toFixed(2)}x the size turning at the small one's rate skates`));
 }
 
 // ---- 9. It moves ----------------------------------------------------
@@ -891,7 +891,7 @@ const moving = await page.evaluate(async () => {
   const sc = body.scale;
   const ks = wheels.map((w) => w.userData.rMul ?? 1);
   // cars.ts's own numbers (TIRE_RADIUS, TIRE_HALF_W, TRIKE_NOSE.halfW).
-  const TIRE_RADIUS = 0.375, TIRE_HALF_W = 0.1325, NOSE_HALF_W = 0.235;
+  const TIRE_RADIUS = 0.375, TIRE_HALF_W = 0.1325, NOSE_HALF_W = 0.46;
   const tyreMeshes = wheels.map((w) => { const out = []; w.traverse((o) => { if (o.isMesh && o.userData.wheelPart === "tire") out.push(o); }); return out; });
   const V = new THREE.Vector3();
   const park = () => {
@@ -1004,11 +1004,12 @@ const moving = await page.evaluate(async () => {
     check(hub < 0.005, `a hub is ${(hub * 1000).toFixed(1)} mm off the road: the suspension is not keeping a tyre on it`));
   const lockX = Math.max(m.runs.lockL.noseX, m.runs.lockR.noseX);
   const steer = Math.min(m.runs.lockL.steer, m.runs.lockR.steer);
-  console.log(`lock       nose tyre steers ${(steer * 57.3).toFixed(0)} deg and reaches ${mm(lockX).toFixed(0)} mm out of the nose's ${mm(0.235).toFixed(0)} mm opening ` +
-    check(steer > 0.4 && lockX <= 0.235,
+  console.log(`lock       nose tyre steers ${(steer * 57.3).toFixed(0)} deg and reaches ${mm(lockX).toFixed(0)} mm out of the nose's ${mm(0.46).toFixed(0)} mm opening ` +
+    check(steer > 0.4 && lockX <= 0.46,
       `the nose tyre steers ${(steer * 57.3).toFixed(0)} deg and reaches ${mm(lockX).toFixed(0)} mm: ${steer > 0.4 ? "past the opening in the nose, into the bodywork" : "it is not steering"}`));
   const out = Math.max(...names.map((n) => m.runs[n].noseOut));
-  console.log(`bonnet     nose tyre ${out <= 0 ? `${(-mm(out)).toFixed(0)} mm under` : `${mm(out).toFixed(0)} mm ABOVE`} the bonnet's skin at its worst; the stop dives ${(m.runs.brake.pitch * 57.3).toFixed(2)} deg ` +
+  if (out < -1e6) console.log(`bonnet     no bonnet skin over the nose tyre: the nose is open for it (TRIKE_NOSE)`);
+  else console.log(`bonnet     nose tyre ${out <= 0 ? `${(-mm(out)).toFixed(0)} mm under` : `${mm(out).toFixed(0)} mm ABOVE`} the bonnet's skin at its worst; the stop dives ${(m.runs.brake.pitch * 57.3).toFixed(2)} deg ` +
     check(out <= 0, `the nose tyre comes up ${mm(out).toFixed(0)} mm through the bonnet as the body dives ${(m.runs.brake.pitch * 57.3).toFixed(2)} deg: the dive limit is too large for it`));
   const wall = Math.min(...names.map((n) => m.runs[n].wall));
   console.log(`walls      rear tyres ${mm(wall).toFixed(0)} mm inboard of the cut's back wall at the closest ` +
