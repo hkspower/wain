@@ -214,7 +214,7 @@
       }
     },
     "lengthM": 4.92,
-    "stickerNumber": 20
+    "stickerNumber": 30
   },
   {
     "id": "kaiju-r",
@@ -307,7 +307,7 @@
       }
     },
     "lengthM": 4.31,
-    "stickerNumber": 30
+    "stickerNumber": 31
   },
   {
     "id": "gulf-coupe-rs",
@@ -338,7 +338,7 @@
       }
     },
     "lengthM": 4.28,
-    "stickerNumber": 79
+    "stickerNumber": 28
   },
   {
     "id": "salmiya-turbo",
@@ -493,7 +493,7 @@
       }
     },
     "lengthM": 3.95,
-    "stickerNumber": 26
+    "stickerNumber": 32
   },
   {
     "id": "wain-special",
@@ -524,6 +524,6 @@
       }
     },
     "lengthM": 4.45,
-    "stickerNumber": 21
+    "stickerNumber": 29
   }
 ]
