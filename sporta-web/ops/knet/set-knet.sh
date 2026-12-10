@@ -31,7 +31,7 @@ set -eu
 # THE FILE THE SHOP READS (measured 2026-11-12): the apache-sporta container mounts /docker/sporta/private/config at
 # /run/sporta-config (SPORTA_PRIVATE_CONFIG_DIR, apache-service.override.yml) and config-path.php reads knet-config.php there.
 # /docker/sporta/private/knet-config.php (one level up) is a STRAY copy from the retired compose file that nothing reads:
-# writing it changed nothing live while still printing "ok". The script refuses that path.
+# writing it changed nothing live while still printing "ok". This script never reads or writes that path: it works only in the config dir below.
 DIR=/docker/sporta/private/config
 F="$DIR/knet-config.php"
 IMG=php:8.4-cli

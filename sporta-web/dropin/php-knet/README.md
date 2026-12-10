@@ -8,13 +8,16 @@ page (`kpay.com.kw`) by redirecting the shopper's browser there (a 302, i.e. a G
 nothing is POSTed server-to-server at init, the same hand-off as KNET's own
 iPayPipe plug-in, `iPayPipe.java:133-158`). Use this if your bank issued **Tranportal** credentials
 (ID + password + resource key). If instead you got CBK's REST-JSON hosted-payment API (the pay/ folder)
-(ClientId/ClientSecret/ENCRP_KEY), use `../php-cbk/` instead.
+(ClientId/ClientSecret/ENCRP_KEY), use `../php-cbk/` instead. With the
+`knet_via_cbk` switch on in /backends, the same CBK credentials take KNET cards
+through that hosted page (`pay/`).
 
 **You cannot get KNET credentials directly from KNET Co** — they're issued
 through your acquiring bank (CBK). "KNET direct" = KNET via your bank.
 
 ## Files
-- `config.example.php` → copy to `config.php`, fill Tranportal values
+- `config.example.php` → copy to the card-path config (on the VPS
+  `private/config/knet-config.php`; see `../../CHECKOUT-SECRETS.md`), fill Tranportal values
 - `knet.php` → AES-128-CBC encrypt/decrypt (the 16-byte resource key is both the
   key and the IV), the raw trandata builder, HTTPS guard, server-side amount
   lookup, the settlement shared by the callback and the inquiry, and the
@@ -25,7 +28,8 @@ through your acquiring bank (CBK). "KNET direct" = KNET via your bank.
 
 ## Install (Hostinger)
 1. Upload to `public_html/knet/`.
-2. `cp config.example.php config.php`; fill `tranportal_id`, `tranportal_password`,
+2. Copy `config.example.php` to the card-path config (on the VPS
+   `private/config/knet-config.php`); fill `tranportal_id`, `tranportal_password`,
    `resource_key`; keep `env: 'test'` first.
 3. Register `…/knet/callback.php` as your responseURL/errorURL with the bank.
 

@@ -6,8 +6,10 @@ what is verified, and what is left to do.
 
 Sporta uses **classic KNET (KPG)** — the AES-`trandata` model, native PHP on
 Hostinger. Credentials come from the acquiring bank (CBK) as a **Tranportal**
-set, not from KNET Co directly. The alternative CBK REST-JSON T-Pay model lives
-in `sporta-web/dropin/php-cbk/` and is **not** what is deployed.
+set, not from KNET Co directly. The CBK hosted-payment page lives in
+`sporta-web/dropin/php-cbk/` (`pay/` on the server) and **is** deployed: it is
+the transport for KNET when the `knet_via_cbk` switch is on. T-Pay is no longer
+a customer payment method (checkout offers KNET and cash on delivery only).
 
 ---
 
@@ -28,8 +30,8 @@ in `sporta-web/dropin/php-cbk/` and is **not** what is deployed.
 | `sporta-web/dropin/php-knet/.htaccess` | `public_html/knet/` | HTTPS + canonical host, `no-store`, `noindex`, denies `config.php`/`knet.php`/`setup-config.php`/`*.log`. |
 | `sporta-web/src/lib/checkout.js` | `dist/` | Browser side: calls `create_order`, then sends the customer to `pay.php`. |
 | `sporta-web/src/pages/PaymentResult.jsx` | `dist/` | The page KNET's callback finally lands the customer on. |
-| `sporta-web/dropin/php-store/*.sql` | `public_html/api/` | Order tables, the server-side pricing trigger, the catalogue seed and the brands. Import order in §3. |
-| `sporta-web/dropin/php-store/store.php` | `public_html/api/` | `store_create_order()` — the shared checkout core both the shop and the gateways price from. |
+| `sporta-web/dropin/php-store/*.sql` | `public_html/api/` | Order tables, the catalogue seed and the brands (no SQL trigger: pricing is in PHP). Import order in §3. |
+| `sporta-web/dropin/php-store/store.php` | `public_html/api/` | `store_price_lines()` — the shared pricing core both the shop and the gateways price from. Orders are created by `api.php?r=order`. |
 
 `npm run release` bundles `dropin/php-knet/` into `dist/knet/`, excluding
 `config.php`, so one deploy ships the site and the endpoints together.
@@ -50,7 +52,7 @@ sequenceDiagram
     B->>P: GET pay.php?trackid=…   (no amount)
     P->>DB: look up order by track_id
     DB-->>P: amount, payment_status
-    Note over P: FAIL CLOSED<br/>404 unknown · 503 unreachable<br/>409 already paid · 400 zero
+    Note over P: FAIL CLOSED<br/>404 unknown · 503 unreachable<br/>409 already paid · 409 zero amount
     P->>P: AES-128-CBC encrypt trandata
     P-->>B: 302 to KNET hosted page
     B->>K: card entry (never touches Sporta)
@@ -94,11 +96,12 @@ KNET request for 24.000.
 | `pay.php` | order not found | **404**, no payment started |
 | `pay.php` | database unreachable | **503** |
 | `pay.php` | already paid | **409** (blocks double payment) |
-| `pay.php` | amount ≤ 0 | **400** |
-| `callback.php` | `trandata` missing / undecryptable | `?status=error`, nothing written |
+| `pay.php` | amount ≤ 0 | **409** |
+| `callback.php` | `trandata` missing | `?status=error`, nothing written |
+| `callback.php` | `trandata` undecryptable | `review`, reason `invalid_track_id` |
 | `callback.php` | captured amount ≠ stored amount | `review` + `AMOUNT_MISMATCH` (held for a person, never `failed`) |
 | `callback.php` | amount unverifiable (DB down, order gone, no `amt`) | **`review`** — never silently paid |
-| `callback.php` | DB write fails after 1 retry | logged as `callback.db_write_failed` |
+| `callback.php` | DB write fails | retried up to 3 times only on a deadlock or lock timeout; otherwise `review` and logged as `callback.db_write_failed` |
 | `create_order` | unknown/inactive slug | `unavailable_<slug>` |
 
 The `neq.paid` guard on the failure path means a replayed or late failure
@@ -125,7 +128,8 @@ is read — verified in the test suite.
 | `voided` | `/backends` (§3e) | The transaction was voided in KPay before settlement, recorded by the owner. Out of revenue. Final. |
 
 A **partial** refund leaves the order `paid` and is kept in `orders.refunded_amount`;
-every revenue figure (dashboard, revenue chart, XBRL) is `amount - refunded_amount`.
+the dashboard and revenue chart use `amount - refunded_amount`, and the XBRL export nets
+the refunds recorded in the period (`order_refunds.created_at`).
 No bank notification, replayed or late, can move a `refunded` or `voided` order
 (both dropins hold it; §3e).
 
@@ -171,8 +175,9 @@ what it sends:
 
 `knet_log()` writes append-only JSONL, `chmod 600` on creation, **outside**
 `public_html`. Events: `pay.init`, `pay.reject`, `pay.error`,
-`callback.received`, `callback.unverified`, `callback.amount_mismatch`,
-`callback.db_write_failed`, and, when the inquiry is switched on (§3d),
+`callback.received`, `callback.error_url`, `callback.decrypt_failed`,
+`callback.duplicate_capture`, `callback.manual_settlement_confirmed`,
+`callback.db_write_failed`, `inquiry.not_this_order`, and, when the inquiry is switched on (§3d),
 `inquiry.request`, `inquiry.response`, `inquiry.unreachable`, `inquiry.settled`,
 `inquiry.refused`. No secrets, no card data.
 
@@ -182,8 +187,8 @@ what it sends:
 
 | Suite | Covers |
 |---|---|
-| `npm run test:native` (36/36) | The `/api` contract itself: validation tokens, price authority, stock, invoices, brands, admin auth and its five-failure lock. |
-| `npm run test:native-e2e` (20/20) | The built site in a real browser against real MariaDB — product page to order to invoice to the admin, every admin tab walked. |
+| `npm run test:native` (672 checks) | The `/api` contract itself: validation tokens, price authority, stock, invoices, brands, admin auth and its five-failure lock. |
+| `npm run test:native-e2e` (26 checks) | The built site in a real browser against real MariaDB — product page to order to invoice to the admin, every admin tab walked. |
 | `npm run test:knet` (39/39) | The whole card path on the NATIVE backend against real MariaDB and a fake gateway that speaks the real Tranportal protocol (`scripts/fake-knet-bank.php`): the trandata this code encrypts is decrypted by an INDEPENDENT AES implementation in Node, the amount charged comes from the database and an `?amount=` in the URL is ignored, the callback answers `REDIRECT=` so a server-to-server gateway can bring the customer home, replays change nothing, underpayment/cancel/garbage all fail closed, and a captured card whose callback never arrived can be settled by an operator only with the bank's payment id. |
 | `php -l` | All endpoints parse. |
 
@@ -230,7 +235,7 @@ subject to the same rule.
 
    This shop does not use KNET's downloadable plugin. `knet.php` builds and
    AES-128-CBC-encrypts `trandata` itself against the raw KPG endpoint — that
-   IS the raw integration, and it is why the card path is 39 tested checks of
+   IS the raw integration, and it is why the card path is 174 tested checks of
    our own code rather than a vendor jar. So the RAW details have to be
    requested explicitly. Without them, the key and endpoint parameters handed
    over are the plugin's, and the plugin is not what is deployed.
@@ -302,16 +307,17 @@ bank now believes this merchant can do.
    holds the same four but encrypted (§2a item 2), and the letter only hands
    over the RAW details on request. This step gates steps 3 and 5.
 1. **Import the SQL** — one file: phpMyAdmin → Import → `api/install.mysql.sql`.
-   It is the four part files concatenated in dependency order by
+   It is the 14 part files concatenated in dependency order by
    `scripts/make-install-sql.mjs`, so there is no order to get wrong. Verified
    against a fresh database: importing it once produces a schema
-   byte-identical to running the four by hand, and importing it twice changes
+   byte-identical to running the parts by hand, and importing it twice changes
    nothing. The parts still ship for re-running one on its own.
-2. **Confirm the catalogue loaded.** `seed.mysql.sql` does it; Backends →
-   Catalogue → Push products is the browser equivalent. Orders price from that
-   table, and empty means every checkout is refused.
-3. **Create `config.php`** in hPanel File Manager from `config.example.php`
-   (SSH is off, so `setup-config.php` is not available to this host).
+2. **Confirm the catalogue loaded.** `seed.mysql.sql` does it; the catalogue is
+   also managed in /backends → Catalogue. Orders price from that table, and an
+   empty table means every checkout is refused.
+3. **Create the card-path config** from `config.example.php`. On the VPS it is
+   `private/config/knet-config.php` (read through `config-path.php`; see
+   CHECKOUT-SECRETS.md). On the retired shared host it was `config.php` beside the code.
 4. **Register `https://www.sporta.com.kw/knet/callback.php`** with the bank as
    both `responseURL` and `errorURL`.
 5. **Test transaction** on `env: 'test'` against `kpaytest.com.kw` — a real
@@ -329,7 +335,7 @@ filled in":
 
 - opens the orders database with **`knet/config.php`'s own** `mysql_*` values
   and reads the `orders` table — four non-empty keys that do not actually work
-  is the documented way to get "Invalid amount" on every card;
+  make every card refused (`503 Payment service is not configured`);
 - checks that database is the **same one** `api/config.php` names, because two
   valid databases means the gateway looks for an order the shop wrote
   elsewhere;
@@ -361,8 +367,9 @@ Recommended, in order:
 
 1. **Stale-pending alert in the admin** — surface orders `pending` for more
    than ~30 minutes. Cheap, and it turns a silent loss into a visible queue.
-2. **Daily reconciliation** — compare the KNET settlement report against
-   `orders`, flagging captured-but-not-`paid` and `paid`-but-not-settled.
+2. **Daily reconciliation** — BUILT (§3h, with the CSV export): compare the KNET
+   settlement report against `orders`, flagging captured-but-not-`paid` and
+   `paid`-but-not-settled.
 3. **Payment inquiry** — BUILT, OFF by default (§3d): the stock sweeper asks
    `tranPipe.htm` about a pending KNET order before releasing it. Needs KNET's
    answers to the questions in §3d before it is switched on.
@@ -389,8 +396,9 @@ Also P1:
 
 - **Storing card data.** Card entry stays on the bank's hosted page. This is
   what keeps Sporta out of PCI-DSS scope. Do not add an on-site card form.
-- **`php-cbk/` (T-Pay REST-JSON).** A second, unused integration path. Keep it
-  dormant unless the bank migrates the account.
+- **`php-cbk/` (`pay/`, the CBK hosted-payment page).** Deployed. It is the KNET
+  transport when `knet_via_cbk` is on, and it serves orders already placed with
+  T-Pay. Its own credentials live in `pay/config.php`.
 
 ---
 
@@ -406,8 +414,9 @@ separate file from `api/config.php` and shares nothing with it automatically:
 'mysql_pass' => '...',
 ```
 
-Leave them blank and `pay.php` has no amount to charge: every card is refused
-with `400 Invalid amount` and every captured payment goes unrecorded. That is
+Blank values borrow the store's `db_*` values from `api/config.php`. If neither
+is set, `pay.php` answers `503 Payment service is not configured` and no card
+payment starts; a captured payment would then go unrecorded. That is
 not hypothetical — it is what happened, and `npm run test:knet` exists because
 of it.
 
@@ -430,9 +439,10 @@ account has been given:
 
 A plain HTTP 302 is correct for the first and useless for the second — the
 shopper is left on a blank bank page with the money taken. `callback.php`
-therefore answers BOTH at once by default (`'callback_response' => 'both'`):
-HTTP 200, `REDIRECT=<url>` on the first line, then a meta refresh and a link.
-Set it to `'redirect'` only if the bank confirms the browser-redirect style.
+therefore answers in the style `callback_response` selects: `auto` (the default,
+which picks the style the reply needs), `redirect` (a 302), or `plain` (the
+`REDIRECT=<url>` line only). Set it to `'redirect'` only if the bank confirms
+the browser-redirect style.
 
 **This is the one thing to ask CBK when the account goes live.**
 
@@ -528,7 +538,7 @@ applies. It waits 3 s around each edit: `php -S` serves PHP through opcache with
 `revalidate_freq = 2`, so an edit less than 2 s old can still be served as the ORIGINAL code (the
 cause of the mutants that "survived a combined pass and were killed alone").
 
-## 3e. Refunds and voids made in KPay (built, ships with the API release)
+## 3e. Refunds and voids made in KPay (shipped 2026-11-18)
 
 KNET-K063-CHECK.md B1, B2, B8, B9, B10. The shop never sends a credit or a void
 (it only ever sends action 1, purchase); KPay's **Credit** and **Void** are
@@ -590,7 +600,7 @@ made in KPay". Code: `api/payment-records.php` (routes `knet_payment_record`,
    Payment ID from KPay, the amount, the KPay reference, tick "I have made this
    ... in the KPay portal", Record. Tell the customer.
 
-## 3f. A customer charged twice (built, ships with the API release)
+## 3f. A customer charged twice (shipped 2026-11-18)
 
 K-063 B3 / C1. A CAPTURED notification (or inquiry answer) for an order that is
 already paid, under a **different** Payment ID, is a second charge. It used to be
@@ -621,7 +631,7 @@ hand, the first payment's notification lost for good, and a real second charge
 notified) shows in the daily check (§3h): two PROCESSED rows in KPay, one Payment
 ID in the export.
 
-## 3g. The customer's receipt (built, ships with the API release and sporta-features.js)
+## 3g. The customer's receipt (shipped 2026-11-18)
 
 K-063 D1/D5 and the owner's UAT receipt spec (KNET-K063-CHECK.md). The result page
 shows the bank's answer as a receipt: result, amount, date and time of the payment
@@ -707,9 +717,9 @@ production payment (write down the switch date).
 | Symptom | Cause | Action |
 |---|---|---|
 | `404 Unknown order` at Pay | `schema.mysql.sql` not imported, or the order was never created | Import the SQL |
-| `Order has no payable amount` | `products` table empty | Admin → Catalogue → Push products |
+| `Order has no verifiable payable amount` (409) | the order's amount cannot be checked against the stored order (no amount, DB down, or the order is gone) | Check the order row and the database connection; see §3a |
 | KNET rejects every transaction | `resource_key` not exactly 16 bytes | `knet/selftest.php` names it |
-| Every card refused with `400 Invalid amount` | no `mysql_*` values in `knet/config.php` | Fill them in — see §3a |
+| `503 Payment service is not configured` on every card | no database for the card path (no `mysql_*` values, and none borrowable from `api/config.php`) | Fill them in — see §3a |
 | Customer sees success, order stays `pending` | `callback.db_write_failed` in the log | Check the log; fixed for the column-mismatch cause |
 | Order stuck at `review` | Amount could not be verified | Compare against KPay by `cbk_paymentid`; settle it by hand, or refund it in KPay and record it (§3e) |
 | /backends shows "a second KNET charge" | a customer was charged twice (§3f) | Refund the extra Payment ID in KPay, record it in the order's drawer |

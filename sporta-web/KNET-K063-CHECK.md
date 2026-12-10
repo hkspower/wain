@@ -2,6 +2,8 @@
 
 **Manual:** KNET "KPAY MANUAL FOR MERCHANTS", Doc K-063 v1.3 (09 Sep 2021), 65 PDF pages. **Checked:** 2026-11-12. This was a read-only check, and no file or server was changed.
 
+**Status, 2026-12-10:** this report is as written on 2026-11-12. The refunds, the second-charge alert and the daily check were built and shipped on 2026-11-18 (`KNET.md` §3e, §3f, §3h), so the runbook items about "cannot cancel a paid order" and "still shows paid until B1" and the findings that call those features missing are out of date. The set-knet.sh refuse-when-both-files-exist check (A1) was not built. Use `KNET.md` for the current state.
+
 **Page references:** "doc p." means the manual's own page number. PDF page = doc page + 3.
 
 **What the manual covers:** K-063 covers the KPay **merchant portal**: logging on, users and roles, batch upload, refund and void, reports, K-Link payment links and notifications. It is **not** the Tranportal message spec. That spec is K-064, so this check does not cover the message format.

@@ -84,14 +84,14 @@ Copy `knet/config.example.php` → `knet/config.php`. Credentials come from
 
 | Key | Where it comes from | Missing → |
 |---|---|---|
-| `tranportal_id` | CBK KNET activation letter | every payment rejected by the gateway |
-| `tranportal_password` | same letter | same |
-| `resource_key` | same letter — **exactly 16 characters** | KNET rejects every transaction **with no useful error**. A trailing space from a copy/paste is the usual cause; `selftest.php` counts the bytes for you |
+| `tranportal_id` | CBK, on request (the activation letter holds none; see KNET.md §2a) | every payment rejected by the gateway |
+| `tranportal_password` | same request to CBK | same |
+| `resource_key` | same request to CBK — **exactly 16 characters** | KNET rejects every transaction **with no useful error**. A trailing space from a copy/paste is the usual cause; `selftest.php` counts the bytes for you |
 | `env` | `'test'` until CBK confirms live, then `'production'` | you test against the live gateway, or take real money on the test one |
 | `response_url` `error_url` | `https://www.sporta.com.kw/knet/callback.php` | the bank has nowhere to report the result |
 | `result_page_url` | `https://www.sporta.com.kw/payment/result` | the customer is left on a blank page after paying |
-| **the four `mysql_*`** | same values as `api/config.php`, renamed | **every card payment fails with "400 Invalid amount"** and nothing is ever recorded |
-| `callback_response` | leave `'both'` | see the question for CBK below |
+| **the four `mysql_*`** | same values as `api/config.php`, renamed | **every card payment is refused with `503 Payment service is not configured`**, and nothing is ever recorded |
+| `callback_response` | leave `'auto'` | the reply style (`auto`, `redirect` or `plain`); see the question for CBK below |
 | `log_file` | leave as-is (above `public_html`) | no audit trail — disputes cannot be settled |
 
 **Register with CBK:** the response and error URLs above must be the ones on
@@ -133,7 +133,7 @@ attempts per order) are counted in the store's `rate_limit` table through
 `api/config-path.php`, keyed with the store's `rate_limit_secret` and seeing
 clients through the store's `trusted_proxy_ips` — neither goes in this file.
 
-**Verify:** place a 0.100 KWD test order, choose T-Pay, and confirm the order
+**Verify:** place a 0.100 KWD test order, choose KNET, and confirm the order
 turns `paid` in the admin.
 
 ---

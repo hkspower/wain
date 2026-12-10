@@ -2,6 +2,8 @@
 
 Date: 2026-11-12. This is a read-only comparison. No repo file was changed, and the vendor jar and dll were never run.
 
+**Status, 2026-12-10:** the findings below are as written on 2026-11-12. Items the code now fixes (D1, D3, D5, D6, D7, D10, A2, A13) are fixed; D2 is built and off by default; A1 (refuse when both config files exist) was not built, and the host check is in `knet_assert_payment_config`. For the current state, read `KNET.md`.
+
 **Reference:** KNET's iPayPipe 1.0 (`com.fss.plugin`), decompiled with CFR. Files cited as `iPayPipe.java`, `iPayTransactionPipe.java`, `ParseResouce.java` and `AESAlgorithm.java` are that decompiled source; they are not in the repo. The .NET `iPayPipe.dll` is an IKVM conversion of the same classes and carries the same string literals.
 
 **Sporta paths:**
@@ -79,17 +81,17 @@ These vectors were computed with PHP and openssl only. The "Java way" is openssl
 - **Decline words:** only `NOT CAPTURED`, `CANCELED` and `CANCELLED` auto-fail. Any other result that is not `CAPTURED` goes to review as `UNRECOGNIZED_RESULT` (`callback.php:332-338`). If TEST runs show other decline words, add them.
 - **Request amount:** `amt` is the server's price as an exact 3-decimal KWD string, and a browser amount is ignored (`knet.php:522-535`; `pay.php:123-131`; `knet-test.mjs:139-141`). The plug-in passes `amt` raw (`iPayPipe.java:185-187`).
 - **trackid:** letters and digits only, 1-30 characters, unique per attempt, at most 10 attempts (`pay.php:60-63`; `knet.php:351, 366-401`).
-- **Return URLs:** responseURL and errorURL are required and must be HTTPS, and the admin limits the host to sporta.com.kw (`knet.php:92-113`; `admin.php:813-815, 822-823`). `knet_assert_payment_config` does not check the host, so a hand-edited `config.php` can still carry any HTTPS URL.
+- **Return URLs:** responseURL and errorURL are required and must be HTTPS, and the admin limits the host to sporta.com.kw (`knet.php:92-113`; `admin.php:813-815, 822-823`). `knet_assert_payment_config` checks the host now (`knet.php:158-180`), so a hand-edited config with another HTTPS host is refused.
 - **Response hex:** non-hex response data is refused before decryption (`knet.php:152-155`).
 - **Key check at save:** the 16-byte resource key is checked when the config is saved or inspected (`admin.php:856`, `preflight.php:343`, `setup-config.php:87`, `selftest.php:78`). This also catches PHP silently truncating a 19-byte key to its first 16 bytes. The plug-in fails only at request time.
 - **Config before attempt:** the config is validated before an attempt number is used (`pay.php:134-137`). Three refusals are not logged: a bad track id (`pay.php:60-63`), the rate limit (`pay.php:41-43`, `knet.php:291-297`), and a missing config (`knet.php:41-51`).
-- **Tranportal ID:** `set-knet.sh:48` requires digits only; the plug-in treats the ID as an opaque string (`iPayPipe.java:145, 149`). Both candidates, 6261 and 626101, pass.
+- **Tranportal ID:** `set-knet.sh:61` accepts letters and digits (relaxed after this check); the plug-in treats the ID as an opaque string (`iPayPipe.java:145, 149`). Both candidates, 6261 and 626101, pass.
 
 ## 5. Credentials
 
 - **What the bank's file holds.** The plug-in never takes typed credentials. It decrypts the bank's `resource.cgn` with the 3DES key in `keystore.bin`, then reads `<id>`, `<password>`, `<resourceKey>` and `<webaddress>` from `<alias>.xml` (`ParseResouce.java:29-69, 101-106, 136-156, 193-203`; `iPayPipe.java:142-147, 1102-1124`). These are exactly Sporta's four slots: `tranportal_id`, `tranportal_password`, `resource_key`, and `test_url`/`production_url`. The alias only picks which XML is read.
 - **Ask for RAW values.** Ask KNET for the RAW values in plaintext, for TEST now and for PRODUCTION later. If only the download arrives, extract the values offline with JDK-only code: JCEKS store and key password `password`, alias `pgkey`, then DESede/ECB twice. Never run the vendor jar. Then delete the download. The keystore password and alias are the same in every copy of the plug-in, so the two files are as sensitive as the plain credentials (D10).
-- **Tranportal ID.** The `<id>` tag settles whether it is 6261 or 626101. `set-knet.sh:48` (digits only) passes both, so it cannot tell them apart. Relax the check to letters and digits only if `<id>` turns out to contain letters.
+- **Tranportal ID.** The `<id>` tag settles whether it is 6261 or 626101. `set-knet.sh:61` (letters and digits) passes both, so it cannot tell them apart. The check was relaxed to letters and digits, as this recommended if `<id>` turned out to contain letters.
 - **Resource key.** It must be exactly 16 bytes on both sides. `set-knet.sh:50` counts bytes, which is correct. `read -r` trims edge whitespace, so a padded key is shortened and then refused, which fails safe. `IFS= read -r` would keep it verbatim.
 - **Password.** The raw format cannot carry `&` or `=`. With today's `urlencode`, any character outside `[A-Za-z0-9._-]` is also changed on the wire (D1). Until D1 ships, confirm the production password's character set with the bank. `set-knet.sh` and `knet_assert_payment_config` should refuse `&`, `=` and control characters (D6).
 - **webaddress.** It is the authority for the gateway host (bare or `www.`) and for the `/kpg` path (D3).

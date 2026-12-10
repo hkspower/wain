@@ -73,10 +73,11 @@ return [
     // in callback.php: KPG either redirects the browser here, or calls this URL
     // server-to-server and reads `REDIRECT=<url>` out of the reply. Which one
     // your Tranportal ID gets is the bank's choice.
-    //   'both'     (default) answers correctly in EITHER style — leave it here
-    //              unless the bank tells you otherwise.
-    //   'redirect' plain HTTP 302, browser-redirect deployments only.
-    'callback_response' => 'both',
+    //   'auto'     (default) a 302 for a browser navigation, the REDIRECT= line
+    //              for KNET's server. Leave it here unless the bank tells you otherwise.
+    //   'redirect' always a 302: browser-redirect deployments only.
+    //   'plain'    always the REDIRECT= line: server-to-server deployments only.
+    'callback_response' => 'auto',
 
     // --- ORDERS DATABASE. REQUIRED for a live shop ---
     //
