@@ -6603,9 +6603,26 @@
     if (window.__sportaOutletTile) return
     window.__sportaOutletTile = true
     var sel = '.home-category-grid a[href="' + FROM + '"]'
+    // The tile's badge and description promised discounts ("up to 60% off", "reduced while they last"), and nothing is on
+    // sale. They now describe what the tile opens. Only the text of the two elements changes, in place (the node React
+    // owns), and only while the tile still opens the outerwear category.
+    var COPY = {
+      ar: ['هوديز وجواكيت', 'هوديز وجواكيت من مجموعة سبورتا أوتلت.'],
+      en: ['Hoodies & Jackets', 'Hoodies and jackets, in the Sporta Outlet range.']
+    }
+    var setText = function (el, text) {
+      if (el && el.firstChild && el.firstChild.nodeType === 3 && el.firstChild.nodeValue !== text) el.firstChild.nodeValue = text
+    }
     var fix = function () {
       var links = document.querySelectorAll(sel)
       for (var i = 0; i < links.length; i++) links[i].setAttribute('href', TO)
+      var c = COPY[document.documentElement.lang === 'ar' ? 'ar' : 'en']
+      var tiles = document.querySelectorAll('.home-category-grid a[href="' + TO + '"]')
+      for (var j = 0; j < tiles.length; j++) {
+        if (!tiles[j].querySelector('img[src*="art-outlet"]')) continue
+        setText(tiles[j].querySelector('.campaign-category__badge'), c[0])
+        setText(tiles[j].querySelector('.campaign-category__brief'), c[1])
+      }
     }
     fix()
     var pending = false
