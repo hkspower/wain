@@ -63,10 +63,10 @@
         "date": "2026-11-20"
       },
       "public/sporta-shadows.css": {
-        "ref": "5a20aa4fcb4fb93d035cb64897b9dbea10355c83",
-        "deploy": "deploy-20261209T115323Z-5a20aa4",
-        "date": "2026-12-09",
-        "note": "ICON DESIGN 1212 (the drawer, clock, checkout check and catalogue icons); 180835 bytes measured on the live file after the apply"
+        "ref": "639998f4585bbfe7a70f8c7149b3cd82bba84292",
+        "deploy": "deploy-20261210T172927Z-639998f",
+        "date": "2026-12-10",
+        "note": "Every shadows section up to GRID LAST ROW 1210 and SALE EMPTY 1213 (the grid centres its last row from 1600px, FULL WIDTH 1220, ARABIC NAMES 1213, ITEM COUNTERS 1213, REGISTER LAYOUT 1213, PRODUCT ALIGN 1212). 180835 -> 200140 bytes; served sha256 6aed6022 measured after the apply."
       },
       "public/llms.txt": {
         "ref": "5a20aa4fcb4fb93d035cb64897b9dbea10355c83",
