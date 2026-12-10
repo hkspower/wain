@@ -310,7 +310,8 @@ const hubErrorWith = (order) => {
   const hDrawn = hArch - base;
   check(Math.abs(base + hDrawn - hArch) < 1e-12,
     "sinking the base must leave the roofline exactly where it was");
-  check(/const h = hArch - p\.y;/.test(src), "the drawn height must grow by exactly the sink");
+  // snapRoofToFloor() rounds the roof to a floor line; the sink is still all of the growth.
+  check(/const h = (snapRoofToFloor\()?hArch - p\.y\)?;/.test(src), "the drawn height must grow by exactly the sink");
   // ...and the stack thresholds must still see the architectural height.
   for (const t of ["podium: hArch > 42", "setback: hArch > 40", "mast: hArch > 70"])
     check(src.includes(t), `${t} must be decided on the real height, not the drawn one`);
