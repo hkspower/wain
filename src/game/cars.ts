@@ -8444,7 +8444,10 @@ export function createCar(colors: CarColors): THREE.Group {
       // pill. The corner now grows with the lamp, up to a real dome-edge
       // radius. roundedBox grows the shape by its radius on every side, so
       // the box is shrunk by the same amount: the visible size is unchanged.
-      const hR = Math.min(0.045, Math.min(w + 0.06, h + 0.05) * 0.42);
+      // The sedan's lamps take a fuller dome edge; the rest keep the old cap.
+      const hR = style === "sedan"
+        ? Math.min(0.06, Math.min(w + 0.06, h + 0.05) * 0.5)
+        : Math.min(0.045, Math.min(w + 0.06, h + 0.05) * 0.42);
       const pod = round
         ? new THREE.Mesh(new THREE.CylinderGeometry(w / 2 + 0.022, w / 2 + 0.022, 0.07, 20), housingMat)
         : new THREE.Mesh(roundedBox(w + 0.12 - 2 * hR, h + 0.11 - 2 * hR, 0.09, hR), housingMat);
@@ -9607,7 +9610,9 @@ export function createCar(colors: CarColors): THREE.Group {
     for (const [xa, xb] of valancePieces) {
       if (xb - xa < 0.08) continue;
       valanceBuilt++;
-      const frontValance = new THREE.Mesh(roundedBox(xb - xa, VALANCE_H, VALANCE_D, 0.03), seamMat);
+      // A fully rounded lip on the sedan, so the valance reads as a moulded bumper.
+      const valanceR = style === "sedan" ? VALANCE_H / 2 : 0.03;
+      const frontValance = new THREE.Mesh(roundedBox(xb - xa, VALANCE_H, VALANCE_D, valanceR), seamMat);
       frontValance.position.set((xa + xb) / 2, VALANCE_Y, noseSkinZ - VALANCE_D / 2);
       frontValance.userData.trim = "valance-front";
       group.add(frontValance);
