@@ -6603,13 +6603,23 @@ export const PAINT_BASE_ROUGHNESS = 0.24;
  * basecoat, and a CSS string passed where a number belongs, which gave
  * every gloss reading since a17dec76 a metalness of 0.18.
  */
+/**
+ * Two metallic paints read flat next to the rest: their base coat is
+ * rougher than the lacquer can make up for, so the highlights spread
+ * instead of running along the panel. Lowered for these two hexes only.
+ */
+const PAINT_GLOSS_LIFT: Record<number, number> = {
+  0xb8860b: 0.08, // Sahara V12 desert gold
+  0xf2b90d: 0.08, // Efreet RX Kai competition yellow
+};
+
 export function paintParams(
   hex: number,
   finish: PaintFinish = "gloss"
 ): { roughness: number; metalness: number; clearcoat: number; clearcoatRoughness: number; envMapIntensity: number } {
   const F = FINISHES[finish];
   return {
-    roughness: PAINT_BASE_ROUGHNESS + F.roughnessAdd,
+    roughness: PAINT_BASE_ROUGHNESS + F.roughnessAdd - (PAINT_GLOSS_LIFT[hex] ?? 0),
     metalness: paintMetalness(hex) * F.metalScale,
     clearcoat: F.clearcoat,
     clearcoatRoughness: F.clearcoatRoughness,
