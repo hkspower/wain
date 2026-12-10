@@ -6346,7 +6346,10 @@
           + '@media (hover:hover){.storefront-root .app-header .navbar-secondary ul [data-sporta-ai-tab] button:hover{color:var(--brand-bright,#ff7b17) !important}}'
           + '@media (max-width:639px){.app-header div.navbar-secondary>ul[data-sporta-ai-nav][data-sporta-ai-nav]{grid-template-columns:repeat(var(--sporta-tabs,7),minmax(min-content,1fr));padding-inline:.25rem}'
           + '.app-header .navbar-secondary ul[data-sporta-ai-nav] .navbar-link{padding-inline:.25rem;font-size:.8125rem}}'
-          + '@media (max-width:374px){.app-header .navbar-secondary ul[data-sporta-ai-nav] .navbar-link{font-size:.75rem}}')
+          + '@media (max-width:374px){.app-header .navbar-secondary ul[data-sporta-ai-nav] .navbar-link{font-size:.75rem}}'
+          // The keyboard ring: the build's own tabs are links, and draw a 3px WHITE ring at -3px (MONO-1112 on the header), so this button
+          // takes the same ring. Without this rule it has no .navbar-link class and fell back to the logo orange at the same width.
+          + '.storefront-root .app-header .navbar-secondary ul [data-sporta-ai-tab] button:focus-visible{outline:3px solid #ffffff !important;outline-offset:-3px !important}')
       }
       if (ul.lastElementChild !== li) ul.appendChild(li)
       if (ul.getAttribute('data-sporta-ai-nav') !== '1') ul.setAttribute('data-sporta-ai-nav', '1')
