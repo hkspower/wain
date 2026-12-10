@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
-import { isArabicPath } from "@/components/Navbar";
 
 // The one cookie this site sets: it remembers that the notice was dismissed.
 // It is strictly necessary for that, so no consent is needed for it.
@@ -17,8 +15,8 @@ function dismissed(): boolean {
   }
 }
 
-export default function CookieNotice() {
-  const ar = isArabicPath(usePathname() || "/");
+export default function CookieNotice({ lang }: { lang: "en" | "ar" }) {
+  const ar = lang === "ar";
   const [show, setShow] = useState(false);
 
   useEffect(() => {

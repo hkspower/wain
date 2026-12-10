@@ -7,7 +7,7 @@ import { places } from "@/lib/places";
 export const metadata: Metadata = {
   title: "الأماكن | متسابقو الليل",
   description: "أماكن الكويت على طريق السباق: معالم وأسواق وشواطئ ومتاحف، مع أفضل وقت للزيارة.",
-  alternates: { languages: { en: "/explore", ar: "/ar/explore" } },
+  alternates: { languages: { en: "/en/explore", ar: "/explore" } },
 };
 
 export default function ArabicExplore() {
@@ -23,7 +23,7 @@ export default function ArabicExplore() {
           return (
             <Link
               key={p.slug}
-              href={`/ar/places/${p.slug}`}
+              href={`/places/${p.slug}`}
               className="group overflow-hidden rounded-2xl border border-white/10 bg-night-900 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
               <div className={`relative flex h-40 items-center justify-center bg-gradient-to-br ${p.gradient}`}>

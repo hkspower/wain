@@ -8,7 +8,7 @@ const shot = (file: string) => assetUrl(`/game/${file}`);
 const shot800 = (file: string) => assetUrl(`/game/${file.replace(".webp", "@800.webp")}`);
 
 export const metadata: Metadata = {
-  alternates: { languages: { en: "/", ar: "/ar" } },
+  alternates: { languages: { en: "/en", ar: "/" } },
 };
 
 export default function HomePage() {

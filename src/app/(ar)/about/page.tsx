@@ -5,7 +5,7 @@ import { AR } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: "عن اللعبة | متسابقو الليل",
   description: "متسابقو الليل: لعبة سباق شوارع على شارع الخليج في الكويت، تُلعب في المتصفح.",
-  alternates: { languages: { en: "/about", ar: "/ar/about" } },
+  alternates: { languages: { en: "/en/about", ar: "/about" } },
 };
 
 export default function ArabicAbout() {

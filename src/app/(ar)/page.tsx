@@ -8,7 +8,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: `${SITE.nameAr} — الكويت بعد منتصف الليل`,
   description: INTRO.ar,
-  alternates: { languages: { en: "/", ar: "/ar" } },
+  alternates: { languages: { en: "/en", ar: "/" } },
 };
 
 const shot = (file: string) => assetUrl(`/game/${file}`);
@@ -44,7 +44,7 @@ export default function ArabicHome() {
             <Link href="/race" className="site-btn site-btn-primary rounded-xl px-6 py-3">
               {AR.home.play} ←
             </Link>
-            <Link href="/ar/about" className="site-btn site-btn-ghost rounded-xl px-6 py-3">
+            <Link href="/about" className="site-btn site-btn-ghost rounded-xl px-6 py-3">
               {AR.home.about}
             </Link>
           </div>
