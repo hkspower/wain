@@ -222,7 +222,8 @@
       "evidence": "stops before any check: no BASE given and the mirror script is missing",
       "expect": {
         "exit": 1,
-        "fail": 0
+        "fail": 0,
+        "contains": "the mirror script is missing"
       }
     },
     {

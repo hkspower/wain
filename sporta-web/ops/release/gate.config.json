@@ -2387,6 +2387,20 @@
       ]
     },
     {
+      "name": "knet-mutants",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 5400,
+      "minOk": 39,
+      "parse": "auto",
+      "measured": false,
+      "quick": false,
+      "triggers": [
+        "@php-all",
+        "@rig"
+      ]
+    },
+    {
       "name": "knet-refund",
       "needs": "rig",
       "parallelSafe": false,
@@ -3961,10 +3975,6 @@
     {
       "name": "publish",
       "reason": "needs a real FTPS server (pyftpdlib); the FTPS route reaches only the old shared-hosting account"
-    },
-    {
-      "name": "knet-mutants",
-      "reason": "long mutation harness of the KNET dropin on the rig; run by hand when knet changes (npm run test:knet-mutants -- <mutant>)"
     },
     {
       "name": "db-least-privilege",

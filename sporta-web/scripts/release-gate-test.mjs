@@ -542,10 +542,12 @@ function ciViolations(repoRoot) {
   ok(new Set(knownNames).size === knownNames.length, 'known-failures: no suite twice')
   ok(kn.suites.every((k) => k.reason && k.evidence && k.since && typeof k.expect?.fail === 'number'), 'known-failures: every entry has a reason, evidence, a date and a count')
   ok(kn.suites.every((k) => (k.expect.fail === 0 ? !!k.expect.contains : (k.expect.names ?? []).length > 0)), 'known-failures: an entry names its failing checks (or, for a crash, the text it prints)')
-  for (const n of ['file-names', 'unknown-files', 'xss-config', 'vps-preflight', 'admin-social', 'admin-save', 'abandoned-ui', 'race-client', 'admin-trim-release', 'site-content', 'storefront-polish', 'mobile-1112', 'mobile-1112b', 'sog-1112', 'admin-buttons', 'fonts-used', 'vps-deploy', 'checkout-split', 'sizes-weight', 'grid', 'menu-layout']) ok(knownNames.includes(n), `known-failures: ${n} is recorded`)
+  for (const n of ['file-names', 'unknown-files', 'xss-config', 'vps-preflight', 'admin-social', 'abandoned-ui', 'race-client', 'admin-trim-release', 'site-content', 'storefront-polish', 'mobile-1112', 'mobile-1112b', 'sog-1112', 'fonts-used', 'vps-deploy', 'checkout-split', 'sizes-weight', 'grid', 'menu-layout']) ok(knownNames.includes(n), `known-failures: ${n} is recorded`)
   // the counts of the records; changed on 2026-11-20: file-names 21 -> 28 (seven example import paths in the gate's own files), abandoned-ui 6 -> 16 (its
   // panel checks fail and the suite then dies on a TimeoutError), admin-buttons 2 -> 1 ([5] and [6] fixed), admin-shipping and admin-ai-switch removed (pass now)
-  const counts = { 'file-names': 28, 'unknown-files': 4, 'xss-config': 3, 'vps-preflight': 1, 'admin-social': 2, 'admin-save': 28, 'abandoned-ui': 16, 'race-client': 4, 'admin-trim-release': 1, 'site-content': 1, 'storefront-polish': 8, 'mobile-1112': 1, 'mobile-1112b': 1, grid: 3, 'admin-buttons': 1, 'menu-layout': 2 }
+  const counts = { 'file-names': 28, 'unknown-files': 4, 'xss-config': 3, 'vps-preflight': 1, 'admin-social': 2, 'abandoned-ui': 16, 'race-client': 4, 'admin-trim-release': 1, 'site-content': 1, 'storefront-polish': 8, 'mobile-1112': 1, 'mobile-1112b': 1, grid: 3, 'menu-layout': 2 }
+  // admin-save (28 -> 0) and admin-buttons (1 -> 0) pass since 2026-12-10: their records are gone, and this says so
+  ok(!knownNames.includes('admin-save') && !knownNames.includes('admin-buttons'), 'known-failures: admin-save and admin-buttons pass now (FIXED on 2026-12-10), so they are not recorded')
   ok(Object.entries(counts).every(([n, c]) => kn.suites.find((k) => k.suite === n)?.expect.fail === c), 'known-failures: the recorded counts are the ones of the latest records (2026-11-20)')
   const refs = [bl.ref, bl.api?.ref, bl.addons?.default?.ref, ...Object.values(bl.api?.files ?? {}).map((f) => f.ref), ...Object.values(bl.addons?.files ?? {}).map((f) => f.ref)]
   const repo = sh(WEB, 'git', ['rev-parse', '--show-toplevel']).stdout.trim()
@@ -604,7 +606,7 @@ function ciViolations(repoRoot) {
     (r) => r.verdict('s') === 'KNOWN')
   const real = JSON.parse(fs.readFileSync(path.join(WEB, 'ops/release/known-failures.json'), 'utf8')).suites
   ok(real.filter((k) => k.expect.fail > 0).every((k) => k.expect.minOk > 0 || ['fonts-used', 'checkout-split', 'vps-preflight', 'abandoned-ui', 'race-client', 'xss-config', 'admin-trim-release', 'grid', 'admin-save'].includes(k.suite) || k.expect.minOk === undefined), 'F2: the real known-failures entries that carry minOk carry a positive one')
-  ok(['file-names', 'unknown-files', 'admin-save', 'storefront-polish'].every((n) => real.find((k) => k.suite === n)?.expect.minOk > 0), 'F2: the big known-failing suites record an ok minimum')
+  ok(['file-names', 'unknown-files', 'storefront-polish'].every((n) => real.find((k) => k.suite === n)?.expect.minOk > 0), 'F2: the big known-failing suites record an ok minimum')
 }
 // F3: an empty selection is never green
 {
