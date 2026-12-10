@@ -1,0 +1,38 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { AR } from "@/lib/i18n";
+
+export const metadata: Metadata = {
+  title: "عن اللعبة | متسابقو الليل",
+  description: "متسابقو الليل: لعبة سباق شوارع على شارع الخليج في الكويت، تُلعب في المتصفح.",
+  alternates: { languages: { en: "/about", ar: "/ar/about" } },
+};
+
+export default function ArabicAbout() {
+  return (
+    <div dir="rtl" lang="ar" className="grn-ar site-container py-16">
+      <div className="max-w-3xl">
+        <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">{AR.about.title}</h1>
+        <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/70">
+          <p>{AR.about.p1}</p>
+          <p>{AR.about.p2}</p>
+          <p>{AR.about.p3}</p>
+        </div>
+        <div className="mt-12 grid gap-4 sm:grid-cols-3">
+          {AR.about.cards.map((c) => (
+            <div key={c.title} className="rounded-2xl border border-white/10 bg-night-800/50 p-5">
+              <span className="text-2xl">{c.emoji}</span>
+              <h2 className="site-h mt-2 font-bold text-white">{c.title}</h2>
+              <p className="mt-1 text-sm text-white/60">{c.text}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-12">
+          <Link href="/race" className="inline-block rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-brand-700">
+            {AR.about.start} ←
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
