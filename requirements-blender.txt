@@ -6,5 +6,6 @@
 # settled by its _mirror_triangulation, and the n-gon fill that stopped
 # beautifying (it returns fans, which crown into fold lines) is replaced
 # by its own flank_triangles. version.py still enforces the 5.0 floor
-# the tools need. bpy 5.1 needs Python 3.13.
-bpy>=5.1,<5.3
+# the tools need. bpy 5.1 needs Python 3.13. 5.3.1 was checked against 5.2.5
+# on the same car (deera-sedan, preview): mean pixel difference 0.03 of 255.
+bpy>=5.1,<5.4
