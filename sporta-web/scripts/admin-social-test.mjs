@@ -319,7 +319,7 @@ await openPanel(pg0)
   is(W0.calls.slice(pg0.__base).every((c) => c.headers['x-sporta-admin'] === '1'), 'every admin read carries X-Sporta-Admin: 1')
   is(await pg0.evaluate(() => document.body.getAttribute('data-sporta-social-state') === 'open' && getComputedStyle(document.querySelector('main.admin-content > section.admin-page:not([data-sporta-social])')).display === 'none'), 'the screen behind is hidden while the panel is open')
   is(await pg0.evaluate(() => { const s = document.querySelector('section.ssoc'); return s.parentElement.matches('main.admin-content') && document.activeElement === document.getElementById('ssoc-title') }), 'the panel is a section of <main> and takes focus on its heading')
-  is(same(await pg0.evaluate(() => [...document.querySelectorAll('.ssoc-tab')].map((t) => t.textContent)), ['Accounts', 'Post studio', 'Share image', 'Link builder', 'Checks', 'Not built yet']), 'six tabs')
+  is(same(await pg0.evaluate(() => [...document.querySelectorAll('.ssoc-tab')].map((t) => t.textContent)), ['Accounts', 'Post studio', 'Share image', 'Link builder', 'Sponsored', 'Checks', 'Not built yet']), 'seven tabs (Sponsored since a51f6ccf)')
   is(await pg0.evaluate(() => document.querySelector('.ssoc-tab[aria-selected="true"]').dataset.tab) === 'accounts', 'Accounts is the first and is selected')
   is((await val(pg0, 'ssoc_instagram')) === 'sporta.kw' && (await val(pg0, 'ssoc_x')) === 'sporta_kw' && (await val(pg0, 'ssoc_whatsapp')) === '96522091914' && (await val(pg0, 'ssoc_tiktok')) === '', 'the saved addresses show as handles')
   const c = await pg0.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ssoc [data-net]')].map((x) => [x.dataset.net, x.querySelector('.ssoc-chip').textContent])))
@@ -770,7 +770,7 @@ for (const w of [390, 768, 1280]) for (const rtl of [false, true]) for (const da
     if (tab === 'accounts') { await shot(pg, `11-accounts-${w}-${rtl ? 'ar' : 'en'}-${dark ? 'dark' : 'light'}`) }
     if (tab === 'image') { await shot(pg, `12-image-${w}-${rtl ? 'ar' : 'en'}-${dark ? 'dark' : 'light'}`) }
   }
-  is(sw.length === 0, `${tag}: no sideways scroll on any of the six tabs`, sw.join(' | '))
+  is(sw.length === 0, `${tag}: no sideways scroll on any of the seven tabs`, sw.join(' | '))
   if (w <= 390) is(bads.length === 0, `${tag}: every button, field and select is 44 px tall`, bads.join(' | '))
   await close(pg)
 }
