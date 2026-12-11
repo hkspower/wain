@@ -107,7 +107,7 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
 ap.add_argument("--lamp-boost", type=float, default=1.0,
@@ -219,6 +219,16 @@ def studio(mn, mx, car_id=None):
     shot = "rear" if args.shot == "tail" else args.shot
     az, el = studio_def.SHOTS[shot if shot in studio_def.SHOTS else "hero"]
     loc, aim, _ = studio_def.fit_camera(tuple(mn), tuple(mx), az, el, args.width / args.height)
+    if args.shot == "front":
+        # Straight on from the nose, a little above: the whole face of the car.
+        loc, aim, _ = studio_def.fit_camera(tuple(mn), tuple(mx), 0.0, 5.0, args.width / args.height)
+    if args.shot == "grille":
+        # Close on the nose: the grille and the lamps, from a little to the side.
+        L, H = float(mx.y - mn.y), float(mx.z - mn.z)
+        aim = (float((mn.x + mx.x) / 2), float(mn.y), float(mn.z + 0.42 * H))
+        v = studio_def.view_dir(14.0, 7.0)
+        dist = 2.9
+        loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "hood":
         # Looking down on the bonnet from the nose side, about 3 m off: the bonnet's
         # top from the nose to the windscreen base.
