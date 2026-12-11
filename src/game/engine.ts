@@ -102,8 +102,9 @@ import {
   PUMP_MAX_KMH,
   rpmAt,
 } from "./engines";
-import { loadGarage, saveGarage, computeEffects, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollMaxFor, diveMaxFor, doorNumberFor } from "./mods";
+import { loadGarage, saveGarage, computeEffects, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollMaxFor, diveMaxFor, doorNumberFor, WAGERS } from "./mods";
 import { levelInfo, recordRace, recordLap, loadProfileStats, LevelInfo } from "./profile";
+import { reportRace } from "./cloud";
 import { num } from "./format";
 
 // Tokyo-Xtreme-Racer-style rules, Kuwait edition: cruise the loop, find the
@@ -5518,6 +5519,22 @@ export class GameEngine {
     }
     const xpGain = xpBreakdown.reduce((a, b) => a + b.value, 0);
     const { before, after } = recordRace(xpGain, outcome, { topSpeed: topSpeedKmh, clean });
+    // To the data center: the server works out its own payout and unlocks,
+    // and the local save follows its answer (cloud.ts). A no-op offline.
+    reportRace({
+      clientRaceId:
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+      rival: r.def.id,
+      won: outcome === "win",
+      car: loadGarage().car,
+      timeMs: durationMs,
+      topSpeed: topSpeedKmh,
+      wager: WAGERS.includes(money.purse) ? money.purse : 0,
+      clean,
+      bestLapMs: after.bestLapMs,
+    });
 
     // Rewards: only things that actually changed state get a card.
     const rewards: RewardLine[] = [];

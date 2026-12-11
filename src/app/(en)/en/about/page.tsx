@@ -72,6 +72,16 @@ export default function AboutPage() {
           ))}
         </div>
 
+        <div className="mt-10 rounded-2xl border border-white/10 bg-night-800/50 p-5">
+          <h2 className="site-h font-bold text-white">Your progress</h2>
+          <p className="mt-1 site-card-text">
+            When the game&apos;s server is on, your garage, money, career, race results, settings
+            and driver name are saved to a guest profile on our server, under a random token and no
+            email, so they survive a new device or a cleared browser only if you link an account.
+            Without the server, everything stays in this browser.
+          </p>
+        </div>
+
         <div className="mt-12">
           <Link
             href="/race"

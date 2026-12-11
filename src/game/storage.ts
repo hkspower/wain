@@ -125,9 +125,25 @@ export function readJSON<T>(key: string, fallback: T): T {
  * progress did not persist, and a caller that ignores it is back where
  * this module started.
  */
+const writeListeners = new Set<(key: string, value: unknown) => void>();
+
+/** Hear every save that lands (cloud.ts uses this to mirror them to the server). */
+export function onWrite(f: (key: string, value: unknown) => void): () => void {
+  writeListeners.add(f);
+  return () => writeListeners.delete(f);
+}
+
+/** For the few saves that do not go through writeJSON. */
+export function notifyWrite(key: string, value: unknown): void {
+  for (const f of writeListeners) {
+    try { f(key, value); } catch {}
+  }
+}
+
 export function writeJSON(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    notifyWrite(key, value);
     return true;
   } catch (e) {
     trouble(isQuota(e) ? "full" : "unavailable");

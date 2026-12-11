@@ -36,6 +36,8 @@ import {
   type ClusterTheme,
 } from "@/game/settings";
 import { storageHealth, onStorageTrouble, type StorageHealth } from "@/game/storage";
+import { startCloud } from "@/game/cloud";
+import CloudChip from "./CloudChip";
 import { RESOLUTIONS, formatBuffer } from "@/game/render";
 import { hudInset, letterbox, RACE_ASPECT } from "@/game/aspect";
 import { padBrand, padLayout, padLabel, type PadBrand } from "@/game/pads";
@@ -1232,6 +1234,21 @@ function raceCut(): { w: number; h: number } | null {
   const runHintRef = useRef<HTMLDivElement>(null);
   const runLabelRef = useRef<HTMLSpanElement>(null);
   const runBarRef = useRef<HTMLDivElement>(null);
+
+  // The data center: a guest account, then the server's save over the local
+  // one (see cloud.ts). A no-op when no API is configured.
+  useEffect(() => {
+    startCloud();
+    const onSynced = (e: Event) => {
+      setGarage(loadGarage());
+      setSettings(loadSettings());
+      if ((e as CustomEvent<{ structural?: boolean }>).detail?.structural) {
+        (engineRef.current as unknown as { applyGarage?: () => void } | null)?.applyGarage?.();
+      }
+    };
+    window.addEventListener("grn:cloud-synced", onSynced);
+    return () => window.removeEventListener("grn:cloud-synced", onSynced);
+  }, []);
 
   useEffect(() => {
     setGarage(loadGarage()); // client-only: reads localStorage
@@ -4446,6 +4463,8 @@ function raceCut(): { w: number; h: number } | null {
                 DONE
               </button>
             </div>
+
+            <CloudChip />
 
             {/* Accessibility */}
             <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">

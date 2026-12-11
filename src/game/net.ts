@@ -1,5 +1,6 @@
 import type { Team, TeamLogo } from "./teams";
 import { playerId, inviteCode } from "./community";
+import { notifyWrite } from "./storage";
 
 // WebSocket client for the online hub (server/hub-server.mjs).
 // Used by the /hub lobby page and by the race in online mode.
@@ -297,6 +298,7 @@ export function loadProfile(): Profile {
 export function saveProfile(p: Profile): void {
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+    notifyWrite(PROFILE_KEY, p);
   } catch {}
 }
 
