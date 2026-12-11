@@ -1,7 +1,8 @@
 "use client";
 
 import { featuredFirst } from "@/lib/featured";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { CLOUD_SERVER_STATE, getCloudState, subscribeCloud } from "@/game/cloud";
 import { assetUrl } from "@/game/cdn";
 import {
   CARS,
@@ -339,6 +340,8 @@ interface Props {
 }
 
 export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart, onFitPart, onTint }: Props) {
+  // Cars the shop has switched off (admin panel); empty unless the data center is on.
+  const cloud = useSyncExternalStore(subscribeCloud, getCloudState, () => CLOUD_SERVER_STATE);
   const [tab, setTab] = useState<Tab>("showroom");
   // Selling is the one destructive act in this shop, so it takes two
   // taps: the first arms the button and shows the money, the second is
@@ -1025,7 +1028,8 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                       // all — it would just be a greyed-out card with a
                       // price on it and no way to find out why.
                       const needsCar = owned ? null : lockedByCar(c, garage.cars);
-                      const shut = toGo > 0 || !!needsCar;
+                      const off = !owned && cloud.unavailable.includes(c.id);
+                      const shut = toGo > 0 || !!needsCar || off;
                       const quote = owned ? tradeInValue(garage, c.id) : 0;
                       const lastCar = garage.cars.length <= 1;
                       return (
@@ -1119,6 +1123,8 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                               <span className="text-sodium-400">Driving now ✓</span>
                             ) : owned ? (
                               <span className="text-emerald-300">Owned — tap to drive</span>
+                            ) : off ? (
+                              <span className="text-sodium-300">Not for sale right now</span>
                             ) : toGo > 0 ? (
                               <span className="text-sodium-300">
                                 Not for sale — beat{" "}

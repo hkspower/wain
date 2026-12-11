@@ -36,7 +36,7 @@ import {
   type ClusterTheme,
 } from "@/game/settings";
 import { storageHealth, onStorageTrouble, type StorageHealth } from "@/game/storage";
-import { startCloud } from "@/game/cloud";
+import { getCloudState, startCloud } from "@/game/cloud";
 import CloudChip from "./CloudChip";
 import { RESOLUTIONS, formatBuffer } from "@/game/render";
 import { hudInset, letterbox, RACE_ASPECT } from "@/game/aspect";
@@ -1392,6 +1392,8 @@ function raceCut(): { w: number; h: number } | null {
       // keys are asked at once: legends beaten, and the car that has to
       // be in the driveway before this one is offered at all.
       if (!forSale(car, g.cars)) return;
+      // Switched off in the admin panel: not for sale right now.
+      if (getCloudState().unavailable.includes(carId)) return;
       if (g.kd < car.price) return;
       g.kd -= car.price;
       g.cars.push(carId);

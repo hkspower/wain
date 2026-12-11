@@ -14,6 +14,7 @@
 
 import { auth, limit, httpError, v } from "./http.mjs";
 import { FREE_PARTS, FREE_EQUIPPED, STARTER_CAR, slotOf } from "./catalogue.mjs";
+import { availability } from "../car-availability.mjs";
 
 /** KD a browser save may bring over. Kept small: the save is client data. */
 export const IMPORT_KD_CAP = 5000;
@@ -160,6 +161,8 @@ async function once(db, req, action, fingerprint, fn) {
 
 export async function buyCar(q, accountId, carId, cat) {
   const car = carOr404(cat, carId);
+  // Switched off in the admin panel: not for sale right now (owned cars are untouched).
+  if (availability.isDisabled(carId)) throw httpError(409, "unavailable", "this car is not for sale right now", { field: "car" });
   await lockWallet(q, accountId);
   if (await owns(q, accountId, carId)) throw httpError(409, "conflict", "car already owned", { field: "car" });
   const { rows } = await q.query("SELECT rivals_beaten FROM careers WHERE account_id = $1", [accountId]);

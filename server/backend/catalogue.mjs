@@ -66,6 +66,8 @@ export function parseCatalogue(src) {
     const fb = o.match(/^ {4}factoryBuild:\s*\[([\s\S]*?)\]/m)?.[1];
     cars.set(id, {
       id,
+      name: o.match(/^ {4}name:\s*"([^"]+)"/m)?.[1] ?? id,
+      ar: o.match(/^ {4}ar:\s*"([^"]+)"/m)?.[1] ?? "",
       price: Number(price[1]),
       cls: o.match(/^ {4}cls:\s*"([^"]+)"/m)?.[1] ?? null,
       tankLitres: Number(o.match(/^ {4}tankLitres:\s*([0-9.]+)/m)?.[1] ?? 60),
