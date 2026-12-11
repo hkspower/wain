@@ -139,6 +139,10 @@ check(apple_settings_check(['enabled' => true, 'services_id' => 'com.sporta.sign
     'switched on with a stored secret that is too short is incomplete');
 check(apple_settings_check(['enabled' => false, 'services_id' => ''], $cur)['clean']['services_id'] === '', 'switched off, an empty Services ID clears it');
 check(apple_settings_check(['enabled' => false], $cur)['clean']['services_id'] === 'com.sporta.signin', 'a form without a Services ID field keeps the current one');
+check(apple_settings_check(['enabled' => false, 'services_id' => 'com.sporta.signin', 'state_secret' => str_repeat('s', 31) . "\n"], $cur)['error'] === 'bad_secret',
+    'a state secret of 31 characters plus a trailing line break is refused (the line break is not a character of the secret)');
+check(apple_settings_check(['enabled' => true, 'state_secret' => str_repeat('k', 32)], ['services_id' => '   ', 'state_secret' => ''])['error'] === 'incomplete',
+    'switched on with a Services ID that is only spaces is incomplete, as apple_enabled() reads it');
 $newSecret = str_repeat('k', 32);
 check(apple_settings_check(['enabled' => true, 'services_id' => 'com.sporta.signin', 'state_secret' => $newSecret], ['services_id' => '', 'state_secret' => ''])['clean']['state_secret'] === $newSecret,
     'a new secret of exactly 32 characters is accepted and written');

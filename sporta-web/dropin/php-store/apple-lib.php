@@ -56,7 +56,7 @@ function apple_settings_check(array $in, array $current): array {
         $typed = trim($in['services_id']);
         if ($typed === '') {
             $services = '';
-        } elseif (preg_match('/^[A-Za-z0-9][A-Za-z0-9.-]{2,119}$/', $typed) === 1) {
+        } elseif (preg_match('/^[A-Za-z0-9][A-Za-z0-9.-]{2,119}\z/', $typed) === 1) {
             $services = $typed;
         } else {
             return ['ok' => false, 'error' => 'bad_services_id'];
@@ -66,13 +66,15 @@ function apple_settings_check(array $in, array $current): array {
     if (array_key_exists('state_secret', $in) && is_string($in['state_secret']) && $in['state_secret'] !== '') {
         $typed = $in['state_secret'];
         $len = strlen($typed);
-        if ($len < 32 || $len > 256 || preg_match('/^[\x21-\x7E]+$/', $typed) !== 1) return ['ok' => false, 'error' => 'bad_secret'];
+        // \z, not $: a trailing newline would otherwise let 31 characters plus a line break count as 32.
+        if ($len < 32 || $len > 256 || preg_match('/^[\x21-\x7E]+\z/', $typed) !== 1) return ['ok' => false, 'error' => 'bad_secret'];
         $secret = $typed;
     } elseif (array_key_exists('state_secret', $in) && $in['state_secret'] !== null && !is_string($in['state_secret'])) {
         return ['ok' => false, 'error' => 'bad_secret'];
     }
     // Switched on needs the Services ID and a real state secret, or the shop would show a button that cannot work.
-    if ($in['enabled'] && ($services === '' || strlen($secret) < 32)) return ['ok' => false, 'error' => 'incomplete'];
+    // trim(): a blank-only Services ID is no Services ID (apple_enabled() refuses it too).
+    if ($in['enabled'] && (trim($services) === '' || strlen($secret) < 32)) return ['ok' => false, 'error' => 'incomplete'];
     return ['ok' => true, 'clean' => ['enabled' => $in['enabled'], 'services_id' => $services, 'state_secret' => $secret]];
 }
 
