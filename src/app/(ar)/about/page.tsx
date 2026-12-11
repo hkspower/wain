@@ -28,6 +28,14 @@ export default function ArabicAbout() {
             </div>
           ))}
         </div>
+        <div className="mt-10 rounded-2xl border border-white/10 bg-night-800/50 p-5">
+          <h2 className="site-h font-bold text-white">تقدّمك في اللعبة</h2>
+          <p className="mt-1 site-card-text">
+            عندما يكون خادم اللعبة شغّالا، يُحفظ الكراج والرصيد والمسيرة ونتائج السباقات والإعدادات واسم
+            السائق في ملف ضيف على خادمنا، برمز عشوائي ودون بريد إلكتروني. وبدون الخادم يبقى كل شيء في
+            هذا المتصفح.
+          </p>
+        </div>
         <div className="mt-12">
           <Link href="/race" className="inline-block rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-brand-700">
             {AR.about.start} ←
