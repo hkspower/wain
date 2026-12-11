@@ -49,7 +49,7 @@ await page.evaluate(() => {
 await page.reload({ waitUntil: "networkidle" });
 await page.click("text=START ENGINE");
 await page.waitForFunction(
-  () => !!window.__grnEngine && !!window.__grnThree && !!window.__grnEngine.scene?.getObjectByName("kuwait-towers"),
+  () => !!window.__grnEngine && !!window.__grnThree && !!window.__grnEngine.track,
   null,
   { timeout: 600000 }
 );
@@ -63,8 +63,19 @@ if (!(await page.evaluate(() => typeof window.__grnGLTFExporter === "function"))
 const r = await page.evaluate(async ({ SCALE }) => {
   const THREE = window.__grnThree;
   const scene = window.__grnEngine.scene;
-  const towers = scene.getObjectByName("kuwait-towers");
-  if (!towers) throw new Error("kuwait-towers not found");
+  // The group is unnamed in the scene: placeBeside() records the landmark's s, not
+  // a name. Found where it is placed: 95 m seaward of s = 117 (world.ts).
+  const track = window.__grnEngine.track;
+  const p0 = new THREE.Vector3(); track.pointAt(117, p0);
+  const side = new THREE.Vector3(); track.sideAt(117, side);
+  const want = { x: p0.x + side.x * -95, z: p0.z + side.z * -95 };
+  let towers = null, best = Infinity;
+  for (const o of scene.children) {
+    if (!o.isGroup || o.name) continue;
+    const d = Math.hypot(o.position.x - want.x, o.position.z - want.z);
+    if (d < best) { best = d; towers = o; }
+  }
+  if (!towers || best > 1) throw new Error(`kuwait towers not found (nearest group ${best.toFixed(1)} m away)`);
   const g = towers.clone(true);
   g.position.set(0, 0, 0);
   g.rotation.set(0, 0, 0);
