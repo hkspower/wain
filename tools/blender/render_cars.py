@@ -95,6 +95,8 @@ ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=256)
 ap.add_argument("--filter", type=float, default=1.0,
                 help="pixel filter width in pixels (Blender's default, 1.5, is a soft one)")
+ap.add_argument("--edges", action="store_true",
+                help="draw the car's outline and crease lines over the render (Freestyle line art)")
 ap.add_argument("--finish", choices=("gloss", "game"), default="game",
                 help="game: each car in the finish the game gives it (default); "
                      "gloss: every car's paint is the game's gloss recipe (studio.GLOSS)")
@@ -377,6 +379,23 @@ def configure(sc, out_png, exposure):
     sc.view_settings.look = "None"
     sc.view_settings.exposure = exposure
     sc.view_settings.gamma = 1.0
+    if args.edges:
+        # Freestyle line art: the silhouette, and every crease sharper than 28 degrees.
+        sc.render.use_freestyle = True
+        sc.render.line_thickness_mode = "ABSOLUTE"
+        sc.render.line_thickness = 1.4
+        fs = sc.view_layers[0].freestyle_settings
+        fs.crease_angle = math.radians(28)
+        fs.as_render_pass = False
+        ls = fs.linesets[0] if fs.linesets else fs.linesets.new("Edges")
+        ls.select_silhouette = True
+        ls.select_border = True
+        ls.select_crease = True
+        ls.select_by_visibility = True
+        ls.select_by_edge_types = True
+        if ls.linestyle is None:
+            ls.linestyle = bpy.data.linestyles.new("CarEdges")
+        ls.linestyle.color = (0.02, 0.02, 0.02)
     sc.display_settings.display_device = "sRGB"
     r = sc.render
     r.resolution_x, r.resolution_y, r.resolution_percentage = args.width, args.height, 100
@@ -413,6 +432,8 @@ def render_car(rec):
         suffix += "-" + args.paint_id
     if args.shot != "hero":
         suffix += "-" + args.shot
+    if args.edges:
+        suffix += "-edges"
     out_png = os.path.abspath(os.path.join(args.out, f"{cid}{suffix}.png"))
     if not args.force and os.path.exists(out_png) and os.path.getmtime(out_png) > os.path.getmtime(glb):
         log(f"{cid}: {os.path.relpath(out_png)} is newer than its GLB — skipped (--force to redo)")
