@@ -1828,6 +1828,43 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
 }
 .invoice > .no-print > .btn { min-height: 44px; }
 /* ==== end ORDER PAGES 1120 */
+/* ==== TRACK INPUT 1121 (2026-12-11, owner: "improve order page text input"; proof: npm run test:track-input-1121) =========
+ * The order-number box of /track, the compiled search form. The TRACK INPUT block of sporta-features.js adds the visible label
+ * "Order number" as the form's first child, marks the form sporta-track-form and makes the results container aria-live. The rules
+ * below sit on the compiled box itself (form.sporta-track-form > input.flex-1; !important only on the dark edge, [ti-3b]):
+ *   [ti-1] the label: 14px bold, a full row above the box, ink on the light theme and near white on the dark one;
+ *   [ti-2] from 640px (the form's own sm breakpoint) the form wraps, so the label keeps the first row and the box and the button
+ *          share the second, as they did before the label was there;
+ *   [ti-3] the box's edge is #666666 (5.7:1 against the white panel behind it). The compiled edge is slate #7b8793 (3.7:1): it passes
+ *          the 3:1 minimum, and this rule aims for 4.5:1 so the field reads from a distance;
+ *   [ti-3b] in the dark theme the box is #1b2026 on a panel of the same colour, and its edge was white at 12% (about 1.5:1). The
+ *          compiled dark theme sets that edge with !important (`[data-theme="dark"] .border-black/15`), so this rule needs !important
+ *          too and the heavier selector; the edge is #8b93a0 there (5.5:1);
+ *   [ti-4] the focus ring: a 3px #B34D00 outline (5.3:1 on white), 2px off the box. The compiled outline-none removed the ring and
+ *          only the border changed, to the logo orange at 2.6:1. In the dark theme the ring is the logo orange #FF7B17 (6.3:1 on the
+ *          dark panel): the dark step does not read there.
+ * The placeholder (about 6:1 on the box) and the help line (14px and up) already meet their marks in the shared add-ons, so no rule
+ * repeats them.
+ */
+.sporta-track-form > .sporta-track-label {
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1f2530;
+}
+:is(html.dark, html[data-theme="dark"]) .sporta-track-form > .sporta-track-label { color: #e8e9ec; }
+@media (min-width: 40rem) {
+  form.sporta-track-form { flex-wrap: wrap; }
+}
+form.sporta-track-form > input.flex-1 { border-color: #666666; }
+form.sporta-track-form > input.flex-1:focus { outline: 3px solid #b34d00; outline-offset: 2px; }
+:is(html.dark, html[data-theme="dark"]) form.sporta-track-form > input.flex-1 { border-color: #8b93a0 !important; }
+:is(html.dark, html[data-theme="dark"]) form.sporta-track-form > input.flex-1:focus { outline-color: #ff7b17; }
+/* ==== end TRACK INPUT 1121 */
 /* ==== CARD BADGE: the best-seller (and sale or new) badge sits above the product photo
    On the live shop the photo's layer painted over the badge, so only its top edge showed (owner's phone screenshot,
    2026-11-17). Measured on the captured live CSS: the badge is z-index auto, the photo z-index 1, and at 1280 px the

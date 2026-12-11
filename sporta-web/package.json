@@ -177,6 +177,7 @@
     "test:knet-refund-ui": "node scripts/knet-refund-ui-test.mjs",
     "test:payment-receipt": "node scripts/payment-receipt-test.mjs",
     "test:order-pages-1120": "node scripts/order-pages-1120-test.mjs",
+    "test:track-input-1121": "node scripts/track-input-1121-test.mjs",
     "test:knet-mutants": "node scripts/knet-mutants.mjs",
     "test:values": "node scripts/test-values-guard.mjs",
     "test:tpay": "node scripts/tpay-test.mjs",

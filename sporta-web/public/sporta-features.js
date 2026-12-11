@@ -4264,6 +4264,56 @@
   } catch (e) {}
 })()
 /* ===== ORDER PAGES 1120: TRACK HELP - end ================================================ */
+/* ===== TRACK INPUT 1121 (2026-12-11, owner: "improve order page text input") ================================================
+ * The order-number box of the compiled /track page has its example as its only name (aria-label "e.g. SP1A2B3C"), no visible
+ * label, and no focus ring (outline-none: only the border changes). The results area is not a live region, so "No order found"
+ * and "Could not check" are not announced. On /track only, this block adds: a visible label "Order number" / "رقم الطلب" as the
+ * form's FIRST child (it stays on screen once a number is typed, and a click on it focuses the box); the box's accessible name
+ * becomes the same words; and aria-live="polite" on the results container (the compiled "Enter a valid order number" is role=alert).
+ * The look (the label's type, the box's border and focus ring) is "TRACK INPUT 1121" in sporta-shadows.css. It runs synchronously in the
+ * observer callbacks, so the label is already in the first frame React paints (no layout shift). textContent only; nothing is
+ * typed, sent or stored, and React's own nodes are never moved or removed. */
+;(function () {
+  'use strict'
+  try {
+  if (window.__sportaTrackInput) return
+  window.__sportaTrackInput = 1
+  if (!window.MutationObserver || !document.querySelector) return
+  var ID = 'sporta-track-number'
+  var CLS = 'sporta-track-label'
+  var TX = { ar: 'رقم الطلب', en: 'Order number' }
+  function lang() { return (document.documentElement.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar' }
+  function place() {
+    var input = /^\/track\/?$/.test(location.pathname) ? document.querySelector('input[aria-describedby="tracking-help"]') : null
+    var form = input ? input.form : null
+    var label = document.querySelector('label.' + CLS)
+    if (!form) { if (label && label.parentNode) label.parentNode.removeChild(label); return }
+    var name = TX[lang()]
+    if (!input.id) input.id = ID
+    // a label left in another form (React drew a new one): it goes, and this form gets its own
+    if (label && label.parentNode !== form) { if (label.parentNode) label.parentNode.removeChild(label); label = null }
+    if (!label) { label = document.createElement('label'); label.className = CLS }
+    if (form.firstChild !== label) form.insertBefore(label, form.firstChild)
+    if (label.getAttribute('for') !== input.id) label.setAttribute('for', input.id)
+    if (label.textContent !== name) label.textContent = name
+    if (input.getAttribute('aria-label') !== name) input.setAttribute('aria-label', name)
+    form.classList.add('sporta-track-form')
+    var help = document.getElementById('tracking-help')
+    var results = help ? help.nextElementSibling : null
+    if (results && results.getAttribute('aria-live') !== 'polite') results.setAttribute('aria-live', 'polite')
+  }
+  function start() {
+    var run = function () { try { place() } catch (e) {} }
+    run()
+    new MutationObserver(run).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'placeholder'] })
+    new MutationObserver(run).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+    window.addEventListener('popstate', run)
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
+  else start()
+  } catch (e) {}
+})()
+/* ===== TRACK INPUT 1121 - end ============================================================================================= */
 /* ===== MOBILE-1112B (2026-11-12, owner: "fix") ==============================
  * The Sporta AI panel no longer moves the page when it opens. Proven by scripts/mobile-1112b-test.mjs on the captured live
  * client. The compiled panel (AssistantPanel chunk) keeps its newest message in view with an empty marker at the end of its

@@ -364,6 +364,7 @@
       "knet-refund-ui",
       "payment-receipt",
       "order-pages-1120",
+      "track-input-1121",
       "xss-config",
       "arabic",
       "seo",
@@ -2469,6 +2470,21 @@
         "@php-all",
         "@rig",
         "@storefront-js"
+      ]
+    },
+    {
+      "name": "track-input-1121",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "minOk": 115,
+      "parse": "auto",
+      "measuredSec": 57,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
       ]
     },
     {
