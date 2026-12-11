@@ -24,7 +24,7 @@ export default function ArabicAbout() {
             <div key={c.title} className="rounded-2xl border border-white/10 bg-night-800/50 p-5">
               <FeatureIcon emoji={c.emoji} className="size-6" />
               <h2 className="site-h mt-2 font-bold text-white">{c.title}</h2>
-              <p className="mt-1 text-sm text-white/60">{c.text}</p>
+              <p className="mt-1 site-card-text">{c.text}</p>
             </div>
           ))}
         </div>

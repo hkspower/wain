@@ -36,7 +36,7 @@ export default function ExploreClient() {
         <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
           Explore Kuwait
         </h1>
-        <p className="mt-2 text-white/60">
+        <p className="mt-2 text-white/60 site-copy">
           {places.length} places, zero &ldquo;I don&apos;t know, you choose&rdquo;.
         </p>
       </div>
@@ -93,7 +93,7 @@ export default function ExploreClient() {
         <div className="rounded-2xl border border-dashed border-white/15 py-20 text-center">
           <p className="text-4xl">🤷</p>
           <h2 className="site-h mt-4 text-lg font-bold text-white">No places found</h2>
-          <p className="mt-1 text-white/60">
+          <p className="mt-1 text-white/60 site-copy">
             Try a different search or category — Kuwait has more to offer!
           </p>
           <button

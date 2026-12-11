@@ -1654,6 +1654,29 @@ html[data-cluster-theme="neon"] .tach-cluster {
   font-style: oblique 10deg;
   letter-spacing: 0.01em;
 }
+.site-h { line-height: 1.15; }
+/* Arabic is never slanted and never letter-spaced: a synthesised oblique
+   breaks the joins, and Arabic needs a taller line box than Latin caps. */
+:lang(ar) .site-h,
+.site-h:lang(ar),
+[dir="rtl"] .site-h {
+  font-style: normal;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+/* Card and list copy: 15px with a real line height, a touch brighter than
+   the old 14px at 60-70% white. Arabic gets the taller leading it needs. */
+.site-card-text {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: rgb(255 255 255 / 0.76);
+}
+:lang(ar) .site-card-text,
+.site-card-text:lang(ar),
+[dir="rtl"] .site-card-text { line-height: 1.95; }
+/* Paragraphs set at the page's own size get a comfortable measure. */
+.site-copy { font-size: 1rem; line-height: 1.75; }
+[dir="rtl"] .site-copy, :lang(ar) .site-copy { line-height: 2; }
 .site-label {
   font-family: var(--ff-site-mono), var(--font-display);
   font-weight: 600;

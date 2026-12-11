@@ -64,7 +64,7 @@ export default function ArabicHome() {
             <div key={p.title.en} className="rounded-2xl border border-white/10 bg-night-900 p-6">
               <FeatureIcon emoji={p.icon} />
               <h3 className="site-h mt-3 text-lg font-bold text-white">{p.title.ar}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-white/70">{p.body.ar}</p>
+              <p className="mt-2 site-card-text">{p.body.ar}</p>
             </div>
           ))}
         </div>
@@ -95,8 +95,8 @@ export default function ArabicHome() {
               <span className="absolute -top-4 start-6 grid size-8 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
                 {s.icon}
               </span>
-              <h3 className="mt-2 font-bold text-white">{s.title.ar}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-white/60">{s.body.ar}</p>
+              <h3 className="site-h mt-2 font-bold text-white">{s.title.ar}</h3>
+              <p className="mt-1 site-card-text">{s.body.ar}</p>
             </div>
           ))}
         </div>
@@ -106,7 +106,7 @@ export default function ArabicHome() {
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-brand-700 to-brand-500 px-6 py-14 text-center shadow-xl">
           <h2 className="site-h text-3xl font-bold text-white sm:text-4xl">{CTA.heading.ar}</h2>
-          <p className="mx-auto mt-3 max-w-md text-white">{CTA.body.ar}</p>
+          <p className="mx-auto mt-3 max-w-md text-white site-copy">{CTA.body.ar}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/race" className="inline-block rounded-xl bg-night-900 px-7 py-3 font-bold text-brand-400 shadow-md transition hover:bg-night-800">
               {CTA.play.ar} ←
