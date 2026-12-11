@@ -34,10 +34,10 @@ export default function ExploreClient() {
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="mb-8">
         <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
-          Explore Kuwait
+          Places on the Gulf Road
         </h1>
         <p className="mt-2 text-white/60 site-copy">
-          {places.length} places, zero &ldquo;I don&apos;t know, you choose&rdquo;.
+          {places.length} places worth the drive in Kuwait, before the race or after midnight.
         </p>
       </div>
 
