@@ -107,6 +107,11 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail"), default="hero",
+                help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
+                     "(the tail-lamp band, head on from behind)")
+ap.add_argument("--lamp-boost", type=float, default=1.0,
+                help="multiplies the emission of the tail-lamp materials (taillamp-*)")
 ap.add_argument("--paints-file", default="", help="JSON from tools/shots/export-paints.mjs")
 ap.add_argument("--paint-id", default="", help="paint id from that file (e.g. paint-maroon): shoot the car in it")
 ap.add_argument("--roll-deg", type=float, default=0.0,
@@ -211,8 +216,18 @@ def studio(mn, mx, car_id=None):
     cam_d.sensor_width = studio_def.SENSOR_MM
     cam_d.sensor_fit = "HORIZONTAL"
     cam = link(bpy.data.objects.new("Cam", cam_d))
-    az, el = studio_def.SHOTS["hero"]
+    shot = "rear" if args.shot == "tail" else args.shot
+    az, el = studio_def.SHOTS[shot if shot in studio_def.SHOTS else "hero"]
     loc, aim, _ = studio_def.fit_camera(tuple(mn), tuple(mx), az, el, args.width / args.height)
+    if args.shot == "tail":
+        # Head on from behind, framed on the lamp band: the car's width plus a margin,
+        # looking at the middle of the lamps (about 0.7 m up) from a low camera.
+        t_az, t_el = 180.0, 4.0
+        aim = (float((mn.x + mx.x) / 2), float(mx.y), float(mn.z + 0.72))
+        tan_h = studio_def.SENSOR_MM / 2 / studio_def.LENS_MM
+        dist = (float(mx.x - mn.x) * 0.62) / (tan_h * 0.93)
+        v = studio_def.view_dir(t_az, t_el)
+        loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.wheel:
         w = [float(v) for v in args.wheel.split(",")] + [0.0] * 6
         waz, wel, wd = w[0], w[1], w[2]
@@ -351,6 +366,8 @@ def render_car(rec):
         suffix += "-wheel"
     if args.paint_id:
         suffix += "-" + args.paint_id
+    if args.shot != "hero":
+        suffix += "-" + args.shot
     out_png = os.path.abspath(os.path.join(args.out, f"{cid}{suffix}.png"))
     if not args.force and os.path.exists(out_png) and os.path.getmtime(out_png) > os.path.getmtime(glb):
         log(f"{cid}: {os.path.relpath(out_png)} is newer than its GLB — skipped (--force to redo)")
@@ -365,6 +382,12 @@ def render_car(rec):
     )
     bpy.context.view_layer.update()
     painted = apply_finish(args.finish)
+    if args.lamp_boost != 1.0:
+        for m in bpy.data.materials:
+            if m.name.startswith("taillamp") and m.node_tree:
+                node = m.node_tree.nodes.get("Principled BSDF")
+                if node is not None and "Emission Strength" in node.inputs:
+                    node.inputs["Emission Strength"].default_value *= args.lamp_boost
     apply_paint(args.paints_file, args.paint_id)
     if args.finish == "gloss" and not painted:
         raise RuntimeError(f"{cid}: no paint material to make gloss — the glTF has changed shape")
