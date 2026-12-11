@@ -106,7 +106,7 @@ static float StyleRefWidth(EGRNBodyStyle Style)
 
 FGRNCarRig GRNCarFactory::Build(AActor* Parent, USceneComponent* AttachTo,
 	EGRNBodyStyle Style, FLinearColor Paint, bool bWing, bool bAttackKit, float LengthM,
-	const FGRNHeroAssets* Hero, float PaintMetal, EGRNFinish Finish)
+	const FGRNHeroAssets* Hero, float PaintMetal, EGRNFinish Finish, const TCHAR* CarId)
 {
 	FGRNCarRig Rig;
 	// The body paint: the Substrate clear coat when the project has it,
@@ -133,7 +133,7 @@ FGRNCarRig GRNCarFactory::Build(AActor* Parent, USceneComponent* AttachTo,
 	// on cannot dereference a null Hero.
 	FGRNHeroAssets Art;
 	if (Hero) { Art = *Hero; }
-	GRNHeroArt::ApplyDefaults(Style, Art);
+	GRNHeroArt::ApplyDefaults(Style, Art, CarId);
 
 	// Loaded here and not before, so a project that never imported any
 	// still builds and cooks; a reference that fails to load falls

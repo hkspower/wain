@@ -166,7 +166,8 @@ namespace GRNCarFactory
 		EGRNBodyStyle Style, FLinearColor Paint, bool bWing,
 		bool bAttackKit = false, float LengthM = 0.f,
 		const FGRNHeroAssets* Hero = nullptr,
-		float PaintMetal = -1.f, EGRNFinish Finish = EGRNFinish::Gloss);
+		float PaintMetal = -1.f, EGRNFinish Finish = EGRNFinish::Gloss,
+		const TCHAR* CarId = nullptr);
 
 	/** Advance wheel spin from road speed (m/s). */
 	void SpinWheels(FGRNCarRig& Rig, float SpeedMs, float Dt);

@@ -41,7 +41,7 @@ void AGRNRival::Init(AGRNTrack* InTrack, AGRNVehiclePawn* InPlayer, int32 RivalI
 		Rig = GRNCarFactory::Build(this, RootComponent, R.Style,
 			FLinearColor(R.BodyColor), /*bWing=*/R.Style == EGRNBodyStyle::GTR,
 			/*bAttackKit=*/false, /*LengthM=*/Car.LengthM, &HeroAssets,
-			GRNPaint::Metalness(R.BodyColor), Car.Finish);
+			GRNPaint::Metalness(R.BodyColor), Car.Finish, *R.CarId);
 	}
 	else
 	{
@@ -58,7 +58,7 @@ void AGRNRival::Init(AGRNTrack* InTrack, AGRNVehiclePawn* InPlayer, int32 RivalI
 		Rig = GRNCarFactory::Build(this, RootComponent, Def.Style,
 			FLinearColor(Def.BodyColor), /*bWing=*/Def.Style == EGRNBodyStyle::GTR,
 			/*bAttackKit=*/false, /*LengthM=*/LengthM, &HeroAssets,
-			GRNPaint::Metalness(Def.BodyColor), GRNPaint::FactoryFinish(Def.CarId));
+			GRNPaint::Metalness(Def.BodyColor), GRNPaint::FactoryFinish(Def.CarId), Def.CarId);
 	}
 
 	// A legend at the wheel, not an empty car pulling alongside you.

@@ -639,6 +639,31 @@ if (process.exitCode) {
     if (!process.exitCode) ok(`hero art: ${styles.length} silhouettes mapped (${styles.join(", ")}), paths well-formed`);
   }
 
+  // The per-car table, ahead of the silhouettes: one entry per car id. The
+  // id must be a car the web roster sells (a mistyped id is an entry that
+  // never matches, silently), a body path has the same Package.Asset shape
+  // as above, and a car appears once.
+  {
+    const carTable = art.match(/GRNHeroCarArt\[\] =\s*\{([\s\S]*?)\n\t\};/)?.[1];
+    if (carTable === undefined) {
+      fail(`${ART} no longer has a GRNHeroCarArt this check can read`);
+    } else {
+      const ids = [];
+      for (const row of carTable.matchAll(/\{\s*TEXT\("([^"]+)"\),\s*\{\s*EGRNBodyStyle::(\w+),\s*(nullptr|TEXT\("([^"]+)"\))/g)) {
+        const [, id, , body, path] = row;
+        ids.push(id);
+        if (!api.cars.some((c) => c.id === id)) fail(`per-car hero art names "${id}", which the web roster does not sell`);
+        if (body !== "nullptr") {
+          const m = path.match(/^\/Game\/.*\/([^/.]+)\.([^/.]+)$/);
+          if (!m || m[1] !== m[2]) fail(`per-car hero art for ${id} is ${path}, which is not /Game/.../Package.Asset`);
+        }
+      }
+      const dupes = ids.filter((x, i) => ids.indexOf(x) !== i);
+      if (dupes.length) fail(`per-car hero art lists ${dupes[0]} more than once — only the first would ever be used`);
+      if (!process.exitCode) ok(`per-car hero art: ${ids.length} car(s) (${ids.join(", ")}), ids in the roster, paths well-formed`);
+    }
+  }
+
   // The wheel diameter is DERIVED from the radius the web build
   // publishes, in both the hero and the primitive branch. It was typed
   // as 0.8 in both — which is not 2 x 0.375 — so an imported wheel sat

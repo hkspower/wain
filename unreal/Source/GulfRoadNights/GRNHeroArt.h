@@ -41,6 +41,13 @@ namespace GRNHeroArt
 	 * project, leaves `Art` untouched, and the factory then builds the
 	 * primitives it always built. Game thread only: the first call
 	 * probes every path once.
+	 *
+	 * CarId, when given, is looked up FIRST in the per-car table (one
+	 * entry per car id, GRNHeroCarArt in the .cpp): four cars share the
+	 * Super silhouette and a per-car entry is how each can wear its own
+	 * body. An entry with no body means "this car stays primitive" and
+	 * stops the silhouette's art being worn instead — the Black Demon is
+	 * a three-wheeler and no scanned four-wheeler is its shape.
 	 */
-	void ApplyDefaults(EGRNBodyStyle Style, FGRNHeroAssets& Art);
+	void ApplyDefaults(EGRNBodyStyle Style, FGRNHeroAssets& Art, const TCHAR* CarId = nullptr);
 }
