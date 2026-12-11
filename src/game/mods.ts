@@ -1405,7 +1405,7 @@ export const CARS: CarModel[] = [
     lengthM: 3.95,
     tankLitres: 42,
     power: 0.98,
-    topSpeedKmh: 205,
+    topSpeedKmh: 203,
     grip: 12.4,
     brake: 27,
     color: 0x16a34a,
