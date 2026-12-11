@@ -145,10 +145,10 @@
     },
     "files": {
       "public/sporta-features.js": {
-        "ref": "5b9888c6245e28d108353cc8a06c68a041ef574b",
-        "deploy": "deploy-20261211T082258Z-5b9888c",
+        "ref": "ce3e2a63a991a46be8189f2c93460210c8c0e704",
+        "deploy": "deploy-20261211T094740Z-ce3e2a6",
         "date": "2026-12-11",
-        "note": "FEATURES BLACK 1211 (home-trim) + AI TAB on (features)"
+        "note": "SHOP SETTLE 1211 + AI LAYOUT 1211 + TILE LABEL 1211"
       },
       "public/sporta-images.css": {
         "ref": "0de385d38214358fb80d805b3d8bd6d4b0ea9702",
@@ -181,10 +181,10 @@
         "note": "the static fallback, used only while the database is down: the shop's 32 products, not the catalogue's 46"
       },
       "public/sporta-ui-colours.css": {
-        "ref": "1e9b6e1d8af6bb5a0d6ceba7f74da15f7617bb05",
-        "deploy": "deploy-20261210T181729Z-1e9b6e1",
-        "date": "2026-12-10",
-        "note": "Deployed at 1e9b6e1d with the pending CSS set (plan and apply, 2 replaced; the other seven were already identical to live). Served bytes measured after the copy. Earlier: shipped by another session at 02:37 UTC, read back from the deploy job log"
+        "ref": "ce3e2a63a991a46be8189f2c93460210c8c0e704",
+        "deploy": "deploy-20261211T094740Z-ce3e2a6",
+        "date": "2026-12-11",
+        "note": "SHOP SETTLE 1211 + AI LAYOUT 1211 + TILE LABEL 1211"
       },
       "public/sporta-home-trim.css": {
         "ref": "5b9888c6245e28d108353cc8a06c68a041ef574b",
@@ -232,10 +232,10 @@
         "date": "2026-11-18"
       },
       "public/sporta-grid.css": {
-        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
-        "deploy": "deploy-20261211T023553Z-00542f9",
+        "ref": "ce3e2a63a991a46be8189f2c93460210c8c0e704",
+        "deploy": "deploy-20261211T094740Z-ce3e2a6",
         "date": "2026-12-11",
-        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
+        "note": "SHOP SETTLE 1211 + AI LAYOUT 1211 + TILE LABEL 1211"
       },
       "public/sporta-checkout-a11y.js": {
         "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
@@ -265,10 +265,10 @@
         "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-cat-tiles.css": {
-        "ref": "0e3586312a5fe50430035e25b7d47799056fcdd1",
-        "deploy": "deploy-20261211T024715Z-0e35863",
+        "ref": "ce3e2a63a991a46be8189f2c93460210c8c0e704",
+        "deploy": "deploy-20261211T094740Z-ce3e2a6",
         "date": "2026-12-11",
-        "note": "Deployed at HEAD 0e358631 (2026-12-11 02:47 UTC, DEPLOY_OK, 8191 -> 9529 bytes, served sha256 123ee8e1 checked). Home tile kicker and brief colours, Outlet label (90ff8805). WIP GRIDSTYLE section not in this file."
+        "note": "SHOP SETTLE 1211 + AI LAYOUT 1211 + TILE LABEL 1211"
       },
       "public/sporta-clock.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
