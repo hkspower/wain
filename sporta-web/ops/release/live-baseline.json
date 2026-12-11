@@ -199,10 +199,10 @@
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "bd660dcb075b8abd96764171c09345ea4ba596f7",
-        "deploy": "deploy-20261211T103706Z-bd660dc",
+        "ref": "37632a9be20560898ed53ad3a332d58c7519098c",
+        "deploy": "deploy-20261211T132603Z-37632a9",
         "date": "2026-12-11",
-        "note": "2026-12-11 10:37 UTC (deploy-20261211T103706Z-bd660dc, DEPLOY_OK, 1813168 -> 1818576 bytes): INVOICE FIXES 1211 in the Invoices screen. Before it: HEAD 0e358631 (deploy-20261211T024715Z-0e35863, DEPLOY_OK, 1811911 -> 1813168 bytes, served size and accounts_report marker checked). Adds the accounts screen (monthly and yearly figures) and the admin blocks committed since f9bea576. The loader sporta-admin-brands.js is unchanged."
+        "note": "2026-12-11 13:26 UTC (deploy-20261211T132603Z-37632a9, DEPLOY_OK, 1820091 -> 1820448 bytes, plan read first; undo compose --rollback deploy-20261211T132603Z-37632a9): the Arabic tanwin fixes (28 words), the separator in the SEO health checks and the dark-mode label fixes of the Catalogue and Settings screens (with sporta-admin-knet.css). Served bytes checked read-only afterwards (sha256 not computed; the tanwin and separator markers are present). Before it: 2026-12-11 10:37 UTC (deploy-20261211T103706Z-bd660dc, DEPLOY_OK, 1813168 -> 1818576 bytes): INVOICE FIXES 1211 in the Invoices screen. Before it: HEAD 0e358631 (deploy-20261211T024715Z-0e35863, DEPLOY_OK, 1811911 -> 1813168 bytes, served size and accounts_report marker checked). Adds the accounts screen (monthly and yearly figures) and the admin blocks committed since f9bea576. The loader sporta-admin-brands.js is unchanged."
       },
       "public/sporta-catalogue.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
@@ -276,10 +276,10 @@
         "date": "2026-11-19"
       },
       "public/sporta-admin-knet.css": {
-        "ref": "b2633325b593dcf0879858e9be61ac797a5e1734",
-        "deploy": "deploy-20261211T040545Z-b263332",
+        "ref": "37632a9be20560898ed53ad3a332d58c7519098c",
+        "deploy": "deploy-20261211T132603Z-37632a9",
         "date": "2026-12-11",
-        "note": "Deployed 2026-12-11 04:05 UTC (DEPLOY_OK, 1 replaced, 98798 -> 98945 bytes; undo compose --rollback deploy-20261211T040545Z-b263332). Restores the 44px min-width for indigo and red text buttons that WIP 594fc57f had narrowed. Served bytes checked read-only afterwards: equal to this commit, no-cache."
+        "note": "Deployed 2026-12-11 13:26 UTC (DEPLOY_OK, 99056 -> 102634 bytes; undo compose --rollback deploy-20261211T132603Z-37632a9): dark-mode text readability (DARK TEXT 1211, PRODUCT EDITOR 1212, CATALOGUE DARK 1211, SETTINGS passcode card). Served bytes equal the release size (102634). Before it: deploy-20261211T040545Z-b263332 (98798 -> 98945 bytes): Restores the 44px min-width for indigo and red text buttons that WIP 594fc57f had narrowed. Served bytes checked read-only afterwards: equal to this commit, no-cache."
       },
       "public/sporta-clock.css": {
         "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
