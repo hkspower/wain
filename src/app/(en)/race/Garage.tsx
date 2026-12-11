@@ -82,6 +82,7 @@ const STYLE_CATS: Array<{ cat: string; label: string; short: string }> = [
   { cat: "carbon", label: "CARBON · الكاربون", short: "CARBON" },
   { cat: "cover", label: "ENGINE COVER · غطاء المكينة", short: "COVER" },
   { cat: "lamps", label: "HEADLIGHTS · الشمعات", short: "LAMPS" },
+  { cat: "grille", label: "GRILLE · الشبك", short: "GRILLE" },
   // The lens and the source are two different purchases: a smoked lens
   // dims whatever is behind it.
   { cat: "bulbs", label: "BULBS · اللمبات", short: "BULBS" },

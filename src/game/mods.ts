@@ -27,6 +27,7 @@ import {
 export type ExclusiveCat =
   | "engine"
   | "lamps"
+  | "grille"
   | "finish"
   | "aspiration"
   | "intake"
@@ -56,6 +57,7 @@ export const EXCLUSIVE_CATS: ReadonlySet<string> = new Set([
   "paint",
   "glow",
   "lamps",
+  "grille",
   "finish",
   "cover",
   // Sidewall lettering, in a slot of its own rather than inside "tires":
@@ -197,6 +199,7 @@ export const PARTS: Part[] = [
   { id: "lamps-single", cat: "lamps", name: "One-Eye Delete", ar: "شمعة وحدة", price: 700, desc: "One headlight out, mesh over the hole. You really do drive the night on one beam." },
   { id: "lamps-round", cat: "lamps", name: "Round Headlights", ar: "شمعات دائرية", price: 900, desc: "Seven-inch round lamps in chrome rings. A new old-school face that fits every car. Looks only." },
   { id: "lamps-laser", cat: "lamps", name: "Laser Line", ar: "خط ليزر", price: 1600, desc: "One cold white light bar across the nose. A new face. Beam reach comes from the bulbs." },
+  { id: "grille-mesh", cat: "grille", name: "Mesh Race Grille", ar: "شبك سباق", price: 450, desc: "Fine mesh across the nose behind a chrome surround, in place of the factory mouth. Cosmetic." },
   // What is behind the lens. NOT cosmetic: the game runs from midnight to
   // ten to six and on most of the lap the only light is the one the car
   // is carrying, so how far the beam throws is how far ahead you can read
@@ -664,6 +667,17 @@ export const FINISHES: Record<PaintFinish, FinishSpec> = {
 };
 
 /** The garage part id for each finish, and back again. */
+/**
+ * The aftermarket mesh grille: the car's own mouth, re-meshed and chromed. The
+ * game fits the mouth into the nose band it has (cars.ts faceSpec), so this
+ * only has to say what the mouth is made of. Cars with no mouth of their own
+ * get a plain mesh the size of a sedan's.
+ */
+function meshGrille(car: { face?: FaceSpec; style?: string }): FaceSpec {
+  const base: FaceSpec = car.face ?? { w: car.style === "pickup" || car.style === "suv" ? 1.3 : 1.1, h: 0.2, pattern: "mesh", pitch: 0.03, surround: "chrome" };
+  return { ...base, pattern: "mesh", pitch: 0.026, surround: "chrome" };
+}
+
 export const FINISH_OF_PART: Record<string, PaintFinish> = {
   "finish-gloss": "gloss",
   "finish-highgloss": "highgloss",
@@ -2384,7 +2398,7 @@ export function computeEffects(
     rimInch: car.rimInch,
     livery: car.livery,
     trike: car.trike,
-    face: car.face,
+    face: eq.grille === "grille-mesh" ? meshGrille(car) : car.face,
     accent: car.accent,
     stripes: car.stripes,
     // A bought finish beats the factory one; otherwise the car wears
