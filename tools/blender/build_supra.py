@@ -137,15 +137,20 @@ for y in (-1.25, 1.25):
         # Wide arch flare over each wheel.
         flare = box(f"flare-{y}-{x}", (x * 1.02, y, 0.62), (0.22, 0.95, 0.42), paint)
         smooth(flare, bevel=0.05, levels=1)
-        tyre = cyl(f"tyre-{y}-{x}", (x, y, WHEEL_R), WHEEL_R, 0.28, rubber, rot=(0, 0, 0))
-        tyre.rotation_euler = (0, math.pi / 2, 0)
-        tyre.location = (x, y, WHEEL_R)
+        sgn = 1 if x > 0 else -1
+        # Tyre: a cylinder whose axis runs across the car (along X).
+        tyre = cyl(f"tyre-{y}-{x}", (x, y, WHEEL_R), WHEEL_R, 0.28, rubber, rot=(0, math.pi / 2, 0))
+        # Rim face: a shallow disc on the outboard side of the tyre.
+        cyl(f"rim-face-{y}-{x}", (x + sgn * 0.13, y, WHEEL_R), 0.23, 0.03, rim, rot=(0, math.pi / 2, 0))
+        # Five radial spokes on the outboard face, in the wheel plane (YZ).
         for k in range(5):
-            ang = 2 * math.pi * k / 5
-            sx = x + (0.14 if x > 0 else -0.14)
-            spoke = box(f"spoke-{y}-{x}-{k}", (sx, y + 0.0, WHEEL_R), (0.04, 0.1, 0.26), rim, rot=(ang, 0, 0))
-        hub = cyl(f"rim-{y}-{x}", (x + (0.15 if x > 0 else -0.15), y, WHEEL_R), 0.23, 0.05, rim,
-                  rot=(0, math.pi / 2, 0))
+            a = 2 * math.pi * k / 5
+            # Radial direction in the wheel plane for a rotation of a about X.
+            cy_, cz_ = -math.sin(a), math.cos(a)
+            spoke = box(f"spoke-{y}-{x}-{k}", (x + sgn * 0.16, y + 0.12 * cy_, WHEEL_R + 0.12 * cz_),
+                        (0.03, 0.05, 0.2), rim, rot=(a, 0, 0))
+        # Hub cap at the centre of the outboard face.
+        cyl(f"hub-{y}-{x}", (x + sgn * 0.17, y, WHEEL_R), 0.05, 0.03, rim, rot=(0, math.pi / 2, 0))
 
 # Front splitter and rear diffuser.
 box("splitter", (0.0, -2.28, 0.12), (1.95, 0.12, 0.04), carbon)
