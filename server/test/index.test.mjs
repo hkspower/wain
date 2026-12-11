@@ -40,6 +40,12 @@ test("backend mounts under /api and leaves hub paths alone", async () => {
     const H = { authorization: `Bearer ${token}`, "content-type": "application/json" };
     const gar = await (await fetch(`${base}/api/v1/garage`, { headers: H })).json();
     assert.ok(gar.cars.includes("wain-special"));
+    // A new account starts as a new local save does: in the Black Demon,
+    // delivered built, with the free Wain Special beside it.
+    assert.equal(gar.car, "black-demon");
+    assert.deepEqual([...gar.cars].sort(), ["black-demon", "wain-special"]);
+    assert.equal(gar.builds["black-demon"].equipped.aspiration, "twin-turbo");
+    assert.equal(gar.builds["wain-special"].equipped.aspiration, undefined);
     const pre = await fetch(`${base}/api/v1/garage`, { method: "OPTIONS", headers: { origin: "http://ok.test" } });
     assert.equal(pre.status, 204);
     assert.equal(pre.headers.get("access-control-allow-origin"), "http://ok.test");

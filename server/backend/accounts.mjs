@@ -17,7 +17,7 @@
 
 import { randomInt } from "node:crypto";
 import { auth, limit, httpError, v, newToken, hashToken, newPublicId, safeEqual } from "./http.mjs";
-import { FREE_PARTS, FREE_EQUIPPED, STARTER_CAR, slotOf } from "./catalogue.mjs";
+import { FREE_PARTS, FREE_EQUIPPED, STARTER_CAR, MAIN_CAR, slotOf } from "./catalogue.mjs";
 
 export const CODE_TTL_MS = 10 * 60_000;
 export const CODE_MAX_ATTEMPTS = 5;
@@ -110,24 +110,27 @@ export async function createAccountRows(q, catalogue, name = "Driver") {
   );
   const a = rows[0];
   await q.query("INSERT INTO wallets(account_id, kd) VALUES ($1, $2)", [a.id, catalogue.startingKd]);
-  await q.query("INSERT INTO garage(account_id, current_car) VALUES ($1, $2)", [a.id, STARTER_CAR]);
-  await q.query("INSERT INTO garage_cars(account_id, car_id) VALUES ($1, $2)", [a.id, STARTER_CAR]);
-  const car = catalogue.cars.get(STARTER_CAR);
-  const free = FREE_PARTS.filter((p) => catalogue.parts.has(p));
-  const factory = (car?.factoryBuild || []).filter((p) => !free.includes(p));
-  for (const p of free)
-    await q.query("INSERT INTO car_parts(account_id, car_id, part_id, paid_kd, factory) VALUES ($1,$2,$3,0,false)", [a.id, STARTER_CAR, p]);
-  for (const p of factory)
-    await q.query("INSERT INTO car_parts(account_id, car_id, part_id, paid_kd, factory) VALUES ($1,$2,$3,0,true)", [a.id, STARTER_CAR, p]);
-  // freshBuild: free defaults equipped, factory exclusives override their slot.
-  const equipped = {};
-  for (const [slot, p] of Object.entries(FREE_EQUIPPED)) if (free.includes(p) && slotOf(catalogue, p) === slot) equipped[slot] = p;
-  for (const p of factory) {
-    const slot = slotOf(catalogue, p);
-    if (slot) equipped[slot] = p;
+  await q.query("INSERT INTO garage(account_id, current_car) VALUES ($1, $2)", [a.id, MAIN_CAR]);
+  // The main car (delivered built) and the free starter, as freshGarage() in mods.ts.
+  for (const carId of [MAIN_CAR, STARTER_CAR]) {
+    await q.query("INSERT INTO garage_cars(account_id, car_id) VALUES ($1, $2)", [a.id, carId]);
+    const car = catalogue.cars.get(carId);
+    const free = FREE_PARTS.filter((p) => catalogue.parts.has(p));
+    const factory = (car?.factoryBuild || []).filter((p) => !free.includes(p));
+    for (const p of free)
+      await q.query("INSERT INTO car_parts(account_id, car_id, part_id, paid_kd, factory) VALUES ($1,$2,$3,0,false)", [a.id, carId, p]);
+    for (const p of factory)
+      await q.query("INSERT INTO car_parts(account_id, car_id, part_id, paid_kd, factory) VALUES ($1,$2,$3,0,true)", [a.id, carId, p]);
+    // freshBuild: free defaults equipped, factory exclusives override their slot.
+    const equipped = {};
+    for (const [slot, p] of Object.entries(FREE_EQUIPPED)) if (free.includes(p) && slotOf(catalogue, p) === slot) equipped[slot] = p;
+    for (const p of factory) {
+      const slot = slotOf(catalogue, p);
+      if (slot) equipped[slot] = p;
+    }
+    for (const [slot, p] of Object.entries(equipped))
+      await q.query("INSERT INTO car_equipped(account_id, car_id, slot, part_id) VALUES ($1,$2,$3,$4)", [a.id, carId, slot, p]);
   }
-  for (const [slot, p] of Object.entries(equipped))
-    await q.query("INSERT INTO car_equipped(account_id, car_id, slot, part_id) VALUES ($1,$2,$3,$4)", [a.id, STARTER_CAR, slot, p]);
   await q.query("INSERT INTO careers(account_id) VALUES ($1)", [a.id]);
   await q.query("INSERT INTO settings(account_id) VALUES ($1)", [a.id]);
   return a;
