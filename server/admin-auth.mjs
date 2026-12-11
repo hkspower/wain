@@ -22,7 +22,8 @@
 //               Disabling an account, changing its role or its password
 //               ends its sessions. Each session carries its own CSRF token.
 //   Roles       viewer   reads the dashboard
-//               operator also queues and rejects part proposals
+//               operator also queues and rejects part proposals, and
+//                        switches cars on and off in the shop
 //               owner    also manages accounts and reads the audit log
 //               The last enabled owner cannot be removed, disabled or
 //               demoted, so the panel cannot lock everyone out of itself.
@@ -42,6 +43,8 @@ export const NEEDS = {
   "dashboard.read": "viewer",
   "parts.read": "viewer",
   "parts.write": "operator",
+  "cars.read": "viewer",
+  "cars.write": "operator",
   "accounts.read": "owner",
   "accounts.write": "owner",
   "audit.read": "owner",

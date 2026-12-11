@@ -347,3 +347,21 @@ it). When it is on:
   with `BACKEND_PGLITE=1`. Set `BACKEND_CORS_ORIGINS` to the game's origin.
 - Not synced yet: quest counters (`gulf-road-nights-runs`, imported once
   only), lap boards, crews and referrals, and email sign-in screens.
+
+## Cars on sale (the admin panel's Cars list)
+
+`/admin` has a "Cars in the shop" table (viewers read it, operators switch
+cars on and off). A car that is off is not sold: the showroom shows it
+greyed out as "Not for sale right now" and `POST /v1/garage/buy-car`
+answers 409 `unavailable`. Cars a player already owns are untouched, and the
+two cars every new account starts with (`wain-special`, `black-demon`) cannot
+be switched off.
+
+- State: `server/data/disabled-cars.json` (`HUB_DISABLED_CARS` overrides the
+  path), written atomically by `server/car-availability.mjs`, shared by the
+  hub's routes and the backend's buy-car in one process.
+- Admin API: `GET /api/v1/admin/cars` (viewer+), `PUT /api/v1/admin/cars/:id`
+  `{enabled}` (operator+, CSRF, audited as `car.enable` / `car.disable`).
+- Public: `GET /api/v1/cars/availability` -> `{disabled:[ids]}`; the game
+  client (cloud.ts) reads it and refreshes every five minutes.
+- Tests: `server/test/availability.test.mjs`; `tests/cloud.mjs` step "shop".

@@ -1,13 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { cloudEnabled, getCloudState, subscribeCloud, syncNow } from "@/game/cloud";
-
-const server = { status: "off", publicId: null, lastSync: null, note: null } as const;
+import { CLOUD_SERVER_STATE, cloudEnabled, getCloudState, subscribeCloud, syncNow } from "@/game/cloud";
 
 /** Where the profile is kept: this device, or the player's account in the data center. */
 export default function CloudChip() {
-  const s = useSyncExternalStore(subscribeCloud, getCloudState, () => server);
+  const s = useSyncExternalStore(subscribeCloud, getCloudState, () => CLOUD_SERVER_STATE);
   if (!cloudEnabled()) return null;
   const online = s.status === "online";
   const time = s.lastSync ? new Date(s.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;

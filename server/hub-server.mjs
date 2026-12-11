@@ -35,6 +35,8 @@ import { createAdminAuth, can } from "./admin-auth.mjs";
 import { loginPage, setupPage, dashboardPage } from "./admin-panel.mjs";
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { availability, ALWAYS_ON } from "./car-availability.mjs";
+import { loadCatalogue } from "./backend/catalogue.mjs";
 
 // PORT first: most Node.js hosting platforms assign the listen port
 // themselves and inject it as PORT, and won't proxy a fixed one — this
@@ -721,6 +723,12 @@ async function handleRest(req, res) {
 
   if (req.method === "OPTIONS") return sendJson(res, 204, {});
 
+  // Which cars the shop has switched off (the admin panel's Cars list). The
+  // game reads this to grey those cars out in the showroom.
+  if (path === "/api/v1/cars/availability") {
+    return sendJson(res, 200, { apiVersion: API_VERSION, disabled: availability.list() });
+  }
+
   if (path === "/api/v1/status") {
     return sendJson(res, 200, {
       apiVersion: API_VERSION,
@@ -835,6 +843,8 @@ function adminRoster() {
  *   POST   /admin/login                   {username, password} (form or JSON) -> session cookie
  *   POST   /admin/logout                  (form field or header csrf) -> cookie cleared
  *   GET    /api/v1/admin/me               who you are, your role, your CSRF token
+ *   GET    /api/v1/admin/cars             every car and whether the shop sells it viewer+
+ *   PUT    /api/v1/admin/cars/:id         {enabled} switch a car on or off      operator+
  *   GET    /api/v1/admin/parts            queued part proposals                  viewer+
  *   POST   /api/v1/admin/parts            queue one {id,cat,name,ar,price,desc}  operator+
  *   DELETE /api/v1/admin/parts/:id        drop one (proposalId)                  operator+
@@ -987,7 +997,7 @@ async function handleAdmin(req, res, url, path) {
         username: sess.username,
         role: sess.role,
         csrf: sess.csrf,
-        perms: { partsWrite: can(sess.role, "parts.write"), accounts: can(sess.role, "accounts.read"), audit: can(sess.role, "audit.read") },
+        perms: { partsWrite: can(sess.role, "parts.write"), carsWrite: can(sess.role, "cars.write"), accounts: can(sess.role, "accounts.read"), audit: can(sess.role, "audit.read") },
         partCategories: PART_CATEGORIES,
       })
     );
@@ -1050,8 +1060,38 @@ async function handleAdmin(req, res, url, path) {
       username: sess.username,
       role: sess.role,
       csrf: sess.csrf,
-      can: Object.fromEntries(["parts.write", "accounts.write", "audit.read"].map((a) => [a, can(sess.role, a)])),
+      can: Object.fromEntries(["parts.write", "cars.write", "accounts.write", "audit.read"].map((a) => [a, can(sess.role, a)])),
     });
+  }
+
+  if (path === "/api/v1/admin/cars" && method === "GET") {
+    if (!need("cars.read")) return;
+    let cars = [];
+    try {
+      cars = [...loadCatalogue().cars.values()].map((c) => ({
+        id: c.id, name: c.name, ar: c.ar, cls: c.cls, price: c.price,
+        lockedRivals: c.lockedRivals, lockedCar: c.lockedCar,
+        enabled: !availability.isDisabled(c.id), alwaysOn: ALWAYS_ON.has(c.id),
+      }));
+    } catch (e) {
+      return sendAdminJson(res, 500, { error: `the car list could not be read: ${e?.message || e}` });
+    }
+    return sendAdminJson(res, 200, { apiVersion: API_VERSION, cars });
+  }
+  const carMatch = path.match(/^\/api\/v1\/admin\/cars\/([a-z0-9-]{1,64})$/);
+  if (carMatch && method === "PUT") {
+    if (!need("cars.write")) return;
+    const { body, error } = await readJson(req);
+    if (error) return sendAdminJson(res, 400, { error });
+    if (typeof body?.enabled !== "boolean") return sendAdminJson(res, 400, { error: "enabled must be true or false" });
+    let known = false;
+    try { known = loadCatalogue().cars.has(carMatch[1]); } catch {}
+    if (!known) return sendAdminJson(res, 404, { error: "no such car" });
+    if (!availability.set(carMatch[1], body.enabled)) {
+      return sendAdminJson(res, 409, { error: "every account starts with this car, so it cannot be switched off" });
+    }
+    audit(body.enabled ? "car.enable" : "car.disable", carMatch[1]);
+    return sendAdminJson(res, 200, { id: carMatch[1], enabled: body.enabled });
   }
 
   if (path === "/api/v1/admin/parts" && method === "GET") {

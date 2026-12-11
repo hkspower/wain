@@ -16,6 +16,9 @@
 //   forged    a KD figure typed into the browser's save is put back by the server
 //   race      a finished rival race is recorded and the server's payout wins
 //   offline   with the server unreachable the game still plays and says so
+//   shop      a car the operator switched off (the hub run with HUB_DISABLED_CARS
+//             pointing at a file such as {"disabled":["deera-sedan"]}) is greyed
+//             out in the showroom: "Not for sale right now"
 import { chromium } from "playwright-core";
 import { existsSync } from "node:fs";
 
@@ -146,6 +149,38 @@ let kept;
   const running = await page.evaluate(() => !!window.__grnEngine && window.__grnEngine.player.speed >= 0);
   console.log(`offline   game running with the server unreachable  ` + check(running, "the game did not start with the server unreachable"));
   await ctx.close();
+}
+
+// ---- 6. a car switched off in the admin panel is not for sale ------------------
+{
+  const off = (await fetch(`${API}/v1/cars/availability`).then((r) => r.json()).catch(() => ({}))).disabled ?? [];
+  if (!off.length) {
+    console.log("shop      skipped: no car is switched off on this hub");
+  } else {
+    const name = { "deera-sedan": "Deera Sedan" }[off[0]];
+    const seed = { "gulf-road-nights-garage": JSON.stringify({ kd: 999999, cars: ["wain-special"], car: "wain-special", builds: {} }) };
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(120000);
+    await page.addInitScript((s) => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("gulf-road-nights-onboarded", "2");
+      localStorage.setItem("gulf-road-nights-coach", "3");
+      for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+    }, seed);
+    await page.goto(`${SITE}/race`, { waitUntil: "networkidle" });
+    await page.click("text=GARAGE");
+    await page.waitForSelector("text=SHOWROOM", { timeout: 30000 });
+    await page.waitForTimeout(1500);
+    const card = await page.evaluate((n) => {
+      const b = [...document.querySelectorAll("button")].find((el) => el.textContent?.includes(n));
+      return b ? { disabled: b.disabled, text: b.textContent.replace(/\s+/g, " ").trim() } : null;
+    }, name);
+    console.log(`shop      ${name}: ${card ? card.text.slice(-40) : "no card"}  ` +
+      check(card?.disabled && /Not for sale right now/.test(card.text), `the switched-off car is not greyed out in the showroom (${JSON.stringify(card)})`));
+    await ctx.close();
+  }
 }
 
 await browser.close();

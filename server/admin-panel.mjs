@@ -169,6 +169,10 @@ ${perms.partsWrite ? `
   <button class="primary" type="submit">Queue proposal</button>
   <div class="err" id="partErr" style="width:100%"></div>
 </form>` : ""}
+<h2>Cars in the shop (<span id="carCount">0</span>)</h2>
+<p class="muted" style="margin:0 0 8px">Switch a car off to stop it being sold: the showroom greys it out and the server refuses the purchase. Cars players already own are not touched.</p>
+<div class="scroll"><table id="cars"><thead><tr><th>Car</th><th>ar</th><th>Class</th><th>Price</th><th>Needs</th><th>Shop</th></tr></thead><tbody></tbody></table></div>
+
 <h2>Pending proposals (<span id="proposalCount">0</span>)</h2>
 <div class="scroll"><table id="proposals"><thead><tr><th>id</th><th>cat</th><th>name</th><th>ar</th><th>price</th><th>desc</th><th>submitted</th><th></th></tr></thead><tbody></tbody></table></div>
 
@@ -270,9 +274,28 @@ function tick() {
           '</td></tr>';
       }).join("") || '<tr><td colspan="8" class="muted">nothing queued</td></tr>';
     })
+    .then(loadCars)
     .then(function () { return ME.perms.accounts ? loadAccounts() : null; })
     .then(function () { return ME.perms.audit ? loadAudit() : null; })
     .catch(function (err) { $("sub").textContent = "could not reach the hub: " + err.message; });
+}
+
+function loadCars() {
+  return api("/api/v1/admin/cars").then(function (j) {
+    $("carCount").textContent = j.cars.filter(function (c) { return c.enabled; }).length + " of " + j.cars.length + " on sale";
+    $("cars").querySelector("tbody").innerHTML = j.cars.map(function (c) {
+      var needs = [];
+      if (c.lockedRivals) needs.push(c.lockedRivals + " legends");
+      if (c.lockedCar) needs.push("owns " + c.lockedCar);
+      var btn = c.alwaysOn
+        ? '<span class="muted">always on</span>'
+        : ME.perms.carsWrite
+          ? '<button class="small' + (c.enabled ? '' : ' danger') + '" data-act="set-car" data-id="' + esc(c.id) + '" data-enable="' + (c.enabled ? '' : '1') + '">' + (c.enabled ? 'on sale — switch off' : 'off — switch on') + '</button>'
+          : (c.enabled ? 'on sale' : '<span class="muted">off</span>');
+      return '<tr><td>' + esc(c.name) + ' <span class="muted">' + esc(c.id) + '</span></td><td dir="rtl">' + esc(c.ar) + '</td><td>' + esc(c.cls || "") + '</td>' +
+        '<td>' + c.price.toLocaleString() + ' KD</td><td class="muted">' + (needs.join(", ") || "—") + '</td><td>' + btn + '</td></tr>';
+    }).join("");
+  });
 }
 
 function loadAccounts() {
@@ -354,6 +377,9 @@ document.addEventListener("click", function (ev) {
     var ts = "{ id: " + q(p.id) + ", cat: " + q(p.cat) + ", name: " + q(p.name) + ", ar: " + q(p.ar) + ", price: " + p.price + ", desc: " + q(p.desc) + " },";
     (navigator.clipboard ? navigator.clipboard.writeText(ts) : Promise.reject()).catch(function () {});
     var was = t.textContent; t.textContent = "copied"; setTimeout(function () { t.textContent = was; }, 1200);
+  } else if (act === "set-car") {
+    t.disabled = true;
+    api("/api/v1/admin/cars/" + encodeURIComponent(t.dataset.id), "PUT", { enabled: !!t.dataset.enable }).then(tick).catch(function (err) { alert(err.message); t.disabled = false; });
   } else if (act === "reject-part") {
     t.disabled = true;
     api("/api/v1/admin/parts/" + encodeURIComponent(t.dataset.id), "DELETE").then(tick).catch(function (err) { alert(err.message); t.disabled = false; });

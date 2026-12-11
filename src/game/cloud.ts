@@ -48,13 +48,17 @@ export interface CloudState {
   lastSync: number | null;
   /** Set when the server overrode something the player did. */
   note: string | null;
+  /** Cars the shop has switched off (the admin panel's Cars list): not for sale right now. */
+  unavailable: string[];
 }
+/** What the server render and the first client render see: no cloud, nothing off. */
+export const CLOUD_SERVER_STATE: CloudState = { status: "off", publicId: null, lastSync: null, note: null, unavailable: [] };
 
 interface GarageBuild { owned: string[]; equipped: Record<string, string>; fuel?: number; tint?: number }
 interface GarageShape { kd: number; cars: string[]; car: string; builds: Record<string, GarageBuild> }
 interface Saved { imported?: boolean; publicId?: string; lastSync?: number }
 
-let state: CloudState = { status: BASE ? "connecting" : "off", publicId: null, lastSync: null, note: null };
+let state: CloudState = { ...CLOUD_SERVER_STATE, status: BASE ? "connecting" : "off" };
 const subs = new Set<() => void>();
 const set = (patch: Partial<CloudState>) => {
   state = { ...state, ...patch };
@@ -158,8 +162,17 @@ async function importExisting(): Promise<void> {
   saveState({ imported: true });
 }
 
+/** Which cars the shop has switched off. Public, so it works before the account does. */
+async function loadAvailability(): Promise<void> {
+  const r = await call<{ disabled?: unknown }>("GET", "/cars/availability", undefined, false);
+  if (!r.ok || !Array.isArray(r.body.disabled)) return;
+  const list = (r.body.disabled as unknown[]).filter((x): x is string => typeof x === "string").sort();
+  if (JSON.stringify(list) !== JSON.stringify(state.unavailable)) set({ unavailable: list });
+}
+
 /** Pull everything and make it the local save. Server wins. */
 async function pull(): Promise<boolean> {
+  void loadAvailability();
   const [g, c, st, me] = await Promise.all([
     call<GarageShape>("GET", "/garage"),
     call<{ profile?: Record<string, number>; rivalsBeaten?: number }>("GET", "/career"),
@@ -330,6 +343,8 @@ export function startCloud(): void {
     }
   };
   void enqueue(() => attempt(5_000));
+  // An operator can switch a car on or off at any time.
+  setInterval(() => void loadAvailability(), 5 * 60_000);
   window.addEventListener("online", () => void enqueue(async () => { if (state.status !== "online") { started = false; startCloud(); } }));
 }
 
