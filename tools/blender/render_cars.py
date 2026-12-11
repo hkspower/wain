@@ -109,7 +109,7 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
 ap.add_argument("--lamp-boost", type=float, default=1.0,
@@ -230,6 +230,14 @@ def studio(mn, mx, car_id=None):
         aim = (float((mn.x + mx.x) / 2), float(mn.y), float(mn.z + 0.42 * H))
         v = studio_def.view_dir(14.0, 7.0)
         dist = 2.9
+        loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
+    if args.shot == "windows":
+        # Close on the facade: a window grid, from the kerb side and a little above
+        # the middle. Sized to the model, so a tall block and a car both fill the frame.
+        L, H = float(mx.y - mn.y), float(mx.z - mn.z)
+        aim = (float((mn.x + mx.x) / 2), float((mn.y + mx.y) / 2), float(mn.z + 0.55 * H))
+        v = studio_def.view_dir(35.0, 6.0)
+        dist = 1.1 * max(L, H, float(mx.x - mn.x))
         loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "door":
         # From the kerb side, level with the door sills and a little forward of the
