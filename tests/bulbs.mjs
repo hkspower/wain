@@ -209,7 +209,7 @@ const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
 // --- 9. The stalk reaches the lamps, the pad and the cluster ----------
 {
   const eng = readFileSync("src/game/engine.ts", "utf8");
-  const ui = readFileSync("src/app/race/RaceClient.tsx", "utf8");
+  const ui = readFileSync("src/app/(en)/race/RaceClient.tsx", "utf8");
   check(/k === "l" && !e\.repeat\) this\.toggleHighBeam\(\)/.test(eng), "L must toggle the main beam");
   check(/edge\(PAD\.highBeam\)\) this\.toggleHighBeam\(\)/.test(eng), "the pad must toggle the main beam");
   check(/highBeamOf\(this\.tune\.bulb, this\.highBeamK/.test(eng), "the lamps must be driven through highBeamOf");

@@ -65,7 +65,7 @@ const ROAD_SHOTS = [
 // towers are the 2 Nov finding in press/shots/README.md, and they are still
 // black on the 18 Nov re-shoot.
 const FLAGGED = new Set(["noon"]);
-// Arabic only where the game itself says it (src/app/race/page.tsx): the
+// Arabic only where the game itself says it (src/app/(en)/race/page.tsx): the
 // main menu and the pause screen have no Arabic name there, and none is made up.
 const MENU_SHOTS = [
   ["menu", "MAIN MENU", ""],

@@ -11,7 +11,7 @@
 // interface that looked like a toy — and it looked like a different toy
 // on every machine.
 //
-// Icons are drawn instead, in src/app/race/Icons.tsx: one stroke weight
+// Icons are drawn instead, in src/app/(en)/race/Icons.tsx: one stroke weight
 // on one grid, taking the colour of whatever row they sit in. This check
 // is what stops the next hurried edit from reaching for the keyboard
 // picker again.
@@ -31,7 +31,7 @@ import { join } from "node:path";
 //     DATA about a driver's nationality rather than an icon. The UI
 //     draws it (see the Flag component in RaceClient) instead of asking
 //     the platform for a picture; the value itself stays as it is.
-const ROOTS = ["src/app/race", "src/app/hub"];
+const ROOTS = ["src/app/(en)/race", "src/app/(en)/hub"];
 
 /** Pictographs, emoji and regional-indicator flags. */
 const EMOJI =
@@ -92,7 +92,7 @@ console.log(`${scanned} game UI files scanned for emoji`);
 if (bad.length) {
   console.error(`\n${bad.length} emoji in the game's interface:\n`);
   for (const b of bad) console.error(`  ${b}`);
-  console.error(`\nDraw it in src/app/race/Icons.tsx instead, or drop it:`);
+  console.error(`\nDraw it in src/app/(en)/race/Icons.tsx instead, or drop it:`);
   console.error(`an emoji is artwork the operating system picks, not an icon.`);
   process.exit(1);
 }

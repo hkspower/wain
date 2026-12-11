@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 
 const mods = readFileSync("src/game/mods.ts", "utf8");
-const garage = readFileSync("src/app/race/Garage.tsx", "utf8");
+const garage = readFileSync("src/app/(en)/race/Garage.tsx", "utf8");
 const engines = readFileSync("src/game/engines.ts", "utf8");
 
 // Categories that actually have parts in them.
