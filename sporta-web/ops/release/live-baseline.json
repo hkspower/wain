@@ -87,10 +87,10 @@
     },
     "files": {
       "public/sporta-features.js": {
-        "ref": "546e53d6db8b0aa5583f0b526e4e6734745bb41a",
-        "deploy": "deploy-20261211T021647Z-546e53d",
+        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
+        "deploy": "deploy-20261211T023553Z-00542f9",
         "date": "2026-12-11",
-        "note": "Deploy snapshot 546e53d6 (live bytes + PRODUCT ACTIONS 1213 + CONTACT ICONS 1213 only), deploy-20261211T021647Z-546e53d, DEPLOY_OK 2026-12-11 02:16 UTC; 3 replaced, no shrink; served sha256 checked after the copy. The branch's HEAD sections not in this release are pending the owner's decision (see CLAUDE.md, 2026-12-11)."
+        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-images.css": {
         "ref": "88bccf54cc7ad7c8f82af85c176ac7fa344370c2",
@@ -98,16 +98,16 @@
         "date": "2026-11-19"
       },
       "public/sporta-product-fix.css": {
-        "ref": "546e53d6db8b0aa5583f0b526e4e6734745bb41a",
-        "deploy": "deploy-20261211T021647Z-546e53d",
+        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
+        "deploy": "deploy-20261211T023553Z-00542f9",
         "date": "2026-12-11",
-        "note": "Deploy snapshot 546e53d6 (live bytes + PRODUCT ACTIONS 1213 + CONTACT ICONS 1213 only), deploy-20261211T021647Z-546e53d, DEPLOY_OK 2026-12-11 02:16 UTC; 3 replaced, no shrink; served sha256 checked after the copy. The branch's HEAD sections not in this release are pending the owner's decision (see CLAUDE.md, 2026-12-11)."
+        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-shadows.css": {
-        "ref": "546e53d6db8b0aa5583f0b526e4e6734745bb41a",
-        "deploy": "deploy-20261211T021647Z-546e53d",
+        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
+        "deploy": "deploy-20261211T023553Z-00542f9",
         "date": "2026-12-11",
-        "note": "Deploy snapshot 546e53d6 (live bytes + PRODUCT ACTIONS 1213 + CONTACT ICONS 1213 only), deploy-20261211T021647Z-546e53d, DEPLOY_OK 2026-12-11 02:16 UTC; 3 replaced, no shrink; served sha256 checked after the copy. The branch's HEAD sections not in this release are pending the owner's decision (see CLAUDE.md, 2026-12-11)."
+        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/llms.txt": {
         "ref": "5a20aa4fcb4fb93d035cb64897b9dbea10355c83",
@@ -171,9 +171,10 @@
         "date": "2026-11-18"
       },
       "public/sporta-grid.css": {
-        "ref": "21516fa637d83514bd3355a9312925139bfe71b0",
-        "deploy": "deploy-20261118T145743Z-21516fa",
-        "date": "2026-11-18"
+        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
+        "deploy": "deploy-20261211T023553Z-00542f9",
+        "date": "2026-12-11",
+        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-checkout-a11y.js": {
         "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
@@ -191,14 +192,16 @@
         "date": "2026-11-19"
       },
       "public/birthday.js": {
-        "ref": "95d8de3df4c79b2a04a70d21f0e1f5e68d77aaf9",
-        "deploy": "deploy-20261120T013130Z-95d8de3",
-        "date": "2026-11-20"
+        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
+        "deploy": "deploy-20261211T023553Z-00542f9",
+        "date": "2026-12-11",
+        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/boot.js": {
-        "ref": "95d8de3df4c79b2a04a70d21f0e1f5e68d77aaf9",
-        "deploy": "deploy-20261120T013130Z-95d8de3",
-        "date": "2026-11-20"
+        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
+        "deploy": "deploy-20261211T023553Z-00542f9",
+        "date": "2026-12-11",
+        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-cat-tiles.css": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
@@ -215,6 +218,12 @@
         "deploy": "deploy-20261210T180903Z-f9bea57",
         "date": "2026-12-10",
         "note": "Deployed at f9bea576 (deploy-20261210T180903Z-f9bea57, 4 files replaced, served bytes measured after the copy). Earlier: shipped by another session at 02:37 UTC, read back from the deploy job log"
+      },
+      "public/sporta-clock.css": {
+        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
+        "deploy": "deploy-20261211T023553Z-00542f9",
+        "date": "2026-12-11",
+        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       }
     }
   },

@@ -1784,11 +1784,27 @@ guaranteed to be the baseline commit's).
   product-fix 82,714 -> 82,659 and shadows 200,140 -> 205,216. The snapshot `546e53d6` = live bytes + only PRODUCT ACTIONS 1213 and CONTACT ICONS 1213 (plus the
   three PRODUCT ACTIONS 1120 lines of the tick / cross); 434,595 -> 434,830, 82,714 -> 86,282, 200,140 -> 203,058. Deployed by SHA, reverted on the branch;
   `ops/release/live-baseline.json` records it.
-- **Owner decision still open:** ship the rest of HEAD's add-on set (removes BACK 1120, PRODUCT SKU 1210 and the product-photo brand chip; adds CLOCK 1212,
-  the ADD MODERN grid cards and GRID LAST ROW). Read the plan's live -> release bytes first: that release shrinks features by about 9.6 kB and product-fix
-  by 55 bytes before its own additions.
+- **Owner answered "yes" on 2026-12-11; the rest of the pending storefront set shipped the same day (see the next bullet).**
 - Proof before the deploy: `test:product-share-ink` 29 ok; `test:register-contact` 194 ok (the CONTACT ICONS checks and three mutants; the REGCONTACT checks
   compare against the file without this later section); `test:product-ux-1120` 177 ok / 14 failed = its 13 known data failures on today's mirror plus "the row
   arrives without a layout shift" (0.0049). That shift is the same on the unchanged code in direct probes and comes from the size options and brand plate,
   not the row; the suite passed that check once on the unchanged code and failed it twice on this change (a flaky reading, not a regression from the row);
   `test:icons-polish` 1622 ok; `test:iconset` 6696 ok; `test:js-guard` 46 ok.
+- **DEPLOYED 2026-12-11 02:35 UTC (owner: "yes" to shipping the rest of the pending set): `deploy-20261211T023553Z-00542f9`, DEPLOY_OK**
+  (undo `compose --rollback deploy-20261211T023553Z-00542f9`; `--only boot.js,birthday.js,sporta-clock.css,sporta-features.js,sporta-grid.css,sporta-product-fix.css,sporta-shadows.css`;
+  7 replaced, 0 added; health and products 32 unchanged). Live now = branch HEAD `00542f9c` for these seven files: the Back control (BACK 1120 removed: `boot.js`
+  keeps only the route marker, so a product page no longer shows the Back bar), the PRODUCT SKU 1210 list (removed), the product-photo brand chip (BRANDMARK-1118
+  removed), ADD MODERN 1213 (grid cards and the product add-to-cart finish), CLOCK 1212 (`sporta-clock.css`), AJAX MEMO 1212 (`boot.js`: identical API reads on a page
+  are shared; owner option "1" of 2026-12-09), the birthday label without the word and no sign-up birthday picker (`birthday.js`, 2026-12-03), and GRID-1212
+  (`sporta-grid.css`: three columns at 600-639 px). The plan's byte line: birthday 22,640 -> 22,948, boot 14,369 -> 15,574, clock 2,461 -> 2,572, features
+  434,830 -> 424,956, grid 13,625 -> 14,365, product-fix 86,282 -> 82,659, shadows 203,058 -> 205,216; the two shrinks are the removals above. Read-only check
+  afterwards (fetch job, deleted): the seven served files equal HEAD by sha256 and size, `Cache-Control: no-cache`; BACK 1120 and PRODUCT SKU 1210 are gone from the
+  served CSS; ADD MODERN 1213, PRODUCT ACTIONS 1213 and AJAX MEMO 1212 are present; seven pages 200. The `hostinger-vps` connector returned 401 again; `rosa` ran the job.
+- Correction to the 2026-12-11 02:16 entry above: GRID LAST ROW 1210 was NOT pending. The live `sporta-shadows.css` (`79f8f1ca`) already has it; only ADD MODERN 1213 and
+  CLOCK 1212 were pending in that file.
+- Still held on 2026-12-11 (not shipped, not part of the owner's yes): `sporta-admin-brands.full.js` (1,811,911 -> 1,813,168 bytes: the accounts screen `7956c663` /
+  `425818ae`, the brand sort, title changes; an admin surface, not discussed) and `sporta-cat-tiles.css` (`90ff8805`; the file carries unreviewed WIP per the
+  2026-11-11 record). Both need the owner's decision before they go live.
+- Suites on HEAD before the second deploy: js-guard 46, ajax-memo 26, topbar-account-1120 187, home-features 338, register-contact 194, register-layout-1213 33,
+  product-share-ink 29, cards-1119 107, account-1120 172: all 0 FAIL. grid-style 282 ok / 2 FAIL (the checks "before, the phone tiles differed..." and "the brief
+  reads >= 4.5:1 over a mid-tone photo"); the same two fail on the live snapshot `546e53d6`, so they predate this release.
