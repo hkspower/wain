@@ -47,6 +47,9 @@ public class GameController : MonoBehaviour
     float brakeLock, brakeTempC;
     bool brakeAbs;
     CarFactory.Car playerCar;
+    // The rear exhaust backfire (engine.ts), and the gear it watches for upshifts.
+    Backfire backfire;
+    int lastGear;
 
     // Rival
     int rivalIndex;
@@ -161,6 +164,7 @@ public class GameController : MonoBehaviour
         // The paint's live reflection rides with the player, as the web's
         // probe does: the street around the car, without the cars.
         NightReflections.Follow(playerCar.Root.transform);
+        backfire = new Backfire(playerCar.Root.transform, playerCar.Length, playerCar.Front, playerCar.Width);
 
         // Warm rim light behind the roofline (engine.ts "rim": 3.0 at decay
         // 1.8), so the warm paints keep their hue against a blue night.
@@ -430,6 +434,15 @@ public class GameController : MonoBehaviour
         }
         up = throttleAmt > 0.01f;
         down = brakeAmt > 0.01f;
+
+        // The exhaust: the same gear ladder the rev counter uses, so an upshift
+        // here is the one the player hears.
+        int gearNow = 0;
+        float kmhNow = pSpeed * 3.6f;
+        while (gearNow < Gears.Length - 2 && kmhNow >= Gears[gearNow + 1]) gearNow++;
+        bool upshift = gearNow > lastGear;
+        lastGear = gearNow;
+        backfire?.Tick(throttleAmt, pSpeed, dt, upshift);
 
         float accel = throttleAmt * Mathf.Max(0,
             GRNData.Handling.ThrustK * (1f - pSpeed / GRNData.Handling.Ceiling));
