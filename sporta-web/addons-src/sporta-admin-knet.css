@@ -2533,3 +2533,24 @@ html .admin-shell {
 :is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content .m-row__badge--paid {
   color: #ffb27a;
 }
+
+/* ==== PRODUCT EDITOR 1212 ====
+   Found by scripts/admin-product-editor-scan.mjs on the open Catalogue editor (2026-12-11):
+   - a phone's text boxes were 40 px tall (44 px is the tap size this admin uses everywhere else);
+   - the header and the action row stood 4 px past the dialog's right edge on a desktop (a sideways scroll inside the dialog);
+   - the "Image unavailable" caption read 3.5:1 on the dark card (the light theme's amber). */
+@media (max-width: 767px) {
+  .admin-shell form.admin-editor-modal input:not([type="checkbox"]):not([type="radio"]),
+  .admin-shell form.admin-editor-modal select,
+  .admin-shell form.admin-editor-modal textarea {
+    min-height: 44px;
+  }
+}
+.admin-shell form.admin-editor-modal .admin-editor-modal__header,
+.admin-shell form.admin-editor-modal .admin-editor-actions {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-image-card__broken strong {
+  color: #fdba74;
+}

@@ -1530,3 +1530,19 @@ html .admin-shell {
 :is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content .m-row__badge--paid {
   color: #ffb27a;
 }
+
+@media (max-width: 767px) {
+  .admin-shell form.admin-editor-modal input:not([type="checkbox"]):not([type="radio"]),
+  .admin-shell form.admin-editor-modal select,
+  .admin-shell form.admin-editor-modal textarea {
+    min-height: 44px;
+  }
+}
+.admin-shell form.admin-editor-modal .admin-editor-modal__header,
+.admin-shell form.admin-editor-modal .admin-editor-actions {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-image-card__broken strong {
+  color: #fdba74;
+}
