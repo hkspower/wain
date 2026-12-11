@@ -258,6 +258,15 @@ export const PAINTS: Paint[] = [
   { id: "paint-crimson", hex: 0xa0163a, family: "warm" },
   { id: "paint-plum", hex: 0x35163f, family: "loud" },
   { id: "paint-lilac", hex: 0xcdb0e6, family: "loud" },
+  // Eight more, found in the gaps by tools/paint-space.mjs (the roomiest spots on the wall).
+  { id: "paint-oud", hex: 0x382e05, family: "warm" },
+  { id: "paint-sunsetcoral", hex: 0xf75745, family: "loud" },
+  { id: "paint-orchid", hex: 0xab2b85, family: "loud" },
+  { id: "paint-antique", hex: 0xae7e0f, family: "warm" },
+  { id: "paint-lagoon", hex: 0x04616c, family: "cool" },
+  { id: "paint-datepalm", hex: 0x243b02, family: "cool" },
+  { id: "paint-terracotta", hex: 0xb16a59, family: "warm" },
+  { id: "paint-coffee", hex: 0x533f37, family: "warm" },
 ];
 
 /**
@@ -329,6 +338,19 @@ export const GLOWS: Glow[] = [
   { id: "glow-amber", hex: 0xffa62b },
   { id: "glow-pink", hex: 0xff5fd0 },
   { id: "glow-white", hex: 0xe8f4ff },
+  // Derived from the paint wall: a neon of each paint's hue, kept 9 apart.
+  { id: "glow-white-2", hex: 0x3385ff },
+  { id: "glow-olive", hex: 0xfff533 },
+  { id: "glow-gulf", hex: 0x33a0ff },
+  { id: "glow-ice", hex: 0x33bbff },
+  { id: "glow-diver", hex: 0x33ffd8 },
+  { id: "glow-sage", hex: 0xd8e4d2 },
+  { id: "glow-indigo", hex: 0x4733ff },
+  { id: "glow-rose", hex: 0xff3374 },
+  { id: "glow-lime", hex: 0xc0ff33 },
+  { id: "glow-mauve", hex: 0xe1d2e4 },
+  { id: "glow-oud", hex: 0xffd733 },
+  { id: "glow-coffee", hex: 0xff6d33 },
 ];
 
 export const GLOW_HEX: Record<string, number> = Object.fromEntries(
@@ -362,6 +384,27 @@ export const COVERS: Cover[] = [
   { id: "cover-gold", hex: 0xb08420 },
   { id: "cover-alloy", hex: 0x9aa2ab },
   { id: "cover-green", hex: 0x1a7a44 },
+  // Derived from the paint wall: a deeper version of each paint's hue, kept 12 apart.
+  { id: "cover-slate", hex: 0x4d5864 },
+  { id: "cover-white", hex: 0x6a81a3 },
+  { id: "cover-maroon", hex: 0x340b12 },
+  { id: "cover-bronze", hex: 0x4c3217 },
+  { id: "cover-olive", hex: 0x3c3a1a },
+  { id: "cover-red-2", hex: 0x6a0a11 },
+  { id: "cover-gold-2", hex: 0x615e16 },
+  { id: "cover-sand", hex: 0x888141 },
+  { id: "cover-palm", hex: 0x103b23 },
+  { id: "cover-teal", hex: 0x194f53 },
+  { id: "cover-sage", hex: 0x4c5946 },
+  { id: "cover-indigo", hex: 0x271c92 },
+  { id: "cover-purple", hex: 0x32174a },
+  { id: "cover-rose", hex: 0x881e40 },
+  { id: "cover-orange", hex: 0x834306 },
+  { id: "cover-coral", hex: 0xde2e00 },
+  { id: "cover-violet", hex: 0x71068c },
+  { id: "cover-signal", hex: 0x045614 },
+  { id: "cover-mauve", hex: 0x4d3f50 },
+  { id: "cover-cobalt", hex: 0x0e315b },
 ];
 
 export const COVER_HEX: Record<string, number> = Object.fromEntries(
