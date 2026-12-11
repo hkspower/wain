@@ -208,3 +208,11 @@
   .image-loading-skeleton::after { animation: none; }
   .product-grid-card .catalog-card-photo { scale: none; }
 }
+
+/* ==== SHOP SETTLE 1211 (2026-12-11; script: sporta-features.js SHOP SETTLE 1211; proof: npm run test:shop-settle-1211) ===============
+ * While the script waits for the shop grid's first redraw (the compiled app re-sorts the cards right after its first paint, which was the
+ * whole of the page's 0.53 layout shift), the grid is invisible but keeps its box. `visibility` (not opacity, not display): an invisible
+ * box is not counted as moving, and nothing else on the page changes. The class is only ever put there by the script, for at most 1.8 s,
+ * so without the script (or if it fails) the grid is always visible. */
+.catalog-page .product-grid.sporta-settling { visibility: hidden; }
+/* ==== end SHOP SETTLE 1211 */

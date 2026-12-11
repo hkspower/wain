@@ -7197,3 +7197,71 @@
 /* ===== OUTLET 1213 - end ========================================================================================= */
 
 /* ===== LOGO TRIM 1220 - end ======================================================================================= */
+
+/* ===== SHOP SETTLE 1211 (2026-12-11, owner: "update images live correct" -> the /shop layout shift) =============================
+ * Measured on the live /shop (390 x 844, Arabic): layout shift 0.5455, the page's "needs improvement" mark is 0.1. The compiled app draws
+ * the first twelve cards in one order and, a moment later, draws them again in another order (its own default sort, run after the first
+ * commit: it happens with every add-on and every API call blocked; 150 ms after the first card on a fast machine, 670 ms with the CPU four
+ * times slower, 820 ms at six times): every card swaps places in front of the visitor, which is the whole 0.53. CSS cannot wait for that
+ * (a fixed delay is right on one phone and wrong on the next), so this waits for the grid itself: the first time a shop grid appears it
+ * is kept invisible (`visibility: hidden`: nothing is drawn, so nothing is seen to move; the box keeps its place) until it has redrawn in its
+ * new order (and 100 ms after that), or, when it never does, until its cards have stopped changing for a quiet period (250 ms, or three times as long as
+ * the first redraws took on a slow machine), at the very least 350 ms and never more than 1.8 s. A later change of the same grid (a sort or a category
+ * chosen by the visitor) is the visitor's own and is never held. Without this script the grid is simply visible, as before. The cost is
+ * the cards paint that much later (about 0.4 s on a fast machine); the shop's largest paint stays well inside 2.5 s.
+ * Proof: npm run test:shop-settle-1211. */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaShopSettle) return
+    window.__sportaShopSettle = true
+    if (location.pathname.indexOf('/backends') === 0) return
+    var QUIET = 250, MIN = 350, MAX = 1800
+    var handled = typeof WeakSet === 'function' ? new WeakSet() : null
+    function hold(grid) {
+      try {
+        if (!grid || (handled && handled.has(grid))) return
+        if (handled) handled.add(grid)
+        grid.classList.add('sporta-settling')
+        var t0 = Date.now(), timer = 0, mo = null, released = false, order = '', reordered = false
+        var release = function () {
+          if (released) return
+          released = true
+          if (timer) clearTimeout(timer)
+          if (mo) mo.disconnect()
+          grid.classList.remove('sporta-settling')
+        }
+        var orderOf = function () {
+          var out = [], a = grid.querySelectorAll('a[href]')
+          for (var i = 0; i < a.length && out.length < 12; i++) out.push(a[i].getAttribute('href'))
+          return out.join(' ')
+        }
+        var arm = function () {
+          if (timer) clearTimeout(timer)
+          var spent = Date.now() - t0, now = orderOf()
+          if (order && now && now !== order) reordered = true
+          if (now) order = now
+          // the re-sort has happened: show the grid a moment later (the sizes line and the photos still settle); until it has, the quiet
+          // period grows with the machine (the first redraws take 60 ms on a fast one and 250-380 ms on a slow one, and the re-sort
+          // follows them by about the same factor, so three times as long covers both)
+          var wait = reordered ? 100 : Math.max(QUIET, MIN - spent, 3 * spent)
+          wait = Math.min(wait, Math.max(0, MAX - spent))
+          timer = setTimeout(release, wait)
+        }
+        mo = new MutationObserver(arm)
+        mo.observe(grid, { childList: true, subtree: true, characterData: true })
+        arm()
+        setTimeout(release, MAX)
+      } catch (e) { /* the grid stays visible */ }
+    }
+    function scan() {
+      try {
+        var g = document.querySelectorAll('.catalog-page .product-grid')
+        for (var i = 0; i < g.length; i++) hold(g[i])
+      } catch (e) { /* nothing is held */ }
+    }
+    scan()
+    if (document.documentElement) new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true })
+  } catch (e) { /* the page keeps showing its grid */ }
+})()
+/* ===== SHOP SETTLE 1211 - end ===================================================================================== */

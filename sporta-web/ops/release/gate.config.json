@@ -355,6 +355,7 @@
       "ai-panel",
       "ai-layout-1211",
       "tile-label-1211",
+      "shop-settle-1211",
       "quick",
       "contrast",
       "product",
@@ -2225,6 +2226,20 @@
       "parallelSafe": false,
       "timeoutSec": 900,
       "minOk": 18,
+      "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "shop-settle-1211",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 1200,
+      "minOk": 44,
       "parse": "auto",
       "quick": false,
       "triggers": [
