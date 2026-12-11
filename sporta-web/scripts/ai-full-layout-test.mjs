@@ -7,7 +7,7 @@
 //   [full-2] phone: the answers and the starter questions are at least 16px / 44px; the box is 16px (no zoom on focus) and 44px tall
 //   [full-3] phone: the conversation takes at least 45% of the panel, and the box and Send sit inside the screen
 //   [full-4] desktop 1280 x 900: one centred sheet, 56rem wide at most, 48rem tall at most, 20px corners, the answers at 16px
-//   [full-5] desktop: the conversation takes at least 60% of the sheet; the box and Send are inside it
+//   [full-5] desktop: the room for the conversation (strip to box) takes at least 60% of the sheet; the box and Send are inside it
 //   [full-6] no sideways scroll at 320, 390 and 1280
 //   [ajax-1] a question sent from the box is posted to api.php?r=assistant once, the answer appears in the panel, the box is cleared
 //   [ajax-2] the page does not navigate for it (no new document, the address unchanged)
@@ -74,7 +74,8 @@ const MEASURE = () => {
   return {
     box: [r.x, r.y, r.width, r.height], radius: parseFloat(cs.borderTopLeftRadius),
     vw: innerWidth, vh: innerHeight,
-    msgsH: msgs ? msgs.getBoundingClientRect().height : 0,
+    // AI LAYOUT 1211: the conversation area is as tall as its content, so the room it has is what lies between the strip and the box
+    msgsH: msgs && d.querySelector('form') && d.querySelector('header') ? d.querySelector('form').getBoundingClientRect().top - d.querySelector('header').getBoundingClientRect().bottom : 0,
     bubbleFs: bubbles, inputFs: input ? parseFloat(getComputedStyle(input).fontSize) : 0, inputH: input ? input.getBoundingClientRect().height : 0,
     chipH: chips, sendBottom: send ? send.getBoundingClientRect().bottom : null, sendTop: send ? send.getBoundingClientRect().top : null,
     inputBottom: input ? input.getBoundingClientRect().bottom : null,
@@ -103,7 +104,7 @@ function layoutChecks(phone, phone320, desk) {
     out.push(['[full-2] phone 390: the box is at least 16px (no zoom on focus)', phone.inputFs >= 15.5])
     out.push(['[full-2] phone 390: the box is at least 44px tall', phone.inputH >= 43.5])
     out.push(['[full-2] phone 390: every starter question is at least 44px tall', phone.chipH.length >= 4 && phone.chipH.every((hh) => hh >= 43.5)])
-    out.push(['[full-3] phone 390: the conversation takes at least 45% of the screen', phone.msgsH >= 0.45 * phone.vh])
+    out.push(['[full-3] phone 390: the room for the conversation (strip to box) takes at least 45% of the screen', phone.msgsH >= 0.45 * phone.vh])
     out.push(['[full-3] phone 390: the box and Send are inside the screen', phone.inputBottom <= phone.vh + 1 && phone.sendBottom <= phone.vh + 1])
     out.push(['[full-6] phone 390: no sideways scroll', phone.overflowX === 0])
   }
@@ -122,7 +123,7 @@ function layoutChecks(phone, phone320, desk) {
     out.push(['[full-4] desktop 1280: 20px corners', desk.radius >= 19])
     out.push(['[full-4] desktop 1280: the answers are at least 16px', desk.bubbleFs.length > 0 && desk.bubbleFs.every((f) => f >= 15.5)])
     out.push(['[full-4] desktop 1280: every starter question is at least 44px tall', desk.chipH.length >= 4 && desk.chipH.every((hh) => hh >= 43.5)])
-    out.push(['[full-5] desktop 1280: the conversation takes at least 60% of the sheet', desk.msgsH >= 0.6 * h])
+    out.push(['[full-5] desktop 1280: the room for the conversation (strip to box) takes at least 60% of the sheet', desk.msgsH >= 0.6 * h])
     out.push(['[full-5] desktop 1280: the box and Send are inside the sheet', desk.inputBottom <= y + h + 1 && desk.sendBottom <= y + h + 1])
     out.push(['[full-6] desktop 1280: no sideways scroll', desk.overflowX === 0])
   }

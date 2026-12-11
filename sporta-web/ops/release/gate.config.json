@@ -353,6 +353,7 @@
       "invoice-print",
       "ai-icon",
       "ai-panel",
+      "ai-layout-1211",
       "quick",
       "contrast",
       "product",
@@ -2195,6 +2196,20 @@
       "parallelSafe": false,
       "timeoutSec": 900,
       "minOk": 36,
+      "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "ai-layout-1211",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "minOk": 20,
       "parse": "auto",
       "quick": false,
       "triggers": [

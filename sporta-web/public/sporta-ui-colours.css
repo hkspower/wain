@@ -442,3 +442,20 @@ html:not(.dark):not([data-theme="dark"]) .admin-login .admin-login__form-panel :
   }
 }
 /* ==== end AI FULL 1210 */
+
+/* ==== AI LAYOUT 1211 (2026-12-11, owner: "fix sporta ai layout issues"; proof: npm run test:ai-layout-1211) ==============================
+ * Measured on the captured live storefront with the panel open (phone 320 / 390 px, desktop 1280 px, Arabic and English): the conversation
+ * area is `flex-1`, so with only the greeting in it the area filled the screen and the four starter questions sat at the very bottom,
+ * 450 px (phone) to 500 px (desktop) under the greeting they answer, with an empty white field between. Now the conversation area is as tall
+ * as its content (it still shrinks and scrolls once the answers fill the panel, and the chips and the box stay in view), the starter
+ * questions follow the last message, and the box and Send stay pinned to the bottom edge.
+ *  - [ail-1] the conversation area stops stretching: `flex: 0 1 auto`; its own scrolling is unchanged (overflow-y: auto).
+ *  - [ail-2] the starter row follows it, with the shop's 12px rhythm above.
+ *  - [ail-3] the box row is pushed to the bottom edge (`margin-top: auto`), where it was before. */
+/* [ail-1] */
+[role="dialog"]:has(> header > img[src$="favicon-192.png"]) > .overflow-y-auto { flex: 0 1 auto !important; }
+/* [ail-2] */
+[role="dialog"]:has(> header > img[src$="favicon-192.png"]) > .overflow-y-auto + div { padding-top: 0.75rem; }
+/* [ail-3] */
+[role="dialog"]:has(> header > img[src$="favicon-192.png"]) > form { margin-top: auto; }
+/* ==== end AI LAYOUT 1211 */
