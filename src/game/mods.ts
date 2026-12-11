@@ -797,6 +797,8 @@ export interface CarModel {
    * car on the road.
    */
   glass?: { tint: number; film: TintFilm };
+  /** The headlamp shape the car is delivered with (a bought lamp set overrides it). */
+  lamps?: "stock" | "smoked" | "single" | "round" | "laser";
   /**
    * The wheel it is delivered on, when the car came with its own.
    *
@@ -1000,6 +1002,10 @@ export const CARS: CarModel[] = [
   },
   {
     id: "efreet-rx-kai",
+    // Design signature: its own wheel, lamps and details.
+    rims: "black",
+    rimInch: 19,
+    lamps: "smoked",
     // A rotary makes its power high up, so it is quicker down the road than away from the line.
     zeroTo100s: 3.0,
     // A rotary breathes through its bumper: small mouth, big lower, no frame.
@@ -1024,7 +1030,11 @@ export const CARS: CarModel[] = [
   },
   {
     id: "sahara-v12",
+    // Design signature: its own wheel, lamps and details.
+    rims: "gold",
     rimInch: 20,
+    lamps: "round",
+    glass: { tint: 35, film: "mirror" },
     // A grand tourer: fast, and not trying to break your neck about it.
     zeroTo100s: 3.2,
     // Fine slats behind chrome — the grand tourer of the three wedges.
@@ -1049,7 +1059,10 @@ export const CARS: CarModel[] = [
   },
   {
     id: "falcon-720",
+    // Design signature: its own wheel, lamps and details.
+    rims: "black",
     rimInch: 20,
+    lamps: "laser",
     zeroTo100s: 3.4,
     // Two heavy blades, painted surround: the blunt one.
     face: { w: 1.24, h: 0.16, pattern: "bar", pitch: 0.075, surround: "body", lower: true },
@@ -1073,7 +1086,11 @@ export const CARS: CarModel[] = [
   },
   {
     id: "storm-s8",
+    // Design signature: its own wheel, lamps and details.
+    rims: "bronze",
     rimInch: 21,
+    lamps: "smoked",
+    glass: { tint: 45, film: "carbon" },
     // A supercar-class saloon carries saloon weight.
     zeroTo100s: 3.8,
     style: "super",
@@ -1098,6 +1115,10 @@ export const CARS: CarModel[] = [
   },
   {
     id: "anniversary-30",
+    // Design signature: its own wheel, lamps and details.
+    rims: "steel",
+    rimInch: 16,
+    lamps: "round",
     // A pony car: all of it at the back, none of it in the tyres.
     zeroTo100s: 4.8,
     // Three chrome blades across a full-width mouth. Nothing subtle about it.
@@ -1127,6 +1148,12 @@ export const CARS: CarModel[] = [
   },
   {
     id: "kaiju-r",
+    // Design signature: its own wheel, lamps and details.
+    rims: "bronze",
+    rimInch: 18,
+    lamps: "stock",
+    stripes: "single",
+    accent: 0xf2f4f7,
     zeroTo100s: 4.4,
     // Slats and ducts, body-coloured frame — the box-arched coupe.
     face: { w: 1.18, h: 0.2, pattern: "slat", pitch: 0.034, surround: "body", ducts: true },
@@ -1150,6 +1177,10 @@ export const CARS: CarModel[] = [
   },
   {
     id: "efreet-rx",
+    // Design signature: its own wheel, lamps and details.
+    rims: "silver",
+    rimInch: 17,
+    lamps: "single",
     zeroTo100s: 5.2,
     // The same small mouth as the Kai, in chrome and without the ducts.
     face: { w: 0.9, h: 0.1, pattern: "slat", pitch: 0.024, surround: "chrome", lower: true },
@@ -1168,11 +1199,15 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 295,
     grip: 14.8,
     brake: 35,
-    color: 0xd7263d, // vintage rotary red
+    color: 0xe8590c, // rotary orange
     desc: "Flat-six curves — pop-ups up, first light on the horizon, nothing else on the road.",
   },
   {
     id: "zeta-300",
+    // Design signature: its own wheel, lamps and details.
+    rims: "silver",
+    rimInch: 17,
+    lamps: "stock",
     zeroTo100s: 5.8,
     // The stock Z32 slot: nothing above the bumper at all.
     face: { w: 1.22, h: 0.07, dy: -0.02, pattern: "slat", pitch: 0.028, surround: "none", lower: true },
@@ -1191,11 +1226,17 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 275,
     grip: 13.9,
     brake: 34,
-    color: 0xc1272d, // golden-era JDM red
+    color: 0x0e6e55, // Z32 emerald
     desc: "Twin-turbo wedge from the golden era — one light bar, no grille, all nose.",
   },
   {
     id: "gulf-coupe-rs",
+    // Design signature: its own wheel, lamps and details.
+    rims: "silver",
+    rimInch: 17,
+    lamps: "round",
+    stripes: "single",
+    accent: 0x007a3d,
     // Front-driven, so it spends the first metre pushing its own nose up.
     zeroTo100s: 5.6,
     // Honeycomb in a painted frame, under the hot hatch's nose stripe.
@@ -1216,11 +1257,16 @@ export const CARS: CarModel[] = [
     grip: 14.6,
     brake: 35,
     // The colour a fast three-door is supposed to be.
-    color: 0xcb2027,
+    color: 0x138d90,
     desc: "Three-door hot hatch: short, upright, red stripe across the nose. Small car, big hurry."
   },
   {
     id: "salmiya-turbo",
+    // Design signature: its own wheel, lamps and details.
+    rims: "silver",
+    rimInch: 18,
+    lamps: "smoked",
+    glass: { tint: 25, film: "dyed" },
     zeroTo100s: 6.6,
     // The tuned saloon: the shopping car's face with a mouth cut under it.
     face: { w: 1.1, h: 0.17, pattern: "slat", pitch: 0.036, surround: "chrome", badge: true, lower: true },
@@ -1243,6 +1289,10 @@ export const CARS: CarModel[] = [
   },
   {
     id: "hawally-2t",
+    // Design signature: its own wheel, lamps and details.
+    rims: "steel",
+    rimInch: 15,
+    lamps: "round",
     zeroTo100s: 8.2,
     // Two bars and a badge. A car from a rental fleet.
     face: { w: 1.06, h: 0.16, pattern: "bar", pitch: 0.07, surround: "chrome", badge: true },
@@ -1265,6 +1315,10 @@ export const CARS: CarModel[] = [
   },
   {
     id: "deera-sedan",
+    // Design signature: its own wheel, lamps and details.
+    rims: "steel",
+    rimInch: 16,
+    lamps: "stock",
     zeroTo100s: 9.5,
     // The finest slats in the game, which is what a cheap radiator grille is.
     face: { w: 1.04, h: 0.14, pattern: "slat", pitch: 0.022, surround: "chrome", badge: true },
@@ -1282,11 +1336,15 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 220,
     grip: 12.6,
     brake: 28,
-    color: 0xdfe3e8,
+    color: 0x34495e,
     desc: "Comfortable, quiet, quicker than it looks.",
   },
   {
     id: "jahra-pickup",
+    // Design signature: its own wheel, lamps and details.
+    rims: "black",
+    rimInch: 17,
+    lamps: "stock",
     // A V8 in a truck is genuinely quick in a straight line and nowhere else, which is the whole joke of this vehicle.
     zeroTo100s: 8.0,
     style: "pickup",
@@ -1323,6 +1381,10 @@ export const CARS: CarModel[] = [
   },
   {
     id: "sharq-hatch",
+    // Design signature: its own wheel, lamps and details.
+    rims: "silver",
+    rimInch: 15,
+    lamps: "round",
     // The slowest thing here after the one you are given.
     zeroTo100s: 10.8,
     // The smallest face on the road, and painted rather than chromed.
@@ -2268,7 +2330,7 @@ export function computeEffects(
             ? "round"
             : eq.lamps === "lamps-laser"
               ? "laser"
-              : "stock",
+              : car.lamps ?? "stock",
     // The film gates the darkness. A slider with nothing bought behind
     // it leaves the car on factory glass — which is also what makes the
     // shop entry mean anything.

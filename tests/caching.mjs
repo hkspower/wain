@@ -162,7 +162,7 @@ const check = (c, m) => { if (!c) fail.push(m); };
     check(!/localStorage\.setItem\([A-Z_]*KEY, JSON\.stringify/.test(src),
       `${what} still writes straight to localStorage, so a failure is silent again`);
   }
-  const client = readFileSync("src/app/race/RaceClient.tsx", "utf8");
+  const client = readFileSync("src/app/(en)/race/RaceClient.tsx", "utf8");
   check(/onStorageTrouble/.test(client) && /storageHealth\(\)/.test(client),
     "the race has to surface it, or nothing is observable after all");
   console.log("garage, profile and settings all report a failed save; the race surfaces it");
@@ -200,7 +200,7 @@ const check = (c, m) => { if (!c) fail.push(m); };
   const modules = [
     "src/game/models.ts", "src/game/music.ts", "src/game/sfx.ts", "src/game/sound.ts",
     "src/game/voice.ts", "src/game/assets.ts", "src/game/radio.ts",
-    "src/app/race/Garage.tsx", "src/app/game/GameSite.tsx",
+    "src/app/(en)/race/Garage.tsx", "src/app/(en)/game/GameSite.tsx",
   ];
   const bare = /(?<!assetUrl\()(["'`])\/(models|music|sfx|voices|textures|radio|cars|game)\//;
   for (const f of modules) {

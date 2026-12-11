@@ -171,7 +171,7 @@ function timeUntil(state, input, pred, cap = 3600) {
 {
   const settings = readFileSync("src/game/settings.ts", "utf8");
   const engine = readFileSync("src/game/engine.ts", "utf8");
-  const client = readFileSync("src/app/race/RaceClient.tsx", "utf8");
+  const client = readFileSync("src/app/(en)/race/RaceClient.tsx", "utf8");
 
   check(/weather: "clear" \| "shower" \| "downpour"/.test(settings),
     "the weather must be a setting, not an internal field");

@@ -133,7 +133,7 @@ check(outLove.nick === null, "the nickname leaks outside Love Street");
 //
 // A field that exists on HudData and is never written to the DOM is the
 // same bug this project keeps finding in other shapes.
-const client = readFileSync("src/app/race/RaceClient.tsx", "utf8");
+const client = readFileSync("src/app/(en)/race/RaceClient.tsx", "utf8");
 for (const f of ["roadName", "roadArabic", "nextArea", "nextArabic", "nextInM"]) {
   check(client.includes(`d.${f}`), `HudData carries ${f} and the HUD never reads it`);
 }
