@@ -21,7 +21,10 @@ export const STARTING_KD_DEFAULT = 10;
 /** Parts every car leaves the lot with (freshBuild in mods.ts). */
 export const FREE_PARTS = ["paint-white", "glow-none", "intake-basic", "diff-open"];
 export const FREE_EQUIPPED = { paint: "paint-white", glow: "glow-none", intake: "intake-basic", diff: "diff-open" };
+/** The free car every account owns (and the one anyone can always fall back to). */
 export const STARTER_CAR = "wain-special";
+/** The car a new account starts in, delivered built: MAIN_CAR_ID in mods.ts. */
+export const MAIN_CAR = "black-demon";
 
 /** Slice `export const NAME ... = [` up to its matching `];` at column 0. */
 function block(src, name) {
@@ -77,6 +80,7 @@ export function parseCatalogue(src) {
   if (cars.size === 0) throw new Error("catalogue: no cars parsed");
   if (parts.size === 0) throw new Error("catalogue: no parts parsed");
   if (!cars.has(STARTER_CAR)) throw new Error(`catalogue: starter car ${STARTER_CAR} missing`);
+  if (!cars.has(MAIN_CAR)) throw new Error(`catalogue: main car ${MAIN_CAR} missing`);
   for (const c of cars.values())
     for (const p of c.factoryBuild)
       if (!parts.has(p)) throw new Error(`catalogue: ${c.id} factory part ${p} unknown`);
