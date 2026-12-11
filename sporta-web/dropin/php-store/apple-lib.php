@@ -26,6 +26,23 @@ function apple_enabled(array $cfg): bool {
         && is_string($cfg['apple_state_secret'] ?? null) && strlen($cfg['apple_state_secret']) >= 32;
 }
 
+// What the admin's Sign in with Apple card shows (admin.php r=apple_status). Booleans, the key source's name, and the one public address
+// to register with Apple. Never a key or a value: the keys stay in the server's store configuration, not in the database and not in
+// the browser. `enabled` is the same answer apple_enabled() gives every route, so the card cannot say "on" while the shop says "off".
+function apple_status(array $cfg): array {
+    $services = $cfg['apple_services_id'] ?? null;
+    $secret = $cfg['apple_state_secret'] ?? null;
+    $jwks = $cfg['apple_jwks_url'] ?? null;
+    return [
+        'switch_on' => ($cfg['apple_signin_enabled'] ?? false) === true,
+        'services_id_set' => is_string($services) && trim($services) !== '',
+        'state_secret_set' => is_string($secret) && strlen($secret) >= 32,
+        'keys_source' => is_string($jwks) && trim($jwks) !== '' ? 'custom' : 'apple',
+        'enabled' => apple_enabled($cfg),
+        'return_url' => APPLE_CALLBACK,
+    ];
+}
+
 function apple_b64url_encode(string $raw): string {
     return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
 }

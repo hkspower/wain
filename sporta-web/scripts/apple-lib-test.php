@@ -97,6 +97,27 @@ check(apple_verified_email(['email' => 'not an address', 'email_verified' => tru
 check(apple_name_from_user_field('{"name":{"firstName":" Sara ","lastName":"Al-Ali"},"email":"x@y.z"}') === 'Sara Al-Ali', 'the first-sign-in name is trimmed and joined');
 check(apple_name_from_user_field(null) === '' && apple_name_from_user_field('not json') === '', 'no or broken name field gives an empty name, not an error');
 
+// ---- the admin card (apple_status): booleans only, the same switch as the shop, never a value
+$full = ['apple_signin_enabled' => true, 'apple_services_id' => $services, 'apple_state_secret' => $secret];
+$st = apple_status($full);
+check($st['switch_on'] === true && $st['services_id_set'] === true && $st['state_secret_set'] === true && $st['enabled'] === true,
+    'the card reads a complete setup as on');
+check($st['keys_source'] === 'apple' && $st['return_url'] === APPLE_CALLBACK, 'the card names Apple\'s own keys and the one return address to register');
+$json = json_encode($st);
+check(!str_contains((string)$json, $secret) && !str_contains((string)$json, $services), 'the card never carries the secret or the Services ID');
+$empty = apple_status([]);
+check($empty['switch_on'] === false && $empty['enabled'] === false && $empty['services_id_set'] === false && $empty['state_secret_set'] === false,
+    'nothing set: every flag is off');
+$shortSecret = apple_status(['apple_signin_enabled' => true, 'apple_services_id' => $services, 'apple_state_secret' => 'short']);
+check($shortSecret['state_secret_set'] === false && $shortSecret['enabled'] === false, 'a short state secret is not counted as set, and the shop stays off');
+check(apple_status(['apple_signin_enabled' => 'yes', 'apple_services_id' => $services, 'apple_state_secret' => $secret])['switch_on'] === false,
+    'a switch that is not the boolean true is off in the card too');
+check(apple_status(['apple_signin_enabled' => true, 'apple_services_id' => ' ', 'apple_state_secret' => $secret])['services_id_set'] === false,
+    'a blank Services ID is not counted as set');
+check(apple_status(array_merge($full, ['apple_jwks_url' => 'https://keys.example/jwks']))['keys_source'] === 'custom', 'a custom key address is named as custom');
+check(apple_status($full)['enabled'] === apple_enabled($full) && apple_status([])['enabled'] === apple_enabled([]),
+    'the card\'s enabled flag is apple_enabled() itself, for the complete and the empty setup');
+
 @unlink($jwksFile);
 echo "\n$passes ok, $fails FAIL\n";
 exit($fails === 0 ? 0 : 1);

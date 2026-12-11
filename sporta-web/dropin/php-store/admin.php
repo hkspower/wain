@@ -460,6 +460,19 @@ if ($r === 'google_unlink' && $method === 'POST') {
     store_out(['linked' => false]);
 }
 
+// ----------------------------------------------------- Sign in with Apple status
+// The admin's read-only Apple card: apple_status() in apple-lib.php (booleans and the public return address), plus how many customers
+// have signed in with Apple. No key, no secret and no setting is written here; the keys are set on the server's store configuration.
+if ($r === 'apple_status' && $method === 'GET') {
+    require_once __DIR__ . '/apple-lib.php';
+    $cfg = store_config();
+    $linked = 0;
+    if (store_column_exists($db, 'customer_accounts', 'apple_sub')) {
+        $linked = (int)$db->query("select count(*) from customer_accounts where apple_sub is not null and apple_sub <> ''")->fetchColumn();
+    }
+    store_out(apple_status($cfg) + ['linked_customers' => $linked]);
+}
+
 // ----------------------------------------------------- sign-in passcode setup
 // Enrollment is a separate, password-confirmed step. Until a current phone
 // code is verified, the secret stays in the server session and login remains

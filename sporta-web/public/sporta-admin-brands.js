@@ -26495,3 +26495,254 @@
   } catch (e) { /* a page this block does not know: leave it alone */ }
 })()
 /* ===== ADMIN CATALOGUE SEARCH 1206 - end ============================================ */
+
+/* ===== ADMIN APPLE SIGN-IN 1212 - begin ===========================================
+ * Sign in with Apple, read only (owner request 2026-12-11: "make apple login admin").
+ *
+ * A button in the Settings header ("Apple sign-in", beside "Google setup") opens a dialog that shows whether customers can sign in
+ * with Apple, what is still missing (the switch, the Services ID, the state secret), the one return address to register with
+ * Apple (with a copy button), and how many customers have signed in with Apple. The answer comes from
+ * GET /api/admin.php?r=apple_status, which is apple_status() in dropin/php-store/apple-lib.php: booleans, the key source's name and
+ * the public return address. No key, no secret and no setting is shown or written here. The keys are set on the server's store
+ * configuration (apple_signin_enabled, apple_services_id, apple_state_secret), exactly as the Google keys are.
+ *
+ * Nothing is stored in the browser. Pages are built with createElement and textContent (no innerHTML). Leading ";" because this file
+ * is a list of IIFEs.
+ */
+;(function () {
+  'use strict'
+  try {
+  if (location.pathname.indexOf('/backends') !== 0) return
+  if (window.__sportaAppleAdmin) return
+  try { Object.defineProperty(window, '__sportaAppleAdmin', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+
+  var BTN = 'data-sporta-apple-open'
+  var ROOT_ID = 'sporta-apple-admin'
+  var STYLE_ID = 'sporta-apple-admin-css'
+  var ROUTE = '/api/admin.php?r=apple_status'
+  var STR = {
+    en: {
+      open: 'Apple sign-in', title: 'Sign in with Apple', close: 'Close',
+      intro: 'Shows whether customers can sign in with Apple, what is still missing, and the address to register with Apple. Read only: the keys stay on the server.',
+      on: 'On: customers can sign in with Apple.',
+      off: 'Off: the Apple button does not show in the shop.',
+      sw: 'Switched on in the store configuration', svc: 'Services ID is set', sec: 'State secret is set (32 characters or more)', keys: 'Keys',
+      keysApple: 'Apple’s published keys', keysCustom: 'A custom key address',
+      yes: 'Yes', no: 'Missing', ret: 'Return address to register with Apple', copy: 'Copy', copied: 'Copied', copyFail: 'Copy failed: select the text and copy it.',
+      linked: '{n} customers have signed in with Apple.', linkedNone: 'No customer has signed in with Apple yet.',
+      how: 'To switch it on, set apple_signin_enabled to true, and apple_services_id and apple_state_secret (32 characters or more) in the store configuration on the server. The values are not shown here.',
+      loading: 'Reading the Apple status…', err: 'Could not read the Apple status ({s}).', again: 'Check again'
+    },
+    ar: {
+      open: 'تسجيل الدخول بـ Apple', title: 'تسجيل الدخول بـ Apple', close: 'إغلاق',
+      intro: 'يُظهر هل يمكن للزبائن تسجيل الدخول بـ Apple، وما الذي ما زال ناقصًا، والعنوان الذي يُسجَّل لدى Apple. للقراءة فقط: المفاتيح تبقى على الخادم.',
+      on: 'مفعّل: يمكن للزبائن تسجيل الدخول بـ Apple.',
+      off: 'غير مفعّل: زر Apple لا يظهر في المتجر.',
+      sw: 'مفعّل في إعدادات المتجر على الخادم', svc: 'معرّف الخدمة (Services ID) مضبوط', sec: 'سرّ الحالة مضبوط (32 حرفًا أو أكثر)', keys: 'المفاتيح',
+      keysApple: 'مفاتيح Apple المنشورة', keysCustom: 'عنوان مفاتيح مخصص',
+      yes: 'نعم', no: 'ناقص', ret: 'عنوان الرجوع الذي يُسجَّل لدى Apple', copy: 'نسخ', copied: 'تم النسخ', copyFail: 'تعذّر النسخ: حدّد النص وانسخه.',
+      linked: 'سجّل {n} من الزبائن الدخول بـ Apple.', linkedNone: 'لم يسجّل أي زبون الدخول بـ Apple بعد.',
+      how: 'للتفعيل، اضبط apple_signin_enabled على true، وapple_services_id وapple_state_secret (32 حرفًا أو أكثر) في إعدادات المتجر على الخادم. القيم لا تظهر هنا.',
+      loading: 'جارٍ قراءة حالة Apple…', err: 'تعذّر قراءة حالة Apple ({s}).', again: 'افحص من جديد'
+    }
+  }
+
+  function lang() { return /^en/i.test(document.documentElement.lang || '') ? 'en' : 'ar' }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag)
+    if (cls) n.className = cls
+    if (text !== undefined && text !== null) n.textContent = String(text)
+    return n
+  }
+  function fill(s, vars) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars && k in vars ? String(vars[k]) : m }) }
+
+  function styleOnce() {
+    if (document.getElementById(STYLE_ID)) return
+    var s = el('style', '')
+    s.id = STYLE_ID
+    s.textContent = [
+      '#' + ROOT_ID + '{position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,22,.55);display:flex;align-items:center;justify-content:center;padding:16px}',
+      '#' + ROOT_ID + ' .saa-dlg{background:#fff;color:#171a1e;border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}',
+      '#' + ROOT_ID + ' .saa-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}',
+      '#' + ROOT_ID + ' .saa-title{margin:0;font-size:1.25rem;font-weight:800;color:#171a1e}',
+      '#' + ROOT_ID + ' .saa-x,#' + ROOT_ID + ' .saa-btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}',
+      '#' + ROOT_ID + ' .saa-x{border:1px solid #d6d3cd;background:#fff;color:#171a1e}',
+      '#' + ROOT_ID + ' .saa-btn{border:0;background:#b34d00;color:#fff}',
+      '#' + ROOT_ID + ' .saa-x:focus-visible,#' + ROOT_ID + ' .saa-btn:focus-visible{outline:3px solid #b34d00;outline-offset:2px}',
+      '#' + ROOT_ID + ' .saa-sum{margin:8px 0 14px;padding:12px 14px;border-radius:12px;font-weight:700}',
+      '#' + ROOT_ID + ' .saa-sum--on{background:#e7f6ec;color:#14532d}',
+      '#' + ROOT_ID + ' .saa-sum--off{background:#fff3e6;color:#7a3a00}',
+      '#' + ROOT_ID + ' .saa-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}',
+      '#' + ROOT_ID + ' .saa-li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e5e2dc;border-radius:12px}',
+      '#' + ROOT_ID + ' .saa-badge{font-weight:800;font-size:.85rem;padding:4px 10px;border-radius:999px;white-space:nowrap}',
+      '#' + ROOT_ID + ' .saa-badge--ok{background:#e7f6ec;color:#14532d}',
+      '#' + ROOT_ID + ' .saa-badge--miss{background:#fde8e8;color:#8a1c1c}',
+      '#' + ROOT_ID + ' .saa-box{margin-top:14px;padding:12px;border:1px solid #e5e2dc;border-radius:12px}',
+      '#' + ROOT_ID + ' .saa-url{direction:ltr;text-align:start;word-break:break-all;font-family:ui-monospace,monospace;font-size:.9rem;margin:6px 0 10px}',
+      '#' + ROOT_ID + ' .saa-note{margin:12px 0 0;font-size:.92rem;line-height:1.5;color:#4b5563}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(s)
+  }
+
+  var S = { data: null, err: 0, busy: false }
+  var dlgRoot = null, onKey = null, lastFocus = null
+
+  // One GET, the same headers the admin's own calls send. A failure is shown as a status, never as a guess.
+  function read() {
+    S.busy = true
+    return fetch(ROUTE, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } })
+      .then(function (r) {
+        return r.json().catch(function () { return null }).then(function (j) { return { ok: r.ok, status: r.status, body: j } })
+      })
+      .catch(function () { return { ok: false, status: 0, body: null } })
+      .then(function (res) {
+        S.busy = false
+        if (res.ok && res.body && typeof res.body === 'object') { S.data = res.body; S.err = 0 }
+        else { S.data = null; S.err = res.status || 0 }
+        return S
+      })
+  }
+
+  function badge(ok, t) { return el('span', 'saa-badge ' + (ok ? 'saa-badge--ok' : 'saa-badge--miss'), ok ? t.yes : t.no) }
+  function item(label, ok, t) {
+    var li = el('li', 'saa-li')
+    li.appendChild(el('span', '', label))
+    li.appendChild(badge(ok, t))
+    return li
+  }
+  function copy(text, msg, t) {
+    var done = function () { msg.textContent = t.copied }
+    var fail = function () { msg.textContent = t.copyFail }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fail); return }
+    } catch (e) { /* no clipboard: the text is selectable */ }
+    fail()
+  }
+
+  function draw(body, t) {
+    body.textContent = ''
+    if (S.busy && !S.data) { body.appendChild(el('p', 'saa-note', t.loading)); return }
+    if (!S.data) { body.appendChild(el('p', 'saa-note', fill(t.err, { s: S.err ? 'HTTP ' + S.err : 'network' }))); return }
+    var d = S.data
+    var on = d.enabled === true
+    body.appendChild(el('p', 'saa-sum ' + (on ? 'saa-sum--on' : 'saa-sum--off'), on ? t.on : t.off))
+    var list = el('ul', 'saa-list')
+    list.appendChild(item(t.sw, d.switch_on === true, t))
+    list.appendChild(item(t.svc, d.services_id_set === true, t))
+    list.appendChild(item(t.sec, d.state_secret_set === true, t))
+    var keys = el('li', 'saa-li')
+    keys.appendChild(el('span', '', t.keys))
+    keys.appendChild(el('span', 'saa-badge saa-badge--ok', d.keys_source === 'custom' ? t.keysCustom : t.keysApple))
+    list.appendChild(keys)
+    body.appendChild(list)
+    var box = el('div', 'saa-box')
+    box.appendChild(el('div', '', t.ret))
+    var url = el('p', 'saa-url', d.return_url || '')
+    url.setAttribute('dir', 'ltr')
+    box.appendChild(url)
+    var msg = el('span', 'saa-note', '')
+    msg.setAttribute('role', 'status')
+    var cp = el('button', 'saa-btn', t.copy)
+    cp.type = 'button'
+    cp.addEventListener('click', function () { copy(d.return_url || '', msg, t) })
+    box.appendChild(cp)
+    box.appendChild(msg)
+    body.appendChild(box)
+    var n = Number(d.linked_customers) || 0
+    body.appendChild(el('p', 'saa-note', n > 0 ? fill(t.linked, { n: n }) : t.linkedNone))
+    body.appendChild(el('p', 'saa-note', t.how))
+  }
+  function refresh(body, t) {
+    S.busy = true
+    draw(body, t)
+    read().then(function () { if (dlgRoot && dlgRoot.isConnected) draw(body, t) })
+  }
+
+  function closeDialog() {
+    if (dlgRoot) { dlgRoot.remove(); dlgRoot = null }
+    if (onKey) { document.removeEventListener('keydown', onKey, true); onKey = null }
+    if (lastFocus && lastFocus.isConnected) { try { lastFocus.focus() } catch (e) { /* courtesy */ } }
+    lastFocus = null
+  }
+  function openDialog(opener) {
+    closeDialog()
+    styleOnce()
+    var t = STR[lang()]
+    lastFocus = opener
+    var root = el('div', '')
+    root.id = ROOT_ID
+    var dlg = el('div', 'saa-dlg')
+    dlg.setAttribute('role', 'dialog')
+    dlg.setAttribute('aria-modal', 'true')
+    dlg.setAttribute('aria-labelledby', ROOT_ID + '-title')
+    var head = el('div', 'saa-head')
+    var h = el('h2', 'saa-title', t.title)
+    h.id = ROOT_ID + '-title'
+    var x = el('button', 'saa-x', t.close)
+    x.type = 'button'
+    x.addEventListener('click', closeDialog)
+    head.appendChild(h)
+    head.appendChild(x)
+    dlg.appendChild(head)
+    dlg.appendChild(el('p', 'saa-note', t.intro))
+    var body = el('div', '')
+    body.setAttribute('aria-live', 'polite')
+    dlg.appendChild(body)
+    var again = el('button', 'saa-btn', t.again)
+    again.type = 'button'
+    again.style.marginTop = '12px'
+    again.addEventListener('click', function () { refresh(body, t) })
+    dlg.appendChild(again)
+    root.appendChild(dlg)
+    onKey = function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); closeDialog(); return }
+      if (e.key !== 'Tab') return
+      var f = Array.prototype.filter.call(dlg.querySelectorAll('button'), function (n) { return !n.disabled })
+      if (!f.length) return
+      var first = f[0], last = f[f.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey, true)
+    document.body.appendChild(root)
+    dlgRoot = root
+    refresh(body, t)
+    x.focus()
+  }
+
+  // The button sits in the Settings header, beside "Google setup". The page is found by its heading, as the Google card does.
+  function settingsHeading() {
+    var hs = document.querySelectorAll('.admin-page h1')
+    for (var i = 0; i < hs.length; i++) {
+      var s = (hs[i].textContent || '').replace(/\s+/g, ' ').trim()
+      if ((s === 'Settings' || s === 'الإعدادات') && hs[i].offsetParent !== null) return hs[i]
+    }
+    return null
+  }
+  function ensure() {
+    try {
+      var h = settingsHeading(), have = document.querySelector('[' + BTN + ']')
+      if (!h) { if (have) have.remove(); return }
+      if (have && have.isConnected && have.closest('.admin-page') === h.closest('.admin-page')) return
+      if (have) have.remove()
+      var head = h.closest('.admin-page-header') || h.parentElement
+      if (!head) return
+      var b = el('button', 'rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700', STR[lang()].open)
+      b.type = 'button'
+      b.setAttribute(BTN, '1')
+      b.style.whiteSpace = 'nowrap'
+      b.style.flexShrink = '0'
+      b.style.height = '2.5rem'
+      b.style.lineHeight = '1.25rem'
+      b.addEventListener('click', function () { openDialog(b) })
+      head.appendChild(b)
+    } catch (e) { /* a page this block does not know: leave it alone */ }
+  }
+  function soon() { ensure(); setTimeout(ensure, 120); setTimeout(ensure, 400); setTimeout(ensure, 1200) }
+  document.addEventListener('click', soon, true)
+  window.addEventListener('popstate', soon)
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) soon() })
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon, { once: true }); else setTimeout(soon, 600)
+  } catch (e) { /* the admin keeps working without the Apple card */ }
+})()
+/* ===== ADMIN APPLE SIGN-IN 1212 - end ============================================= */

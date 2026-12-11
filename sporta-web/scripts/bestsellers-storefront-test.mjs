@@ -151,7 +151,7 @@ const MUTANTS = [
     name: 'no four-product minimum',
     from: 'return items.length >= MIN ? items : []',
     to: 'return items.length >= 1 ? items : []',
-    run: () => probe('/', { api: THREE, js: null }),
+    run: (js) => probe('/', { api: THREE, js }),
     red: (f) => f.present
   },
   {
@@ -163,8 +163,8 @@ const MUTANTS = [
   },
   {
     name: 'English links lose ?lang=en',
-    from: "(l === 'en' ? '?lang=en' : '')",
-    to: "('')",
+    from: "a.href = '/product/' + encodeURIComponent(String(p.slug)) + (l === 'en' ? '?lang=en' : '')",
+    to: "a.href = '/product/' + encodeURIComponent(String(p.slug))",
     run: (js) => probe('/?lang=en', { api: OK, js }),
     red: (f) => f.hrefs.some((h) => !h.endsWith('?lang=en'))
   },
