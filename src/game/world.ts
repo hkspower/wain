@@ -7698,6 +7698,9 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
       signFaceMat(signTexture("LOVE STREET", "شارع الحب", "2ND RING RD"))
     );
     board.position.y = 4.2;
+    // In front of the post, not through it: the post's top two thirds of a
+    // metre stood in front of the lower lines of the board ("LOVE S|TREET").
+    board.position.z = 0.16;
     g.add(board);
     const p = new THREE.Vector3();
     const tmp2 = new THREE.Vector3();
