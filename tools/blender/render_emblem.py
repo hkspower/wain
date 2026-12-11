@@ -9,7 +9,7 @@ changes in cars.ts this file has to be changed too (the header there says so).
 
 Built as stacked layers, back to front:
   keyline   the ember outline: the whole mark, a touch bigger, glowing
-  ink       horns and skull as dark brushed metal
+  body      horns and skull: white enamel (default) or dark ink
   eyes      ember inlays, lit from inside
   teeth     ember inlays along the jaw
 """
@@ -27,6 +27,8 @@ ap.add_argument("--width", type=int, default=2560)
 ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=128)
 ap.add_argument("--preview", action="store_true")
+ap.add_argument("--body", choices=("white", "ink"), default="white",
+                help="white: the Demon Hunter cut, a white skull on an ember keyline; ink: the dark crew badge")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 args = ap.parse_args(argv)
 if args.preview:
@@ -136,15 +138,16 @@ sc = bpy.context.scene
 
 ember = mat_ember("ember")
 ink = mat_metal("ink", (0.02, 0.019, 0.026), rough=0.42, metal=0.0, spec=0.12)
-bone = mat_metal("bone", (0.42, 0.40, 0.46), rough=0.22)  # the paint's bone cut, brushed
+white = mat_metal("white", (0.86, 0.86, 0.88), rough=0.3, metal=0.0, spec=0.35)  # gloss white enamel
+body = white if args.body == "white" else ink
 
 # Back to front along Z. The keyline is the mark grown a few per cent behind it.
 flat("keyline-horn-l", scaled(horn(-1), 1.045), -0.008, 0.006, ember)
 flat("keyline-horn-r", scaled(horn(1), 1.045), -0.008, 0.006, ember)
 flat("keyline-skull", scaled(skull(), 1.045), -0.008, 0.006, ember)
-flat("horn-l", horn(-1), 0.000, 0.008, ink)
-flat("horn-r", horn(1), 0.000, 0.008, ink)
-flat("skull", skull(), 0.003, 0.010, ink)
+flat("horn-l", horn(-1), 0.000, 0.008, body)
+flat("horn-r", horn(1), 0.000, 0.008, body)
+flat("skull", skull(), 0.003, 0.010, body)
 for s in (-1, 1):
     flat(f"eye-{s}", eye(s), 0.012, 0.004, ember)
 flat("teeth", teeth(), 0.012, 0.004, ember)
@@ -168,7 +171,7 @@ def area(name, loc, target, energy, size, color):
     ob.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 
 
-area("Key", Vector((0.35, -0.5, 0.55)), (0, 0, 0), 6.0, 0.6, (1.0, 0.95, 0.9))
+area("Key", Vector((0.35, -0.5, 0.55)), (0, 0, 0), 6.0, 0.6, (1.0, 1.0, 1.0))
 area("Rim", Vector((-0.45, 0.4, 0.35)), (0, 0, 0), 18.0, 0.35, (1.0, 0.62, 0.22))
 area("Fill", Vector((0.5, 0.2, 0.1)), (0, 0, 0), 3.0, 0.8, (0.55, 0.65, 1.0))
 
@@ -195,7 +198,7 @@ cam.location = Vector((0.05, -0.24, 1.22))
 cam.rotation_euler = (Vector((0, 0, 0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 
 os.makedirs(args.out, exist_ok=True)
-path = os.path.abspath(os.path.join(args.out, "demon-emblem.png"))
+path = os.path.abspath(os.path.join(args.out, f"demon-emblem-{args.body}.png"))
 sc.render.filepath = path
 bpy.ops.render.render(write_still=True)
 print(f"[emblem] -> {path}")
