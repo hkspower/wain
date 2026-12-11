@@ -33,8 +33,10 @@
         "deploy": "deploy-20261210T201544Z-e003175"
       },
       "dropin/php-store/assistant-faq.php": {
-        "ref": "7aa53a69",
-        "deploy": "deploy-20261210T201544Z-e003175"
+        "ref": "17c240128f4b6dcdc04ae184a0f2a8cb94983e1b",
+        "deploy": "deploy-20261211T044401Z-ec80a94",
+        "date": "2026-12-11",
+        "note": "Deployed 2026-12-11 04:44 UTC (DEPLOY_OK, 1 replaced, 339875 -> 340182 bytes, from the release snapshot ec80a947 that was reverted on the branch). The identity question (\"is the assistant a real person\") is answered as what it is. Undo: compose --rollback deploy-20261211T044401Z-ec80a94."
       },
       "dropin/php-store/.htaccess": {
         "ref": "721a8980",
