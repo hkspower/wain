@@ -1988,29 +1988,6 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
 }
 /* ==== end ADD FULL WIDTH 1125 */
 
-/* ==== ADD MODERN 1213, grid cards (owner, 2026-12-10: "make add to cart ux ui style modern"; the product page part is in
- *      sporta-product-fix.css) ======================================================================================
- * [am-5] the card's add button keeps its orange, its width, its height and its words: it gains a soft orange glow under it, a
- *        deeper one on hover, and a press. The press is the `scale` property, not `transform`: the button's transform and
- *        translate are pinned with !important by the earlier card rules, so the shop's scale(.97) never reached it. None with
- *        reduced motion. */
-:root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden):not(:disabled) {
-  box-shadow: 0 6px 16px -8px rgba(255, 123, 23, 0.55) !important;   /* .catalog-card-add (the copy keeps the class) pins its own with !important */
-  transition: scale 120ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-@media (hover: hover) and (pointer: fine) {
-  :root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden):not(:disabled):hover {
-    box-shadow: 0 10px 22px -10px rgba(255, 123, 23, 0.7) !important;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root .storefront-root .product-grid-card .sporta-add-out__btn:not(.hidden):not(:disabled):active {
-    scale: 0.97;
-  }
-}
-/* ==== end ADD MODERN 1213, grid cards */
-
 /* ==== CATEGORY FULL WIDTH 1124 (owner: "make full width catogory") ==========================================
  * The home page's category tiles sat inside the page's 1323 px reading column, so on a wide screen they stopped short of
  * the edges. The section that holds them takes the full width; its side padding stays as it was. */
@@ -2025,7 +2002,7 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
  * cards do not change. The compiled app keeps its state; nothing is deleted from the page. The full-width layout below is kept so it
  * can come back with one line (display: flex). Catalogue and admin filters are not touched here. */
 :root .storefront-root .catalog-page .catalog-filters {
-  display: flex !important;   /* CATEGORIES-1202 chips shown again (owner, 2026-12-10: "show the chips"); this selector outranks sporta-grid.css's hide */
+  display: none !important;
   flex-wrap: wrap;
   gap: .5rem;
   width: 100%;
@@ -2230,18 +2207,10 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
  * same 20 px as the account, language and bag icons on every width (it was 34 px on a phone, 41-42 px on tablet and desktop). Its
  * 44 px / 46 px control box does not change, so the tap target stays. */
 :root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock > svg {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
-@media (min-width: 640px) {
-  :root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock > svg { width: 30px; height: 30px; }
-}
-/* ==== CLOCK 1212 (owner, 2026-12-10: "scan analoge clock make better design and size"): the Kuwait clock is drawn at its design size, 28 px
- * on a phone and 30 px from 640 px, in the same 44 / 46 px box, so the tap target does not change. The 2026-12-03 rule drew it at 20 px
- * like the icons, which left the hands and the second hand as hairlines. The compiled shapes keep their own widths (hands 3.8 and 2.7
- * units, ticks 2.2 and 1.2, ring 1); the second hand is a visible orange line of 1.6 units (it was 0.9). The face ring: sporta-clock.css. */
-:root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock [data-hand="second"] line:nth-child(2) { stroke-width: 1.6px; }
-/* end CLOCK 1212 */
+/* end TOPBAR ICONS 1120 */
 /* ==== TOPBAR ACCOUNT 1120 (2026-11-19, owner: "remove sporta ai icons from topbar put account profile icons"; script: sporta-features.js TOPBAR ACCOUNT; proof: npm run test:topbar-account-1120) ====
  * The Sporta AI button is not shown in the top bar any more and an account icon stands in its place, beside the clock. The AI button
  * stays in the page (nothing of the compiled header is removed: React keeps rendering it, the assistant's code and its panel are
@@ -2532,7 +2501,12 @@ img.h-18.w-18.rounded-xl.object-cover {
 :root .campaign-cart-drawer svg.sporta-icon[width="13"] { width: 14px; height: 14px; }
 :root .campaign-cart-drawer svg.sporta-icon[width="15"] { width: 16px; height: 16px; }
 
-/* [id-2] (the top-bar clock's shapes were flattened to 1.5px here) is retired by CLOCK 1212 above. */
+/* [id-2] THE TOP-BAR CLOCK draws its face with stroke-width 1 on each shape (the attribute on the shapes, which a rule on the svg does
+ *        not override): a hairline beside the 1.5px account and language icons. It is 1.5px, as those are. */
+:root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock svg,
+:root :is(.storefront-root, .campaign-cart-drawer) .app-header .clock svg * {
+  stroke-width: 1.5px;
+}
 
 /* [id-3] THE CHECKOUT's DONE STEP is the text "✓" in its number circle (a font glyph: a different weight in Arabic, and a different
  *        centre). It is the set's check, drawn as a background of the circle at the 1.5px tier (2.57 user units on a 14px box), in the
