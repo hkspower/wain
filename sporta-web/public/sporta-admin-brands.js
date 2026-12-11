@@ -13571,6 +13571,20 @@
     '.admin-shell .admin-page .spt-value{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #e2e8f0;border-radius:.75rem;background:#f8fafc;color:#0f172a;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
     '.spt-value-amount{display:block;font-size:1.125rem;font-weight:800;font-variant-numeric:tabular-nums}',
     '.spt-flat-list{margin:0;padding-inline-start:1.25rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;overflow-wrap:anywhere}',
+    // NEEDS ATTENTION (owner, 2026-12-11: "improve invetory"): the panel at the top of the notes box. The prefix out-ranks the admin's own button rule.
+    '.admin-shell .admin-page .spt-attn{box-sizing:border-box;margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #e2e8f0;border-radius:.75rem;background:#fff;color:#0f172a;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
+    '.spt-attn-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.25rem 0 0;padding:0;list-style:none}',
+    '.admin-shell .admin-page .spt-attn-chip{box-sizing:border-box;display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
+    '.admin-shell .admin-page .spt-attn-chip[aria-expanded="true"]{border-color:#4f46e5;background:#eef2ff}',
+    '.admin-shell .admin-page .spt-attn-chip:focus-visible,.admin-shell .admin-page .spt-attn-go:focus-visible{outline:3px solid #4f46e5;outline-offset:2px}',
+    '.admin-shell .admin-page .spt-attn-chip:disabled{border-color:#e2e8f0;background:#f8fafc;color:#64748b;cursor:default}',
+    '.spt-attn-n{min-width:1.75rem;padding:.125rem .5rem;border-radius:999px;background:#fef3c7;color:#78350f;text-align:center;font-variant-numeric:tabular-nums}',
+    '.spt-attn-hint,.spt-attn-more{margin:.5rem 0 0;color:#64748b}',
+    '.spt-attn-list{display:grid;gap:0;margin:.5rem 0 0;padding:0;list-style:none}',
+    '.spt-attn-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.375rem 0;border-top:1px solid #f1f5f9}',
+    '.spt-attn-what{display:block;font-weight:700;overflow-wrap:anywhere}',
+    '.spt-attn-sub{display:block;color:#64748b;font-variant-numeric:tabular-nums}',
+    '.admin-shell .admin-page .spt-attn-go{box-sizing:border-box;min-height:2.75rem;padding:0 .75rem;border:1px solid #cbd5e1;border-radius:.75rem;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer}',
     // PRODUCT-INFO-1220: category, price and sale under the product name (one line, grey, figures kept together)
     '.spt-info{display:block;margin-top:.125rem;font-size:.75rem;line-height:1.4;color:#64748b;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}'
   ].join('\n')
@@ -13632,14 +13646,14 @@
           if (x && /\b320\b/.test(x[2])) small[x[1]] = true
         })
         // PLACEHOLDER STOCK: a product whose sizes all show the same count above zero (two or more sizes). Read only.
-        var bySlug = {}
-        v.rows.forEach(function (r) { if (r && r.slug) { var s = String(r.slug); (bySlug[s] = bySlug[s] || []).push(Number(r.stock) || 0) } })
+        var bySlug = {}, nameOf = {}
+        v.rows.forEach(function (r) { if (r && r.slug) { var s = String(r.slug); (bySlug[s] = bySlug[s] || []).push(Number(r.stock) || 0); if (!nameOf[s]) nameOf[s] = clean(r.name_en) } })
         var flat = []
         Object.keys(bySlug).sort().forEach(function (s) {
           var a = bySlug[s]
-          if (a.length >= 2 && a[0] > 0 && a.every(function (n) { return n === a[0] })) flat.push({ slug: s, n: a[0], sizes: a.length })
+          if (a.length >= 2 && a[0] > 0 && a.every(function (n) { return n === a[0] })) flat.push({ slug: s, name: nameOf[s] || s, n: a[0], sizes: a.length })
         })
-        maps = { bySku: bySku, prod: prod, small: small, flat: flat, basis: basisOf(v.rows) }
+        maps = { bySku: bySku, prod: prod, small: small, flat: flat, basis: basisOf(v.rows), attn: attentionOf(v.rows, flat) }
         cache = {}
         loadedAt = Date.now()
         return true
@@ -13775,13 +13789,159 @@
   }
   function pct(part, whole) { return whole > 0 ? Math.round(part / whole * 100) : null }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many) }
+  /* NEEDS ATTENTION (owner, 2026-12-11: "improve invetory", the needs-attention view). Five groups of sizes that need a look, worked out
+   * from the same stock list the block already reads (no new request, nothing written): SOLD OUT (no stock), LOW (stock above zero and
+   * at or under the size's own low-stock level; a sold-out size is not counted twice), NO COST (no unit cost, so the size is in no
+   * margin), PRICED UNDER COST (the shop's price is below the unit cost, compared in whole fils) and PLACEHOLDER (a product with the
+   * same count in every size, from loadMaps). A group is a button with its count; a button opens its list, twelve lines at most, and
+   * each line can put its item code (or the product's name) in the screen's own search box. Suite: npm run test:admin-inventory-attention. */
+  var ATTN_MAX = 12, ATTN_ORDER = ['out', 'low', 'nocost', 'under', 'flat'], attnOpen = ''
+  var ATXT = {
+    en: {
+      title: 'Needs attention', none: 'Nothing needs attention right now.', show: 'Show in table',
+      more: function (n) { return 'and ' + n + ' more' },
+      label: { out: 'Sold out', low: 'Low stock', nocost: 'No cost', under: 'Priced under cost', flat: 'Placeholder stock' },
+      hint: { out: 'Sizes with no stock left.', low: 'Sizes at or under their low-stock level.', nocost: 'Sizes with no unit cost: they are in no margin.', under: 'Sizes priced below what they cost.', flat: 'Products with the same count in every size. Check these are real counts.' },
+      stock: function (s, l) { return 'Stock ' + s + (l > 0 ? ', low level ' + l : '') },
+      price: function (p) { return 'Price ' + money(Math.round(p * 1000)) },
+      priceCost: function (p, c) { return 'Price ' + money(Math.round(p * 1000)) + ', cost ' + money(Math.round(c * 1000)) },
+      each: function (n, sizes) { return n + ' in each of ' + sizes + ' sizes' }
+    },
+    ar: {
+      title: 'يحتاج انتباهًا', none: 'لا شيء يحتاج انتباهًا الآن.', show: 'عرض في الجدول',
+      more: function (n) { return 'و' + n + ' أخرى' },
+      label: { out: 'نفد من المخزون', low: 'مخزون منخفض', nocost: 'بلا تكلفة', under: 'مسعّر بأقل من التكلفة', flat: 'مخزون افتراضي' },
+      hint: { out: 'مقاسات لم يبقَ منها مخزون.', low: 'مقاسات عند حدّ الانخفاض أو دونه.', nocost: 'مقاسات بلا تكلفة للوحدة: ليست في أي هامش.', under: 'مقاسات سعرها أقل من تكلفتها.', flat: 'منتجات بالعدد نفسه في كل مقاس. تأكد أنها أعداد حقيقية.' },
+      stock: function (s, l) { return 'المخزون ' + s + (l > 0 ? '، حدّ الانخفاض ' + l : '') },
+      price: function (p) { return 'السعر ' + money(Math.round(p * 1000)) },
+      priceCost: function (p, c) { return 'السعر ' + money(Math.round(p * 1000)) + '، التكلفة ' + money(Math.round(c * 1000)) },
+      each: function (n, sizes) { return n + ' في كل مقاس من ' + (sizes === 2 ? 'مقاسين' : sizes >= 3 && sizes <= 10 ? sizes + ' مقاسات' : sizes + ' مقاسًا') }
+    }
+  }
+  function attnLang() { return /^ar/i.test(document.documentElement.lang || '') ? 'ar' : 'en' }
+  function attentionOf(rows, flat) {
+    var g = { out: [], low: [], nocost: [], under: [], flat: flat || [] }
+    ;(rows || []).forEach(function (r) {
+      if (!r || !r.sku) return
+      var stock = Math.trunc(Number(r.stock) || 0), low = Math.max(0, Math.trunc(Number(r.low_stock_threshold) || 0))
+      var c = r.unit_cost_kwd, costed = !(c == null || c === '' || !isFinite(Number(c)))
+      var priced = !(r.price == null || r.price === '' || !isFinite(Number(r.price)))
+      var it = { sku: String(r.sku), name: clean(r.name_en) || String(r.slug || ''), size: clean(r.size), stock: stock, low: low, price: priced ? Number(r.price) : null, cost: costed ? Number(c) : null }
+      if (stock <= 0) g.out.push(it)
+      else if (low > 0 && stock <= low) g.low.push(it)
+      if (!costed) g.nocost.push(it)
+      else if (priced && Math.round(Number(r.price) * 1000) < Math.round(Number(c) * 1000)) g.under.push(it)
+    })
+    var byName = function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : a.size < b.size ? -1 : a.size > b.size ? 1 : 0 }
+    ;['out', 'low', 'nocost', 'under'].forEach(function (k) { g[k].sort(byName) })
+    return g
+  }
+  /** The screen's own search box: a text or search input BEFORE the table that says "search" (placeholder or label), and is on show.
+   *  Not the first text input: the compiled screen also has an expenses form with text inputs. */
+  function searchBoxOf(inv) {
+    var inputs = document.querySelectorAll('input')
+    for (var i = 0; i < inputs.length; i++) {
+      var x = inputs[i], t = (x.getAttribute('type') || 'text').toLowerCase()
+      if (t !== 'search' && t !== 'text') continue
+      if (!(inv.table.compareDocumentPosition(x) & 2)) continue
+      if (!x.getClientRects().length) continue
+      if (/search|بحث/i.test((x.getAttribute('placeholder') || '') + ' ' + (x.getAttribute('aria-label') || ''))) return x
+    }
+    return null
+  }
+  /** Put a word in the search box the way a keystroke does: the native setter and an input event, so the compiled (controlled) field hears it. */
+  function showInTable(text) {
+    var inv = findInventory(), box = inv && searchBoxOf(inv)
+    if (!box) return
+    var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+    if (d && d.set) d.set.call(box, text); else box.value = text
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+    try { box.scrollIntoView({ block: 'nearest' }) } catch (e) { /* the filter still applies */ }
+  }
+  function attnLine(k, it, tx) {
+    if (k === 'flat') return { what: it.name, sub: tx.each(it.n, it.sizes), find: it.name }
+    var sub = k === 'under' ? tx.priceCost(it.price, it.cost) : k === 'nocost' ? (it.price == null ? '' : tx.price(it.price)) : tx.stock(it.stock, it.low)
+    return { what: it.name + (it.size ? ' · ' + it.size : '') + ' · ' + it.sku, sub: sub, find: it.sku }
+  }
+  function attnKey(g, tx, canShow) {
+    var parts = [attnLang(), attnOpen, canShow ? 1 : 0]
+    ATTN_ORDER.forEach(function (k) {
+      parts.push(k + ':' + g[k].map(function (it) { return k === 'flat' ? it.slug + '.' + it.n + '.' + it.sizes : [it.sku, it.stock, it.low, it.price, it.cost].join('.') }).join(','))
+    })
+    return parts.join('#')
+  }
+  function redrawAttention(k) {
+    var inv = findInventory()
+    if (!inv || !maps) return
+    var box = notesBox(inv)
+    attentionPanel(box)
+    var again = box.querySelector('#spt-attn [data-attn="' + k + '"]')
+    if (again) again.focus()
+  }
+  /** The panel is the first child of the notes box; it has its own key, so a press (or new stock figures) redraws it alone. */
+  function attentionPanel(box) {
+    var inv = findInventory()
+    if (!inv || !maps || !maps.attn) return
+    var g = maps.attn, tx = ATXT[attnLang()], canShow = !!searchBoxOf(inv)
+    var key = attnKey(g, tx, canShow), old = document.getElementById('spt-attn')
+    if (old && old.getAttribute('data-key') === key && box.firstChild === old) return
+    var panel = el('div', 'spt-attn')
+    panel.id = 'spt-attn'
+    panel.setAttribute('role', 'note')
+    panel.setAttribute('data-key', key)
+    panel.appendChild(el('p', 'spt-flat-title', tx.title))
+    // Nothing in any group: one sentence. Otherwise all five groups are shown, so the row does not change shape; an empty one is a dimmed, disabled button.
+    var any = ATTN_ORDER.some(function (k) { return g[k].length > 0 })
+    if (!any) {
+      panel.appendChild(el('p', null, tx.none))
+    } else {
+      var ul = el('ul', 'spt-attn-chips')
+      ATTN_ORDER.forEach(function (k) {
+        var b = el('button', 'spt-attn-chip')
+        b.type = 'button'
+        b.setAttribute('data-attn', k)
+        if (!g[k].length) b.disabled = true
+        b.setAttribute('aria-expanded', attnOpen === k ? 'true' : 'false')
+        b.appendChild(el('span', 'spt-attn-n', String(g[k].length)))
+        b.appendChild(el('span', null, tx.label[k]))
+        b.addEventListener('click', function () {
+          attnOpen = attnOpen === k ? '' : k
+          redrawAttention(k)
+        })
+        var li = el('li'); li.appendChild(b); ul.appendChild(li)
+      })
+      panel.appendChild(ul)
+      if (attnOpen && g[attnOpen] && g[attnOpen].length) {
+        var list = g[attnOpen], shown = list.slice(0, ATTN_MAX)
+        panel.appendChild(el('p', 'spt-attn-hint', tx.hint[attnOpen]))
+        var items = el('ul', 'spt-attn-list')
+        shown.forEach(function (it) {
+          var line = attnLine(attnOpen, it, tx), li = el('li', 'spt-attn-item'), txt = el('span')
+          txt.appendChild(el('span', 'spt-attn-what', line.what))
+          if (line.sub) txt.appendChild(el('span', 'spt-attn-sub', line.sub))
+          li.appendChild(txt)
+          if (canShow) {
+            var go = el('button', 'spt-attn-go', tx.show)
+            go.type = 'button'
+            go.addEventListener('click', function () { showInTable(line.find) })
+            li.appendChild(go)
+          }
+          items.appendChild(li)
+        })
+        panel.appendChild(items)
+        if (list.length > shown.length) panel.appendChild(el('p', 'spt-attn-more', tx.more(list.length - shown.length)))
+      }
+    }
+    if (old) old.remove()
+    box.insertBefore(panel, box.firstChild)
+  }
   function flatBand(inv) {
     styleOnce()
     var box = notesBox(inv)
     var b = maps.basis || basisOf([])
     var list = maps.flat || []
     var key = [b.costFils, b.costedPieces, b.pieces, b.marginFils, b.retailCostedFils, b.uncostedRetailFils, list.map(function (x) { return x.slug + ':' + x.n + ':' + x.sizes }).join('|')].join('#')
-    if (box.getAttribute('data-key') === key) return
+    if (box.getAttribute('data-key') === key) { attentionPanel(box); return }
     box.setAttribute('data-key', key)
     box.textContent = ''
     var val = el('div', 'spt-value')
@@ -13806,6 +13966,7 @@
       band.appendChild(ul)
       box.appendChild(band)
     }
+    attentionPanel(box)
   }
   /** The compiled screen's own figures for margin and after-expenses are worked out on ALL pieces (see basisOf). Their text is
    *  rewritten here, in place, to the costed basis the box above states: the value text node and the sub-line only (nodeValue, the

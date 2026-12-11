@@ -275,6 +275,7 @@
       "admin-product-onoff",
       "admin-inventory-photos",
       "admin-inventory-costs",
+      "admin-inventory-attention",
       "admin-inventory-product-editor",
       "admin-fabric",
       "admin-catalogue-settings",
@@ -3525,6 +3526,20 @@
       "minOk": 37,
       "parse": "auto",
       "measuredSec": 21,
+      "quick": false,
+      "triggers": [
+        "@admin-addon",
+        "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "admin-inventory-attention",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 300,
+      "minOk": 36,
+      "parse": "auto",
+      "measuredSec": 60,
       "quick": false,
       "triggers": [
         "@admin-addon",
