@@ -10,7 +10,7 @@
 # which is not a secret but is not an endpoint either.
 # The cron scripts are CLI-only on the VPS (host cron runs `docker exec ... php cron-*.php`). Over the web they took the
 # cron key in the URL (?key=), which lands in access logs and signs invoice, receipt and review links: denied by name.
-<FilesMatch "^(config\.php|config\.example\.php|store\.php|seo-config\.php|seo-runtime\.php|crm\.php|returns\.php|cron-auth\.php|cron-stock\.php|cron-fulfilment\.php|cron-voice\.php|cron-whatsapp\.php|cron-birthday\.php|customer-auth\.php|preflight\.php|setup-admin\.php|catalogue\.php|site-icon\.php|product-listable\.php|apple-lib\.php|apple-settings\.php|.*\.sql)$">
+<FilesMatch "^(config\.php|config\.example\.php|store\.php|seo-config\.php|seo-runtime\.php|crm\.php|returns\.php|cron-auth\.php|cron-stock\.php|cron-fulfilment\.php|cron-voice\.php|cron-whatsapp\.php|cron-birthday\.php|customer-auth\.php|preflight\.php|setup-admin\.php|catalogue\.php|site-icon\.php|product-listable\.php|bestsellers\.php|apple-lib\.php|apple-settings\.php|.*\.sql)$">
   Require all denied
 </FilesMatch>
 
