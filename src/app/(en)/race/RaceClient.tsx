@@ -1469,6 +1469,16 @@ function raceCut(): { w: number; h: number } | null {
   const [feed, setFeed] = useState<FeedMsg[]>([]);
   // PvP
   const [invite, setInvite] = useState<DuelInvite | null>(null);
+  // Dev handle, same contract as __grnAttract: the challenge dialog only
+  // appears when another driver calls you, so a render of it needs a way to
+  // raise one without a second player on the hub. Removed on unmount.
+  useEffect(() => {
+    const w = window as unknown as { __grnInvite?: (inv: DuelInvite | null) => void };
+    w.__grnInvite = (inv) => setInvite(inv);
+    return () => {
+      delete w.__grnInvite;
+    };
+  }, []);
   const [duelResult, setDuelResult] = useState<{ won: boolean; reason: string; wager: number } | null>(null);
   /** The length of the race being set up. Opens on the rival's own — see
    *  RivalDef.distance — and the player is free to change it. */
