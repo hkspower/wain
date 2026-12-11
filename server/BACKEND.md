@@ -365,3 +365,23 @@ be switched off.
 - Public: `GET /api/v1/cars/availability` -> `{disabled:[ids]}`; the game
   client (cloud.ts) reads it and refreshes every five minutes.
 - Tests: `server/test/availability.test.mjs`; `tests/cloud.mjs` step "shop".
+
+## Player sign-in (src/app/(en)/race/AccountPanel.tsx)
+
+In the game's Settings, under the profile chip (only when the cloud is on):
+
+- A guest can **keep the profile** by linking an email: code by email
+  (`/v1/auth/email/start`, `/verify`). A linked account shows the masked
+  email and can sign out of the device (`/v1/auth/logout`).
+- **I already have an account** (new device): a warning that the account's
+  progress replaces this device's, then a code (`/v1/auth/login/start`,
+  `/verify`). The client takes the returned token, skips the one-time import
+  and pulls, so the server's save wins.
+- Errors (wrong or expired code, rate limit with `retryAfter`, email already
+  on another account, email disabled, offline) are shown in English and
+  Arabic. Sending real codes needs `SMTP_HOST/PORT/USER/PASS/FROM` on the
+  server; without them (and outside production) a dry-run mailer keeps the
+  codes in memory.
+- `tests/helpers/dev-backend.mjs` runs the backend on its own with that
+  dry-run mailer and `GET /__outbox`; `tests/account.mjs` drives link, wrong
+  code, sign-in on a second browser, taken email and sign-out against it.
