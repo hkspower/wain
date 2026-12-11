@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "comment": "What is LIVE on the VPS, read from the \"Deployed ...\" records in CLAUDE.md on 2026-11-19. DATA THE PERSON UPDATES AFTER EACH DEPLOY (edit it in the commit that records the deploy). The gate reads \"ref\" for --changed (the oldest live ref, so it errs on running more) and the per-area refs for the readiness diff (git diff --name-status <ref> HEAD for each file). Files not named below fall back to the area default. A wrong entry only mis-lists what a release contains: the plan's \"live bytes -> release bytes\" line is the real check.",
-  "updated": "2026-11-26",
+  "updated": "2026-12-11",
   "ref": "e7db91439fa991f27f551783efeb7d56c7994390",
   "refNote": "the 2026-11-18 13:05 full backend release; every live add-on and the API are at or after it except the few files listed below with older refs",
   "api": {
@@ -13,8 +13,10 @@
     "knetPayNote": "deploy-20261209T090835Z-dff7c59 (2026-12-09 09:08 UTC, DEPLOY_OK, --only knet,pay): knet/knet.php and pay/callback.php replaced (loyalty earn hook, guarded by function_exists until loyalty.php is live). Undo: compose --rollback deploy-20261209T090835Z-dff7c59. Every other knet/ and pay/ file equals dff7c59b.",
     "files": {
       "dropin/php-store/admin.php": {
-        "ref": "709232c0",
-        "note": "deploy-20261211T083854Z-709232c"
+        "ref": "f347877a4ca7d01074c867c96727b5948532c583",
+        "deploy": "deploy-20261211T150220Z-f347877",
+        "date": "2026-12-11",
+        "note": "Sign in with Apple release (owner: deploy, 2026-12-11 15:02 UTC, DEPLOY_OK, 1 added, 5 replaced): the release commit is f347877a4ca7d01074c867c96727b5948532c583 (snapshot, reverted on the branch by the next commit). Undo: compose --rollback deploy-20261211T150220Z-f347877. The live API tree was 709232c0 for these files; the change is the owner-editable Apple settings (apple-settings.php new, admin.php routes apple_status / apple_settings / apple_settings_save, apple-lib.php checks, apple-auth.php reads the saved row, .htaccess denies the two include files). No migration; no row exists yet, so the shop answers as before (apple-auth status: enabled false)."
       },
       "dropin/php-store/crm.php": {
         "ref": "709232c0",
@@ -39,8 +41,10 @@
         "note": "Deployed 2026-12-11 04:44 UTC (DEPLOY_OK, 1 replaced, 339875 -> 340182 bytes, from the release snapshot ec80a947 that was reverted on the branch). The identity question (\"is the assistant a real person\") is answered as what it is. Undo: compose --rollback deploy-20261211T044401Z-ec80a94."
       },
       "dropin/php-store/.htaccess": {
-        "ref": "709232c0",
-        "note": "deploy-20261211T083854Z-709232c"
+        "ref": "f347877a4ca7d01074c867c96727b5948532c583",
+        "deploy": "deploy-20261211T150220Z-f347877",
+        "date": "2026-12-11",
+        "note": "Sign in with Apple release (owner: deploy, 2026-12-11 15:02 UTC, DEPLOY_OK, 1 added, 5 replaced): the release commit is f347877a4ca7d01074c867c96727b5948532c583 (snapshot, reverted on the branch by the next commit). Undo: compose --rollback deploy-20261211T150220Z-f347877. The live API tree was 709232c0 for these files; the change is the owner-editable Apple settings (apple-settings.php new, admin.php routes apple_status / apple_settings / apple_settings_save, apple-lib.php checks, apple-auth.php reads the saved row, .htaccess denies the two include files). No migration; no row exists yet, so the shop answers as before (apple-auth status: enabled false)."
       },
       "dropin/php-store/store.php": {
         "ref": "709232c0",
@@ -129,6 +133,24 @@
       "dropin/php-knet/pay.php": {
         "ref": "709232c0",
         "note": "deploy-20261211T083854Z-709232c"
+      },
+      "dropin/php-store/apple-auth.php": {
+        "ref": "f347877a4ca7d01074c867c96727b5948532c583",
+        "deploy": "deploy-20261211T150220Z-f347877",
+        "date": "2026-12-11",
+        "note": "Sign in with Apple release (owner: deploy, 2026-12-11 15:02 UTC, DEPLOY_OK, 1 added, 5 replaced): the release commit is f347877a4ca7d01074c867c96727b5948532c583 (snapshot, reverted on the branch by the next commit). Undo: compose --rollback deploy-20261211T150220Z-f347877. The live API tree was 709232c0 for these files; the change is the owner-editable Apple settings (apple-settings.php new, admin.php routes apple_status / apple_settings / apple_settings_save, apple-lib.php checks, apple-auth.php reads the saved row, .htaccess denies the two include files). No migration; no row exists yet, so the shop answers as before (apple-auth status: enabled false)."
+      },
+      "dropin/php-store/apple-lib.php": {
+        "ref": "f347877a4ca7d01074c867c96727b5948532c583",
+        "deploy": "deploy-20261211T150220Z-f347877",
+        "date": "2026-12-11",
+        "note": "Sign in with Apple release (owner: deploy, 2026-12-11 15:02 UTC, DEPLOY_OK, 1 added, 5 replaced): the release commit is f347877a4ca7d01074c867c96727b5948532c583 (snapshot, reverted on the branch by the next commit). Undo: compose --rollback deploy-20261211T150220Z-f347877. The live API tree was 709232c0 for these files; the change is the owner-editable Apple settings (apple-settings.php new, admin.php routes apple_status / apple_settings / apple_settings_save, apple-lib.php checks, apple-auth.php reads the saved row, .htaccess denies the two include files). No migration; no row exists yet, so the shop answers as before (apple-auth status: enabled false)."
+      },
+      "dropin/php-store/apple-settings.php": {
+        "ref": "f347877a4ca7d01074c867c96727b5948532c583",
+        "deploy": "deploy-20261211T150220Z-f347877",
+        "date": "2026-12-11",
+        "note": "Sign in with Apple release (owner: deploy, 2026-12-11 15:02 UTC, DEPLOY_OK, 1 added, 5 replaced): the release commit is f347877a4ca7d01074c867c96727b5948532c583 (snapshot, reverted on the branch by the next commit). Undo: compose --rollback deploy-20261211T150220Z-f347877. The live API tree was 709232c0 for these files; the change is the owner-editable Apple settings (apple-settings.php new, admin.php routes apple_status / apple_settings / apple_settings_save, apple-lib.php checks, apple-auth.php reads the saved row, .htaccess denies the two include files). No migration; no row exists yet, so the shop answers as before (apple-auth status: enabled false)."
       }
     },
     "liveOnly": [
@@ -199,10 +221,10 @@
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "37632a9be20560898ed53ad3a332d58c7519098c",
-        "deploy": "deploy-20261211T132603Z-37632a9",
+        "ref": "f347877a4ca7d01074c867c96727b5948532c583",
+        "deploy": "deploy-20261211T150220Z-f347877",
         "date": "2026-12-11",
-        "note": "2026-12-11 13:26 UTC (deploy-20261211T132603Z-37632a9, DEPLOY_OK, 1820091 -> 1820448 bytes, plan read first; undo compose --rollback deploy-20261211T132603Z-37632a9): the Arabic tanwin fixes (28 words), the separator in the SEO health checks and the dark-mode label fixes of the Catalogue and Settings screens (with sporta-admin-knet.css). Served bytes checked read-only afterwards (sha256 not computed; the tanwin and separator markers are present). Before it: 2026-12-11 10:37 UTC (deploy-20261211T103706Z-bd660dc, DEPLOY_OK, 1813168 -> 1818576 bytes): INVOICE FIXES 1211 in the Invoices screen. Before it: HEAD 0e358631 (deploy-20261211T024715Z-0e35863, DEPLOY_OK, 1811911 -> 1813168 bytes, served size and accounts_report marker checked). Adds the accounts screen (monthly and yearly figures) and the admin blocks committed since f9bea576. The loader sporta-admin-brands.js is unchanged."
+        "note": "Apple sign-in card with the owner form (ADMIN APPLE SIGN-IN 1212) appended to the live admin source 37632a9; 1820448 -> 1843287 bytes. Read-only check afterwards: served file 200, admin routes 401 to a stranger."
       },
       "public/sporta-catalogue.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
