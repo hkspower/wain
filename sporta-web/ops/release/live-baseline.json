@@ -228,6 +228,12 @@
         "deploy": "deploy-20261211T023553Z-00542f9",
         "date": "2026-12-11",
         "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
+      },
+      "public/sporta-returns-touch.css": {
+        "ref": "0de385d38214358fb80d805b3d8bd6d4b0ea9702",
+        "deploy": "unknown (served since before this record; no deploy record found)",
+        "date": "2026-12-11",
+        "note": "Kept live by owner decision 2026-12-11 (\"Keep it live\"). The live bytes (4957 B, read-only check 03:49 UTC) equal this commit, which is the WIP commit 594fc57f's file without its deleted [data-sporta-rp-hidden] rule (features.js hides the points inline now). Read-through review only: the /returns rules are not measured (the captured build has no returns-system stylesheet), and scripts/sizes-weight-test.mjs did not finish in this session."
       }
     }
   },
