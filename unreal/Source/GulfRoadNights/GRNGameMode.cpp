@@ -182,7 +182,7 @@ void AGRNGameMode::ApplyCar(int32 CarIdx)
 	// card carries, so a declared solid is matched exactly), with the
 	// finish it left the factory in.
 	Player->BuildRig(Car.Style, FLinearColor(Car.Paint), bWing, Car.bAttackKit, Car.LengthM,
-		GRNPaint::Metalness(Car.Paint), Car.Finish);
+		GRNPaint::Metalness(Car.Paint), Car.Finish, *Car.Id);
 	CurrentCarId = Car.Id;
 }
 

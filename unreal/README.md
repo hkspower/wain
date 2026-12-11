@@ -816,6 +816,29 @@ and so, therefore, does civilian traffic, which is always `Sedan`. One
 silhouette's art is worn by every car that shares it: all four `Super`s
 in the roster become the same sports car until there is a per-car table.
 
+**One body per car, not per silhouette.** Four or five cars share `Super`,
+and by default they would all wear the same sports car. `GRNHeroArt.cpp`
+has a second table, `GRNHeroCarArt`, keyed by the roster's car id and read
+*before* the silhouette table (the id travels `BuildRig` / the rival ->
+`GRNCarFactory::Build` -> `GRNHeroArt::ApplyDefaults`). To give, say, the
+Sahara V12 its own body, add one line with `TEXT("sahara-v12")` and that
+mesh's Copy Reference path. An entry with `nullptr` for the body means
+"this car stays primitive and does not borrow its silhouette's art": the
+**Black Demon** is set that way on purpose, because it is a three-wheeler
+and no four-wheeled pack car is its shape. `npm run check:unreal` checks
+the ids are cars the web roster sells and that the paths are
+`/Game/.../Package.Asset`; it cannot check that they resolve, which only
+the editor can (a path that does not resolve is named in the log at
+startup).
+
+**On your Mac, in order:** 1. Fab -> Add to project (Vehicle Variety
+Pack, or your pack). 2. For each car, make sure there is a static mesh
+(bake one from a skeletal rig if needed). 3. Right-click -> Copy
+Reference, paste into `GRNHeroArt.cpp` (per silhouette, or per car).
+4. `npm run check:unreal`, build, play, and read `LogTemp` for
+`GRNHeroArt:` lines. The art stays in `Content/` (ignored by git); do not
+commit it.
+
 **The paths in that file are unverified.** fab.com was unreachable from
 the machine they were written on, so they are written from the pack's
 published contents and nobody has watched them resolve. Expect to correct

@@ -63,6 +63,29 @@ namespace
 			nullptr, true, 0, -1, -1, nullptr, nullptr },
 	};
 
+	/** One car's own art, ahead of its silhouette's. Same plain-data
+	 *  rules as the table above. */
+	struct FGRNHeroCarEntry
+	{
+		/** The roster id, as in mods.ts (and GRNTypes.h's GRNCars). */
+		const TCHAR* CarId;
+		FGRNHeroArtEntry Art;
+	};
+
+	// Per-car art. A BodyPath of nullptr means "this car stays primitive and
+	// does NOT wear its silhouette's art". To give one of the four Super cars
+	// (efreet-rx-kai, sahara-v12, falcon-720, storm-s8, zeta-300-gtr) its own
+	// body, add a line with that car's id and the Copy Reference path of the
+	// mesh. Paths are as unconfirmed as the table above until you have
+	// imported the pack: check:unreal only checks their shape.
+	const FGRNHeroCarEntry GRNHeroCarArt[] =
+	{
+		// A three-wheeler: one nose wheel, two big rears. No four-wheeled
+		// pack car is that shape, so it keeps the factory's own build.
+		{ TEXT("black-demon"),
+			{ EGRNBodyStyle::GTR, nullptr, nullptr, false, 0, -1, -1, nullptr, nullptr } },
+	};
+
 	// WHY THE TABLE IS POD AND THE SOFT POINTERS ARE BUILT AT RUNTIME
 	//
 	// A file-scope TMap<EGRNBodyStyle, FGRNHeroAssets> would be the
@@ -86,6 +109,7 @@ namespace
 	enum : uint8 { ArtUnprobed = 0, ArtOk, ArtWrongClass, ArtAbsent };
 	bool GProbed = false;
 	uint8 GArtState[UE_ARRAY_COUNT(GRNHeroArtTable)] = {};
+	uint8 GCarArtState[UE_ARRAY_COUNT(GRNHeroCarArt)] = {};
 
 	const TCHAR* StyleName(EGRNBodyStyle S)
 	{
@@ -141,6 +165,24 @@ namespace
 			++Found;
 		}
 
+		// The per-car entries, probed the same way. A car with no body is
+		// intentional (state Absent, nothing to say); one WITH a body that
+		// does not resolve names itself.
+		for (int32 I = 0; I < UE_ARRAY_COUNT(GRNHeroCarArt); ++I)
+		{
+			const FGRNHeroArtEntry& E = GRNHeroCarArt[I].Art;
+			if (!E.BodyPath) { GCarArtState[I] = ArtAbsent; continue; }
+			UObject* O = FSoftObjectPath(E.BodyPath).TryLoad();
+			GCarArtState[I] = !O ? ArtAbsent : (Cast<UStaticMesh>(O) ? ArtOk : ArtWrongClass);
+			if (GCarArtState[I] != ArtOk)
+			{
+				UE_LOG(LogTemp, Warning,
+					TEXT("GRNHeroArt: car %s art %s did not resolve to a UStaticMesh — "
+						"check the path in GRNHeroArt.cpp (Content Browser → Copy Reference)"),
+					GRNHeroCarArt[I].CarId, E.BodyPath);
+			}
+		}
+
 		if (Found == 0)
 		{
 			// The normal state for a fresh clone, for CI, and for anyone
@@ -168,9 +210,37 @@ namespace
 	}
 }
 
-void GRNHeroArt::ApplyDefaults(EGRNBodyStyle Style, FGRNHeroAssets& Art)
+void GRNHeroArt::ApplyDefaults(EGRNBodyStyle Style, FGRNHeroAssets& Art, const TCHAR* CarId)
 {
 	ProbeOnce();
+
+	// The car's own entry first. A body-less entry stops here: that car stays
+	// primitive and must not borrow its silhouette's art.
+	if (CarId)
+	{
+		for (int32 I = 0; I < UE_ARRAY_COUNT(GRNHeroCarArt); ++I)
+		{
+			const FGRNHeroCarEntry& C = GRNHeroCarArt[I];
+			if (FCString::Strcmp(C.CarId, CarId) != 0) continue;
+			if (!C.Art.BodyPath) return;
+			if (GCarArtState[I] != ArtOk) break; // unresolved: fall back to the silhouette
+			if (!Art.HasBody())
+			{
+				Art.Body = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(C.Art.BodyPath));
+				Art.PaintSlot = C.Art.PaintSlot;
+				Art.TailSlot = C.Art.TailSlot;
+				Art.bBodyHasWheels = C.Art.bBodyHasWheels;
+				Art.PaintParam = C.Art.PaintParam ? FName(C.Art.PaintParam) : NAME_None;
+				Art.TailParam = C.Art.TailParam ? FName(C.Art.TailParam) : NAME_None;
+			}
+			if (Art.Wheel.IsNull() && C.Art.WheelPath)
+			{
+				Art.Wheel = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(C.Art.WheelPath));
+				Art.WheelSlot = C.Art.WheelSlot;
+			}
+			return;
+		}
+	}
 
 	for (int32 I = 0; I < UE_ARRAY_COUNT(GRNHeroArtTable); ++I)
 	{

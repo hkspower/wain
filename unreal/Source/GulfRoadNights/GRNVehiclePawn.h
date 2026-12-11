@@ -119,7 +119,8 @@ public:
 	 *  lacquer the car left the factory in. */
 	void BuildRig(EGRNBodyStyle Style, FLinearColor Paint, bool bWing,
 		bool bAttackKit = false, float LengthM = 0.f,
-		float PaintMetal = -1.f, EGRNFinish Finish = EGRNFinish::Gloss);
+		float PaintMetal = -1.f, EGRNFinish Finish = EGRNFinish::Gloss,
+		const TCHAR* CarId = nullptr);
 	FGRNCarRig Rig;
 	/** Somebody is driving this: hands solved onto the wheel, feet onto
 	 *  the pedals, eyes into the corner. See GRNDriverRig.h. */
