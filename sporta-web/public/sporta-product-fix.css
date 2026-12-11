@@ -1301,6 +1301,47 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
 }
 /* ==== end REASSURANCE 1211 */
 
+/* ==== TEXT STYLE 1211 (owner, 2026-12-11: "improve product page text style css") ================================================
+ * Measured on the product page at 390px, Arabic and English: the size hints, the stock lines, the colour note and the feature lines
+ * sit at line-height 1.33 to 1.43, which is tight for Arabic script (the marks and dots of one line touch the next) and for any
+ * line that wraps; the description is 1.55; the brand tag is line-height 1; a wrapped title or description can leave one word alone
+ * on its line.
+ *   [ts-1] reading rhythm: the hints, stock lines and feature lines 1.5 (Arabic 1.75); the description 1.6 (Arabic 1.7).
+ *   [ts-2] the brand tag 1.4 (a line-height of 1 cuts the marks of an Arabic word); it sits in a row that is already taller, so
+ *          the plate does not grow.
+ *   [ts-4] an English title on a phone is 22px (was 24px), so a three-word name wraps to two lines, not three.
+ *   [ts-3] wrapping: the description and the lines of text are "pretty" (no single word alone on the last line); the title is already
+ *          balanced by NAMES-1119 in sporta-shadows.css. Browsers without text-wrap ignore it and wrap as before.
+ * Sizes, weights, colours and alignment are untouched (WORDS-COLOURS and CENTER-1118 own those). */
+:root .storefront-root .catalog-product-page .catalog-product-description {
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+:root:lang(ar) .storefront-root .catalog-product-page .catalog-product-description {
+  line-height: 1.7;
+}
+:root .storefront-root .catalog-product-page .catalog-product-options p:not([role]),
+:root .storefront-root .catalog-product-page .text-slate-700.items-start > span {
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+:root:lang(ar) .storefront-root .catalog-product-page .catalog-product-options p:not([role]),
+:root:lang(ar) .storefront-root .catalog-product-page .text-slate-700.items-start > span {
+  line-height: 1.75;
+}
+:root .storefront-root .catalog-product-page .campaign-brand-plate__detail .eyebrow {
+  line-height: 1.4;
+}
+/* [ts-4] an English title on a phone: the title keeps equal side padding so it stays centred beside the heart, which leaves about 246px;
+ * at 24px "Cloudsoft Leggings" just misses it and a three-word name broke into three short lines. 22px keeps it to two. Arabic titles
+ * (shorter lines already, 226 and 154px) keep 24px. */
+@media screen and (max-width: 480px) {
+  :root:lang(en) .storefront-root .catalog-product-page .catalog-product-title {
+    font-size: 1.375rem;
+  }
+}
+/* ==== end TEXT STYLE 1211 */
+
 
 /* ==== SIZE CHOOSER 1210 (2026-12-10, owner: "improve size choicer layout ux ui") ==========================================
  * The size chips read as buttons, and a sold-out size reads as sold out, without moving anything. Measured on the live product page

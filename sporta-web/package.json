@@ -311,6 +311,7 @@
     "test:product-share-ink": "node scripts/product-share-ink-test.mjs",
     "test:product-actions-place": "node scripts/product-actions-place-test.mjs",
     "test:reassurance-1211": "node scripts/reassurance-1211-test.mjs",
+    "test:text-style-1211": "node scripts/text-style-1211-test.mjs",
     "test:seo-1202-render": "node scripts/seo-1202-render-test.mjs",
     "test:seo-1202-server": "node scripts/seo-1202-server-test.mjs",
     "test:product-card-1202": "node scripts/product-card-1202-test.mjs"

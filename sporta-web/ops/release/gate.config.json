@@ -312,6 +312,7 @@
       "product-share-ink",
       "product-actions-place",
       "reassurance-1211",
+      "text-style-1211",
       "register-layout-1213",
       "hero-feel",
       "icons-1118",
@@ -1093,6 +1094,20 @@
       "measuredSec": 22,
       "quick": false,
       "note": "needs the live capture (scripts/live-mirror.mjs); SKIPs without it; mutants: no hairlines, the X icon back, wrong icon colour, icon centred on a wrapped line",
+      "triggers": [
+        "public/sporta-product-fix.css"
+      ]
+    },
+    {
+      "name": "text-style-1211",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 27,
+      "parse": "auto",
+      "measuredSec": 19,
+      "quick": false,
+      "note": "needs the live capture (scripts/live-mirror.mjs); SKIPs without it; mutants: description and Arabic hint line-height, description wrapping, English phone title size",
       "triggers": [
         "public/sporta-product-fix.css"
       ]
