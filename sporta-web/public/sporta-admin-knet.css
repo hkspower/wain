@@ -1526,3 +1526,7 @@ html .admin-shell {
 .admin-shell .admin-content .admin-image-card:first-child figcaption {
   color: var(--admin-action, #b34d00);
 }
+
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content .m-row__badge--paid {
+  color: #ffb27a;
+}

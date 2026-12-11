@@ -2526,3 +2526,10 @@ html .admin-shell {
 .admin-shell .admin-content .admin-image-card:first-child figcaption {
   color: var(--admin-action, #b34d00);
 }
+
+/* ==== CATALOGUE DARK 1211 ====
+   The phone list's "On sale" badge kept the light theme's deep orange (#b34d00) on the dark card: 2.8:1 at 12px (scan 2026-12-11).
+   The lighter orange of the same hue reads 4.5:1 or more on the dark card. Light theme untouched. */
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content .m-row__badge--paid {
+  color: #ffb27a;
+}

@@ -11645,7 +11645,10 @@
     head.appendChild(b)
   }
   function ensure() { try { ensureButton() } catch (e) { /* a page this block does not know: leave it alone */ } }
-  function soon() { ensure(); setTimeout(ensure, 150) }
+  // The Catalogue screen is a lazy chunk: its heading can arrive well after the nav click (scan 2026-12-11: the button was missing in 6 of 7
+  // runs with one look 150 ms after the click). Look again at 150 / 600 / 1500 / 3500 ms; still no timer loop. A later look stops at once
+  // when the button is already there (ensureButton returns early).
+  function soon() { ensure(); [150, 600, 1500, 3500].forEach(function (ms) { setTimeout(ensure, ms) }) }
   document.addEventListener('click', soon, true)
   window.addEventListener('popstate', soon)
   document.addEventListener('visibilitychange', function () { if (!document.hidden) soon() })
@@ -26240,6 +26243,9 @@
     '.spt-cs-clear[hidden]{display:none}',
     '.spt-cs-count{margin:0;font-size:.875rem;color:#475569}',
     '.spt-cs-count[data-zero="1"]{color:#b91c1c;font-weight:600}',
+    // Dark admin (html.dark / html[data-theme=dark]): the count read 2.5:1 in slate-600 on the dark page (scan 2026-12-11).
+    ':is(html.dark, html[data-theme="dark"]) .spt-cs-count{color:#cbd5e1}',
+    ':is(html.dark, html[data-theme="dark"]) .spt-cs-count[data-zero="1"]{color:#fca5a5}',
     '[' + HIDE + '="1"]{display:none !important}'
   ].join('\n')
   if (!document.getElementById(STYLE_ID)) {

@@ -61,7 +61,7 @@ async function scan({ w, lang, dark }) {
     const out = { sx: document.documentElement.scrollWidth - innerWidth, mainSx: main.scrollWidth - main.clientWidth, buttons: [], small: [], clipped: [], lowContrast: [], found: {}, bandText: null, header: [], rows: 0, tableCols: null }
     const btns = [...main.querySelectorAll('button, a[href], input, select, [role="button"]')].filter(vis)
     btns.forEach((b) => { const r = b.getBoundingClientRect(), name = (b.getAttribute('aria-label') || b.textContent || b.value || b.placeholder || b.tagName).replace(/\s+/g, ' ').trim().slice(0, 40)
-      out.buttons.push([name, Math.round(r.width), Math.round(r.height)]); if (phone && (r.height < 43.5 || r.width < 43.5) && !(b.tagName === 'A' && b.textContent.trim().length > 12)) out.small.push(name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)) })
+      out.buttons.push([name, Math.round(r.width), Math.round(r.height)]); const tr = (b.closest('label') || b).getBoundingClientRect() /* a box inside a label is tapped through the label */; if (phone && (tr.height < 43.5 || tr.width < 43.5) && !(b.tagName === 'A' && b.textContent.trim().length > 12)) out.small.push(name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)) })
     needles.forEach((n) => { out.found[n] = btns.filter((b) => b.textContent.trim().replace(/\s+/g, ' ') === n).length })
     // text elements: clipped (scrollWidth over clientWidth with overflow hidden / ellipsis) and contrast
     const seen = new Set()
