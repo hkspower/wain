@@ -167,10 +167,10 @@
     },
     "files": {
       "public/sporta-features.js": {
-        "ref": "bd660dcb075b8abd96764171c09345ea4ba596f7",
-        "deploy": "deploy-20261211T103706Z-bd660dc",
+        "ref": "d87923fabb9fd59e2b4a93140e076370edaff4b9",
+        "deploy": "deploy-20261211T182959Z-d87923f",
         "date": "2026-12-11",
-        "note": "INVOICE FIXES 1211 (payment receipt box on phones and in print) on top of SHOP SETTLE 1211 + AI TAB on"
+        "note": "Owner: deploy (2026-12-11 18:30 UTC, DEPLOY_OK, 1 replaced). Live bytes 433810 -> 444260. Carries the JS guard fixes (JS-01) and the Best sellers row, which calls ?r=bestsellers: a 404 on each home load until the best-sellers API release ships; the row stays hidden. Undo: compose --rollback deploy-20261211T182959Z-d87923f. The other seven JS add-ons in the release set were already equal to HEAD on the live site."
       },
       "public/sporta-images.css": {
         "ref": "10b3cfb897b9f0eaff4c0b84bef260517c74e854",
