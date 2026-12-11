@@ -2796,11 +2796,10 @@ html[lang="ar"] .invoice-table__row td > span.mt-0\.5::before { content: "الم
  * `.catalog-gallery:has(.catalog-gallery-photo ~ .catalog-gallery-photo) .catalog-gallery-track` from 768 px (specificity
  * 0,4,0). The override repeats that selector exactly, so it wins by cascade order (this file loads after the build). */
 @media (min-width: 768px) {
-  .catalog-gallery:has(.catalog-gallery-photo ~ .catalog-gallery-photo) .catalog-gallery-track { display: flex !important; gap: 0 !important; height: 100% !important; }
+  /* CSS-04 (2026-12-11): sporta-images.css loads AFTER this file and owns the desktop layout (a 2 x 2 grid, dots and thumbnails hidden),
+   * so this file's display, height and dot-row overrides never applied on the live site and were removed. The one value that does
+   * apply live is the gap: sporta-images.css now states it too (gap: 0). The photos keep the rule below. */
   .catalog-gallery:has(.catalog-gallery-photo ~ .catalog-gallery-photo) .catalog-gallery-track > img { flex: 0 0 100%; width: 100%; height: 100%; aspect-ratio: auto; }
-  /* The compiled build hides the dot row from 768 px (the grid shows every photo). The carousel needs it: same selector as the
-   * compiled rule, so it wins by cascade order. One photo: the compiled rule still applies (no dots). */
-  .catalog-gallery:has(.catalog-gallery-photo ~ .catalog-gallery-photo) > div:has(> button[class*="group/dot"]) { display: flex !important; }
 }
 /* ==== end PRODUCT IMAGES 1213 */
 
