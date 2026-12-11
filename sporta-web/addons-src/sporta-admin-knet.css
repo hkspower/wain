@@ -2554,3 +2554,50 @@ html .admin-shell {
 :is(html.dark, html[data-theme="dark"]) .admin-shell .admin-image-card__broken strong {
   color: #fdba74;
 }
+
+/* ==== DARK TEXT 1211 ====
+   Found by scripts/admin-colour-scan.mjs on every /backends screen (1280 and 390 px, light and dark, Arabic and English, 2026-12-11).
+   The light theme was clean; in the dark admin these read below 4.5:1 (or 3:1 for large text):
+   - muted grey text (#64748b, 3.6:1 on the dark card) and slate-600 labels (2.3:1);
+   - the orange small captions (#b34d00, 3.5:1) and the orange figures of the Inventory money tiles (2.75:1);
+   - the Support screen's "Refresh" button, whose ink was the header's own colour (1.16:1).
+   Light theme untouched; each rule starts from the dark selector, so the light paint is not reached. */
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-slate-500,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-slate-600,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .admin-returns__count,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .support-admin__count,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .profiles-admin__count,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .profiles-admin__empty,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .inventory-realised-note {
+  color: #a3b0bf;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-orange-700,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .crm-kicker,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .support-admin__head > div > p:first-child,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .profiles-admin > header > div > p:first-child {
+  /* !important: the compiled admin paints every .text-orange-700 with var(--admin-action) !important (.admin-shell .admin-content:not(:has(.payment-settings)) .admin-page :where(...)). */
+  color: #ffb27a !important;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .support-admin__head button {
+  color: #eef2f5;
+}
+/* The class-less labels of the CRM tiles, the Topbar editor and the Inventory money boxes (same grey as above). */
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .crm-tile > span,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor__status--muted,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor__segmented span,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .inventory-money b {
+  color: #a3b0bf;
+}
+/* Counts, empty-state lines, the Topbar option labels and the labels of the CRM filters (dark admin only). */
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="__count"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="__empty"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor b,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor button,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .crm-page label {
+  color: #a3b0bf;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="count"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="hint"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="note"]:not(.admin-editor-modal *) {
+  color: #a3b0bf;
+}

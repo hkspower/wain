@@ -1546,3 +1546,43 @@ html .admin-shell {
 :is(html.dark, html[data-theme="dark"]) .admin-shell .admin-image-card__broken strong {
   color: #fdba74;
 }
+
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-slate-500,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-slate-600,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .admin-returns__count,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .support-admin__count,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .profiles-admin__count,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .profiles-admin__empty,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .inventory-realised-note {
+  color: #a3b0bf;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-orange-700,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .crm-kicker,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .support-admin__head > div > p:first-child,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .profiles-admin > header > div > p:first-child {
+
+  color: #ffb27a !important;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .support-admin__head button {
+  color: #eef2f5;
+}
+
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .crm-tile > span,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor__status--muted,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor__segmented span,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .inventory-money b {
+  color: #a3b0bf;
+}
+
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="__count"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="__empty"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor b,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .topbar-editor button,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .crm-page label {
+  color: #a3b0bf;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="count"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="hint"],
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="note"]:not(.admin-editor-modal *) {
+  color: #a3b0bf;
+}
