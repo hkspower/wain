@@ -155,8 +155,10 @@ def rig(mn, mx, car_id=None):
         # flag it off the floor; Blender's light linking does the same.
         {"name": "Rim", "loc": (c[0] - 0.5 * L, c[1] + 1.4 * L, gz + 2.2 * H + 1.0), "target": tgt,
          "energy": 1400 * RIM_BOOST.get(car_id, 1.0), "size": 2.2, "size_y": 1.2, "spread_deg": 80, "color": (0.95, 0.97, 1.0), "floor": False},
+        # The sodium sits low, so unlinked from the floor its spill made a yellow
+        # pool on the ground: off the floor, it still edges the car.
         {"name": "Sodium", "loc": (c[0] - 1.3 * L, c[1] + 0.6 * L, gz + 0.45 * H), "target": (c[0], c[1], gz + 0.5 * H),
-         "energy": 260, "size": 1.6, "size_y": 0.6, "spread_deg": 70, "color": SODIUM},
+         "energy": 260, "size": 1.6, "size_y": 0.6, "spread_deg": 70, "color": SODIUM, "floor": False},
         # The strip: long, thin, straight down over the roof, along the car,
         # a little toward the camera's side so the highlight sits on the
         # near shoulder.
