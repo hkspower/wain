@@ -81,7 +81,7 @@ const r = await page.evaluate(async ([S, RADIUS]) => {
   // Rotate so the road runs along -Y in the file (glTF is Y-up; Blender's
   // importer turns that into Z-up with the road along +Y): heading -> -Z.
   const yaw = Math.atan2(dir.x, dir.z);
-  const M = new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeTranslation(-c.x, 0, -c.z));
+  const M = new THREE.Matrix4().makeRotationY(Math.PI - yaw).multiply(new THREE.Matrix4().makeTranslation(-c.x, 0, -c.z));
   // Merged strips, and the instanced marks (dashes, stop bars, arrows,
   // zebras, studs), each instance baked in where it stands.
   const strips = new Set(["road", "road-line", "road-approach", "road-legend"]);
