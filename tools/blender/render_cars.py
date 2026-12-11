@@ -107,7 +107,7 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
 ap.add_argument("--lamp-boost", type=float, default=1.0,
@@ -219,6 +219,21 @@ def studio(mn, mx, car_id=None):
     shot = "rear" if args.shot == "tail" else args.shot
     az, el = studio_def.SHOTS[shot if shot in studio_def.SHOTS else "hero"]
     loc, aim, _ = studio_def.fit_camera(tuple(mn), tuple(mx), az, el, args.width / args.height)
+    if args.shot == "hood":
+        # Looking down on the bonnet from the nose side, about 3 m off: the bonnet's
+        # top from the nose to the windscreen base.
+        L, H = float(mx.y - mn.y), float(mx.z - mn.z)
+        aim = (float((mn.x + mx.x) / 2), float(mn.y + 0.34 * L), float(mn.z + 0.62 * H))
+        v = studio_def.view_dir(32.0, 48.0)
+        dist = 3.1
+        loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
+    if args.shot == "glass":
+        # Level with the glasshouse, from the flank: the side windows and the screen.
+        L, H = float(mx.y - mn.y), float(mx.z - mn.z)
+        aim = (float((mn.x + mx.x) / 2), float((mn.y + mx.y) / 2), float(mn.z + 0.74 * H))
+        v = studio_def.view_dir(90.0, 5.0)
+        dist = 4.3
+        loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "tail":
         # Head on from behind, framed on the lamp band: the car's width plus a margin,
         # looking at the middle of the lamps (about 0.7 m up) from a low camera.
