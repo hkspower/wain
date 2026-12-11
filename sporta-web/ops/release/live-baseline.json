@@ -101,10 +101,10 @@
         "note": "Live bytes equal this commit (read-only check 2026-12-11 03:48 UTC, 15699 B, served sha256 equal to the commit file). The earlier entry (88bccf54, 13694 B) was stale."
       },
       "public/sporta-product-fix.css": {
-        "ref": "13960f5cb6e72ea19c13416a11f12e5088312df6",
-        "deploy": "deploy-20261211T064252Z-13960f5",
+        "ref": "44c5a320a9347681234f1423e808e9c60596a010",
+        "deploy": "deploy-20261211T072730Z-44c5a32",
         "date": "2026-12-11",
-        "note": "Deployed at 13960f5c (2026-12-11 06:42 UTC, deploy-20261211T064252Z-13960f5, DEPLOY_OK, 1 replaced; BUYBAR-1211: Buy now back in the phone bar, Add back in the page row; undo: compose --rollback deploy-20261211T064252Z-13960f5)."
+        "note": "Deployed at 44c5a320 (2026-12-11 07:27 UTC, deploy-20261211T072730Z-44c5a32, DEPLOY_OK, 1 replaced; REASSURANCE 1211 and TEXT STYLE 1211 on top of BUYBAR-1211; undo: compose --rollback deploy-20261211T072730Z-44c5a32)."
       },
       "public/sporta-shadows.css": {
         "ref": "cecdee07340b812feea8cba2530d7361f7d34ae2",
