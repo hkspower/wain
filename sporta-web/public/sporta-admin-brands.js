@@ -18615,7 +18615,15 @@
       '.spc-btn:focus-visible,.spc-card a:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}',
       '.spc-msg{margin:.75rem 0 0;font-weight:600}',
       '.spc-msg--ok{color:#047857}',
-      '.spc-msg--err{color:#be123c}'
+      '.spc-msg--err{color:#be123c}',
+      // Dark admin: the card stayed white while the admin's dark rules turned its title and labels near-white (1.1:1, scan 2026-12-11).
+      ':is(html.dark,html[data-theme="dark"]) .spc-card{background:#161c23;border-color:#334155;color:#cbd5e1}',
+      ':is(html.dark,html[data-theme="dark"]) .spc-card :is(.spc-title,.spc-status,.spc-label){color:#eef2f5}',
+      ':is(html.dark,html[data-theme="dark"]) .spc-hint{color:#a3b0bf}',
+      ':is(html.dark,html[data-theme="dark"]) .spc-input{background:#0d1217;border-color:#64748b;color:#eef2f5}',
+      ':is(html.dark,html[data-theme="dark"]) .spc-btn--ghost{background:transparent;color:#eef2f5;border-color:#64748b}',
+      ':is(html.dark,html[data-theme="dark"]) .spc-msg--ok{color:#6ee7b7}',
+      ':is(html.dark,html[data-theme="dark"]) .spc-msg--err{color:#fda4af}'
     ].join('')
     document.head.appendChild(s)
   }

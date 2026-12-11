@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { serveLive, liveDir } from './lib/add-to-cart-ux-live.mjs'
 
 if (!liveDir()) { console.log('SKIP no live capture (set SPORTA_LIVE_CAPTURE; scripts/live-mirror.mjs makes one)'); process.exit(0) }
+const SCREEN = process.env.SCREEN || 'Catalogue'   // the sidebar label of the screen to scan
 const OUT = process.env.OUT || '/tmp/admin-catalogue-scan'; mkdirSync(OUT, { recursive: true })
 const NOW = '2026-12-11T09:00:00Z'
 const base = (o) => ({ desc_en: 'Soft cotton tee.', desc_ar: 'قطن ناعم.', price: '9.500', sale_price: null, sale_starts_at: null, sale_ends_at: null, featured: 0, featured_sort: 0, category: 'tops', brand_slug: 'vanquish', image: '/images/products/cagliari-calcio-sweatshirt-navy.jpg', images: null, active: 1, listed: true, hidden_reasons: [], ...o })
@@ -47,10 +48,10 @@ async function scan({ w, lang, dark }) {
   })
   await page.goto(srv.base + '/backends')
   await page.waitForSelector('.admin-sidebar__nav .admin-nav-item', { state: 'attached', timeout: 20000 })
-  await page.evaluate(() => { const b = [...document.querySelectorAll('.admin-sidebar__nav .admin-nav-item')].find((q) => /^(Catalogue|الكتالوج)$/.test(q.textContent.trim())); if (b) b.click() })
+  await page.evaluate((SCREEN) => { const b = [...document.querySelectorAll('.admin-sidebar__nav .admin-nav-item')].find((q) => (q.textContent.trim() === SCREEN || (SCREEN === 'Catalogue' && q.textContent.trim() === 'الكتالوج'))); if (b) b.click() }, SCREEN)
   await page.waitForFunction(() => document.querySelectorAll('button').length > 5 && /Vanquish|فانكويش|Cagliari/.test(document.body.textContent), null, { timeout: 20000 }).catch(() => {})
   await sleep(1500)
-  await page.screenshot({ path: join(OUT, `catalogue-${tag}.png`), fullPage: false })
+  await page.screenshot({ path: join(OUT, `${SCREEN.toLowerCase()}-${tag}.png`), fullPage: false })
   const m = await page.evaluate(([phone, needles]) => {
     const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }
     const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
