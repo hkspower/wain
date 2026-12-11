@@ -249,7 +249,7 @@
           // theme is two lines above. A visitor gets the right height from the
           // first frame; a change by the owner is picked up on the next load
           // rather than by moving the page under whoever is reading it.
-          var HERO_H = { short: ['400px','460px'], tall: ['540px','640px'], full: ['85svh','90svh'] }
+          var HERO_H = { short: ['340px','400px'], tall: ['440px','520px'], full: ['85svh','90svh'] }
           var h = HERO_H[localStorage.getItem('sporta_hero_size')] || HERO_H.tall
           el.style.setProperty('--hero-h', h[0])
           el.style.setProperty('--hero-h-md', h[1])
@@ -367,7 +367,7 @@
       /* --hero-h is set by the script below, from the size the owner chose,
          BEFORE anything paints. The skeleton and the real hero read the same
          variable, so the real one drops into exactly this box. */
-      .boot-hero { height: var(--hero-h, 540px); background: #171a1e }
+      .boot-hero { height: var(--hero-h, 440px); background: #171a1e }
       /* Only ever seen when the shell has become permanent — see the note by
          the <noscript> below. Plain, centred, no dependency on the stylesheet
          that also did not load. */
@@ -375,7 +375,7 @@
                   text-align: center; color: #e2dbce; font: 16px/1.6 system-ui, sans-serif }
       .boot-msg code { display: block; margin-top: 16px; font-size: 12px;
                        color: #8a8a8a; word-break: break-all }
-      @media (min-width: 768px) { .boot-hero { height: var(--hero-h-md, 640px) } }
+      @media (min-width: 768px) { .boot-hero { height: var(--hero-h-md, 520px) } }
     </style>
   </head>
   <body>

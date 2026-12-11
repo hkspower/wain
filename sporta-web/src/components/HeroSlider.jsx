@@ -63,7 +63,7 @@ const SLIDE_IDS = ['strength', 'cardio', 'arena']
 // localStorage and writes --hero-h before anything renders; this class simply
 // consumes it. A change by the owner is cached below and takes effect on the
 // NEXT load, rather than by moving the page under whoever is reading it.
-const HERO_HEIGHT = 'min-h-[var(--hero-h,540px)] md:min-h-[var(--hero-h-md,640px)]'
+const HERO_HEIGHT = 'min-h-[var(--hero-h,440px)] md:min-h-[var(--hero-h-md,520px)]'
 
 // Kept so the cached value can be validated — an unknown string in storage
 // must fall back, not produce an invalid CSS length.

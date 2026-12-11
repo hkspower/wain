@@ -70,7 +70,10 @@
       } catch (_) { /* no saved style: the design as it is */ }
     }
 
-    var heroSizes = { short: ['400px', '460px'], tall: ['540px', '640px'], full: ['85svh', '90svh'] }
+    // HERO SLIM 1211 (owner, 2026-12-11: "fix main hero slides too bulky"): the presets were 400 / 540 px on a phone (64% of the screen for
+    // the default) and 460 / 640 px on a desktop; each is about a fifth lower now, in the same order (the admin's slider-size setting means
+    // what it said: short < tall < full). The slide's own focal point still decides what the shorter box keeps.
+    var heroSizes = { short: ['340px', '400px'], tall: ['440px', '520px'], full: ['85svh', '90svh'] }
     // An own-property check: a stored key such as "constructor" must not match
     // an inherited Object member and leave --hero-h undefined.
     var heroKey = stored('sporta_hero_size')
