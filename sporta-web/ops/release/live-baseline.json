@@ -259,10 +259,10 @@
         "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/boot.js": {
-        "ref": "bd660dcb075b8abd96764171c09345ea4ba596f7",
-        "deploy": "deploy-20261211T103706Z-bd660dc",
+        "ref": "142557c92df722e21e2eb210b9f579c90da579e8",
+        "deploy": "deploy-20261211T104751Z-142557c",
         "date": "2026-12-11",
-        "note": "HERO SLIM 1211 (hero presets about a fifth lower: 15574 -> 15969 bytes). Before it: deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
+        "note": "HERO SLIM 1211 + 'full' capped at 560 px phone / 640 px desktop (15969 -> 16140 bytes; the live slider-size setting is 'full', stored per browser). Before it: deploy-20261211T103706Z-bd660dc (hero presets about a fifth lower: 15574 -> 15969 bytes). Before it: deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-cat-tiles.css": {
         "ref": "ce3e2a63a991a46be8189f2c93460210c8c0e704",
