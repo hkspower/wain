@@ -465,7 +465,8 @@ const fresh = await page.evaluate(() => {
 console.log(
   `new save     ${fresh.kd} KD, driving the ${fresh.car}, intake fitted: ${fresh.fitted}  ` +
     check(fresh.kd === 10, `a new save starts with ${fresh.kd} KD, not 10`) + " " +
-    check(fresh.owns && fresh.fitted === "intake-basic", "the free panel filter is not fitted from new")
+    check(fresh.car === "black-demon", `a new save drives ${fresh.car}, not the Black Demon (the main car)`) + " " +
+    check(fresh.owns && !!fresh.fitted, "no intake is fitted from new, or the free panel filter is not owned")
 );
 // The free filter has to be worth something, or it is a label.
 //
@@ -479,6 +480,9 @@ const intakeTiers = await page.evaluate(() => {
   const e = window.__grnEngine;
   const set = (id) => {
     const g = window.__grnLoadGarage();
+    // Measured on the Wain Special (power 1.0, the bare figure below), which
+    // every save owns; a new save drives the Black Demon.
+    g.car = "wain-special";
     const b = g.builds[g.car];
     if (!b.owned.includes(id)) b.owned.push(id);
     b.equipped.intake = id;
