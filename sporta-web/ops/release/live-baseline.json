@@ -140,10 +140,10 @@
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
-        "deploy": "deploy-20261210T180903Z-f9bea57",
-        "date": "2026-12-10",
-        "note": "Deployed at f9bea576 (deploy-20261210T180903Z-f9bea57, 4 files replaced, served bytes measured after the copy). Earlier: admin release at 52f08b4b (catalogue search: order by brand A to Z; outerwear category named Sporta Outlet in the admin). Read back from the deploy log: 1 replaced (1788548 -> 1794084 bytes), DEPLOY_OK. Undo: compose --rollback deploy-20261209T071731Z-52f08b4."
+        "ref": "0e3586312a5fe50430035e25b7d47799056fcdd1",
+        "deploy": "deploy-20261211T024715Z-0e35863",
+        "date": "2026-12-11",
+        "note": "Deployed at HEAD 0e358631 (deploy-20261211T024715Z-0e35863, DEPLOY_OK, 1811911 -> 1813168 bytes, served size and accounts_report marker checked). Adds the accounts screen (monthly and yearly figures) and the admin blocks committed since f9bea576. The loader sporta-admin-brands.js is unchanged."
       },
       "public/sporta-catalogue.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
@@ -204,9 +204,10 @@
         "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-cat-tiles.css": {
-        "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
-        "deploy": "deploy-20261119T173728Z-e5224be",
-        "date": "2026-11-19"
+        "ref": "0e3586312a5fe50430035e25b7d47799056fcdd1",
+        "deploy": "deploy-20261211T024715Z-0e35863",
+        "date": "2026-12-11",
+        "note": "Deployed at HEAD 0e358631 (2026-12-11 02:47 UTC, DEPLOY_OK, 8191 -> 9529 bytes, served sha256 123ee8e1 checked). Home tile kicker and brief colours, Outlet label (90ff8805). WIP GRIDSTYLE section not in this file."
       },
       "public/sporta-clock.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
