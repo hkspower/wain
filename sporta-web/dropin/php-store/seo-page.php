@@ -28,13 +28,13 @@ function sporta_seo_image(mixed $raw): string {
 
 function sporta_seo_defaults(string $path): array {
     $pages = [
-        '/' => ['ملابس رياضية وملابس جيم في الكويت — سبورتا', 'Sportswear & Gym Clothing in Kuwait — Sporta',
+        '/' => ['سبورتا | ملابس رياضية وملابس جيم في الكويت', 'Sporta | Sportswear & Gym Clothing in Kuwait',
             'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع تظهر عند إتمام الشراء.',
             'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — delivery within 24 hours for 1 KWD, with payment options shown at checkout.'],
-        '/shop' => ['تسوق الملابس الرياضية في الكويت', 'Shop sportswear in Kuwait',
+        '/shop' => ['المتجر', 'Shop',
             'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات. الأسعار بالدينار الكويتي، وطرق الدفع تظهر عند إتمام الشراء، والتوصيل خلال ٢٤ ساعة.',
             'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories. Prices in Kuwaiti Dinar, payment choices at checkout, delivery within 24 hours.'],
-        '/about' => ['عنّا — ملابس رياضية في الكويت', 'About us — sportswear in Kuwait',
+        '/about' => ['عن سبورتا — ملابس رياضية في الكويت', 'About Sporta — sportswear in Kuwait',
             'سبورتا — متجر ملابس رياضية كويتي: توصيل خلال ٢٤ ساعة بدينار واحد، وطرق الدفع المتاحة تظهر عند إتمام الشراء، وإرجاع واستبدال وفق الشروط.',
             'Sporta is a Kuwaiti sportswear store — delivery within 24 hours for 1 KWD, payment choices shown at checkout, and return and exchange requests.'],
         '/contact' => ['تواصل مع سبورتا الكويت', 'Contact Sporta Kuwait',
@@ -213,42 +213,7 @@ function sporta_seo_product_schema(array $product, array $meta, string $lang): a
     return $schema;
 }
 
-// The shop's Organization block for the HOME page (SEO 1212, owner: "add all social media accounts and fav icon as seo"): the name, the address, the
-// logo, the telephone and e-mail the owner saved in Site content, and sameAs = every social account saved there. The logo is the owner's favicon
-// (the 192 px picture from /backends -> SEO) when one is set, else the shop's logo.png. Only links the store itself writes are kept: a social
-// value that is not one of the four network address shapes is dropped rather than printed, so a stale or hand-edited value cannot reach a crawler.
-const SPORTA_SEO_SOCIAL_RE = [
-    'instagram' => '~^https://www\.instagram\.com/[A-Za-z0-9._]{1,30}$~D',
-    'tiktok'    => '~^https://www\.tiktok\.com/@[A-Za-z0-9._]{2,24}$~D',
-    'snapchat'  => '~^https://www\.snapchat\.com/add/[A-Za-z0-9._\-]{3,15}$~D',
-    'x'         => '~^https://x\.com/[A-Za-z0-9_]{1,15}$~D',
-];
-function sporta_seo_organization(array $contact, ?array $icon): array {
-    $logo = $icon !== null && isset($icon['urls']['192'])
-        ? SPORTA_SEO_ORIGIN . (string)$icon['urls']['192']
-        : SPORTA_SEO_ORIGIN . '/logo.png';
-    $org = [
-        '@context' => 'https://schema.org',
-        '@type' => 'Organization',
-        'name' => 'Sporta',
-        'alternateName' => 'سبورتا',
-        'url' => SPORTA_SEO_ORIGIN . '/',
-        'logo' => $logo,
-    ];
-    $phone = preg_replace('/[\s\-().]/', '', (string)($contact['phone'] ?? '')) ?? '';
-    if (preg_match('/^\+?[0-9]{6,15}$/D', $phone)) $org['telephone'] = $phone;
-    $email = trim((string)($contact['email'] ?? ''));
-    if ($email !== '' && strlen($email) <= 120 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) $org['email'] = $email;
-    $same = [];
-    foreach (SPORTA_SEO_SOCIAL_RE as $network => $re) {
-        $url = trim((string)($contact[$network] ?? ''));
-        if ($url !== '' && preg_match($re, $url)) $same[] = $url;
-    }
-    if ($same !== []) $org['sameAs'] = $same;
-    return $org;
-}
-
-function sporta_seo_render(string $html, array $meta, string $lang, ?array $payload, ?array $product = null, ?array $icon = null, ?array $catalogue = null, ?array $organization = null): string {
+function sporta_seo_render(string $html, array $meta, string $lang, ?array $payload, ?array $product = null, ?array $icon = null, ?array $catalogue = null): string {
     // The built shell still contains home metadata. Remove only SEO tags so
     // crawlers never have to guess which duplicate title/canonical wins.
     $html = preg_replace('~<title\b[^>]*>.*?</title\s*>~is', '', $html, 1) ?? $html;
@@ -316,10 +281,6 @@ function sporta_seo_render(string $html, array $meta, string $lang, ?array $payl
     if ($catalogue !== null) {
         $ld = store_catalogue_jsonld($catalogue, $lang, $meta['title'], $meta['description']);
         if ($ld !== null) $tags[] = '<script type="application/ld+json" data-sporta-ssr-catalogue="true">' . json_encode($ld, $jsonFlags) . '</script>';
-    }
-    // SEO 1212: the home page declares the business (name, address, logo, telephone, e-mail and sameAs), read before any script runs.
-    if ($organization !== null && $meta['indexable']) {
-        $tags[] = '<script type="application/ld+json" data-sporta-ssr-organization="true">' . json_encode($organization, $jsonFlags) . '</script>';
     }
     $html = str_replace('</head>', implode("\n    ", $tags) . "\n  </head>", $html);
     // THE PAGE HEADING (2026-12-03, owner: "fix google index issues", answer "yes h1"): the app draws each page's heading after
@@ -404,12 +365,7 @@ function sporta_seo_serve(): void {
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: ' . ($productUnavailable ? 'no-store' : 'no-cache, must-revalidate'));
     if (!$meta['indexable']) header('X-Robots-Tag: noindex, follow');
-    // SEO 1212: the home page's Organization block. The saved contact (Site content) and the owner's favicon; a failed read costs the block, never the page.
-    $organization = null;
-    if ($db !== null && $route['kind'] === 'page' && $route['path'] === '/') {
-        try { $organization = sporta_seo_organization(store_site_content($db)['contact'] ?? [], $icon); } catch (Throwable $e) { error_log('Sporta organization unavailable: ' . get_class($e)); }
-    }
-    $body = sporta_seo_render($html, $meta, $lang, $payload, $product, $icon, $catalogue, $organization);
+    $body = sporta_seo_render($html, $meta, $lang, $payload, $product, $icon, $catalogue);
     // A validator, so "no-cache" costs a 304 instead of the whole page. The
     // hash is of the exact bytes, so any change to the shell, the SEO text or
     // a product's price is a new ETag. mod_deflate/mod_brotli append -gzip/-br

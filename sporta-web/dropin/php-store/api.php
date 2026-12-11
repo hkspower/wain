@@ -409,17 +409,7 @@ if ($r === 'discount' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
     $priced = store_price_lines($db, $items);
     $sub = array_sum(array_column($priced, 'line_fils'));
-    // The same signed-in session the order route reads (the header, a JSON body, not cross-site), so the quote and the
-    // order compute the new-customer offer from the same account (review 2026-12-09: a guest quote never sees it).
-    $quoteAccountId = null;
-    if (($_SERVER['HTTP_X_SPORTA_CUSTOMER'] ?? '') === '1'
-        && strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) === 'application/json'
-        && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'cross-site') {
-        $quoteUser = customer_current_user($db);
-        $quoteAccountId = $quoteUser === null ? null : (int)$quoteUser['id'];
-        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-    }
-    $res = store_discounts_for($db, $priced, $sub, $code, $quoteAccountId);
+    $res = store_discounts_for($db, $priced, $sub, $code);
     // Only a FAILED lookup stays counted. A shopper re-checking a basket with
     // a code that works is not guessing; a script walking SAVE10, SAVE15,
     // SAVE20 is, and thirty wrong answers in ten minutes is far past anyone
@@ -1030,7 +1020,7 @@ if ($r === 'order' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     // not a guess, and must never be refused because of somebody else's
     // guessing. A code that works gives its hit back.
     $discountAttempt = trim($discountCode) !== '' ? store_discount_attempt($db) : null;
-    $disc = store_discounts_for($db, $lines, $subtotalFils, $discountCode, $customerAccountId);
+    $disc = store_discounts_for($db, $lines, $subtotalFils, $discountCode);
     if ($disc['error'] !== null) store_fail($disc['error']);
     if ($discountAttempt !== null) store_discount_succeeded($db, $discountAttempt);
     $discountFils = $disc['total_fils'];
@@ -1227,7 +1217,7 @@ if ($r === 'order' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // discount-release.mysql.sql imported yet.
         if ($disc['applied'] && store_column_exists($db, 'orders', 'discount_ids')) {
             $db->prepare('update orders set discount_ids = ? where id = ?')->execute([
-                json_encode(array_values(array_filter(array_map('intval', array_column($disc['applied'], 'id')), fn ($i) => $i > 0))),
+                json_encode(array_values(array_map('intval', array_column($disc['applied'], 'id')))),
                 $orderId,
             ]);
         }

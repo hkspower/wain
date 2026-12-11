@@ -427,7 +427,7 @@ $activityActions = [
     'discount_active', 'discount_delete',
     // passcode_set and passcode_clear are NOT listed here: store_passcode_change()
     // writes their row itself, and listing them too wrote every change twice (AUTH-06).
-    'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save', 'loyalty_settings_save',
+    'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save',
     'site_icon_save', 'site_icon_reset', 'catalogue_settings_save',
     // The owner's categories (categories.php): the list saved, and products moved from one category to another.
     'categories_save', 'categories_move',
@@ -1708,8 +1708,6 @@ if ($r === 'products_all') {
     foreach ($rows as &$row) {
         $row['hidden_reasons'] = store_product_hidden_reasons($row, $photos, $skus);
         $row['listed'] = (int)$row['active'] === 1 && $row['hidden_reasons'] === [];
-        // Warnings only (product-listable.php): what is missing without hiding the product. Never changes `listed`.
-        $row['missing_values'] = store_product_missing_values($row);
     }
     unset($row);
     store_out($rows);
@@ -1720,36 +1718,25 @@ if ($r === 'products_all') {
 // quality setting touches them. SVG is deliberately excluded because an SVG
 // served from our own origin can contain active content.
 if ($r === 'product_image_upload' && $method === 'POST') {
-    // The read limit must match the checks below (review 2026-12-09, major): with the 16 MiB default a 13 to 25 MB original was refused
-    // with request_too_large before the 25 MiB check could see it.
-    // REVIEW 2026-12-09 (second review, major): a 25 MiB original is about 34 MiB of JSON text, and the text, its decoded copy and the bytes
-    // together run past PHP's 128 MB memory_limit on the live server (a 24 MiB file died with "Allowed memory size exhausted", a fatal
-    // 500 with no JSON). This one route needs room for those copies, so it raises its own limit (the rest of the site keeps the default),
-    // and the body is released before the image is decoded.
-    ini_set('memory_limit', '256M');
-    $b = store_body(34 * 1024 * 1024);
+    $b = store_body();
     $data = (string)($b['data'] ?? '');
     $name = (string)($b['name'] ?? 'product-image');
-    unset($b);
-    // 25 MiB of file = about 34 MiB of base64 text (4/3), plus the "data:image/...;base64," prefix.
-    if (strlen($data) > 34 * 1024 * 1024) store_fail('image_too_large', 413);
+    if (strlen($data) > 14 * 1024 * 1024) store_fail('image_too_large', 413);
     if (!preg_match('#^data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$#', $data, $m)) {
         store_fail('image_bad_format');
     }
-    unset($data);
     $bytes = base64_decode($m[2], true);
-    if ($bytes === false || $bytes === '' || strlen($bytes) > 25 * 1024 * 1024) {
+    if ($bytes === false || $bytes === '' || strlen($bytes) > 10 * 1024 * 1024) {
         store_fail('image_too_large', 413);
     }
     $info = @getimagesizefromstring($bytes);
     $mime = is_array($info) ? (string)($info['mime'] ?? '') : '';
     $ext = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'][$mime] ?? null;
     if ($ext === null || $mime !== $m[1]) store_fail('image_not_an_image');
-    unset($m); // after its last use (the MIME check above reads $m[1]); an earlier unset refused every valid upload (review 2026-12-09, F2)
 
-    // Only a header with no usable size is refused (photo-limits.php). No pixel cap: uploads are written unchanged.
+    // THE PIXEL COUNT, not only the file size (photo-limits.php says why). Refused, never resized: uploads are written unchanged.
     require_once __DIR__ . '/photo-limits.php';
-    if (!store_photo_size_ok((int)$info[0], (int)$info[1])) store_fail('image_bad_format');
+    if (!store_photo_size_ok((int)$info[0], (int)$info[1])) store_fail('image_too_many_pixels', 413);
     $width = (int)$info[0];
     $height = (int)$info[1];
 
@@ -2620,13 +2607,7 @@ if ($r === 'xbrl_export') {
     $from = is_string($_GET['from'] ?? null) ? $_GET['from'] : '';
     $to = is_string($_GET['to'] ?? null) ? $_GET['to'] : '';
     if (!xbrl_period_ok($from, $to)) store_fail('invalid_period', 400);
-    try {
-        $out = xbrl_build($db, $from, $to, store_setting($db, 'inventory_finance'), 'Sporta', 'SPORTA-PLACEHOLDER');
-    } catch (RuntimeException $e) {
-        // A stored amount the export will not carry (xbrl_fils): a clear answer, never a generic 500 (review 2026-12-09, minor).
-        if ($e->getMessage() === 'amount_out_of_range') store_fail('amount_out_of_range', 422);
-        throw $e;
-    }
+    $out = xbrl_build($db, $from, $to, store_setting($db, 'inventory_finance'), 'Sporta', 'SPORTA-PLACEHOLDER');
     store_admin_event($db, $admin, 'xbrl_export');
     if (($_GET['format'] ?? '') === 'json') store_out($out['values']);
     header('Content-Type: application/xml; charset=utf-8');
@@ -2650,25 +2631,14 @@ if ($r === 'accounts_report') {
     for ($m = 1; $m <= 12; $m++) {
         $from = sprintf('%04d-%02d-01', $y, $m);
         $to = (new DateTimeImmutable($from))->modify('last day of this month')->format('Y-m-d');
-        try {
-            $out = xbrl_build($db, $from, $to, $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
-        } catch (RuntimeException $e) {
-            if ($e->getMessage() === 'amount_out_of_range') store_fail('amount_out_of_range', 422);
-            throw $e;
-        }
+        $out = xbrl_build($db, $from, $to, $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
         // REVIEW 2026-12-03 (major 4): Inventories is the stock on hand TODAY, not at the end of each month, so it is not a monthly
         // figure. It stays in the year total below, where InventoriesAsOf says when it was counted.
         $monthValues = $out['values'];
         unset($monthValues['Inventories'], $monthValues['InventoriesAsOf'], $monthValues['InventoriesAtPeriodEnd']);
         $months[] = ['month' => $m, 'from' => $from, 'to' => $to, 'values' => $monthValues];
     }
-    try {
-        $yearOut = xbrl_build($db, sprintf('%04d-01-01', $y), sprintf('%04d-12-31', $y), $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
-    } catch (RuntimeException $e) {
-        // REVIEW 2026-12-09 (second review, minor): the year total is built outside the month loop's catch; the same clear answer as the months.
-        if ($e->getMessage() === 'amount_out_of_range') store_fail('amount_out_of_range', 422);
-        throw $e;
-    }
+    $yearOut = xbrl_build($db, sprintf('%04d-01-01', $y), sprintf('%04d-12-31', $y), $settings, 'Sporta', 'SPORTA-PLACEHOLDER');
     store_out(['year' => $y, 'basis' => 'before_expenses', 'months' => $months, 'year_total' => $yearOut['values']]);
 }
 
@@ -3531,27 +3501,6 @@ if ($r === 'content' && $method === 'GET') {
     store_out(store_site_content($db) + ['pages' => STORE_CONTENT_PAGES, 'limits' => [
         'overrides' => STORE_CONTENT_MAX_OVERRIDES, 'match' => 400, 'text' => 2000, 'bytes' => STORE_CONTENT_MAX_BYTES,
     ], 'returns' => store_returns_policy($db)]);
-}
-
-// Loyalty points (loyalty.php, phase 1): whether points are earned and how many per 1 KWD paid.
-// Read here for the /backends screen; saved strictly (an invalid value is refused, never rounded).
-if ($r === 'loyalty_settings' && $method === 'GET') {
-    $cfg = store_loyalty_config($db);
-    store_out(['enabled' => $cfg['enabled'], 'earn_per_kwd' => $cfg['earn_per_kwd'],
-               'limits' => ['earn_per_kwd' => [0, STORE_LOYALTY_MAX_EARN]]]);
-}
-
-if ($r === 'loyalty_settings_save' && $method === 'POST') {
-    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') {
-        store_fail('bad_request', 403);
-    }
-    $checked = store_loyalty_clean(store_body(4096));
-    if (!$checked['ok']) store_fail($checked['error'], 422);
-    $q = $db->prepare("insert into settings (name, value) values ('loyalty', ?)
-                        on duplicate key update value = values(value)");
-    $q->execute([json_encode($checked['value'], JSON_UNESCAPED_UNICODE)]);
-    store_setting_row($db, 'loyalty', true);
-    store_out(store_loyalty_config($db));
 }
 
 if ($r === 'content_save' && $method === 'POST') {

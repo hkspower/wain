@@ -882,10 +882,6 @@ function store_wa_e164(?string $raw): ?string {
 // The customer's WhatsApp "confirmed" is skipped for a cancelled order for the
 // same reason: it would tell someone their cancelled order is confirmed.
 function store_payment_settled(PDO $db, int $orderId, string $newStatus, string $fulfilment = 'unfulfilled'): void {
-    // Loyalty points for a paid order (loyalty.php): once, idempotent, never throws.
-    // A cancelled order whose money was collected still keeps its points, the same as
-    // its paid mark (see the note above); phase 2 decides refunds.
-    if ($newStatus === 'paid') store_loyalty_earn($db, $orderId);
     $noShip = in_array($fulfilment, ['shipped', 'delivered', 'cancelled'], true);
     // 'failed' keeps its message whatever the state: a "PAYMENT FAILED — do
     // not ship" is never wrong, and no caller passes it today.
@@ -2221,7 +2217,7 @@ function store_setting_row(PDO $db, string $name, bool $invalidate = false): arr
 // and a home page that renders nothing because a SELECT missed is a worse
 // outcome than a home page that renders the values it shipped with.
 const STORE_SETTING_DEFAULTS = [
-    'hero'      => ['speed_ms' => 6500, 'shuffle' => false, 'size' => 'short', 'autoplay' => true],
+    'hero'      => ['speed_ms' => 6500, 'shuffle' => false, 'size' => 'tall', 'autoplay' => true],
     'promo_bar' => ['enabled' => false, 'text_en' => '', 'text_ar' => '', 'href' => '',
                     'starts_at' => null, 'ends_at' => null, 'tone' => 'brand',
                     'show_dot' => true, 'alignment' => 'center'],
@@ -3330,59 +3326,13 @@ function store_discount_amount(array $d, int $eligibleFils): int {
     return max(0, min($off, $eligibleFils));
 }
 
-// THE NEW-CUSTOMER OFFER (owner, 2026-12-09: "30% for the total from each order for a new registered user's first 3 orders").
-// A signed-in account's first N orders get P% off the goods. Read from the setting new_customer_offer
-// ({"enabled", "percent", "orders"}); a missing or malformed row reads as the defaults (on, 30%, 3 orders).
-// It is an automatic rule: store_discounts_for() ranks it with the others, the 60% cap applies, and the
-// quote and the order compute it from the same code. Only a SIGNED-IN account has it (a guest has no
-// history to count). "Placed" orders are every order except a failed payment and an order the shop
-// cancelled: a shopper cannot reset the count by abandoning a payment.
-const STORE_NEW_CUSTOMER_DEFAULT = ['enabled' => true, 'percent' => 30, 'orders' => 3];
-
-function store_new_customer_offer_config(PDO $db): array {
-    $raw = [];
-    try {
-        $raw = store_setting_row($db, 'new_customer_offer');
-    } catch (Throwable $e) {
-        $raw = [];
-    }
-    $enabled = array_key_exists('enabled', $raw) ? $raw['enabled'] : STORE_NEW_CUSTOMER_DEFAULT['enabled'];
-    if (!is_bool($enabled)) $enabled = !($enabled === 0 || $enabled === '0' || $enabled === 'false');
-    $percent = array_key_exists('percent', $raw) ? $raw['percent'] : STORE_NEW_CUSTOMER_DEFAULT['percent'];
-    $percent = is_numeric($percent) ? (int)$percent : STORE_NEW_CUSTOMER_DEFAULT['percent'];
-    if ($percent < 1 || $percent > 50) $percent = STORE_NEW_CUSTOMER_DEFAULT['percent'];
-    $orders = array_key_exists('orders', $raw) ? $raw['orders'] : STORE_NEW_CUSTOMER_DEFAULT['orders'];
-    $orders = is_numeric($orders) ? (int)$orders : STORE_NEW_CUSTOMER_DEFAULT['orders'];
-    if ($orders < 1 || $orders > 10) $orders = STORE_NEW_CUSTOMER_DEFAULT['orders'];
-    return ['enabled' => $enabled, 'percent' => $percent, 'orders' => $orders];
-}
-
-// The offer as a rule row (id 0: a virtual rule, nothing to count or give back), or null.
-function store_new_customer_offer(PDO $db, ?int $accountId): ?array {
-    if ($accountId === null || $accountId <= 0) return null;
-    $cfg = store_new_customer_offer_config($db);
-    if (!$cfg['enabled']) return null;
-    $q = $db->prepare(
-        "select count(*) from orders
-          where customer_account_id = ? and payment_status <> 'failed' and fulfilment_status <> 'cancelled'"
-    );
-    $q->execute([$accountId]);
-    if ((int)$q->fetchColumn() >= $cfg['orders']) return null;
-    return [
-        'id' => 0, 'kind' => 'auto', 'code' => null, 'type' => 'percent', 'value' => $cfg['percent'],
-        'label' => 'New customer: ' . $cfg['percent'] . '% off your first ' . $cfg['orders'] . ' orders',
-        'min_order' => 0, 'category' => null, 'starts_at' => null, 'ends_at' => null,
-        'usage_limit' => 0, 'used_count' => 0, 'active' => 1,
-    ];
-}
-
 // Every live rule, with the typed code (if any) resolved.
 //
 // Returns ['applied' => [...], 'total_fils' => int, 'error' => ?string]. An
 // unusable code is reported, never silently ignored: a customer who typed
 // SAVE10 and was charged full price will not assume they mistyped, they will
 // assume the shop cheated them.
-function store_discounts_for(PDO $db, array $lines, int $subtotalFils, ?string $code, ?int $customerAccountId = null): array {
+function store_discounts_for(PDO $db, array $lines, int $subtotalFils, ?string $code): array {
     $now = gmdate('Y-m-d H:i:s');
     $applied = [];
     $error = null;
@@ -3416,11 +3366,6 @@ function store_discounts_for(PDO $db, array $lines, int $subtotalFils, ?string $
         if ($usable($d) !== null) continue;
         $off = store_discount_amount($d, $eligible($d['category']));
         if ($off > 0) $scored[] = ['d' => $d, 'off' => $off];
-    }
-    $offer = store_new_customer_offer($db, $customerAccountId);
-    if ($offer !== null) {
-        $offOff = store_discount_amount($offer, $subtotalFils);
-        if ($offOff > 0) $scored[] = ['d' => $offer, 'off' => $offOff];
     }
     usort($scored, fn ($a, $b) => $b['off'] <=> $a['off']);
     foreach ($scored as $s) {
@@ -3483,7 +3428,6 @@ function store_discounts_claim(PDO $db, array $applied): bool {
           where id = ? and (usage_limit = 0 or used_count < usage_limit)'
     );
     foreach ($applied as $a) {
-        if ((int)$a['id'] <= 0) continue; // a virtual rule (the new-customer offer) has no row to count
         $st->execute([$a['id']]);
         if ($st->rowCount() !== 1) return false;
     }
@@ -4541,7 +4485,6 @@ require_once __DIR__ . '/site-icon.php';
 require_once __DIR__ . '/catalogue.php';
 // The owner's categories (names, order, shown or hidden; settings row `categories`, no migration): categories.php (CATEGORIES-1202).
 require_once __DIR__ . '/categories.php';
-require_once __DIR__ . '/loyalty.php';
 
 // ------------------------------------------------- device passcode (quick unlock)
 //
