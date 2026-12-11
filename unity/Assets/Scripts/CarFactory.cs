@@ -39,6 +39,14 @@ public static class CarFactory
                 w.Rotate(metres / WheelRadius * Mathf.Rad2Deg, 0, 0, Space.Self);
         }
 
+        /// <summary>Turn the front wheels, degrees (+ = right). Only a model
+        /// steers: the stand-in's wheels have no hub pivot to yaw, so they stay
+        /// straight.</summary>
+        public void Steer(float degrees)
+        {
+            if (Rig != null) Rig.Steer(degrees);
+        }
+
         /// <summary>Tail lamps on the brake or at idle.</summary>
         public void SetBrake(bool down)
         {

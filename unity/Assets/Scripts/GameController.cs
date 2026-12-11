@@ -47,6 +47,8 @@ public class GameController : MonoBehaviour
     float brakeLock, brakeTempC;
     bool brakeAbs;
     CarFactory.Car playerCar;
+    // Road-wheel lock at full steer, degrees: handling.ts roadWheelLock, 0.52 rad.
+    const float RoadWheelLockDeg = 0.52f * Mathf.Rad2Deg;
     // The rear exhaust backfire (engine.ts), and the gear it watches for upshifts.
     Backfire backfire;
     int lastGear;
@@ -484,6 +486,9 @@ public class GameController : MonoBehaviour
         pSpeed = Mathf.Max(0, pSpeed + (accel - braking - drag * (up ? 0.35f : 1f)) * dt);
 
         steerSmooth += (steer - steerSmooth) * Mathf.Min(1f, dt * GRNData.Handling.SteerSmoothRate);
+        // The front wheels turn with the wheel: full lock is the web's road-wheel
+        // lock, 0.52 rad (about 30 degrees). Only the front pair turns (CarRig.Steer).
+        playerCar.Steer(steerSmooth * RoadWheelLockDeg);
         float yawRateMax = Mathf.Min(1.6f, 12f / Mathf.Max(pSpeed, 2f));
         // brakeSteerScale is 1 with the tyres rotating and falls toward
         // BrakeLockSteer as they lock: a car sliding on all four does not
