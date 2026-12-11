@@ -41,12 +41,15 @@ for (const lang of ['ar', 'en']) for (const w of [320, 390, 768, 1024, 1280]) {
     const texts = [...main.querySelectorAll('p, li, a, span, h2, h3, label')].filter((e) => e.textContent.trim() && e.getBoundingClientRect().width > 0)
     const sizes = texts.map((e) => parseFloat(getComputedStyle(e).fontSize))
     const minFont = sizes.length ? Math.min(...sizes) : null
+    // a card's glyph is either its own svg (WhatsApp, the truck) or its ::before mask (the envelope, the support bubble): measure both
     const tiles = cards.map((c) => {
-      const t = c.querySelector('svg, img, span[class*=icon], [class*=glyph]')
-      if (!t) return 'none'
-      const r = t.getBoundingClientRect()
-      const bg = getComputedStyle(t.parentElement).backgroundColor
-      return Math.round(r.width) + 'x' + Math.round(r.height) + (bg && bg !== 'rgba(0, 0, 0, 0)' ? ' tile' : '')
+      const t = c.querySelector(':scope > svg')
+      if (t && t.getBoundingClientRect().width > 0) {
+        const r = t.getBoundingClientRect()
+        return 'svg ' + Math.round(r.width) + 'x' + Math.round(r.height)
+      }
+      const pb = getComputedStyle(c, '::before')
+      return 'before ' + pb.width + 'x' + pb.height + (pb.content && pb.content !== 'none' ? '' : ' no-content')
     })
     return {
       dir: document.documentElement.dir,
