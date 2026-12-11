@@ -354,6 +354,7 @@
       "ai-icon",
       "ai-panel",
       "ai-layout-1211",
+      "tile-label-1211",
       "quick",
       "contrast",
       "product",
@@ -2210,6 +2211,20 @@
       "parallelSafe": false,
       "timeoutSec": 600,
       "minOk": 20,
+      "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "tile-label-1211",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 900,
+      "minOk": 18,
       "parse": "auto",
       "quick": false,
       "triggers": [

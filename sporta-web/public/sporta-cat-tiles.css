@@ -80,6 +80,33 @@ img[src$="/product-photo-unavailable.svg"] {
   background-color: #f3f5f7 !important;
 }
 
+/* ==== TILE LABEL 1211 (2026-12-11, owner: "improve catogries layout ux ui css"; proof: npm run test:tile-label-1211) =======================
+ * The orange kicker ("معدات الأداء", "Performance gear", ...) is 12px orange text sitting straight on the photo. Measured on the captured
+ * home page with the text hidden and the pixels behind it sampled (95th percentile of their luminance, against the orange): on a phone it
+ * read 1.0-3.0:1 on three of the four tiles (Arabic Accessories 2.0, Outlet 1.1; English Men 3.0, Women 2.4, Accessories 4.2): the phone's
+ * scrim fades to nothing at 75% of the tile, which is exactly where the kicker is. It sits on its own dark label now (84% charcoal, 6px
+ * corner, the campaign rule inside it; as tall as the bare kicker was, so no tile grows), so it reads the same over any photo: 5.6:1 or better on every tile, phone and desktop, both languages.
+ * The label is inline-block, so it keeps the alignment of the copy block on a desktop (the start edge); on a phone it is a block as wide as
+ * its text, centred, the axis of the title under it. */
+:root .storefront-root .home-category-grid .campaign-category :is(.campaign-category__kicker, .tile-outlet .campaign-category__badge) {
+  display: inline-block !important;
+  background: rgba(17, 17, 19, .84) !important;
+  padding: .125rem .625rem .25rem !important;
+  border-radius: 6px !important;
+}
+:root .storefront-root .home-category-grid .campaign-category :is(.campaign-category__kicker, .tile-outlet .campaign-category__badge)::after {
+  margin-top: 4px;
+}
+/* a phone's copy block is centred: the label stands on the same axis as the title under it (a block that is as wide as its text) */
+@media (max-width: 767px) {
+  :root .storefront-root .home-category-grid .campaign-category :is(.campaign-category__kicker, .tile-outlet .campaign-category__badge) {
+    display: block !important;
+    width: fit-content;
+    margin-inline: auto !important;
+  }
+}
+/* ==== end TILE LABEL 1211 */
+
 /* ==== SIZES: HOME PAGE (lane B of "reduce over sizes all", 2026-11-03) ==================================
  * Owner request: "reduce over sizes all", with "text and elements on screen that are too big" ticked.
  * Only the home page's own blocks are touched here; the hero is NOT (its height is the admin's slider-size
