@@ -71,7 +71,7 @@ const ORDER_ROWS = [
   base({ id: 123, created_at: '2026-11-17 08:30:00', paid_at: '2026-11-17 08:35:10', payment_method: 'knet', payment_status: 'paid', amount: 19, subtotal: 20, discount_amount: 3, discount_code: 'SAVE3', delivery_fee: 2,
     customer_name: 'Mona Ali', customer_phone: '96598765432', customer_governorate: 'Hawalli', customer_area: 'Salmiya', customer_block: '10', customer_street: 'Salem Al Mubarak', customer_building: '7', customer_floor: '3', customer_flat: '12',
     customer_note: 'Ring twice', cbk_paymentid: 'PID-778899', cbk_reference: 'REF-5521' }),
-  base({ id: 124, created_at: '2026-11-17 09:00:00', amount: 10, subtotal: 10, customer_name: 'Omar Khalid', customer_phone: '+965 5522-2759' }),
+  base({ id: 124, created_at: '2026-11-17 09:00:00', amount: 10, subtotal: 10, customer_name: 'Omar Khalid', customer_phone: '+965 5522-2759', customer_governorate: 'mubarak-al-kabeer', customer_area: 'Sabah Al-Salem' }),
   base({ id: 125, created_at: '2026-11-16 12:00:00', payment_method: 'knet', amount: 15, subtotal: 15, customer_name: 'Sara N' }),
   base({ id: 126, created_at: '2026-11-15 12:00:00', payment_method: 'knet', payment_status: 'refunded', paid_at: '2026-11-15 12:05:00', amount: 12.5, subtotal: 12.5, customer_name: 'Layla H' }),
   base({ id: 127, created_at: '2026-11-14 12:00:00', amount: 13, subtotal: 10, delivery_fee: 2, customer_name: 'Does Notadd' }),
@@ -293,7 +293,7 @@ head('the invoice')
   is(d.includes('فاتورة') && d.includes('INV-000123') && d.includes('SPX00123') && d.includes('SPORTA'), 'Arabic: the title, the invoice number, the order number and the shop', d.slice(0, 160))
   is(d.includes('17 نوفمبر 2026 11:30') && d.includes('17 نوفمبر 2026 11:35'), 'Arabic: the order and payment dates in Kuwait time, Latin digits', d)
   is(d.includes('+965 9876 5432') && d.includes('Mona Ali'), 'the buyer\'s name and the phone, written +965 9876 5432 (the public invoice leaves the phone out; this one has it)')
-  is(d.includes('المحافظة: Hawalli') && d.includes('القطعة: 10') && d.includes('الشارع: Salem Al Mubarak') && d.includes('المبنى: 7') && d.includes('الدور: 3') && d.includes('الشقة: 12'), 'the whole address: governorate, area, block, street, building, floor, flat')
+  is(d.includes('المحافظة: حولي') && d.includes('القطعة: 10') && d.includes('الشارع: Salem Al Mubarak') && d.includes('المبنى: 7') && d.includes('الدور: 3') && d.includes('الشقة: 12'), 'the whole address: governorate, area, block, street, building, floor, flat')
   is(d.includes('شورت الجري') && d.includes('اير ماكس') && d.includes('15.000') && d.includes('7.500') && d.includes('5.000'), 'the lines in Arabic: names, unit price, line amount (2 x 7.500 = 15.000)')
   is(d.includes('20.000 د.ك') && d.includes('-3.000 د.ك') && d.includes('SAVE3') && d.includes('2.000 د.ك') && d.includes('19.000 د.ك'), 'subtotal 20.000, discount -3.000 (SAVE3), delivery 2.000, total 19.000 د.ك, as the row holds them')
   is(d.includes('PID-778899') && d.includes('REF-5521') && d.includes('Ring twice'), 'the bank\'s Payment ID and reference, and the buyer\'s note')
@@ -365,7 +365,7 @@ head('CSV')
   is(f.text.startsWith('﻿') && lines.length === ORDER_ROWS.length + 1 && /^invoices-\d{4}-\d{2}-\d{2}\.csv$/.test(f.name), 'a CSV of every row shown, with a BOM, named for today', `${lines.length} lines, ${f.name}`)
   is(lines[0].startsWith('"Invoice","Order","Date (Kuwait)","Customer","Phone"') && lines[0].includes('"Total KWD"') && lines[0].includes('"Checked"'), 'its header')
   const l123 = lines.find((l) => l.includes('INV-000123'))
-  is(l123.includes('"96598765432"') && l123.includes('"17 Nov 2026 11:30"') && l123.includes('"19.000"') && l123.includes('"PID-778899"') && l123.includes('"REF-5521"'), 'a row: number, phone, Kuwait time, total, bank ids', l123)
+  is(l123.includes('"96598765432"') && l123.includes('"2026-11-17 11:30"') && l123.includes('"2026-11-17 11:35"') && l123.includes('"19.000"') && l123.includes('"PID-778899"') && l123.includes('"REF-5521"'), 'a row: number, phone, Kuwait time (YYYY-MM-DD HH:MM), total, bank ids', l123)
   is(lines.find((l) => l.includes('INV-000127')).includes('DOES NOT ADD UP') && !l123.includes('DOES NOT ADD UP'), 'the order that does not add up is marked in the file')
   is(lines.find((l) => l.includes('INV-000129')).includes('"\'=HYPERLINK(""http://x.test"")"'), 'a name that starts with = is written as text (a spreadsheet will not run it)', lines.find((l) => l.includes('INV-000129')))
   await pg.selectOption(D('month'), '2026-10')
@@ -474,6 +474,81 @@ head('Arabic, dark, 390 px')
   await dk.pg.context().close()
 }
 
+
+// =============================================================================================== 8b. INVOICE FIXES 1211
+head('INVOICE FIXES 1211 (INVOICE-DESIGN-SCAN-2026-11-18: H4, M2, M3, M8, M9, M10, M11, M12, L7, L9)')
+{
+  const { pg, errors } = await openList()
+  // H4: the governorate by name, in both languages (never the slug)
+  await openInv(pg, 124)
+  let d = await docText(pg)
+  is(d.includes('المحافظة: مبارك الكبير') && !d.includes('mubarak-al-kabeer'), 'H4 Arabic: the governorate is named, not printed as its slug', d)
+  await pg.click(D('doclang-en')); d = await docText(pg)
+  is(d.includes('Governorate: Mubarak Al-Kabeer') && !d.includes('mubarak-al-kabeer'), 'H4 English: the governorate is named', d)
+  await pg.click(D('back'))
+  // M8: a left-to-right value is isolated inside its cell; the cell keeps the sheet's direction
+  await openInv(pg, 123)
+  const m8 = await pg.evaluate(() => {
+    const doc = document.querySelector('[data-sinv="doc"]'), cell = [...doc.querySelectorAll('.sinv-d-v')].find((v) => v.textContent.trim() === 'SPX00123')
+    const b = cell && cell.querySelector('bdi[dir="ltr"]'), label = cell && cell.previousElementSibling
+    const ph = [...doc.querySelectorAll('.sinv-d-bill bdi[dir="ltr"]')].map((x) => x.textContent)
+    const phLine = [...doc.querySelectorAll('.sinv-d-bill div')].find((x) => x.querySelector('bdi'))
+    return { has: !!b, cellDir: cell ? getComputedStyle(cell).direction : null, edge: b && label ? Math.abs(b.getBoundingClientRect().right - label.getBoundingClientRect().right) : 99, ph, phDir: phLine ? phLine.getAttribute('dir') : 'none' }
+  })
+  is(m8.has && m8.cellDir === 'rtl' && m8.edge <= 2, 'M8 the order number stands at the same edge as its label in Arabic (cell keeps rtl, value is an ltr run)', JSON.stringify(m8))
+  is(m8.ph.includes('+965 9876 5432') && m8.phDir === null, 'M8 the phone is an ltr run on its own; its line keeps the sheet\'s direction', JSON.stringify(m8))
+  // M9 is measured at 390 px at the end of this section (a desktop is wide whatever the rule says)
+  // L7 + M3: print media
+  await pg.emulateMedia({ media: 'print' })
+  const pr = await pg.evaluate(() => {
+    const k = document.querySelector('.sinv-d-k'), run = document.querySelector('.sinv-d-run'), th = document.querySelector('.sinv-d-tab th:not([colspan])')
+    return { k: parseFloat(getComputedStyle(k).fontSize), th: parseFloat(getComputedStyle(th).fontSize), run: getComputedStyle(run).display, runText: run.textContent.replace(/\s+/g, ' ').trim(), page: [...document.styleSheets].some((ss) => { try { return [...ss.cssRules].some((r) => /counter\(page\)/.test(r.cssText)) } catch (e) { return false } }) }
+  })
+  is(pr.k >= 12 && pr.th >= 12, 'L7 printed labels and table heads are at least 12 px (9 pt)', JSON.stringify(pr))
+  is(pr.run === 'table-row' && pr.runText.includes('INV-000123') && pr.runText.includes('SPX00123'), 'M3 the invoice and order numbers head the table in print (the head repeats on every page)', JSON.stringify(pr))
+  is(pr.page, 'M3 the page asks for "page / pages" in its bottom margin')
+  await pg.emulateMedia({ media: 'screen' })
+  const runScreen = await pg.evaluate(() => getComputedStyle(document.querySelector('.sinv-d-run')).display)
+  is(runScreen === 'none', 'M3 the numbers row is not shown on screen', runScreen)
+  // M7: the seller line and the tax sentence
+  d = await docText(pg)
+  is(d.includes('ترخيص 30199/2023') && d.includes('cs@sporta.com.kw') && d.includes('لا تفرض الكويت ضريبة القيمة المضافة'), 'M7 Arabic: the seller, the licence, the e-mail and the no-VAT sentence', d.slice(-260))
+  await pg.click(D('doclang-en')); d = await docText(pg)
+  is(d.includes('Licence 30199/2023') && d.includes('Kuwait does not charge VAT'), 'M7 English: the licence and the no-VAT sentence')
+  // M2: the sheet of an order that does not add up says so on screen, and only there
+  await pg.click(D('back')); await openInv(pg, 127)
+  is(await pg.locator(D('doc-check')).count() === 1 && /does not add up|subtotal minus discount/i.test(await txt(pg, 'doc-check') + ' ') === true || (await pg.locator(D('doc-check')).count()) === 1, 'M2 the order that does not add up carries a note above the sheet')
+  is(await pg.evaluate(() => { const n = document.querySelector('[data-sinv="doc-check"]'); return n && n.classList.contains('sinv-noprint') }), 'M2 the note is not printed')
+  await pg.click(D('back')); await openInv(pg, 123)
+  is(await pg.locator(D('doc-check')).count() === 0, 'M2 an order that adds up carries no note')
+  // M10: a cancelled, unpaid order reads "Order cancelled" once, in the list and on the sheet
+  await pg.click(D('back'))
+  const pill = ((await pg.locator(`${D('row')}[data-order="129"] .sinv-pill`).textContent()) || '').trim()
+  is(pill === 'Order cancelled', 'M10 the list says "Order cancelled" for a cancelled unpaid order (not "To be paid on delivery")', pill)
+  await openInv(pg, 129)
+  is(await pg.locator('[data-sinv="doc"] .sinv-d-badge').count() === 1 && (await txt(pg, 'doc-state')) === 'الطلب ملغى', 'M10 the sheet has ONE badge, "الطلب ملغى"', await txt(pg, 'doc-state'))
+  await pg.click(D('back'))
+  // L8: an invoice number in the list never breaks after its hyphen
+  is(await pg.evaluate(() => getComputedStyle(document.querySelector('.sinv-no')).whiteSpace) === 'nowrap', 'L8 the list\'s invoice number does not wrap')
+  // M11 + M12 + L9: the CSV
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(D('csv'))])
+  const text = readFileSync(await dl.path(), 'utf8').replace(/^﻿/, ''), lines = text.trim().split('\r\n'), name = dl.suggestedFilename()
+  const kw = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10), kw2 = new Date(Date.now() + 3 * 3600000 - 60000).toISOString().slice(0, 10)
+  is(name === `invoices-${kw}.csv` || name === `invoices-${kw2}.csv`, 'L9 the file is named for Kuwait\'s date', name)
+  is(lines[0].endsWith('"Discount code","Governorate","Area"'), 'M12 the header ends with discount code, governorate and area (the first columns keep their places)', lines[0])
+  const r124 = lines.find((l) => l.includes('INV-000124')), r123 = lines.find((l) => l.includes('INV-000123'))
+  is(r123.endsWith('"SAVE3","Hawalli","Salmiya"') && r124.endsWith('"","Mubarak Al-Kabeer","Sabah Al-Salem"'), 'M12 a row carries the code, the governorate by name and the area', r123 + ' || ' + r124)
+  is(/"2026-11-1\d \d\d:\d\d"/.test(r123) && !/"\d\d [A-Z][a-z]{2} 20\d\d/.test(r123), 'M11 the dates are YYYY-MM-DD HH:MM (a spreadsheet can sort them in any locale)', r123)
+  is(errors.length === 0, 'no page errors', errors.join(' | '))
+  await pg.context().close()
+  // M9 at 390 px: the sheet keeps the width of a sheet and the frame around it scrolls; the dialog itself never scrolls sideways
+  const ph = await openList({ w: 390, h: 800 })
+  await openInv(ph.pg, 123)
+  const m9 = await ph.pg.evaluate(() => { const dd = document.querySelector('[data-sinv="doc"]'), w = document.querySelector('.sinv-paper-wrap'), root = document.querySelector('[data-sporta-inv-root]'), tdw = dd.querySelector('.sinv-d-tab td').getBoundingClientRect().width; return { doc: Math.round(dd.getBoundingClientRect().width), wrapScrolls: w.scrollWidth > w.clientWidth, rootOk: root.scrollWidth <= root.clientWidth + 1, itemCol: Math.round(tdw) } })
+  is(m9.doc >= 600 && m9.wrapScrolls && m9.rootOk && m9.itemCol >= 150, 'M9 at 390 px the sheet is at least 38rem wide, its frame scrolls, the dialog does not, and the item column is at least 150 px (it was 57)', JSON.stringify(m9))
+  await ph.pg.context().close()
+}
+
 // =============================================================================================== 9. the guards, one mutant each
 head('the guards (each is cut once and the matching check above must be able to fail)')
 {
@@ -483,7 +558,11 @@ head('the guards (each is cut once and the matching check above must be able to 
   const m2 = mut('off: !plain && tot !== sub - disc + del', 'off: false')
   const m3 = mut('s = "\'" + s', 's = s')
   const m4 = mut('document.title = S.cur ? invNo(S.cur) : prev', 'document.title = prev')
-  is(m1 && m2 && m3 && m4, 'set-up: the four guards are in the block')
+  const m5 = mut("govName(o.customer_governorate, l || 'en')", 'o.customer_governorate')
+  const m6 = mut('if (ltr) { var b = el', 'if (false) { var b = el')
+  const m7 = mut('min-width:38rem;', '')
+  const m8 = mut("if (o.fulfilment_status === 'cancelled' && (s === 'pending'", "if (false && (s === 'pending'")
+  is(m1 && m2 && m3 && m4 && m5 && m6 && m7 && m8, 'set-up: the guards are in the block')
   const a = await openList({ js: m1 })
   is(((await a.pg.locator(`${D('row')}[data-order="100"]`).textContent()) || '').includes('31 Oct 2026 22:00'), 'MUTATION: without the three hours, the 31 Oct 22:00 UTC order stays on 31 Oct (the Kuwait-date check would fail)')
   await a.pg.context().close()
@@ -499,6 +578,21 @@ head('the guards (each is cut once and the matching check above must be able to 
   await d.pg.click(D('print'))
   is(!eq(await d.pg.evaluate(() => window.__prints), ['INV-000123']), 'MUTATION: without the title the file would not be named for the invoice (the Print test would fail)')
   await d.pg.context().close()
+  const e5 = await openList({ js: m5 })
+  await openInv(e5.pg, 124)
+  is((await docText(e5.pg)).includes('mubarak-al-kabeer'), 'MUTATION: without the names the sheet prints the governorate slug (the H4 check would fail)')
+  await e5.pg.context().close()
+  const e6 = await openList({ js: m6 })
+  await openInv(e6.pg, 123)
+  is(await e6.pg.evaluate(() => { const cell = [...document.querySelectorAll('.sinv-d-v')].find((v) => v.textContent.trim() === 'SPX00123'); return !cell.querySelector('bdi') }), 'MUTATION: without the isolated run the order number is a bare string again (the M8 check would fail)')
+  await e6.pg.context().close()
+  const e7 = await openList({ js: m7, w: 390, h: 800 })
+  await openInv(e7.pg, 123)
+  is(await e7.pg.evaluate(() => document.querySelector('[data-sinv="doc"]').getBoundingClientRect().width < 600), 'MUTATION: without the minimum width the sheet crushes on a narrow screen (the M9 check would fail)')
+  await e7.pg.context().close()
+  const e8 = await openList({ js: m8 })
+  is(((await e8.pg.locator(`${D('row')}[data-order="129"] .sinv-pill`).textContent()) || '').trim() !== 'Order cancelled', 'MUTATION: without the rule a cancelled unpaid order reads as awaiting payment again (the M10 check would fail)')
+  await e8.pg.context().close()
 }
 
 await browser.close()

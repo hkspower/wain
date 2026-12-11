@@ -3787,6 +3787,11 @@
       '.' + BOX + '__btn[disabled]{opacity:.6;cursor:default}' +
       '@media (max-width:480px){.' + BOX + '{min-height:44rem}.' + BOX + '__title{font-size:1.25rem}.' + BOX + '__msg{font-size:.9375rem}' +
         '.' + BOX + '__card{padding:12px}.' + BOX + '__rows{gap:6px 10px}.' + BOX + '__rows dt{font-size:.8125rem}.' + BOX + '__rows dd{font-size:.875rem}}' +
+      // INVOICE FIXES 1211 (INVOICE-DESIGN-SCAN-2026-11-18, L10 + L11). L10: on a phone an 18-digit Payment ID shared a row with its label and broke
+      // in the middle of the number ("1002026312312345 / 67"): under 420 px the label stands over its value and the value has the whole width.
+      // L11: Ctrl+P printed the box's two buttons (the app's print block forces their colour): the buttons are not printed.
+      '@media (max-width:420px){.' + BOX + '__rows{grid-template-columns:minmax(0,1fr)}.' + BOX + '__rows dt{margin-top:4px}.' + BOX + '__rows dd{text-align:start}}' +
+      '@media print{.' + BOX + '__acts{display:none!important}}' +
       ':is(html.dark,html[data-theme="dark"]) .' + BOX + '{--sprc-ink:#f2f2f0;--sprc-muted:#b6b7bb;--sprc-line:#3a3b40;--sprc-soft:#1e1f23;--sprc-ok:#ff7b17}' +
       ':is(html.dark,html[data-theme="dark"]) .' + BOX + '__btn{background:#1e1f23;color:#f2f2f0}' +
       ':is(html.dark,html[data-theme="dark"]) .' + BOX + '__btn--main{background:var(--sprc-brand);color:#171A1E}'

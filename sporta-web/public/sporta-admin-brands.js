@@ -20299,7 +20299,9 @@
       thanks: 'Thank you for shopping at Sporta.', kwd: 'KWD', free: 'Free', cancelled: 'Order cancelled',
       cod: 'Cash on delivery', knet: 'KNET', tpay: 'T-Pay',
       paid: 'Paid', pending_cod: 'To be paid on delivery', pending: 'Awaiting payment', review: 'Payment under review', failed: 'Payment failed', refunded: 'Refunded', voided: 'Voided',
-      gov: 'Governorate', area: 'Area', block: 'Block', street: 'Street', building: 'Building', floor: 'Floor', flat: 'Flat'
+      gov: 'Governorate', area: 'Area', block: 'Block', street: 'Street', building: 'Building', floor: 'Floor', flat: 'Flat',
+      // INVOICE FIXES 1211 (M7): the seller and the tax sentence the customer's own invoice carries (src/i18n/translations.js invoice.seller / taxNote)
+      seller: 'Sporta Sports Wear · Kuwait · Licence 30199/2023 · cs@sporta.com.kw', taxNote: 'All amounts are in Kuwaiti dinars (KWD). Kuwait does not charge VAT, so none is shown.'
     },
     ar: {
       invoice: 'فاتورة', no: 'رقم الفاتورة', order: 'رقم الطلب', date: 'التاريخ', billed: 'الفاتورة إلى', phone: 'الهاتف', address: 'العنوان',
@@ -20308,12 +20310,23 @@
       thanks: 'شكرًا لتسوقكم من سبورتا.', kwd: 'د.ك', free: 'مجاني', cancelled: 'الطلب ملغى',
       cod: 'الدفع عند الاستلام', knet: 'كي نت', tpay: 'T-Pay',
       paid: 'مدفوعة', pending_cod: 'تُدفع عند التسليم', pending: 'بانتظار الدفع', review: 'الدفع قيد المراجعة', failed: 'فشل الدفع', refunded: 'مستردة', voided: 'ملغاة',
-      gov: 'المحافظة', area: 'المنطقة', block: 'القطعة', street: 'الشارع', building: 'المبنى', floor: 'الدور', flat: 'الشقة'
+      gov: 'المحافظة', area: 'المنطقة', block: 'القطعة', street: 'الشارع', building: 'المبنى', floor: 'الدور', flat: 'الشقة',
+      seller: 'سبورتا سبورتس وير · الكويت · ترخيص 30199/2023 · cs@sporta.com.kw', taxNote: 'جميع المبالغ بالدينار الكويتي (د.ك). لا تفرض الكويت ضريبة القيمة المضافة، لذلك لا تظهر ضريبة في هذه الفاتورة.'
     }
   }
   var MONTHS = {
     en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+  }
+  // INVOICE FIXES 1211 (INVOICE-DESIGN-SCAN-2026-11-18, H4): the order row holds the governorate as a slug (STORE_GOVERNORATES), and the sheet
+  // printed it raw ("المحافظة: hawalli", "mubarak-al-kabeer"). The customer's own invoice names it; so does this one now.
+  var GOV = {
+    en: { capital: 'Capital', hawalli: 'Hawalli', farwaniya: 'Farwaniya', 'mubarak-al-kabeer': 'Mubarak Al-Kabeer', ahmadi: 'Ahmadi', jahra: 'Jahra' },
+    ar: { capital: 'العاصمة', hawalli: 'حولي', farwaniya: 'الفروانية', 'mubarak-al-kabeer': 'مبارك الكبير', ahmadi: 'الأحمدي', jahra: 'الجهراء' }
+  }
+  function govName(slug, l) {
+    var raw = String(slug == null ? '' : slug).replace(/\s+/g, ' ').trim(), k = raw.toLowerCase()
+    return Object.prototype.hasOwnProperty.call(GOV[l], k) ? GOV[l][k] : raw
   }
   var lang = 'en'
   function t(key, vars) {
@@ -20356,6 +20369,8 @@
     if (!d) return ''
     return pad(d.getUTCDate()) + ' ' + MONTHS[l][d.getUTCMonth()] + ' ' + d.getUTCFullYear() + (withTime ? ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) : '')
   }
+  /** INVOICE FIXES 1211 (M11): "2026-11-18 12:27" in Kuwait time, for a spreadsheet (English month names do not parse or sort in an Arabic locale). */
+  function isoKw(s) { var d = kuwait(s); return d ? d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) : '' }
   function monthKey(s) { var d = kuwait(s); return d ? d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) : '' }
   function monthLabel(key, l) { var p = key.split('-'); return MONTHS[l][Number(p[1]) - 1] + ' ' + p[0] }
   function invNo(o) { var s = String(o.id); while (s.length < 6) s = '0' + s; return 'INV-' + s }
@@ -20380,6 +20395,8 @@
   /** One of paid / pending_cod / pending / review / failed / refunded / voided: the key of the state line in DOC. */
   function stateKey(o) {
     var s = String(o.payment_status || '')
+    // INVOICE FIXES 1211 (M10): a cancelled order that was never paid reads "Order cancelled", not "To be paid on delivery"
+    if (o.fulfilment_status === 'cancelled' && (s === 'pending' || s === 'review' || s === 'failed' || s === '')) return 'cancelled'
     if (s === 'pending') return o.payment_method === 'cod' ? 'pending_cod' : 'pending'
     return ['paid', 'review', 'failed', 'refunded', 'voided'].indexOf(s) >= 0 ? s : 'pending'
   }
@@ -20442,12 +20459,14 @@
     return '"' + s.replace(/"/g, '""') + '"'
   }
   var CSV = [
-    ['Invoice', function (o) { return invNo(o) }], ['Order', function (o) { return o.track_id }], ['Date (Kuwait)', function (o) { return when(o.created_at, 'en', true) }],
+    ['Invoice', function (o) { return invNo(o) }], ['Order', function (o) { return o.track_id }], ['Date (Kuwait)', function (o) { return isoKw(o.created_at) }],
     ['Customer', function (o) { return clean(o.customer_name) }], ['Phone', function (o) { return phoneCsv(o.customer_phone) }],
     ['Payment method', function (o) { return o.payment_method }], ['Payment status', function (o) { return o.payment_status }], ['Fulfilment', function (o) { return o.fulfilment_status }],
     ['Subtotal KWD', function (o) { return kwd(fils(o.subtotal)) }], ['Discount KWD', function (o) { return kwd(fils(o.discount_amount)) }], ['Delivery KWD', function (o) { return kwd(fils(o.delivery_fee)) }],
-    ['Total KWD', function (o) { return kwd(fils(o.amount)) }], ['Paid on (Kuwait)', function (o) { return when(o.paid_at, 'en', true) }],
-    ['Payment ID', function (o) { return o.cbk_paymentid }], ['Reference', function (o) { return o.cbk_reference }], ['Checked', function (o) { return money(o).off ? 'DOES NOT ADD UP' : '' }]
+    ['Total KWD', function (o) { return kwd(fils(o.amount)) }], ['Paid on (Kuwait)', function (o) { return isoKw(o.paid_at) }],
+    ['Payment ID', function (o) { return o.cbk_paymentid }], ['Reference', function (o) { return o.cbk_reference }], ['Checked', function (o) { return money(o).off ? 'DOES NOT ADD UP' : '' }],
+    // M12: what an accountant reconciles with (appended, so the columns that were there keep their places)
+    ['Discount code', function (o) { return clean(o.discount_code) }], ['Governorate', function (o) { return govName(o.customer_governorate, 'en') }], ['Area', function (o) { return clean(o.customer_area) }]
   ]
   function csvText(list) {
     var lines = [CSV.map(function (c) { return csvCell(c[0]) }).join(',')]
@@ -20458,8 +20477,9 @@
     var list = visible()
     if (!list.length) return
     var url = URL.createObjectURL(new Blob(['﻿', csvText(list)], { type: 'text/csv;charset=utf-8' }))
-    var a = el('a'); var now = new Date()
-    a.href = url; a.download = 'invoices-' + (S.month || (now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()))) + '.csv'; a.style.display = 'none'
+    // L9: the file's date is Kuwait's, not the computer's (an accountant abroad would otherwise get another day's name)
+    var a = el('a'); var kw = new Date(Date.now() + 3 * 3600000)
+    a.href = url; a.download = 'invoices-' + (S.month || (kw.getUTCFullYear() + '-' + pad(kw.getUTCMonth() + 1) + '-' + pad(kw.getUTCDate()))) + '.csv'; a.style.display = 'none'
     document.body.appendChild(a); a.click(); document.body.removeChild(a)
     setTimeout(function () { URL.revokeObjectURL(url) }, 5000)
   }
@@ -20495,7 +20515,7 @@
     '.sinv-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no total" "cust stat" "date date";gap:.125rem .75rem;width:100%;min-height:2.75rem;padding:.625rem .875rem;border:1px solid var(--sinv-line);border-radius:.75rem;background:var(--sinv-bg);color:inherit;font:inherit;text-align:start;cursor:pointer}',
     '.sinv-row:hover{background:var(--sinv-soft);border-color:var(--sinv-edge)}',
     '@media (min-width:720px){.sinv-row{grid-template-columns:8.5rem 8.5rem minmax(0,1fr) 11rem 7.5rem;grid-template-areas:"no date cust stat total";align-items:center}}',
-    '.sinv-no{grid-area:no;font-weight:700;font-variant-numeric:tabular-nums}.sinv-date{grid-area:date;color:var(--sinv-muted)}.sinv-cust{grid-area:cust;overflow-wrap:anywhere;min-width:0}',
+    '.sinv-no{grid-area:no;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.sinv-date{grid-area:date;color:var(--sinv-muted)}.sinv-cust{grid-area:cust;overflow-wrap:anywhere;min-width:0}',
     '.sinv-stat{grid-area:stat;justify-self:end}.sinv-total{grid-area:total;justify-self:end;font-weight:700;font-variant-numeric:tabular-nums}',
     '@media (min-width:720px){.sinv-stat,.sinv-total{justify-self:start}.sinv-total{justify-self:end}}',
     '.sinv-pill{display:inline-block;padding:.0625rem .625rem;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--sinv-mute-bg);color:var(--sinv-muted)}',
@@ -20503,7 +20523,9 @@
     '.sinv-check{margin-inline-start:.375rem;padding:.0625rem .5rem;border-radius:999px;font-size:.6875rem;font-weight:700;background:var(--sinv-err-bg);color:var(--sinv-err)}',
     // the sheet: always white, whatever the admin theme, because it is a page to print
     '.sinv-paper-wrap{overflow-x:auto;border:1px solid var(--sinv-line);border-radius:.75rem;background:#e9ecef;padding:.75rem}',
-    '.sinv-doc{background:#fff;color:#111;max-width:50rem;margin:0 auto;padding:1.5rem;font:400 .8125rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
+    // M9: the sheet keeps the width of a sheet (the wrapper scrolls on a phone, like paper): at 390 px the item column was 57 px wide and a
+    // long Arabic name took 21 lines, broken inside its words
+    '.sinv-doc{background:#fff;color:#111;max-width:50rem;min-width:38rem;margin:0 auto;padding:1.5rem;font:400 .8125rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}',
     '.sinv-doc *{color:inherit}',
     '.sinv-d-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;border-bottom:2px solid #111;padding-bottom:.75rem}',
     '.sinv-d-brand{font-size:1.5rem;font-weight:800;letter-spacing:.04em}.sinv-d-sub{font-size:.75rem;color:#555}',
@@ -20515,7 +20537,12 @@
     '.sinv-d-tab{width:100%;border-collapse:collapse;margin:.5rem 0}',
     '.sinv-d-tab th{padding:.375rem .5rem;border-bottom:2px solid #111;font-size:.6875rem;text-transform:uppercase;letter-spacing:.04em;text-align:start}',
     '.sinv-d-tab td{padding:.375rem .5rem;border-bottom:1px solid #dde1e5;vertical-align:top;overflow-wrap:anywhere}',
+    '.sinv-d-tab td:first-child{overflow-wrap:break-word}',
     '.sinv-d-tab .n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}',
+    // M3: the invoice number repeats at the top of every printed page (the table head repeats; this row is only seen in print)
+    '.sinv-d-tab .sinv-d-run{display:none}',
+    '.sinv-d-note{margin:.625rem 0 0;padding:.5rem .75rem;border:1px solid #111;border-radius:.5rem;font-weight:600}',
+    '.sinv-d-seller{margin:.375rem 0 0;text-align:center;color:#555;font-size:.75rem}',
     '.sinv-d-tot{margin:.5rem 0 0;margin-inline-start:auto;width:100%;max-width:19rem;border-collapse:collapse}',
     '.sinv-d-tot td{padding:.1875rem .5rem}.sinv-d-tot .n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}',
     '.sinv-d-tot .g td{border-top:2px solid #111;font-size:1rem;font-weight:800;padding-top:.375rem}',
@@ -20528,8 +20555,13 @@
     '.sinv-head,.sinv-noprint{display:none!important}',
     '.sinv-body{padding:0!important}',
     '.sinv-paper-wrap{overflow:visible!important;border:0!important;padding:0!important;background:none!important}',
-    '.sinv-doc{max-width:none!important;padding:0!important}',
-    '@page{size:A4;margin:14mm}}',
+    '.sinv-doc{max-width:none!important;min-width:0!important;padding:0!important}',
+    // L7: the labels and table heads were 11 px = 8.25 pt on paper; 12 px is 9 pt
+    '.sinv-d-k,.sinv-d-tab th{font-size:.75rem!important}',
+    '.sinv-d-tab .sinv-d-run{display:table-row!important}',
+    '.sinv-d-tab .sinv-d-run th{border-bottom:1px solid #cfd4d9!important;text-transform:none!important;font-size:.75rem!important;color:#555}',
+    // M3: "page / pages" under every page (Chromium prints it from the margin box)
+    '@page{size:A4;margin:14mm 14mm 18mm;@bottom-center{content:counter(page) " / " counter(pages);font:9pt system-ui,sans-serif;color:#555}}}',
     '@media (prefers-reduced-motion:no-preference){.sinv-btn,.sinv-row{transition:background-color .15s ease,border-color .15s ease}}'
   ].join('\n')
   var styleEl = null
@@ -20644,12 +20676,16 @@
   }
 
   // ------------------------------------------------------------------ the invoice
-  function addressLines(o, D) {
-    var parts = [[D.gov, o.customer_governorate], [D.area, o.customer_area], [D.block, o.customer_block], [D.street, o.customer_street], [D.building, o.customer_building], [D.floor, o.customer_floor], [D.flat, o.customer_flat]]
+  function addressLines(o, D, l) {
+    var parts = [[D.gov, o.customer_governorate ? govName(o.customer_governorate, l || 'en') : ''], [D.area, o.customer_area], [D.block, o.customer_block], [D.street, o.customer_street], [D.building, o.customer_building], [D.floor, o.customer_floor], [D.flat, o.customer_flat]]
     return parts.filter(function (p) { return clean(p[1]) !== '' }).map(function (p) { return p[0] + ': ' + clean(p[1]) }).join(' · ')
   }
-  function metaCell(D, k, v) {
-    var c = el('div'); c.appendChild(el('span', 'sinv-d-k', k)); c.appendChild(el('span', 'sinv-d-v', v)); return c
+  /** INVOICE FIXES 1211 (M8): a left-to-right value (order number, Payment ID, reference) is isolated INSIDE its cell (a <bdi dir="ltr">), so the
+   *  cell keeps the sheet's own direction: in Arabic the value stands at the same edge as its label instead of hugging the opposite one. */
+  function metaCell(D, k, v, ltr) {
+    var c = el('div'), val = el('span', 'sinv-d-v')
+    if (ltr) { var b = el('bdi', '', v); b.setAttribute('dir', 'ltr'); val.appendChild(b) } else val.textContent = v
+    c.appendChild(el('span', 'sinv-d-k', k)); c.appendChild(val); return c
   }
   function lineName(it, l) {
     var p = it.products || {}
@@ -20664,23 +20700,30 @@
     right.appendChild(el('h4', 'sinv-d-h', D.invoice))
     var num = el('div', 'sinv-d-num', invNo(o)); num.setAttribute('data-sinv', 'doc-no'); num.setAttribute('dir', 'ltr'); right.appendChild(num)
     var badge = el('span', 'sinv-d-badge', D[stateKey(o)]); badge.setAttribute('data-sinv', 'doc-state'); right.appendChild(badge)
-    if (o.fulfilment_status === 'cancelled') { right.appendChild(document.createElement('br')); right.appendChild(el('span', 'sinv-d-badge', D.cancelled)) }
+    if (o.fulfilment_status === 'cancelled' && stateKey(o) !== 'cancelled') { right.appendChild(document.createElement('br')); right.appendChild(el('span', 'sinv-d-badge', D.cancelled)) }
     top.appendChild(right); doc.appendChild(top)
     var meta = el('div', 'sinv-d-meta')
-    var ord = metaCell(D, D.order, o.track_id); ord.lastChild.setAttribute('dir', 'ltr'); meta.appendChild(ord)
+    meta.appendChild(metaCell(D, D.order, o.track_id, true))
     meta.appendChild(metaCell(D, D.date, when(o.created_at, l, true)))
     meta.appendChild(metaCell(D, D.method, methodText(o, l)))
     meta.appendChild(metaCell(D, D.status, D[stateKey(o)]))
     if (o.paid_at) meta.appendChild(metaCell(D, D.paidOn, when(o.paid_at, l, true)))
-    if (clean(o.cbk_paymentid)) { var pid = metaCell(D, D.paymentId, clean(o.cbk_paymentid)); pid.lastChild.setAttribute('dir', 'ltr'); meta.appendChild(pid) }
-    if (clean(o.cbk_reference)) { var ref = metaCell(D, D.reference, clean(o.cbk_reference)); ref.lastChild.setAttribute('dir', 'ltr'); meta.appendChild(ref) }
+    if (clean(o.cbk_paymentid)) meta.appendChild(metaCell(D, D.paymentId, clean(o.cbk_paymentid), true))
+    if (clean(o.cbk_reference)) meta.appendChild(metaCell(D, D.reference, clean(o.cbk_reference), true))
     doc.appendChild(meta)
     var bill = el('div', 'sinv-d-bill'); bill.appendChild(el('span', 'sinv-d-k', D.billed))
     bill.appendChild(el('div', '', clean(o.customer_name) || '—'))
-    if (clean(o.customer_phone)) { var ph = el('div', '', D.phone + ': ' + phoneText(o.customer_phone)); ph.setAttribute('dir', 'ltr'); ph.style.textAlign = 'start'; bill.appendChild(ph) }
-    var ad = addressLines(o, D); if (ad) bill.appendChild(el('div', '', ad))
+    // M8: the label keeps the sheet's direction and only the number is a left-to-right run (one "label: +965 …" string in an LTR block
+    // printed the groups reversed in Arabic: "5432 9876 965+ :الهاتف")
+    if (clean(o.customer_phone)) { var ph = el('div', '', D.phone + ': '), pn = el('bdi', '', phoneText(o.customer_phone)); pn.setAttribute('dir', 'ltr'); ph.appendChild(pn); bill.appendChild(ph) }
+    var ad = addressLines(o, D, l); if (ad) bill.appendChild(el('div', '', ad))
     doc.appendChild(bill)
     var tab = el('table', 'sinv-d-tab'), hd = el('thead'), hr = el('tr')
+    // M3: the invoice and order numbers head every printed page (the thead repeats; the row is hidden on screen)
+    var run = el('tr', 'sinv-d-run'), runTh = el('th'); runTh.colSpan = 5; runTh.setAttribute('data-sinv', 'doc-run')
+    runTh.appendChild(document.createTextNode(D.invoice + ' '))
+    var runNo = el('bdi', '', invNo(o) + ' · ' + o.track_id); runNo.setAttribute('dir', 'ltr'); runTh.appendChild(runNo)
+    run.appendChild(runTh); hd.appendChild(run)
     ;[[D.item, ''], [D.size, ''], [D.qty, 'n'], [D.unit, 'n'], [D.amount, 'n']].forEach(function (c) { var th = el('th', c[1], c[0]); hr.appendChild(th) })
     hd.appendChild(hr); tab.appendChild(hd)
     var tb = el('tbody')
@@ -20705,6 +20748,8 @@
     tt.appendChild(tbd); doc.appendChild(tt)
     if (clean(o.customer_note)) { var nt = el('div', 'sinv-d-bill'); nt.appendChild(el('span', 'sinv-d-k', D.note)); nt.appendChild(el('div', '', clean(o.customer_note))); doc.appendChild(nt) }
     doc.appendChild(el('p', 'sinv-d-foot', D.thanks))
+    var sel = el('p', 'sinv-d-seller', D.seller); sel.setAttribute('data-sinv', 'doc-seller'); doc.appendChild(sel)
+    doc.appendChild(el('p', 'sinv-d-seller', D.taxNote))
     return doc
   }
   /** Print: the browser's own window; the title (the default file name when saving as PDF) is the invoice number for the moment it is open. */
@@ -20743,6 +20788,8 @@
     body.appendChild(el('p', 'sinv-hint sinv-noprint', t('printHint')))
     var st = el('p', 'sinv-hint sinv-noprint'); st.setAttribute('role', 'status'); st.setAttribute('data-sinv', 'doc-status')
     if (S.items) {
+      // M2: a sheet whose total is not subtotal - discount + delivery says so on screen (the list already marks it "Check"); it is never printed
+      if (money(o).off) { var chk = el('p', 'sinv-warn sinv-noprint', CHECK_NOTE[S.docLang] || CHECK_NOTE.en); chk.setAttribute('data-sinv', 'doc-check'); chk.setAttribute('role', 'status'); body.appendChild(chk) }
       var wrap = el('div', 'sinv-paper-wrap'); wrap.appendChild(buildDoc(o, S.items, S.docLang)); body.appendChild(wrap)
     } else {
       if (S.itemsErr) { st.textContent = S.itemsErr; st.className = 'sinv-err sinv-noprint' } else st.textContent = t('itemsLoading')
@@ -20805,7 +20852,7 @@
     font(48, true); put(D.invoice, CW, y, 'end')
     font(30, true); put(invNo(o), CW, y + 48, 'end')
     font(24, true); put(D[stateKey(o)], CW, y + 90, 'end', '#333')
-    if (o.fulfilment_status === 'cancelled') { font(24, true); put(D.cancelled, CW, y + 126, 'end', '#be123c') }
+    if (o.fulfilment_status === 'cancelled' && stateKey(o) !== 'cancelled') { font(24, true); put(D.cancelled, CW, y + 126, 'end', '#be123c') }
     y = 290
     rule(y, 4)
     y += 46
@@ -20826,7 +20873,7 @@
     // the buyer: name, phone, the whole address (the public invoice leaves the phone and street out; this one is the owner's copy)
     var billLines = [[clean(o.customer_name) || '—', 'bold']]
     if (clean(o.customer_phone)) billLines.push([D.phone + ': ' + phoneText(o.customer_phone), 'ltr'])
-    var ad = addressLines(o, D); if (ad) { font(26, false); wrap(ad, CW - 60).forEach(function (s) { billLines.push([s, '']) }) }
+    var ad = addressLines(o, D, l); if (ad) { font(26, false); wrap(ad, CW - 60).forEach(function (s) { billLines.push([s, '']) }) }
     var boxH = 64 + billLines.length * 40
     g.strokeStyle = '#cfd4d9'; g.lineWidth = 2
     g.strokeRect(rtl ? PDF_W - PDF_M - CW : PDF_M, y, CW, boxH)

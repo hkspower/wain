@@ -273,6 +273,17 @@ async function pagePart(js = FEATURES) {
     is(v.links.some((l) => l[1] === '/invoice/SPRCRCPT0BOX1') && v.links.some((l) => l[1] === '/track?trackid=SPRCRCPT0BOX1') && v.links.some((l) => l[1] === '/'),
       `${lang} ${w}px: invoice, track and home links`)
     is(v.overflow <= 0, `${lang} ${w}px: no sideways scroll`, `${v.overflow}px`)
+    // INVOICE FIXES 1211 (L10, L11): under 420 px each label stands over its value (an 18-digit Payment ID no longer breaks mid-number);
+    // Ctrl+P does not print the box's buttons
+    const rc = await pg.evaluate(() => {
+      const rows = document.querySelector('.sprc__rows'), dds = [...rows.querySelectorAll('dd')], lh = (e) => parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.5
+      return { cols: getComputedStyle(rows).gridTemplateColumns.split(' ').length, oneLine: dds.every((d) => d.getBoundingClientRect().height <= lh(d) * 1.2 + 1), acts: !!document.querySelector('.sprc__acts') }
+    })
+    await pg.emulateMedia({ media: 'print' })
+    const actsPrint = await pg.evaluate(() => { const a = document.querySelector('.sprc__acts'); return a ? getComputedStyle(a).display : 'none' })
+    await pg.emulateMedia({ media: 'screen' })
+    is(actsPrint === 'none', `${lang} ${w}px: the buttons are not printed (L11)`, actsPrint)
+    if (w <= 420) is(rc.cols === 1 && rc.oneLine, `${lang} ${w}px: each label stands over its value and every value is on one line (L10)`, JSON.stringify(rc))
     is(v.cls < 0.05, `${lang} ${w}px: layout shift from the receipt ${v.cls.toFixed(4)} (Google's "good" is < 0.1)`, `${v.cls.toFixed(4)} box ${v.boxH}px host ${v.hostH}px`)
     is(v.btnColors && contrast(v.btnColors[0], v.btnColors[1]) >= 4.5, `${lang} ${w}px: the main button's text passes AA contrast`, v.btnColors && contrast(v.btnColors[0], v.btnColors[1]).toFixed(2))
     is(pg.__errors.length === 0, `${lang} ${w}px: no page error`, pg.__errors.join(' | '))
