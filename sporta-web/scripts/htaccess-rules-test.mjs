@@ -690,7 +690,8 @@ async function runChecks({ www, hashes, indexHtml }) {
   for (const p of DENY_SUB) { const r = await req(p); check(denied(r), `GET ${p} is not served`, `${r.status}`) }
   // The tilde backups below were fixed by the deny rule for the editor backup class (commit 33026369); they are plain checks now.
   // Every other entry of DENY_GAP is still a known defect (htaccess-4) and stays an expected failure until it is fixed.
-  const DENY_GAP_FIXED = new Set(['/config.php~', '/index.html~'])
+  // htaccess-4 (fixed 2026-12-11): every class in DENY_GAP is on the deny list now; a regression shows as a FAIL, not a known defect
+  const DENY_GAP_FIXED = new Set(DENY_GAP)
   for (const p of DENY_GAP) { const r = await req(p); check(denied(r), `GET ${p} is not served (extension class not on the deny list)`, `${r.status} ${r.status === 200 ? short(h1(r, 'content-type')) : ''}`, DENY_GAP_FIXED.has(p) ? '' : 'htaccess-4') }
   for (const p of DENY_CONFIG_ANYWHERE) { const r = await req(p); check(r.status === 403 || r.status === 404, `GET ${p} is denied by name even if PHP is off`, `${r.status}`, 'htaccess-4') }
   // Include files that only define functions answered 200 with an empty body until 2026-11-19 (catalogue.php, site-icon.php, product-listable.php):
