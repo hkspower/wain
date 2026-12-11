@@ -5,10 +5,10 @@
   "ref": "e7db91439fa991f27f551783efeb7d56c7994390",
   "refNote": "the 2026-11-18 13:05 full backend release; every live add-on and the API are at or after it except the few files listed below with older refs",
   "api": {
-    "ref": "955233549e1c1530da695cef7a40c497c5517559",
-    "deploy": "deploy-20261211T083854Z-709232c",
+    "ref": "ec38ca9cc381698f35ecccd078c972f4ce62d1eb",
+    "deploy": "deploy-20261211T200425Z-ec38ca9",
     "date": "2026-12-11",
-    "note": "2026-12-11 API release (--only api,knet; 21 replaced, 1 added, DEPLOY_OK): every file listed here is at 709232c0. Gate: two independent reviews SHIP, native 682+, knet, tpay, assistant, config, xbrl, knet-refund, payment-receipt, order-cooldown, race-money green, live schema diff EXIT=0. Unlisted api files keep their earlier refs. 2026-12-10: the recorded baseline was stale. A plan showed the live api newer than 95523354 + the listed overrides; each live file was matched by size against history (refs above, all confirmed 'same' by the plan of e0031750). categories.php and llms.php exist only live (version unknown). The Sporta AI release deploy-20261210T201544Z-e003175 (snapshot e0031750, reverted on the branch) replaced only assistant.php, assistant-faq.php and the inert install.mysql.sql, and added loyalty.mysql.sql. Earlier: Measured by the read-only plan of 2026-11-26, not taken from the records: live api/ equals 95523354's dropin/php-store except the files listed here; it had been shipped by another session after e5224bea and not recorded. The Sporta AI release (snapshot cfd46689) then replaced assistant.php and .htaccess and added assistant-faq.php.",
+    "note": "API release (owner: upload all api, 2026-12-11 20:04 UTC, DEPLOY_OK, 1 added, 8 replaced, --only api). Ref ec38ca9c. Independent review: SHIP, no blocker. Carries the warehouse \"details changed\" code (degrades: until the outbox-update migration runs on live, an edit saves and answers warehouse_notice unavailable; the migration is NOT applied) and bestsellers.php (?r=bestsellers now answers {\"slugs\":[]} on live; direct GET of the file 403). Undo: compose --rollback deploy-20261211T200425Z-ec38ca9. ",
     "knetPayRef": "dff7c59b657307ef61f79194a4fd8b97b6de24d0",
     "knetPayNote": "deploy-20261209T090835Z-dff7c59 (2026-12-09 09:08 UTC, DEPLOY_OK, --only knet,pay): knet/knet.php and pay/callback.php replaced (loyalty earn hook, guarded by function_exists until loyalty.php is live). Undo: compose --rollback deploy-20261209T090835Z-dff7c59. Every other knet/ and pay/ file equals dff7c59b.",
     "files": {
