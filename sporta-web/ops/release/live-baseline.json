@@ -87,10 +87,10 @@
     },
     "files": {
       "public/sporta-features.js": {
-        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
-        "deploy": "deploy-20261210T180903Z-f9bea57",
-        "date": "2026-12-10",
-        "note": "Deployed with the pending add-on set at f9bea576 (plan and apply, 4 replaced, no shrink). Served bytes measured after the copy."
+        "ref": "546e53d6db8b0aa5583f0b526e4e6734745bb41a",
+        "deploy": "deploy-20261211T021647Z-546e53d",
+        "date": "2026-12-11",
+        "note": "Deploy snapshot 546e53d6 (live bytes + PRODUCT ACTIONS 1213 + CONTACT ICONS 1213 only), deploy-20261211T021647Z-546e53d, DEPLOY_OK 2026-12-11 02:16 UTC; 3 replaced, no shrink; served sha256 checked after the copy. The branch's HEAD sections not in this release are pending the owner's decision (see CLAUDE.md, 2026-12-11)."
       },
       "public/sporta-images.css": {
         "ref": "88bccf54cc7ad7c8f82af85c176ac7fa344370c2",
@@ -98,16 +98,16 @@
         "date": "2026-11-19"
       },
       "public/sporta-product-fix.css": {
-        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
-        "deploy": "deploy-20261210T180903Z-f9bea57",
-        "date": "2026-12-10",
-        "note": "Deployed with the pending add-on set at f9bea576 (plan and apply, 4 replaced, no shrink). Served bytes measured after the copy."
+        "ref": "546e53d6db8b0aa5583f0b526e4e6734745bb41a",
+        "deploy": "deploy-20261211T021647Z-546e53d",
+        "date": "2026-12-11",
+        "note": "Deploy snapshot 546e53d6 (live bytes + PRODUCT ACTIONS 1213 + CONTACT ICONS 1213 only), deploy-20261211T021647Z-546e53d, DEPLOY_OK 2026-12-11 02:16 UTC; 3 replaced, no shrink; served sha256 checked after the copy. The branch's HEAD sections not in this release are pending the owner's decision (see CLAUDE.md, 2026-12-11)."
       },
       "public/sporta-shadows.css": {
-        "ref": "639998f4585bbfe7a70f8c7149b3cd82bba84292",
-        "deploy": "deploy-20261210T172927Z-639998f",
-        "date": "2026-12-10",
-        "note": "Every shadows section up to GRID LAST ROW 1210 and SALE EMPTY 1213 (the grid centres its last row from 1600px, FULL WIDTH 1220, ARABIC NAMES 1213, ITEM COUNTERS 1213, REGISTER LAYOUT 1213, PRODUCT ALIGN 1212). 180835 -> 200140 bytes; served sha256 6aed6022 measured after the apply."
+        "ref": "546e53d6db8b0aa5583f0b526e4e6734745bb41a",
+        "deploy": "deploy-20261211T021647Z-546e53d",
+        "date": "2026-12-11",
+        "note": "Deploy snapshot 546e53d6 (live bytes + PRODUCT ACTIONS 1213 + CONTACT ICONS 1213 only), deploy-20261211T021647Z-546e53d, DEPLOY_OK 2026-12-11 02:16 UTC; 3 replaced, no shrink; served sha256 checked after the copy. The branch's HEAD sections not in this release are pending the owner's decision (see CLAUDE.md, 2026-12-11)."
       },
       "public/llms.txt": {
         "ref": "5a20aa4fcb4fb93d035cb64897b9dbea10355c83",

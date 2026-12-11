@@ -948,123 +948,6 @@ body:has(.action-bar) .sporta-u3-toast {
 :root .catalog-gallery-stage .catalog-gallery-zoom { display: none !important; }
 /* ==== end NO ZOOM BADGE 1119 */
 
-/* ==== BACK 1120 (2026-11-19, owner: "make product page without topbar and main menu, just add back button"; script: boot.js PRODUCT BACK 1120; proof: npm run test:product-back) ====
- * On a product page the shop's header is gone (the announcement bar, the logo row with the clock, the AI button, the language
- * switch and the bag, and the menu tabs) and ONE control stands at the top of the page: Back. boot.js puts
- * <html data-sporta-route="product"> on the page before the first paint, builds the control (div.sporta-back-bar, the first
- * child of <body>, outside the React tree) and keeps both in step with client-side navigation. The hiding rules are keyed on
- * that marker, so on every other page not one of them applies; the control itself carries the hidden attribute there. */
-
-/* [back-1] No header, and no first-paint shell that looks like one. The shell (the orange .boot-bar, the dark .boot-head with
- * the logo and the .boot-hero box) stands in #root until React mounts and is the same on every route: on this route it would
- * show the old top bar for a moment and then take it away, so it is not drawn either (the page is plain white for that moment).
- * !important: no later add-on rule that sets a display on these may bring a header back. A programmatic click on the hidden bag
- * button still opens the drawer (the "View bag" link and the added-to-bag notice press it), and the notice finds its place
- * from the header's box, which is empty now: it sits 12px from the top. */
-html[data-sporta-route="product"] .app-header,
-html[data-sporta-route="product"] .boot-bar,
-html[data-sporta-route="product"] .boot-head,
-html[data-sporta-route="product"] .boot-hero { display: none !important; }
-
-/* [back-2] From 768px. The photo column sticks below the header: the build says top:10rem (the header's height and a margin), [lay-1]
- * 7rem on a tablet. With no header it sticks 1.5rem from the top of the screen. And the page's own top padding (md:py-10, about 41px)
- * was the room between the header and the breadcrumb: under a 44px button it is 1.25rem, as the phone's 12px already is. */
-@media (min-width: 768px) {
-  html[data-sporta-route="product"] .storefront-root .catalog-product-page { padding-top: 1.25rem; }
-  html[data-sporta-route="product"] .storefront-root .catalog-product-page .catalog-product-visual { top: 1.5rem; }
-}
-
-/* [back-3] The control's row: in the flow above the app, as wide as the page's own column and padded the way the page is
- * (padding-inline clamp(1rem, 3vw, 2.5rem) inside 80rem: the same numbers the product section measures, so the button starts
- * exactly where the breadcrumb starts in both directions), 12px above it. The page's own top padding (12px on a phone, about
- * 41px from 768px) is the room below it. */
-.sporta-back-bar { display: block; }
-.sporta-back-bar[hidden] { display: none; }
-.sporta-back-bar__in {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 80rem;
-  margin-inline: auto;
-  padding: .75rem clamp(1rem, 3vw, 2.5rem) 0;
-}
-
-/* [back-4] The control: the wishlist heart's twin (44px high, 1px line at 20% ink, the 12px control shape of PRODUCT SHAPE 1119),
- * with the word beside the arrow, so it is read before it is tapped. The page's own ink; hover only where there is a hover. */
-.sporta-back {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  box-sizing: border-box;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding-inline: .75rem 1rem;
-  border: 1px solid rgba(23, 26, 30, .2);
-  border-radius: .75rem;
-  background: transparent;
-  color: #171a1e;
-  font: inherit;
-  font-size: .875rem;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.sporta-back:active { background: rgba(23, 26, 30, .08); }
-@media (hover: hover) {
-  .sporta-back:hover { background: rgba(23, 26, 30, .05); }
-}
-.sporta-back:focus-visible { outline: 2px solid #b34d00; outline-offset: 3px; }
-
-/* [back-6] The page's own text link in the product page's main column (the compiled "mt-4 inline-block font-semibold text-brand
- * underline" link, 83 x 28 px on a phone): a 44 px hit area by padding, with the same margins, so the text does not move. */
-:root[data-sporta-route="product"] .storefront-root main a.mt-4.inline-block.text-brand {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: 2.75rem;
-  padding-block: .5rem;
-  margin-block: calc(1rem - .5rem) -.5rem;
-}
-
-/* [back-5] The arrow: one of the shop's line icons (a mask on a 24-unit grid, 1.5 line, round ends, 20px, drawn in the text colour),
- * mirrored in Arabic: Back points to the START of the line, which is the right in RTL. */
-.sporta-back__icon {
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-:root[dir="rtl"] .sporta-back__icon { transform: scaleX(-1); }
-@media (forced-colors: active) {
-  .sporta-back__icon { forced-color-adjust: none; background: CanvasText; }
-}
-
-/* [back-6] The dark theme: the page is #171a1e with #e8eaed text, and the heart's line is 12% white; the control takes the same. */
-:root[data-theme="dark"] .sporta-back { color: #e8eaed; border-color: rgba(255, 255, 255, .12); }
-:root[data-theme="dark"] .sporta-back:active { background: rgba(255, 255, 255, .1); }
-@media (hover: hover) {
-  :root[data-theme="dark"] .sporta-back:hover { background: rgba(255, 255, 255, .06); }
-}
-:root[data-theme="dark"] .sporta-back:focus-visible { outline-color: #ff7b17; }
-
-/* [back-7] An installed app (the manifest says display: standalone, the iOS status bar is translucent, viewport-fit=cover) paints the
- * page UNDER the status bar, and its text is white: the old header was ink up there and carried it. The strip under the status bar
- * is ink, on top of the row; it is 0px high in a browser tab (no safe-area inset), where nothing is drawn. */
-.sporta-back-bar::before {
-  content: "";
-  display: block;
-  height: env(safe-area-inset-top, 0px);
-  background: #171a1e;
-}
-
-/* [back-8] Printing a product page does not print the control. */
-@media print {
-  .sporta-back-bar { display: none !important; }
-}
-/* ==== end BACK 1120 */
 
 /* ==== PRODUCT UX 1120 (2026-11-19, owner: "full improve product page ux ui"; scripts: sporta-features.js NAMES-1119 + PRODUCT ACTIONS 1120; proof: npm run test:product-ux-1120) ====
  * The product page, measured on the captured live build at 320 / 360 / 390 / 768 / 1280 px, Arabic and English, light and dark: every control is
@@ -1416,63 +1299,6 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
 }
 /* ==== end BOXES 1212 */
 
-/* ==== PRODUCT SKU 1210 (2026-12-10, owner: "add class sku" / "SKU on the product page"): each size's code under the size buttons.
- * The line itself is written by sporta-features.js (PRODUCT SKU 1210): a div[data-sporta-sku-block] as the last child of the size card, a label,
- * and a list of size + code. The code is the class sporta-sku: a chip in the logo's ink, LTR so a code reads the same in Arabic. */
-:root .storefront-root [data-sporta-sku-block] {
-  margin-top: .75rem;
-}
-:root .storefront-root .sporta-sku-label {
-  margin: 0 0 .375rem;
-  font-size: max(.75rem, 12px);
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: #5b6573;
-}
-:root .storefront-root .sporta-sku-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-:root .storefront-root .sporta-sku-list > li {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
-  margin: 0;
-  font-size: max(.75rem, 12px);
-  color: #171a1e;
-}
-:root .storefront-root .sporta-sku-size {
-  font-weight: 700;
-  color: #5b6573;
-}
-:root .storefront-root .sporta-sku {
-  display: inline-block;
-  padding: .25rem .5rem;
-  border: 1px solid #171a1e21;
-  border-radius: 8px;
-  background: #faf8f5;
-  color: #171a1e;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: .04em;
-  line-height: 1.4;
-  direction: ltr;
-  unicode-bidi: isolate;
-  user-select: all;
-}
-:root[data-theme="dark"] .storefront-root .sporta-sku-label,
-:root[data-theme="dark"] .storefront-root .sporta-sku-size {
-  color: #a8b3c0;
-}
-:root[data-theme="dark"] .storefront-root .sporta-sku-list > li {
-  color: #f3f1ec;
-}
-/* ==== end PRODUCT SKU 1210 */
 
 /* ==== SIZE CHOOSER 1210 (2026-12-10, owner: "improve size choicer layout ux ui") ==========================================
  * The size chips read as buttons, and a sold-out size reads as sold out, without moving anything. Measured on the live product page
@@ -1527,7 +1353,76 @@ html[data-theme="dark"] #product-size-options [role="group"] > button[data-sport
   border-color: #5b6470;
   color: #9aa3ae;
 }
+/* [chip-6] (owner, 2026-12-10: "fix sizes at frontends") A sold-out size is crossed by a diagonal hairline across its box, and its word
+ *          is no longer struck through: a line through one letter read as a rendering fault. It stays disabled, dashed and announced as sold out. */
+#product-size-options [role="group"] > button[data-sporta-gone],
+#product-size-options [role="group"] > button:disabled {
+  text-decoration: none;
+  background-image: linear-gradient(to top right, transparent calc(50% - 0.6px), #9aa1aa calc(50% - 0.6px), #9aa1aa calc(50% + 0.6px), transparent calc(50% + 0.6px));
+}
+html[data-theme="dark"] #product-size-options [role="group"] > button[data-sporta-gone],
+html[data-theme="dark"] #product-size-options [role="group"] > button:disabled {
+  background-image: linear-gradient(to top right, transparent calc(50% - 0.6px), #6f7884 calc(50% - 0.6px), #6f7884 calc(50% + 0.6px), transparent calc(50% + 0.6px));
+}
 /* ==== end SIZE CHOOSER 1210 */
+
+/* ==== ADD MODERN 1213 (owner, 2026-12-10: "make add to cart ux ui style modern") ==========================================
+ * The product page's buy row keeps its colours (the near-black button with the logo-orange words, BUYBAR-1118b), its 12px control
+ * shape (PRODUCT SHAPE 1119), its places and its sizes, so no line moves and every tap target stays 44px or more. What changes is the
+ * finish, and the press stays the shop's own (BUTTON FEEL 1213: scale .97 while held):
+ *   [am-1] the main button (Choose size / Add / View bag), in the row and as the phone's fixed bar: a soft light on its top edge and a low
+ *          shadow under it, a deeper shadow on hover with a pointer. Dark theme: the orange ring of BUYBAR-1118b stays, under the shadow.
+ *   [am-2] Buy now: its outline is a little firmer (22% ink, was 13%) and it takes the warm panel tint on hover.
+ *   [am-3] the quantity stepper: the − and + tint on hover inside the box, with the chip's 8px corner; the count is bold and tabular.
+ *   [am-4] from 768px the sticky buy row is frosted (the page colour at 86% with a 12px blur) instead of flat, so the page shows through. */
+/* [am-1] only the resting button: not disabled ("Sold out"), not "added" (the orange flash of [as-3]), not "in your bag" ([u3-3]). */
+:root .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]):not([data-sporta-state="inbag"]) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px -10px rgba(23, 26, 30, 0.55);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]):not([data-sporta-state="inbag"]):hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 28px -12px rgba(23, 26, 30, 0.6);
+  }
+}
+:root[data-theme="dark"] .storefront-root .catalog-product-page .product-purchase-row > .btn-primary:not(:disabled):not([aria-disabled="true"]):not([data-sporta-state="added"]):not([data-sporta-state="inbag"]) {
+  box-shadow: inset 0 0 0 1.5px #ff7b17, 0 8px 20px -10px rgba(0, 0, 0, 0.7);
+}
+:root .storefront-root .catalog-product-page .product-purchase-row > .product-buy-now-inline:not(:disabled) {
+  border-color: rgba(23, 26, 30, 0.22);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .catalog-product-page .product-purchase-row > .product-buy-now-inline:not(:disabled):hover {
+    background-color: #faf8f5;
+    border-color: rgba(23, 26, 30, 0.45);
+  }
+}
+:root[data-theme="dark"] .storefront-root .catalog-product-page .product-purchase-row > .product-buy-now-inline:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+:root .storefront-root .catalog-product-page .catalog-product-quantity {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:root .storefront-root .catalog-product-page .catalog-product-quantity > button {
+  border-radius: .5rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .storefront-root .catalog-product-page .catalog-product-quantity > button:not(:disabled):hover {
+    background-color: rgba(23, 26, 30, 0.06);
+  }
+  :root[data-theme="dark"] .storefront-root .catalog-product-page .catalog-product-quantity > button:not(:disabled):hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+}
+@media (min-width: 768px) {
+  :root .storefront-root .catalog-product-page .product-purchase-row {
+    background: color-mix(in srgb, var(--canvas, #fff) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    backdrop-filter: saturate(1.4) blur(12px);
+  }
+}
+/* ==== end ADD MODERN 1213 */
 
 
 /* ==== PRODUCT ACTIONS 1213 (2026-12-10, owner: "improve product page ux io / improve share button and contact us icons") ====

@@ -1771,15 +1771,24 @@ guaranteed to be the baseline commit's).
 - Shoppers still cannot open Sporta AI: the top-bar button is hidden ([tacc-1]) and the AI menu tab is gated off (`SPORTA_CONFIG.aiTab`).
 - Committed, not deployed: shop category chips shown again (`0c17e72d`), home tile kicker / brief colours and the Outlet label (`90ff8805`),
   modern add-to-cart finish and no brand chip (`1d0b0423`), admin icon snapshot (`f5a147e1`), SIZES-order test (`1ef71365`).
-- Built, NOT deployed (owner: "improve share button and contact us icons"): **PRODUCT ACTIONS 1213** (`sporta-product-fix.css` [pa-1..5] +
-  `sporta-features.js` PRODUCT ACTIONS 1120 `say()`): the product page's "Ask on WhatsApp" and black Share / Copy link buttons are an equal pair
-  (half the row each from 390 px; neither narrower than its own words), the WhatsApp icon #B34D00 (logo orange in dark), the Share icon the logo
-  orange on the black button (the owner's black, SHARE 1122, kept), a tick / cross icon while "Link copied" / "Copy failed" shows.
-  **CONTACT ICONS 1213** (`sporta-shadows.css`, before ICON SET): each /contact card glyph (26 px) sits centred in a 48 px, 12 px-corner tile of 10%
-  logo orange (16% dark), drawn as the card's own background image at its content corner (mirrored in Arabic); glyphs #B34D00 (4.8:1 on the tile),
-  the logo orange in dark; headings 22 px lower. Proof: `test:product-share-ink` 29 (icon colours), `test:register-contact` 194 (CI checks + 3
-  mutants; the REGCONTACT checks now compare against the file without this later section), `test:product-ux-1120` 177 ok (equal pair, tick, cross,
-  3 new mutants; the `[pux-2b]` mutant moved to 336 px where the reserved width still matters). Its 14 failures = the 13 known data failures of
-  today's mirror + "the row arrives without a layout shift" (0.0049): measured identical on the unchanged code under the suite's load conditions,
-  sources the size options and brand plate, not the row (flaky in that suite). Release: `--only sporta-product-fix.css,sporta-features.js,
-  sporta-shadows.css` (each carries other undeployed sections: read the plan's bytes).
+- **DEPLOYED 2026-12-11 02:16 UTC (owner: "deploy now", after "improve share button and contact us icons"): `deploy-20261211T021647Z-546e53d`, DEPLOY_OK**
+  (undo `compose --rollback deploy-20261211T021647Z-546e53d`; `--only sporta-product-fix.css,sporta-features.js,sporta-shadows.css`; 3 replaced, 0 added;
+  health and products 32 unchanged). Live now: PRODUCT ACTIONS 1213 (equal Ask on WhatsApp / Copy link pair, WhatsApp icon #B34D00, tick and cross on the
+  Share button) and CONTACT ICONS 1213 (tiles behind the /contact card glyphs). Read-only check afterwards (fetch job, deleted): the three served files
+  equal the release by sha256 and size, `Cache-Control: no-cache`, seven pages 200. The `hostinger-vps` connector returned 401 this session; the job ran
+  through `rosa` (same VM 2058651).
+- **The release is a SNAPSHOT, not the branch HEAD.** The plan showed the live three files are the bytes of `7278eac0` / `32d4a8a6` / `79f8f1ca` (sizes
+  match exactly). HEAD differs from them in ways that would have removed live code: BACK 1120 and PRODUCT SKU 1210 (product-fix; removal asked by the owner
+  on 2026-12-10, commit fd2608a5), the product-photo brand chip (BRANDMARK-1118; removal asked 2026-12-10), and sections not live yet (ADD MODERN 1213
+  grid cards, CLOCK 1212, GRID LAST ROW 1210). A whole-HEAD release of these three files would have moved features 434,595 -> 424,956 bytes,
+  product-fix 82,714 -> 82,659 and shadows 200,140 -> 205,216. The snapshot `546e53d6` = live bytes + only PRODUCT ACTIONS 1213 and CONTACT ICONS 1213 (plus the
+  three PRODUCT ACTIONS 1120 lines of the tick / cross); 434,595 -> 434,830, 82,714 -> 86,282, 200,140 -> 203,058. Deployed by SHA, reverted on the branch;
+  `ops/release/live-baseline.json` records it.
+- **Owner decision still open:** ship the rest of HEAD's add-on set (removes BACK 1120, PRODUCT SKU 1210 and the product-photo brand chip; adds CLOCK 1212,
+  the ADD MODERN grid cards and GRID LAST ROW). Read the plan's live -> release bytes first: that release shrinks features by about 9.6 kB and product-fix
+  by 55 bytes before its own additions.
+- Proof before the deploy: `test:product-share-ink` 29 ok; `test:register-contact` 194 ok (the CONTACT ICONS checks and three mutants; the REGCONTACT checks
+  compare against the file without this later section); `test:product-ux-1120` 177 ok / 14 failed = its 13 known data failures on today's mirror plus "the row
+  arrives without a layout shift" (0.0049). That shift is the same on the unchanged code in direct probes and comes from the size options and brand plate,
+  not the row; the suite passed that check once on the unchanged code and failed it twice on this change (a flaky reading, not a regression from the row);
+  `test:icons-polish` 1622 ok; `test:iconset` 6696 ok; `test:js-guard` 46 ok.
