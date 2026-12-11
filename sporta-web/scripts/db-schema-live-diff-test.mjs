@@ -237,8 +237,8 @@ function scenarios(M) {
     ['timestamp -> datetime(6): only a warning to look at', find(r, 'column_type:orders.created_at')?.severity === 'warning'],
     ['exit 1', M.exitCodeFor(r) === 1],
   ])
-  sc('what a missing column the code never names is called', (l) => { delete l.tables.fulfilment_outbox.columns.new_once; delete l.tables.customer_password_resets.columns.created_at }, (r) => [
-    ['an unreferenced column is a note and says why it may be wrong', ['column_missing:fulfilment_outbox.new_once', 'column_missing:customer_password_resets.created_at'].every((id) => find(r, id)?.severity === 'info' && /assembled at run time/.test(find(r, id)?.reason ?? '')), find(r, 'column_missing:fulfilment_outbox.new_once')?.reason],
+  sc('what a missing column the code never names is called', (l) => { delete l.tables.fulfilment_outbox.columns.new_once; delete l.tables.loyalty_points.columns.created_at }, (r) => [
+    ['an unreferenced column is a note and says why it may be wrong', ['column_missing:fulfilment_outbox.new_once', 'column_missing:loyalty_points.created_at'].every((id) => find(r, id)?.severity === 'info' && /assembled at run time/.test(find(r, id)?.reason ?? '')), find(r, 'column_missing:fulfilment_outbox.new_once')?.reason],
   ])
   return S
 }
