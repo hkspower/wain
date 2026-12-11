@@ -63,6 +63,11 @@ Options -Indexes
   # route last (?r=catalogue&r=invoice&..., ?r=catalogue&%72=status) used to get "no-cache" (or the site_icon year, "immutable") on an answer that carries
   # an order. Both exceptions now stand aside for a query string with a percent sign or a second r: the blanket no-store above stays.
   Header set Cache-Control "no-cache" "expr=%{QUERY_STRING} =~ /(^|&)r=catalogue(&|$)/ && %{QUERY_STRING} !~ /%|(^|&)r=[^&]*&(.*&)?r=/ && (%{REQUEST_STATUS} == 200 || %{REQUEST_STATUS} == 304)"
+  # CACHE-1 (owner, 2026-12-11: "improve caching", a saved change may take up to a minute to show): the slow-changing public reads
+  # (brands, theme, content, slides, text style, categories) may be kept for 60 seconds by the browser, then revalidated. Only a 200 gets it;
+  # products, stock, orders, customer and admin answers stay no-store (the blanket above). Same exclusion as the rules above: a query with a percent
+  # sign or a second r stays no-store, because PHP reads the last r.
+  Header set Cache-Control "public, max-age=60, stale-while-revalidate=300" "expr=%{QUERY_STRING} =~ /(^|&)r=(brands|theme|content|slides|text_style|categories)(&|$)/ && %{QUERY_STRING} !~ /%|(^|&)r=[^&]*&(.*&)?r=/ && %{REQUEST_STATUS} == 200"
 </Files>
 
 # /sitemap.xml and /sitemap-products.xml are rewritten (root .htaccess) to these
