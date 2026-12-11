@@ -254,12 +254,18 @@ function sporta_send_row(PDO $db, array $cfg, array $row, int $attempts): string
     $db->beginTransaction();
     try {
         $status = sporta_lock_order($db, $orderId);
-        $cur = $db->prepare('select sent_at from fulfilment_outbox where id = ? for update');
+        $cur = $db->prepare('select sent_at, payload from fulfilment_outbox where id = ? for update');
         $cur->execute([$id]);
         $state = $cur->fetch(PDO::FETCH_ASSOC);
         if ($status === null || !$state || $state['sent_at'] !== null) {
             $db->commit();
             return 'skipped';
+        }
+        // 'update' (review 2026-12-11, finding 2): the payload is read again under this lock. A correction merged into this unsent row
+        // after the claim changed its 'changes' list; the claimed copy in $p would then miss it. Only this kind is re-read here.
+        if ($kind === 'update') {
+            $fresh = json_decode((string)$state['payload'], true);
+            if (is_array($fresh)) $p = $fresh;
         }
         $why = store_outbox_closed_reason($kind, $status, store_outbox_heard($db, $orderId));
         if ($why !== null) {
