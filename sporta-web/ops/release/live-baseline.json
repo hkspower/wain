@@ -218,10 +218,10 @@
         "date": "2026-11-19"
       },
       "public/sporta-admin-knet.css": {
-        "ref": "f9bea5768e5b796bea3d57d70a433cc3315ba3a2",
-        "deploy": "deploy-20261210T180903Z-f9bea57",
-        "date": "2026-12-10",
-        "note": "Deployed at f9bea576 (deploy-20261210T180903Z-f9bea57, 4 files replaced, served bytes measured after the copy). Earlier: shipped by another session at 02:37 UTC, read back from the deploy job log"
+        "ref": "b2633325b593dcf0879858e9be61ac797a5e1734",
+        "deploy": "deploy-20261211T040545Z-b263332",
+        "date": "2026-12-11",
+        "note": "Deployed 2026-12-11 04:05 UTC (DEPLOY_OK, 1 replaced, 98798 -> 98945 bytes; undo compose --rollback deploy-20261211T040545Z-b263332). Restores the 44px min-width for indigo and red text buttons that WIP 594fc57f had narrowed. Served bytes checked read-only afterwards: equal to this commit, no-cache."
       },
       "public/sporta-clock.css": {
         "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
