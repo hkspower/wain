@@ -101,10 +101,10 @@
         "note": "Live bytes equal this commit (read-only check 2026-12-11 03:48 UTC, 15699 B, served sha256 equal to the commit file). The earlier entry (88bccf54, 13694 B) was stale."
       },
       "public/sporta-product-fix.css": {
-        "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
-        "deploy": "deploy-20261211T023553Z-00542f9",
+        "ref": "13960f5cb6e72ea19c13416a11f12e5088312df6",
+        "deploy": "deploy-20261211T064252Z-13960f5",
         "date": "2026-12-11",
-        "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
+        "note": "Deployed at 13960f5c (2026-12-11 06:42 UTC, deploy-20261211T064252Z-13960f5, DEPLOY_OK, 1 replaced; BUYBAR-1211: Buy now back in the phone bar, Add back in the page row; undo: compose --rollback deploy-20261211T064252Z-13960f5)."
       },
       "public/sporta-shadows.css": {
         "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
