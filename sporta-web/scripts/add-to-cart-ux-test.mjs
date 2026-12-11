@@ -208,6 +208,8 @@ const PROBE_BAR = () => {
   const rtl = document.documentElement.dir === 'rtl'
   const o = { vw: innerWidth, docW: document.documentElement.scrollWidth, rtl }
   o.add = R(add); o.bar = R(bar); o.buy = R(buy); o.price = R(price); o.row = R(document.querySelector('.product-purchase-row'))
+  // the row is a card with its own border and inner padding: the Add spans the card's content width, so the full-width check compares with that (rowPad)
+  { const rs = document.querySelector('.product-purchase-row') ? getComputedStyle(document.querySelector('.product-purchase-row')) : null; o.rowPad = rs ? (parseFloat(rs.paddingLeft) || 0) + (parseFloat(rs.paddingRight) || 0) + (parseFloat(rs.borderLeftWidth) || 0) + (parseFloat(rs.borderRightWidth) || 0) : 0 }
   o.addPos = getComputedStyle(add).position; o.barDisp = getComputedStyle(bar).display
   o.addText = (add.textContent || '').trim(); o.addLabel = add.getAttribute('aria-label'); o.state = add.getAttribute('data-sporta-state')
   o.after = pc(add, '::after'); o.addFs = parseFloat(getComputedStyle(add).fontSize)
@@ -365,23 +367,6 @@ const CHECKS = {
   },
 }
 
-// THE PHONE BAR OF 2026-12-02 (BUYBAR-1202, owner: "fix add to cart not buynow"): the fixed bar holds ONE button, Add to bag, full
-// width between the 1rem side paddings, near-black with the logo orange label. Buy now is not shown on a phone (its node stays,
-// hidden). No price. The bar keeps 4.5rem + 1px. Used by section 1 only; barOk below still describes BUYBAR-1118b for the others.
-function barOk1202(m, vw) {
-  const bad = []
-  const edge = (a, b) => Math.abs(a - b) <= 1
-  if (m.buy.w !== 0) bad.push(`Buy now is still drawn on a phone (${f1(m.buy.w)}px wide)`)
-  if (!within(m.add, m.bar, 1)) bad.push('Add to bag is not inside the bar')
-  if (!(m.add.h >= 44)) bad.push(`Add to bag is ${f1(m.add.h)}px high (44px needed)`)
-  if (!(edge(m.add.l, m.rem) && edge(m.add.r, vw - m.rem))) bad.push(`Add to bag does not run between the side paddings (${f1(m.add.l)}..${f1(m.add.r)} of ${vw}, 1rem = ${f1(m.rem)}px)`)
-  if (m.priceDisp !== 'none') bad.push(`the price is still drawn (${m.priceDisp})`)
-  // Buy now is display:none on a phone (BUYBAR-1202: .action-bar > .btn-primary), so it takes no focus; the tab probe lists DOM nodes
-  // and is not used here (m.buy.w === 0 above is the drawn check).
-  if (!(Math.abs(m.bar.h - (4.5 * m.rem + 1)) <= 1)) bad.push(`the bar is ${f1(m.bar.h)}px (4.5rem + 1px expected)`)
-  if (!(m.buy.l >= 0 && m.buy.r <= vw && m.docW <= vw)) bad.push(`outside the viewport / sideways scroll (doc ${m.docW})`)
-  return { ok: bad.length === 0, detail: bad.join('; ') }
-}
 // the checks on the bar (shared by the main run, [u3-1]'s probe and the "without" contrast). BUYBAR-1118b: ONE button.
 function barOk(m, vw) {
   const bad = []
@@ -403,7 +388,7 @@ function barOk(m, vw) {
   // the bar keeps its height (4.5rem and the hairline), whatever the text size
   if (!(Math.abs(m.bar.h - (4.5 * m.rem + 1)) <= 1)) bad.push(`the bar is ${f1(m.bar.h)}px, ${f1(m.bar.h / m.rem)}rem (4.5rem + 1px expected)`)
   // Add under the quantity: caption and stepper on one line, Add full width below them
-  if (!(m.add.w >= m.row.w - 1 && m.stepper && m.add.t >= m.stepper.b - 1 && m.add.h >= 44)) bad.push(`Add is not full width under the stepper (${f1(m.add.w)} of ${f1(m.row.w)})`)
+  if (!(m.add.w >= m.row.w - (m.rowPad || 0) - 1 && m.stepper && m.add.t >= m.stepper.b - 1 && m.add.h >= 44)) bad.push(`Add is not full width under the stepper (${f1(m.add.w)} of ${f1(m.row.w)})`)
   return { ok: bad.length === 0, detail: bad.join('; ') }
 }
 
@@ -419,14 +404,14 @@ try {
     const o = await open('with', { lang, w, h: 780 }); await pdp(o); await o.pg.evaluate(INSTALL)
     const m = await o.pg.evaluate(PROBE_BAR)
     // an iPhone's home-indicator inset: the bar grows by the inset and Buy now clears it
-    const sa = await o.pg.evaluate(() => { document.documentElement.style.setProperty('--sa-bottom', '34px'); const { R } = window.__h; const buy = R(document.querySelector('.storefront-root .catalog-product-page .product-purchase-row > .btn-primary')), bar = R(document.querySelector('.action-bar')); return { buy, bar, vh: innerHeight } })
+    const sa = await o.pg.evaluate(() => { document.documentElement.style.setProperty('--sa-bottom', '34px'); const { R } = window.__h; const buy = R(document.querySelector('.action-bar > .btn')), bar = R(document.querySelector('.action-bar')); return { buy, bar, vh: innerHeight } })
     await o.ctx.close()
-    // BUYBAR-1202 reads env(safe-area-inset-bottom), which a desktop Chromium cannot set (the old --sa-bottom probe does not reach it),
-    // so the inset is not simulated here: the check is that Add to bag sits inside the viewport and at the bar's foot.
-    is(sa.buy.b <= sa.vh && sa.bar.b >= sa.vh - 1 && sa.buy.t >= sa.bar.t, `bar ${c}: Add to bag sits inside the viewport at the foot of the bar (the home-indicator inset is read from env() on a device)`, JSON.stringify(sa))
-    const r = barOk1202(m, w)
-    is(r.ok, `bar ${c}: BUYBAR-1202: Add to bag is the one button in the bar (full width, 44px+), Buy now not drawn, no price, tab order Add, bar 4.5rem + 1px, no sideways scroll`, r.detail + ' ' + JSON.stringify({ add: m.add, buy: m.buy, bar: m.bar }))
-    is(m.addBg === INK, `bar ${c}: Add to bag is near-black (the ADD STYLE 1202 look)`, m.addBg)
+    // the inset itself is read from env(safe-area-inset-bottom), which a desktop Chromium cannot set (the --sa-bottom probe does not reach it),
+    // so the check is that Buy now sits inside the viewport and at the foot of the bar (BUYBAR-1211: Buy now is the bar's button again)
+    is(sa.buy.b <= sa.vh && sa.bar.b >= sa.vh - 1 && sa.buy.t >= sa.bar.t, `bar ${c}: Buy now sits inside the viewport at the foot of the bar (the home-indicator inset is read from env() on a device)`, JSON.stringify(sa))
+    const r = barOk(m, w)
+    is(r.ok, `bar ${c}: ONE button (Buy now: edge to edge, a pill, near-black with orange text, label centred, 44px+), no price, Add back in the row under the stepper, tab order Add then Buy now, bar 4.5rem + 1px, no sideways scroll`, r.detail + ' ' + JSON.stringify({ buy: m.buy, add: m.add, bar: m.bar }))
+    is(m.addBg === ORANGE, `bar ${c}: Add (in the row) is the filled orange primary`, m.addBg)
     is(m.caption === (lang === 'ar' ? 'الكمية' : 'Quantity'), `bar ${c}: the stepper left in the page is captioned`, m.caption)
   }
   {
