@@ -22915,10 +22915,13 @@
  *  - APPLY. A screen with a Refresh button is refreshed by pressing it (filters, search and scroll stay). A screen without one is reloaded in place:
  *    the page reloads and the admin opens the same screen again by its own address (/backends?tab=orders, measured on every sidebar button; about a
  *    second; at most twice in ten minutes by itself). This
- *    happens by itself ONLY on list screens (Overview, Orders, Abandoned orders, Returns, CRM, Support, Activity, Catalogue) and ONLY when nothing is
+ *    happens by itself on list screens (Overview, Orders, Abandoned orders, Returns, CRM, Support, Activity, Catalogue) and on editor screens, and ONLY when nothing is
  *    being edited: no field has focus, no dialog is open, no form with several fields or note box is on the page, nothing has been touched for 15
  *    seconds (a screen with a Refresh button that you have just opened is refreshed at once: nothing can be unsaved there). An editor screen
- *    (Settings, Theme, Payments, Slides ...) is never refreshed under you: a small "New data" button appears and you press it. A read that changes three
+ *    (Settings, Theme, Payments, Slides ...) is refreshed by itself too (LIVE EDITORS 1211, owner request 2026-12-11: "make backend dynamic") while nothing
+ *    has been typed or ticked in the admin since the page loaded or the last write that went through (a field the person typed in is an edit in progress even
+ *    after the 15 quiet seconds; a refused save leaves it that way). Once something has been typed, a small "New data" button appears and you press it
+ *    (the unsaved values are lost, as the button says). A read that changes three
  *    times in five minutes (a counter, a clock) is treated as volatile and no longer polled. Stock keeps its own timer and is left alone.
  *  - SHOW. A small chip at the bottom corner says "Live", when it last checked, and has Pause / Resume (kept in this browser). Nothing is written to the
  *    server: only GETs the screens already make, nothing is sent from this block but those reads.
@@ -22941,7 +22944,8 @@
   // Catalogue screen's four polled reads, and a categories save would reload the Catalogue screen a minute later)
   // (checked against the real route names in admin.php: `stock` is not one, the stock list is `variants`; `ahed_cost` carries purchase costs. A read whose body is over
   // 256 kB is never polled either (MAXBODY: the brands list carries inline logos), whatever its name.)
-  // screens refreshed by themselves (by their header text, English or Arabic); every other screen is an editor and only offers the button
+  // list screens (by their header text, English or Arabic): refreshed by themselves unless boxes are typed in (filters are not edits). Every other screen is an
+  // editor: refreshed by itself only while nothing has been typed or ticked in it (the `dirty` flag), otherwise it offers the button
   var AUTO = /^(overview|orders|abandoned orders|returns?( requests?)?|crm|support( tickets?)?|activity( log)?|catalogue|الطلبات المتروكة)$/i
   var VOLATILE = /^(now|time|timestamp|server_time|generated|generated_at|nonce|csrf|csrf_token|token|ts|elapsed|duration_ms|request_id)$/i
   var STR = {
@@ -22954,6 +22958,9 @@
   var cur = '', switchedAt = 0, checkedAt = 0, lastAct = Date.now(), stale = false, busy = false, applying = false, offline = false, chip = null, lastTick = 0
   // A write in flight (an upload, a save) and a progress panel (aria-busy) hold every AUTOMATIC refresh; a forgotten tab stops polling after IDLE.
   var pending = 0, lastWrite = 0, busyAt = 0, seeds = [], seedScreen = ''
+  // LIVE EDITORS 1211: something has been typed or ticked in an admin screen since the page loaded or the last write that went through. A reload in place
+  // would throw it away, so an editor screen is refreshed by itself only while this is false.
+  var dirty = false
   var WRITEQUIET = TM.writeQuiet != null ? TM.writeQuiet : 60000, IDLE = TM.idle || 1800000, MAXBODY = 262144
   var seedAt = (window.performance && performance.now) ? performance.now() : 0
   try { volatile = JSON.parse(sessionStorage.getItem(VKEY) || '{}') || {} } catch (e) { volatile = {} }
@@ -22987,7 +22994,8 @@
       if (method !== 'GET' && method !== 'HEAD') {   // a write is in flight (an upload, a save): no automatic refresh until it has settled and a minute has passed
         pending++; lastWrite = Date.now()
         var done = function () { pending = Math.max(0, pending - 1); lastWrite = Date.now() }
-        p.then(done, done)
+        // a write that went through saved what was typed (the editor is clean again); a refused or failed one leaves the typed values where they are
+        p.then(function (r) { if (r && r.ok) dirty = false; done() }, done)
       }
       var m = /\/admin\.php\?r=([a-z0-9_]+)(?:&[^#]*)?$/i.exec(url)
       // a denied route is never even copied (an export would be held in memory twice)
@@ -23078,7 +23086,9 @@
   }
   // By itself: a list screen, nothing being edited, and either the person has left it alone for a while or it was just opened and can be refreshed by its own button.
   function canApply() {
-    if (!AUTO.test(cur) || applying || editing() || fieldFocused() || dialogOpen()) return false
+    // A list screen keeps its rule (boxes typed in; filters are not edits). An editor screen (LIVE EDITORS 1211) refreshes by itself only while nothing has
+    // been typed or ticked in the admin since the page loaded or the last saved write.
+    if (!cur || applying || fieldFocused() || dialogOpen() || (AUTO.test(cur) ? editing() : dirty)) return false
     // an upload or a save in flight, one that finished less than a minute ago, or a progress panel (aria-busy): the bulk photo uploader is an inline panel, not a dialog
     if (pending > 0 || Date.now() - lastWrite < WRITEQUIET || document.querySelector('[aria-busy="true"]')) return false
     // a photo-uploader row that is not finished (failed, too large, held, waiting for a product, ready to send ...) is the owner's work in
@@ -23204,6 +23214,18 @@
   }
 
   ;['pointerdown', 'keydown', 'input', 'touchstart', 'wheel'].forEach(function (ev) { document.addEventListener(ev, function () { var was = Date.now() - lastAct > IDLE; lastAct = Date.now(); if (was) setTimeout(function () { tick(true) }, 300) }, { capture: true, passive: true }) })
+  // LIVE EDITORS 1211: a field of an admin screen that a person types in or ticks (not a search box, not a date or range filter, not the page header) is an
+  // edit in progress until a write goes through. Real input only: a script that sets a value fires no input event.
+  function fieldEdited(e) {
+    try {
+      var n = e && e.target
+      if (!n || !n.tagName || !/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)) return
+      if (n.tagName === 'INPUT' && /^(search|hidden|button|submit|reset|image|file|date|datetime-local|month|time|week|range|color)$/.test(n.type)) return
+      if (!n.closest || !n.closest('.admin-page, .admin-content') || n.closest('.admin-page-header, [role="search"]')) return
+      dirty = true
+    } catch (e2) { /* the flag is a convenience: a refresh is held back only by what it saw */ }
+  }
+  ;['input', 'change'].forEach(function (ev) { document.addEventListener(ev, fieldEdited, { capture: true, passive: true }) })
   // coming back to the tab: check at once, and (if it is stale) apply a moment later unless the person has started doing something
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { lastAct = Math.min(lastAct, Date.now() - QUIET + 2000); setTimeout(function () { if (Date.now() - lastTick > Math.min(10000, EVERY)) tick(true) }, 400) } })
   document.addEventListener('click', function () { setTimeout(function () { checkScreen(); draw() }, 350) }, true)

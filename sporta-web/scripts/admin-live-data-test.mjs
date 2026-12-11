@@ -12,16 +12,18 @@
 //     puts the same screen back), once, and then stays quiet; the sign-in, the screen and the page errors are untouched.
 //   - A screen WITH a Refresh button (Orders): a new order shows by itself without a reload, the filter you chose stays, no other screen is visited; a
 //     screen opened again after the data changed while you were away is brought up to date at once.
-//   - NEVER UNDER YOUR HANDS: not while a field has focus, not while a dialog is open, not on an editor screen (Brands): there a "New data" chip with a
-//     button appears and the screen is refreshed only when it is pressed (and then it comes back to the same screen with the new data).
+//   - NEVER UNDER YOUR HANDS: not while a field has focus, not while a dialog is open, and not on an editor screen (Brands) once something has been typed in
+//     the admin: there a "New data" chip with a button appears and the screen is refreshed only when it is pressed (and then it comes back to the same screen
+//     with the new data). LIVE EDITORS 1211 ("make backend dynamic"): an editor screen with nothing typed in it IS refreshed by itself, and a write that
+//     went through makes it clean again.
 //   - Volatile keys ("now") do not count as a change; a read that keeps changing is given up after three times, and the page is never reloaded more than
 //     twice in ten minutes by itself.
 //   - What is polled: only GETs of the current screen's own reads, with the admin header and the session, at most four per round; never the session,
 //     payment, gateway, export, database-centre, assistant or image routes; nothing is written; a paused tab and a hidden tab poll nothing.
 //   - The chip: shows Live and the time of the last check, Pause / Resume are remembered across a reload, English and Arabic (right to left), 44 px buttons.
 //   - A 401 or a network failure on a poll does not break the page; the chip says offline and recovers.
-//   - MUTATIONS: without the focus guard, with every screen treated as a list, without the volatile-key filter, without restoring the screen, without the
-//     reload limit, the matching check fails.
+//   - MUTATIONS: without the focus guard, with editor screens never refreshed by themselves, without the typed-field guard on editors, without clearing the
+//     typed flag after a write, without the volatile-key filter, without restoring the screen, without the reload limit, the matching check fails.
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -143,17 +145,51 @@ head('never while you edit')
   is(t.errs.length === 0, 'no page errors', t.errs.join(' | '))
   await t.close()
 }
+// LIVE EDITORS 1211 ("make backend dynamic"): an editor screen (Brands) is refreshed by itself while nothing has been typed or ticked in the admin; once
+// something has been typed it is never refreshed under you (a "New data" chip with a warning button), and a write that went through makes it clean again.
+const AHED = [{ slug: 'ahed', name_en: 'AHED', name_ar: 'أحد', has_logo: 0, active: true, sort_order: 1, logo_v: 'x' }]
+const toBrands = async (t) => { await nav(t.page, 'Brands'); await until(async () => (await cur(t.page)) === 'Brands'); await sleep(1500) }
+// types one character into a box on the visible screen (what a person does), then leaves the box (a focused box is its own guard)
+const typeSomething = async (page) => {
+  await page.evaluate(() => { const host = [...document.querySelectorAll('.admin-page')].find((p) => p.getClientRects().length) || document.querySelector('.admin-page'); const i = document.createElement('input'); i.type = 'text'; i.id = 'zz-typed'; host.appendChild(i); i.focus() })
+  await page.keyboard.type('x')
+  await page.evaluate(() => document.activeElement.blur())
+}
+const saveSomething = (page) => page.evaluate(() => fetch('/api/admin.php?r=save_something', { method: 'POST', credentials: 'include', headers: { 'X-Sporta-Admin': '1', 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.text()))
 {
   const t = await start()
-  await nav(t.page, 'Brands'); await until(async () => (await cur(t.page)) === 'Brands'); await sleep(1500)
+  await toBrands(t)
   const l0 = t.loads
-  t.S.brands = [{ slug: 'ahed', name_en: 'AHED', name_ar: 'أحد', has_logo: 0, active: true, sort_order: 1, logo_v: 'x' }]
+  t.S.brands = AHED
+  is(await until(async () => t.loads === l0 + 1 && (await cur(t.page)) === 'Brands', 9000), 'an editor screen (Brands) with nothing typed in it is refreshed by itself: one reload in place, back on the same screen')
+  is(await until(async () => /AHED/.test(await text(t.page)), 4000), 'with the new data on it, and no button pressed')
+  const c = await chip(t.page)
+  is(c && c.state === 'live', 'and the chip reads Live, not "New data"', JSON.stringify(c))
+  is(t.errs.length === 0, 'no page errors', t.errs.join(' | '))
+  await t.close()
+}
+{
+  const t = await start()
+  await toBrands(t)
+  await typeSomething(t.page)
+  const l0 = t.loads
+  t.S.brands = AHED
   await sleep(TIMING.every * 4)
   const c = await chip(t.page)
-  is(t.loads === l0 && c && c.state === 'fresh' && c.apply && /unsaved/.test(c.applyText), 'an editor screen (Brands) is NOT refreshed under you: a "New data" chip with a warning button appears', JSON.stringify(c))
+  is(t.loads === l0 && c && c.state === 'fresh' && c.apply && /unsaved/.test(c.applyText), 'an editor screen with something typed in it is NOT refreshed under you: a "New data" chip with a warning button appears', JSON.stringify(c))
   await t.page.click('[data-sal="apply"]')
   is(await until(async () => t.loads === l0 + 1 && (await cur(t.page)) === 'Brands', 8000), 'pressing it reloads in place and comes back to the same screen')
   is(await until(async () => /AHED/.test(await text(t.page)), 4000), 'with the new data on it')
+  await t.close()
+}
+{
+  const t = await start()
+  await toBrands(t)
+  await typeSomething(t.page)
+  const l0 = t.loads
+  await saveSomething(t.page)   // a write that went through saved what was typed
+  t.S.brands = AHED
+  is(await until(async () => t.loads === l0 + 1 && /AHED/.test(await text(t.page)), 12000), 'after a write that went through the editor is clean again and is refreshed by itself, once the save has settled')
   await t.close()
 }
 
@@ -354,10 +390,14 @@ head('the stock list is not watched')
 head('mutations: with one rule cut, the matching check fails')
 // each check answers "does the screen behave as it should?": it must say yes on the real file and no on the file with one rule cut
 const MUT = [
-  ['without the focus guard', SRC.replace("applying || editing() || fieldFocused() || dialogOpen()) return false", "applying || editing() || dialogOpen()) return false"),
+  ['without the focus guard', SRC.replace("applying || fieldFocused() || dialogOpen() ||", "applying || dialogOpen() ||"),
     async (t) => { await toOrders(t); if (!(await focusBox(t.page))) return null; t.S.orders = [ORDER('SPX00009', 'Z'), ...t.S.orders]; await sleep(TIMING.every * 4); return !(await rowShown(t, 'SPX00009')) }],
-  ['with every screen treated as a list', SRC.replace("var AUTO = /^(overview|orders|abandoned orders|returns?( requests?)?|crm|support( tickets?)?|activity( log)?|catalogue|الطلبات المتروكة)$/i", "var AUTO = /^/"),
-    async (t) => { await nav(t.page, 'Brands'); await until(async () => (await cur(t.page)) === 'Brands'); await sleep(1500); const l0 = t.loads; t.S.brands = BRAND; await sleep(TIMING.every * 4); return t.loads === l0 }],
+  ['with editor screens never refreshed by themselves', SRC.replace("(AUTO.test(cur) ? editing() : dirty)", "(AUTO.test(cur) ? editing() : true)"),
+    async (t) => { await toBrands(t); const l0 = t.loads; t.S.brands = BRAND; return await until(async () => t.loads === l0 + 1, 9000) }],
+  ['without the typed-field guard on editors', SRC.replace("(AUTO.test(cur) ? editing() : dirty)", "(AUTO.test(cur) ? editing() : false)"),
+    async (t) => { await toBrands(t); await typeSomething(t.page); const l0 = t.loads; t.S.brands = BRAND; await sleep(TIMING.every * 4); return t.loads === l0 }],
+  ['without clearing the typed flag after a write that went through', SRC.replace("if (r && r.ok) dirty = false; done()", "done()"),
+    async (t) => { await toBrands(t); await typeSomething(t.page); const l0 = t.loads; await saveSomething(t.page); t.S.brands = BRAND; return await until(async () => t.loads === l0 + 1, 12000) }],
   ['without the volatile-key filter', SRC.replace("if (!VOLATILE.test(k)) o[k] = strip(v[k])", "o[k] = strip(v[k])"),
     async (t) => { t.S.volatile = true; await sleep(500); const l0 = t.loads; await sleep(TIMING.every * 6); return t.loads === l0 }],
   ['counting a waiting change again on every check', SRC.replace("if (prev === s2) return ", "if (false) return "),
