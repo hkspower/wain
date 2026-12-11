@@ -93,9 +93,10 @@
         "note": "Deployed at branch HEAD 00542f9c (2026-12-11 02:35 UTC, deploy-20261211T023553Z-00542f9, DEPLOY_OK, 7 replaced, served sha256 checked). Back 1120 and PRODUCT SKU 1210 removed; brand chip removed; ADD MODERN 1213, CLOCK 1212, AJAX MEMO 1212, GRID-1212 and the birthday label live."
       },
       "public/sporta-images.css": {
-        "ref": "88bccf54cc7ad7c8f82af85c176ac7fa344370c2",
-        "deploy": "deploy-20261119T092115Z-88bccf5",
-        "date": "2026-11-19"
+        "ref": "0de385d38214358fb80d805b3d8bd6d4b0ea9702",
+        "deploy": "unknown (no deploy record found)",
+        "date": "2026-12-11",
+        "note": "Live bytes equal this commit (read-only check 2026-12-11 03:48 UTC, 15699 B, served sha256 equal to the commit file). The earlier entry (88bccf54, 13694 B) was stale."
       },
       "public/sporta-product-fix.css": {
         "ref": "00542f9c0bb0cde9ae83ef4a5c24f16da166dd90",
@@ -156,14 +157,16 @@
         "date": "2026-11-18"
       },
       "public/sporta-bag-touch.css": {
-        "ref": "21516fa637d83514bd3355a9312925139bfe71b0",
-        "deploy": "deploy-20261118T145743Z-21516fa",
-        "date": "2026-11-18"
+        "ref": "0de385d38214358fb80d805b3d8bd6d4b0ea9702",
+        "deploy": "deploy-20261204T133450Z-b6491ee",
+        "date": "2026-12-11",
+        "note": "Live bytes equal this commit (read-only check 2026-12-11 03:48 UTC, 20184 B). The 2026-12-04 deploy put 20,184 B live; the earlier entry (21516fa6, 19870 B) was stale."
       },
       "public/sporta-checkout-a11y.css": {
-        "ref": "95d8de3df4c79b2a04a70d21f0e1f5e68d77aaf9",
-        "deploy": "deploy-20261120T013130Z-95d8de3",
-        "date": "2026-11-20"
+        "ref": "0de385d38214358fb80d805b3d8bd6d4b0ea9702",
+        "deploy": "unknown (no deploy record found)",
+        "date": "2026-12-11",
+        "note": "Live bytes equal this commit (read-only check 2026-12-11 03:48 UTC, 39636 B). The earlier entry (95d8de3d, 38467 B) was stale."
       },
       "public/sporta-cart-drawer.css": {
         "ref": "21516fa637d83514bd3355a9312925139bfe71b0",
