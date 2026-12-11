@@ -265,3 +265,33 @@
   }
 }
 /* ==== end HERO DOTS 1203 */
+
+/* ==== FEATURES BLACK 1211 (2026-12-11, owner: "update مميزات سبورتا ux ui make it full black background with orange icons and silver text"; proof: npm run test:home-features) ====
+ * The band under the home categories ("مميزات سبورتا" / Sporta features) is one black surface: the photo and its wash are off, the band and the
+ * three cards are #000 with a hairline (#2c3035) so the cards still read as cards on black, the icon tiles are #111418 with the logo orange
+ * (#FF7B17, 7.9:1 on that tile) glyph, the title is silver #C9CCD1 (12.7:1 on black) and the sub #A8ADB4 (8.9:1), the heading above them silver too.
+ * Only colour: sizes, layout, copy and the hover lift stay as the sections above leave them; the hover border turns orange.
+ * `:root .campaign-home` + !important outranks the bundle's rules, its dark-theme twin (`[data-theme=dark] .home-feature-title`) and
+ * CENTER-1118 / MONO-1112 of the other add-ons. The glyph is a CSS mask of currentColor (ICON SET in sporta-shadows.css), so `color` paints it. */
+:root .campaign-home .home-features {
+  background: #000 !important;
+  border-color: #2c3035 !important;
+}
+:root .campaign-home .home-features :is(.home-features__photo, .home-features__wash) { display: none !important; }
+/* the heading block (.sporta-features__banner) is its own charcoal #171A1E panel in the bundle: black with the rest, a hairline under it */
+:root .campaign-home .home-features .sporta-features__banner { background: #000 !important; border-bottom: 1px solid #2c3035 !important; }
+:root .campaign-home .home-features .home-features__heading h2 { color: #c9ccd1 !important; }
+:root .campaign-home .home-features .home-features__heading > p { color: #a8adb4 !important; }
+:root .campaign-home .home-features .home-feature-item {
+  background: #000 !important;
+  border-color: #2c3035 !important;
+  box-shadow: none !important;
+}
+:root .campaign-home .home-features .home-feature-item:hover { border-color: #ff7b17 !important; }
+:root .campaign-home .home-features .home-feature-icon {
+  background: #111418 !important;
+  color: #ff7b17 !important;
+}
+:root .campaign-home .home-features .home-feature-item .home-feature-title { color: #c9ccd1 !important; }
+:root .campaign-home .home-features .home-feature-item .home-feature-sub { color: #a8adb4 !important; }
+/* ==== end FEATURES BLACK 1211 */

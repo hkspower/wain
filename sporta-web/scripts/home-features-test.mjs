@@ -146,6 +146,55 @@ head('mutations: with a rule cut, the matching check fails')
   }
 }
 
+// ---------------------------------------------------------------- FEATURES BLACK 1211: black band, orange icons, silver text
+head('FEATURES BLACK 1211: the band is black, the icons orange, the text silver')
+{
+  const BLACK_START = ADDON.indexOf('/* ==== FEATURES BLACK 1211')
+  const BLACK = ADDON.slice(BLACK_START)
+  // the live band also holds a photo, its wash and a heading + line above the cards; the bundle's own colours for them and the dark-theme twin
+  const LIVE_EXTRA = '.home-features__photo{display:block;width:100%;height:60px;background:#888}.home-features__wash{position:absolute;inset:0;background:#11141899}.sporta-features__banner{background:#171a1e}.home-features__heading h2{color:#fff;margin:0}.home-features__heading>p{color:#ffffffd9;margin:0}'
+  const withExtras = (lang) => html(lang, CENTER + '\n' + ADDON.slice(0, BLACK_START) + '\n' + LIVE_EXTRA).replace('<div class="sporta-features__content home-features__content">', '<div class="sporta-features__content home-features__content"><img class="home-features__photo" alt=""><div class="home-features__wash"></div><div class="sporta-features__banner"><div class="home-features__heading"><h2>x</h2><p>y</p></div></div>')
+  const probe = () => {
+    const cs = (el) => getComputedStyle(el)
+    const q = (sel) => document.querySelector(sel)
+    const px = (el, prop) => { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1, 1); g.fillStyle = cs(el)[prop]; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+    const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+    const band = q('.home-features'), item = q('.home-feature-item'), icon = q('.home-feature-icon'), title = q('.home-feature-title'), sub = q('.home-feature-sub')
+    const h2 = q('.home-features__heading h2'), p = q('.home-features__heading > p')
+    const bg = px(band, 'backgroundColor'), banner = px(q('.sporta-features__banner'), 'backgroundColor'), itemBg = px(item, 'backgroundColor'), iconBg = px(icon, 'backgroundColor')
+    return {
+      bg, banner, itemBg, iconBg, icon: px(icon, 'color'), title: px(title, 'color'), sub: px(sub, 'color'), h2: px(h2, 'color'), p: px(p, 'color'),
+      photo: cs(q('.home-features__photo')).display, wash: cs(q('.home-features__wash')).display,
+      rTitle: ratio(px(title, 'color'), itemBg), rSub: ratio(px(sub, 'color'), itemBg), rH2: ratio(px(h2, 'color'), bg), rP: ratio(px(p, 'color'), bg), rIcon: ratio(px(icon, 'color'), iconBg),
+    }
+  }
+  const eq = (a, b) => a.every((v, i) => v === b[i])
+  for (const lang of ['ar', 'en']) {
+    for (const w of [390, 800, 1280]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, locale: lang === 'ar' ? 'ar-KW' : 'en-US' })
+      const pg = await ctx.newPage(); await pg.setContent(withExtras(lang) + '<style>' + BLACK + '</style>')
+      const m = await pg.evaluate(probe); await ctx.close()
+      const tag = `${lang} ${w}px`
+      is(eq(m.bg, [0, 0, 0]) && eq(m.itemBg, [0, 0, 0]) && eq(m.banner, [0, 0, 0]), `${tag}: the band, its heading block and every card are black`, JSON.stringify([m.bg, m.banner, m.itemBg]))
+      is(m.photo === 'none' && m.wash === 'none', `${tag}: the photo and its wash are off`)
+      is(eq(m.icon, [255, 123, 23]), `${tag}: the icon is the logo orange`, JSON.stringify(m.icon))
+      is(Math.abs(m.title[0] - m.title[2]) < 16 && m.title[0] > 170, `${tag}: the title is silver (grey, light)`, JSON.stringify(m.title))
+      is(Math.abs(m.sub[0] - m.sub[2]) < 16 && m.sub[0] > 140 && m.h2[0] > 170, `${tag}: the sub and the heading are silver`, JSON.stringify([m.sub, m.h2]))
+      is(m.rTitle >= 7 && m.rSub >= 7 && m.rH2 >= 7 && m.rP >= 7, `${tag}: silver text on black reads at 7:1 or better`, [m.rTitle, m.rSub, m.rH2, m.rP].map((v) => v.toFixed(1)).join(' '))
+      is(m.rIcon >= 4.5, `${tag}: the orange glyph on its tile reads at 4.5:1 or better`, m.rIcon.toFixed(1))
+    }
+  }
+  // mutants: without the section the band is the bundle's light one again; without the icon rule the glyph is not orange
+  const run = async (css) => { const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } }); const pg = await ctx.newPage(); await pg.setContent(withExtras('en') + '<style>' + css + '</style>'); const m = await pg.evaluate(probe); await ctx.close(); return m }
+  const mA = await run('')
+  is(!eq(mA.bg, [0, 0, 0]) && mA.photo !== 'none', 'MUTANT section cut: the band is the bundle\'s light one with its photo (so the black checks can fail)')
+  const mB = await run(BLACK.replace(/ {2}color: #ff7b17 !important;\n/, ''))
+  is(!eq(mB.icon, [255, 123, 23]), 'MUTANT icon colour cut: the glyph is not orange (so the orange check can fail)')
+  const mC = await run(BLACK.replace(/ {2}background: #000 !important;\n {2}border-color: #2c3035 !important;\n\}\n:root \.campaign-home \.home-features :is/, '  border-color: #2c3035 !important;\n}\n:root .campaign-home .home-features :is'))
+  is(!eq(mC.bg, [0, 0, 0]), 'MUTANT band background cut: the band is not black (so the black check can fail)')
+}
+
 await browser.close()
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
