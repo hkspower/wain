@@ -12,6 +12,9 @@
 #include "GRNMotion.h"
 #include "GRNCarFactory.h"
 #include "GRNDriverRig.h"
+#include "GRNBackfire.h"
+#include "UObject/SoftObjectPtr.h"
+#include "Particles/ParticleSystem.h"
 #include "GRNVehiclePawn.generated.h"
 
 class AGRNTrack;
@@ -106,6 +109,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art") FGRNHeroAssets HeroAssets;
 	UPROPERTY(VisibleAnywhere) USceneComponent* CarRoot;
 	UPROPERTY(VisibleAnywhere) UCameraComponent* Camera;
+
+	/** The exhaust flame: a particle system set in the car's Blueprint, spawned
+	 *  at each pipe tip on a backfire (GRNBackfire). Empty means no flame. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art") TSoftObjectPtr<UParticleSystem> BackfireFx;
+	/** Length on this car's own card, metres (set by BuildRig). */
+	float CarLengthM = 4.5f;
+	/** The backfire's lift and upshift trigger, and the gear it last saw. */
+	GRNBackfire::FTrigger Backfire;
+	int32 BackfireGear = 0;
+	void FireBackfire();
 
 	/** Current input state, fed by axis bindings (keyboard or gamepad). */
 	float InThrottle = 0.f, InBrake = 0.f, InSteer = 0.f;

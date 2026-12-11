@@ -92,6 +92,7 @@ void AGRNVehiclePawn::BuildRig(EGRNBodyStyle Style, FLinearColor Paint, bool bWi
 	{
 		if (K != Camera) K->DestroyComponent();
 	}
+	CarLengthM = LengthM;
 	Rig = GRNCarFactory::Build(this, CarRoot, Style, Paint, bWing, bAttackKit, LengthM, &HeroAssets,
 		PaintMetal, Finish, CarId);
 	// Left-hand drive, seated behind the wheel — Kuwait drives on the
@@ -203,6 +204,15 @@ void AGRNVehiclePawn::ApplyRenderPose()
 void AGRNVehiclePawn::StepSim(float Dt)
 {
 	UpdateHandling(Dt);
+
+	// The exhaust: a backfire on a hard lift at speed, or an upshift under power
+	// (engine.ts). The trigger is GRNBackfire::FTrigger; the flame is FireBackfire.
+	{
+		const int32 GearNow = GRNBackfire::GearFor(SpeedMs * 3.6f);
+		const bool bUpshift = GearNow > BackfireGear;
+		BackfireGear = GearNow;
+		if (Backfire.Tick(InThrottle, SpeedMs, Dt, bUpshift)) FireBackfire();
+	}
 
 	// The body's springs, fed what the car just did. Lateral acceleration
 	// is the rate the direction of TRAVEL turns, times speed: the road's
@@ -439,4 +449,25 @@ void AGRNVehiclePawn::UpdateCamera(float Dt)
 	const float TargetFov = 62.f + (SpeedMs / 92.f) * 18.f;
 	FovCurrent += (TargetFov - FovCurrent) * FMath::Min(1.f, Dt * 3.f);
 	Camera->SetFieldOfView(FovCurrent);
+}
+
+void AGRNVehiclePawn::FireBackfire()
+{
+	// No flame until the designer sets a particle system on the car.
+	UParticleSystem* Fx = BackfireFx.LoadSynchronous();
+	if (!Fx || !CarRoot) return;
+	// Pipe tips, car-local (Forward = +X, Y across, Z up): just behind the tail,
+	// 4 cm back from the rear face, 0.26 m up. Two pipes at 0.42 m out. The web
+	// build has four tips on the Black Demon; this is an estimate, to check in
+	// the editor on each car.
+	const float Rear = -GRN_M(CarLengthM * 0.5f) - GRN_M(0.04f);
+	const float Lat = GRN_M(0.42f);
+	const float Up = GRN_M(0.26f);
+	// The flame leaves straight back: turn the emitter (its +X) to point at -X.
+	const FRotator Back(0.f, 180.f, 0.f);
+	for (const float Y : { -Lat, Lat })
+	{
+		UGameplayStatics::SpawnEmitterAttached(Fx, CarRoot, NAME_None,
+			FVector(Rear, Y, Up), Back, EAttachLocation::KeepRelativeOffset, true);
+	}
 }
