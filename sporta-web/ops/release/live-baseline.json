@@ -221,10 +221,10 @@
         "note": "admin release from 96c0382e (catalogue search, item-code editor, bulk remove). Deploy name not read back: the first apply run was re-created and its log replaced; the second run read 'compare: same 2, changed 0', so the live files equal this release."
       },
       "public/sporta-admin-brands.full.js": {
-        "ref": "f347877a4ca7d01074c867c96727b5948532c583",
-        "deploy": "deploy-20261211T150220Z-f347877",
+        "ref": "d9e7ad52543e4afad8193db8b5cb11626575a325",
+        "deploy": "deploy-20261211T165112Z-d9e7ad5",
         "date": "2026-12-11",
-        "note": "Apple sign-in card with the owner form (ADMIN APPLE SIGN-IN 1212) appended to the live admin source 37632a9; 1820448 -> 1843287 bytes. Read-only check afterwards: served file 200, admin routes 401 to a stranger."
+        "note": "Admin add-on, owner: deploy (2026-12-11 16:51 UTC, DEPLOY_OK, 0 added, 1 replaced, --only sporta-admin-brands.js,sporta-admin-brands.full.js). Live bytes 1843287 -> 1856893 (plan and apply agreed). Carries the inventory Needs-attention panel and the removed rate-limit countdown, and every admin block committed on the branch up to d9e7ad52. The loader sporta-admin-brands.js was unchanged. Undo: compose --rollback deploy-20261211T165112Z-d9e7ad5. Read-only check: health identical before and after (/ /shop /checkout /backends 200, products 32)."
       },
       "public/sporta-catalogue.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
