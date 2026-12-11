@@ -4697,6 +4697,9 @@ const tealCaliperMat = new THREE.MeshStandardMaterial({ name: "caliper-race",
   emissive: 0x073b33,
   emissiveIntensity: 0.3,
 });
+// The Black Demon's: ember red and unlit. The teal one glows, and behind the
+// spokes of its 1.3 m nose wheel that read as a cyan lamp inside the wheel.
+const demonCaliperMat = new THREE.MeshStandardMaterial({ name: "caliper-demon", color: 0x8a1410, roughness: 0.45 });
 // Forged bronze, matte like a shot-peened TE37 — not jewellery gold
 const bronzeRimMat = new THREE.MeshStandardMaterial({ name: "rim-bronze",
   color: 0x9c6b2f,
@@ -9985,7 +9988,7 @@ export function createCar(colors: CarColors): THREE.Group {
     for (const [wx, wz, k] of layout) {
       const caliper = new THREE.Mesh(
         roundedBox(0.06, 0.17 * k, 0.11 * k, 0.02),
-        colors.raceKit ? tealCaliperMat : caliperMat
+        colors.livery === "demon" ? demonCaliperMat : colors.raceKit ? tealCaliperMat : caliperMat
       );
       caliper.position.set(Math.abs(wx) < 0.2 ? 0.07 : wx * 0.93, (TIRE_RADIUS + 0.045) * k, wz + 0.11 * k);
       caliper.userData.caliper = true;

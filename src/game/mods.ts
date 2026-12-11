@@ -894,6 +894,9 @@ export const CARS: CarModel[] = [
     engine: "v8-57",
     lengthM: 4.66,
     widthMul: 1.1,
+    // Its own stripe colour. Without one it took the fleet default, flag
+    // green, which read as a stray green strip on a black-and-ember car.
+    accent: 0x7a1208,
     tankLitres: 82,
     power: 1.85,
     topSpeedKmh: 415,
