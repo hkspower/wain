@@ -445,6 +445,15 @@ const featIn = ([a, b], from, to) => {
   return { js: { [FEAT_F]: FEAT.slice(0, i) + block.replace(from, () => to) + FEAT.slice(j) }, changed: block.split(from).length === 2 }
 }
 const featM = (from, to) => featIn(ACT_B, from, to)
+// several cuts in the same block (each text must be there exactly once in it): the body watcher (place) and the frame watcher (soon) that the head and lang watchers use
+const featMulti = (pairs) => {
+  const [a, b] = ACT_B, i = FEAT.indexOf(a), j = i < 0 ? -1 : FEAT.indexOf(b, i)
+  if (i < 0 || j < 0) return { js: { [FEAT_F]: FEAT }, changed: false }
+  let block = FEAT.slice(i, j)
+  const changed = pairs.every(([from, to]) => block.split(from).length === 2)
+  for (const [from, to] of pairs) block = block.replace(from, () => to)
+  return { js: { [FEAT_F]: FEAT.slice(0, i) + block + FEAT.slice(j) }, changed }
+}
 const shM = (from, to) => ({ css: { [SH_F]: sub(SH, from, to) }, changed: SH.split(from).length === 2 })
 const asOpts = (m) => (m.css ? { css: m.css } : { js: m.js })
 const codeLong = (opts, o) => codeFlow({ ...opts, ...withNames({ [SLUG]: { name_en: CODES.long } }) }, o)
@@ -470,7 +479,7 @@ const MUT = [
   ['the ask link opens without noopener', featM("wa.setAttribute('rel', 'noopener noreferrer')", ''), snap, { w: 390, lang: 'en' }, (f) => CHECK.link(f.m, 'en')],
   ['the group has no name', featM("box.setAttribute('aria-label', t.group)", ''), snap, { w: 390, lang: 'en' }, (f) => CHECK.label(f.m, 'en')],
   ['the share sheet is never offered', featM("function canShare() { return typeof navigator.share === 'function' }", 'function canShare() { return false }'), snap, { w: 390, lang: 'en', stubs: [true, 'ok'] }, (f) => CHECK.shareLabel(f.m, 'en', true)],
-  ['no observer wakes the row', featM('function soon() { if (queued) return; queued = true;', 'function soon() { return; queued = true;'), routeFlow, { w: 390 }, (f) => SPA.update(f)],
+  ['no observer wakes the row', featMulti([['function place() { try { sync() } catch (e) {} }', 'function place() { return }'], ['function soon() { if (queued) return; queued = true;', 'function soon() { return; queued = true;']]), routeFlow, { w: 390 }, (f) => SPA.update(f)],
   ['the row is never updated for another product', featM('var key = [l, name, url, num, can ? 1 : 0]', "var key = ['k']"), routeFlow, { w: 390 }, (f) => SPA.update(f) && SPA.share(f)],
 ]
 for (const [label, m, fl, o, check] of MUT) {

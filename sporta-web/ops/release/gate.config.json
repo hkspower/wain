@@ -310,6 +310,7 @@
       "product-names",
       "product-ux-1120",
       "product-share-ink",
+      "product-actions-place",
       "register-layout-1213",
       "hero-feel",
       "icons-1118",
@@ -1065,6 +1066,20 @@
       "triggers": [
         "public/sporta-product-fix.css",
         "public/sporta-ui-colours.css"
+      ]
+    },
+    {
+      "name": "product-actions-place",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 4,
+      "parse": "auto",
+      "measuredSec": 10,
+      "quick": false,
+      "note": "needs the live capture (scripts/live-mirror.mjs); SKIPs without it; mutants: the body watcher waits for a frame, no body watcher",
+      "triggers": [
+        "public/sporta-features.js"
       ]
     },
     {

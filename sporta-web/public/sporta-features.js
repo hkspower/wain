@@ -3379,10 +3379,15 @@
       if (list.nextSibling !== box) list.parentNode.insertBefore(box, list.nextSibling)
     }
     function soon() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; try { sync() } catch (e) {} }) }
+    // The body watcher runs sync() at once, as a microtask of the DOM change itself: React's commit that brings the summary in is placed in
+    // the same task, before the browser's next layout. Through requestAnimationFrame the row landed one frame later, and its insertion moved
+    // the related products down by its own height: measured live on 2026-12-11 (cap, 768 px, English), the related grid moved 736 -> 797 px
+    // (CLS 0.0154) in the frame after the row was added. The lang and head watchers stay on the frame (soon()).
+    function place() { try { sync() } catch (e) {} }
     function start() {
       try { sync() } catch (e) {}
       if (!window.MutationObserver) return
-      try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href'] }) } catch (e) {}
+      try { new MutationObserver(place).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href'] }) } catch (e) {}
       try { new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }) } catch (e) {}
       try { new MutationObserver(soon).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] }) } catch (e) {}
     }
