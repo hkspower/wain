@@ -117,6 +117,8 @@ const measure = ({ rules, mirror }) => {
     if (el.closest('.clock, [data-hand]') || el.closest('svg') !== el) return
     let want = null, color = ''
     for (const r of rules) if (el.matches(r.sel)) { want = r.g; color = r.color }
+    // REASSURANCE 1211: the exchange note on a product page keeps the old X drawing in the markup, and sporta-product-fix.css paints it with the chat glyph on purpose (an X reads "not allowed" beside a sentence that invites contact)
+    if (el.matches(".catalog-product-page .catalog-product-reassurance > li.text-amber-700 > svg")) want = "chat"
     const cs = getComputedStyle(el), r = el.getBoundingClientRect()
     const mask = cs.maskImage || cs.webkitMaskImage || ''
     const got = (decodeURIComponent(mask).match(/data-glyph='([\w-]+)'/) || [])[1] || null

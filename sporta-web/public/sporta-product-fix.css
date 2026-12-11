@@ -1259,6 +1259,48 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
 }
 /* ==== end BOXES 1212 */
 
+/* ==== REASSURANCE 1211 (owner, 2026-12-11, from a phone screenshot: "improve ux ui inside blue line") ==========================
+ * The Delivery / Payment / Returns panel under the Add button and, on a product that cannot be exchanged, a fourth line. Measured on
+ * the product page at 390px, Arabic: four 23px lines on 8px gaps with no rhythm, and the exchange line's icon was an X, which reads
+ * "not allowed" beside a sentence that invites the shopper to get in touch.
+ *   [rs-1] every line has .5rem above and below and a 1px hairline between lines (the panel's own padding-block drops to .5rem, so
+ *          the panel's edges stay where they were relative to the first and last line); an icon sits on the FIRST line of its text,
+ *          so a line that wraps at 320px keeps its icon beside its first words (the icon set's [icons-3] offset assumes exactly this).
+ *   [rs-2] the exchange line is a note, not a fourth promise: a little air above it and a brand-orange hairline, its icon the icon
+ *          set's chat bubble (the same --si hook the X is mapped through, one step more specific) in the logo's deep orange #B34D00
+ *          (4.9:1 on the panel; #FF7B17 on the dark card). Its words keep weight 600: it is information the shopper needs before paying.
+ * Light and dark; nothing here changes the panel's width, its corners or its colour. */
+:root .storefront-root .catalog-product-page .catalog-product-reassurance {
+  padding-block: .5rem;
+}
+:root .storefront-root .catalog-product-page .catalog-product-reassurance > li {
+  align-items: flex-start;
+  padding-block: .5rem;
+}
+:root .storefront-root .catalog-product-page .catalog-product-reassurance > li + li {
+  margin-top: 0;
+  border-top: 1px solid rgba(23, 26, 30, .08);
+}
+:root .storefront-root .catalog-product-page .catalog-product-reassurance > li.text-amber-700 {
+  margin-top: .25rem;
+  border-top-color: rgba(179, 77, 0, .32);
+}
+:root .storefront-root .catalog-product-page .catalog-product-reassurance > li.text-amber-700 > svg.sporta-icon {
+  --si: var(--sig-chat);
+  --si-lg: var(--sig-chat-lg);
+  color: #b34d00 !important;
+}
+:root[data-theme="dark"] .storefront-root .catalog-product-page .catalog-product-reassurance > li + li {
+  border-top-color: rgba(255, 255, 255, .12);
+}
+:root[data-theme="dark"] .storefront-root .catalog-product-page .catalog-product-reassurance > li.text-amber-700 {
+  border-top-color: rgba(255, 123, 23, .4);
+}
+:root[data-theme="dark"] .storefront-root .catalog-product-page .catalog-product-reassurance > li.text-amber-700 > svg.sporta-icon {
+  color: #ff7b17 !important;
+}
+/* ==== end REASSURANCE 1211 */
+
 
 /* ==== SIZE CHOOSER 1210 (2026-12-10, owner: "improve size choicer layout ux ui") ==========================================
  * The size chips read as buttons, and a sold-out size reads as sold out, without moving anything. Measured on the live product page
