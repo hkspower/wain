@@ -84,6 +84,11 @@ export default function HomePage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={shot800(g.src)}
+                  srcSet={`${shot800(g.src)} 800w, ${shot(g.src)} 1600w`}
+                  sizes="(min-width: 640px) 33vw, 100vw"
+                  width={1600}
+                  height={900}
+                  decoding="async"
                   alt={g.alt.en}
                   loading="lazy"
                   className="aspect-video w-full object-cover"

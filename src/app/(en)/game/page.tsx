@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `${NAME.en} — ${NAME.ar}`,
     description: TAGLINE.en,
-    images: ["/game/night.webp"],
+    images: [{ url: "/og/night-racers.jpg", width: 1200, height: 630, alt: "Night Racers" }],
     type: "website",
   },
 };

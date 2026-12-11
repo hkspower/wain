@@ -79,7 +79,7 @@ export default function ArabicHome() {
             {GALLERY.slice(1, 4).map((g) => (
               <figure key={g.src} className="overflow-hidden rounded-2xl border border-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={shot800(g.src)} alt={g.alt.ar} loading="lazy" className="aspect-video w-full object-cover" />
+                <img src={shot800(g.src)} srcSet={`${shot800(g.src)} 800w, ${shot(g.src)} 1600w`} sizes="(min-width: 640px) 33vw, 100vw" width={1600} height={900} decoding="async" alt={g.alt.ar} loading="lazy" className="aspect-video w-full object-cover" />
               </figure>
             ))}
           </div>
