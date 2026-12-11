@@ -89,10 +89,10 @@
     },
     "files": {
       "public/sporta-features.js": {
-        "ref": "cecdee07340b812feea8cba2530d7361f7d34ae2",
-        "deploy": "deploy-20261211T064643Z-cecdee0",
+        "ref": "5b9888c6245e28d108353cc8a06c68a041ef574b",
+        "deploy": "deploy-20261211T082258Z-5b9888c",
         "date": "2026-12-11",
-        "note": "Deployed at cecdee07 (2026-12-11 06:46 UTC, deploy-20261211T064643Z-cecdee0, DEPLOY_OK, 2 replaced; undo: compose --rollback deploy-20261211T064643Z-cecdee0)."
+        "note": "FEATURES BLACK 1211 (home-trim) + AI TAB on (features)"
       },
       "public/sporta-images.css": {
         "ref": "0de385d38214358fb80d805b3d8bd6d4b0ea9702",
@@ -131,10 +131,10 @@
         "note": "Deployed at 1e9b6e1d with the pending CSS set (plan and apply, 2 replaced; the other seven were already identical to live). Served bytes measured after the copy. Earlier: shipped by another session at 02:37 UTC, read back from the deploy job log"
       },
       "public/sporta-home-trim.css": {
-        "ref": "1e9b6e1d8af6bb5a0d6ceba7f74da15f7617bb05",
-        "deploy": "deploy-20261210T181729Z-1e9b6e1",
-        "date": "2026-12-10",
-        "note": "Deployed at 1e9b6e1d with the pending CSS set (plan and apply, 2 replaced; the other seven were already identical to live). Served bytes measured after the copy."
+        "ref": "5b9888c6245e28d108353cc8a06c68a041ef574b",
+        "deploy": "deploy-20261211T082258Z-5b9888c",
+        "date": "2026-12-11",
+        "note": "FEATURES BLACK 1211 (home-trim) + AI TAB on (features)"
       },
       "public/sporta-admin-brands.js": {
         "ref": "96c0382ea668fd27c352eba76c112491cb506093",
