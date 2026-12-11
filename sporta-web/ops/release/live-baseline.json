@@ -151,6 +151,12 @@
         "deploy": "deploy-20261211T150220Z-f347877",
         "date": "2026-12-11",
         "note": "Sign in with Apple release (owner: deploy, 2026-12-11 15:02 UTC, DEPLOY_OK, 1 added, 5 replaced): the release commit is f347877a4ca7d01074c867c96727b5948532c583 (snapshot, reverted on the branch by the next commit). Undo: compose --rollback deploy-20261211T150220Z-f347877. The live API tree was 709232c0 for these files; the change is the owner-editable Apple settings (apple-settings.php new, admin.php routes apple_status / apple_settings / apple_settings_save, apple-lib.php checks, apple-auth.php reads the saved row, .htaccess denies the two include files). No migration; no row exists yet, so the shop answers as before (apple-auth status: enabled false)."
+      },
+      "dropin/php-store/cron-fulfilment.php": {
+        "ref": "08572ea6a3e19a174c9cd2c76e0f144731d0a49e",
+        "deploy": "deploy-20261211T205048Z-08572ea",
+        "date": "2026-12-11",
+        "note": "Cron fix: the claimed update payload is re-read under the row lock (review finding 2). Owner: deploy, 2026-12-11 20:50 UTC, DEPLOY_OK, 1 replaced. Live bytes 28531 -> 28964. Undo: compose --rollback deploy-20261211T205048Z-08572ea."
       }
     },
     "liveOnly": [
