@@ -50,9 +50,12 @@ export interface CloudState {
   note: string | null;
   /** Cars the shop has switched off (the admin panel's Cars list): not for sale right now. */
   unavailable: string[];
+  /** The signed-in account, once /v1/me has answered. `linked` = an email is attached. */
+  account: CloudAccount | null;
 }
+export interface CloudAccount { id: string; name: string; email?: string; linked: boolean }
 /** What the server render and the first client render see: no cloud, nothing off. */
-export const CLOUD_SERVER_STATE: CloudState = { status: "off", publicId: null, lastSync: null, note: null, unavailable: [] };
+export const CLOUD_SERVER_STATE: CloudState = { status: "off", publicId: null, lastSync: null, note: null, unavailable: [], account: null };
 
 interface GarageBuild { owned: string[]; equipped: Record<string, string>; fuel?: number; tint?: number }
 interface GarageShape { kd: number; cars: string[]; car: string; builds: Record<string, GarageBuild> }
@@ -177,7 +180,7 @@ async function pull(): Promise<boolean> {
     call<GarageShape>("GET", "/garage"),
     call<{ profile?: Record<string, number>; rivalsBeaten?: number }>("GET", "/career"),
     call<{ settings?: Record<string, unknown> }>("GET", "/settings"),
-    call<{ account?: { id?: string; name?: string } }>("GET", "/me"),
+    call<{ account?: CloudAccount }>("GET", "/me"),
   ]);
   if (g.network || c.network) return false;
   if (g.status === 401) {
@@ -198,7 +201,7 @@ async function pull(): Promise<boolean> {
   if (st.ok && st.body.settings) writeLocal(SETTINGS_KEY, { ...(readJSON<object>(SETTINGS_KEY) ?? {}), ...st.body.settings });
   if (me.ok && me.body.account?.id) saveState({ publicId: me.body.account.id });
   saveState({ lastSync: Date.now() });
-  set({ status: "online", publicId: me.body.account?.id ?? saved().publicId ?? null, lastSync: Date.now() });
+  set({ status: "online", publicId: me.body.account?.id ?? saved().publicId ?? null, lastSync: Date.now(), account: me.ok ? me.body.account ?? null : state.account });
   announce();
   return true;
 }
@@ -346,6 +349,69 @@ export function startCloud(): void {
   // An operator can switch a car on or off at any time.
   setInterval(() => void loadAvailability(), 5 * 60_000);
   window.addEventListener("online", () => void enqueue(async () => { if (state.status !== "online") { started = false; startCloud(); } }));
+}
+
+// ---- signing in: link an email to this guest, or sign in on a new device ----
+
+/** Why a sign-in step did not work, as a code the panel turns into words. */
+export type AuthError = "invalid" | "invalid_code" | "rate_limited" | "conflict" | "email_disabled" | "offline" | "banned" | "other";
+export type AuthResult = { ok: true } | { ok: false; error: AuthError; retryAfter?: number };
+
+async function authStep(method: string, path: string, body: unknown, auth: boolean): Promise<{ result: AuthResult; data: Record<string, unknown> }> {
+  const r = await call<Record<string, unknown> & { error?: string; retryAfter?: number }>(method, path, body, auth);
+  if (r.network) return { result: { ok: false, error: "offline" }, data: {} };
+  if (r.ok) return { result: { ok: true }, data: r.body };
+  const code = String(r.body.error ?? "");
+  const known: AuthError[] = ["invalid", "invalid_code", "rate_limited", "conflict", "email_disabled", "banned"];
+  const error = (known as string[]).includes(code) ? (code as AuthError) : "other";
+  return { result: { ok: false, error, retryAfter: typeof r.body.retryAfter === "number" ? r.body.retryAfter : undefined }, data: r.body };
+}
+
+/** Guest -> account: send a 6-digit code to this email. */
+export async function startLink(email: string): Promise<AuthResult> {
+  if (!BASE || !has) return { ok: false, error: "offline" };
+  return (await authStep("POST", "/auth/email/start", { email }, true)).result;
+}
+
+/** Guest -> account: check the code; on success this account has the email. */
+export async function verifyLink(email: string, code: string): Promise<AuthResult> {
+  if (!BASE || !has) return { ok: false, error: "offline" };
+  const { result, data } = await authStep("POST", "/auth/email/verify", { email, code }, true);
+  if (result.ok && data.account) set({ account: data.account as CloudAccount });
+  return result;
+}
+
+/** New device: send a sign-in code to the email of an existing account. */
+export async function startLogin(email: string): Promise<AuthResult> {
+  if (!BASE || !has) return { ok: false, error: "offline" };
+  return (await authStep("POST", "/auth/login/start", { email }, false)).result;
+}
+
+/** New device: check the code, take that account's token, and let its save replace this one. */
+export async function verifyLogin(email: string, code: string): Promise<AuthResult> {
+  if (!BASE || !has) return { ok: false, error: "offline" };
+  const { result, data } = await authStep("POST", "/auth/login/verify", { email, code }, false);
+  if (!result.ok) return result;
+  if (typeof data.token !== "string") return { ok: false, error: "other" };
+  try { localStorage.setItem(TOKEN_KEY, data.token); } catch { return { ok: false, error: "other" }; }
+  // The account's own save is the truth now: no import of this browser's save.
+  saveState({ imported: true, publicId: (data.account as CloudAccount | undefined)?.id });
+  serverGarage = null;
+  set({ account: (data.account as CloudAccount | undefined) ?? null, status: "connecting", note: null });
+  await enqueue(async () => { if (!(await pull())) set({ status: "offline" }); });
+  return result;
+}
+
+/** Leave this device: revoke its token. The save stays here and becomes a fresh guest's. */
+export async function signOut(): Promise<void> {
+  if (!BASE || !has) return;
+  await call("POST", "/auth/logout");
+  try { localStorage.removeItem(TOKEN_KEY); } catch {}
+  saveState({ imported: false, publicId: undefined, lastSync: undefined });
+  serverGarage = null;
+  set({ account: null, publicId: null, lastSync: null, status: "connecting", note: null });
+  started = false;
+  startCloud();
 }
 
 /** Sync now (the settings panel's button). */

@@ -38,6 +38,7 @@ import {
 import { storageHealth, onStorageTrouble, type StorageHealth } from "@/game/storage";
 import { getCloudState, startCloud } from "@/game/cloud";
 import CloudChip from "./CloudChip";
+import AccountPanel from "./AccountPanel";
 import { RESOLUTIONS, formatBuffer } from "@/game/render";
 import { hudInset, letterbox, RACE_ASPECT } from "@/game/aspect";
 import { padBrand, padLayout, padLabel, type PadBrand } from "@/game/pads";
@@ -4467,6 +4468,7 @@ function raceCut(): { w: number; h: number } | null {
             </div>
 
             <CloudChip />
+            <AccountPanel />
 
             {/* Accessibility */}
             <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">

@@ -78,7 +78,8 @@ export default function AboutPage() {
             When the game&apos;s server is on, your garage, money, career, race results, settings
             and driver name are saved to a guest profile on our server, under a random token and no
             email, so they survive a new device or a cleared browser only if you link an account.
-            Without the server, everything stays in this browser.
+            Without the server, everything stays in this browser. If you link an email, we use it
+            only to send you sign-in codes.
           </p>
         </div>
 
