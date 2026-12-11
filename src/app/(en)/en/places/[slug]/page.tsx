@@ -59,7 +59,7 @@ export default async function PlacePage({ params }: Props) {
           <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
             {place.name}
           </h1>
-          <p className="mt-1 text-xl text-white/70" dir="rtl" lang="ar">
+          <p className="mt-1 text-left text-xl text-white/70" dir="rtl" lang="ar">
             {place.nameAr}
           </p>
         </div>

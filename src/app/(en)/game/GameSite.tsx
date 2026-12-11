@@ -145,7 +145,7 @@ export default function GameSite({
           <div className="mt-9 flex flex-wrap gap-3">
             <Link
               href="/race"
-              className="rounded-xl bg-sodium-500 px-7 py-3 font-bold text-night-950 shadow-lg shadow-sodium-500/20 transition hover:bg-sodium-400"
+              className="site-btn site-btn-primary px-7 py-3"
             >
               {t(CTA.play)} →
             </Link>
@@ -404,7 +404,7 @@ export default function GameSite({
           <p className="mx-auto mt-3 max-w-md text-white/60">{t(CTA.body)}</p>
           <Link
             href="/race"
-            className="mt-8 inline-block rounded-xl bg-sodium-500 px-8 py-3 font-bold text-night-950 transition hover:bg-sodium-400"
+            className="site-btn site-btn-primary mt-8 px-8 py-3"
           >
             {t(CTA.play)} →
           </Link>

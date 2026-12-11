@@ -10,7 +10,8 @@ export default function PlaceCard({ place }: { place: Place }) {
       <div
         className={`relative flex h-40 items-center justify-center bg-gradient-to-br ${place.gradient}`}
       >
-        <span className="text-6xl drop-shadow-md transition group-hover:scale-110">
+        <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-night-950/55 via-night-950/10 to-transparent" />
+        <span className="relative text-6xl drop-shadow-md transition group-hover:scale-110">
           {place.emoji}
         </span>
         <span className="absolute right-3 top-3 rounded-full bg-night-900/90 px-2.5 py-1 text-xs font-semibold text-white/85 backdrop-blur">
@@ -24,7 +25,7 @@ export default function PlaceCard({ place }: { place: Place }) {
             <h3 className="site-h font-bold text-white group-hover:text-brand-400">
               {place.name}
             </h3>
-            <p className="site-card-text" dir="rtl" lang="ar">
+            <p className="site-card-text text-left" dir="rtl" lang="ar">
               {place.nameAr}
             </p>
           </div>
