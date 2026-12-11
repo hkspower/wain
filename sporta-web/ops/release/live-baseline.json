@@ -173,10 +173,10 @@
         "note": "INVOICE FIXES 1211 (payment receipt box on phones and in print) on top of SHOP SETTLE 1211 + AI TAB on"
       },
       "public/sporta-images.css": {
-        "ref": "0de385d38214358fb80d805b3d8bd6d4b0ea9702",
-        "deploy": "unknown (no deploy record found)",
+        "ref": "10b3cfb897b9f0eaff4c0b84bef260517c74e854",
+        "deploy": "deploy-20261211T180058Z-10b3cfb",
         "date": "2026-12-11",
-        "note": "Live bytes equal this commit (read-only check 2026-12-11 03:48 UTC, 15699 B, served sha256 equal to the commit file). The earlier entry (88bccf54, 13694 B) was stale."
+        "note": "CSS-04 gallery fix (owner: deploy, 2026-12-11 18:00 UTC, DEPLOY_OK, 2 replaced, 0 added). Undo: compose --rollback deploy-20261211T180058Z-10b3cfb. Live bytes images 15699 -> 15894, shadows 207879 -> 207712 (dead carousel rules removed). Health unchanged."
       },
       "public/sporta-product-fix.css": {
         "ref": "44c5a320a9347681234f1423e808e9c60596a010",
@@ -185,10 +185,10 @@
         "note": "Deployed at 44c5a320 (2026-12-11 07:27 UTC, deploy-20261211T072730Z-44c5a32, DEPLOY_OK, 1 replaced; REASSURANCE 1211 and TEXT STYLE 1211 on top of BUYBAR-1211; undo: compose --rollback deploy-20261211T072730Z-44c5a32)."
       },
       "public/sporta-shadows.css": {
-        "ref": "cecdee07340b812feea8cba2530d7361f7d34ae2",
-        "deploy": "deploy-20261211T064643Z-cecdee0",
+        "ref": "10b3cfb897b9f0eaff4c0b84bef260517c74e854",
+        "deploy": "deploy-20261211T180058Z-10b3cfb",
         "date": "2026-12-11",
-        "note": "Deployed at cecdee07 (2026-12-11 06:46 UTC, deploy-20261211T064643Z-cecdee0, DEPLOY_OK, 2 replaced; undo: compose --rollback deploy-20261211T064643Z-cecdee0)."
+        "note": "CSS-04 gallery fix (owner: deploy, 2026-12-11 18:00 UTC, DEPLOY_OK, 2 replaced, 0 added). Undo: compose --rollback deploy-20261211T180058Z-10b3cfb. Live bytes images 15699 -> 15894, shadows 207879 -> 207712 (dead carousel rules removed). Health unchanged."
       },
       "public/llms.txt": {
         "ref": "5a20aa4fcb4fb93d035cb64897b9dbea10355c83",
