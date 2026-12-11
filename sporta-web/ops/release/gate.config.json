@@ -2254,7 +2254,7 @@
       "needs": "browser",
       "parallelSafe": false,
       "timeoutSec": 600,
-      "minOk": 15,
+      "minOk": 19,
       "parse": "auto",
       "quick": false,
       "triggers": [
