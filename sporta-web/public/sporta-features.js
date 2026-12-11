@@ -7270,3 +7270,221 @@
   } catch (e) { /* the page keeps showing its grid */ }
 })()
 /* ===== SHOP SETTLE 1211 - end ===================================================================================== */
+/* ===== BEST SELLERS 1212 - begin ===================================================================================
+ * The home page's "Best sellers" row: the products that sold most in the last 90 days.
+ *
+ * The ranking is the server's (dropin/php-store/bestsellers.php, answered by GET /api/api.php?r=bestsellers as slugs,
+ * best first, and an empty list below four sales, so nothing shows). The cards come from the shop's own public list,
+ * GET /api/api.php?r=products (listed products only, prices already resolved for a sale). Both are reads the shop makes
+ * anyway; nothing is stored and nothing is written.
+ *
+ * The row sits directly above the footer. It is built only after both reads have answered, so it arrives whole (no
+ * layout shift from a half-drawn row), it is removed on every other page, and it is put back if the app re-renders the
+ * page. Leading ";" because this file is a list of IIFEs.
+ */
+;(function () {
+  'use strict'
+  try {
+  var ID = 'sporta-bestsellers'
+  var MIN = 4
+  var MAX_CARDS = 8
+  var EXT = ['jpg', 'png', 'webp', 'jpeg']
+  var T = {
+    ar: { title: 'الأكثر مبيعًا', sub: 'المنتجات الأكثر طلبًا من زبائن سبورتا', all: 'تسوّق الكل' },
+    en: { title: 'Best sellers', sub: 'What Sporta shoppers order most', all: 'Shop all' }
+  }
+
+  function lang() { return (document.documentElement.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar' }
+  function isHome() { return location.pathname === '/' || location.pathname === '/index.html' }
+  function make(tag, cls) {
+    var n = document.createElement(tag)
+    if (cls) n.className = cls
+    return n
+  }
+  function getJSON(url) {
+    return fetch(url, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null })
+      .then(null, function () { return null })
+  }
+
+  // The two reads, once per page load. The ranked slugs are matched to the listed products, in rank order; fewer than MIN
+  // matches shows nothing. Any failure (no route yet, network, a bad answer) is the same as an empty row.
+  var pending = null
+  function load() {
+    if (pending) return pending
+    pending = Promise.all([getJSON('/api/api.php?r=bestsellers'), getJSON('/api/api.php?r=products')]).then(function (v) {
+      var slugs = v[0] && Array.isArray(v[0].slugs) ? v[0].slugs : []
+      var list = Array.isArray(v[1]) ? v[1] : []
+      var bySlug = Object.create(null)
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && typeof list[i].slug === 'string') bySlug[list[i].slug] = list[i]
+      }
+      var items = []
+      for (var j = 0; j < slugs.length && items.length < MAX_CARDS; j++) {
+        var p = typeof slugs[j] === 'string' ? bySlug[slugs[j]] : null
+        if (p) items.push(p)
+      }
+      return items.length >= MIN ? items : []
+    }).then(null, function () { return [] })
+    return pending
+  }
+
+  var fmt = {}
+  function money(v, l) {
+    var n = Number(v)
+    if (!isFinite(n)) return ''
+    try {
+      if (!fmt[l]) fmt[l] = new Intl.NumberFormat(l === 'ar' ? 'ar-KW' : 'en-KW', { style: 'currency', currency: 'KWD', minimumFractionDigits: 3, maximumFractionDigits: 3, numberingSystem: 'latn' })
+      return fmt[l].format(n)
+    } catch (e) { return n.toFixed(3) + ' KWD' }
+  }
+
+  // The product's photo: its own path when the row names one under /images/products/, then the file named after the slug.
+  // A file that does not load is skipped; when none loads the frame is left as a plain tint, the name still reads.
+  function photo(img, p) {
+    var srcs = []
+    if (typeof p.image === 'string' && p.image.indexOf('/images/products/') === 0) srcs.push(p.image)
+    var base = '/images/products/' + encodeURIComponent(String(p.slug))
+    for (var i = 0; i < EXT.length; i++) srcs.push(base + '.' + EXT[i])
+    var k = 0
+    img.addEventListener('error', function onErr() {
+      k++
+      if (k < srcs.length) img.src = srcs[k]
+      else {
+        img.removeEventListener('error', onErr)
+        img.style.display = 'none'
+      }
+    })
+    img.src = srcs[0]
+  }
+
+  function card(p, l) {
+    var li = make('li', 'sbs__item')
+    var a = make('a', 'sbs__card')
+    a.href = '/product/' + encodeURIComponent(String(p.slug)) + (l === 'en' ? '?lang=en' : '')
+    var frame = make('span', 'sbs__frame')
+    var img = make('img', 'sbs__img')
+    img.alt = ''
+    img.loading = 'lazy'
+    img.decoding = 'async'
+    photo(img, p)
+    frame.appendChild(img)
+    var body = make('span', 'sbs__body')
+    var name = make('span', 'sbs__name')
+    name.textContent = (l === 'ar' ? (p.name_ar || p.name_en) : (p.name_en || p.name_ar)) || String(p.slug)
+    var price = make('span', 'sbs__price')
+    price.textContent = money(p.price, l)
+    if (p.on_sale && Number(p.list_price) > Number(p.price)) {
+      var was = make('s', 'sbs__was')
+      was.textContent = money(p.list_price, l)
+      price.appendChild(was)
+    }
+    body.appendChild(name)
+    body.appendChild(price)
+    a.appendChild(frame)
+    a.appendChild(body)
+    li.appendChild(a)
+    return li
+  }
+
+  function build(items) {
+    var l = lang()
+    var t = T[l]
+    var sec = make('section', '')
+    sec.id = ID
+    sec.setAttribute('data-lang', l)
+    sec.setAttribute('aria-labelledby', ID + '-title')
+    var head = make('div', 'sbs__head')
+    var h = make('h2', 'sbs__title')
+    h.id = ID + '-title'
+    h.textContent = t.title
+    var sub = make('p', 'sbs__sub')
+    sub.textContent = t.sub
+    var all = make('a', 'sbs__all')
+    all.href = l === 'en' ? '/shop?lang=en' : '/shop'
+    all.textContent = t.all
+    head.appendChild(h)
+    head.appendChild(sub)
+    head.appendChild(all)
+    var grid = make('ul', 'sbs__grid')
+    for (var i = 0; i < items.length; i++) grid.appendChild(card(items[i], l))
+    sec.appendChild(head)
+    sec.appendChild(grid)
+    return sec
+  }
+
+  function css() {
+    if (document.getElementById(ID + '-css')) return
+    var s = make('style', '')
+    s.id = ID + '-css'
+    s.textContent = [
+      '#' + ID + '{padding:40px 16px 8px;color:#171a1e;box-sizing:border-box}',
+      '#' + ID + ' *{box-sizing:border-box}',
+      '#' + ID + ' .sbs__head{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;max-width:1248px;margin:0 auto 20px}',
+      '#' + ID + ' .sbs__title{margin:0;font-size:1.5rem;line-height:1.25;font-weight:800;color:#171a1e}',
+      '#' + ID + ' .sbs__sub{margin:0;font-size:.95rem;line-height:1.5;color:#4b5563}',
+      '#' + ID + ' .sbs__all{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;margin-top:8px;border-radius:12px;background:#FF7B17;color:#171a1e;font-weight:700;text-decoration:none}',
+      '#' + ID + ' .sbs__all:hover{background:#B34D00;color:#fff}',
+      '#' + ID + ' .sbs__grid{list-style:none;margin:0 auto;padding:0;max-width:1248px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}',
+      '@media (min-width:640px){#' + ID + ' .sbs__grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}',
+      '@media (min-width:960px){#' + ID + ' .sbs__grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}}',
+      '#' + ID + ' .sbs__card{display:flex;flex-direction:column;height:100%;text-decoration:none;color:inherit;background:#fff;border:1px solid rgba(23,26,30,.1);border-radius:16px;overflow:hidden}',
+      '#' + ID + ' .sbs__frame{display:block;aspect-ratio:4/5;background:#e9e4da;overflow:hidden}',
+      '#' + ID + ' .sbs__img{display:block;width:100%;height:100%;object-fit:cover}',
+      '#' + ID + ' .sbs__body{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}',
+      '#' + ID + ' .sbs__name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;font-size:.95rem;font-weight:600;line-height:1.35;color:#171a1e}',
+      '#' + ID + ' .sbs__price{font-size:1rem;font-weight:800;color:#171a1e}',
+      '#' + ID + ' .sbs__was{margin-inline-start:6px;font-size:.8rem;font-weight:500;color:#6b7280}',
+      '#' + ID + ' .sbs__card:focus-visible,#' + ID + ' .sbs__all:focus-visible{outline:3px solid #B34D00;outline-offset:2px}',
+      'html.dark #' + ID + ',html[data-theme="dark"] #' + ID + '{color:#f2f2f0}',
+      'html.dark #' + ID + ' .sbs__title,html[data-theme="dark"] #' + ID + ' .sbs__title,html.dark #' + ID + ' .sbs__name,html[data-theme="dark"] #' + ID + ' .sbs__name,html.dark #' + ID + ' .sbs__price,html[data-theme="dark"] #' + ID + ' .sbs__price{color:#f2f2f0}',
+      'html.dark #' + ID + ' .sbs__sub,html[data-theme="dark"] #' + ID + ' .sbs__sub,html.dark #' + ID + ' .sbs__was,html[data-theme="dark"] #' + ID + ' .sbs__was{color:#9b9ca1}',
+      'html.dark #' + ID + ' .sbs__card,html[data-theme="dark"] #' + ID + ' .sbs__card{background:#1e1f23;border-color:rgba(242,242,240,.12)}',
+      'html.dark #' + ID + ' .sbs__frame,html[data-theme="dark"] #' + ID + ' .sbs__frame{background:#2a2b30}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(s)
+  }
+
+  // Put the row directly above the footer, once for the page's language. Nothing is drawn while the reads are out.
+  function mount() {
+    var old = document.getElementById(ID)
+    if (!isHome()) {
+      if (old) old.remove()
+      return
+    }
+    load().then(function (items) {
+      if (!isHome()) return
+      var now = document.getElementById(ID)
+      if (!items.length) {
+        if (now) now.remove()
+        return
+      }
+      var foot = document.querySelector('footer')
+      if (!foot || !foot.parentNode) return
+      if (now && now.getAttribute('data-lang') === lang() && now.nextElementSibling === foot) return
+      if (now) now.remove()
+      css()
+      foot.parentNode.insertBefore(build(items), foot)
+    })
+  }
+
+  var queued = false
+  function schedule() {
+    if (queued) return
+    queued = true
+    requestAnimationFrame(function () {
+      queued = false
+      mount()
+    })
+  }
+  function start() {
+    mount()
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true })
+    new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+    window.addEventListener('popstate', schedule)
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
+  else start()
+  } catch (e) { /* the page keeps its footer and nothing else changes */ }
+})()
+/* ===== BEST SELLERS 1212 - end ===== */

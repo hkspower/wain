@@ -2779,6 +2779,20 @@
       ]
     },
     {
+      "name": "bestsellers",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 12,
+      "parse": "auto",
+      "measuredSec": 2,
+      "quick": false,
+      "triggers": [
+        "@php-all",
+        "@rig"
+      ]
+    },
+    {
       "name": "assistant-faq",
       "needs": "rig",
       "parallelSafe": false,

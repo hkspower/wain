@@ -65,6 +65,8 @@
     "test:ajax-memo": "node scripts/ajax-memo-test.mjs",
     "test:topbar-account-1120": "node scripts/topbar-account-1120-test.mjs",
     "test:ai-tab-1209": "node scripts/ai-tab-1209-test.mjs",
+    "test:bestsellers": "node scripts/bestsellers-test.mjs",
+    "test:bestsellers-storefront": "node scripts/bestsellers-storefront-test.mjs",
     "test:viewer-pro": "node scripts/viewer-pro-test.mjs",
     "test:home-brands": "node scripts/home-brands-test.mjs",
     "test:product-names": "node scripts/product-names-test.mjs",

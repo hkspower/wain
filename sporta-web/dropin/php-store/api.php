@@ -98,6 +98,8 @@ $STORE_LIMITS = [
     'brand_logo'  => null,       // hashed URL, one-year immutable cache — the
                                   // browser asks once per logo, ever.
     'stock'       => [120, 60],
+    // The best-seller row of the home page (bestsellers.php): the slugs only, one small query over the last 90 days of paid orders.
+    'bestsellers' => [120, 60],
     'status'      => [60, 60],
     'invoice'     => [60, 60],
     'return_lookup' => [12, 60], // order + checkout phone are verified before details are returned
@@ -559,6 +561,14 @@ if ($r === 'stock') {
         $row['in_stock'] = (bool)$row['in_stock'];
     }
     store_out($rows);
+}
+
+// ------------------------------------------------------------------ bestsellers
+// The best-selling listed products, best first: slugs only (bestsellers.php says what counts and why). An empty list when the
+// shop does not yet have enough sales to show a row; the home page then shows nothing.
+if ($r === 'bestsellers') {
+    require_once __DIR__ . '/bestsellers.php';
+    store_out(['slugs' => store_bestseller_slugs($db)]);
 }
 
 // ------------------------------------------------------------------- status
