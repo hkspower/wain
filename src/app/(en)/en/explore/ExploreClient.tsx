@@ -50,7 +50,8 @@ export default function ExploreClient() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search places, areas, or vibes… (English or عربي)"
+          placeholder="Search places or areas…"
+          aria-label="Search places, areas or vibes, in English or Arabic"
           className="w-full rounded-2xl border border-white/15 bg-night-900 py-3.5 pl-12 pr-4 text-white shadow-sm outline-none transition placeholder:text-white/70 focus:border-brand-700 focus:ring-4 focus:ring-brand-600/40"
         />
       </div>

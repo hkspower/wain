@@ -1655,6 +1655,13 @@ html[data-cluster-theme="neon"] .tach-cluster {
   letter-spacing: 0.01em;
 }
 .site-h { line-height: 1.15; }
+/* Keyboard focus: a visible white ring with a dark gap, on the site's links,
+   buttons and inputs (mouse clicks do not show it). */
+:where(.site-head, .site-footer, main) :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
 /* Arabic is never slanted and never letter-spaced: a synthesised oblique
    breaks the joins, and Arabic needs a taller line box than Latin caps. */
 :lang(ar) .site-h,
