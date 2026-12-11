@@ -623,6 +623,15 @@ if (music) {
     const read = () => ({ ...s.mix, music: m ? m.level : null });
     const wired = typeof v.onSpeaking === "function";
 
+    // The game speaks on its own (the announcer, a rival's line) and ducks the
+    // bed while it does, so the baseline is only a baseline once nobody is
+    // talking and the levels have stopped moving.
+    for (let i = 0; i < 40; i++) {
+      const a = read();
+      await wait(300);
+      const b = read();
+      if (!v.speakingCount && a.bed === b.bed && a.sfx === b.sfx && a.music === b.music) break;
+    }
     const before = read();
     v.onSpeaking?.(true);
     await wait(420);
