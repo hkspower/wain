@@ -107,6 +107,8 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
+ap.add_argument("--paints-file", default="", help="JSON from tools/shots/export-paints.mjs")
+ap.add_argument("--paint-id", default="", help="paint id from that file (e.g. paint-maroon): shoot the car in it")
 ap.add_argument("--roll-deg", type=float, default=0.0,
                 help="lean the car about its length axis by this many degrees (body roll), then stand it back on the floor")
 args = ap.parse_args(sys.argv[1:] if "--" not in sys.argv else sys.argv[sys.argv.index("--") + 1:])
@@ -248,6 +250,39 @@ def apply_finish(finish):
     return n
 
 
+def apply_paint(paints_file, paint_id):
+    """Put one of the game's paints on the car: its colour, and the metalness,
+    roughness and clear coat the game gives it (paintParams, gloss finish)."""
+    if not paint_id:
+        return None
+    with open(paints_file) as f:
+        rows = {r["id"]: r for r in json.load(f)}
+    if paint_id not in rows:
+        raise RuntimeError(f"no paint {paint_id!r} in {paints_file}")
+    r = rows[paint_id]
+    hx = r["hex"]
+    def lin(c):
+        c /= 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    rgb = (lin((hx >> 16) & 255), lin((hx >> 8) & 255), lin(hx & 255), 1.0)
+    n = 0
+    for m in bpy.data.materials:
+        if m.name != "paint" and not m.name.startswith("paint."):
+            continue
+        node = m.node_tree.nodes.get("Principled BSDF") if m.node_tree else None
+        if node is None:
+            continue
+        node.inputs["Base Color"].default_value = rgb
+        node.inputs["Metallic"].default_value = r["metalness"]
+        node.inputs["Roughness"].default_value = r["roughness"]
+        node.inputs["Coat Weight"].default_value = r["clearcoat"]
+        node.inputs["Coat Roughness"].default_value = r["clearcoatRoughness"]
+        n += 1
+    if not n:
+        raise RuntimeError("the car has no paint material to colour")
+    return r
+
+
 def configure(sc, out_png, exposure):
     sc.render.engine = "CYCLES"
     cy = sc.cycles
@@ -314,6 +349,8 @@ def render_car(rec):
     suffix = f"-roll{args.roll_deg:.1f}" if args.roll_deg else ""
     if args.wheel:
         suffix += "-wheel"
+    if args.paint_id:
+        suffix += "-" + args.paint_id
     out_png = os.path.abspath(os.path.join(args.out, f"{cid}{suffix}.png"))
     if not args.force and os.path.exists(out_png) and os.path.getmtime(out_png) > os.path.getmtime(glb):
         log(f"{cid}: {os.path.relpath(out_png)} is newer than its GLB — skipped (--force to redo)")
@@ -328,6 +365,7 @@ def render_car(rec):
     )
     bpy.context.view_layer.update()
     painted = apply_finish(args.finish)
+    apply_paint(args.paints_file, args.paint_id)
     if args.finish == "gloss" and not painted:
         raise RuntimeError(f"{cid}: no paint material to make gloss — the glTF has changed shape")
     imported = [o for o in bpy.data.objects if o not in before]
