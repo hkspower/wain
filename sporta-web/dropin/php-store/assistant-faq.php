@@ -1750,8 +1750,8 @@ function assistant_faq_route(string $text, array $base): ?array
         }
     }
     // Are you a person: answered as what it is, with the way to a person in the same line.
-    if (($loose) && (preg_match('/(?<![a-z])(?:are|r) (?:you|u) (?:a |an |the )?(?:real )?(?:robot|bot|human|person|machine|ai|chatbot|computer|real)(?![a-z])|is this (?:a |an )?(?:robot|bot|ai|chatbot|real person|human|person)|am i (?:talking|speaking|chatting) (?:to|with)|who (?:are|r) (?:you|u)(?![a-z])|what (?:are|r) (?:you|u)(?![a-z])(?![a-z ]* (?:selling|doing|offering))|what(?:\'s| is|s) your name|your name(?! (?:and|on|brand|in))|what can (?:you|u) do|how can (?:you|u) help|what do you help/u', $t) === 1
-            || $has(['chatgpt', 'انت روبوت', 'انتي روبوت', 'انت بوت', 'انت انسان', 'انت شخص', 'انت الي', 'انت حقيقي', 'انت موظف', 'ذكاء اصطناعي',
+    if (($loose) && (preg_match('/(?<![a-z])(?:are|r) (?:you|u) (?:a |an |the )?(?:real )?(?:robot|bot|human|person|machine|ai|chatbot|computer|real)(?![a-z])|is this (?:a |an )?(?:robot|bot|ai|chatbot|real person|human|person)|is (?:the |this |that |your |sporta )?(?:ai|assistant|bot|chatbot|agent)(?: ai)? (?:a |an )?(?:real person|human|person|robot|machine|computer)(?![a-z])|am i (?:talking|speaking|chatting) (?:to|with)|who (?:are|r) (?:you|u)(?![a-z])|what (?:are|r) (?:you|u)(?![a-z])(?![a-z ]* (?:selling|doing|offering))|what(?:\'s| is|s) your name|your name(?! (?:and|on|brand|in))|what can (?:you|u) do|how can (?:you|u) help|what do you help/u', $t) === 1
+            || $has(['chatgpt', 'انت روبوت', 'انتي روبوت', 'انت بوت', 'انت انسان', 'انت شخص', 'انت الي', 'انت حقيقي', 'المساعد انسان', 'المساعد شخص', 'المساعد روبوت', 'البوت انسان', 'البوت شخص', 'البوت روبوت', 'انت موظف', 'ذكاء اصطناعي',
                      'منو انت', 'من انت', 'مين انت', 'من تكون', 'منو معي', 'مين معي', 'منو اللي يرد', 'شنو اسمك', 'وش اسمك', 'ايش اسمك', 'اسمك شنو',
                      'شنو تقدر تسوي', 'شتقدر تسوي', 'وش تقدر تسوي', 'شنو تسوي', 'بشنو تساعدني', 'شلون تساعدني', 'روبوت ولا', 'بوت ولا', 'انسان ولا']))
         // «منو انتو؟ شركه كويتيه؟ عندكم ترخيص»: asked of the SHOP («انتو»), not of the assistant.
