@@ -3311,7 +3311,7 @@
       "needs": "none",
       "parallelSafe": false,
       "timeoutSec": 900,
-      "minOk": 1,
+      "minOk": 41,
       "parse": "auto",
       "measured": false,
       "quick": false,
@@ -3583,6 +3583,37 @@
         "@storefront-js",
         "@storefront-css",
         "@storefront-src"
+      ]
+    },
+    {
+      "name": "admin-apple",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 900,
+      "minOk": 31,
+      "parse": "auto",
+      "measured": false,
+      "quick": true,
+      "triggers": [
+        "@admin-addon",
+        "public/sporta-admin-brands.full.js",
+        "dropin/php-store/apple-lib.php"
+      ]
+    },
+    {
+      "name": "bestsellers-storefront",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 1500,
+      "minOk": 30,
+      "parse": "auto",
+      "measured": false,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src",
+        "public/sporta-features.js"
       ]
     },
     {
