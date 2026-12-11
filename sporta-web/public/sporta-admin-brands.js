@@ -5637,16 +5637,9 @@
   function setError(r) {
     var wait = r.status === 429 ? waitOf(r) : 0
     S.error = { text: failText(Object.assign({ route: 'list' }, r)), kind: r.status === 404 ? 'absent' : r.status === 429 ? 'rate' : 'other', wait: wait }
+    // No ticking counter (owner, 2026-12-11: remove the stop-watch counter from the backend): the wait is written once, as a
+    // static sentence, and the screen is not redrawn every second.
     stopCount()
-    if (wait) {
-      countTimer = setInterval(function () {
-        if (!S.error || S.error.kind !== 'rate') { stopCount(); return }
-        S.error.wait--
-        if (S.error.wait <= 0) { S.error.wait = 0; S.error.text = 'يمكنك المحاولة الآن.'; stopCount() }
-        else S.error.text = 'Too many requests. Wait ' + plural(S.error.wait, 'second', 'seconds') + 'طلبات كثيرة. انتظر ' + S.error.wait + ' ' + arCount(S.error.wait, AR_SECOND) + ' ثم حاول مجددًا.'
-        drawAll()
-      }, 1000)
-    }
   }
   /** keep: refresh the same filters and leave the rows on screen until the answer comes. */
   function load(keep) {

@@ -162,33 +162,73 @@ export default function About() {
     path: '/about',
     jsonLd,
   })
-  return (
-    <section className="mx-auto max-w-3xl px-4 py-16">
-      <h1 className="mb-6 text-3xl font-extrabold text-brand-dark">{t.about.title}</h1>
-      <p className="text-lg leading-relaxed text-slate-600">{t.about.body}</p>
+  // The four figures a visitor needs first. They repeat promises the page already makes in WHY and the FAQ, nothing new.
+  const GLANCE = [
+    { big: lang === 'ar' ? '٢٤ ساعة' : '24 h', small: lang === 'ar' ? 'توصيل داخل الكويت' : 'Delivery inside Kuwait' },
+    { big: lang === 'ar' ? '١ د.ك' : '1 KWD', small: lang === 'ar' ? 'رسوم التوصيل' : 'Delivery fee' },
+    { big: 'KNET', small: lang === 'ar' ? 'أو نقدًا عند الاستلام' : 'or cash on delivery' },
+    { big: lang === 'ar' ? '١٤ يومًا' : '14 days', small: lang === 'ar' ? 'استبدال وإرجاع مجانًا' : 'Free exchange and return' },
+  ]
+  const WA = 'https://wa.me/96522091914'
 
-      <h2 id="why" className="mb-6 mt-12 scroll-mt-28 text-2xl font-extrabold text-brand-dark">
+  return (
+    <section className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:pt-16">
+      <header className="mb-8">
+        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-dark">
+          {lang === 'ar' ? 'سبورتا · الكويت' : 'Sporta · Kuwait'}
+        </p>
+        <h1 className="mt-2 text-3xl font-extrabold leading-tight text-brand-dark sm:text-4xl">{t.about.title}</h1>
+        <p className="mt-4 text-lg leading-relaxed text-slate-600">{t.about.body}</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a
+            href="/shop"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-bright px-5 font-bold text-ink transition-colors hover:bg-brand-dark hover:text-white"
+          >
+            {lang === 'ar' ? 'تسوّق الآن' : 'Shop now'}
+          </a>
+          <a
+            href={WA}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 px-5 font-bold text-slate-800 transition-colors hover:border-brand-dark hover:text-brand-dark"
+          >
+            {lang === 'ar' ? 'راسلنا على واتساب' : 'Message us on WhatsApp'}
+          </a>
+        </div>
+      </header>
+
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={lang === 'ar' ? 'أهم ما يهمك' : 'The essentials'}>
+        {GLANCE.map((g) => (
+          <div key={g.small} className="rounded-2xl bg-ink p-4 text-white">
+            <dt className="text-xs text-slate-300">{g.small}</dt>
+            <dd className="mt-1 text-xl font-extrabold tabular-nums">{g.big}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2 id="why" className="mb-5 mt-14 scroll-mt-28 text-2xl font-extrabold text-brand-dark">
         {lang === 'ar' ? 'لماذا سبورتا؟' : 'Why Sporta?'}
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {WHY.map((w) => (
-          <div key={w.t.en} className="rounded-2xl border border-slate-100 bg-white p-5">
+          <article key={w.t.en} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="font-bold text-slate-900">{w.t[lang]}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{fill(w.d[lang], 'and', false)}</p>
-          </div>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{fill(w.d[lang], 'and', false)}</p>
+          </article>
         ))}
       </div>
 
-      <h2 className="mb-4 mt-12 text-2xl font-extrabold text-brand-dark">
+      <h2 className="mb-5 mt-14 text-2xl font-extrabold text-brand-dark">
         {lang === 'ar' ? 'الأسئلة الشائعة' : 'Frequently asked questions'}
       </h2>
-      <div className="divide-y divide-slate-200">
+      <div className="space-y-3">
         {faqItems.map((f) => (
-          <details key={f.q} className="group py-4">
-            <summary className="cursor-pointer list-none font-semibold text-slate-800 transition-colors group-open:text-brand">
-              {f.q}
+          <details key={f.q} className="group rounded-2xl border border-slate-200 bg-white px-5 py-1 open:shadow-sm">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-800 transition-colors group-open:text-brand-dark">
+              <span>{f.q}</span>
+              <span aria-hidden="true" className="shrink-0 text-xl leading-none text-slate-400 transition-transform group-open:rotate-45">+</span>
             </summary>
-            <p className="mt-2 leading-relaxed text-slate-600">{f.a}</p>
+            <p className="pb-4 leading-relaxed text-slate-600">{f.a}</p>
           </details>
         ))}
       </div>
