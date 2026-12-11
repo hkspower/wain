@@ -73,7 +73,8 @@ const open = async (srv, { path = '/shop', lang = 'en', w = 390, h = 800, on = t
   await ctx.addInitScript((l) => { try { localStorage.setItem('lang', l) } catch (e) { /* no storage */ } }, lang)
   // the tab is HELD on the shop: it is on only where the config says so (window.SPORTA_CONFIG.aiTab). config.js assigns the whole object,
   // so the flag is added at assignment; `on: false` leaves the shop's own config alone (the tab must not appear).
-  if (on) await ctx.addInitScript(() => { let v; Object.defineProperty(window, 'SPORTA_CONFIG', { configurable: true, get() { return v }, set(x) { v = Object.assign({}, x, { aiTab: true }) } }) })
+  // 2026-12-11 ("add sport ai"): the tab is ON unless the config says aiTab: false, so `on: false` now sets exactly that.
+  await ctx.addInitScript((flag) => { let v; Object.defineProperty(window, 'SPORTA_CONFIG', { configurable: true, get() { return v }, set(x) { v = Object.assign({}, x, { aiTab: flag }) } }) }, !!on)
   const p = await ctx.newPage(); const errs = []
   p.setDefaultTimeout(12000)
   p.on('pageerror', (e) => errs.push(e.message))
@@ -122,7 +123,7 @@ head('held: with the shop\'s own config the tab is not added (the menu row is wh
     await t.ctx.close()
     return { shown }
   })
-  is(!f.shown, 'with window.SPORTA_CONFIG.aiTab unset, no AI tab is added to the menu row')
+  is(!f.shown, 'with window.SPORTA_CONFIG.aiTab false, no AI tab is added to the menu row')
 }
 head('the real file on the real compiled storefront')
 for (const [w, lang] of [[390, 'en'], [390, 'ar'], [1280, 'en'], [1280, 'ar']]) {
@@ -175,7 +176,7 @@ head('the product page has no menu; /backends has no tab')
     g.t = await open(srv, o)
     g.m = await g.t.p.evaluate(FACTS)
   })({}, { path: '/product/cagliari-calcio-sweatshirt-navy', lang: 'en', w: 390 })
-  is(!f.error && !f.m.shown, 'the product page: the tab is not drawn (no header there, PRODUCT BACK 1120)', f.error || JSON.stringify([f.m.count, f.m.shown]))
+  is(!f.error && f.m.shown && f.m.count === 1, 'the product page: the header is back (BACK 1120 was removed 2026-12-11), so the tab is drawn once', f.error || JSON.stringify([f.m.count, f.m.shown]))
   const g = await flow(async (srv, h, o) => {
     h.t = await open(srv, o)
     h.n = await h.t.p.evaluate(() => document.querySelectorAll('[data-sporta-ai-tab]').length)
