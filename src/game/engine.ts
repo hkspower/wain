@@ -5984,7 +5984,14 @@ export class GameEngine {
     // up from the gear beneath is the same rule read backwards, and at
     // shiftAt 1 both lines are exactly what they were.
     const shiftAt = this.tune.engine.shiftAt;
-    if (g < GEARS.length - 2 && kmh >= upshiftAt(g, shiftAt) + HANDLING.shiftHysteresisKmh) g++;
+    // Pinned on the limiter with the pedal down, the box changes up now. An
+    // engine that is taken to the redline (shiftAt 1) meets the limiter's
+    // torque cut before the shift point plus its hysteresis, so a car with
+    // little thrust to spare balanced against drag just under the shift
+    // speed and never changed up: the Zeta 300 stopped at 259.8 km/h and
+    // the Sharq Hatch at 203, whatever their governors said.
+    const pinned = this.revLimited > 0.5 && this.throttle > 0.6;
+    if (g < GEARS.length - 2 && (kmh >= upshiftAt(g, shiftAt) + HANDLING.shiftHysteresisKmh || pinned)) g++;
     else if (g > 0 && kmh < upshiftAt(g - 1, shiftAt) - HANDLING.shiftHysteresisKmh) g--;
     if (g !== this.gearHeld) {
       // A shift is an event with a duration. Start it from wherever the

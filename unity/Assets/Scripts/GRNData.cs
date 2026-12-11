@@ -349,7 +349,7 @@ public static class GRNData
         new Car {
             Id = "efreet-rx", Name = "Efreet RX", Price = 31000,
             Power = 1.3f, TopSpeedKmh = 295f, Grip = 14.8f, Brake = 35f,
-            Paint = Hex(0xD7263D), Style = BodyStyle.RX7, AttackKit = false, Trike = false, Drive = Drivetrain.RWD,
+            Paint = Hex(0xE8590C), Style = BodyStyle.RX7, AttackKit = false, Trike = false, Drive = Drivetrain.RWD,
             Engine = 2, TankLitres = 60f, LengthM = 4.3f,
             ZeroTo100s = 5.2f,
             LockedRivals = 0, LockedCar = "",
@@ -358,7 +358,7 @@ public static class GRNData
         new Car {
             Id = "zeta-300", Name = "Zeta 300", Price = 27000,
             Power = 1.26f, TopSpeedKmh = 275f, Grip = 13.9f, Brake = 34f,
-            Paint = Hex(0xC1272D), Style = BodyStyle.ZX, AttackKit = false, Trike = false, Drive = Drivetrain.AWD,
+            Paint = Hex(0x0E6E55), Style = BodyStyle.ZX, AttackKit = false, Trike = false, Drive = Drivetrain.AWD,
             Engine = 3, TankLitres = 70f, LengthM = 4.31f,
             ZeroTo100s = 5.8f,
             LockedRivals = 0, LockedCar = "",
@@ -367,7 +367,7 @@ public static class GRNData
         new Car {
             Id = "gulf-coupe-rs", Name = "Gulf Coupe RS", Price = 33000,
             Power = 1.28f, TopSpeedKmh = 285f, Grip = 14.6f, Brake = 35f,
-            Paint = Hex(0xCB2027), Style = BodyStyle.Hatch, AttackKit = false, Trike = false, Drive = Drivetrain.FWD,
+            Paint = Hex(0x138D90), Style = BodyStyle.Hatch, AttackKit = false, Trike = false, Drive = Drivetrain.FWD,
             Engine = 1, TankLitres = 50f, LengthM = 4.28f,
             ZeroTo100s = 5.6f,
             LockedRivals = 0, LockedCar = "",
@@ -394,7 +394,7 @@ public static class GRNData
         new Car {
             Id = "deera-sedan", Name = "Deera Sedan", Price = 8500,
             Power = 1.05f, TopSpeedKmh = 220f, Grip = 12.6f, Brake = 28f,
-            Paint = Hex(0xDFE3E8), Style = BodyStyle.Sedan, AttackKit = false, Trike = false, Drive = Drivetrain.FWD,
+            Paint = Hex(0x34495E), Style = BodyStyle.Sedan, AttackKit = false, Trike = false, Drive = Drivetrain.FWD,
             Engine = 1, TankLitres = 60f, LengthM = 4.7f,
             ZeroTo100s = 9.5f,
             LockedRivals = 0, LockedCar = "",
@@ -411,7 +411,7 @@ public static class GRNData
         },
         new Car {
             Id = "sharq-hatch", Name = "Sharq Hatch", Price = 2200,
-            Power = 0.98f, TopSpeedKmh = 205f, Grip = 12.4f, Brake = 27f,
+            Power = 0.98f, TopSpeedKmh = 203f, Grip = 12.4f, Brake = 27f,
             Paint = Hex(0x16A34A), Style = BodyStyle.Hatch, AttackKit = false, Trike = false, Drive = Drivetrain.FWD,
             Engine = 0, TankLitres = 42f, LengthM = 3.95f,
             ZeroTo100s = 10.8f,
