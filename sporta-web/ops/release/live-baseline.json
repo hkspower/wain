@@ -336,14 +336,11 @@
     "favicon.ico"
   ],
   "heldBack": [
-    "logo.png",
-    "logo-white.webp",
-    "apple-touch-icon.png",
     "backends-offline.css",
-    "feeds/meta-products.xml",
     ".htaccess (root: same size, different content; its CSP script hashes come from the repo's own page, compare with the live storefront's before shipping)"
   ],
   "notes": [
+    "2026-12-11 13:42 UTC (deploy-20261211T134207Z-9a620a0, DEPLOY_OK, 1 added, 3 replaced; undo compose --rollback deploy-20261211T134207Z-9a620a0; owner yes): logo.png 40530 -> 29171 bytes, logo-white.webp 14742 -> 9600, apple-touch-icon.png 8890 -> 3788 (the smaller versions of ee733597, which the owner accepted), and feeds/meta-products.xml (new): 32 live products, 7 photo links to .png. Served bytes checked read-only afterwards (sizes, 200, items=32). Still held back: backends-offline.css and .htaccess (see heldBack).",
     "2026-12-11 11:09 UTC (deploy-20261211T110941Z-bddcc7c, DEPLOY_OK, 3 added, 0 replaced, backup holds 0 files): fonts/OFL.txt, favicon-maskable-192.png, favicon-maskable-512.png (additive; the repo's manifests name the two favicons). A whole-site plan at bddcc7ca read: same 134, changed 11, new 44, live-only 60 (107 of the 249 paths are the foreign storefront, never listed); every api/, knet/, pay/ and add-on file equals the repo.",
     "sporta-cat-tiles.css holds unreviewed WIP: do not deploy that file without a review (CLAUDE.md).",
     "robots.txt and llms.txt were shipped file-level with the owner's yes (deploy-20261119T055353Z-ab82418, deploy-20261119T055838Z-de5c7f1); they belong to the foreign storefront otherwise and are never part of a normal release.",
