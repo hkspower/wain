@@ -1727,11 +1727,17 @@ export function loadGarage(): GarageState {
     // The first rival is worth 400, which is the point: the money comes
     // from the road.
     kd: STARTING_KD,
-    cars: ["wain-special"],
-    car: "wain-special",
-    builds: { "wain-special": freshBuild("wain-special") },
+    // The Black Demon is the game's main car, so a new save starts in it
+    // (delivered built, as the showroom sells it) with the free Wain Special
+    // beside it in the driveway. Existing saves are untouched.
+    cars: [MAIN_CAR_ID, "wain-special"],
+    car: MAIN_CAR_ID,
+    builds: { [MAIN_CAR_ID]: freshBuild(MAIN_CAR_ID), "wain-special": freshBuild("wain-special") },
   };
 }
+
+/** The car a new save starts in. */
+export const MAIN_CAR_ID = "black-demon";
 
 export function saveGarage(g: GarageState): void {
   // The one save that is the player's actual progress: KD, every car
