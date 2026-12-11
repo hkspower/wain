@@ -43,6 +43,39 @@ function apple_status(array $cfg): array {
     ];
 }
 
+// The owner's form from /backends, checked. Pure: no database, no output.
+// $in is the decoded JSON body. $current holds what the shop uses now ('services_id', 'state_secret'). The Services ID is part of the
+// form, so the form always sends it: an empty string clears it. The state secret is never shown back, so an absent, null or empty one
+// KEEPS the current value. Returns ['ok' => true, 'clean' => [enabled, services_id, state_secret]] or ['ok' => false, 'error' => token];
+// the tokens are the ones admin.php answers with (422) and the admin card explains.
+function apple_settings_check(array $in, array $current): array {
+    if (!array_key_exists('enabled', $in) || !is_bool($in['enabled'])) return ['ok' => false, 'error' => 'bad_enabled'];
+    $services = (string)($current['services_id'] ?? '');
+    if (array_key_exists('services_id', $in) && $in['services_id'] !== null) {
+        if (!is_string($in['services_id'])) return ['ok' => false, 'error' => 'bad_services_id'];
+        $typed = trim($in['services_id']);
+        if ($typed === '') {
+            $services = '';
+        } elseif (preg_match('/^[A-Za-z0-9][A-Za-z0-9.-]{2,119}$/', $typed) === 1) {
+            $services = $typed;
+        } else {
+            return ['ok' => false, 'error' => 'bad_services_id'];
+        }
+    }
+    $secret = (string)($current['state_secret'] ?? '');
+    if (array_key_exists('state_secret', $in) && is_string($in['state_secret']) && $in['state_secret'] !== '') {
+        $typed = $in['state_secret'];
+        $len = strlen($typed);
+        if ($len < 32 || $len > 256 || preg_match('/^[\x21-\x7E]+$/', $typed) !== 1) return ['ok' => false, 'error' => 'bad_secret'];
+        $secret = $typed;
+    } elseif (array_key_exists('state_secret', $in) && $in['state_secret'] !== null && !is_string($in['state_secret'])) {
+        return ['ok' => false, 'error' => 'bad_secret'];
+    }
+    // Switched on needs the Services ID and a real state secret, or the shop would show a button that cannot work.
+    if ($in['enabled'] && ($services === '' || strlen($secret) < 32)) return ['ok' => false, 'error' => 'incomplete'];
+    return ['ok' => true, 'clean' => ['enabled' => $in['enabled'], 'services_id' => $services, 'state_secret' => $secret]];
+}
+
 function apple_b64url_encode(string $raw): string {
     return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
 }

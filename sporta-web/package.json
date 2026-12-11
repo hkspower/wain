@@ -68,6 +68,7 @@
     "test:bestsellers": "node scripts/bestsellers-test.mjs",
     "test:bestsellers-storefront": "node scripts/bestsellers-storefront-test.mjs",
     "test:admin-apple": "node scripts/admin-apple-test.mjs",
+    "test:apple-settings": "node scripts/apple-settings-test.mjs",
     "test:viewer-pro": "node scripts/viewer-pro-test.mjs",
     "test:home-brands": "node scripts/home-brands-test.mjs",
     "test:product-names": "node scripts/product-names-test.mjs",

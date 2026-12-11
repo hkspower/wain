@@ -26520,6 +26520,8 @@
   var ROOT_ID = 'sporta-apple-admin'
   var STYLE_ID = 'sporta-apple-admin-css'
   var ROUTE = '/api/admin.php?r=apple_status'
+  var ROUTE_SETTINGS = '/api/admin.php?r=apple_settings'
+  var ROUTE_SAVE = '/api/admin.php?r=apple_settings_save'
   var STR = {
     en: {
       open: 'Apple sign-in', title: 'Sign in with Apple', close: 'Close',
@@ -26530,8 +26532,16 @@
       keysApple: 'Apple’s published keys', keysCustom: 'A custom key address',
       yes: 'Yes', no: 'Missing', ret: 'Return address to register with Apple', copy: 'Copy', copied: 'Copied', copyFail: 'Copy failed: select the text and copy it.',
       linked: '{n} customers have signed in with Apple.', linkedNone: 'No customer has signed in with Apple yet.',
-      how: 'To switch it on, set apple_signin_enabled to true, and apple_services_id and apple_state_secret (32 characters or more) in the store configuration on the server. The values are not shown here.',
-      loading: 'Reading the Apple status…', err: 'Could not read the Apple status ({s}).', again: 'Check again'
+      how: 'The values are kept in the shop’s database once you save them here. The state secret is written once and never shown again. Until you save, the server configuration is used.',
+      loading: 'Reading the Apple status…', err: 'Could not read the Apple status ({s}).', again: 'Check again',
+      formTitle: 'Settings', sw2: 'Switch on sign in with Apple', svcLabel: 'Services ID', svcHint: 'Apple’s identifier, for example com.sporta.signin. Letters, digits, dots and dashes.',
+      secLabel: 'State secret', secHint: 'At least 32 characters, no spaces. Leave it blank to keep the current one.', secSet: 'A secret is set', secNone: 'No secret yet',
+      save: 'Save', saving: 'Saving…', saved: 'Saved. The shop uses these values now.', readErr: 'Could not read the Apple settings ({s}).',
+      errBadEnabled: 'The switch was not sent correctly. Reload the page and try again.',
+      errBadSvc: 'The Services ID looks wrong: 3 to 120 characters, letters, digits, dots and dashes only.',
+      errBadSecret: 'The state secret must be 32 to 256 characters with no spaces.',
+      errIncomplete: 'To switch it on, a Services ID and a state secret of 32 characters or more must be set.',
+      errSave: 'Could not save ({s}).'
     },
     ar: {
       open: 'تسجيل الدخول بـ Apple', title: 'تسجيل الدخول بـ Apple', close: 'إغلاق',
@@ -26542,8 +26552,16 @@
       keysApple: 'مفاتيح Apple المنشورة', keysCustom: 'عنوان مفاتيح مخصص',
       yes: 'نعم', no: 'ناقص', ret: 'عنوان الرجوع الذي يُسجَّل لدى Apple', copy: 'نسخ', copied: 'تم النسخ', copyFail: 'تعذّر النسخ: حدّد النص وانسخه.',
       linked: 'سجّل {n} من الزبائن الدخول بـ Apple.', linkedNone: 'لم يسجّل أي زبون الدخول بـ Apple بعد.',
-      how: 'للتفعيل، اضبط apple_signin_enabled على true، وapple_services_id وapple_state_secret (32 حرفًا أو أكثر) في إعدادات المتجر على الخادم. القيم لا تظهر هنا.',
-      loading: 'جارٍ قراءة حالة Apple…', err: 'تعذّر قراءة حالة Apple ({s}).', again: 'افحص من جديد'
+      how: 'تُحفظ القيم في قاعدة بيانات المتجر بعد أن تحفظها هنا. سرّ الحالة يُكتب مرة واحدة ولا يُعرض بعد ذلك. إلى أن تحفظ، تُستعمل إعدادات الخادم.',
+      loading: 'جارٍ قراءة حالة Apple…', err: 'تعذّر قراءة حالة Apple ({s}).', again: 'افحص من جديد',
+      formTitle: 'الإعدادات', sw2: 'تفعيل تسجيل الدخول بـ Apple', svcLabel: 'معرّف الخدمة (Services ID)', svcHint: 'معرّف Apple، مثل com.sporta.signin. أحرف وأرقام ونقاط وشرطات فقط.',
+      secLabel: 'سرّ الحالة (State secret)', secHint: '32 حرفًا على الأقل بلا مسافات. اتركه فارغًا للإبقاء على الحالي.', secSet: 'سرّ مضبوط', secNone: 'لا يوجد سرّ بعد',
+      save: 'حفظ', saving: 'جارٍ الحفظ…', saved: 'تم الحفظ. المتجر يستخدم هذه القيم الآن.', readErr: 'تعذّر قراءة إعدادات Apple ({s}).',
+      errBadEnabled: 'لم يُرسل مفتاح التفعيل بشكل صحيح. أعد تحميل الصفحة وحاول مرة أخرى.',
+      errBadSvc: 'معرّف الخدمة يبدو خاطئًا: من 3 إلى 120 حرفًا، أحرف وأرقام ونقاط وشرطات فقط.',
+      errBadSecret: 'يجب أن يكون سرّ الحالة من 32 إلى 256 حرفًا بلا مسافات.',
+      errIncomplete: 'للتفعيل يجب ضبط معرّف الخدمة وسرّ حالة من 32 حرفًا أو أكثر.',
+      errSave: 'تعذّر الحفظ ({s}).'
     }
   }
 
@@ -26579,12 +26597,22 @@
       '#' + ROOT_ID + ' .saa-badge--miss{background:#fde8e8;color:#8a1c1c}',
       '#' + ROOT_ID + ' .saa-box{margin-top:14px;padding:12px;border:1px solid #e5e2dc;border-radius:12px}',
       '#' + ROOT_ID + ' .saa-url{direction:ltr;text-align:start;word-break:break-all;font-family:ui-monospace,monospace;font-size:.9rem;margin:6px 0 10px}',
-      '#' + ROOT_ID + ' .saa-note{margin:12px 0 0;font-size:.92rem;line-height:1.5;color:#4b5563}'
+      '#' + ROOT_ID + ' .saa-note{margin:12px 0 0;font-size:.92rem;line-height:1.5;color:#4b5563}',
+      '#' + ROOT_ID + ' .saa-form{margin-top:16px;padding:14px;border:1px solid #e5e2dc;border-radius:12px;display:grid;gap:10px}',
+      '#' + ROOT_ID + ' .saa-h{margin:0;font-size:1rem;font-weight:800;color:#171a1e}',
+      '#' + ROOT_ID + ' .saa-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}',
+      '#' + ROOT_ID + ' .saa-check input{width:20px;height:20px;accent-color:#b34d00}',
+      '#' + ROOT_ID + ' .saa-field{font-weight:700;font-size:.95rem}',
+      '#' + ROOT_ID + ' .saa-input{min-height:44px;width:100%;padding:8px 12px;border:1px solid #8a8580;border-radius:12px;font:inherit;color:#171a1e;background:#fff;direction:ltr;text-align:start}',
+      '#' + ROOT_ID + ' .saa-input:focus-visible{outline:3px solid #b34d00;outline-offset:2px}',
+      '#' + ROOT_ID + ' .saa-hint{margin:0;font-size:.85rem;line-height:1.45;color:#4b5563}',
+      '#' + ROOT_ID + ' .saa-err{margin:0;font-weight:700;color:#8a1c1c}',
+      '#' + ROOT_ID + ' .saa-btn:disabled{opacity:.6;cursor:default}'
     ].join('');
     (document.head || document.documentElement).appendChild(s)
   }
 
-  var S = { data: null, err: 0, busy: false }
+  var S = { data: null, err: 0, busy: false, settings: null, settingsErr: 0, formDrawn: false }
   var dlgRoot = null, onKey = null, lastFocus = null
 
   // One GET, the same headers the admin's own calls send. A failure is shown as a status, never as a guess.
@@ -26652,10 +26680,101 @@
     body.appendChild(el('p', 'saa-note', n > 0 ? fill(t.linked, { n: n }) : t.linkedNone))
     body.appendChild(el('p', 'saa-note', t.how))
   }
-  function refresh(body, t) {
+  // The status card and the form are read together. The form is built once per dialog, so what the person typed survives "Check again".
+  function readSettings() {
+    return fetch(ROUTE_SETTINGS, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } })
+      .then(function (r) { return r.json().catch(function () { return null }).then(function (j) { return { ok: r.ok, status: r.status, body: j } }) })
+      .catch(function () { return { ok: false, status: 0, body: null } })
+      .then(function (res) {
+        if (res.ok && res.body && typeof res.body === 'object') { S.settings = res.body; S.settingsErr = 0 }
+        else { S.settings = null; S.settingsErr = res.status || 0 }
+        return S
+      })
+  }
+  // The save: the whole form in one POST, with the admin's own headers. The state secret goes out once and never comes back.
+  function post(body) {
+    return fetch(ROUTE_SAVE, { method: 'POST', credentials: 'same-origin', headers: { 'X-Sporta-Admin': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return null }).then(function (j) { return { ok: r.ok, status: r.status, body: j } }) })
+      .catch(function () { return { ok: false, status: 0, body: null } })
+  }
+  function errText(res, t) {
+    var code = res.body && typeof res.body.error === 'string' ? res.body.error : ''
+    var map = { bad_enabled: t.errBadEnabled, bad_services_id: t.errBadSvc, bad_secret: t.errBadSecret, incomplete: t.errIncomplete }
+    if (code && Object.prototype.hasOwnProperty.call(map, code)) return map[code]
+    return fill(t.errSave, { s: res.status ? 'HTTP ' + res.status : 'network' })
+  }
+  function buildForm(box, statusBox, t) {
+    box.textContent = ''
+    if (!S.settings) { box.appendChild(el('p', 'saa-note', fill(t.readErr, { s: S.settingsErr ? 'HTTP ' + S.settingsErr : 'network' }))); return }
+    S.formDrawn = true
+    var d = S.settings
+    var form = el('form', 'saa-form')
+    form.setAttribute('autocomplete', 'off')
+    form.appendChild(el('h3', 'saa-h', t.formTitle))
+    var swLabel = el('label', 'saa-check')
+    var sw = el('input', '')
+    sw.type = 'checkbox'
+    sw.id = ROOT_ID + '-sw'
+    sw.checked = d.enabled === true
+    swLabel.appendChild(sw)
+    swLabel.appendChild(el('span', '', t.sw2))
+    form.appendChild(swLabel)
+    var svcId = ROOT_ID + '-svc', secId = ROOT_ID + '-sec'
+    var svcL = el('label', 'saa-field', t.svcLabel)
+    svcL.setAttribute('for', svcId)
+    var svc = el('input', 'saa-input')
+    svc.type = 'text'; svc.id = svcId; svc.value = d.services_id || ''; svc.maxLength = 120
+    svc.setAttribute('autocomplete', 'off'); svc.setAttribute('spellcheck', 'false'); svc.setAttribute('aria-describedby', svcId + '-hint')
+    var svcHint = el('p', 'saa-hint', t.svcHint)
+    svcHint.id = svcId + '-hint'
+    var secL = el('label', 'saa-field', t.secLabel)
+    secL.setAttribute('for', secId)
+    var sec = el('input', 'saa-input')
+    sec.type = 'password'; sec.id = secId; sec.value = ''; sec.maxLength = 256
+    sec.setAttribute('autocomplete', 'new-password'); sec.setAttribute('spellcheck', 'false'); sec.setAttribute('aria-describedby', secId + '-hint')
+    var secHint = el('p', 'saa-hint', (d.secret_set ? t.secSet : t.secNone) + '. ' + t.secHint)
+    secHint.id = secId + '-hint'
+    form.appendChild(svcL); form.appendChild(svc); form.appendChild(svcHint)
+    form.appendChild(secL); form.appendChild(sec); form.appendChild(secHint)
+    var err = el('p', 'saa-err', '')
+    err.setAttribute('role', 'alert')
+    var msg = el('p', 'saa-note', '')
+    msg.setAttribute('role', 'status')
+    var save = el('button', 'saa-btn', t.save)
+    save.type = 'submit'
+    form.appendChild(save); form.appendChild(err); form.appendChild(msg)
+    form.addEventListener('submit', function (e) {
+      e.preventDefault()
+      save.disabled = true
+      save.textContent = t.saving
+      msg.textContent = ''
+      err.textContent = ''
+      post({ enabled: sw.checked, services_id: svc.value, state_secret: sec.value }).then(function (res) {
+        save.disabled = false
+        save.textContent = t.save
+        if (res.ok && res.body && typeof res.body === 'object') {
+          S.settings = res.body
+          sec.value = ''
+          svc.value = res.body.services_id || ''
+          sw.checked = res.body.enabled === true
+          secHint.textContent = (res.body.secret_set ? t.secSet : t.secNone) + '. ' + t.secHint
+          msg.textContent = t.saved
+          read().then(function () { if (dlgRoot && dlgRoot.isConnected) draw(statusBox, t) })
+        } else {
+          err.textContent = errText(res, t)
+        }
+      })
+    })
+    box.appendChild(form)
+  }
+  function refresh(statusBox, formBox, t) {
     S.busy = true
-    draw(body, t)
-    read().then(function () { if (dlgRoot && dlgRoot.isConnected) draw(body, t) })
+    draw(statusBox, t)
+    Promise.all([read(), readSettings()]).then(function () {
+      if (!dlgRoot || !dlgRoot.isConnected) return
+      draw(statusBox, t)
+      if (!S.formDrawn) buildForm(formBox, statusBox, t)
+    })
   }
 
   function closeDialog() {
@@ -26685,13 +26804,15 @@
     head.appendChild(x)
     dlg.appendChild(head)
     dlg.appendChild(el('p', 'saa-note', t.intro))
-    var body = el('div', '')
-    body.setAttribute('aria-live', 'polite')
-    dlg.appendChild(body)
+    var statusBox = el('div', '')
+    statusBox.setAttribute('aria-live', 'polite')
+    dlg.appendChild(statusBox)
+    var formBox = el('div', '')
+    dlg.appendChild(formBox)
     var again = el('button', 'saa-btn', t.again)
     again.type = 'button'
     again.style.marginTop = '12px'
-    again.addEventListener('click', function () { refresh(body, t) })
+    again.addEventListener('click', function () { refresh(statusBox, formBox, t) })
     dlg.appendChild(again)
     root.appendChild(dlg)
     onKey = function (e) {
@@ -26706,7 +26827,9 @@
     document.addEventListener('keydown', onKey, true)
     document.body.appendChild(root)
     dlgRoot = root
-    refresh(body, t)
+    S.settings = null
+    S.formDrawn = false
+    refresh(statusBox, formBox, t)
     x.focus()
   }
 

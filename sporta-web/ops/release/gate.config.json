@@ -2779,6 +2779,22 @@
       ]
     },
     {
+      "name": "apple-settings",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 15,
+      "parse": "auto",
+      "measured": false,
+      "quick": false,
+      "triggers": [
+        "@php-all",
+        "@rig",
+        "dropin/php-store/apple-settings.php",
+        "dropin/php-store/apple-lib.php"
+      ]
+    },
+    {
       "name": "bestsellers",
       "needs": "rig",
       "parallelSafe": false,
@@ -3311,7 +3327,7 @@
       "needs": "none",
       "parallelSafe": false,
       "timeoutSec": 900,
-      "minOk": 41,
+      "minOk": 57,
       "parse": "auto",
       "measured": false,
       "quick": false,
@@ -3590,7 +3606,7 @@
       "needs": "browser",
       "parallelSafe": true,
       "timeoutSec": 900,
-      "minOk": 31,
+      "minOk": 50,
       "parse": "auto",
       "measured": false,
       "quick": true,

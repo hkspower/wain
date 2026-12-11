@@ -11,11 +11,14 @@ declare(strict_types=1);
 require __DIR__ . '/store.php';
 require __DIR__ . '/customer-auth.php';
 require __DIR__ . '/apple-lib.php';
+require __DIR__ . '/apple-settings.php';
 
 header('Cache-Control: no-store, private, max-age=0');
 header('Referrer-Policy: no-referrer');
 
-$cfg = store_config();
+// The owner's saved form (settings.apple_signin) answers when it exists; the server configuration when it does not (apple-settings.php).
+$db = store_db();
+$cfg = apple_effective_config($db, store_config());
 $enabled = apple_enabled($cfg);
 $action = is_string($_GET['action'] ?? null) ? $_GET['action'] : '';
 $method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -64,7 +67,6 @@ if ($method === 'POST') {
     $sub = (string)$claims['sub'];
     $name = apple_name_from_user_field(is_string($_POST['user'] ?? null) ? $_POST['user'] : null);
 
-    $db = store_db();
     try {
         // 1. A known Apple ID signs in.
         $query = $db->prepare('select id, name, email, password_hash from customer_accounts where apple_sub = ? limit 1');

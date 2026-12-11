@@ -118,6 +118,31 @@ check(apple_status(array_merge($full, ['apple_jwks_url' => 'https://keys.example
 check(apple_status($full)['enabled'] === apple_enabled($full) && apple_status([])['enabled'] === apple_enabled([]),
     'the card\'s enabled flag is apple_enabled() itself, for the complete and the empty setup');
 
+// ---- the owner's form (apple_settings_check): pure; every refusal has its token, and a blank secret keeps the current one
+$cur = ['services_id' => 'com.sporta.signin', 'state_secret' => $secret];
+$keep = apple_settings_check(['enabled' => true, 'services_id' => 'com.sporta.signin', 'state_secret' => ''], $cur);
+check($keep['ok'] === true && $keep['clean'] === ['enabled' => true, 'services_id' => 'com.sporta.signin', 'state_secret' => $secret],
+    'a blank state secret keeps the current one; the clean values are exact');
+check(array_keys($keep['clean']) === ['enabled', 'services_id', 'state_secret'], 'the clean values carry exactly the three settings');
+check(apple_settings_check(['enabled' => 'yes', 'services_id' => 'com.sporta.signin'], $cur)['error'] === 'bad_enabled', 'the switch must be a boolean');
+check(apple_settings_check(['services_id' => 'com.sporta.signin'], $cur)['error'] === 'bad_enabled', 'a form without the switch is refused');
+check(apple_settings_check(['enabled' => false, 'services_id' => 'bad id with spaces'], $cur)['error'] === 'bad_services_id', 'a Services ID with spaces is refused');
+check(apple_settings_check(['enabled' => false, 'services_id' => ['x']], $cur)['error'] === 'bad_services_id', 'a Services ID that is not text is refused');
+check(apple_settings_check(['enabled' => false, 'services_id' => 'ab'], $cur)['error'] === 'bad_services_id', 'a Services ID under three characters is refused');
+check(apple_settings_check(['enabled' => false, 'services_id' => 'com.sporta.signin', 'state_secret' => 'short'], $cur)['error'] === 'bad_secret', 'a state secret under 32 characters is refused');
+check(apple_settings_check(['enabled' => false, 'services_id' => 'com.sporta.signin', 'state_secret' => str_repeat('s', 257)], $cur)['error'] === 'bad_secret', 'a state secret over 256 characters is refused');
+check(apple_settings_check(['enabled' => false, 'services_id' => 'com.sporta.signin', 'state_secret' => str_repeat('s', 31) . ' '], $cur)['error'] === 'bad_secret', 'a state secret with a space is refused');
+check(apple_settings_check(['enabled' => false, 'services_id' => 'com.sporta.signin', 'state_secret' => 42], $cur)['error'] === 'bad_secret', 'a state secret that is not text is refused');
+check(apple_settings_check(['enabled' => true, 'services_id' => '', 'state_secret' => ''], ['services_id' => '', 'state_secret' => ''])['error'] === 'incomplete',
+    'switched on with no Services ID and no secret is incomplete, not saved');
+check(apple_settings_check(['enabled' => true, 'services_id' => 'com.sporta.signin', 'state_secret' => ''], ['services_id' => 'com.sporta.signin', 'state_secret' => 'short'])['error'] === 'incomplete',
+    'switched on with a stored secret that is too short is incomplete');
+check(apple_settings_check(['enabled' => false, 'services_id' => ''], $cur)['clean']['services_id'] === '', 'switched off, an empty Services ID clears it');
+check(apple_settings_check(['enabled' => false], $cur)['clean']['services_id'] === 'com.sporta.signin', 'a form without a Services ID field keeps the current one');
+$newSecret = str_repeat('k', 32);
+check(apple_settings_check(['enabled' => true, 'services_id' => 'com.sporta.signin', 'state_secret' => $newSecret], ['services_id' => '', 'state_secret' => ''])['clean']['state_secret'] === $newSecret,
+    'a new secret of exactly 32 characters is accepted and written');
+
 @unlink($jwksFile);
 echo "\n$passes ok, $fails FAIL\n";
 exit($fails === 0 ? 0 : 1);

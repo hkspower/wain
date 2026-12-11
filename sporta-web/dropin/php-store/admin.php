@@ -429,6 +429,8 @@ $activityActions = [
     // writes their row itself, and listing them too wrote every change twice (AUTH-06).
     'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save', 'loyalty_settings_save',
     'site_icon_save', 'site_icon_reset', 'catalogue_settings_save',
+    // Sign in with Apple's keys, saved from /backends: the action is logged, the values never are.
+    'apple_settings_save',
     // The owner's categories (categories.php): the list saved, and products moved from one category to another.
     'categories_save', 'categories_move',
     // A photograph renamed or removed from the shop's folder is an administrator change.
@@ -465,12 +467,39 @@ if ($r === 'google_unlink' && $method === 'POST') {
 // have signed in with Apple. No key, no secret and no setting is written here; the keys are set on the server's store configuration.
 if ($r === 'apple_status' && $method === 'GET') {
     require_once __DIR__ . '/apple-lib.php';
-    $cfg = store_config();
+    require_once __DIR__ . '/apple-settings.php';
+    $cfg = apple_effective_config($db, store_config());
     $linked = 0;
     if (store_column_exists($db, 'customer_accounts', 'apple_sub')) {
         $linked = (int)$db->query("select count(*) from customer_accounts where apple_sub is not null and apple_sub <> ''")->fetchColumn();
     }
     store_out(apple_status($cfg) + ['linked_customers' => $linked]);
+}
+
+// The Apple form in /backends (apple-settings.php): read it, and save it. The secret is written and never sent back: the view says
+// only whether one is set. A save answers the same view, so the card can show what was stored. Bad input is a 422 with a token.
+if ($r === 'apple_settings' && $method === 'GET') {
+    require_once __DIR__ . '/apple-lib.php';
+    require_once __DIR__ . '/apple-settings.php';
+    store_out(apple_settings_view($db, store_config()));
+}
+
+if ($r === 'apple_settings_save' && $method === 'POST') {
+    if (($_SERVER['HTTP_X_SPORTA_ADMIN'] ?? '') !== '1'
+        || strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') {
+        store_fail('bad_request', 403);
+    }
+    require_once __DIR__ . '/apple-lib.php';
+    require_once __DIR__ . '/apple-settings.php';
+    $in = store_body(8192);
+    $eff = apple_effective_config($db, store_config());
+    $check = apple_settings_check($in, [
+        'services_id' => (string)($eff['apple_services_id'] ?? ''),
+        'state_secret' => (string)($eff['apple_state_secret'] ?? ''),
+    ]);
+    if (!$check['ok']) store_fail($check['error'], 422);
+    apple_settings_save($db, $check['clean']);
+    store_out(apple_settings_view($db, store_config()));
 }
 
 // ----------------------------------------------------- sign-in passcode setup
