@@ -14,7 +14,7 @@ export default function ArabicExplore() {
   return (
     <div dir="rtl" lang="ar" className="grn-ar mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <h1 className="site-h text-3xl font-bold text-white sm:text-4xl">{AR.explore.title}</h1>
-      <p className="mt-2 text-white/60">{AR.explore.sub}</p>
+      <p className="mt-2 text-white/60 site-copy">{AR.explore.sub}</p>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {places.map((p) => {
@@ -33,9 +33,9 @@ export default function ArabicExplore() {
                 </span>
               </div>
               <div className="p-4">
-                <h2 className="font-bold text-white group-hover:text-brand-400">{p.nameAr}</h2>
-                <p className="text-sm text-white/60">{cat.name} · {AR_AREAS[p.area] ?? p.area}</p>
-                <p className="mt-2 text-sm leading-relaxed text-white/70">{t.tagline}</p>
+                <h2 className="site-h font-bold text-white group-hover:text-brand-400">{p.nameAr}</h2>
+                <p className="site-card-text">{cat.name} · {AR_AREAS[p.area] ?? p.area}</p>
+                <p className="mt-2 site-card-text">{t.tagline}</p>
               </div>
             </Link>
           );

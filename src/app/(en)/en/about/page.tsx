@@ -67,7 +67,7 @@ export default function AboutPage() {
             >
               <FeatureIcon emoji={item.emoji} className="size-6" />
               <h2 className="site-h mt-2 font-bold text-white">{item.title}</h2>
-              <p className="mt-1 text-sm text-white/60">{item.text}</p>
+              <p className="mt-1 site-card-text">{item.text}</p>
             </div>
           ))}
         </div>

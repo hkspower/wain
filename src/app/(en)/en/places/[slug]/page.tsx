@@ -92,9 +92,9 @@ export default async function PlacePage({ params }: Props) {
         </div>
         <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
           <h2 className="site-h font-bold text-white">🕐 Best time to visit</h2>
-          <p className="mt-3 text-sm text-white/70">{place.bestTime}</p>
+          <p className="mt-3 site-card-text">{place.bestTime}</p>
           <h2 className="site-h mt-6 font-bold text-white">💰 Price level</h2>
-          <p className="mt-3 text-sm text-white/70">
+          <p className="mt-3 site-card-text">
             {["Budget-friendly", "Moderate", "Treat yourself"][place.priceLevel - 1]}
           </p>
         </div>

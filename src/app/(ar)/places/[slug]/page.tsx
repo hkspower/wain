@@ -64,7 +64,7 @@ export default async function ArabicPlacePage({ params }: Props) {
         </div>
       </div>
 
-      <p className="mt-2 text-white/60">📍 {AR_AREAS[place.area] ?? place.area}، الكويت</p>
+      <p className="mt-2 text-white/60 site-copy">📍 {AR_AREAS[place.area] ?? place.area}، الكويت</p>
       <p className="mt-6 text-lg leading-relaxed text-white/70">{t.description}</p>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
@@ -81,9 +81,9 @@ export default async function ArabicPlacePage({ params }: Props) {
         </div>
         <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
           <h2 className="site-h font-bold text-white">🕐 {AR.place.bestTime}</h2>
-          <p className="mt-3 text-sm text-white/70">{t.bestTime}</p>
+          <p className="mt-3 site-card-text">{t.bestTime}</p>
           <h2 className="site-h mt-6 font-bold text-white">💰 {AR.place.price}</h2>
-          <p className="mt-3 text-sm text-white/70">{AR.place.priceNames[place.priceLevel - 1]}</p>
+          <p className="mt-3 site-card-text">{AR.place.priceNames[place.priceLevel - 1]}</p>
         </div>
       </div>
 
@@ -101,8 +101,8 @@ export default async function ArabicPlacePage({ params }: Props) {
                   <span className="text-5xl">{p.emoji}</span>
                 </div>
                 <div className="p-4">
-                  <h3 className="font-bold text-white group-hover:text-brand-400">{p.nameAr}</h3>
-                  <p className="mt-1 text-sm text-white/70">{PLACES_AR[p.slug].tagline}</p>
+                  <h3 className="site-h font-bold text-white group-hover:text-brand-400">{p.nameAr}</h3>
+                  <p className="mt-1 site-card-text">{PLACES_AR[p.slug].tagline}</p>
                 </div>
               </Link>
             ))}

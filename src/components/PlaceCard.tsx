@@ -21,10 +21,10 @@ export default function PlaceCard({ place }: { place: Place }) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-bold text-white group-hover:text-brand-400">
+            <h3 className="site-h font-bold text-white group-hover:text-brand-400">
               {place.name}
             </h3>
-            <p className="text-sm text-white/70" dir="rtl" lang="ar">
+            <p className="site-card-text" dir="rtl" lang="ar">
               {place.nameAr}
             </p>
           </div>
@@ -34,7 +34,7 @@ export default function PlaceCard({ place }: { place: Place }) {
           </span>
         </div>
 
-        <p className="mt-2 line-clamp-2 text-sm text-white/60">{place.tagline}</p>
+        <p className="mt-2 line-clamp-2 site-card-text">{place.tagline}</p>
 
         <div className="mt-3 flex items-center gap-2 text-xs text-white/70">
           <span className="rounded-full bg-night-800 px-2.5 py-1 font-medium text-brand-400">
