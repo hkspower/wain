@@ -282,7 +282,11 @@ function sporta_send_row(PDO $db, array $cfg, array $row, int $attempts): string
         if ($kind !== 'cancel') {
             try {
                 $live = store_fulfilment_payload($db, $orderId);
-                if (!empty($live['track_id'])) $p = $live;
+                if (!empty($live['track_id'])) {
+                    // 'update' keeps what changed (old -> new): it is not part of the order, so the live read does not carry it.
+                    if ($kind === 'update') $live['changes'] = is_array($p['changes'] ?? null) ? $p['changes'] : [];
+                    $p = $live;
+                }
             } catch (Throwable $e) {
                 // keep the stored snapshot: a late list is better than none
             }
@@ -393,7 +397,11 @@ function sporta_render_warehouse(string $kind, array $p): array {
 
     // 'reinstate': the owner put a cancelled order back after a "do not ship"
     // had really gone out. The full picking list again, saying so first.
-    $again = $kind === 'reinstate' ? 'REINSTATED — ignore the cancellation · ' : '';
+    // 'update': the owner corrected the delivery details AFTER the warehouse got the
+    // picking list. The same list, as the order now stands, saying so first, with a
+    // box of what changed (old -> new) so nobody has to compare two mails.
+    $again = $kind === 'reinstate' ? 'REINSTATED — ignore the cancellation · '
+           : ($kind === 'update' ? 'DETAILS CHANGED — use the new details · ' : '');
     $state = $cash ? 'COLLECT CASH' : ($paid ? 'PAID' : 'AWAITING PAYMENT — hold');
     $subject = "[SPORTA] {$track} · {$again}{$state} · {$count} item(s)" . ($area ? " · {$area}" : '');
     $banner = $again . ($cash ? "COLLECT {$amount} IN CASH ON DELIVERY"
@@ -419,9 +427,40 @@ function sporta_render_warehouse(string $kind, array $p): array {
             . htmlspecialchars($opts ?: '—') . '</td></tr>';
     }
 
+    // What changed, only for 'update'. Every value is a string by the time it is printed; a shape that is not a list of
+    // {field, from, to} is skipped, never trusted (the payload is JSON read back from the table).
+    $labels = ['name' => 'Name', 'phone' => 'Phone', 'governorate' => 'Governorate', 'area' => 'Area', 'block' => 'Block',
+               'street' => 'Street', 'building' => 'Building', 'floor' => 'Floor', 'flat' => 'Flat', 'note' => 'Note'];
+    $changeLines = [];
+    if ($kind === 'update') {
+        foreach (is_array($p['changes'] ?? null) ? $p['changes'] : [] as $ch) {
+            if (!is_array($ch) || !isset($labels[(string)($ch['field'] ?? '')])) continue;
+            $show = static function ($v) use ($ch): string {
+                $v = (string)$v;
+                if ($v === '') return '(none)';
+                return ($ch['field'] ?? '') === 'phone' ? '+' . $v : $v;
+            };
+            $changeLines[] = [$labels[(string)$ch['field']], $show($ch['from'] ?? ''), $show($ch['to'] ?? '')];
+        }
+    }
+    $changeText = ''; $changeHtml = '';
+    if ($changeLines) {
+        $changeText = "WHAT CHANGED (use the NEW value)\n";
+        foreach ($changeLines as [$label, $from, $to]) $changeText .= "  {$label}: {$from}  ->  {$to}\n";
+        $changeText .= "  تم تغيير بيانات التوصيل. استخدم البيانات الجديدة.\n\n";
+        $changeHtml = '<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px;margin:12px 0">'
+            . '<b>What changed (use the NEW value)</b><table cellpadding="0" cellspacing="0" style="margin-top:6px">';
+        foreach ($changeLines as [$label, $from, $to]) {
+            $changeHtml .= '<tr><td style="padding:2px 10px 2px 0;font-weight:700">' . htmlspecialchars($label)
+                . '</td><td style="padding:2px 8px 2px 0;color:#92400e;text-decoration:line-through">' . htmlspecialchars($from)
+                . '</td><td style="padding:2px 8px 2px 0">&rarr;</td><td style="padding:2px 0;font-weight:700">' . htmlspecialchars($to) . '</td></tr>';
+        }
+        $changeHtml .= '</table><div dir="rtl" style="margin-top:6px">تم تغيير بيانات التوصيل. استخدم البيانات الجديدة.</div></div>';
+    }
+
     $c = $p['customer'] ?? [];
     $note = (string)($a['note'] ?? '');
-    $text = "{$subject}\n\n{$banner}\n\nORDER      {$track}\nPAYMENT    " . ($p['payment_method'] ?? '')
+    $text = "{$subject}\n\n{$banner}\n\n{$changeText}ORDER      {$track}\nPAYMENT    " . ($p['payment_method'] ?? '')
           . " — " . ($p['payment_status'] ?? '') . "\nTOTAL      {$amount}\n\nDELIVER TO\n  "
           . ($c['name'] ?? '') . "\n  +" . ($c['phone'] ?? '') . "\n  {$addr}\n"
           . ($note !== '' ? "  Note: {$note}\n" : '') . "\nPACK\n{$textItems}";
@@ -429,7 +468,7 @@ function sporta_render_warehouse(string $kind, array $p): array {
     $html = '<div style="font-family:sans-serif;max-width:640px">'
         . '<div style="background:' . ($cash ? '#7c2d12' : ($paid ? '#14532d' : '#7f1d1d'))
         . ';color:#fff;padding:16px;border-radius:10px;font-size:18px;font-weight:800">'
-        . htmlspecialchars($banner) . '</div>'
+        . htmlspecialchars($banner) . '</div>' . $changeHtml
         . '<p><b>' . htmlspecialchars((string)($c['name'] ?? '')) . '</b><br>+'
         . htmlspecialchars((string)($c['phone'] ?? '')) . '<br>' . htmlspecialchars($addr)
         . ($note !== '' ? '<br><b>Note:</b> ' . htmlspecialchars($note) : '') . '</p>'

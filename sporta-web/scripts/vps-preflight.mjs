@@ -498,7 +498,10 @@ function runDb(data, env) {
   else {
     const need = ['new', 'payment', 'cancel', 'reinstate']
     const lacking = need.filter((k) => !ob.kinds.includes(k))
-    if (!lacking.length) verdict('outbox-kind-ck', 'ok', `CHECK allows ${ob.kinds.join(',')} (outbox-kinds.mysql.sql is applied)`)
+    // 'update' (2026-12-11, delivery details changed after the picking list went out) is not in `need`: without it the edit
+    // still saves and the notice is simply not queued, so it is a warning, never the failure a missing 'cancel' is.
+    if (!lacking.length && !ob.kinds.includes('update')) verdict('outbox-kind-ck', 'warn', `CHECK allows ${ob.kinds.join(',')} but not 'update': a corrected delivery address of an order the warehouse already holds is saved and NOT mailed to it (scripts/db-apply-migrations.mjs --set outbox-update, backup first)`)
+    else if (!lacking.length) verdict('outbox-kind-ck', 'ok', `CHECK allows ${ob.kinds.join(',')} (outbox-kinds.mysql.sql is applied)`)
     else verdict('outbox-kind-ck', 'fail', `CHECK allows only ${ob.kinds.join(',')} — lacks ${lacking.join(',')}: apply outbox-kinds.mysql.sql BEFORE the backend release or the cash sweeper's cancel is refused (error 4025) and the order keeps its stock`)
   }
 

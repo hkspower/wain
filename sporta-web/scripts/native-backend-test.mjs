@@ -3349,6 +3349,111 @@ fi
           is(/cancel:order reinstated/.test(c36) && /reinstate:order shipped/.test(c36),
              'and the cancel is closed as "order reinstated", the REINSTATED list as "order shipped"', c36)
         }
+
+        // 17. DELIVERY DETAILS CHANGED AFTER THE PICKING LIST WENT OUT (2026-12-11). The owner corrects an address or phone in
+        // /backends (admin route `customer`). A list the warehouse has already read still says the old details, and the route
+        // used to fix only a list that had not gone yet. Now one 'update' message says what changed (old -> new). Every case
+        // is a real path: the order API, the admin route, the drain; no outbox row is written by the test.
+        {
+          const edit = async (n, fields) => adminAt('customer', { order_id: await idOf(n), fields })
+          const col = (n, c) => sql(`select coalesce(${c}, '') from orders where track_id = '${T(n)}'`)
+          const updateMails = (n) => mailsTo(WH).filter((m) => subjectOf(m).includes(T(n)) && /DETAILS CHANGED/.test(subjectOf(m)))
+          const listMails = (n) => mailsTo(WH).filter((m) => subjectOf(m).includes(T(n)) && isList(subjectOf(m)) && !/DETAILS CHANGED/.test(subjectOf(m)))
+          const open = (n) => rows(n, 'update', true)
+          await sql(`update product_variants set stock = 50 where slug = '${SLUG}' and size = 'L'`)
+
+          // A. the warehouse has the list; a phone and a block are corrected; one message, drained once.
+          await place(50)
+          await drain()
+          const phone50 = await col(50, 'customer_phone'), block50 = await col(50, 'customer_block')
+          const e1 = await edit(50, { customer_phone: '99887711', customer_block: '7' })
+          is(e1.status === 200 && e1.body?.ok === true && e1.body?.warehouse_notice === 'queued' && await open(50) === 1,
+             'a correction after the list went out queues ONE "details changed" message', `${e1.status} ${JSON.stringify(e1.body)}; open ${await open(50)}`)
+          is(await col(50, 'customer_phone') === '96599887711' && await col(50, 'customer_block') === '7',
+             'and the order itself holds the new phone and block', `${await col(50, 'customer_phone')} / ${await col(50, 'customer_block')}`)
+          // B. a second correction before the first goes is merged into it, not mailed twice.
+          const e2 = await edit(50, { customer_block: '9', customer_area: 'Hawalli' })
+          is(e2.status === 200 && e2.body?.warehouse_notice === 'merged' && await open(50) === 1 && await rows(50, 'update') === 1,
+             'a second correction before it goes is MERGED into the waiting message (still one)', `${JSON.stringify(e2.body)}; rows ${await rows(50, 'update')}`)
+          await drain()
+          const um50 = updateMails(50)
+          is(um50.length === 1 && listMails(50).length === 1,
+             'the drain mails exactly one "DETAILS CHANGED" message, and the picking list was mailed once', `${um50.length} updates, ${listMails(50).length} lists`)
+          const body50 = um50[0] ?? ''
+          is(/WHAT CHANGED/.test(body50) && body50.includes(`+${phone50}  ->  +96599887711`) && new RegExp(`Block: ${block50}  ->  9\\b`).test(body50) && /Area: Salmiya  ->  Hawalli/.test(body50),
+             'it says old -> new for every field (the oldest "from", the newest "to"): phone, block, area', body50.split('\n').filter((l) => /->/.test(l)).join(' | '))
+          is(/\+96599887711/.test(body50.split('DELIVER TO')[1] ?? '') && /Block 9/.test(body50.split('DELIVER TO')[1] ?? ''),
+             'and the DELIVER TO block below it is the order as it now stands', (body50.split('DELIVER TO')[1] ?? '').slice(0, 120).replace(/\s+/g, ' '))
+          is(subjectOf(body50).startsWith(`[SPORTA] ${T(50)} · DETAILS CHANGED — use the new details · `) && !/CANCELLED/.test(subjectOf(body50)),
+             'the subject leads with DETAILS CHANGED and carries the order number', subjectOf(body50))
+          is(await rows(50, 'update', false) === 1 && await open(50) === 0, 'the row is sent and nothing is left waiting')
+
+          // C. put back to where it started before the message goes: it withdraws itself. D. the same words: nothing.
+          await place(51)
+          await drain()
+          const area51 = await col(51, 'customer_area')
+          const c1 = await edit(51, { customer_area: 'Jabriya' })
+          const c2 = await edit(51, { customer_area: area51 })
+          is(c1.body?.warehouse_notice === 'queued' && c2.body?.warehouse_notice === 'withdrawn' && await open(51) === 0 && /update:details unchanged/.test(await closedRows(51)),
+             'a correction put back to what it was before the message went withdraws it: closed "details unchanged", never mailed', `${c1.body?.warehouse_notice} -> ${c2.body?.warehouse_notice}; ${await closedRows(51)}`)
+          const d1 = await edit(51, { customer_area: area51, customer_note: await col(51, 'customer_note') })
+          is(d1.status === 200 && d1.body?.warehouse_notice === 'none' && await open(51) === 0,
+             'an edit that writes the same words queues nothing', JSON.stringify(d1.body))
+          await drain()
+          is(updateMails(51).length === 0, 'and the warehouse is not mailed')
+
+          // E. nothing has gone yet: the unsent picking list itself carries the corrected details (the older G5 rule), no update.
+          await place(52)
+          const f1 = await edit(52, { customer_street: '99' })
+          is(f1.body?.warehouse_notice === 'not_heard' && await rows(52, 'update') === 0, 'before the first list has gone: no "details changed" message', JSON.stringify(f1.body))
+          await drain()
+          is(listMails(52).length === 1 && updateMails(52).length === 0 && /Street 99/.test(listMails(52)[0] ?? ''),
+             'the one picking list that goes already carries the corrected street', `${listMails(52).length} lists, ${updateMails(52).length} updates`)
+
+          // F. cancelled: nothing to correct. G. shipped: the parcel is out, the courier needs the right phone.
+          await place(53)
+          await drain()
+          await mark(53, 'cancelled')
+          const g1 = await edit(53, { customer_flat: '88' })
+          is(g1.status === 200 && g1.body?.warehouse_notice === 'cancelled' && await rows(53, 'update') === 0, 'a CANCELLED order queues no "details changed" message', JSON.stringify(g1.body))
+          await place(54)
+          await drain()
+          await mark(54, 'shipped')
+          const h1 = await edit(54, { customer_phone: '99887722' })
+          await drain()
+          is(h1.body?.warehouse_notice === 'queued' && updateMails(54).length === 1 && !/order shipped/.test(await closedRows(54)),
+             'a SHIPPED order still gets it (the courier reads the phone), and it is not closed as "order shipped"', `${JSON.stringify(h1.body)}; ${await closedRows(54)}`)
+          // H. queued, then the order is cancelled before the drain runs: the message is closed, the cancel goes.
+          await place(55)
+          await drain()
+          const i1 = await edit(55, { customer_flat: '41' })
+          await mark(55, 'cancelled')
+          await drain()
+          is(i1.body?.warehouse_notice === 'queued' && updateMails(55).length === 0 && /update:order cancelled/.test(await closedRows(55)),
+             'queued, then cancelled before the drain: the "details changed" message is closed "order cancelled" and never mailed', await closedRows(55))
+          // I. the database has not had outbox-kinds.mysql.sql yet: the edit SAVES, nothing is queued, the Activity page says so.
+          await place(56)
+          await drain()
+          // The narrower list cannot be added while 'update' rows exist (error 4025), so this run's own are removed first; every check
+          // on them is above. The restore is in the finally and does not depend on the narrowing having worked.
+          await sql(`delete f from fulfilment_outbox f join orders o on o.id = f.order_id where f.kind = 'update' and o.track_id like 'SQ${tag}%'`)
+          try {
+            await sql(`alter table fulfilment_outbox drop constraint outbox_kind_ck;
+                       alter table fulfilment_outbox add constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate'))`)
+            const j1 = await edit(56, { customer_building: '88' })
+            is(j1.status === 200 && j1.body?.ok === true && j1.body?.warehouse_notice === 'unavailable' && await col(56, 'customer_building') === '88' && await rows(56, 'update') === 0,
+               "on a database whose CHECK lacks 'update' the edit still saves, no message is queued, and the answer says so", `${j1.status} ${JSON.stringify(j1.body)}`)
+            is(Number(await sql(`select count(*) from admin_activity_log where actor_email = 'system' and action_key = 'warehouse_update_not_queued_${T(56).toLowerCase()}'`)) === 1,
+               'the Activity page records warehouse_update_not_queued_<order>')
+          } finally {
+            await sql(`alter table fulfilment_outbox drop constraint if exists outbox_kind_ck;
+                       alter table fulfilment_outbox add constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate','update'))`)
+          }
+          // J. a refused edit leaves everything alone: nothing queued, the order unchanged.
+          const rowsBeforeK1 = await rows(50, 'update'), openBeforeK1 = await open(50)
+          const k1 = await edit(50, { customer_governorate: 'atlantis' })
+          is(k1.status === 400 && await open(50) === openBeforeK1 && await rows(50, 'update') === rowsBeforeK1, 'a refused correction (unknown governorate) queues nothing', `${k1.status} ${JSON.stringify(k1.body)}`)
+        }
       } finally {
         await sql(`delete f from fulfilment_outbox f join orders o on o.id = f.order_id where o.track_id like 'SQ${tag}%';
                    delete i from order_items i join orders o on o.id = i.order_id where o.track_id like 'SQ${tag}%';

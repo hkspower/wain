@@ -1,5 +1,5 @@
 -- ===========================================================================
--- Sporta — the warehouse outbox learns two more kinds: 'cancel' and 'reinstate'.
+-- Sporta — the warehouse outbox kinds: 'cancel', 'reinstate' and (2026-12-11) 'update'.
 --
 -- Additive, and idempotent: importing it twice changes nothing. Import it
 -- BEFORE the PHP that queues these kinds goes live (store_fulfilment_cancelled
@@ -16,7 +16,16 @@
 -- order would be left holding its garments with no do-not-ship sent to the
 -- warehouse — the failure this change exists to prevent.
 --
--- The column itself (kind varchar(10)) already fits both words, and the
+-- 2026-12-11: 'update' joins them. The owner can correct an order's delivery
+-- details after the warehouse has the picking list; admin.php (route
+-- `customer`) then queues one 'update' message with what changed
+-- (store_fulfilment_details_changed in store.php). Until this file is applied
+-- again the edit still saves, nothing is queued, and the Activity page says
+-- warehouse_update_not_queued_<order>. Re-applying is safe: the constraint is
+-- replaced by the five-kind list (scripts/db-apply-migrations.mjs --set
+-- outbox-update backs the table up first).
+--
+-- The column itself (kind varchar(10)) already fits all of these words, and the
 -- generated new_once column is null for every kind but 'new', so the one
 -- picking list per order is still the only unique rule.
 --
@@ -27,4 +36,4 @@
 
 alter table fulfilment_outbox drop constraint if exists outbox_kind_ck;
 alter table fulfilment_outbox
-  add constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate'));
+  add constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate','update'));

@@ -42,16 +42,19 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 export const DIR = resolve(HERE, '..', 'dropin', 'php-store')
 // The file sets this tool can apply. `customers-refunds` is the 2026-11-18 run (default). `loyalty-fabric` (2026-12-04): the
 // loyalty points table (new, nothing existing is touched) and products.fabric (one new column, so products is the table backed
-// up first). Each set has its own allow-list through the statements of its files; nothing else is ever run.
+// up first). `outbox-update` (2026-12-11): the warehouse outbox's kind CHECK learns 'update' (delivery details changed after the
+// picking list went out); one constraint replaced in place, no row touched, the outbox is backed up first. Each set has its own
+// allow-list through the statements of its files; nothing else is ever run.
 export const SETS = {
   'customers-refunds': { files: ['customers.mysql.sql', 'refunds.mysql.sql'], backedUp: ['orders', 'customer_accounts'] },
   'loyalty-fabric': { files: ['loyalty.mysql.sql', 'fabric.mysql.sql'], backedUp: ['products'] },
+  'outbox-update': { files: ['outbox-kinds.mysql.sql'], backedUp: ['fulfilment_outbox'] },
 }
 export const FILES = SETS['customers-refunds'].files
 // The only constraints this may drop (each is re-added by the next statement of the same file).
-const DROPPABLE = new Set(['orders_payment_status_ck', 'payment_alerts_gateway_ck'])
+const DROPPABLE = new Set(['orders_payment_status_ck', 'payment_alerts_gateway_ck', 'outbox_kind_ck'])
 // What the final state of those two CHECKs must contain (the widened lists).
-const FINAL_CHECK = { orders_payment_status_ck: 'voided', payment_alerts_gateway_ck: 'cbk' }
+const FINAL_CHECK = { orders_payment_status_ck: 'voided', payment_alerts_gateway_ck: 'cbk', outbox_kind_ck: "'update'" }
 const BACKED_UP = SETS['customers-refunds'].backedUp
 const MAX_ROWS = 200000
 

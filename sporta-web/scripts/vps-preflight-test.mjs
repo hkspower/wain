@@ -300,7 +300,7 @@ try {
     is(r.done && r.done.ok === r.counted.OK && r.done.warn === r.counted.WARN && r.done.fail === r.counted.FAIL, 'PREFLIGHT_DONE counts exactly the lines printed', JSON.stringify(r.done))
     is(r.one('php').level === 'OK' && /php \d+\.\d+\.\d+ with pdo_mysql/.test(r.one('php').reason) && r.one('config').level === 'OK', 'php with pdo_mysql; the config loads', `${lv(r, 'php')} | ${lv(r, 'config')}`)
     is(r.one('db-connect').level === 'OK' && /connected, session READ ONLY \(server [\d.]+-MariaDB/.test(r.one('db-connect').reason), 'connected with the config\'s own credentials in a READ ONLY session', lv(r, 'db-connect'))
-    is(r.one('outbox-kind-ck').level === 'OK' && /CHECK allows new,payment,cancel,reinstate \(outbox-kinds\.mysql\.sql is applied\)/.test(r.one('outbox-kind-ck').reason), 'outbox_kind_ck OK with all four kinds', lv(r, 'outbox-kind-ck'))
+    is(r.one('outbox-kind-ck').level === 'OK' && /CHECK allows new,payment,cancel,reinstate,update \(outbox-kinds\.mysql\.sql is applied\)/.test(r.one('outbox-kind-ck').reason), 'outbox_kind_ck OK with all five kinds', lv(r, 'outbox-kind-ck'))
     const cod = r.v['cod-order-2026-09-30'] ?? []
     is(cod.length === 1 && cod[0].level === 'WARN' && cod[0].reason.startsWith(`cash order #${id0930}: payment pending, fulfilment unfulfilled, older than the hold — the first cron-stock.php --release after the backend deploy CANCELS it`),
        'the 2026-09-30 cash order: WARN, pending and unfulfilled, the sweeper would cancel it (the card order of that day is not listed)', cod[0]?.reason.slice(0, 110))
@@ -320,6 +320,10 @@ try {
     is(r.one('outbox-kind-ck').level === 'FAIL' && /CHECK allows only new,payment — lacks cancel,reinstate: apply outbox-kinds\.mysql\.sql BEFORE the backend release/.test(r.one('outbox-kind-ck').reason), 'the narrow CHECK of an older install is FAIL, naming the migration to apply first', lv(r, 'outbox-kind-ck'))
     await inst.sql('alter table fulfilment_outbox drop constraint outbox_kind_ck', 'pf'); r = pf('db')
     is(r.one('outbox-kind-ck').level === 'WARN' && /no CHECK named outbox_kind_ck/.test(r.one('outbox-kind-ck').reason), 'no constraint at all is WARN (nothing refuses the kinds)', lv(r, 'outbox-kind-ck'))
+    // the four-kind list of the 2026-11 releases: everything the sweeper needs, but not the delivery-details notice (2026-12-11)
+    await inst.sql("alter table fulfilment_outbox add constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate'))", 'pf')
+    r = pf('db')
+    is(r.one('outbox-kind-ck').level === 'WARN' && /but not 'update'/.test(r.one('outbox-kind-ck').reason) && /--set outbox-update/.test(r.one('outbox-kind-ck').reason), 'the four-kind CHECK is a WARN (the edit saves, no notice is mailed), naming the migration set', lv(r, 'outbox-kind-ck'))
     D.applyFile(inst, 'pf', join(D.SQLDIR, 'outbox-kinds.mysql.sql'))
     is(pf('db').one('outbox-kind-ck').level === 'OK', 'and OK again once the migration is applied')
 

@@ -81,7 +81,7 @@ GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`customer_password_resets` TO 'sporta_w
 GRANT UPDATE (used_at) ON `@@DB@@`.`customer_password_resets` TO 'sporta_web'@'@@APP_HOST@@';
 -- discounts: written by admin#(top), cron-birthday#(top), store#store_discount_release, store#store_discounts_claim, store#store_review_reward
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`discounts` TO 'sporta_web'@'@@APP_HOST@@';
--- fulfilment_outbox: written by admin#(top), cron-fulfilment#(top), store#store_fulfilment_reinstate, store#store_queue_fulfilment
+-- fulfilment_outbox: written by admin#(top), cron-fulfilment#(top), store#store_fulfilment_details_changed, store#store_fulfilment_reinstate, store#store_queue_fulfilment
 GRANT SELECT, INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (attempts, last_error, payload, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_web'@'@@APP_HOST@@';
 -- hero_slides: written by admin#(top)
@@ -226,7 +226,7 @@ GRANT SELECT, INSERT ON `@@DB@@`.`crm_notes` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`customer_accounts` TO 'sporta_admin'@'@@APP_HOST@@';
 -- discounts: written by admin#(top), store#store_discounts_claim
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`discounts` TO 'sporta_admin'@'@@APP_HOST@@';
--- fulfilment_outbox: written by admin#(top), store#store_fulfilment_reinstate, store#store_queue_fulfilment
+-- fulfilment_outbox: written by admin#(top), store#store_fulfilment_details_changed, store#store_fulfilment_reinstate
 GRANT SELECT, INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT UPDATE (attempts, last_error, payload, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_admin'@'@@APP_HOST@@';
 -- hero_slides: written by admin#(top)

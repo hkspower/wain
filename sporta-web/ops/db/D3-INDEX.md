@@ -50,7 +50,7 @@ Re-run on private instances of the reviewer's own (suites: `db-backup` 142/0, `d
 | 5 | The cron step had no job file ("edit the JSON by hand") | `compose --cron` |
 | 6 | External scratch database name went into a `DROP DATABASE` with only a prefix check | letters, digits and underscore only |
 | 7 | SQL retention files took `@orders_days = 0` or a negative number literally (blanking every closed order at once); the PHP library clamped them | the SQL files clamp exactly as `privacy.php` does (0 to 36500, `orders_days` never under 30) |
-| 8 | Retention and erasure set `fulfilment_outbox.last_error = null`, but four fixed values of it are STATE that `store.php` reads back (`order cancelled`, `order reinstated`, `order shipped`, `sending`) | those four are kept, every other value is blanked |
+| 8 | Retention and erasure set `fulfilment_outbox.last_error = null`, but five fixed values of it are STATE that `store.php` reads back (`order cancelled`, `order reinstated`, `order shipped`, `sending`, `details unchanged`: the last a withdrawn delivery-details notice, 2026-12-11) | those five are kept, every other value is blanked |
 | 9 | `privacy.php` (an include) relied on someone adding it to `/api/.htaccess` | it answers 404 when requested over HTTP |
 | 10 | `db-connect.patch` refuses a remote `db_host` without a CA: if the live `db_host` is an address or a dotted name the **whole shop** answers `db_unreachable` after the release | a hard pre-apply gate in `DB-CONNECT.md` section 3 (a read-only job prints `local` or `remote`) |
 | 11 | The backup suite failed with a long `TMPDIR` (scratch sockets over 107 bytes) and looked like a slow machine | scratch sockets live in a short directory |

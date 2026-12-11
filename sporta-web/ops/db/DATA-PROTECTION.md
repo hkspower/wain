@@ -194,7 +194,7 @@ action_key can embed an order number (warehouse_mail_failed_new_<track>): an ord
 | Column | Class | Needed? | Retention | Who reads it | Stored as | Where else it shows |
 |---|---|---|---|---|---|---|
 | `payload` | personal | until the message is sent; it is the whole order (name, phone, address, note, location line) | R-OUT (30 days after sent) | the mail job; admin never | plain JSON | the sent mail itself; backups and binary logs |
-| `last_error` | personal | diagnosis; may echo an address from a mail error. Four fixed values (order cancelled, order reinstated, order shipped, sending) are STATE that store.php reads back | R-OUT (every value except those four fixed ones) | admin Activity (indirect); store.php (the four state values) | plain text | low |
+| `last_error` | personal | diagnosis; may echo an address from a mail error. Five fixed values (order cancelled, order reinstated, order shipped, sending, details unchanged) are STATE that store.php reads back | R-OUT (every value except those five fixed ones) | admin Activity (indirect); store.php (the five state values) | plain text | low |
 
 #### `whatsapp_outbox`: queue of WhatsApp messages
 

@@ -446,6 +446,122 @@ function store_queue_fulfilment(PDO $db, int $orderId, string $kind): void {
     }
 }
 
+// ---------------------------------------------------- delivery details changed
+//
+// The owner can correct an order's delivery details in /backends (admin.php, route
+// `customer`). The picking list the warehouse already holds then says the OLD
+// address or phone, and a van follows what the list says. Until now only a list not
+// yet sent was corrected (the G5 rewrite in that route); a list that had gone out
+// stayed wrong and the owner had to ring the warehouse. This is the message that
+// closes that gap: kind 'update', "DETAILS CHANGED — use the new details", carrying
+// what changed (old -> new) and the details as they now stand.
+//
+// WHEN IT IS QUEUED (store_fulfilment_details_changed, under the order's row lock):
+//   * something really differs: an edit that writes the same words queues nothing;
+//   * the warehouse has already been told about the order (store_outbox_heard). If it
+//     has not, the unsent picking list carries the corrected details itself;
+//   * the order is not cancelled (the warehouse is told "do not ship", or told
+//     nothing; a changed address is moot). A shipped or delivered order DOES get
+//     it: the parcel may be with a courier, and the courier reads this mail.
+// Two edits before the first message goes are ONE message: the unsent 'update' row is
+// merged (the oldest "from", the newest "to"; a field put back to where it started
+// drops out, and a row left with nothing to say is withdrawn).
+//
+// IT NEVER COSTS THE EDIT. The details are already saved when this runs. If the
+// message cannot be written (the database has not had outbox-kinds.mysql.sql with the
+// 'update' kind yet) the edit stands, the Activity page records
+// warehouse_update_not_queued_<order>, and the caller is told by the return value.
+const STORE_DETAIL_FIELDS = [
+    'customer_name'        => 'name',
+    'customer_phone'       => 'phone',
+    'customer_governorate' => 'governorate',
+    'customer_area'        => 'area',
+    'customer_block'       => 'block',
+    'customer_street'      => 'street',
+    'customer_building'    => 'building',
+    'customer_floor'       => 'floor',
+    'customer_flat'        => 'flat',
+    'customer_note'        => 'note',
+];
+
+// What differs between two order rows, in the order of STORE_DETAIL_FIELDS. A missing
+// value and an empty one are the same thing (the column holds NULL for "nothing").
+// Pure: no database.
+function store_detail_changes(array $before, array $after): array {
+    $out = [];
+    foreach (STORE_DETAIL_FIELDS as $col => $short) {
+        $from = trim((string)($before[$col] ?? ''));
+        $to   = trim((string)($after[$col] ?? ''));
+        if ($from !== $to) $out[] = ['field' => $short, 'from' => $from, 'to' => $to];
+    }
+    return $out;
+}
+
+// Two lists of changes made one after the other, as one: the oldest "from" of a field
+// with the newest "to". A field that is back where it started is dropped. Pure.
+function store_detail_changes_merge(array $earlier, array $later): array {
+    $byField = [];
+    foreach ($earlier as $c) {
+        if (!is_array($c) || !isset($c['field'], $c['from'], $c['to'])) continue;
+        $byField[(string)$c['field']] = ['field' => (string)$c['field'], 'from' => (string)$c['from'], 'to' => (string)$c['to']];
+    }
+    foreach ($later as $c) {
+        $f = (string)$c['field'];
+        $byField[$f] = isset($byField[$f])
+            ? ['field' => $f, 'from' => $byField[$f]['from'], 'to' => (string)$c['to']]
+            : ['field' => $f, 'from' => (string)$c['from'], 'to' => (string)$c['to']];
+    }
+    $out = [];
+    foreach (STORE_DETAIL_FIELDS as $short) {
+        if (isset($byField[$short]) && $byField[$short]['from'] !== $byField[$short]['to']) $out[] = $byField[$short];
+    }
+    return $out;
+}
+
+// Decide and queue. $before and $after are the order's row as it was and as it is.
+// Call with the order's row lock held (admin.php route `customer` does). Returns what
+// happened: 'queued', 'merged', 'withdrawn' (an unsent notice cancelled itself out),
+// 'none' (nothing differs), 'not_heard' (the warehouse has not been told yet),
+// 'cancelled', or 'unavailable' (the message could not be written). Never throws.
+function store_fulfilment_details_changed(PDO $db, int $orderId, array $before, array $after): string {
+    try {
+        $changes = store_detail_changes($before, $after);
+        if (!$changes) return 'none';
+        if ((string)($after['fulfilment_status'] ?? '') === 'cancelled') return 'cancelled';
+        if (!store_outbox_heard($db, $orderId)) return 'not_heard';
+
+        $open = $db->prepare("select id, payload from fulfilment_outbox
+                               where order_id = ? and kind = 'update' and sent_at is null
+                               order by id desc limit 1 for update");
+        $open->execute([$orderId]);
+        $row = $open->fetch(PDO::FETCH_ASSOC);
+        if ($row) {
+            $old = json_decode((string)$row['payload'], true);
+            $changes = store_detail_changes_merge(is_array($old['changes'] ?? null) ? $old['changes'] : [], $changes);
+            if (!$changes) {
+                $db->prepare('update fulfilment_outbox set sent_at = now(), last_error = ? where id = ?')
+                   ->execute([STORE_OUTBOX_CLOSED_UNCHANGED, (int)$row['id']]);
+                return 'withdrawn';
+            }
+        }
+        $payload = store_fulfilment_payload($db, $orderId);
+        $payload['changes'] = $changes;
+        $json = json_encode($payload, JSON_UNESCAPED_UNICODE);
+        if ($json === false) throw new RuntimeException('update payload not encodable');
+        if ($row) {
+            $db->prepare('update fulfilment_outbox set payload = ? where id = ?')->execute([$json, (int)$row['id']]);
+            return 'merged';
+        }
+        $db->prepare("insert into fulfilment_outbox (order_id, kind, payload) values (?, 'update', ?)")->execute([$orderId, $json]);
+        return 'queued';
+    } catch (Throwable $e) {
+        $track = strtolower((string)preg_replace('/[^A-Za-z0-9]/', '', (string)($after['track_id'] ?? '')));
+        store_system_event($db, substr('warehouse_update_not_queued' . ($track !== '' ? '_' . $track : ''), 0, 80));
+        error_log('Sporta warehouse update notice not queued: ' . get_class($e));
+        return 'unavailable';
+    }
+}
+
 // ---------------------------------------------------------------- order tracking
 // A customer sees the same fulfilment states as the warehouse, but never the
 // internal note or operator identity. The table is additive: until its one
@@ -3891,12 +4007,13 @@ function store_order_reclaim(PDO $db, int $orderId): ?array {
 // holds, and which of it may still be mailed.
 //
 // A row the drain does NOT mail is CLOSED: sent_at is set, with last_error
-// saying why it never went. Three spellings, one definition — a closed row is
+// saying why it never went. Four spellings, one definition — a closed row is
 // not a message the warehouse holds:
 //   'order cancelled'   the order was no longer happening when the row came up
 //   'order reinstated'  the order was put back before the row went out
 //   'order shipped'     the order had left the shop (shipped or delivered)
-// store_outbox_heard() ignores all three, and cron-fulfilment.php closes rows
+//   'details unchanged' a delivery-details notice whose correction was undone before it went
+// store_outbox_heard() ignores all four, and cron-fulfilment.php closes rows
 // by the same spellings. Keep them in step with that file.
 const STORE_OUTBOX_CLOSED_CANCELLED  = 'order cancelled';
 const STORE_OUTBOX_CLOSED_REINSTATED = 'order reinstated';
@@ -3908,8 +4025,11 @@ const STORE_OUTBOX_CLOSED_SHIPPED    = 'order shipped';
 // the order's row lock is NOT held through the network call. A run that dies
 // mid-send leaves it behind; the next run turns it back into an unsent row.
 const STORE_OUTBOX_SENDING           = 'sending';
-// The same three, as an SQL list. The constants are fixed strings, never input.
-const STORE_OUTBOX_CLOSED_SPELLINGS  = "'order cancelled', 'order reinstated', 'order shipped'";
+// 2026-12-11: a "details changed" notice (kind 'update') that was corrected back to what the warehouse already holds is closed with
+// this spelling instead of being deleted (no DELETE grant on the outbox). It is a closed row, so it is not a message the warehouse heard.
+const STORE_OUTBOX_CLOSED_UNCHANGED  = 'details unchanged';
+// The same four, as an SQL list. The constants are fixed strings, never input.
+const STORE_OUTBOX_CLOSED_SPELLINGS  = "'order cancelled', 'order reinstated', 'order shipped', 'details unchanged'";
 
 // A cancel the owner (or the sweeper) made, told to the warehouse: one 'cancel'
 // message — "CANCELLED — do not ship". cron-fulfilment.php drops it unsent when
@@ -3955,7 +4075,8 @@ function store_outbox_heard(PDO $db, int $orderId): bool {
 //     on to shipped or delivered.
 function store_outbox_closed_reason(string $kind, string $orderStatus, bool $warehouseHeard): ?string {
     if ($orderStatus === 'cancelled') {
-        if (in_array($kind, ['new', 'reinstate'], true)) return STORE_OUTBOX_CLOSED_CANCELLED;
+        // 'update' (delivery details changed) is moot for a cancelled order: the warehouse is told "do not ship" or told nothing.
+        if (in_array($kind, ['new', 'reinstate', 'update'], true)) return STORE_OUTBOX_CLOSED_CANCELLED;
         return $warehouseHeard ? null : STORE_OUTBOX_CLOSED_CANCELLED;
     }
     // A 'cancel' row for an order that is no longer cancelled is a do-not-ship
@@ -3969,6 +4090,8 @@ function store_outbox_closed_reason(string $kind, string $orderStatus, bool $war
     // its last word on a parcel the shop has recorded as shipped.
     if ($kind === 'cancel') return STORE_OUTBOX_CLOSED_REINSTATED;
     if (in_array($orderStatus, ['shipped', 'delivered'], true)) {
+        // 'update' is deliberately NOT in this list: it is not a dispatch instruction, and for a parcel that has left the shop it
+        // is the message that gets the courier the corrected phone or address.
         return in_array($kind, ['new', 'payment', 'reinstate'], true) ? STORE_OUTBOX_CLOSED_SHIPPED : null;
     }
     return null;

@@ -24,7 +24,7 @@
 --   7. seed.mysql.sql     the catalogue and its sizes
 --   8. brands.mysql.sql   the brands list
 --   9. promo.mysql.sql    hero slides, settings, promotions and discounts
---   10. outbox-kinds.mysql.sql the warehouse message kinds: cancel and reinstate
+--   10. outbox-kinds.mysql.sql the warehouse message kinds: cancel, reinstate and update
 --   11. abandoned.mysql.sql abandoned card orders and the admin follow-up notes
 --   12. admin-passcode.mysql.sql the admin device passcode columns
 --   13. fabric.mysql.sql   the fabric a product is made of, with optional percentages
@@ -264,14 +264,16 @@ create table if not exists fulfilment_outbox (
   -- only for 'new' rows, and the unique index ignores the NULLs on the rest.
   new_once   int unsigned generated always as (case when kind = 'new' then order_id else null end) stored,
   constraint fk_outbox_order foreign key (order_id) references orders (id) on delete cascade,
-  -- The four kinds the warehouse hears about: the picking list ('new'), the
+  -- The five kinds the warehouse hears about: the picking list ('new'), the
   -- payment outcome ('payment'), the "do not ship" for an order cancelled
-  -- after the picking list went out ('cancel'), and the order put back on
-  -- ('reinstate'). An existing database gets the wider list from
+  -- after the picking list went out ('cancel'), the order put back on
+  -- ('reinstate'), and "the delivery details changed after the list went
+  -- out" ('update'). An existing database gets the wider list from
   -- outbox-kinds.mysql.sql — this line only shapes a fresh install. Until
   -- that is imported, every 'cancel' is refused by this CHECK and the cash
-  -- sweeper cancels nothing (native-backend-test: "the sweeper cancels ...").
-  constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate'))
+  -- sweeper cancels nothing (native-backend-test: "the sweeper cancels ..."),
+  -- and an edit of a sent order's address saves but queues no notice.
+  constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate','update'))
 ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
 
 -- One picking list per order, guaranteed by the index rather than by memory.
@@ -1482,11 +1484,11 @@ create index if not exists idx_outbox_pending    on fulfilment_outbox (sent_at, 
 
 
 -- ========================================================================
--- outbox-kinds.mysql.sql — the warehouse message kinds: cancel and reinstate
+-- outbox-kinds.mysql.sql — the warehouse message kinds: cancel, reinstate and update
 -- ========================================================================
 
 -- ===========================================================================
--- Sporta — the warehouse outbox learns two more kinds: 'cancel' and 'reinstate'.
+-- Sporta — the warehouse outbox kinds: 'cancel', 'reinstate' and (2026-12-11) 'update'.
 --
 -- Additive, and idempotent: importing it twice changes nothing. Import it
 -- BEFORE the PHP that queues these kinds goes live (store_fulfilment_cancelled
@@ -1503,7 +1505,16 @@ create index if not exists idx_outbox_pending    on fulfilment_outbox (sent_at, 
 -- order would be left holding its garments with no do-not-ship sent to the
 -- warehouse — the failure this change exists to prevent.
 --
--- The column itself (kind varchar(10)) already fits both words, and the
+-- 2026-12-11: 'update' joins them. The owner can correct an order's delivery
+-- details after the warehouse has the picking list; admin.php (route
+-- `customer`) then queues one 'update' message with what changed
+-- (store_fulfilment_details_changed in store.php). Until this file is applied
+-- again the edit still saves, nothing is queued, and the Activity page says
+-- warehouse_update_not_queued_<order>. Re-applying is safe: the constraint is
+-- replaced by the five-kind list (scripts/db-apply-migrations.mjs --set
+-- outbox-update backs the table up first).
+--
+-- The column itself (kind varchar(10)) already fits all of these words, and the
 -- generated new_once column is null for every kind but 'new', so the one
 -- picking list per order is still the only unique rule.
 --
@@ -1514,7 +1525,7 @@ create index if not exists idx_outbox_pending    on fulfilment_outbox (sent_at, 
 
 alter table fulfilment_outbox drop constraint if exists outbox_kind_ck;
 alter table fulfilment_outbox
-  add constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate'));
+  add constraint outbox_kind_ck check (kind in ('new','payment','cancel','reinstate','update'));
 
 
 -- ========================================================================

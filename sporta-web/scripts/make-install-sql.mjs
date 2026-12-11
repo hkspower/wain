@@ -47,7 +47,7 @@ const PARTS = [
   ['seed.mysql.sql', 'the catalogue and its sizes'],
   ['brands.mysql.sql', 'the brands list'],
   ['promo.mysql.sql', 'hero slides, settings, promotions and discounts'],
-  ['outbox-kinds.mysql.sql', 'the warehouse message kinds: cancel and reinstate'],
+  ['outbox-kinds.mysql.sql', 'the warehouse message kinds: cancel, reinstate and update'],
   ['abandoned.mysql.sql', 'abandoned card orders and the admin follow-up notes'],
   ['admin-passcode.mysql.sql', 'the admin device passcode columns'],
   ['fabric.mysql.sql', 'the fabric a product is made of, with optional percentages'],

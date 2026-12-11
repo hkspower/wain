@@ -2393,22 +2393,46 @@ if ($r === 'customer' && $method === 'POST') {
     }
     if (!$sets) store_fail('nothing_to_update');
     $args[] = $id;
-    $q = $db->prepare('update orders set ' . implode(', ', $sets) . ' where id = ?');
-    $q->execute($args);
-    if ($q->rowCount() === 0) {
-        $exists = $db->prepare('select 1 from orders where id = ?');
-        $exists->execute([$id]);
-        if (!$exists->fetchColumn()) store_fail('order_not_found', 404);
+    // The order's row lock first, as every writer of what the warehouse is told does (see cron-fulfilment.php, LOCK ORDER), so
+    // the "before" row, the edit and the rewrite of the unsent list are one consistent step.
+    $db->beginTransaction();
+    try {
+        $lock = $db->prepare('select * from orders where id = ? for update');
+        $lock->execute([$id]);
+        $before = $lock->fetch(PDO::FETCH_ASSOC);
+        if (!$before) { $db->rollBack(); store_fail('order_not_found', 404); }
+        $q = $db->prepare('update orders set ' . implode(', ', $sets) . ' where id = ?');
+        $q->execute($args);
+        // G5: a NEW picking list not yet sent to the logistics company carries the address it was queued with. Rebuild it from the
+        // order as it now stands (the same builder that queued it), so the courier gets the corrected address. Only kind 'new' is
+        // rewritten: a payment or cancellation notice keeps the text it was queued with (its status is read at send time). Sent
+        // rows are left alone. Runs after the order is confirmed to exist, so a missing id never reaches the builder (review 2026-12-03).
+        $fresh = json_encode(store_fulfilment_payload($db, $id), JSON_UNESCAPED_UNICODE);
+        if ($fresh !== false) {
+            $db->prepare("update fulfilment_outbox set payload = ? where order_id = ? and kind = 'new' and sent_at is null")->execute([$fresh, $id]);
+        }
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $e;
     }
-    // G5: a NEW picking list not yet sent to the logistics company carries the address it was queued with. Rebuild it from the
-    // order as it now stands (the same builder that queued it), so the courier gets the corrected address. Only kind 'new' is
-    // rewritten: a payment or cancellation notice keeps the text it was queued with (its status is read at send time). Sent
-    // rows are left alone. Runs after the order is confirmed to exist, so a missing id never reaches the builder (review 2026-12-03).
-    $fresh = json_encode(store_fulfilment_payload($db, $id), JSON_UNESCAPED_UNICODE);
-    if ($fresh !== false) {
-        $db->prepare("update fulfilment_outbox set payload = ? where order_id = ? and kind = 'new' and sent_at is null")->execute([$fresh, $id]);
+    // A list that has ALREADY gone to the warehouse still says the old details. Tell them what changed: one 'update' message
+    // (store_fulfilment_details_changed). A second step on purpose: the edit above is saved whatever happens here, and the
+    // helper never throws. The row is read again under the lock, so a cancel made in between is seen.
+    $notice = 'none';
+    try {
+        $db->beginTransaction();
+        $lock = $db->prepare('select * from orders where id = ? for update');
+        $lock->execute([$id]);
+        $after = $lock->fetch(PDO::FETCH_ASSOC);
+        if ($after) $notice = store_fulfilment_details_changed($db, $id, $before, $after);
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        error_log('Sporta order details: warehouse notice step failed: ' . get_class($e));
+        $notice = 'unavailable';
     }
-    store_out(['ok' => true]);
+    store_out(['ok' => true, 'warehouse_notice' => $notice]);
 }
 
 // ----------------------------------------------------------------- catalogue
