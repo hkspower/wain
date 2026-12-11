@@ -5,32 +5,6 @@
     <link>https://www.sporta.com.kw</link>
     <description>Sporta product catalogue (Kuwait), English</description>
     <item>
-      <g:id>cagliari-calcio-backpack</g:id>
-      <title>Cagliari Calcio Backpack</title>
-      <description>Cagliari Calcio Backpack.</description>
-      <link>https://www.sporta.com.kw/product/cagliari-calcio-backpack</link>
-      <g:link>https://www.sporta.com.kw/product/cagliari-calcio-backpack</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cagliari-calcio-backpack.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>4.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>accessories</g:product_type>
-    </item>
-    <item>
-      <g:id>cagliari-calcio-backpack-navy</g:id>
-      <title>Cagliari Calcio Backpack — Navy</title>
-      <description>Cagliari Calcio Backpack in navy.</description>
-      <link>https://www.sporta.com.kw/product/cagliari-calcio-backpack-navy</link>
-      <g:link>https://www.sporta.com.kw/product/cagliari-calcio-backpack-navy</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cagliari-calcio-backpack-navy.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>9.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>accessories</g:product_type>
-    </item>
-    <item>
       <g:id>cagliari-calcio-sweatshirt-navy</g:id>
       <title>Cagliari Calcio Sweatshirt — Navy</title>
       <description>Cagliari Calcio Sweatshirt in navy.</description>
@@ -40,21 +14,8 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>Eyesportwear</g:brand>
       <g:product_type>outerwear</g:product_type>
-    </item>
-    <item>
-      <g:id>cheetahs-rugby-t-shirt</g:id>
-      <title>Cheetahs Rugby T-Shirt</title>
-      <description>Cheetahs Rugby T-Shirt.</description>
-      <link>https://www.sporta.com.kw/product/cheetahs-rugby-t-shirt</link>
-      <g:link>https://www.sporta.com.kw/product/cheetahs-rugby-t-shirt</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cheetahs-rugby-t-shirt.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
     </item>
     <item>
       <g:id>cloudsoft-jacket-army-green</g:id>
@@ -62,11 +23,11 @@
       <description>Cloudsoft Jacket in army green.</description>
       <link>https://www.sporta.com.kw/product/cloudsoft-jacket-army-green</link>
       <g:link>https://www.sporta.com.kw/product/cloudsoft-jacket-army-green</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-jacket-army-green.jpg</g:image_link>
+      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-jacket-army-green.png</g:image_link>
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -75,11 +36,11 @@
       <description>Cloudsoft Jacket in cherry red.</description>
       <link>https://www.sporta.com.kw/product/cloudsoft-jacket-cherry-red</link>
       <g:link>https://www.sporta.com.kw/product/cloudsoft-jacket-cherry-red</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-jacket-cherry-red.jpg</g:image_link>
+      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-jacket-cherry-red.png</g:image_link>
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -88,11 +49,11 @@
       <description>Cloudsoft Jacket in coffee brown.</description>
       <link>https://www.sporta.com.kw/product/cloudsoft-jacket-coffee-brown</link>
       <g:link>https://www.sporta.com.kw/product/cloudsoft-jacket-coffee-brown</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-jacket-coffee-brown.jpg</g:image_link>
+      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-jacket-coffee-brown.png</g:image_link>
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -101,11 +62,11 @@
       <description>Cloudsoft Leggings in army green.</description>
       <link>https://www.sporta.com.kw/product/cloudsoft-leggings-army-green</link>
       <g:link>https://www.sporta.com.kw/product/cloudsoft-leggings-army-green</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-leggings-army-green.jpg</g:image_link>
+      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-leggings-army-green.png</g:image_link>
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -114,11 +75,11 @@
       <description>Cloudsoft Leggings in cherry red.</description>
       <link>https://www.sporta.com.kw/product/cloudsoft-leggings-cherry-red</link>
       <g:link>https://www.sporta.com.kw/product/cloudsoft-leggings-cherry-red</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-leggings-cherry-red.jpg</g:image_link>
+      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-leggings-cherry-red.png</g:image_link>
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -127,11 +88,11 @@
       <description>Cloudsoft Leggings in coffee brown.</description>
       <link>https://www.sporta.com.kw/product/cloudsoft-leggings-coffee-brown</link>
       <g:link>https://www.sporta.com.kw/product/cloudsoft-leggings-coffee-brown</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-leggings-coffee-brown.jpg</g:image_link>
+      <g:image_link>https://www.sporta.com.kw/images/products/cloudsoft-leggings-coffee-brown.png</g:image_link>
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -144,7 +105,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>4.500 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -157,7 +118,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -170,7 +131,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -183,7 +144,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>6.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -196,7 +157,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>6.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -209,7 +170,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>7.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -218,11 +179,11 @@
       <description>Define Jacket in iris purple.</description>
       <link>https://www.sporta.com.kw/product/define-jacket-iris-purple</link>
       <g:link>https://www.sporta.com.kw/product/define-jacket-iris-purple</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/define-jacket-iris-purple.jpg</g:image_link>
+      <g:image_link>https://www.sporta.com.kw/images/products/define-jacket-iris-purple.png</g:image_link>
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -235,7 +196,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -248,7 +209,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -258,89 +219,11 @@
       <link>https://www.sporta.com.kw/product/denver-nuggets-cap-navy</link>
       <g:link>https://www.sporta.com.kw/product/denver-nuggets-cap-navy</g:link>
       <g:image_link>https://www.sporta.com.kw/images/products/denver-nuggets-cap-navy.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
+      <g:availability>out of stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>12.300 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>NBA</g:brand>
       <g:product_type>accessories</g:product_type>
-    </item>
-    <item>
-      <g:id>energy-t-shirt-red-white</g:id>
-      <title>Energy T-Shirt — Red/White</title>
-      <description>Energy T-Shirt in red/white.</description>
-      <link>https://www.sporta.com.kw/product/energy-t-shirt-red-white</link>
-      <g:link>https://www.sporta.com.kw/product/energy-t-shirt-red-white</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/energy-t-shirt-red-white.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>5.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>flash-shorts-green</g:id>
-      <title>Flash Shorts — Green</title>
-      <description>Flash Shorts in green.</description>
-      <link>https://www.sporta.com.kw/product/flash-shorts-green</link>
-      <g:link>https://www.sporta.com.kw/product/flash-shorts-green</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/flash-shorts-green.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>3.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>flash-shorts-red</g:id>
-      <title>Flash Shorts — Red</title>
-      <description>Flash Shorts in red.</description>
-      <link>https://www.sporta.com.kw/product/flash-shorts-red</link>
-      <g:link>https://www.sporta.com.kw/product/flash-shorts-red</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/flash-shorts-red.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>3.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>gymshark-phone-strap</g:id>
-      <title>Gymshark Phone Strap</title>
-      <description>Gymshark Phone Strap.</description>
-      <link>https://www.sporta.com.kw/product/gymshark-phone-strap</link>
-      <g:link>https://www.sporta.com.kw/product/gymshark-phone-strap</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/gymshark-phone-strap.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>6.500 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>accessories</g:product_type>
-    </item>
-    <item>
-      <g:id>naples-leggings-black</g:id>
-      <title>Naples Leggings — Black</title>
-      <description>Naples Leggings in black.</description>
-      <link>https://www.sporta.com.kw/product/naples-leggings-black</link>
-      <g:link>https://www.sporta.com.kw/product/naples-leggings-black</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/naples-leggings-black.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>7.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>women</g:product_type>
-    </item>
-    <item>
-      <g:id>naples-sports-bra-pink</g:id>
-      <title>Naples Sports Bra — Pink</title>
-      <description>Naples Sports Bra in pink.</description>
-      <link>https://www.sporta.com.kw/product/naples-sports-bra-pink</link>
-      <g:link>https://www.sporta.com.kw/product/naples-sports-bra-pink</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/naples-sports-bra-pink.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>5.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>women</g:product_type>
     </item>
     <item>
       <g:id>sculpt-jacket-black</g:id>
@@ -352,7 +235,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -365,7 +248,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -378,7 +261,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -391,7 +274,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>6.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>outerwear</g:product_type>
     </item>
     <item>
@@ -404,7 +287,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -417,7 +300,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -430,7 +313,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>4.200 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -443,7 +326,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -456,7 +339,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>6.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -469,7 +352,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -482,7 +365,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -495,7 +378,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>AHED</g:brand>
       <g:product_type>women</g:product_type>
     </item>
     <item>
@@ -508,20 +391,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>5.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>street-pants-navy</g:id>
-      <title>Street Pants — Navy</title>
-      <description>Street Pants in navy.</description>
-      <link>https://www.sporta.com.kw/product/street-pants-navy</link>
-      <g:link>https://www.sporta.com.kw/product/street-pants-navy</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/street-pants-navy.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>3.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>Eyesportwear</g:brand>
       <g:product_type>men</g:product_type>
     </item>
     <item>
@@ -534,59 +404,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>3.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>tekno-shorts-royal</g:id>
-      <title>Tekno Shorts — Royal</title>
-      <description>Tekno Shorts in royal.</description>
-      <link>https://www.sporta.com.kw/product/tekno-shorts-royal</link>
-      <g:link>https://www.sporta.com.kw/product/tekno-shorts-royal</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/tekno-shorts-royal.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>3.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>vanquish-stringer-vest-white</g:id>
-      <title>Vanquish Stringer Vest — White</title>
-      <description>Vanquish Stringer Vest in white.</description>
-      <link>https://www.sporta.com.kw/product/vanquish-stringer-vest-white</link>
-      <g:link>https://www.sporta.com.kw/product/vanquish-stringer-vest-white</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/vanquish-stringer-vest-white.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>vanquish-t-shirt-navy-blue</g:id>
-      <title>Vanquish T-Shirt — Navy Blue</title>
-      <description>Vanquish T-Shirt in navy blue.</description>
-      <link>https://www.sporta.com.kw/product/vanquish-t-shirt-navy-blue</link>
-      <g:link>https://www.sporta.com.kw/product/vanquish-t-shirt-navy-blue</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/vanquish-t-shirt-navy-blue.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>10.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
-      <g:product_type>men</g:product_type>
-    </item>
-    <item>
-      <g:id>vanquish-t-shirt-white</g:id>
-      <title>Vanquish T-Shirt — White</title>
-      <description>Vanquish T-Shirt in white.</description>
-      <link>https://www.sporta.com.kw/product/vanquish-t-shirt-white</link>
-      <g:link>https://www.sporta.com.kw/product/vanquish-t-shirt-white</g:link>
-      <g:image_link>https://www.sporta.com.kw/images/products/vanquish-t-shirt-white.jpg</g:image_link>
-      <g:availability>in stock</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>8.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>Eyesportwear</g:brand>
       <g:product_type>men</g:product_type>
     </item>
     <item>
@@ -599,7 +417,7 @@
       <g:availability>in stock</g:availability>
       <g:condition>new</g:condition>
       <g:price>9.000 KWD</g:price>
-      <g:brand>Sporta</g:brand>
+      <g:brand>Vanquish</g:brand>
       <g:product_type>men</g:product_type>
     </item>
   </channel>
