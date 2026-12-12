@@ -77,8 +77,13 @@ const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key) ?? '') ?? fallback } catch { return fallback }
 }
 
+// Language rule (CLAUDE.md, saved by the owner): an explicit saved choice, then
+// ?lang=, then Arabic. A detected language is never saved; only a tap on the
+// language button writes 'lang' (see the toggle handler below).
+const langOf = (v) => (v === 'ar' || v === 'en' ? v : null)
 const S = {
-  lang: localStorage.getItem('lang') ?? 'en',
+  lang: langOf(localStorage.getItem('lang')) ??
+    langOf(new URLSearchParams(location.search).get('lang')) ?? 'ar',
   theme: localStorage.getItem('sporta_theme') ??
     (matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   cart: read('sporta_cart', []),
@@ -129,7 +134,6 @@ const icon = (name, size = 20, fill = false) => {
 const save = () => {
   localStorage.setItem('sporta_cart', JSON.stringify(S.cart))
   localStorage.setItem('sporta_wishlist', JSON.stringify(S.wish))
-  localStorage.setItem('lang', S.lang)
   localStorage.setItem('sporta_theme', S.theme)
 }
 const applyShell = () => {
@@ -226,7 +230,9 @@ document.addEventListener('click', (e) => {
     S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); return render()
   }
   if (e.target.closest('[data-lang-toggle]')) {
-    S.lang = S.lang === 'en' ? 'ar' : 'en'; save(); return render()
+    S.lang = S.lang === 'en' ? 'ar' : 'en'
+    localStorage.setItem('lang', S.lang) // a tap is the only saved choice
+    save(); return render()
   }
 })
 
