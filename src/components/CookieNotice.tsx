@@ -46,9 +46,9 @@ export default function CookieNotice({ lang }: { lang: "en" | "ar" }) {
       aria-label={ar ? "ملاحظة الكوكيز" : "Cookie notice"}
       dir={ar ? "rtl" : "ltr"}
       lang={ar ? "ar" : "en"}
-      className="fixed inset-x-0 bottom-0 z-[70] border-t border-white/15 bg-night-900/95 px-4 py-3 text-sm text-white/85 shadow-2xl backdrop-blur sm:px-6"
+      className="fixed inset-x-0 bottom-0 z-[70] border-t border-white/15 bg-night-900/95 px-4 py-2.5 text-xs text-white/85 shadow-2xl backdrop-blur sm:px-6 sm:py-3 sm:text-sm"
     >
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
         <p className="max-w-3xl">
           {ar
             ? "يستخدم هذا الموقع كوكيز ضرورية فقط، لتذكّر إخفاء هذا الإشعار. لا نستخدم كوكيز تتبّع أو إعلانات."
@@ -57,7 +57,7 @@ export default function CookieNotice({ lang }: { lang: "en" | "ar" }) {
         <button
           type="button"
           onClick={accept}
-          className="shrink-0 rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white transition hover:bg-brand-700"
+          className="shrink-0 rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-700 sm:px-5 sm:py-2"
         >
           {ar ? "حسنا" : "OK"}
         </button>
