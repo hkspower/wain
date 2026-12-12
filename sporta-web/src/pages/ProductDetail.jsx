@@ -511,11 +511,13 @@ export default function ProductDetail() {
       {/* Sticky buy bar. safe-bottom keeps it clear of the home-indicator
           gesture bar — without it the button sat under the swipe strip on every
           modern iPhone and Android. */}
-      <div className="action-bar safe-bottom flex items-center justify-between gap-3 px-4 pt-3 md:hidden">
-        <span className="text-accent text-lg font-extrabold tabular-nums">{formatKWD(product.price * qty, lang)}</span>
+      {/* REDESIGN (owner, 2026-12-12: "make buy now sticky full width and redesign"): one full-width Buy now button, nothing
+          else on the bar (no price, no second button). Black with the logo orange text; in the dark theme the colours swap.
+          The styles are in index.css (.action-bar, .buy-now). */}
+      <div className="action-bar safe-bottom px-4 pb-3 pt-3 md:hidden">
         <button
           onClick={() => handleAdd() && navigate('/checkout')}
-          className="btn btn-primary flex-1"
+          className="buy-now"
         >
           {t.shop.buyNow}
         </button>

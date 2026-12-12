@@ -636,6 +636,45 @@ p, li, dd, figcaption {
   background: rgba(23, 26, 30, 0.92);
   border-top-color: rgba(255, 255, 255, 0.12);
 }
+/* The sticky Buy now button: full width, one control, no price. Black with the logo orange text (#FF7B17), the same
+   pair the logo uses; in the dark theme the pair swaps (orange fill, black text) so it still stands out on charcoal.
+   Min 52px tall for a thumb; the focus ring is the deep orange, 3:1 on white. */
+.buy-now {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 0;
+  background: #171a1e;
+  color: #ff7b17;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.buy-now:hover {
+  background: #20252c;
+}
+.buy-now:active {
+  transform: scale(0.99);
+}
+.buy-now:focus-visible {
+  outline: 3px solid #b34d00;
+  outline-offset: 2px;
+}
+[data-theme='dark'] .buy-now {
+  background: #ff7b17;
+  color: #171a1e;
+}
+[data-theme='dark'] .buy-now:hover {
+  background: #ff8c38;
+}
+[data-theme='dark'] .buy-now:focus-visible {
+  outline-color: #ff7b17;
+}
 
 /* Auto-hiding header — phones and tablets only. On a desktop there is plenty
    of vertical room and a moving header is just noise. */
