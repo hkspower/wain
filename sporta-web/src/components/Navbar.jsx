@@ -2,11 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
-import SearchOverlay from './SearchOverlay'
 import CartDrawer from './CartDrawer'
-import { useWishlist } from '../lib/wishlist'
-import { useTheme } from '../lib/theme'
-import { IconBag, IconHeart, IconSearch, IconGlobe } from './icons'
+import { IconBag } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The bar across the top, when the admin has set one.
@@ -30,11 +27,9 @@ function usePromoBar() {
 }
 
 export default function Navbar() {
-  const { t, lang, toggle } = useLang()
+  const { t, lang } = useLang()
   const bar = usePromoBar()
   const { count } = useCart()
-  const { count: wishCount } = useWishlist()
-  const [searchOpen, setSearchOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
 
   // Auto-hide on scroll down, reveal on scroll up. Three stacked rows —
@@ -105,47 +100,19 @@ export default function Navbar() {
           </picture>
         </NavLink>
 
-        {/* Row 2: every top-bar control on one centred line: language, bag, wishlist, search. */}
+        {/* Row 2: the top-bar controls on one centred line: the bag only. Language switch, wishlist and search were removed (owner, 2026-12-12). */}
         <div className="flex w-full items-center justify-center gap-4 sm:gap-6">
-          <button
-            onClick={toggle}
-            aria-label={t.a11y.switchLang}
-            className="tap flex items-center justify-center gap-1 rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-white/90 hover:border-brand hover:text-brand-bright"
-          >
-            <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
+          <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
+            <IconBag size={22} />
+            {count > 0 && (
+              <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
+                {count}
+              </span>
+            )}
           </button>
-          <div className="contents">
-            <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
-              <IconBag size={22} />
-              {count > 0 && (
-                <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
-                  {count}
-                </span>
-              )}
-            </button>
-            {/* Was hidden below 640px, which left the wishlist with no entry
-                point at all on a phone — the route existed and nothing linked to
-                it. There is room for it. */}
-            <Link to="/wishlist" className="tap relative flex items-center justify-center" aria-label={t.a11y.wishlist}>
-              <IconHeart size={22} filled={wishCount > 0} />
-              {wishCount > 0 && (
-                <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
-                  {wishCount}
-                </span>
-              )}
-            </Link>
-            <button
-              onClick={() => setSearchOpen(true)}
-              aria-label={t.search.title}
-              className="tap flex items-center justify-center transition hover:scale-110"
-            >
-              <IconSearch size={22} />
-            </button>
-          </div>
         </div>
       </div>
       </nav>
-      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
 
       {/* secondary nav row */}
