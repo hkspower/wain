@@ -79,10 +79,12 @@ const read = (key, fallback) => {
 
 // Language rule (CLAUDE.md, saved by the owner): an explicit saved choice, then
 // ?lang=, then Arabic. A detected language is never saved; only a tap on the
-// language button writes 'lang' (see the toggle handler below).
+// language button writes 'lang_choice'. The old 'lang' key was written on every
+// save, so it recorded no choice and is ignored (and removed below).
 const langOf = (v) => (v === 'ar' || v === 'en' ? v : null)
+try { localStorage.removeItem('lang') } catch {}
 const S = {
-  lang: langOf(localStorage.getItem('lang')) ??
+  lang: langOf(localStorage.getItem('lang_choice')) ??
     langOf(new URLSearchParams(location.search).get('lang')) ?? 'ar',
   theme: localStorage.getItem('sporta_theme') ??
     (matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
@@ -231,7 +233,7 @@ document.addEventListener('click', (e) => {
   }
   if (e.target.closest('[data-lang-toggle]')) {
     S.lang = S.lang === 'en' ? 'ar' : 'en'
-    localStorage.setItem('lang', S.lang) // a tap is the only saved choice
+    localStorage.setItem('lang_choice', S.lang) // a tap is the only saved choice
     save(); return render()
   }
 })

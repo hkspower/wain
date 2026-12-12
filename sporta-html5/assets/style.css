@@ -173,6 +173,7 @@ footer.site .tagline { max-width: 28rem; font-size: .875rem; color: #94a3b8; mar
 /* Page shells */
 .page        { padding: 3rem 1rem; }
 .page-narrow { max-width: 48rem; }
+.page-center { text-align: center; }
 .page-mid    { max-width: 56rem; padding: 2.5rem 1rem; }
 .page-wide   { padding: 2rem 1rem; }
 
