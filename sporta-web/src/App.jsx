@@ -4,7 +4,6 @@ import { lazy, Suspense, useEffect } from 'react'
 import Navbar from './components/Navbar'
 import ScrollManager from './components/ScrollManager'
 import Footer from './components/Footer'
-import Assistant from './components/Assistant'
 import PullToRefresh from './components/PullToRefresh'
 import Home from './pages/Home'
 import { watchForIntent } from './lib/prefetchRoute'
@@ -111,9 +110,8 @@ function PublicSite() {
         </Routes>
       </main>
       <Footer />
-      {/* Storefront only. The admin has its own job and a chat bubble over
-          the orders table is somebody's mis-click. */}
-      <Assistant />
+      {/* The floating Sporta AI button was removed (owner, 2026-12-12: "remove sticky sporta ai icon"). The launcher
+          component (components/Assistant.jsx) is kept in the source but is not rendered. */}
     </div>
   )
 }
