@@ -5,10 +5,10 @@
   --color-brand-100: #2a0a0d;
   --color-brand-200: #4d1116;
   --color-brand-300: #7a1a22;
-  --color-brand-400: #ff4d57;
-  --color-brand-500: #f43f4a;
-  --color-brand-600: #e11d2e;
-  --color-brand-700: #b91c26;
+  --color-brand-400: #d9646c;
+  --color-brand-500: #c95560;
+  --color-brand-600: #b5424e;
+  --color-brand-700: #98363f;
   --color-brand-800: #7f1219;
   --color-brand-900: #4a0a10;
   --color-brand-950: #220508;
@@ -124,9 +124,9 @@
 
   --color-sodium-400: #ffc45c;
   --color-sodium-500: #f5a524;
-  --color-gulf-300: #7fe3ff;
-  --color-gulf-400: #38c9ee;
-  --color-gulf-500: #1aa7cc;
+  --color-gulf-300: #a6d8e6;
+  --color-gulf-400: #6fb4c8;
+  --color-gulf-500: #4b93a8;
 }
 
 /* Font stacks, emitted unconditionally. These live outside @theme on
@@ -1731,7 +1731,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
 }
 .site-btn:hover { transform: translateY(-1px); }
 .site-btn-primary {
-  background: linear-gradient(180deg, #ff4d57, var(--color-brand-600));
+  background: linear-gradient(180deg, var(--color-brand-400), var(--color-brand-600));
   color: #fff;
   box-shadow: 0 12px 30px -12px rgb(225 29 46 / 0.85);
 }
