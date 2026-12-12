@@ -37,7 +37,7 @@ export default function HomePage() {
               Own the road.
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-white/70">
+          <p className="mx-auto mt-6 max-w-xl text-lg text-white/85">
             <span dir="rtl" lang="ar" className="font-semibold text-white/90">
               {SITE.nameAr}
             </span>{" "}
@@ -51,7 +51,7 @@ export default function HomePage() {
               About the game
             </Link>
           </div>
-          <div className="mt-14 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-sm text-white/70">
+          <div className="mt-14 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-sm text-white/85">
             <span><strong className="text-white/90">8.5 km</strong> Gulf Road lap</span>
             <span><strong className="text-white/90">Browser</strong> nothing to install</span>
             <span><strong className="text-white/90">Online</strong> hub and crews</span>
@@ -61,7 +61,7 @@ export default function HomePage() {
 
       {/* What it is */}
       <section className="site-section">
-        <p className="mx-auto max-w-3xl text-center text-lg text-white/70">{INTRO.en}</p>
+        <p className="mx-auto max-w-3xl text-center text-lg text-white/85">{INTRO.en}</p>
         <div className="mt-12 grid gap-6 sm:grid-cols-2">
           {PILLARS.slice(0, 4).map((p) => (
             <div key={p.title.en} className="rounded-2xl border border-white/10 bg-night-900 p-6">
@@ -77,7 +77,7 @@ export default function HomePage() {
       <section className="bg-night-900">
         <div className="site-section">
           <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">From the road</h2>
-          <p className="mt-1 text-center text-white/60">Real frames from the game, not mock-ups.</p>
+          <p className="mt-1 text-center text-white/75">Real frames from the game, not mock-ups.</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {GALLERY.slice(1, 4).map((g) => (
               <figure key={g.src} className="overflow-hidden rounded-2xl border border-white/10">

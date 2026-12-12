@@ -67,7 +67,7 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
             height={24}
             className="h-6 w-auto"
           />
-          <span className="hidden text-sm font-medium text-white/70 sm:inline" dir="rtl" lang="ar">
+          <span className="hidden text-sm font-medium text-white/85 sm:inline" dir="rtl" lang="ar">
             {SITE.nameAr}
           </span>
         </Link>
@@ -77,7 +77,7 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-white/70 transition hover:bg-night-700 hover:text-white"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-night-700 hover:text-white"
             >
               {link.label}
             </Link>

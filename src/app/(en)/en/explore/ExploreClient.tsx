@@ -36,14 +36,14 @@ export default function ExploreClient() {
         <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
           Places on the Gulf Road
         </h1>
-        <p className="mt-2 text-white/60 site-copy">
+        <p className="mt-2 text-white/75 site-copy">
           {places.length} places worth the drive in Kuwait, before the race or after midnight.
         </p>
       </div>
 
       {/* Search */}
       <div className="relative mb-6">
-        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/70">
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/85">
           🔎
         </span>
         <input
@@ -52,7 +52,7 @@ export default function ExploreClient() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search places or areas…"
           aria-label="Search places, areas or vibes, in English or Arabic"
-          className="w-full rounded-2xl border border-white/15 bg-night-900 py-3.5 pl-12 pr-4 text-white shadow-sm outline-none transition placeholder:text-white/70 focus:border-brand-700 focus:ring-4 focus:ring-brand-600/40"
+          className="w-full rounded-2xl border border-white/15 bg-night-900 py-3.5 pl-12 pr-4 text-white shadow-sm outline-none transition placeholder:text-white/85 focus:border-brand-700 focus:ring-4 focus:ring-brand-600/40"
         />
       </div>
 
@@ -63,7 +63,7 @@ export default function ExploreClient() {
           className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
             category === "All"
               ? "bg-brand-600 text-white shadow-sm"
-              : "border border-white/15 bg-night-900 text-white/70 hover:border-brand-800 hover:text-brand-400"
+              : "border border-white/15 bg-night-900 text-white/85 hover:border-brand-800 hover:text-brand-400"
           }`}
         >
           All
@@ -75,7 +75,7 @@ export default function ExploreClient() {
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               category === cat.name
                 ? "bg-brand-600 text-white shadow-sm"
-                : "border border-white/15 bg-night-900 text-white/70 hover:border-brand-800 hover:text-brand-400"
+                : "border border-white/15 bg-night-900 text-white/85 hover:border-brand-800 hover:text-brand-400"
             }`}
           >
             {cat.emoji} {cat.name}
@@ -94,7 +94,7 @@ export default function ExploreClient() {
         <div className="rounded-2xl border border-dashed border-white/15 py-20 text-center">
           <p className="text-4xl">🤷</p>
           <h2 className="site-h mt-4 text-lg font-bold text-white">No places found</h2>
-          <p className="mt-1 text-white/60 site-copy">
+          <p className="mt-1 text-white/75 site-copy">
             Try a different search or category — Kuwait has more to offer!
           </p>
           <button

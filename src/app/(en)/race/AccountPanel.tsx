@@ -120,7 +120,7 @@ export default function AccountPanel() {
           <div className="text-sm text-white/85">
             <Both t={T.signedIn} />: <span dir="ltr" className="tnum">{maskEmail(s.account?.email ?? "")}</span>
           </div>
-          <p className="mt-1 text-sm text-white/60">
+          <p className="mt-1 text-sm text-white/75">
             {T.linkedNote.en}
             <br />
             <span className="grn-ar" lang="ar">{T.linkedNote.ar}</span>
@@ -133,7 +133,7 @@ export default function AccountPanel() {
 
       {!linked && step === "home" && (
         <div className="mt-2">
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-white/75">
             {T.guest.en}
             <br />
             <span className="grn-ar" lang="ar">{T.guest.ar}</span>
@@ -217,7 +217,7 @@ export default function AccountPanel() {
             )
           }
         >
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-white/85">
             <span dir="ltr">{maskEmail(cleanEmail)}</span>
           </p>
           <label className="block">

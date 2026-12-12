@@ -46,7 +46,7 @@ export default function CookieNotice({ lang }: { lang: "en" | "ar" }) {
       aria-label={ar ? "ملاحظة الكوكيز" : "Cookie notice"}
       dir={ar ? "rtl" : "ltr"}
       lang={ar ? "ar" : "en"}
-      className="fixed inset-x-0 bottom-0 z-[70] border-t border-white/15 bg-night-900/95 px-4 py-2.5 text-xs text-white/85 shadow-2xl backdrop-blur sm:px-6 sm:py-3 sm:text-sm"
+      className="fixed inset-x-0 bottom-0 z-[70] border-t border-white/15 bg-night-900/95 px-4 py-2.5 text-sm text-white/85 shadow-2xl backdrop-blur sm:px-6 sm:py-3 sm:text-sm"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
         <p className="max-w-3xl">

@@ -19,7 +19,7 @@ export default function CloudChip() {
             {online ? "محفوظ في حسابك" : s.status === "connecting" ? "جار الاتصال" : "دون اتصال — محفوظ على جهازك"}
           </span>
         </div>
-        <div className="mt-1 text-sm text-white/60">
+        <div className="mt-1 text-sm text-white/75">
           {s.publicId ? `Driver ID ${s.publicId}` : "Guest profile"}
           {time ? ` · synced ${time}` : ""}
         </div>

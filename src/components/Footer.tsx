@@ -19,10 +19,10 @@ export default function Footer({ lang }: { lang: "en" | "ar" }) {
               className="h-[18px] w-auto"
               loading="lazy"
             />
-            <span className="text-sm text-white/70">— {ar ? AR.footer.tagline : SITE.tagline}</span>
+            <span className="text-sm text-white/85">— {ar ? AR.footer.tagline : SITE.tagline}</span>
           </div>
 
-          <div className="flex items-center gap-4 text-sm text-white/60">
+          <div className="flex items-center gap-4 text-sm text-white/75">
             <Link href="/race" className={link}>
               {ar ? AR.footer.play : "Play"}
             </Link>
@@ -35,7 +35,7 @@ export default function Footer({ lang }: { lang: "en" | "ar" }) {
           </div>
         </div>
 
-        <p className="mt-8 text-center text-xs text-white/70">
+        <p className="mt-8 text-center text-xs text-white/85">
           {ar ? (
             <span dir="rtl" lang="ar">
               © {new Date().getFullYear()} {SITE.nameAr}. {AR.footer.rights}. {AR.footer.madeIn} 🇰🇼

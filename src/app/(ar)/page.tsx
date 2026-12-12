@@ -40,7 +40,7 @@ export default function ArabicHome() {
               {AR.home.titleAccent}
             </span>
           </h1>
-          <p className="site-intro mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-xl">{INTRO.ar}</p>
+          <p className="site-intro mx-auto mt-6 max-w-xl text-base font-medium leading-relaxed text-white/85 sm:text-xl">{INTRO.ar}</p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link href="/race" className="site-btn site-btn-primary rounded-xl px-6 py-3">
               {AR.home.play} ←
@@ -49,7 +49,7 @@ export default function ArabicHome() {
               {AR.home.about}
             </Link>
           </div>
-          <div className="mx-auto mt-14 grid max-w-2xl grid-cols-1 gap-3 text-sm text-white/70 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-white/15">
+          <div className="mx-auto mt-14 grid max-w-2xl grid-cols-1 gap-3 text-base text-white/85 sm:text-sm sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-white/15">
             {AR.home.facts.map((f) => (
               <span key={f} className="sm:px-6">{f}</span>
             ))}
@@ -74,7 +74,7 @@ export default function ArabicHome() {
       <section className="bg-night-900">
         <div className="site-section">
           <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">{AR.home.fromRoad}</h2>
-          <p className="mt-1 text-center text-white/60">{AR.home.fromRoadBody}</p>
+          <p className="mt-1 text-center text-white/75">{AR.home.fromRoadBody}</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {GALLERY.slice(1, 4).map((g) => (
               <figure key={g.src} className="overflow-hidden rounded-2xl border border-white/10">

@@ -35,12 +35,12 @@ export default async function PlacePage({ params }: Props) {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       {/* Breadcrumb */}
-      <nav className="mb-6 text-sm text-white/70">
+      <nav className="mb-6 text-sm text-white/85">
         <Link href="/en/explore" className="transition hover:text-brand-400">
           Explore
         </Link>
         <span className="mx-2">/</span>
-        <span className="text-white/70">{place.name}</span>
+        <span className="text-white/85">{place.name}</span>
       </nav>
 
       {/* Hero banner */}
@@ -59,7 +59,7 @@ export default async function PlacePage({ params }: Props) {
           <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">
             {place.name}
           </h1>
-          <p className="mt-1 text-left text-xl text-white/70" dir="rtl" lang="ar">
+          <p className="mt-1 text-left text-xl text-white/85" dir="rtl" lang="ar">
             {place.nameAr}
           </p>
         </div>
@@ -73,9 +73,9 @@ export default async function PlacePage({ params }: Props) {
         </div>
       </div>
 
-      <p className="mt-2 flex items-center gap-1.5 text-white/60">📍 {place.area}, Kuwait</p>
+      <p className="mt-2 flex items-center gap-1.5 text-white/75">📍 {place.area}, Kuwait</p>
 
-      <p className="mt-6 text-lg leading-relaxed text-white/70">{place.description}</p>
+      <p className="mt-6 text-lg leading-relaxed text-white/85">{place.description}</p>
 
       {/* Info grid */}
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
@@ -83,7 +83,7 @@ export default async function PlacePage({ params }: Props) {
           <h2 className="site-h font-bold text-white">✨ Highlights</h2>
           <ul className="mt-3 space-y-2">
             {place.highlights.map((h) => (
-              <li key={h} className="flex items-start gap-2 text-sm text-white/70">
+              <li key={h} className="flex items-start gap-2 text-sm text-white/85">
                 <span className="mt-0.5 text-brand-400">✓</span>
                 {h}
               </li>

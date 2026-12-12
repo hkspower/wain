@@ -31,7 +31,7 @@ export default function StartupSplash() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/almuhallab-code-main-clean.svg" alt="Almuhallab Code" className="w-72 max-w-[70vw]" />
-      <p className="mt-8 text-xs tracking-wide text-white/60">© 2026 Almuhallab Code. All rights reserved.</p>
+      <p className="mt-8 text-xs tracking-wide text-white/75">© 2026 Almuhallab Code. All rights reserved.</p>
     </div>
   );
 }

@@ -178,7 +178,7 @@ export default function Results({ result, haptics, onNext, onRetry, onGarage, sh
           </div>
           <p className="grn-label mt-1.5 text-xs">
             {won ? "vs" : "beaten by"} {result.rival.name}{" "}
-            <span className="grn-ar text-white/70" lang="ar">{result.rival.arabicName}</span> ·{" "}
+            <span className="grn-ar text-white/85" lang="ar">{result.rival.arabicName}</span> ·{" "}
             {result.rival.crew}
           </p>
         </div>
@@ -206,7 +206,7 @@ export default function Results({ result, haptics, onNext, onRetry, onGarage, sh
             )}
           </div>
           <div className="mt-1 flex items-center justify-between">
-            <span className="grn-label text-2xs text-white/70">
+            <span className="grn-label text-2xs text-white/85">
               {result.levelAfter.into} / {result.levelAfter.need} to level {shownLevel + 1}
             </span>
             {levelUp && (
@@ -321,12 +321,12 @@ export default function Results({ result, haptics, onNext, onRetry, onGarage, sh
                 {s.v}
                 {s.u && <span className="ml-0.5 text-2xs text-white/74">{s.u}</span>}
               </div>
-              <div className="grn-label text-2xs text-white/70">{s.k}</div>
+              <div className="grn-label text-2xs text-white/85">{s.k}</div>
             </div>
           ))}
         </div>
         <div
-          className={`mt-2 text-center text-xs text-white/70 transition-opacity duration-300 ${
+          className={`mt-2 text-center text-xs text-white/85 transition-opacity duration-300 ${
             beat >= 4 ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -342,7 +342,7 @@ export default function Results({ result, haptics, onNext, onRetry, onGarage, sh
             <p className="mb-2.5 text-center text-xs text-white/65">
               Next up:{" "}
               <span className="grn-display text-white">{result.nextRival.name}</span>{" "}
-              <span className="grn-ar text-white/60" lang="ar">{result.nextRival.arabicName}</span> ·{" "}
+              <span className="grn-ar text-white/75" lang="ar">{result.nextRival.arabicName}</span> ·{" "}
               {result.nextRival.crew}
             </p>
           )}

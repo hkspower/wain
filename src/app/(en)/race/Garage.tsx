@@ -663,9 +663,9 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
         <PartThumb p={p} swatch={swatchOf(p)} />
         <div className="mt-2 flex items-baseline justify-between gap-2">
           <span className="grn-display text-lg leading-tight">{p.name}</span>
-          <span className="grn-ar text-sm text-white/60" lang="ar">{p.ar}</span>
+          <span className="grn-ar text-sm text-white/75" lang="ar">{p.ar}</span>
         </div>
-        {p.desc && <div className="mt-1 line-clamp-2 text-xs leading-5 text-white/60">{p.desc}</div>}
+        {p.desc && <div className="mt-1 line-clamp-2 text-xs leading-5 text-white/75">{p.desc}</div>}
         <div className="grn-label mt-2 text-2xs">
           {equipped ? (
             <span className="text-sodium-400">Equipped ✓</span>
@@ -676,7 +676,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
               {num(p.price)} KD
             </span>
           ) : (
-            <span className="text-white/70">
+            <span className="text-white/85">
               {num(p.price)} KD · need{" "}
               <span className="tnum">{num(p.price - garage.kd)}</span> more
             </span>
@@ -779,7 +779,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
               {[...PERFORMANCE_CATS, ...STYLE_CATS].find((c) => c.cat === p.cat)?.short ?? p.cat}
             </div>
             <div className="grn-display text-2xl leading-tight">{p.name}</div>
-            <div className="grn-ar text-sm text-white/60" lang="ar">{p.ar}</div>
+            <div className="grn-ar text-sm text-white/75" lang="ar">{p.ar}</div>
           </div>
           <button
             onClick={() => setSel(null)}
@@ -838,7 +838,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
               className={`grn-btn tap flex-1 px-5 py-2.5 text-sm ${
                 affordable
                   ? "grn-btn-primary"
-                  : "cursor-not-allowed border border-white/15 text-white/60"
+                  : "cursor-not-allowed border border-white/15 text-white/75"
               }`}
             >
               {affordable ? `BUY — ${num(p.price)} KD` : `NEED ${num(p.price - garage.kd)} MORE KD`}
@@ -919,7 +919,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                   {car.name} <span className="grn-ar text-white/55" lang="ar">{car.ar}</span>
                 </span>
               </div>
-              <span className="grn-label shrink-0 text-2xs text-white/70">
+              <span className="grn-label shrink-0 text-2xs text-white/85">
                 {ramp === garage.car ? (
                   <>
                     {CLASS_LABELS[car.cls].en} ·{" "}
@@ -1141,7 +1141,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                                 {num(c.price)} KD
                               </span>
                             ) : (
-                              <span className="text-white/70">
+                              <span className="text-white/85">
                                 {num(c.price)} KD · need{" "}
                                 <span className="tnum">
                                   {num(c.price - garage.kd)}
@@ -1157,7 +1157,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                             a button is not markup, it is a fight. */}
                         {owned && (
                           <div className="mt-1 flex items-center justify-between gap-2 px-1">
-                            <span className="grn-label text-2xs text-white/70">
+                            <span className="grn-label text-2xs text-white/85">
                               Trade-in{" "}
                               <span className="grn-display tnum text-sm tracking-normal text-emerald-300">
                                 {num(quote)} KD
@@ -1183,7 +1183,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                                 className={`grn-btn tap px-3 py-1 text-xs ${
                                   selling === c.id
                                     ? "border-red-400/70 bg-red-500/20 text-red-200"
-                                    : "border border-white/15 text-white/60 hover:bg-white/10"
+                                    : "border border-white/15 text-white/75 hover:bg-white/10"
                                 }`}
                               >
                                 {selling === c.id

@@ -687,7 +687,7 @@ function RevCounter({
               N
             </span>
           </span>
-          <span data-tach="rpm" ref={rpmRef} className="grn-label tabular-nums text-white/70" style={{ fontSize: "4.6cqw" }}>
+          <span data-tach="rpm" ref={rpmRef} className="grn-label tabular-nums text-white/85" style={{ fontSize: "4.6cqw" }}>
             0
           </span>
         </span>
@@ -3036,7 +3036,7 @@ function raceCut(): { w: number; h: number } | null {
                 on. */}
             <div ref={roadRef} className="flex items-baseline gap-1.5">
               <span className="grn-label text-2xs text-sodium-400/90" />
-              <span className="grn-ar text-xs text-white/70" lang="ar" />
+              <span className="grn-ar text-xs text-white/85" lang="ar" />
             </div>
             <div ref={areaRef} className="flex items-baseline gap-2 text-xl leading-tight">
               <span className="grn-display tracking-wide" />
@@ -3048,8 +3048,8 @@ function raceCut(): { w: number; h: number } | null {
                 something you cannot see yet is this one. */}
             <div ref={nextRef} className="grn-label mt-0.5 flex items-baseline gap-1.5 text-2xs">
               <span className="text-white/62" />
-              <span className="text-white/70" />
-              <span className="grn-ar text-xs text-white/70" lang="ar" />
+              <span className="text-white/85" />
+              <span className="grn-ar text-xs text-white/85" lang="ar" />
               {/* normal-case, because grn-label uppercases everything and
                   a distance is not an abbreviation: "80 M" reads as a
                   unit symbol shouted, "80 m" reads as a distance. */}
@@ -3091,7 +3091,7 @@ function raceCut(): { w: number; h: number } | null {
           >
             <div className="flex items-baseline justify-between gap-2">
               <div ref={runNameRef} className="grn-label text-xs text-sodium-400" />
-              <span ref={runLabelRef} className="tnum text-2xs text-white/70" />
+              <span ref={runLabelRef} className="tnum text-2xs text-white/85" />
             </div>
             <div ref={runHintRef} className="mt-0.5 text-2xs leading-4 text-white/72" />
             <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/12">
@@ -3299,7 +3299,7 @@ function raceCut(): { w: number; h: number } | null {
             className="pointer-events-auto grn-panel relative p-1 transition hover:border-white/35 disabled:opacity-60"
           >
             <canvas ref={mapRef} width={320} height={320} className="size-[116px]" />
-            <span className="grn-label absolute inset-x-0 bottom-1 text-center text-2xs text-white/70">
+            <span className="grn-label absolute inset-x-0 bottom-1 text-center text-2xs text-white/85">
               tap to open
             </span>
           </button>
@@ -3462,7 +3462,7 @@ function raceCut(): { w: number; h: number } | null {
                   const i = tiers.indexOf(wager);
                   setWager(tiers[(i + 1) % tiers.length] ?? 0);
                 }}
-                className="pointer-events-auto grn-btn border border-white/20 px-2.5 py-1.5 text-xs text-white/70 hover:bg-white/10"
+                className="pointer-events-auto grn-btn border border-white/20 px-2.5 py-1.5 text-xs text-white/85 hover:bg-white/10"
                 title="Cycle the stake"
               >
                 ⇅
@@ -3487,7 +3487,7 @@ function raceCut(): { w: number; h: number } | null {
               {invite.tag ? <span className="text-sodium-400">[{invite.tag}] </span> : null}
               {invite.name}
             </div>
-            <div className="mt-2 text-sm text-white/70">
+            <div className="mt-2 text-sm text-white/85">
               wants to race you for{" "}
               <span className="grn-display text-lg text-sodium-400">
                 {invite.wager > 0 ? `${invite.wager} KD` : "pride"}
@@ -3505,7 +3505,7 @@ function raceCut(): { w: number; h: number } | null {
                   hubRef.current?.answerDuel(false);
                   setInvite(null);
                 }}
-                className="grn-btn border border-white/20 px-6 py-3 text-sm text-white/70 hover:bg-white/10"
+                className="grn-btn border border-white/20 px-6 py-3 text-sm text-white/85 hover:bg-white/10"
               >
                 DECLINE
               </button>
@@ -3658,7 +3658,7 @@ function raceCut(): { w: number; h: number } | null {
                       className={`pointer-events-auto grn-display rounded-lg border px-3.5 py-1.5 text-sm transition ${
                         raceDistance === d.id
                           ? "border-sodium-400 bg-sodium-500/20 text-sodium-300"
-                          : "border-white/15 text-white/70 hover:border-white/35"
+                          : "border-white/15 text-white/85 hover:border-white/35"
                       }`}
                     >
                       {d.km} KM
@@ -3696,7 +3696,7 @@ function raceCut(): { w: number; h: number } | null {
                       className={`pointer-events-auto grn-display rounded-lg border px-3.5 py-1.5 text-sm transition ${
                         wager === w
                           ? "border-gulf-400 bg-gulf-500/20 text-gulf-300"
-                          : "border-white/15 text-white/70 hover:border-white/35"
+                          : "border-white/15 text-white/85 hover:border-white/35"
                       }`}
                     >
                       {w === 0 ? "PRIDE" : `${w} KD`}
@@ -3719,7 +3719,7 @@ function raceCut(): { w: number; h: number } | null {
                       engineRef.current?.cancelChallenge();
                       setChallenge(null);
                     }}
-                    className="pointer-events-auto grn-btn border border-white/20 px-5 py-3 text-sm text-white/70 hover:bg-white/10"
+                    className="pointer-events-auto grn-btn border border-white/20 px-5 py-3 text-sm text-white/85 hover:bg-white/10"
                   >
                     BACK OFF
                   </button>
@@ -3743,7 +3743,7 @@ function raceCut(): { w: number; h: number } | null {
                 <div className="grn-display text-4xl italic text-rose-500 [text-shadow:0_0_18px_rgba(244,63,94,0.5)]">
                   REJECTED — <span className="grn-ar" lang="ar">رفض</span> ✕
                 </div>
-                <div className="mt-1.5 text-sm font-semibold text-white/70">
+                <div className="mt-1.5 text-sm font-semibold text-white/85">
                   {challenge.answer.reason}
                 </div>
               </div>
@@ -3775,7 +3775,7 @@ function raceCut(): { w: number; h: number } | null {
             </div>
             <div className="grn-ar-poster mt-1 text-2xl text-white/85" lang="ar">{vsRival.arabicName}</div>
             <div className="grn-label mt-2 text-xs">{vsRival.crew}</div>
-            <div className="mt-2.5 text-sm italic text-white/70">&quot;{vsRival.taunt}&quot;</div>
+            <div className="mt-2.5 text-sm italic text-white/85">&quot;{vsRival.taunt}&quot;</div>
           </div>
         </div>
       )}
@@ -3831,7 +3831,7 @@ function raceCut(): { w: number; h: number } | null {
                 onPointerDown={() => engineRef.current?.touchHorn(true)}
                 onPointerUp={() => engineRef.current?.touchHorn(false)}
                 onPointerCancel={() => engineRef.current?.touchHorn(false)}
-                className="tap grn-panel grn-label px-5 py-3.5 text-2xs text-white/70 active:bg-white/20"
+                className="tap grn-panel grn-label px-5 py-3.5 text-2xs text-white/85 active:bg-white/20"
               >
                 Horn
               </button>
@@ -3903,7 +3903,7 @@ function raceCut(): { w: number; h: number } | null {
               onPointerDown={() => engineRef.current?.touchHorn(true)}
               onPointerUp={() => engineRef.current?.touchHorn(false)}
               onPointerCancel={() => engineRef.current?.touchHorn(false)}
-              className="tap grn-panel grn-label px-3 py-2 text-2xs text-white/70 active:bg-white/20"
+              className="tap grn-panel grn-label px-3 py-2 text-2xs text-white/85 active:bg-white/20"
               aria-label="horn, L1"
             >
               L1 · Horn
@@ -4079,7 +4079,7 @@ function raceCut(): { w: number; h: number } | null {
                     {rank.en}{" "}
                     <span className="grn-ar hidden text-white/74 sm:inline" lang="ar">{rank.ar}</span>
                   </span>
-                  <span className="grn-label tnum shrink-0 text-2xs text-white/70">
+                  <span className="grn-label tnum shrink-0 text-2xs text-white/85">
                     {lvl.into}/{lvl.need} XP
                   </span>
                 </div>
@@ -4091,7 +4091,7 @@ function raceCut(): { w: number; h: number } | null {
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="grn-label text-2xs text-white/70">Balance</div>
+                <div className="grn-label text-2xs text-white/85">Balance</div>
                 <div className="grn-display tnum text-lg leading-tight text-sodium-400">
                   {num(garage?.kd ?? 0)}
                   <span className="ml-0.5 text-2xs text-white/74">KD</span>
@@ -4100,7 +4100,7 @@ function raceCut(): { w: number; h: number } | null {
               <button
                 onClick={() => setSettingsOpen(true)}
                 aria-label="Settings"
-                className="tap grid shrink-0 place-items-center rounded-xl border border-white/15 text-white/70 hover:bg-white/10"
+                className="tap grid shrink-0 place-items-center rounded-xl border border-white/15 text-white/85 hover:bg-white/10"
               >
                 <IconGear size={18} />
               </button>
@@ -4143,7 +4143,7 @@ function raceCut(): { w: number; h: number } | null {
                   RACERS
                 </span>
               </h1>
-              <div className="grn-ar mt-1.5 text-lg text-white/70" dir="rtl" lang="ar">
+              <div className="grn-ar mt-1.5 text-lg text-white/85" dir="rtl" lang="ar">
                 متسابقو الليل
               </div>
               {/* Whether racing is open, on the screen where you decide
@@ -4200,9 +4200,9 @@ function raceCut(): { w: number; h: number } | null {
                   >
                     <div className="grn-display tnum text-base leading-tight text-white">
                       {x.v}
-                      {x.u && <span className="ml-0.5 text-2xs text-white/70">{x.u}</span>}
+                      {x.u && <span className="ml-0.5 text-2xs text-white/85">{x.u}</span>}
                     </div>
-                    <div className="grn-label text-2xs text-white/70">{x.k}</div>
+                    <div className="grn-label text-2xs text-white/85">{x.k}</div>
                   </div>
                 ))}
               </div>
@@ -4217,7 +4217,7 @@ function raceCut(): { w: number; h: number } | null {
                 <span className="grn-label text-2xs text-gulf-400">
                   {beaten >= RIVALS.length ? "Career complete" : "Next race"}
                 </span>
-                <span className="grn-label tnum text-2xs text-white/70">
+                <span className="grn-label tnum text-2xs text-white/85">
                   {beaten} / {RIVALS.length} legends beaten
                 </span>
               </div>
@@ -4270,7 +4270,7 @@ function raceCut(): { w: number; h: number } | null {
                     <div className="grn-display truncate text-xl text-white">
                       {RIVALS[beaten].name}
                     </div>
-                    <div className="grn-ar truncate text-white/60" lang="ar">
+                    <div className="grn-ar truncate text-white/75" lang="ar">
                       {RIVALS[beaten].arabicName}
                     </div>
                     <div className="truncate text-xs text-white/55">
@@ -4282,7 +4282,7 @@ function raceCut(): { w: number; h: number } | null {
                     </div>
                   </div>
                   <div className="ml-auto shrink-0 text-right">
-                    <div className="grn-label text-2xs text-white/70">Prize</div>
+                    <div className="grn-label text-2xs text-white/85">Prize</div>
                     <div className="grn-display tnum text-base text-sodium-400">
                       {num(400 + beaten * 300)} KD
                     </div>
@@ -4409,10 +4409,10 @@ function raceCut(): { w: number; h: number } | null {
               <div className="grn-display text-2xl italic">
                 NIGHT <span className="text-sodium-400">RACERS</span>
               </div>
-              <div className="grn-ar mt-1 text-base text-white/70" dir="rtl" lang="ar">
+              <div className="grn-ar mt-1 text-base text-white/85" dir="rtl" lang="ar">
                 متسابقو الليل
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-white/60">
+              <p className="mt-3 text-sm leading-relaxed text-white/75">
                 A midnight racer set on the Gulf Road — the corniche from
                 Sharq to Salmiya, its sodium lamps, its water towers and the
                 traffic you have to read your way through. Every car, character
@@ -4558,7 +4558,7 @@ function raceCut(): { w: number; h: number } | null {
                   className={`tap grn-panel flex items-center justify-center gap-2 px-3 py-3 transition ${
                     settings.clusterTheme === id
                       ? "border-sodium-400/80 bg-sodium-500/10 text-white"
-                      : "text-white/70 hover:border-white/30"
+                      : "text-white/85 hover:border-white/30"
                   }`}
                 >
                   <span
@@ -4585,14 +4585,14 @@ function raceCut(): { w: number; h: number } | null {
                   className={`tap grn-panel px-3 py-3 text-center transition ${
                     settings.speedUnit === id
                       ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/70 hover:border-white/30"
+                      : "text-white/85 hover:border-white/30"
                   }`}
                 >
                   <span className="grn-display text-base">{label}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-white/70">
+            <p className="mt-2 text-xs text-white/85">
               The race car&apos;s red cluster stays red under every theme. Speed on the HUD only —
               records and the garage stay in km/h.
             </p>
@@ -4609,14 +4609,14 @@ function raceCut(): { w: number; h: number } | null {
                   className={`tap grn-panel px-3 py-3 text-center capitalize transition ${
                     settings.quality === q
                       ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/70 hover:border-white/30"
+                      : "text-white/85 hover:border-white/30"
                   }`}
                 >
                   <span className="grn-display text-base">{q}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-white/70">
+            <p className="mt-2 text-xs text-white/85">
               Auto measures your frame rate for six seconds and drops glow and shadows if the
               device can&apos;t hold it; Balanced and Battery also cap Native. This tier is the
               effects — the resolution below is the pixels, and a resolution you choose there is
@@ -4635,7 +4635,7 @@ function raceCut(): { w: number; h: number } | null {
                   className={`tap grn-panel px-3 py-3 text-center transition ${
                     settings.resolution === r.value
                       ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/70 hover:border-white/30"
+                      : "text-white/85 hover:border-white/30"
                   }`}
                 >
                   <span className="grn-display block text-base leading-tight">{r.label}</span>
@@ -4656,21 +4656,21 @@ function raceCut(): { w: number; h: number } | null {
                     {formatBuffer(renderInfo.buffer[0], renderInfo.buffer[1])}
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/70">
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/85">
                   <span>
                     Window{" "}
-                    <span className="tnum text-white/70">
+                    <span className="tnum text-white/85">
                       {formatBuffer(renderInfo.css[0], renderInfo.css[1])}
                     </span>
                   </span>
                   <span>
                     Display{" "}
-                    <span className="tnum text-white/70">
+                    <span className="tnum text-white/85">
                       {formatBuffer(renderInfo.display[0], renderInfo.display[1])}
                     </span>
                   </span>
                   <span>
-                    <span className="tnum text-white/70">
+                    <span className="tnum text-white/85">
                       {(
                         (renderInfo.buffer[0] * renderInfo.buffer[1]) /
                         1e6
@@ -4692,7 +4692,7 @@ function raceCut(): { w: number; h: number } | null {
                   )}
               </div>
             )}
-            <p className="mt-2 text-xs text-white/70">
+            <p className="mt-2 text-xs text-white/85">
               Native is one rendered pixel per pixel of your display — 4K on a 4K panel, and only
               in fullscreen. The rest are fixed line counts fitted to your window&apos;s shape, so
               4K really is 2160 lines whatever size the window is: pick it above your display to
@@ -4712,7 +4712,7 @@ function raceCut(): { w: number; h: number } | null {
                   className={`tap grn-panel px-3 py-3 text-center transition ${
                     settings.cameraView === v.value
                       ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/70 hover:border-white/30"
+                      : "text-white/85 hover:border-white/30"
                   }`}
                 >
                   <span className="grn-display block text-base leading-tight">{v.label}</span>
@@ -4722,7 +4722,7 @@ function raceCut(): { w: number; h: number } | null {
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-white/70">
+            <p className="mt-2 text-xs text-white/85">
               Press <span className="text-white/75">C</span> during a race to cycle. Chase and
               Close follow the road, so the car yaws inside the shot and you can see what it is
               doing; Bonnet, Bumper and Cockpit are bolted to the shell and go where it goes —
@@ -4752,14 +4752,14 @@ function raceCut(): { w: number; h: number } | null {
                   className={`tap grn-panel px-2 py-3 text-center transition ${
                     settings.frameCap === v
                       ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/70 hover:border-white/30"
+                      : "text-white/85 hover:border-white/30"
                   }`}
                 >
                   <span className="grn-display text-sm">{label}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-white/70">
+            <p className="mt-2 text-xs text-white/85">
               Display follows your panel&apos;s own refresh rate. G-Sync sits a few frames under
               it, which is what keeps a variable-refresh screen inside its window instead of
               falling back to v-sync. Browsers lock rendering to v-sync and offer no way to
@@ -4771,13 +4771,13 @@ function raceCut(): { w: number; h: number } | null {
               Sky · <span className="grn-ar" lang="ar">السماء</span>
             </h3>
             {/* Picture */}
-            <h3 className="grn-label mt-6 text-xs text-white/70">
+            <h3 className="grn-label mt-6 text-xs text-white/85">
               PICTURE · <span className="grn-ar" lang="ar">الصورة</span>
             </h3>
             <label className="mt-3 flex items-center justify-between gap-3 text-sm">
               <span>
                 Auto exposure
-                <span className="block text-xs text-white/70">
+                <span className="block text-xs text-white/85">
                   Meters the scene and adapts, like an eye
                 </span>
               </span>
@@ -4890,7 +4890,7 @@ function raceCut(): { w: number; h: number } | null {
                 <label key={key} className="block">
                   <span className="flex items-baseline justify-between">
                     <span className="grn-label text-xs">{label}</span>
-                    <span className="grn-display text-sm text-white/70">
+                    <span className="grn-display text-sm text-white/85">
                       {Math.round(settings[key] * 100)}%
                     </span>
                   </span>
@@ -4906,7 +4906,7 @@ function raceCut(): { w: number; h: number } | null {
               ))}
             </div>
 
-            <p className="grn-label pb-2 text-center text-2xs text-white/60">{copyrightLine()}</p>
+            <p className="grn-label pb-2 text-center text-2xs text-white/75">{copyrightLine()}</p>
 
             <div className="h-10" />
           </div>
@@ -4992,7 +4992,7 @@ function raceCut(): { w: number; h: number } | null {
                 {cine.card.arabicName}
               </span>
             </div>
-            <div className="mt-1 flex items-center gap-2 text-xs text-white/70">
+            <div className="mt-1 flex items-center gap-2 text-xs text-white/85">
               <span
                 className="inline-block size-3 rounded-sm border border-white/25"
                 style={{ background: `#${cine.card.color.toString(16).padStart(6, "0")}` }}
@@ -5031,7 +5031,7 @@ function raceCut(): { w: number; h: number } | null {
             <div className="grn-display text-[clamp(2rem,7vw,3.4rem)] italic leading-none text-sodium-400 [text-shadow:0_0_26px_rgba(255,170,60,0.55),0_2px_18px_rgba(0,0,0,0.9)]">
               VS
             </div>
-            <div className="grn-ar-display text-sm text-white/60" lang="ar">ضد</div>
+            <div className="grn-ar-display text-sm text-white/75" lang="ar">ضد</div>
           </div>
 
           {/* Your side of the frame, mirrored on the right bar */}
@@ -5043,7 +5043,7 @@ function raceCut(): { w: number; h: number } | null {
               <div className="grn-display mt-0.5 text-[clamp(1.6rem,6vw,2.6rem)] italic leading-none text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.9)]">
                 {cine.you.name}
               </div>
-              <div className="mt-1 flex items-center justify-end gap-2 text-xs text-white/70">
+              <div className="mt-1 flex items-center justify-end gap-2 text-xs text-white/85">
                 <span>
                   LV {cine.you.level} <Flag code={cine.you.flag} />
                 </span>
@@ -5084,12 +5084,12 @@ function raceCut(): { w: number; h: number } | null {
                 label, it is a missing one. */}
             <div className="grn-label text-2xs tracking-[0.4em] text-gulf-300">Paused</div>
             <div className="grn-display mt-1 text-3xl italic">
-              PIT STOP <span className="grn-ar not-italic text-white/60" lang="ar">وقفة</span>
+              PIT STOP <span className="grn-ar not-italic text-white/75" lang="ar">وقفة</span>
             </div>
             {/* The controls live here now. The corner of the screen used
                 to carry them for the whole session, which made the
                 busiest box on the HUD a thing you read once. */}
-            <div className="mt-4 font-display text-xs leading-[1.5] tracking-wide text-white/70">
+            <div className="mt-4 font-display text-xs leading-[1.5] tracking-wide text-white/85">
               W/↑ accelerate · S/↓ brake · A D steer
               <br />Space drift · N nitro · F flash
               <br />M mute · B music · V voices
@@ -5101,7 +5101,7 @@ function raceCut(): { w: number; h: number } | null {
               <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-left text-xs text-white/80">
                 {padLayout(pad ?? "generic").map((r) => (
                   <div key={r.action} className="flex justify-between gap-3">
-                    <span className="text-white/60">{r.action}</span>
+                    <span className="text-white/75">{r.action}</span>
                     <span className="font-semibold">{r.glyph}</span>
                   </div>
                 ))}
