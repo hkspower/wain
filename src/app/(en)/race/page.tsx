@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import RaceClient from "./RaceClient";
+import StartupSplash from "./StartupSplash";
 
 export const metadata: Metadata = {
   title: { absolute: "Night Racers — متسابقو الليل" },
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function RacePage() {
-  return <RaceClient />;
+  return (
+    <>
+      <StartupSplash />
+      <RaceClient />
+    </>
+  );
 }
