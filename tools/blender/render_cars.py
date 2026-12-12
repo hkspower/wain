@@ -291,6 +291,17 @@ def studio(mn, mx, car_id=None):
         aim = (mx.x - 0.2 + w[3], mn.y + 0.95 + w[4], mn.z + 0.34 + w[5])
         v = studio_def.view_dir(waz, wel)
         loc = (aim[0] + v[0] * wd, aim[1] + v[1] * wd, aim[2] + v[2] * wd)
+    if args.shot == "rearflat":
+        # Straight on from behind, level, at one fixed scale: an orthographic frame
+        # 5.6 m wide, centred on the car's height, so no wing is cut off and every car
+        # is drawn at the same size (the old box fit framed each car separately).
+        cam_d.type = "ORTHO"
+        cam_d.ortho_scale = 5.6
+        cx = (mn.x + mx.x) / 2
+        cy = (mn.y + mx.y) / 2
+        cz = (mn.z + mx.z) / 2
+        loc = (float(cx), float(mx.y + 12.0), float(cz))
+        aim = (float(cx), float(cy), float(cz))
     if args.shot == "top":
         # Straight down, so every car is drawn at the same scale: the frame is 8 m
         # across, whatever the car's size.
