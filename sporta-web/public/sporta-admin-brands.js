@@ -1014,44 +1014,7 @@
     row.appendChild(save)
     card.appendChild(row)
 
-    // KNET through this CBK setup: laid out like the KNET editor's on/off row.
-    var via = cls('label', toggleRowClass())
-    via.style.cursor = 'pointer'
-    var viaText = cls('div', 'min-w-0')
-    viaText.style.flex = '1 1 16rem'
-    viaText.appendChild(cls('p', TITLE, 'Take KNET payments through this CBK setup'))
-    viaText.appendChild(cls('p', NOTE, 'One setup: KNET orders are sent to CBK’s page as KNET only, with the CBK credentials above. The Tranportal ID, password and resource key are not used while this is on. Needs the CBK credentials above to be saved first.'))
-    var viaStatus = cls('p', 'mt-0.5 text-xs', '')
-    viaStatus.setAttribute('role', 'status')
-    viaStatus.setAttribute('aria-live', 'polite')
-    viaText.appendChild(viaStatus)
-    var viaBox = document.createElement('input')
-    viaBox.type = 'checkbox'
-    viaBox.disabled = true
-    viaBox.style.cssText = 'width:1.5rem;height:1.5rem;flex:none;accent-color:var(--admin-action,#b34d00);cursor:pointer'
-    via.appendChild(viaText)
-    via.appendChild(viaBox)
-    call('payment_knet_via_cbk').then(function (r) {
-      if (r.ok && r.body && 'enabled' in r.body) { viaBox.checked = !!r.body.enabled; viaBox.disabled = false } else { viaStatus.textContent = MSG[r.body && r.body.error] || 'Could not read this setting.' }
-    })
-    viaBox.addEventListener('change', function () {
-      var want = viaBox.checked
-      viaBox.disabled = true
-      viaStatus.style.color = '#64748b'
-      viaStatus.textContent = 'Saving…'
-      call('payment_knet_via_cbk', { enabled: want }).then(function (r) {
-        viaBox.disabled = false
-        if (r.ok && r.body && 'enabled' in r.body) {
-          viaBox.checked = !!r.body.enabled
-          viaStatus.style.color = '#c2410c'
-          viaStatus.textContent = r.body.enabled ? 'On: KNET orders now pay through CBK.' : 'Off: KNET uses its own Tranportal setup.'
-        } else {
-          viaBox.checked = !want
-          viaStatus.style.color = '#be123c'
-          viaStatus.textContent = MSG[r.body && r.body.error] || 'Could not save.'
-        }
-      })
-    })
+    // (The 'Take KNET payments through this CBK setup' switch was removed, owner 2026-12-12: remove T-Pay.)
 
     function show(b) { Object.keys(inputs).forEach(function (k) { inputs[k].value = b[k] || '' }) }
     function fail(r) {

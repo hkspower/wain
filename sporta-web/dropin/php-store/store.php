@@ -3324,15 +3324,6 @@ function store_gateway_ready(string $method, ?string $configPath = null): bool {
     $folder = store_gateway_directory($method);
     if ($folder === null) return false;
     try {
-        // KNET through CBK ("one setup", admin.php payment_knet_via_cbk): pay.php hands the order to the CBK page with the
-        // T-Pay credentials, so KNET is ready exactly when the CBK side is. The direct Tranportal fields are not used then.
-        if ($method === 'knet') {
-            $cbkFolder = store_gateway_directory('tpay');
-            $cbk = $cbkFolder === null ? null : store_load_gateway_config(sporta_config_path('tpay', $cbkFolder . '/config.php'));
-            if (is_array($cbk) && !empty($cbk['knet_via_cbk'])) {
-                return store_payment_config_ready('tpay', $cbk);
-            }
-        }
         $path = $configPath ?? sporta_config_path($method, $folder . '/config.php');
         $cfg = store_load_gateway_config($path);
         return $cfg !== null && store_payment_config_ready($method, $cfg);

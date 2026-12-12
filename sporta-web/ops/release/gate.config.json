@@ -177,7 +177,6 @@
       "native",
       "admin-storefront",
       "native-e2e",
-      "knet-via-cbk",
       "checkout-methods",
       "knet",
       "knet-refund",
@@ -206,7 +205,6 @@
       "xbrl-ui",
       "native",
       "native-e2e",
-      "knet-via-cbk",
       "knet-ids",
       "checkout-methods",
       "knet",
@@ -2453,21 +2451,6 @@
       "minOk": 26,
       "parse": "auto",
       "measuredSec": 19,
-      "quick": false,
-      "triggers": [
-        "@php-all",
-        "@rig",
-        "@storefront-js"
-      ]
-    },
-    {
-      "name": "knet-via-cbk",
-      "needs": "rig",
-      "parallelSafe": false,
-      "timeoutSec": 600,
-      "minOk": 24,
-      "parse": "auto",
-      "measured": false,
       "quick": false,
       "triggers": [
         "@php-all",

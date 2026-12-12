@@ -8,60 +8,8 @@
 declare(strict_types=1);
 require __DIR__ . '/knet.php';
 knet_require_https();
-// ONE SETUP FOR BOTH: if the CBK hosted config (the 'tpay' file, pay/config.php) has `knet_via_cbk` on,
-// KNET is taken there with PayType 1 — same ClientId/Secret/ENCRP_KEY, no
-// Tranportal credentials. The customer is handed to /pay/pay.php with the same
-// track id (the storefront only knows this URL); the order stays a KNET order.
-// Off or missing means "carry on with classic KNET below". A CBK config that
-// EXISTS but cannot be read is different: its switch may be on, and carrying on
-// would send the customer to the Tranportal gateway when the shop meant CBK
-// (K-063 / CBK hosted setup: one KNET setup, two connections). That stops the
-// payment instead (fail closed), with a 503 and no payment started.
-$cbkSwitch = (static function (): bool {
-    $p = null;
-    try {
-        $p = knet_config_path('tpay', dirname(__DIR__) . '/pay/config.php');
-        if (!is_file($p)) return false;
-    } catch (Throwable $e) {
-        $p = null;
-    }
-    $c = null;
-    if ($p !== null) {
-        // Output buffered: a byte before <?php in the file (a BOM) would be sent
-        // before the Location header and leave a blank 200 (the store's loader
-        // does the same).
-        ob_start();
-        try {
-            $c = require $p;
-        } catch (Throwable $e) {
-            $c = null;
-        }
-        ob_end_clean();
-    }
-    if (!is_array($c)) {
-        http_response_code(503);
-        header('Content-Type: text/plain; charset=utf-8');
-        echo "Payments are temporarily unavailable. Please try again shortly.\n";
-        exit;
-    }
-    return !empty($c['knet_via_cbk']);
-})();
-if ($cbkSwitch) {
-    $handoffTrack = trim((string) (($_POST + $_GET)['trackid'] ?? ''));
-    $handoffLang = strtolower(trim((string) (($_POST + $_GET)['lang'] ?? '')));
-    // The same strict track id as the classic path below, checked BEFORE the redirect: a bad or missing id used to
-    // answer 302 to the CBK page (the scan on 2026-12-02 saw 302 for a missing id, symbols, too long, and a POST injection).
-    // Now it answers 400 with no redirect, like the classic path.
-    if (!preg_match('/^[A-Za-z0-9]{1,30}$/', $handoffTrack)) {
-        http_response_code(400);
-        header('Content-Type: text/plain; charset=utf-8');
-        exit('Invalid track id.');
-    }
-    $to = '/pay/pay.php?trackid=' . rawurlencode($handoffTrack)
-        . ($handoffLang === 'ar' || $handoffLang === 'en' ? '&lang=' . $handoffLang : '');
-    header('Location: ' . $to, true, 302);
-    exit;
-}
+// KNET is always taken on the classic Tranportal endpoint below. The one-setup KNET-through-CBK redirect was removed
+// (owner, 2026-12-12: remove T-Pay); /pay/pay.php still takes T-Pay orders and in-flight callbacks.
 $cfg = knet_with_store_db(knet_load_config(__DIR__ . '/config.php'));
 
 // Ten starts a minute per client, before anything else is read. Every start

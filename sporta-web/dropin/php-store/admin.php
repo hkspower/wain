@@ -1005,25 +1005,16 @@ if ($r === 'payment_config') {
         // limits as above are applied to the slot being activated, and the switch
         // is refused. Presence is deliberately NOT required here: a shop that never
         // set up T-Pay must still be able to move KNET to Production. The
-        // knet_via_cbk rule below covers presence when CBK is the card path.
+        // (KNET through CBK was removed, so no rule ties KNET presence to the CBK credentials.)
         if ($other === 'tpay') {
             if (strlen((string)($otherCfg[$env . '_client_id'] ?? '')) > 50) store_fail('client_id_too_long');
             if (strlen((string)($otherCfg[$env . '_client_secret'] ?? '')) > 100) store_fail('client_secret_too_long');
         }
         $otherNext = store_payment_apply_env($otherCfg, $other, $env);
     }
-    // KNET through CBK uses the CBK credentials: Production without CBK
-    // production credentials would send every card payment to a dead login.
-    $cbkAfter = $gateway === 'tpay' ? $next : ($otherNext ?? $otherCfg);
-    if ($env === 'production' && is_array($cbkAfter) && !empty($cbkAfter['knet_via_cbk'])
-        && (!$isConfigured($cbkAfter['production_client_id'] ?? '') || !$isConfigured($cbkAfter['production_client_secret'] ?? '')
-            || !$isConfigured($cbkAfter['production_encrp_key'] ?? ''))) {
-        store_fail('cbk_production_credentials_required');
-    }
-    // Direct KNET (the switch off) uses the Tranportal credentials: moving it
-    // to Production from the CBK block must not leave the card path blank.
+    // KNET is taken on the Tranportal credentials: moving it to Production from the CBK block must not leave the card path blank.
     $knetAfter = $gateway === 'knet' ? $next : ($otherNext ?? $otherCfg);
-    if ($env === 'production' && is_array($knetAfter) && !(is_array($cbkAfter) && !empty($cbkAfter['knet_via_cbk']))
+    if ($env === 'production' && is_array($knetAfter)
         && (!$isConfigured($knetAfter['tranportal_id'] ?? '') || !$isConfigured($knetAfter['tranportal_password'] ?? '')
             || strlen((string)($knetAfter['resource_key'] ?? '')) !== 16)) {
         store_fail('knet_production_credentials_required');
@@ -1148,51 +1139,7 @@ if ($r === 'payment_server_ips') {
     store_out($shape($next));
 }
 
-// ------------------------------------------- KNET through the CBK (T-Pay) setup
-// CBK's hosted page takes KNET (tij_MerchPayType 1) and T-Pay (2) with the SAME
-// ClientId / ClientSecret / ENCRP_KEY. `knet_via_cbk` in the T-Pay config makes
-// a KNET order be paid there instead of through the classic Tranportal
-// endpoint, so one set of credentials covers both. Off by default. It can only
-// be switched ON while the T-Pay credentials are really filled in; switching it
-// off is always allowed, and it takes effect on the next payment.
-if ($r === 'payment_knet_via_cbk') {
-    $path = sporta_config_path('tpay', dirname(__DIR__) . '/pay/config.php');
-    $cfg = is_file($path) ? require $path : null;
-    if (!is_array($cfg)) store_fail('config_missing', 409);
-    $ready = static fn (array $c): bool => store_clean_identifier($c['client_id'] ?? '') !== ''
-        && store_clean_identifier($c['client_secret'] ?? '') !== ''
-        && store_clean_identifier($c['encrp_key'] ?? '') !== '';
-    $shape = static fn (array $c): array => ['enabled' => !empty($c['knet_via_cbk']), 'tpay_ready' => $ready($c)];
-
-    if ($method === 'GET') store_out($shape($cfg));
-    if ($method !== 'POST') store_fail('method_not_allowed', 405);
-    if (($_SERVER['HTTP_X_SPORTA_ADMIN'] ?? '') !== '1') store_fail('bad_request', 400);
-    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 1024) store_fail('request_too_large', 413);
-
-    $body = store_body(1024);
-    if (!array_key_exists('enabled', $body) || !is_bool($body['enabled'])) store_fail('invalid_value');
-    if ($body['enabled'] && !$ready($cfg)) store_fail('tpay_credentials_required', 409);
-    $next = $cfg;
-    $next['knet_via_cbk'] = $body['enabled'];
-
-    $tmp = $path . '.tmp.' . bin2hex(random_bytes(6));
-    $php = "<?php\n// Managed by Sporta Backends. Secrets are never returned to the browser.\nreturn "
-        . var_export($next, true) . ";\n";
-    // PHP-16: created 0600 from the start (umask 0177), not chmodded afterwards.
-    $oldUmask = umask(0177);
-    $written = file_put_contents($tmp, $php, LOCK_EX);
-    umask($oldUmask);
-    if ($written === false) store_fail('config_not_writable', 500);
-    @chmod($tmp, 0600);
-    if (!@rename($tmp, $path)) {
-        @unlink($tmp);
-        store_fail('config_not_writable', 500);
-    }
-    clearstatcache(true, $path);
-    if (function_exists('opcache_invalidate')) @opcache_invalidate($path, true);
-    store_admin_event($db, $admin, $body['enabled'] ? 'knet_via_cbk_on' : 'knet_via_cbk_off');
-    store_out($shape($next));
-}
+// KNET through the CBK setup (payment_knet_via_cbk) was removed (owner, 2026-12-12: remove T-Pay).
 
 // A signed-in operator needs to know whether KNET and T-Pay are actually
 // ready, but merchant credentials must never cross the server boundary. This

@@ -250,10 +250,8 @@ function cbk_attempt_ref(array $cfg, string $trackid): string
         throw new RuntimeException('orders database is not configured');
     }
     $pdo = cbk_pdo($cfg);
-    // The methods this setup may take: T-Pay always, KNET only when
-    // `knet_via_cbk` is on (see cbk_method_ok). A fixed list, never input.
+    // The methods this setup may take: T-Pay only (KNET through CBK was removed). A fixed list, never input.
     $methods = ['tpay'];
-    if (!empty($cfg['knet_via_cbk'])) $methods[] = 'knet';
     $in = implode(',', array_fill(0, count($methods), '?'));
     $st = $pdo->prepare(
         "update orders set pay_attempt = last_insert_id(pay_attempt + 1)
@@ -342,19 +340,16 @@ function cbk_attempt_ref_matches_order(string $ref, string $trackid): bool
     return hash_equals(substr($trackid, 0, max(1, 30 - strlen($suffix))) . $suffix, $ref);
 }
 
-// ONE SETUP FOR BOTH. CBK's hosted page takes KNET and T-Pay with the same
-// ClientId / ClientSecret / ENCRP_KEY; only tij_MerchPayType differs (manual:
-// '1' = KNET only, '2' = T-Pay only, '' = the customer chooses). With
-// `knet_via_cbk` on in THIS config, an order paid "by KNET" is taken here with
-// PayType 1 instead of through the classic Tranportal endpoint (/knet), so no
-// separate Tranportal ID / password / resource key is needed. Off by default.
+// CBK's hosted page takes T-Pay with the ClientId / ClientSecret / ENCRP_KEY in this config (manual: tij_MerchPayType
+// '2' = T-Pay only). KNET through CBK was removed (owner, 2026-12-12); KNET stays on the Tranportal endpoint.
 //
 // The pay type follows the ORDER's own payment method, read from the database;
 // the browser never names it, so a T-Pay order cannot be paid as KNET or the
 // reverse by editing a URL.
 function cbk_method_ok(array $cfg, string $method): bool
 {
-    return $method === 'tpay' || ($method === 'knet' && !empty($cfg['knet_via_cbk']));
+    // KNET through CBK was removed (owner, 2026-12-12). Orders already placed as KNET stay on the classic endpoint.
+    return $method === 'tpay';
 }
 
 function cbk_pay_type(string $method): string
