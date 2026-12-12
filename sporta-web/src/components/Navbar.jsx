@@ -92,23 +92,9 @@ export default function Navbar() {
           itself: at 390px the language toggle sat flush against the left edge
           and the search icon against the right, with no 16px gutter at all. */}
       <nav className="mx-auto flex max-w-7xl items-center py-2 sm:py-3">
-      <div className="flex w-full items-center justify-between px-4">
-        {/* language toggle (left).
-            aria-label, because the visible text is the TARGET language ("AR")
-            and on its own that is the button's whole accessible name — a
-            screen reader announced "AR, button" with nothing to say what
-            pressing it does. The label was already written and translated in
-            a11y.switchLang and simply never used. lang= on the label so the
-            Arabic is announced by an Arabic voice when the page is English. */}
-        <button
-          onClick={toggle}
-          aria-label={t.a11y.switchLang}
-          className="tap flex items-center justify-center gap-1 rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-white/90 hover:border-brand hover:text-brand-bright"
-        >
-          <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
-        </button>
-
-        {/* logo (center) — official mark, white variant for dark header.
+      <div className="flex w-full flex-col items-center gap-2 px-4">
+        {/* Row 1: the logo, centred on its own line. */}
+        {/* logo (centred) — official mark, white variant for dark header.
             Dark surface, so the white logo; the WebP is the same mark (600x184,
             the real size of the file, so the declared ratio is the true one).
             alt is empty on purpose: the link itself is labelled "Sporta — home"
@@ -120,41 +106,50 @@ export default function Navbar() {
           </picture>
         </NavLink>
 
-        {/* actions (right) */}
-        <div className="flex items-center gap-0.5 sm:gap-3">
-          <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
-            <IconBag size={22} />
-            {count > 0 && (
-              <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
-                {count}
-              </span>
-            )}
-          </button>
-          {/* Was hidden below 640px, which left the wishlist with no entry
-              point at all on a phone — the route existed and nothing linked to
-              it. There is room for it. */}
-          <Link to="/wishlist" className="tap relative flex items-center justify-center" aria-label={t.a11y.wishlist}>
-            <IconHeart size={22} filled={wishCount > 0} />
-            {wishCount > 0 && (
-              <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
-                {wishCount}
-              </span>
-            )}
-          </Link>
+        {/* Row 2: every top-bar control on one centred line: language, bag, wishlist, theme, search. */}
+        <div className="flex w-full items-center justify-center gap-4 sm:gap-6">
           <button
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? t.theme.light : t.theme.dark}
-            className="tap flex items-center justify-center transition hover:scale-110"
+            onClick={toggle}
+            aria-label={t.a11y.switchLang}
+            className="tap flex items-center justify-center gap-1 rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-white/90 hover:border-brand hover:text-brand-bright"
           >
-            {theme === 'dark' ? <IconSun size={20} /> : <IconMoon size={20} />}
+            <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
           </button>
-          <button
-            onClick={() => setSearchOpen(true)}
-            aria-label={t.search.title}
-            className="tap flex items-center justify-center transition hover:scale-110"
-          >
-            <IconSearch size={22} />
-          </button>
+          <div className="contents">
+            <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
+              <IconBag size={22} />
+              {count > 0 && (
+                <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
+                  {count}
+                </span>
+              )}
+            </button>
+            {/* Was hidden below 640px, which left the wishlist with no entry
+                point at all on a phone — the route existed and nothing linked to
+                it. There is room for it. */}
+            <Link to="/wishlist" className="tap relative flex items-center justify-center" aria-label={t.a11y.wishlist}>
+              <IconHeart size={22} filled={wishCount > 0} />
+              {wishCount > 0 && (
+                <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
+                  {wishCount}
+                </span>
+              )}
+            </Link>
+            <button
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? t.theme.light : t.theme.dark}
+              className="tap flex items-center justify-center transition hover:scale-110"
+            >
+              {theme === 'dark' ? <IconSun size={20} /> : <IconMoon size={20} />}
+            </button>
+            <button
+              onClick={() => setSearchOpen(true)}
+              aria-label={t.search.title}
+              className="tap flex items-center justify-center transition hover:scale-110"
+            >
+              <IconSearch size={22} />
+            </button>
+          </div>
         </div>
       </div>
       </nav>
