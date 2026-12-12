@@ -132,22 +132,25 @@ export default function Navbar() {
           and the search icon against the right, with no 16px gutter at all. */}
       <nav className="mx-auto flex max-w-7xl items-center py-2 sm:py-3">
       <div className="flex w-full flex-row items-center justify-between gap-4 px-4">
-        {/* One row: the logo at the start edge, every icon at the end edge (owner, 2026-12-12: "icons at one row with logo, all icons same side"). */}
+        {/* One row, three parts: the Kuwait clock on the start edge, the logo centred, the language switch and the bag on the end edge. */}
+        <div className="flex shrink-0 items-center">
+          <KuwaitClock lang={lang} />
+        </div>
+        {/* logo, centred between the clock and the icons. (owner, 2026-12-12: "icons at one row with logo, all icons same side"). */}
         {/* logo (centred) — official mark, white variant for dark header.
             Dark surface, so the white logo; the WebP is the same mark (600x184,
             the real size of the file, so the declared ratio is the true one).
             alt is empty on purpose: the link itself is labelled "Sporta — home"
             (t.a11y.homeLink), so the picture adds nothing a screen reader needs. */}
-        <NavLink to="/" aria-label={t.a11y.homeLink} className="flex min-h-11 items-center">
+        <NavLink to="/" aria-label={t.a11y.homeLink} className="flex min-h-11 flex-1 items-center justify-center">
           <picture>
             <source type="image/webp" srcSet="/logo-white.webp" />
             <img src="/logo-white.png" alt="" width="600" height="184" decoding="async" className="h-8 w-auto md:h-9" />
           </picture>
         </NavLink>
 
-        {/* The icons, all on the end side of the same row as the logo: the Kuwait clock, the language switch, the bag. */}
+        {/* The icons on the end side: the language switch and the bag. */}
         <div className="flex items-center justify-end gap-3 sm:gap-5">
-          <KuwaitClock lang={lang} />
           <button
             onClick={toggle}
             aria-label={t.a11y.switchLang}
