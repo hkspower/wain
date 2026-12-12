@@ -27221,3 +27221,147 @@
   } catch (e) { /* the admin keeps working without the Apple card */ }
 })()
 /* ===== ADMIN APPLE SIGN-IN 1212 - end ============================================= */
+
+/* ===== ADMIN PASSWORD RESET 1212 ================================================
+ * Owner request 2026-12-12: "make reset password". The server has the flow (api/admin.php: forgot_password sends a link to
+ * /backends#reset=<token>, valid 30 minutes and once; reset_password takes the token and a new password of at least 12
+ * characters). The sign-in screen had no way to start it and no screen to finish it. This block adds both:
+ *   1. on the sign-in form (the one with an e-mail box and a password box): a "Forgot password?" button that opens a small
+ *      box for the e-mail address and sends it to forgot_password. The answer is the same whether or not the address exists.
+ *   2. when the page opens on /backends#reset=<64 hex>: a box "Choose a new password" above the sign-in form; Save sends it
+ *      to reset_password, then the hash is removed from the address bar.
+ * Nothing is stored, nothing is logged, and only these two POSTs are made. The look is one small card, in both languages.
+ * No timer of its own: the sign-in form is looked at a few times after load and after a change of the address.
+ * ======================================================================== */
+;(function () {
+  'use strict'
+  try {
+  if (location.pathname.indexOf('/backends') !== 0) return
+  if (window.__sportaPwReset) return
+  try { Object.defineProperty(window, '__sportaPwReset', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+
+  var API = '/api/admin.php', MARK = 'data-sporta-pw'
+  var STR = {
+    en: {
+      forgot: 'Forgot password?', sendTitle: 'Reset your password',
+      sendHint: 'Enter the e-mail address of the administrator account. If it belongs to an administrator, a link valid for 30 minutes is sent to it.',
+      send: 'Send reset link', mail: 'Enter the e-mail address.',
+      sent: 'If that address belongs to an administrator, a reset link is on its way. Check the inbox and the spam folder.',
+      setTitle: 'Choose a new password', setHint: 'At least 12 characters. The link works once.', newPw: 'New password',
+      save: 'Save new password', short: 'Use at least 12 characters.',
+      done: 'Your password is changed. Sign in with the new password.',
+      bad: 'This link is not valid any more. Ask for a new one.', failed: 'Could not send. Try again in a minute.', busy: 'Please wait…'
+    },
+    ar: {
+      forgot: 'نسيت كلمة المرور؟', sendTitle: 'استعادة كلمة المرور',
+      sendHint: 'اكتب البريد الإلكتروني لحساب المدير. إن كان لأحد المديرين فسيُرسل إليه رابط صالح لمدة 30 دقيقة.',
+      send: 'إرسال رابط الاستعادة', mail: 'اكتب البريد الإلكتروني.',
+      sent: 'إن كان هذا العنوان لأحد المديرين فسيصل رابط الاستعادة قريبًا. تحقّق من الوارد ومن الرسائل غير المرغوبة.',
+      setTitle: 'اختر كلمة مرور جديدة', setHint: '12 حرفًا على الأقل. الرابط يعمل مرة واحدة.', newPw: 'كلمة المرور الجديدة',
+      save: 'حفظ كلمة المرور الجديدة', short: 'استخدم 12 حرفًا على الأقل.',
+      done: 'تم تغيير كلمة المرور. سجّل الدخول بها.',
+      bad: 'هذا الرابط لم يعد صالحًا. اطلب رابطًا جديدًا.', failed: 'تعذّر الإرسال. حاول بعد دقيقة.', busy: 'انتظر…'
+    }
+  }
+  function lang() { return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en' }
+  function t(k) { var s = STR[lang()] || STR.en; return s[k] != null ? s[k] : STR.en[k] }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
+  function post(route, body) {
+    return fetch(API + '?r=' + route, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Sporta-Admin': '1' },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().catch(function () { return null }).then(function (j) { return { ok: r.ok, status: r.status, body: j } })
+    })
+  }
+  function ensureStyle() {
+    if (document.getElementById('pw-style')) return
+    var s = el('style'); s.id = 'pw-style'
+    s.textContent = '[' + MARK + ']{margin-top:1rem;padding:1rem;border:1px solid #e5e7eb;border-radius:12px;background:#fff;color:#1f2937;display:grid;gap:.5rem}' +
+      '[' + MARK + '] h3{margin:0;font-size:1rem;font-weight:700}[' + MARK + '] p{margin:0;font-size:.875rem;color:#4b5563}' +
+      '[' + MARK + '] input{min-height:2.75rem;padding:.5rem .75rem;border:1px solid #cbd5e1;border-radius:10px;font:inherit;width:100%;box-sizing:border-box}' +
+      '[' + MARK + '] .pw-go{min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:10px;background:#334155;color:#fff;font-weight:700;cursor:pointer}' +
+      '[' + MARK + '] .pw-go:disabled{opacity:.6;cursor:default}' +
+      '.pw-link{background:none;border:0;padding:.5rem 0;min-height:2.75rem;color:#b34d00;font-weight:600;cursor:pointer;text-align:start}' +
+      '.pw-msg{font-weight:600;font-size:.875rem}'
+    document.head.appendChild(s)
+  }
+  function card(title, hint) {
+    var c = el('section', '', null); c.setAttribute(MARK, '1')
+    c.appendChild(el('h3', '', title)); c.appendChild(el('p', '', hint))
+    return c
+  }
+  function clearHash() { try { history.replaceState(null, '', location.pathname + location.search) } catch (e) { /* the address bar keeps it: harmless */ } }
+
+  // 1. the sign-in form: the Forgot password button and its box
+  function attachForgot(form) {
+    if (form.querySelector('[' + MARK + '-link]')) return
+    var link = el('button', 'pw-link', t('forgot')); link.type = 'button'; link.setAttribute(MARK + '-link', '1')
+    var box = null
+    link.addEventListener('click', function () {
+      if (box) { box.remove(); box = null; return }
+      box = card(t('sendTitle'), t('sendHint'))
+      var email = el('input'); email.type = 'email'; email.autocomplete = 'email'; email.setAttribute('aria-label', t('sendTitle'))
+      var go = el('button', 'pw-go', t('send')); go.type = 'button'
+      var msg = el('p', 'pw-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite')
+      go.addEventListener('click', function () {
+        var v = email.value.trim()
+        if (!v) { msg.textContent = t('mail'); return }
+        go.disabled = true; msg.textContent = t('busy')
+        post('forgot_password', { email: v }).then(function (r) {
+          go.disabled = false
+          msg.textContent = r.ok ? t('sent') : t('failed')
+        }).catch(function () { go.disabled = false; msg.textContent = t('failed') })
+      })
+      box.appendChild(email); box.appendChild(go); box.appendChild(msg)
+      form.parentNode.insertBefore(box, form.nextSibling)
+      email.focus()
+    })
+    form.appendChild(link)
+  }
+
+  // 2. the reset link: the new password box above the sign-in form
+  function showReset(token, form) {
+    if (document.querySelector('[' + MARK + '-reset]')) return
+    var c = card(t('setTitle'), t('setHint')); c.setAttribute(MARK + '-reset', '1')
+    var pw = el('input'); pw.type = 'password'; pw.autocomplete = 'new-password'; pw.setAttribute('aria-label', t('newPw'))
+    var go = el('button', 'pw-go', t('save')); go.type = 'button'
+    var msg = el('p', 'pw-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite')
+    go.addEventListener('click', function () {
+      if (pw.value.length < 12) { msg.textContent = t('short'); return }
+      go.disabled = true; msg.textContent = t('busy')
+      post('reset_password', { token: token, password: pw.value }).then(function (r) {
+        if (r.ok) {
+          pw.value = ''; pw.disabled = true; go.disabled = true; msg.textContent = t('done'); clearHash()
+          return
+        }
+        go.disabled = false
+        var e = r.body && r.body.error
+        msg.textContent = e === 'password_length' ? t('short') : (r.status === 400 ? t('bad') : t('failed'))
+      }).catch(function () { go.disabled = false; msg.textContent = t('failed') })
+    })
+    c.appendChild(pw); c.appendChild(go); c.appendChild(msg)
+    form.parentNode.insertBefore(c, form)
+  }
+
+  function scan() {
+    var pwIn = document.querySelector('input[type=password]')
+    if (!pwIn) return
+    var form = pwIn.closest('form')
+    // only the sign-in form (it has the e-mail box), never a change-password form inside the admin
+    if (!form || !form.querySelector('input[type=email], input[name=username]')) return
+    ensureStyle()
+    attachForgot(form)
+    var m = /^#reset=([a-f0-9]{64})$/.exec(location.hash || '')
+    if (m) showReset(m[1], form)
+  }
+  function soon() {
+    try { scan() } catch (e) { /* the sign-in screen keeps what it drew */ }
+    ;[300, 900, 2000, 4000].forEach(function (ms) { setTimeout(function () { try { scan() } catch (e) { /* as above */ } }, ms) })
+  }
+  window.addEventListener('hashchange', soon)
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon, { once: true }); else setTimeout(soon, 300)
+  } catch (e) {}
+})()
+/* ===== ADMIN PASSWORD RESET 1212 - end ============================================ */
