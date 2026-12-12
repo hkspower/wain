@@ -36,7 +36,7 @@ export default function ArabicHome() {
           </p>
           <h1 className="site-h mx-auto max-w-3xl text-4xl font-bold text-white sm:text-6xl">
             {AR.home.title}{" "}
-            <span className="bg-gradient-to-l from-brand-600 to-brand-400 bg-clip-text text-transparent">
+            <span className="whitespace-nowrap bg-gradient-to-l from-brand-600 to-brand-400 bg-clip-text text-transparent">
               {AR.home.titleAccent}
             </span>
           </h1>
@@ -73,7 +73,7 @@ export default function ArabicHome() {
       {/* Frames */}
       <section className="bg-night-900">
         <div className="site-section">
-          <h2 className="site-h text-2xl font-bold text-white sm:text-3xl">{AR.home.fromRoad}</h2>
+          <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">{AR.home.fromRoad}</h2>
           <p className="mt-1 text-center text-white/60">{AR.home.fromRoadBody}</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {GALLERY.slice(1, 4).map((g) => (
