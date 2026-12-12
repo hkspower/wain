@@ -109,6 +109,146 @@ function PasscodeSettings() {
   )
 }
 
+// Two-step sign-in for this administrator: an authenticator app code at each sign-in (api/admin.php mfa_status,
+// mfa_start, mfa_confirm, mfa_cancel). The setup key is shown once; the recovery codes that come back with a
+// confirmed setup are shown once too, and must be saved. Turning it off is not offered here (the server has no route).
+function TwoStepSettings() {
+  const [info, setInfo] = useState({ loading: true, enabled: false, error: false })
+  const [password, setPassword] = useState('')
+  const [setup, setSetup] = useState(null) // { secret, uri } while a setup is open
+  const [code, setCode] = useState('')
+  const [codes, setCodes] = useState(null) // recovery codes, shown once after a confirmed setup
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState({ text: '', ok: false })
+
+  useEffect(() => {
+    let alive = true
+    phpAdmin('mfa_status').then(({ status, data }) => {
+      if (!alive) return
+      setInfo(status === 200 ? { loading: false, enabled: !!data?.enabled, error: false } : { loading: false, enabled: false, error: true })
+    }).catch(() => { if (alive) setInfo({ loading: false, enabled: false, error: true }) })
+    return () => { alive = false }
+  }, [])
+
+  function failure(status, token) {
+    if (status === 0) return 'Cannot reach the server. Check that the site is up, then retry.'
+    if (status === 401 && token === 'bad_credentials') return 'That password is not right.'
+    if (status === 401 && token === 'bad_code') return 'That code is not right. Check the app and try again.'
+    if (status === 401 || token === 'setup_expired') return 'This setup has ended. Start again.'
+    if (status === 409 && token === 'already_enabled') return 'Two-step sign-in is already on.'
+    if (status === 409) return 'This setup changed. Start again.'
+    if (status === 429) return 'Too many attempts. Start again in a few minutes.'
+    if (status === 503 && token === 'mfa_storage_missing') return 'Two-step sign-in cannot be set up on this server yet (the recovery-code table is missing).'
+    return 'Could not save. Try again.'
+  }
+
+  async function start(e) {
+    e.preventDefault()
+    setBusy(true); setMsg({ text: '', ok: false })
+    const { status, data } = await phpAdmin('mfa_start', { method: 'POST', body: { password } }).catch(() => ({ status: 0, data: null }))
+    setBusy(false)
+    setPassword('')
+    if (status === 200 && data?.secret) setSetup({ secret: data.secret, uri: data.uri })
+    else setMsg({ text: failure(status, data?.error), ok: false })
+  }
+
+  async function confirm(e) {
+    e.preventDefault()
+    setBusy(true); setMsg({ text: '', ok: false })
+    const { status, data } = await phpAdmin('mfa_confirm', { method: 'POST', body: { code } }).catch(() => ({ status: 0, data: null }))
+    setBusy(false)
+    if (status === 200 && data?.enabled) {
+      setSetup(null); setCode(''); setCodes(Array.isArray(data.recovery_codes) ? data.recovery_codes : [])
+      setInfo({ loading: false, enabled: true, error: false })
+      setMsg({ text: 'Two-step sign-in is on. Save the recovery codes below.', ok: true })
+    } else {
+      setMsg({ text: failure(status, data?.error), ok: false })
+      if (status === 401 || status === 409 || status === 429) setSetup(null)
+    }
+  }
+
+  async function cancel() {
+    await phpAdmin('mfa_cancel', { method: 'POST', body: {} }).catch(() => null)
+    setSetup(null); setCode(''); setMsg({ text: '', ok: false })
+  }
+
+  const field = 'mt-1.5 w-full max-w-xs rounded-xl border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100'
+  return (
+    <section aria-labelledby="twostep-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
+      <h2 id="twostep-heading" className="font-semibold text-slate-800">Two-step sign-in</h2>
+      <p className="mt-2">
+        At each sign-in, after your password, enter the six-digit code from an authenticator app (Google Authenticator, Microsoft
+        Authenticator, 1Password and similar).
+      </p>
+      <p className="mt-2 font-semibold text-slate-800" role="status">
+        {info.loading ? 'Checking…'
+          : info.error ? 'Could not read the two-step setting.'
+          : info.enabled ? 'Two-step sign-in is on.'
+          : 'Two-step sign-in is off.'}
+      </p>
+
+      {!info.loading && !info.error && !info.enabled && !setup && !codes && (
+        <form onSubmit={start} className="mt-4 space-y-4">
+          <div>
+            <label htmlFor="twostep-password" className="block font-bold text-slate-800">Your password</label>
+            <input id="twostep-password" type="password" required autoComplete="current-password" value={password}
+              onChange={(e) => setPassword(e.target.value)} className={field} />
+          </div>
+          <button type="submit" disabled={busy || !password}
+            className="min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+            Set up two-step sign-in
+          </button>
+        </form>
+      )}
+
+      {setup && (
+        <div className="mt-4 space-y-4">
+          <p>
+            In your authenticator app, add an account: choose "enter a setup key" and type this key. On a phone you can also open the
+            link below.
+          </p>
+          <p dir="ltr" className="break-all rounded-xl bg-slate-100 px-3 py-2 font-mono text-base text-slate-900">{setup.secret}</p>
+          <a href={setup.uri} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline underline-offset-2">Open in the authenticator app</a>
+          <form onSubmit={confirm} className="space-y-4">
+            <div>
+              <label htmlFor="twostep-code" className="block font-bold text-slate-800">Six-digit code from the app</label>
+              <input id="twostep-code" type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6}
+                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className={field} dir="ltr" />
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button type="submit" disabled={busy || code.length !== 6}
+                className="min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+                Turn on
+              </button>
+              <button type="button" onClick={cancel} disabled={busy}
+                className="min-h-11 rounded-xl border border-slate-400 px-5 py-2.5 font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {codes && (
+        <div className="mt-4 space-y-3">
+          <p className="font-semibold text-slate-800">Recovery codes: each works once if you lose the app. Save them now; they are not shown again.</p>
+          <ul dir="ltr" className="grid grid-cols-2 gap-2 font-mono text-base text-slate-900">
+            {codes.map((c) => <li key={c} className="rounded-lg bg-slate-100 px-3 py-2">{c}</li>)}
+          </ul>
+          <button type="button" onClick={() => setCodes(null)}
+            className="min-h-11 rounded-xl border border-slate-400 px-5 py-2.5 font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-600">
+            I have saved them
+          </button>
+        </div>
+      )}
+
+      {msg.text && (
+        <p role="alert" className={`mt-3 font-semibold ${msg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{msg.text}</p>
+      )}
+    </section>
+  )
+}
+
 // Financial statements (XBRL). A period of up to a year: the figures are shown first, then the XBRL file can be saved.
 // The definitions are in dropin/php-store/xbrl.php; the entity identifier is a placeholder until the legal one is set.
 const K = (n) => (Number(n ?? 0)).toFixed(3)
@@ -199,6 +339,8 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
+
+      <TwoStepSettings />
 
       <PasscodeSettings />
 
