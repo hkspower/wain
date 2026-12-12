@@ -157,6 +157,12 @@
         "deploy": "deploy-20261211T205048Z-08572ea",
         "date": "2026-12-11",
         "note": "Cron fix: the claimed update payload is re-read under the row lock (review finding 2). Owner: deploy, 2026-12-11 20:50 UTC, DEPLOY_OK, 1 replaced. Live bytes 28531 -> 28964. Undo: compose --rollback deploy-20261211T205048Z-08572ea."
+      },
+      ".htaccess": {
+        "ref": "22f481537cfac942d13e28af1032b307474a5160",
+        "deploy": "deploy-20261212T054052Z-22f4815",
+        "date": "2026-12-12",
+        "note": "API folder .htaccess: CACHE-1 (brands, theme, content, slides, text style, categories kept 60 s). Owner: deploy htaccess, 2026-12-12 05:40 UTC, DEPLOY_OK, 1 replaced. Live 7351 -> 8086. Undo: compose --rollback deploy-20261212T054052Z-22f4815. The ROOT .htaccess was NOT shipped: its CSP script hashes come from the build and differ from the live policy (held back)."
       }
     },
     "liveOnly": [
