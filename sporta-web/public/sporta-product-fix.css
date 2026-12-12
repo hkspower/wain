@@ -1521,17 +1521,17 @@ html[data-theme="dark"] #product-size-options [role="group"] > button:disabled {
 }
 /* ==== end PRODUCT ACTIONS 1213 */
 
-/* ==== PRODUCT ALIGN 1212 (owner, 2026-12-12: "make alignment", option 1: the summary centres with its title)
+/* ==== PRODUCT ALIGN 1212 (owner, 2026-12-12: "make alignment", option 1: the summary centres with its title; selectors without .storefront-root, which the repo build does not have)
    The product name is centred in its row (heart at the end, title centred between them). The lines under it were start-aligned,
    so the summary read as two layouts. The description, the price line, the size-guide caption and the authenticity line now centre
    too. Buttons, chips and the size pills keep their own centring; nothing moves in size. Checked on the live page at 390 and 1280 px. */
-:root .storefront-root main p.leading-relaxed,
-:root .storefront-root main p.text-accent.mt-6,
-:root .storefront-root main p[class*="mt-2.5"][class*="text-xs"],
-:root .storefront-root main span.order-last {
+main p.leading-relaxed,
+main p.text-accent.mt-6,
+main p[class*="mt-2.5"][class*="text-xs"],
+main span.order-last {
   text-align: center !important;
 }
-:root .storefront-root main div.flex.items-start.justify-between > h1 {
+main div.flex.items-start.justify-between > h1 {
   text-align: center !important;
 }
 /* ==== end PRODUCT ALIGN 1212 */
