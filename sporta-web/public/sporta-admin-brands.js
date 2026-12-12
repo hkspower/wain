@@ -22917,6 +22917,7 @@
   var STR = {
     en: {
       top: 'What your customers want', topHint: 'Press one to see those customers. The numbers are customers among the ones listed.', topClear: 'Press again to show everyone.', contacts: '{n} customers',
+      sumOrders: '{n} orders', sumOne: '1 order', sumNone: 'No orders yet', sumLast: 'Last order {d}', sumTop: 'Mostly {c}', sumPrice: 'Pays about {p}',
       title: 'Interests', none: 'No order lines yet. Interests appear after this contact’s first order with items.', units: '{n} units', cat: 'Looks for', brands: 'Brands', sizes: 'Sizes', price: 'Pays',
       priceText: '{min} to {max} a piece, {avg} on average', first: 'First order', last: 'Last order', every: 'about one order every {n} days', add: 'Add to tags', added: 'Added to the Tags box. Press Save contact to keep it.',
       have: 'That tag is already there.', full: 'A contact can have up to 8 tags.', long: 'The Tags box is full.', noTags: 'The Tags box was not found.', kwd: 'KWD',
@@ -22924,6 +22925,7 @@
     },
     ar: {
       top: 'ماذا يريد عملاؤك', topHint: 'اضغط على واحد لترى هؤلاء العملاء. الأرقام هي عملاء ضمن القائمة.', topClear: 'اضغط مرة أخرى لعرض الجميع.', contacts: '{n} عملاء',
+      sumOrders: 'طلبات: {n}', sumOne: 'طلب واحد', sumNone: 'لا توجد طلبات بعد', sumLast: 'آخر طلب {d}', sumTop: 'يفضّل {c}', sumPrice: 'يدفع تقريبًا {p}',
       title: 'الاهتمامات', none: 'لا توجد بنود طلب بعد. تظهر الاهتمامات بعد أول طلب فيه منتجات.', units: '{n} قطع', cat: 'يبحث عن', brands: 'الماركات', sizes: 'المقاسات', price: 'يدفع',
       priceText: 'من {min} إلى {max} للقطعة، ومتوسطه {avg}', first: 'أول طلب', last: 'آخر طلب', every: 'تقريبًا طلب كل {n} يوم', add: 'أضف إلى الوسوم', added: 'أُضيفت إلى حقل الوسوم. اضغط حفظ جهة الاتصال لتبقى.',
       have: 'هذا الوسم موجود.', full: 'لجهة الاتصال حتى 8 وسوم.', long: 'حقل الوسوم ممتلئ.', noTags: 'لم يُعثر على حقل الوسوم.', kwd: 'د.ك',
@@ -22995,7 +22997,10 @@
     '.cin-bars{display:grid;gap:.375rem}.cin-bar{display:grid;grid-template-columns:minmax(5rem,9rem) 1fr auto;align-items:center;gap:.5rem;font-size:.8125rem}',
     '.cin-bar i{display:block;height:.5rem;border-radius:999px;background:var(--cin-chip);overflow:hidden}.cin-bar i span{display:block;height:100%;border-radius:999px;background:var(--cin-bar)}',
     '.cin-list{display:grid;gap:.375rem;margin:0;padding:0;list-style:none}.cin-list li{display:grid;gap:.125rem;font-size:.8125rem;color:var(--cin-text)}.cin-list small{color:var(--cin-muted)}',
-    '.cin-note{min-height:1.3em;font-size:.8125rem;font-weight:600;color:var(--cin-muted)}'
+    '.cin-note{min-height:1.3em;font-size:.8125rem;font-weight:600;color:var(--cin-muted)}',
+    '.cin-sum{display:flex;flex-wrap:wrap;gap:.375rem;margin:.75rem 0 0}',
+    '.cin-sum span{padding:.25rem .625rem;border:1px solid var(--cin-line);border-radius:999px;background:var(--cin-bg);color:var(--cin-text);font-size:.8125rem;font-weight:600}',
+    '.cin-sum span.cin-sum-top{background:var(--cin-chip)}'
   ].join('\n')
   function styleOnce() { if (document.getElementById('cin-style')) return; var s = el('style'); s.id = 'cin-style'; s.textContent = CSS; document.head.appendChild(s) }
 
@@ -23119,13 +23124,27 @@
     note.textContent = t('added')
   }
   function row(label, node) { var r = el('div', 'cin-row'); r.appendChild(el('b', '', label)); r.appendChild(node); return r }
+  // SUMMARY STRIP (owner request 2026-12-12: "improve crm stage", option 2): three facts above the figures, read from the
+  // same contact answer the Interests card uses: how many orders, the last order's day, what they mostly look for and
+  // what they pay on average. No new request; it is rebuilt on each look like the card.
+  function summary(aside, metrics, c) {
+    var old = aside.querySelector('[data-cin="summary"]'); if (old) old.remove()
+    var i = c.interests, n = Number(c.order_count || 0), box = el('div', 'cin-sum')
+    box.setAttribute('data-cin', 'summary'); box.setAttribute('aria-label', t('title'))
+    box.appendChild(el('span', '', n === 0 ? t('sumNone') : n === 1 ? t('sumOne') : t('sumOrders', { n: n })))
+    if (i && i.last_order_at) box.appendChild(el('span', '', t('sumLast', { d: day(i.last_order_at) })))
+    if (i && i.categories && i.categories.length) box.appendChild(el('span', 'cin-sum-top', t('sumTop', { c: catLabel(i.categories[0]) })))
+    if (i && i.price_avg) box.appendChild(el('span', '', t('sumPrice', { p: money(i.price_avg) })))
+    metrics.parentNode.insertBefore(box, metrics)
+  }
   function drawer(root) {
     var aside = document.querySelector('.crm-drawer'), card = aside && aside.querySelector('[data-cin="card"]')
     if (!aside) return
     var h2 = aside.querySelector('.crm-drawer__head h2'), name = h2 ? clean(h2.textContent) : ''
     var c = S.details[S.lastKey] && S.details[S.lastKey].name === name ? S.details[S.lastKey] : null
     var metrics = aside.querySelector('.crm-drawer__metrics')
-    if (!c || !metrics) { if (card) card.remove(); return }
+    if (!c || !metrics) { if (card) card.remove(); var sold = aside.querySelector('[data-cin="summary"]'); if (sold) sold.remove(); return }
+    summary(aside, metrics, c)
     var sig = [c.key, S.lang, JSON.stringify(c.interests), JSON.stringify(c.purchases || null), (c.suggested_tags || []).join('|')].join('#')
     if (card && card.getAttribute('data-k') === sig && card.previousElementSibling === metrics) return
     if (card) card.remove()
