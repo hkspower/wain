@@ -6,6 +6,61 @@ import { formatKWD } from '../lib/format'
 import { phpOrderStatus } from '../lib/backend'
 import { usePageMeta } from '../lib/seo'
 
+// The delivery steps, in order. A status the server does not list is never drawn as a step.
+const STEP_ORDER = ['unfulfilled', 'packed', 'shipped', 'delivered']
+
+// A server timestamp is "YYYY-MM-DD HH:MM:SS" in UTC; shown in Kuwait time, in the page's language.
+function dayOf(value, lang) {
+  if (!value) return ''
+  const d = new Date(String(value).replace(' ', 'T') + 'Z')
+  if (Number.isNaN(d.getTime())) return ''
+  try {
+    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-KW', {
+      timeZone: 'Asia/Kuwait', dateStyle: 'medium', timeStyle: 'short',
+    }).format(d)
+  } catch {
+    return ''
+  }
+}
+
+// PROGRESS (owner request 2026-12-12: "improve order tracking inside profile user", option 1): the four delivery steps as a
+// progress bar. Each step that has been reached shows the day it was reached (from the order's own event list). A cancelled
+// order says so instead. The bar is a list, and the current step is marked for screen readers.
+function Progress({ row, lang, t }) {
+  if (row.fulfilment_status === 'cancelled') {
+    return <p className="mt-4 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">{t.cancelled}</p>
+  }
+  const current = STEP_ORDER.indexOf(row.fulfilment_status)
+  if (current < 0) return null
+  const when = {}
+  for (const e of row.events || []) if (e && e.status && e.occurred_at && !when[e.status]) when[e.status] = e.occurred_at
+  const placed = dayOf(when.unfulfilled || row.created_at, lang)
+  return (
+    <div className="mt-5">
+      <p className="text-sm font-semibold text-slate-800">{t.progress}</p>
+      {placed && <p className="mt-0.5 text-xs text-slate-500">{t.placed.replace('{d}', placed)}</p>}
+      <ol className="mt-3 grid grid-cols-4 gap-1" aria-label={t.progress}>
+        {STEP_ORDER.map((s, i) => {
+          const reached = i <= current
+          const stamp = dayOf(when[s], lang)
+          return (
+            <li key={s} aria-current={i === current ? 'step' : undefined} className="min-w-0 text-center">
+              <span
+                aria-hidden="true"
+                className={`mx-auto block h-2.5 w-full rounded-full ${reached ? 'bg-brand' : 'bg-slate-200'}`}
+              />
+              <span className={`mt-2 block text-[11px] font-semibold leading-tight ${reached ? 'text-slate-900' : 'text-slate-500'}`}>
+                {t.steps[s]}
+              </span>
+              {stamp && <span className="mt-0.5 block text-[10px] leading-tight text-slate-500">{stamp}</span>}
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
 // Order tracking by the track id shown after checkout. Reads status through the
 // get_order_status RPC (orders are not client-readable under RLS).
 export default function TrackOrder() {
@@ -86,6 +141,7 @@ export default function TrackOrder() {
             <p className="text-accent mt-3 font-display text-2xl font-extrabold tabular-nums">
               {formatKWD(state.row.amount, lang)}
             </p>
+            <Progress row={state.row} lang={lang} t={t.track} />
             <Link
               to={`/invoice/${encodeURIComponent(state.row.track_id)}`}
               className="text-accent mt-4 inline-block text-sm font-semibold underline underline-offset-2"
