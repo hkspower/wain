@@ -2311,6 +2311,9 @@ export const WIDTH_FOLLOWS_LENGTH = 1 / 3;
 
 /** The body width, across the doors, a car of this silhouette and this
  *  length should be built to. */
+/** The whole fleet's extra body width, a multiple of what the style gives. */
+export const FLEET_WIDTH_MUL = 1.08;
+
 export function bodyWidthFor(style: BodyStyle, lengthM: number): number {
   const r = STYLE_REAL[style] ?? STYLE_REAL.sedan;
   return r.w * Math.pow(lengthM / r.l, WIDTH_FOLLOWS_LENGTH);
@@ -11420,7 +11423,8 @@ export function createCar(colors: CarColors): THREE.Group {
    */
   let widthFix = 1;
   if (colors.lengthM && colors.lengthM > 1) {
-    const want = bodyWidthFor(style, colors.lengthM) * (colors.widthMul ?? 1);
+    // Every car 8% wider than its style gives (FLEET_WIDTH_MUL), on top of its own widthMul.
+    const want = bodyWidthFor(style, colors.lengthM) * FLEET_WIDTH_MUL * (colors.widthMul ?? 1);
     const have = flankX * 2 * scale;
     if (have > 0.5) widthFix = THREE.MathUtils.clamp(want / have, 0.8, 1.25);
   }

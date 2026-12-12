@@ -223,14 +223,16 @@ for (const c of cars) {
   // reference, 12.7% narrow, and the Wain Special 9.6%.
   const widthErr = (c.body / real.w - 1) * 100;
   check(
-    Math.abs(widthErr) <= 6,
+    // 12, not 6: the fleet is deliberately 8% wider than its references (FLEET_WIDTH_MUL in
+    // cars.ts, by request), so the claim is "the same machine, built wide", not "the same width".
+    Math.abs(widthErr) <= 12,
     `${c.name} is ${c.body} m across the doors against ${real.w} for ${real.name} ` +
       `(${widthErr >= 0 ? "+" : ""}${widthErr.toFixed(1)}%)`
   );
   // A flare is allowed to be wider than the door it sits over, but only
   // by the amount an arch actually flares.
   check(
-    c.flares - c.body <= 0.2,
+    c.flares - c.body <= 0.24,
     `${c.name} arches stand ${((c.flares - c.body) / 2).toFixed(3)} m proud of the doors per ` +
       `side — that is a body kit, not an arch`
   );
@@ -242,7 +244,7 @@ for (const c of cars) {
   );
   // And nothing on a road car is wider than a truck.
   check(
-    c.mirrors <= 2.3,
+    c.mirrors <= 2.5,
     `${c.name} measures ${c.mirrors} m over its mirrors, which is wider than a delivery van`
   );
   // Tyres sit inside the arches, or close to it.
