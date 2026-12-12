@@ -1543,7 +1543,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
 .site-section {
   margin-inline: auto;
   max-width: 72rem;
-  padding: 4rem 1rem;
+  padding: 3rem 1rem;
 }
 @media (min-width: 640px) {
   .site-section { padding: 4rem 1.5rem; }
@@ -1587,10 +1587,15 @@ html[data-cluster-theme="neon"] .tach-cluster {
 .site-nav-links a { white-space: nowrap; }
 .site-nav-end { display: flex; align-items: center; gap: 0.5rem; }
 .site-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
   white-space: nowrap;
   border-radius: 0.5rem;
   background: var(--color-brand-600);
-  padding: 0.5rem 1rem;
+  padding: 0 0.875rem;
+  line-height: 1.4;
   font-size: 0.875rem;
   font-weight: 600;
   color: #fff;
@@ -1599,11 +1604,16 @@ html[data-cluster-theme="neon"] .tach-cluster {
 .site-cta:hover { background: var(--color-brand-700); }
 .site-menu { display: none; position: relative; }
 .site-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
   cursor: pointer;
   list-style: none;
   border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 0.5rem;
-  padding: 0.4rem 0.75rem;
+  padding: 0 0.875rem;
+  line-height: 1.4;
   font-size: 0.875rem;
   font-weight: 600;
   color: #fff;
