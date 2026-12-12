@@ -37,7 +37,7 @@ export default function PlaceCard({ place }: { place: Place }) {
 
         <p className="mt-2 line-clamp-2 site-card-text">{place.tagline}</p>
 
-        <div className="mt-3 flex items-center gap-2 text-xs text-white/70">
+        <div className="mt-3 flex items-center gap-2 text-xs text-white/85">
           <span className="rounded-full bg-night-800 px-2.5 py-1 font-medium text-brand-400">
             {place.category}
           </span>

@@ -108,7 +108,7 @@ export default function CrewBuilder({
                   className={`rounded-md border px-2.5 py-1 text-xs capitalize transition ${
                     value.logo.shape === sh
                       ? "border-gulf-400 text-gulf-300"
-                      : "border-white/15 text-white/60 hover:border-white/35"
+                      : "border-white/15 text-white/75 hover:border-white/35"
                   }`}
                 >
                   {sh}

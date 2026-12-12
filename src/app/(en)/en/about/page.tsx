@@ -17,7 +17,7 @@ export default function AboutPage() {
           What is Night Racers?
         </h1>
 
-        <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/70">
+        <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/85">
           <p>
             <strong className="text-white">Night Racers</strong> (
             <span dir="rtl" lang="ar">

@@ -293,7 +293,7 @@ export default function HubLobby() {
             {known ? (
               <>
                 <div className="text-center">
-                  <div className="grn-label text-2xs text-white/60">Welcome back</div>
+                  <div className="grn-label text-2xs text-white/75">Welcome back</div>
                   <div className="grn-display mt-1 text-3xl italic">{name}</div>
                   <div className="mt-2 flex items-center justify-center gap-2">
                     <span
@@ -556,7 +556,7 @@ export default function HubLobby() {
                 {myTeam ? (
                   <button
                     onClick={() => clientRef.current?.leaveTeam()}
-                    className="grn-btn border border-white/20 px-4 py-1.5 text-xs text-white/70 hover:bg-white/10"
+                    className="grn-btn border border-white/20 px-4 py-1.5 text-xs text-white/85 hover:bg-white/10"
                   >
                     LEAVE CREW
                   </button>
@@ -592,7 +592,7 @@ export default function HubLobby() {
                               m.online ? "bg-emerald-400" : "bg-white/25"
                             }`}
                           />
-                          <span className={m.online ? "text-white/90" : "text-white/70"}>
+                          <span className={m.online ? "text-white/90" : "text-white/85"}>
                             {m.name}
                           </span>
                         </span>
@@ -683,7 +683,7 @@ export default function HubLobby() {
               </p>
 
               <div className="mt-4">
-                <div className="grn-label text-2xs text-white/70">Your code</div>
+                <div className="grn-label text-2xs text-white/85">Your code</div>
                 <div className="mt-1.5 flex items-center gap-2">
                   <code className="grn-display flex-1 rounded border border-white/15 bg-black/30 px-3 py-2 text-lg tracking-[0.3em] text-sodium-400">
                     {myCode || "—"}
@@ -726,7 +726,7 @@ export default function HubLobby() {
                 </p>
               ) : (
                 <div className="mt-4">
-                  <div className="grn-label text-2xs text-white/70">
+                  <div className="grn-label text-2xs text-white/85">
                     Got a friend&apos;s code?
                   </div>
                   <div className="mt-1.5 flex items-center gap-2">
@@ -794,7 +794,7 @@ export default function HubLobby() {
                         </span>
                         <span
                           className={`shrink-0 font-mono text-2xs tabular-nums ${
-                            done ? "text-emerald-300" : "text-white/70"
+                            done ? "text-emerald-300" : "text-white/85"
                           }`}
                         >
                           {done ? `${q.reward} KD` : questLabel(q, runs)}

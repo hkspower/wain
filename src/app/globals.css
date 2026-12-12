@@ -1688,25 +1688,25 @@ html[data-cluster-theme="neon"] .tach-cluster {
 /* Card and list copy: 15px with a real line height, a touch brighter than
    the old 14px at 60-70% white. Arabic gets the taller leading it needs. */
 .site-card-text {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.65;
-  color: rgb(255 255 255 / 0.76);
+  color: rgb(255 255 255 / 0.85);
 }
 :lang(ar) .site-card-text,
 .site-card-text:lang(ar),
-[dir="rtl"] .site-card-text { line-height: 1.95; }
+[dir="rtl"] .site-card-text { line-height: 1.95; font-weight: 500; }
 /* Paragraphs set at the page's own size get a comfortable measure. */
-.site-copy { font-size: 1rem; line-height: 1.75; }
+.site-copy { font-size: 1rem; line-height: 1.75; color: rgb(255 255 255 / 0.85); }
 /* The hero intro and section subtitles sit on the same balance. */
 .site-intro { text-wrap: balance; }
 [dir="rtl"] .site-copy, :lang(ar) .site-copy { line-height: 2; }
 .site-label {
   font-family: var(--ff-site-mono), var(--font-display);
   font-weight: 600;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgb(255 255 255 / 0.6);
+  color: rgb(255 255 255 / 0.8);
 }
 /* A dark steel panel with a red spine, as the game's HUD plate. */
 .site-panel {

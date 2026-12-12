@@ -110,7 +110,7 @@ export default function GameSite({
                 typographic error this project treats as absolute. The
                 string here is localized rather than bilingual, so the
                 fix is on the element, not a span inside it. */}
-            <span className={`grn-label rounded-full border border-white/15 bg-night-900/5 px-3 py-1 text-2xs text-white/70 ${arc}`}>
+            <span className={`grn-label rounded-full border border-white/15 bg-night-900/5 px-3 py-1 text-2xs text-white/85 ${arc}`}>
               🌙 {t({ en: "The Gulf Road, after midnight", ar: "شارع الخليج، بعد منتصف الليل" })}
             </span>
             <LangSwitch lang={lang} onChange={choose} />
@@ -206,7 +206,7 @@ export default function GameSite({
                 loading={i === 0 ? "eager" : "lazy"}
                 className="aspect-video w-full object-cover"
               />
-              <figcaption className="px-4 py-3 text-sm leading-6 text-white/60">
+              <figcaption className="px-4 py-3 text-sm leading-6 text-white/75">
                 {t(shot.caption)}
               </figcaption>
             </figure>
@@ -218,7 +218,7 @@ export default function GameSite({
       <section className="site-band">
         <div className="site-section">
           <SectionHead title={t(ROAD.heading)} />
-          <p className="max-w-3xl leading-7 text-white/70">{t(ROAD.body)}</p>
+          <p className="max-w-3xl leading-7 text-white/85">{t(ROAD.body)}</p>
 
           <h3 className="grn-label mt-9 text-2xs text-white/50">
             {t(ROAD.roadsLabel)}
@@ -254,7 +254,7 @@ export default function GameSite({
       {/* ------------------------------------------------------ FLEET */}
       <section className="site-section">
         <SectionHead title={t(FLEET.heading)} />
-        <p className="max-w-3xl leading-7 text-white/70">{t(FLEET.body)}</p>
+        <p className="max-w-3xl leading-7 text-white/85">{t(FLEET.body)}</p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {featuredFirst(cars).map((c) => (
@@ -278,7 +278,7 @@ export default function GameSite({
               <div className="p-4">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-bold" dir="ltr">{c.name}</h3>
-                  <span className="grn-ar text-sm text-white/70" lang="ar">{c.ar}</span>
+                  <span className="grn-ar text-sm text-white/85" lang="ar">{c.ar}</span>
                 </div>
                 <p className="grn-label mt-1 text-2xs text-white/45">
                   {t(FLEET.classes[c.cls] ?? { en: c.cls, ar: c.cls })}
@@ -309,7 +309,7 @@ export default function GameSite({
       <section className="site-band">
         <div className="site-section">
           <SectionHead title={t(RIVALS_SECTION.heading)} />
-          <p className="max-w-3xl leading-7 text-white/70">{t(RIVALS_SECTION.body)}</p>
+          <p className="max-w-3xl leading-7 text-white/85">{t(RIVALS_SECTION.body)}</p>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {rivals.map((r) => (
@@ -349,7 +349,7 @@ export default function GameSite({
       {/* ---------------------------------------------------- LENGTHS */}
       <section className="site-section">
         <SectionHead title={t(LENGTHS.heading)} />
-        <p className="max-w-3xl leading-7 text-white/70">{t(LENGTHS.body)}</p>
+        <p className="max-w-3xl leading-7 text-white/85">{t(LENGTHS.body)}</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {distances.map((d) => (
             <div key={d.id} className="rounded-2xl border border-white/10 bg-steel-900/60 p-5">
@@ -358,7 +358,7 @@ export default function GameSite({
                 <span className="ms-1 text-base text-white/45">{t(LABELS.km)}</span>
               </p>
               <h3 className="mt-2 font-bold">{ar ? d.ar : d.name}</h3>
-              <p className="mt-1 text-sm leading-6 text-white/60">{ar ? d.blurbAr : d.blurb}</p>
+              <p className="mt-1 text-sm leading-6 text-white/75">{ar ? d.blurbAr : d.blurb}</p>
             </div>
           ))}
         </div>
@@ -401,7 +401,7 @@ export default function GameSite({
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-steel-800 to-night-900 px-6 py-14 text-center">
           <h2 className="site-h text-3xl font-bold sm:text-4xl">{t(CTA.heading)}</h2>
-          <p className="mx-auto mt-3 max-w-md text-white/60">{t(CTA.body)}</p>
+          <p className="mx-auto mt-3 max-w-md text-white/75">{t(CTA.body)}</p>
           <Link
             href="/race"
             className="site-btn site-btn-primary mt-8 px-8 py-3"
@@ -425,7 +425,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
         onClick={() => onChange("en")}
         aria-pressed={lang === "en"}
         className={`px-3 py-1.5 font-semibold transition ${
-          lang === "en" ? "bg-white text-night-950" : "text-white/70 hover:text-white"
+          lang === "en" ? "bg-white text-night-950" : "text-white/85 hover:text-white"
         }`}
       >
         English
@@ -436,7 +436,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
         aria-pressed={lang === "ar"}
         lang="ar"
         className={`grn-ar px-3 py-1.5 font-semibold transition ${
-          lang === "ar" ? "bg-white text-night-950" : "text-white/70 hover:text-white"
+          lang === "ar" ? "bg-white text-night-950" : "text-white/85 hover:text-white"
         }`}
       >
         العربية

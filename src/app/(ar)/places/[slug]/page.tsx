@@ -38,7 +38,7 @@ export default async function ArabicPlacePage({ params }: Props) {
 
   return (
     <div dir="rtl" lang="ar" className="grn-ar mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <nav className="mb-6 text-sm text-white/70">
+      <nav className="mb-6 text-sm text-white/85">
         <Link href="/explore" className="transition hover:text-brand-400">{AR.place.crumb}</Link>
         <span className="mx-2">/</span>
         <span>{place.nameAr}</span>
@@ -54,7 +54,7 @@ export default async function ArabicPlacePage({ params }: Props) {
       <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="site-h text-3xl font-bold text-white sm:text-4xl">{place.nameAr}</h1>
-          <p className="mt-1 text-lg text-white/60">{place.name}</p>
+          <p className="mt-1 text-lg text-white/75">{place.name}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-brand-400">{cat.name}</span>
@@ -64,15 +64,15 @@ export default async function ArabicPlacePage({ params }: Props) {
         </div>
       </div>
 
-      <p className="mt-2 text-white/60 site-copy">📍 {AR_AREAS[place.area] ?? place.area}، الكويت</p>
-      <p className="mt-6 text-lg leading-relaxed text-white/70">{t.description}</p>
+      <p className="mt-2 text-white/75 site-copy">📍 {AR_AREAS[place.area] ?? place.area}، الكويت</p>
+      <p className="mt-6 text-lg leading-relaxed text-white/85">{t.description}</p>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
           <h2 className="site-h font-bold text-white">✨ {AR.place.highlights}</h2>
           <ul className="mt-3 space-y-2">
             {t.highlights.map((h) => (
-              <li key={h} className="flex items-start gap-2 text-sm text-white/70">
+              <li key={h} className="flex items-start gap-2 text-sm text-white/85">
                 <span className="mt-0.5 text-brand-400">✓</span>
                 {h}
               </li>

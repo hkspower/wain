@@ -14,7 +14,7 @@ export default function ArabicAbout() {
     <div dir="rtl" lang="ar" className="grn-ar site-container py-16">
       <div className="max-w-3xl">
         <h1 className="site-h text-3xl font-bold tracking-tight text-white sm:text-4xl">{AR.about.title}</h1>
-        <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/70">
+        <div className="mt-8 space-y-6 text-lg leading-relaxed text-white/85">
           <p>{AR.about.p1}</p>
           <p>{AR.about.p2}</p>
           <p>{AR.about.p3}</p>

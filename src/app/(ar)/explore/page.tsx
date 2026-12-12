@@ -14,7 +14,7 @@ export default function ArabicExplore() {
   return (
     <div dir="rtl" lang="ar" className="grn-ar mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <h1 className="site-h text-3xl font-bold text-white sm:text-4xl">{AR.explore.title}</h1>
-      <p className="mt-2 text-white/60 site-copy">{AR.explore.sub}</p>
+      <p className="mt-2 text-white/75 site-copy">{AR.explore.sub}</p>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {places.map((p) => {
