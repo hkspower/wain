@@ -12952,6 +12952,7 @@
       open: 'Edit sizes', title: 'Edit sizes and stock',
       intro: 'Type in any box. Nothing is saved until you press Save changes. Each size is saved against its own version, so a change made in another session is never overwritten.',
       search: 'Search name, code or size', allCats: 'All categories', changedOnly: 'Changed only', refresh: 'Refresh',
+      lessStock: 'Take one off the stock', moreStock: 'Add one to the stock',
       colProduct: 'Product', colSize: 'Size', colStock: 'Stock', colLow: 'Low level', colCost: 'Unit cost (KWD)', colStatus: 'Status', noCost: 'Not set',
       same: 'Same', changed: 'Changed', saving: 'Saving…', saved: 'Saved', conflict: 'Changed elsewhere, not saved',
       stale: 'Changed elsewhere since you typed. Your typed values were dropped.', error: 'Not saved: {m}', stopped: 'Not saved (stopped)',
@@ -12968,6 +12969,7 @@
       open: 'تعديل المقاسات', title: 'تعديل المقاسات والمخزون',
       intro: 'اكتب في أي خانة. لا يُحفظ شيء حتى تضغط «حفظ التغييرات». يُحفظ كل مقاس بإصداره الخاص، فلا يُكتب فوق تغيير تم من جلسة أخرى.',
       search: 'ابحث بالاسم أو الرمز أو المقاس', allCats: 'كل الفئات', changedOnly: 'المتغيّر فقط', refresh: 'تحديث',
+      lessStock: 'إنقاص قطعة من المخزون', moreStock: 'إضافة قطعة إلى المخزون',
       colProduct: 'المنتج', colSize: 'المقاس', colStock: 'المخزون', colLow: 'حدّ التنبيه', colCost: 'تكلفة الوحدة (د.ك)', colStatus: 'الحالة', noCost: 'غير محدّدة',
       same: 'مطابق', changed: 'متغيّر', saving: 'جارٍ الحفظ…', saved: 'تم الحفظ', conflict: 'تغيّر من جلسة أخرى، لم يُحفظ',
       stale: 'تغيّر من جلسة أخرى بعد كتابتك. أُلغيت القيم التي كتبتها.', error: 'لم يُحفظ: {m}', stopped: 'لم يُحفظ (أُوقف الحفظ)',
@@ -13268,7 +13270,12 @@
       '.sie-btn.sie-p{background:#FF7B17;border-color:#FF7B17;color:#171a1e}',
       '.sie-btn:disabled{opacity:.5;cursor:not-allowed}',
       '.sie-sum{font-size:.9rem;color:#374151}',
-      '.sie-empty{padding:1rem 0;color:#4b5563}'
+      '.sie-empty{padding:1rem 0;color:#4b5563}',
+      '.sie-step{display:flex;align-items:center;gap:.25rem;min-width:0}',
+      '.sie-step .sie-in{flex:1 1 auto;min-width:0;width:auto}',
+      '.sie-step-btn{flex:none;min-width:2.75rem;min-height:2.75rem;border:1px solid #d1d5db;border-radius:.75rem;background:#fff;color:#1f2937;font-size:1.25rem;line-height:1;font-weight:600;cursor:pointer}',
+      '.sie-step-btn:hover{background:#f9fafb}',
+      '.sie-step-btn:focus-visible{outline:3px solid #b34d00;outline-offset:2px}'
     ].join('\n')
     ;(document.head || document.documentElement).appendChild(st)
   }
@@ -13372,7 +13379,30 @@
       setEdit(r, field, inp.value)
       inp.setAttribute('aria-invalid', planOf(r).bad.length && hasEdit(r.sku) ? 'true' : 'false')
     })
-    td.appendChild(inp)
+    if (field !== 'stock') { td.appendChild(inp); return td }
+    // STOCK STEPPER (owner request 2026-12-12: "improve products quantity editor"): a − and + button either side of the
+    // box, one unit each, for receiving and selling a few pieces without typing. They change the box and fire its own
+    // input handler, so the footer, the status and the save plan all follow exactly as if the number had been typed.
+    // A stock box that is not a whole number is left as typed (the step starts from 0 then); never below 0 or above MAX.
+    var wrap = el('div', 'sie-step')
+    function step(delta, which) {
+      var cur = parseInt(inp.value, 10)
+      if (!isFinite(cur) || cur < 0) cur = 0
+      var next = Math.min(MAX, Math.max(0, cur + delta))
+      if (next === cur && !isFinite(parseInt(inp.value, 10))) next = 0
+      inp.value = String(next)
+      inp.dispatchEvent(new Event('input'))
+      inp.focus()
+      return which
+    }
+    var less = el('button', 'sie-step-btn', '−'); less.type = 'button'
+    less.setAttribute('aria-label', t('lessStock') + ' · ' + label)
+    less.addEventListener('click', function () { step(-1, 'less') })
+    var more = el('button', 'sie-step-btn', '+'); more.type = 'button'
+    more.setAttribute('aria-label', t('moreStock') + ' · ' + label)
+    more.addEventListener('click', function () { step(1, 'more') })
+    wrap.appendChild(less); wrap.appendChild(inp); wrap.appendChild(more)
+    td.appendChild(wrap)
     return td
   }
   function rowEl(r) {

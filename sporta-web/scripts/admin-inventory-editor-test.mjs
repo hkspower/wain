@@ -329,11 +329,38 @@ async function scenarioClose(browser) {
   await ed.close()
 }
 
+// STOCK STEPPER (owner request 2026-12-12): the − and + buttons change the stock box by one, mark the row Changed,
+// never go below 0, write nothing until Save, and treat a non-number as 0.
+async function scenarioStepper(browser) {
+  head('2b. the stock stepper')
+  const ed = await openEditor(browser, BLOCK)
+  const { page, server } = ed
+  await openDialog(page)
+  const plus = page.locator('tr[data-sie-sku="SKU-A-S"] button[aria-label^="Add one"]')
+  const minus = page.locator('tr[data-sie-sku="SKU-A-S"] button[aria-label^="Take one"]')
+  is((await plus.count()) === 1 && (await minus.count()) === 1, 'every stock box has a − and a + button (Add one / Take one)')
+  await plus.click()
+  is((await cell(page, 'SKU-A-S', 0).inputValue()) === '6', '+ adds one to the stock (5 -> 6)', await cell(page, 'SKU-A-S', 0).inputValue())
+  is((await statusOf(page, 'SKU-A-S')).trim() === 'Changed', '+ marks the row Changed')
+  is(server.calls.length === 0, 'the buttons write nothing until Save')
+  await minus.click(); await minus.click()
+  is((await cell(page, 'SKU-A-S', 0).inputValue()) === '4', '− takes one off (6 -> 5 -> 4)')
+  await cell(page, 'SKU-B-L', 0).fill('0')
+  await page.locator('tr[data-sie-sku="SKU-B-L"] button[aria-label^="Take one"]').click()
+  is((await cell(page, 'SKU-B-L', 0).inputValue()) === '0', '− never goes below 0')
+  await cell(page, 'SKU-B-L', 0).fill('abc')
+  await page.locator('tr[data-sie-sku="SKU-B-L"] button[aria-label^="Add one"]').click()
+  is((await cell(page, 'SKU-B-L', 0).inputValue()) === '1', 'a non-number box counts from 0 when + is pressed', await cell(page, 'SKU-B-L', 0).inputValue())
+  is(server.calls.length === 0, 'still nothing written')
+  await ed.close()
+}
+
 // ---------------------------------------------------------------- run
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 await scenarioStatic()
 await scenarioButton(browser)
 await scenarioTable(browser)
+await scenarioStepper(browser)
 await scenarioSave(browser)
 await scenarioConflict(browser)
 await scenarioThrottle(browser)
