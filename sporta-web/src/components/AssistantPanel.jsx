@@ -19,7 +19,9 @@ import { phpBase } from '../lib/backend'
 // text — the answer to "where is my order" comes from one place, the database,
 // and passing it through a second opinion in the browser is how two different
 // answers to the same question start existing.
-export default function AssistantPanel({ onClose }) {
+// `page` = the full-page version at /ai: the same conversation, laid out in the page instead of floating over it. There is
+// no close control or Escape there (nothing to close; the page is the whole screen), and the header says the same title.
+export default function AssistantPanel({ onClose = () => {}, page = false }) {
   const { t, lang } = useLang()
   const T = t.assistant
   const ar = lang === 'ar'
@@ -44,10 +46,11 @@ export default function AssistantPanel({ onClose }) {
   // Escape closes it, and focus goes back where it came from — the panel is a
   // dialog, and a dialog you cannot leave by keyboard is a trap.
   useEffect(() => {
+    if (page) return undefined
     const onKey = (e) => { if (e.key === 'Escape') onClose({ focus: true }) }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, page])
 
   // `spoken` says the question arrived by microphone, which decides two things:
   // whether the answer is read back, and — the part browsers care about —
@@ -97,10 +100,12 @@ export default function AssistantPanel({ onClose }) {
   return (
     <div
       ref={panelRef}
-      role="dialog"
-      aria-modal="false"
+      role={page ? 'region' : 'dialog'}
+      aria-modal={page ? undefined : 'false'}
       aria-label={T.title}
-      className="fixed bottom-24 z-50 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl end-4 dark:border-slate-700 dark:bg-slate-900"
+      className={page
+        ? 'mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900'
+        : 'fixed bottom-24 z-50 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl end-4 dark:border-slate-700 dark:bg-slate-900'}
     >
       <header className="flex items-center gap-3 border-b border-slate-200 bg-ink px-4 py-3 dark:border-slate-700">
         <img src="/favicon-192.png" alt="" width="192" height="192" className="h-7 w-7" />
@@ -108,8 +113,10 @@ export default function AssistantPanel({ onClose }) {
           <span className="block text-sm font-bold text-white">{T.title}</span>
           <span className="block text-xs text-white/60">{T.subtitle}</span>
         </span>
-        <button onClick={() => onClose({ focus: true })} aria-label={T.close}
-          className="tap-target rounded-lg px-2 py-1 text-white/70 hover:text-white">✕</button>
+        {!page && (
+          <button onClick={() => onClose({ focus: true })} aria-label={T.close}
+            className="tap-target rounded-lg px-2 py-1 text-white/70 hover:text-white">✕</button>
+        )}
       </header>
 
       {/* aria-live so a screen reader hears the answer arrive. `polite`, not

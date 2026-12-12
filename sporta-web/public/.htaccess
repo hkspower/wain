@@ -198,7 +198,7 @@ Options -Indexes
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^invoice/[A-Za-z0-9]{1,30}/?$ /api/seo-page.php [END]
 
-  RewriteRule ^(shop|cart|checkout|account|about|contact|support|wishlist|track|returns|exchange|terms|privacy|review|catalogue)/?$ /index.html [L]
+  RewriteRule ^(shop|cart|checkout|account|about|contact|support|wishlist|track|returns|exchange|terms|privacy|review|catalogue|ai)/?$ /index.html [L]
   RewriteRule ^product/[^/]+/?$        /index.html [L]
   RewriteRule ^payment/result/?$       /index.html [L]
   # /invoice/<order number>. A parameterised route, so it needs its own rule —

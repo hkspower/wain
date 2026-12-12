@@ -104,6 +104,8 @@ export default function Navbar() {
     { to: '/catalogue', label: t.nav.catalogue },
     { to: '/about', label: t.nav.about, prefetch: () => import('../pages/About') },
     { to: '/contact', label: t.nav.contact, prefetch: () => import('../pages/Contact') },
+    // Sporta AI as a full page (owner, 2026-12-12): the only way in now that the floating button and the top-bar icon are gone.
+    { to: '/ai', label: t.assistant.title },
   ]
 
   return (

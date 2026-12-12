@@ -20,6 +20,7 @@ const AdminApp = lazy(() => import('./admin/AdminApp'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Wishlist = lazy(() => import('./pages/Wishlist'))
 const TrackOrder = lazy(() => import('./pages/TrackOrder'))
+const AssistantPage = lazy(() => import('./pages/AssistantPage'))
 const Invoice = lazy(() => import('./pages/Invoice'))
 const Returns = lazy(() => import('./pages/Returns'))
 const Review = lazy(() => import('./pages/Review'))
@@ -98,6 +99,7 @@ function PublicSite() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/ai" element={<AssistantPage />} />
           <Route path="/track" element={<TrackOrder />} />
           {/* Reached only from a signed link the shop sends. Also listed in
               public/.htaccess, or it 404s in production. */}
