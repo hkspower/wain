@@ -439,7 +439,6 @@ const M = {
     return_url: { def: R, bare: 'asserted' }, result_page_url: { def: R, bare: 'callback.php reads it BEFORE any assertion (see config-6)' },
     lang: { def: R, bare: 'asserted en|ar' }, log_file: { def: "'' → no payment log" },
     token_cache_file: { def: R, bare: 'NOT asserted (see config-3)' },
-    knet_via_cbk: { def: 'false; !empty() — the string "false" is true (config-9, open)' },
     server_ip_1: { def: "''" }, server_ip_2: { def: "''" },
     // one credential set per environment (admin Payments); an absent set falls back to client_id / client_secret / encrp_key
     test_client_id: { def: 'falls back to client_id', dyn: true, secret: true }, test_client_secret: { def: 'falls back to client_secret', dyn: true, secret: true },
@@ -571,12 +570,9 @@ for (const file of ['php-store/preflight.php', 'php-store/admin.php']) {
   const resultDefault = (t) => /\$return\s*=\s*is_string\(\$cfg\['result_page_url'\] \?\? null\)\s*&&\s*\$cfg\['result_page_url'\] !== ''\s*\?\s*\$cfg\['result_page_url'\]\s*:\s*'https:\/\/www\.sporta\.com\.kw\/payment\/result';/.test(t)
   is(resultDefault(SRC['php-knet/callback.php'].text) && resultDefault(SRC['php-cbk/callback.php'].text),
     'both bank callbacks have a default result page (a config without result_page_url no longer redirects the paid shopper to "?status=...")')
-  is(/knet_via_cbk/.test(SRC['php-store/store.php'].text),
-    'knet_via_cbk=ON makes KNET ready at checkout exactly when CBK is (store_gateway_ready reads the T-Pay config)',
-    'store_gateway_ready (store.php) reads knet_via_cbk and asks the CBK side; config-8 closed by c6ec4e24')
-  known('config-9', /!empty\(\$cfg\['knet_via_cbk'\]\)/.test(SRC['php-cbk/cbk.php'].text),
-    "knet_via_cbk is read with !empty(): a hand-edited 'false' / 'off' string switches KNET onto the CBK gateway",
-    'the admin writes a real boolean; only a hand edit is at risk; fix = $cfg[..] === true')
+  // KNET through CBK was removed (owner, 2026-12-12): the store no longer reads the switch, so a KNET order never goes to CBK.
+  is(!/knet_via_cbk/.test(SRC['php-store/store.php'].text) && !/knet_via_cbk/.test(SRC['php-knet/pay.php'].text),
+    'KNET is never routed to CBK: store.php and knet/pay.php no longer read knet_via_cbk (the switch was removed)')
 }
 
 // =================================================== F. the database the code needs

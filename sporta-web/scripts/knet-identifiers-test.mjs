@@ -166,21 +166,10 @@ try {
   const t2 = await admin('payment_server_ips', { method: 'POST', body: { server_ip_1: '', server_ip_2: '' } })
   is(t2.status === 200 && (await readTpay()).server_ip_1 === '', 'blank clears the addresses')
 
-  head('KNET through the CBK setup: the switch')
-  const v0 = (await admin('payment_knet_via_cbk')).body
-  is(v0?.enabled === false && v0?.tpay_ready === true, 'off by default; T-Pay credentials count as ready', JSON.stringify(v0))
-  is((await admin('payment_knet_via_cbk', { method: 'POST', csrf: false, body: { enabled: true } })).status === 400, 'switching without the X-Sporta-Admin header is refused')
-  is((await admin('payment_knet_via_cbk', { method: 'POST', body: { enabled: 'yes' } })).status === 400, 'only a real boolean is accepted')
-  const von = await admin('payment_knet_via_cbk', { method: 'POST', body: { enabled: true } })
-  tc = await readTpay()
-  is(von.status === 200 && von.body?.enabled === true && tc.knet_via_cbk === true, 'switching ON is saved in the T-Pay config')
-  is(tc.client_id === TPAY.id && tc.encrp_key === TPAY.key && tc.client_secret === TPAY.secret, 'and the credentials are untouched')
-  const voff = await admin('payment_knet_via_cbk', { method: 'POST', body: { enabled: false } })
-  is(voff.status === 200 && (await readTpay()).knet_via_cbk === false, 'switching OFF is saved')
-  await run('php', ['-r', `$c = require '${tpayPath}'; $c['client_id'] = 'YOUR_CLIENT_ID'; file_put_contents('${tpayPath}', '<?php return ' . var_export($c, true) . ';');`])
-  const noCreds = await admin('payment_knet_via_cbk', { method: 'POST', body: { enabled: true } })
-  is(noCreds.status === 409 && noCreds.body?.error === 'tpay_credentials_required' && (await readTpay()).knet_via_cbk === false, 'it cannot be switched ON while the T-Pay credentials are placeholders')
-  await run('php', ['-r', `$c = require '${tpayPath}'; $c['client_id'] = '${TPAY.id}'; file_put_contents('${tpayPath}', '<?php return ' . var_export($c, true) . ';');`])
+  head('KNET through the CBK setup: removed (owner, 2026-12-12)')
+  // The switch and its route were removed: KNET is always taken on the Tranportal endpoint.
+  is((await admin('payment_knet_via_cbk')).status === 404, 'the switch route is gone (answers 404)')
+  is((await readTpay()).knet_via_cbk === undefined || (await readTpay()).knet_via_cbk === false, 'the T-Pay config is not switched to KNET by anything')
 
   head('the card in the live admin (real browser)')
   const browser = await chromium.launch({
@@ -244,22 +233,8 @@ try {
     is(await page.evaluate(() => { const c = document.querySelector('#knet [data-sporta-cbk]'); const p = document.querySelector('#knet [data-sporta-tpay-ips]'); return !!c && !!(c.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'it comes after the CBK connection card')
     const ip = page.locator('[data-sporta-tpay-ips] input[type=text]')
     is(await ip.count() === 2, 'two boxes: Merchant Server IP 1 and 2')
-    // The KNET-through-CBK card is its own card, before the IP panel: ticking it applies at once, the panel saves
-    // on its own button, and inside the panel it read as part of "Save IPs".
-    const VIA = () => [...document.querySelectorAll('#knet input[type=checkbox]')].find((b) => /Take KNET payments through this CBK setup/.test((b.closest('label') || {}).textContent || ''))
-    await page.waitForFunction(VIA)
-    await page.evaluate((f) => { (0, eval)('(' + f + ')')().setAttribute('data-test-via', '1') }, VIA.toString())
-    const viaBox = page.locator('#knet input[data-test-via]')
-    is(await page.locator('[data-sporta-tpay-ips] input[type=checkbox]').count() === 0, 'the KNET-through-CBK box is not inside the Merchant Server IP panel')
-    is(await page.evaluate(() => { const b = document.querySelector('#knet input[data-test-via]'); const p = document.querySelector('#knet [data-sporta-tpay-ips]'); return !!b && !!p && !!(b.closest('label').compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'its card comes before the IP panel')
-    await page.waitForFunction(() => !document.querySelector('#knet input[data-test-via]').disabled)
-    is(await viaBox.isChecked() === false, 'the KNET-through-CBK box starts unchecked')
-    await viaBox.check()
-    await page.waitForSelector('#knet >> text=On: KNET orders now pay through CBK', { timeout: 5000 })
-    is((await readTpay()).knet_via_cbk === true && await page.evaluate(() => window.__submitted) === 0, 'ticking it saves the switch on the server without submitting the editor form')
-    await viaBox.uncheck()
-    await page.waitForSelector('#knet >> text=Off: KNET uses its own Tranportal setup', { timeout: 5000 })
-    is((await readTpay()).knet_via_cbk === false, 'unticking switches it off again')
+    // The KNET-through-CBK switch was removed: no such box anywhere in the KNET editor.
+    is(await page.locator('#knet input[type=checkbox]').filter({ hasText: /through this CBK setup/ }).count() === 0 && await page.evaluate(() => !/through this CBK setup/.test(document.querySelector('#knet')?.textContent || '')), 'the KNET-through-CBK box is gone from the KNET editor')
     await ip.nth(0).fill('187.7.78.123'); await ip.nth(1).press('Enter')
     await page.waitForSelector('[data-sporta-tpay-ips] >> text=Saved.', { timeout: 5000 })
     is((await readTpay()).server_ip_1 === '187.7.78.123' && await page.evaluate(() => window.__submitted) === 0, 'saved from the page, and Enter did not submit the editor form')

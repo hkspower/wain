@@ -582,7 +582,7 @@ async function main() {
   await fuzz(db)
   if (db && tls) {
     await knetDirect()
-    await cbkHandoff()
+    // (2b) KNET through CBK was removed (owner, 2026-12-12): cbkHandoff is retired and no longer called.
     await signIn()
   } else skip('payment hand-offs and sign-in', !db ? 'no private database' : 'no TLS front')
   await browser(db && tls)
@@ -878,9 +878,11 @@ async function knetDirect() {
     `tab 2 landing status=${s2}; order ${row.join(' / ')}; only the first paymentid is stored`, 'dynamic-4')
 }
 
-// ------------------------------------------------------------------ (2b) CBK / knet_via_cbk
-async function cbkHandoff() {
-  section('(2b) knet_via_cbk ON: /knet/pay.php -> /pay/pay.php -> auto-post page -> CBK -> callback')
+// ------------------------------------------------------------------ (2b) RETIRED: KNET through CBK (owner, 2026-12-12)
+// The one-setup switch was removed, so a KNET order never goes to /pay/pay.php. This function is kept only as a record
+// of the old chain and is NOT called. Its checks describe behaviour that no longer exists.
+async function cbkHandoffRetired() {
+  section('(2b) RETIRED: knet_via_cbk ON was removed')
   writeCbkCfg({ knet_via_cbk: true })
   sql('delete from rate_limit')
   const o = await newOrder('knet')
@@ -1039,7 +1041,6 @@ async function browser(full) {
     b = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--no-sandbox', '--ignore-certificate-errors', '--no-proxy-server', `--host-resolver-rules=${rules}`] })
   } catch (e) { skip('browser checks', `Chromium did not launch: ${short(e.message, 120)}`); return }
   try {
-    writeCbkCfg({ knet_via_cbk: true })
     const watch = (page) => {
       const seen = { console: [], requests: [], violations: [] }
       page.on('console', (m) => seen.console.push(m.text()))

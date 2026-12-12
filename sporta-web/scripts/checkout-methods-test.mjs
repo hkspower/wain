@@ -96,18 +96,10 @@ execFileSync('mkdir', ['-p', cbkDir])
 const payFile = join(cbkDir, 'pay-config.php')
 { let s = payBase; s = s.replace(/\);\s*$/, "  'knet_via_cbk' => true,\n);"); writeFileSync(payFile, s) }
 const cbkReal = gw(knetPh, { method: 'knet', dir: cbkDir })
-// The CBK side's own readiness decides it. The rig CBK config is what test:tpay proves; read whether it is ready on its own.
+// KNET through CBK was removed (owner, 2026-12-12): KNET readiness is the Tranportal config alone, whatever the CBK side says.
+// The CBK side is ready on its own (test:tpay proves it), so a switch left on in the CBK file must not make KNET ready.
 const cbkOwn = php(`$c = require ${JSON.stringify(payFile)}; echo store_payment_config_ready('tpay', $c) ? 'yes' : 'no';`, { SPORTA_PRIVATE_CONFIG_DIR: cbkDir })
-ok(cbkReal === cbkOwn && cbkOwn === 'yes', 'with knet_via_cbk on, KNET is ready exactly when the CBK side is (and the placeholder Tranportal fields do not matter)', `knet=${cbkReal} cbk=${cbkOwn}`)
-
-const cbkNoSwitch = join(cbkDir, 'pay-config.php')
-{ let s = payBase; s = s.replace(/\);\s*$/, "  'knet_via_cbk' => false,\n);"); writeFileSync(cbkNoSwitch, s) }
-ok(gw(knetPh, { method: 'knet', dir: cbkDir }) === 'no', 'with knet_via_cbk OFF, a placeholder Tranportal password keeps KNET hidden', '')
-
-// A CBK side with a placeholder secret (switch on) must hide KNET even though the Tranportal fields are real.
-const cbkBad = join(cbkDir, 'pay-config.php')
-{ let s = payBase; s = s.replace(/\);\s*$/, "  'knet_via_cbk' => true,\n);"); s = s.replace(/(['"]client_secret['"]\s*=>\s*)[^,\n]*/, "$1'PASTE_YOUR_SECRET'"); writeFileSync(cbkBad, s) }
-ok(gw(knetFile, { method: 'knet', dir: cbkDir }) === 'no', 'with knet_via_cbk on and a placeholder CBK secret, KNET is hidden (it would fail at CBK)')
+ok(cbkReal === 'no' && cbkOwn === 'yes', 'KNET ignores the CBK side: with a ready CBK config (even with the old switch on) and placeholder Tranportal fields, KNET stays hidden', `knet=${cbkReal} cbk=${cbkOwn}`)
 
 // ---------------------------------------------------------------- 4 the checkout list and the storefront contract
 const list = JSON.parse(php(`echo json_encode(store_checkout_availability(['methods' => ['knet', 'cod'], 'default_method' => 'knet', 'delivery_fee_fils' => 1000, 'notice_en' => '', 'notice_ar' => ''], function ($m) { return $m === 'cod'; }));`))

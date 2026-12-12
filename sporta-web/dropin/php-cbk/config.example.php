@@ -49,10 +49,6 @@ return [
     // 'production_client_secret' => '',
     // 'production_encrp_key'     => '',
 
-    // KNET through this gateway ("one setup", admin Payments): true makes /knet/pay.php hand a KNET order to the CBK page, taken with
-    // the credentials above. Default false; only the boolean true switches it on. NEVER true while env is 'test' on a live shop.
-    // 'knet_via_cbk' => false,
-
     // Default language for the hosted page: 'en' or 'ar'
     'lang' => 'en',
 

@@ -1041,7 +1041,6 @@
     // as part of that save. It is its own card, between the credentials and the IP panel.
     // The panel keeps the marker, which is what scan() looks for to build only once.
     var frag = document.createDocumentFragment()
-    frag.appendChild(via)
     frag.appendChild(card)
     return frag
   }
