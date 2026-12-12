@@ -48,7 +48,8 @@ export default function Shop() {
     title: pageName || t.seo.shopTitle,
     // Was one string with an Arabic sentence bolted on the end, which reads
     // as neither language to a searcher in either.
-    description: t.seo.shop,
+    // A category page says only what it is: its name (the shop's own description stays on the All page).
+    description: picked ? picked.name[lang] : t.seo.shop,
     path: '/shop',
     jsonLd,
   })
@@ -111,7 +112,7 @@ export default function Shop() {
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900">{pageName || t.shop.h1}</h1>
           <p className="mt-1 text-sm text-slate-600">{sorted.length} · KWD</p>
-          <p className="mt-2 max-w-2xl text-slate-600">{t.shop.intro}</p>
+          {!picked && <p className="mt-2 max-w-2xl text-slate-600">{t.shop.intro}</p>}
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
           {t.sort.label}
@@ -127,13 +128,14 @@ export default function Shop() {
         </label>
       </div>
 
-      <div className="mb-8 flex flex-wrap gap-2">
+      {/* The category filters sit on ONE row: they scroll sideways on a phone instead of wrapping onto a second line. */}
+      <div className="mb-8 flex flex-nowrap gap-2 overflow-x-auto pb-1">
         {categories.map((c) => (
           <button
             key={c.id}
             onClick={() => setCat(c.id)}
             aria-pressed={cat === c.id}
-            className={`flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition ${
+            className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition ${
               cat === c.id ? 'bg-brand text-ink shadow' : 'bg-white text-slate-600 hover:bg-slate-100'
             }`}
           >
