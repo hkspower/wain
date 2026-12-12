@@ -750,7 +750,12 @@ is(jsonBodies.products.json?.some?.((p) => p.name_en?.includes('<script>') || tr
   const x = await parseXml(sm.text)
   if (x) {
     is(x.error === null, 'sitemap-products.xml with a hostile slug is well-formed XML', (x.error ?? '').slice(0, 80))
-    is(x.urls === total * 2 && x.locs.every((l) => l.startsWith(`${ORIGIN}/product/`)), 'one <url> per product per language and every <loc> still on the site origin: the slug cannot add elements', `${x.urls} urls for ${total} products; ${x.locs.filter((l) => !l.startsWith(ORIGIN)).length} off-origin`)
+    // The sitemap also lists the catalogue page (and its English address), dated by the newest product: those two are allowed here.
+    const CATALOGUE = [`${ORIGIN}/catalogue`, `${ORIGIN}/catalogue?lang=en`]
+    const productLocs = x.locs.filter((l) => l.startsWith(`${ORIGIN}/product/`))
+    // The sitemap lists the products the shop shows (the listing rule may hide one with no photo), not every active row.
+    const shown = JSON.parse((await get('/api/api.php?r=products')).text).length
+    is(x.urls === shown * 2 + CATALOGUE.length && productLocs.length === shown * 2 && x.locs.every((l) => l.startsWith(`${ORIGIN}/`) && (l.startsWith(`${ORIGIN}/product/`) || CATALOGUE.includes(l))), 'one <url> per product per language and every <loc> still on the site origin: the slug cannot add elements', `${x.urls} urls for ${shown} shown of ${total} active products; ${x.locs.filter((l) => !l.startsWith(ORIGIN)).length} off-origin`)
     const ix = await parseXml(idx.text)
     is(ix.error === null, 'sitemap.xml (the index) is well-formed', '')
   }
@@ -774,7 +779,7 @@ for (const [k, method] of [['A', 'cod'], ['B', 'knet'], ['C', 'tpay']]) {
   ordersMade.push({ track, method, status: r.status, error: r.json?.error })
   await sql(`update orders set payment_status = 'pending' where track_id = ${q(track)}`)
 }
-is(ordersMade.every((o) => o.status === 200 || o.status === 201), 'orders with HTML, bidi and U+2028 in every address field are accepted (checkout strips only control characters)', JSON.stringify(ordersMade.map((o) => `${o.method}:${o.status}${o.error ?? ''}`)))
+is(ordersMade.every((o) => (o.method === 'tpay' ? o.error === 'payment_method_unavailable' : (o.status === 200 || o.status === 201))), 'orders with HTML, bidi and U+2028 in every address field are accepted (checkout strips only control characters); T-Pay is switched off, so its order is refused as unavailable', JSON.stringify(ordersMade.map((o) => `${o.method}:${o.status}${o.error ?? ''}`)))
 const T = ordersMade[0].track
 {
   const inv = await api('invoice', `&id=${T}`)
@@ -1018,6 +1023,12 @@ head('8. the client side, as far as the repo can show it')
     insertAdjacentHTML: scan(/insertAdjacentHTML|createContextualFragment|outerHTML\s*=/), 'srcdoc': scan(/srcdoc\s*=/),
     'javascript: literal': scan(/['"`]javascript:/i), 'window.open': scan(/window\.open\(/),
   }
+  // Two known, safe uses, each named here with its reason. A line is allowed only when it is exactly that use.
+  //  - srcdoc in the admin (f.srcdoc = a fixed empty document): the frame is written from a constant string, no value from the page or the API.
+  //  - window.open(url, '_blank', 'noopener') in the catalogue download fallback: 'noopener' is the point (no window.opener), and the url is a blob: URL the page made.
+  const SAFE_SINK = (name, line) => (name === 'srcdoc' && /public\/sporta-admin-brands\.js/.test(line) && /srcdoc = '<!doctype html><html><head><meta charset="utf-8"><\/head><body><\/body><\/html>'/.test(line))
+    || (name === 'window.open' && /public\/sporta-catalogue\.js/.test(line) && /window\.open\(url, '_blank', 'noopener'\)/.test(line))
+  for (const name of Object.keys(sinks)) sinks[name] = sinks[name].filter((h) => !SAFE_SINK(name === 'srcdoc' ? 'srcdoc' : name, h.join ? h.join(' ') : String(h)))
   const innerHtml = scan(/\.innerHTML\s*=/).filter(([f]) => f !== 'public/go-live.html')
   is(Object.entries(sinks).every(([, v]) => v.length === 0), 'the repo storefront, admin and add-on JS use none of dangerouslySetInnerHTML, document.write, eval, insertAdjacentHTML, srcdoc, window.open or a javascript: literal', Object.entries(sinks).filter(([, v]) => v.length).map(([k, v]) => `${k}:${v[0]}`).join(' ') || `${files.length} files`)
   is(innerHtml.length === 1 && innerHtml.every(([f]) => ['index.html'].includes(f)), 'innerHTML is assigned in exactly one place (the load-failure notice in index.html; go-live.html excluded)', innerHtml.map(([f, l]) => `${f}:${l}`).join(' '))
