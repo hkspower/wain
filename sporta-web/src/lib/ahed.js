@@ -7,7 +7,7 @@
 // must not be able to argue with it.
 export const AHED_BRAND = {
     "en": "AHED",
-    "ar": "عهد"
+    "ar": "AHED"
   }
 
 export const AHED_COLLECTIONS = {
