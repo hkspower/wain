@@ -594,7 +594,7 @@ public static class GRNData
         public const float PowerCircleK = 0.45f;
         public const float LatDemandSpeed = 40f;
         public const float UndersteerK = 0.315f;
-        public const float CornerGripScale = 1.04f;
+        public const float CornerGripScale = 1.12f;
         public const float CornerScrubK = 0.3f;
         public const float CornerScrubSpeed = 40f;
         public const float PowerOverSpin = 1.2f;
@@ -766,7 +766,7 @@ public static class GRNData
         public const double PowerCircleK = 0.45;
         public const double LatDemandSpeed = 40;
         public const double UndersteerK = 0.315;
-        public const double CornerGripScale = 1.04;
+        public const double CornerGripScale = 1.12;
         public const double CornerScrubK = 0.3;
         public const double CornerScrubSpeed = 40;
         public const double PowerOverSpin = 1.2;
