@@ -10,6 +10,34 @@ require __DIR__ . '/knet.php';
 knet_require_https();
 // KNET is always taken on the classic Tranportal endpoint below. The one-setup KNET-through-CBK redirect was removed
 // (owner, 2026-12-12: remove T-Pay); /pay/pay.php still takes T-Pay orders and in-flight callbacks.
+//
+// FAIL CLOSED (kept on purpose, owner 2026-12-12): if the CBK config file EXISTS but cannot be read as a PHP array,
+// no KNET payment starts. A broken CBK file is a sign the payment setup is being edited; stopping is safer than
+// sending a card to a gateway the shop did not choose. A missing CBK file is fine (no T-Pay on this shop).
+(static function (): void {
+    $p = null;
+    try {
+        $p = knet_config_path('tpay', dirname(__DIR__) . '/pay/config.php');
+    } catch (Throwable $e) {
+        $p = null;
+    }
+    if ($p === null || !is_file($p)) return;
+    $c = null;
+    // Output buffered: a byte before <?php in the file (a BOM) would be sent before any header.
+    ob_start();
+    try {
+        $c = require $p;
+    } catch (Throwable $e) {
+        $c = null;
+    }
+    ob_end_clean();
+    if (!is_array($c)) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Payments are temporarily unavailable. Please try again shortly.\n";
+        exit;
+    }
+})();
 $cfg = knet_with_store_db(knet_load_config(__DIR__ . '/config.php'));
 
 // Ten starts a minute per client, before anything else is read. Every start
