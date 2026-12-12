@@ -109,8 +109,8 @@ export default function Shop() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">{pageName || t.shop.h1}</h1>
+        <div className={picked ? 'w-full text-center' : undefined}>
+          <h1 className={`font-extrabold text-slate-900 ${picked ? 'text-2xl md:text-[1.75rem]' : 'text-3xl'}`}>{pageName || t.shop.h1}</h1>
           <p className="mt-1 text-sm text-slate-600">{sorted.length} · KWD</p>
           {!picked && <p className="mt-2 max-w-2xl text-slate-600">{t.shop.intro}</p>}
         </div>
