@@ -46,12 +46,15 @@
     root.lang = window.__SPORTA_LANG
     root.dir = ar ? 'rtl' : 'ltr'
 
-    var theme = stored('sporta_theme')
-    var osDark = matchMedia('(prefers-color-scheme: dark)').matches
+    // DARK ONLY (owner, 2026-12-12: "use dark mode as main mode, remove light mode"): the shop is always dark, whatever
+    // the device or an old saved choice says. /backends keeps its own rule (its dark theme follows the device).
+    var theme = 'dark'
     var backend = /^\/backends(?:\/|$)/.test(location.pathname)
-    var explicitTheme = stored('sporta_theme_explicit') === '1'
-    if (theme !== 'dark' && theme !== 'light') theme = backend && osDark ? 'dark' : 'light'
-    else if (!backend && theme === 'dark' && osDark && !explicitTheme) theme = 'light'
+    if (backend) {
+      var stashed = stored('sporta_theme')
+      var osDark = matchMedia('(prefers-color-scheme: dark)').matches
+      theme = stashed === 'dark' || stashed === 'light' ? stashed : (osDark ? 'dark' : 'light')
+    }
     root.dataset.theme = theme
     root.style.colorScheme = theme
 

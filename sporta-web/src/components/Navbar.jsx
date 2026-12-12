@@ -6,7 +6,7 @@ import SearchOverlay from './SearchOverlay'
 import CartDrawer from './CartDrawer'
 import { useWishlist } from '../lib/wishlist'
 import { useTheme } from '../lib/theme'
-import { IconBag, IconHeart, IconSearch, IconSun, IconMoon, IconGlobe } from './icons'
+import { IconBag, IconHeart, IconSearch, IconGlobe } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The bar across the top, when the admin has set one.
@@ -34,7 +34,6 @@ export default function Navbar() {
   const bar = usePromoBar()
   const { count } = useCart()
   const { count: wishCount } = useWishlist()
-  const { theme, toggle: toggleTheme } = useTheme()
   const [searchOpen, setSearchOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
 
@@ -106,7 +105,7 @@ export default function Navbar() {
           </picture>
         </NavLink>
 
-        {/* Row 2: every top-bar control on one centred line: language, bag, wishlist, theme, search. */}
+        {/* Row 2: every top-bar control on one centred line: language, bag, wishlist, search. */}
         <div className="flex w-full items-center justify-center gap-4 sm:gap-6">
           <button
             onClick={toggle}
@@ -135,13 +134,6 @@ export default function Navbar() {
                 </span>
               )}
             </Link>
-            <button
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? t.theme.light : t.theme.dark}
-              className="tap flex items-center justify-center transition hover:scale-110"
-            >
-              {theme === 'dark' ? <IconSun size={20} /> : <IconMoon size={20} />}
-            </button>
             <button
               onClick={() => setSearchOpen(true)}
               aria-label={t.search.title}

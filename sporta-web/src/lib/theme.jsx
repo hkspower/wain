@@ -1,26 +1,18 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
-// Light/dark theme. Defaults to the visitor's OS preference, then remembers
-// their explicit choice. Applied as data-theme on <html> (see index.css).
+// The shop is DARK ONLY (owner, 2026-12-12: "use dark mode as main mode, remove light mode"). There is no toggle and no
+// saved choice; data-theme="dark" is set on <html> (boot.js sets it before the first paint). useTheme() is kept so
+// existing readers (BrandPlate, the header) still get the one value.
 const ThemeContext = createContext(null)
-const KEY = 'sporta_theme'
+const THEME = 'dark'
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem(KEY)
-    if (saved) return saved
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  })
-
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
-    localStorage.setItem(KEY, theme)
-  }, [theme])
+    document.documentElement.dataset.theme = THEME
+    document.documentElement.style.colorScheme = THEME
+  }, [])
 
-  const toggle = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-
-  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>
+  return <ThemeContext.Provider value={{ theme: THEME }}>{children}</ThemeContext.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
