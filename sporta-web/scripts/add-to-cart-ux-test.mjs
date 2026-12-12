@@ -507,9 +507,9 @@ try {
     const l0 = (bag || [])[0]
     is(bag && bag.length === 1 && l0.slug === 'sgomma-t-shirt-navy' && l0.qty === 1 && l0.price === 5 && /^sgomma-t-shirt-navy__[A-Z0-9]+__\w+$/.test(l0.key) && Object.keys(l0).sort().join() === 'fit,image,key,name,price,qty,size,slug', `add ${c}: exactly the line the app stores (${l0 && l0.key}), qty 1`, JSON.stringify(bag))
     is(m.state === 'added' && m.label === WORDS[lang].addLong && m.short === WORDS[lang].addShort && m.drawn === (w < 768 ? WORDS[lang].addShort : WORDS[lang].addLong), `add ${c}: the button says "${m.drawn}" (${w < 768 ? 'short on the narrow bar' : 'long on the row'}), aria-label "${m.label}"`, JSON.stringify([m.state, m.label, m.short, m.drawn]))
-    // MODERN FINISH (owner, 2026-12-12: keep the modern look): near-black ground, the logo orange label (6.7:1, above the
-    // 4.5:1 floor for small text), and a drawn check in the same orange. The old white label at 12:1 is no longer the design.
-    is(m.bg === INK && m.ratio >= 4.5 && m.mark === '' && parseFloat(m.markW) > 0 && m.markColor === ORANGE, `add ${c}: near-black ground, orange label ${f1(m.ratio)}:1 (AA), a drawn check in bright orange`, JSON.stringify([m.bg, m.ratio, m.mark, m.markW, m.markColor]))
+    // MODERN FINISH (owner, 2026-12-12: keep the modern look): the logo orange ground with a near-black label and check
+    // (6.7:1, above the 4.5:1 floor for small text). The old near-black ground with a white label at 12:1 is no longer the design.
+    is(m.bg === ORANGE && m.ratio >= 4.5 && m.mark === '' && parseFloat(m.markW) > 0 && m.markColor === INK, `add ${c}: orange ground, near-black label ${f1(m.ratio)}:1 (AA), a drawn check in near-black`, JSON.stringify([m.bg, m.ratio, m.mark, m.markW, m.markColor]))
     is(m.bump && m.badge === '1', `add ${c}: the header bag pulses and its badge reads ${m.badge}`, JSON.stringify([m.bump, m.badge]))
     is(m.toastOpen && m.btn === `${WORDS[lang].view} (${lang === 'ar' ? '١' : '1'})` && m.btnH >= 44 && m.btnRatio >= 6 && m.toastText.includes(WORDS[lang].addLong), `add ${c}: the notice says "${WORDS[lang].addLong}" and offers "${m.btn}" (${f1(m.btnH)}px high, ${f1(m.btnRatio)}:1)`, JSON.stringify([m.toastOpen, m.btn, m.btnH, m.btnRatio, m.toastText]))
     const tr = m.toastRect
@@ -563,10 +563,13 @@ try {
   {
     const o = await open('with', { lang: 'en', w: 390, h: 780 }); await pdp(o)
     await chooseSize(o.pg)
+    // BAG-LINK-1118: once the product is in the bag its button reads "In your bag" and is disabled, so a second tap cannot
+    // add a second piece from the same button (the quantity is changed in the bag). The check holds that state.
     const btn = o.pg.locator('.product-purchase-row .btn-primary')
-    await btn.click(); await o.pg.waitForTimeout(900); await btn.click(); await o.pg.waitForTimeout(2200)
+    await btn.click(); await o.pg.waitForTimeout(2200)
+    const dis = await btn.isDisabled()
     const n = qtyOf(await bagOf(o.pg)); await o.ctx.close()
-    is(n === 2, `two deliberate taps 0.9 s apart add two pieces (${n}): the guard only covers a double tap`, String(n))
+    is(dis && n === 1, `after one add the button is "In your bag" and disabled: a second tap adds nothing (${n} piece, disabled ${dis})`, String(n))
   }
   flush()
   }
