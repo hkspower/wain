@@ -173,7 +173,10 @@ export default function Navbar() {
 
       {/* secondary nav row */}
       <div className="border-t border-white/5">
-        <ul className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 text-sm font-semibold sm:gap-6">
+        {/* LARGE TEXT: at 120% text on a 320px phone the five tabs are wider than the screen. The row scrolls sideways
+            inside itself (overflow-x-auto, from the start edge) instead of pushing the whole page past the screen. From
+            640px the tabs are centred as before. */}
+        <ul className="mx-auto flex max-w-7xl items-center justify-start gap-2 overflow-x-auto px-4 text-sm font-semibold sm:justify-center sm:gap-6 sm:overflow-visible">
           {links.map((l) => (
             <li key={l.to}>
               <NavLink
