@@ -111,6 +111,9 @@ class _Sheet extends StatelessWidget {
                   child: Semantics(
                     button: true,
                     label: CallCopy.minimise,
+                    // The tap travels with the wrapper: excluding the child's
+                    // semantics would otherwise drop it (review, app-calls-3).
+                    onTap: call.minimise,
                     excludeSemantics: true,
                     child: IconButton(
                       key: const ValueKey('call-minimise'),
@@ -496,6 +499,7 @@ class _OnCallBar extends StatelessWidget {
         child: Semantics(
           button: true,
           label: '${CallCopy.backToCall} — $label',
+          onTap: call.restore,
           excludeSemantics: true,
           child: Material(
             key: const ValueKey('call-bar'),

@@ -548,6 +548,24 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
+    // review app-calls-3: the minimise button and the call bar wrap their
+    // controls in excludeSemantics, which removed the tap they carried, so a
+    // screen reader could neither minimise the call nor bring it back.
+    testWidgets('a screen reader can minimise the call and bring it back', (t) async {
+      final handle = t.ensureSemantics();
+      await placeCall(t, FakeKeepAlive());
+      final minimise = t.getSemantics(find.bySemanticsLabel(CallCopy.minimise));
+      expect(minimise.getSemanticsData().hasAction(SemanticsAction.tap), isTrue,
+          reason: 'minimise is announced and can be activated');
+      await t.tap(find.byKey(const ValueKey('call-minimise')));
+      await t.pump(const Duration(milliseconds: 100));
+      final bar = t.getSemantics(find.bySemanticsLabel(RegExp(CallCopy.backToCall)));
+      expect(bar.getSemanticsData().hasAction(SemanticsAction.tap), isTrue,
+          reason: 'the call bar can be activated to bring the call back');
+      handle.dispose();
+      await t.pumpWidget(const SizedBox());
+    });
+
     testWidgets('the sheet covers the page for a screen reader too', (t) async {
       // TalkBack walked the Home page under a sheet drawn over it.
       final handle = t.ensureSemantics();

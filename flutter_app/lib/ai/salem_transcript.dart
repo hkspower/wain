@@ -30,7 +30,12 @@ class ChatText extends ChatLine {
   /// «قصدك:» — one correction under his miss line (S2): what the button says
   /// and what tapping it sends.
   final ({String label, String send})? offer;
-  ChatText(this.role, this.text, {this.offer});
+  /// The answer the correction was offered under, when this line was made on
+  /// the device: its button is answered on the device too, never sent to an
+  /// agent that has not seen that answer (review, app-calls-7).
+  final ChatContext? context;
+  final bool local;
+  ChatText(this.role, this.text, {this.offer, this.context, this.local = false});
 
   /// Played its arrival once; a ListView rebuilds rows as they scroll back
   /// into view, and a line must not slide in a second time.

@@ -101,9 +101,30 @@ class ElevenLabsSession implements AgentSession {
       {for (final e in tools.entries) e.key: _Tool(e.value)},
     );
     _client = client;
-    // No overrides: the agent's own voice and settings, for either persona.
-    await client.startSession(agentId: agentId);
+    _ended = false;
+    _starting = true;
+    try {
+      // No overrides: the agent's own voice and settings, for either persona.
+      await client.startSession(agentId: agentId);
+    } finally {
+      _starting = false;
+    }
+    // A hang-up or a dispose came while the start was still reaching the
+    // agent: the SDK goes on to join a room whatever happened meanwhile, so
+    // the room is ended now that it is up (review, app-calls-1).
+    if (_ended) {
+      _ended = false;
+      await client.endSession();
+      client.dispose();
+      if (identical(_client, client)) _client = null;
+    }
   }
+
+  /// Set by [end] or [dispose]; read once a start in flight has settled.
+  bool _ended = false;
+
+  /// True from the moment the start begins until it returns.
+  bool _starting = false;
 
   /// What was told before the line could take it.
   String? _untold;
@@ -185,13 +206,21 @@ class ElevenLabsSession implements AgentSession {
       : message;
 
   @override
-  Future<void> end() async => _client?.endSession();
+  Future<void> end() async {
+    _ended = true;
+    // While the start is in flight the SDK's end does nothing useful, and the
+    // room that comes up is ended by [start] once it has.
+    if (_starting) return;
+    await _client?.endSession();
+  }
 
   @override
   void dispose() {
     _untold = null;
     _heldSendError?.cancel();
     _heldSendError = null;
+    _ended = true;
+    if (_starting) return;
     _client?.dispose();
     _client = null;
   }

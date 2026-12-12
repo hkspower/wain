@@ -885,6 +885,38 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
+    // review app-calls-2: the 45 s wait gave up on his reply, but the
+    // «يدوّر عن…» his tool set stayed up with it, so the composer stayed
+    // locked for the rest of the chat. Giving up clears it too.
+    testWidgets('a reply that never comes lets the next message through', (t) async {
+      final (ch, call, sessions) = await agentChat(t);
+      ch.say({
+        'type': 'client_tool_call',
+        'client_tool_call': {
+          'tool_call_id': 'c9',
+          'tool_name': 'show_places',
+          'parameters': {'query': 'بحر'},
+        },
+      });
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const ValueKey('chat-doing')), findsOneWidget,
+          reason: 'control: the working line is up');
+      await t.pump(const Duration(seconds: 46));
+      expect(find.byKey(const ValueKey('chat-doing')), findsNothing,
+          reason: 'given up: the working line goes with the dots');
+      await t.enterText(find.byType(TextField).last, 'قهوة');
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      await t.pump();
+      expect(
+        ch.sent.where((m) => m['type'] == 'user_message'),
+        hasLength(1),
+        reason: 'the next message is sent, not refused for a stale wait',
+      );
+      call.dispose();
+      await t.pumpWidget(const SizedBox());
+    });
+
     // The chat the call was placed from is gone (a tab was chosen while the
     // call was a bar): one is opened, and it takes the question once it has
     // drawn — the path no other check here takes.

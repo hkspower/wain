@@ -211,7 +211,12 @@ class _SalemScreenState extends State<SalemScreen> {
     _waitTimer = on
         ? Timer(_waitLimit, () {
             if (!mounted || !_waiting) return;
-            setState(() => _waiting = false);
+            // Giving up clears the «يدوّر عن…» too, or the composer stays
+            // locked for the rest of the chat (review, app-calls-2).
+            setState(() {
+              _waiting = false;
+              if (_beatTimer == null) _doing = null;
+            });
             _add(ChatText('system', ChatCopy.noReply));
           })
         : null;
@@ -600,7 +605,7 @@ class _SalemScreenState extends State<SalemScreen> {
 
   /// A message, typed or tapped (a chip, the handed-over question). [asked]:
   /// the answer a chip was offered under — see [ChatPlaces.context].
-  bool _submit(String raw, [ChatContext? asked]) {
+  bool _submit(String raw, [ChatContext? asked, bool local = false]) {
     final text = raw.trim();
     if (text.isEmpty || _status != ChatStatus.connected || _typing) {
       return false;
@@ -611,7 +616,7 @@ class _SalemScreenState extends State<SalemScreen> {
     // — was never his agent's, and «غيره» or «أرخص» sent down the socket went
     // to an agent that had not seen it (2 December; the web's `submit` since
     // the review of 14 November). Only a typed line goes to the socket.
-    if (_free || asked != null) {
+    if (_free || asked != null || local) {
       _add(ChatText('user', text));
       _beatThenAnswer(text, asked);
       return true;
@@ -969,7 +974,13 @@ class _SalemScreenState extends State<SalemScreen> {
           // «ما لقيت «X». قصدك:» and one button that sends the correction.
           final text = '$opener${fix.line}';
           lines.add(
-            ChatText('agent', text, offer: (label: fix.word, send: fix.fixed)),
+            ChatText(
+              'agent',
+              text,
+              offer: (label: fix.word, send: fix.fixed),
+              context: ctx,
+              local: true,
+            ),
           );
           parts = [SpeechPart(text: text)];
         } else {
@@ -1387,7 +1398,7 @@ extension on _SalemScreenState {
                 key: ValueKey('chat-meant-${offer.label}'),
                 label: offer.label,
                 onPressed: connected && !_typing
-                    ? () => _submit(offer.send)
+                    ? () => _submit(offer.send, t.context, t.local)
                     : null,
               ),
             ),

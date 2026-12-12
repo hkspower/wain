@@ -733,7 +733,11 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       // and Back came home to the شوق tab (2 December's call-centre scan, C21). #salem-q
       // is the chat's own box, in both of its modes, and nowhere else; read
       // here, at the answer, because the tab can change between calls.
-      const toOpenChat = his && (pathnameRef.current.startsWith("/salem") || !!document.getElementById("salem-q"));
+      // A chat kept in a tab that is not showing counts as closed: the answer
+      // would land where nobody can see it (review, call-sheet-2).
+      const salemBox = document.getElementById("salem-q");
+      const salemShowing = !!salemBox && salemBox.closest("[hidden]") === null;
+      const toOpenChat = his && (pathnameRef.current.startsWith("/salem") || salemShowing);
       // Hand the question across so she can repeat what she heard and answer
       // without the typing debounce. Session storage rather than a query
       // parameter: ?q= is shared and bookmarked, and this is about one spoken
@@ -1788,7 +1792,10 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     // a refusal it just showed wins over storage that may not have kept it.
     // Each persona has its own agent: with none for this one, the call is the
     // free call, never the other persona's agent.
-    const agent = agentEnabledFor(who) && (asked ? asked === "agent" : !refusedRef.current && callAgentAvailable());
+    // A dial from the bar of a free call (phase «answered») stays free: the
+    // agent is asked for only by a new call from the launcher (review, call-sheet-5).
+    const continuing = phaseRef.current === "answered";
+    const agent = !continuing && agentEnabledFor(who) && (asked ? asked === "agent" : !refusedRef.current && callAgentAvailable());
     refusedRef.current = false;
     // An agent call leaves no recogniser behind: one started by an earlier tap
     // would hold the microphone, and a later redial would adopt it, dead.

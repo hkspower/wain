@@ -409,6 +409,28 @@ void main() {
     h.close();
   });
 
+  // review app-calls-4: a greeting that arrives after the connect timer has
+  // already closed the line must not flip the chat back to «connected», or the
+  // composer opens on a socket that is gone.
+  test('metadata that arrives after the timer has given up does not reconnect', () async {
+    final statuses = <ChatStatus>[];
+    final h = startSalemChat(
+      agentId: 'a',
+      connect: agent.factory,
+      onStatus: statuses.add,
+      onMessage: (_) {},
+      onToolUnavailable: () {},
+      connectTimeout: const Duration(milliseconds: 80),
+    );
+    await agent.connected.future;
+    await until(() => statuses.contains(ChatStatus.error));
+    agent.say({'type': 'conversation_initiation_metadata'});
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(statuses.last, ChatStatus.error, reason: 'the line stays closed');
+    expect(statuses.contains(ChatStatus.connected), isFalse);
+    h.close();
+  });
+
   // 15 October: the site ends the session on a refusal for credits sent as a
   // message, because the SDK treats an `error` event as non-fatal and the
   // server may keep the socket open — then the page waited for the connect

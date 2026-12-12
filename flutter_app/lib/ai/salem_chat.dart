@@ -192,6 +192,9 @@ ChatHandle startSalemChat({
       } catch (_) {
         return;
       }
+      // Once the line has been given up (the timer, a refusal) nothing that
+      // arrives afterwards may bring it back (review, app-calls-4).
+      if (deliberatelyClosed) return;
       switch (data['type']) {
         case 'error' || 'client_error':
           // A refusal for credits sent as a message ends the line here. The SDK

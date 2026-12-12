@@ -62,9 +62,17 @@ class _Line implements AgentLine {
   /// and then thrown (conversation_client.dart).
   Object? refuse;
 
+  /// A start that does not return until this completes, as the SDK's does
+  /// while it fetches the token and joins the room. [events] records what the
+  /// line was asked to do, in order.
+  Completer<void>? hold;
+  final events = <String>[];
+
   @override
   Future<void> startSession({required String agentId}) async {
     setStatus(ConversationStatus.connecting);
+    if (hold != null) await hold!.future;
+    events.add('started');
     final e = refuse;
     if (e == null) return;
     setStatus(ConversationStatus.disconnected);
@@ -81,10 +89,13 @@ class _Line implements AgentLine {
   }
 
   @override
-  Future<void> endSession() async => setStatus(ConversationStatus.disconnected);
+  Future<void> endSession() async {
+    events.add('end');
+    setStatus(ConversationStatus.disconnected);
+  }
 
   @override
-  void dispose() {}
+  void dispose() => events.add('dispose');
 }
 
 /// Every timer due now has run.
@@ -107,6 +118,35 @@ void main() {
   }
 
   setUp(() => errors = []);
+
+  // review app-calls-1 (high): a hang-up while the token is still being
+  // fetched used to end a session that did not exist yet, and the start then
+  // went on to connect a room nothing could end. The session is ended once the
+  // start has settled.
+  test('ending while the agent is still being reached ends it once it is up', () async {
+    final gate = Completer<void>();
+    final s = ElevenLabsSession(
+      line: (c, t) => line = _Line(c, t)..hold = gate,
+    );
+    s.listen(
+      onConnected: () {},
+      onSpeaking: (_) {},
+      onDisconnected: ({dropped = false}) {},
+      onError: errors.add,
+    );
+    final starting = s.start(agentId: 'agent_test', tools: const {});
+    await _turn();
+    await s.end();
+    s.dispose();
+    gate.complete();
+    await starting;
+    await _turn();
+    expect(
+      line.events,
+      ['started', 'end', 'dispose'],
+      reason: 'the room that came up is ended, and only then disposed',
+    );
+  });
 
   test('told before the client calls itself connected: held, and sent once '
       'when it does', () async {

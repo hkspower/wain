@@ -220,6 +220,10 @@ function sidewaysRoom(): number {
   return sideways && short <= PHONE_SHORT_SIDE_PX ? short - SIDEWAYS_CHROME_PX : 0;
 }
 
+/** What the agent is told when the search engine could not load for a tool
+ *  call: a sentence it can say, not the error (review, salem-chat-2). */
+const CHAT_TOOL_FAILED = "ما قدرت أجيب الأماكن الحين — قول للزائر يعيد السؤال بعد شوي.";
+
 export default function SalemChat({ inline = false, active = true }: { inline?: boolean; active?: boolean } = {}) {
   /* On the full-screen /salem the rows centre a 42rem column with padding
      of 50% − 21rem. Inline, in /callcenter's narrow column, that padding went
@@ -357,6 +361,13 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
         }
       ));
   }, [places]);
+
+  // An answer that carries a «قصدك:» button needs the module that draws it. If
+  // its first load failed, it is asked for again here, so the button is not
+  // lost for the rest of the chat (review, salem-chat-5).
+  useEffect(() => {
+    if (!sug && messages.some((m) => m.role === "agent" && !!m.offers)) void loadSuggest();
+  }, [messages, sug, loadSuggest]);
 
   // The socket opens once, at mount, so its tool handlers outlive the first
   // render — and that render's `places` is the build-time snapshot, replaced
@@ -693,7 +704,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
         }
       }
       setMessages((prev) => [...prev, ...lines]);
-      if (readAloudRef.current && shownRef.current && parts.length) speak(parts, { persona: "salem" });
+      if (readAloudRef.current && shownRef.current && parts.length && !goneRef.current) speak(parts, { persona: "salem" });
     } catch {
       setMessages((prev) => [...prev, { role: "system", text: WAIN_AI_CHAT_COPY.noReply }]);
     } finally {
@@ -856,7 +867,12 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
         show_places: async ({ query }) => {
           const q = String(query ?? "").trim();
           if (!q) return "ما وصلت كلمات بحث — ما تغيّر شي عند الزائر.";
-          const { mod, order, index, tools } = await loadIndexRef.current();
+          const loaded = await loadIndexRef.current().then(
+            (l) => l,
+            () => null
+          );
+          if (!loaded) return CHAT_TOOL_FAILED;
+          const { mod, order, index, tools } = loaded;
           const live = placesRef.current;
           const { hits } = order.answerOrder(q, mod.search(q, index, { limit: 40 }), index, live);
           const { spoken, slugs } = tools.formatShowPlaces(q, hits, live);
@@ -867,7 +883,13 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           return spoken;
         },
         open_place: async ({ slug }) => {
-          const { tools } = await loadIndexRef.current();
+          // A chunk that fails to load is said as a sentence the agent can
+          // use, not as the raw error (review, salem-chat-2).
+          const tools = await loadIndexRef.current().then(
+            (l) => l.tools,
+            () => null
+          );
+          if (!tools) return CHAT_TOOL_FAILED;
           const { spoken, slug: opened } = tools.formatOpenPlace(String(slug ?? ""), placesRef.current);
           if (opened) {
             setMessages((prev) => [...prev, { role: "place", slug: opened }]);
@@ -1196,8 +1218,16 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
     }
   }
 
-  // Leaving the chat should not leave him talking.
-  useEffect(() => () => stopVoice(), []);
+  // Leaving the chat should not leave him talking, nor start him once it has
+  // been left while an answer was still being prepared (review, salem-chat-4).
+  const goneRef = useRef(false);
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      stopVoice();
+    };
+  }, []);
 
   function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -113,6 +113,14 @@ export default function WainAi() {
   // The tap whose call failed to load, for the alert: it shows until a later
   // tap comes, which is the retry.
   const [failedStart, setFailedStart] = useState(0);
+  // The line goes on its own after a while, so it cannot stay over every page
+  // the visitor opens next (review, call-sheet-4). A path check was tried and
+  // hid it on the very page the tap had pushed to, so it is a timer.
+  useEffect(() => {
+    if (failedStart === 0) return;
+    const t = setTimeout(() => setFailedStart(0), 10_000);
+    return () => clearTimeout(t);
+  }, [failedStart]);
   // The call's component, once its chunk has arrived. Kept for the life of
   // the page: the call is built never to unmount (WainAiCall's startSignal),
   // and a fresh one on every tap would forget the persona a redial keeps.

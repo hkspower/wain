@@ -209,12 +209,18 @@ export default function SearchClient() {
    * been typed — and by the trimmed box.
    */
   const wroteRef = useRef<string | null>(null);
+  // The first arrival after a mount is the page's own address (Back, a reload,
+  // a shared link), not a question typed here: it must not replace the job an
+  // agent is holding (review, handover-1).
+  const arrivedRef = useRef(false);
   useEffect(() => {
     const incoming = params.get("q") ?? "";
+    const firstArrival = !arrivedRef.current;
+    arrivedRef.current = true;
     if (incoming === wroteRef.current) return;
     // A question that arrives in the address is the visitor's latest, as much as a
     // typed one (noteTypedQuestion does nothing when the held job asks the same).
-    if (incoming) noteTypedQuestion(incoming);
+    if (incoming && !firstArrival) noteTypedQuestion(incoming);
     setQ((current) => (incoming && incoming !== current.trim() ? incoming : current));
   }, [params]);
 
@@ -275,12 +281,17 @@ export default function SearchClient() {
    * and re-running on a URL change cannot resurrect it.
    */
   const [asked, setAsked] = useState<string | null>(null);
+  // Declared above the handover that resets it (review, call-sheet-3).
+  const lastSpokenRef = useRef("");
   useEffect(() => {
     try {
       const value = sessionStorage.getItem("wain:asked");
       if (value) {
         sessionStorage.removeItem("wain:asked");
         setAsked(value);
+        // A new spoken question is answered aloud even when it finds the same
+        // places as the last one (review, call-sheet-3).
+        lastSpokenRef.current = "";
         /* A follow-up from the call's bar is a same-route push, so the page
            kept the old scroll and the new answer opened mid-list, with her
            card scrolled off the top (UX survey M21, 26 November). Her card
@@ -351,7 +362,6 @@ export default function SearchClient() {
   // only while the visitor has the voice toggle on, and never twice for the
   // same outcome.
   const { enabled: voiceEnabled } = useVoice();
-  const lastSpokenRef = useRef("");
   useEffect(() => {
     if (!voiceEnabled) return;
     if (!q.trim()) {
