@@ -37,6 +37,14 @@ const COPY = {
   unlock: { ar: 'فتح', en: 'Unlock' },
   unlocking: { ar: 'جارٍ الفتح…', en: 'Unlocking…' },
   usePasswordInstead: { ar: 'استخدم كلمة المرور بدلاً من ذلك', en: 'Use my password instead' },
+  // The second step for an account with two-step sign-in (an authenticator code). The server answers the password with 202
+  // need_code, then takes the code at login_code.
+  codeTitle: { ar: 'رمز التحقق', en: 'Verification code' },
+  codeLabel: { ar: 'الرمز من تطبيق المصادقة', en: 'Code from your authenticator app' },
+  codeHint: { ar: 'اكتب الرمز الحالي من تطبيق المصادقة. إن فقدت هاتفك فاستخدم أحد رموز الاسترداد.', en: 'Type the current code from your authenticator app. If you lost your phone, use one of your recovery codes.' },
+  codeSubmit: { ar: 'تأكيد', en: 'Verify' },
+  codeBusy: { ar: 'جارٍ التحقق…', en: 'Verifying…' },
+  codeBack: { ar: 'العودة إلى تسجيل الدخول', en: 'Back to sign-in' },
   signOut: { ar: 'تسجيل الخروج', en: 'Sign out' },
   thisScreen: { ar: 'هذه الشاشة', en: 'This screen' },
 }
@@ -72,6 +80,7 @@ const MSG = {
     en: 'Could not sign out. Check your connection and try again.',
   },
   passcodeWrong: { ar: 'رمز المرور غير صحيح.', en: 'That passcode is not right.' },
+  codeWrong: { ar: 'الرمز غير صحيح. تحقق من الرمز الحالي وأعد المحاولة.', en: 'That code is not right. Check the current code and try again.' },
   passcodeLocked: { ar: 'رمز المرور خاطئ عدة مرات. سجّل الدخول بكلمة المرور.', en: 'Too many wrong passcodes. Sign in with your password.' },
   usePassword: { ar: 'سجّل الدخول بكلمة المرور من هذا المتصفح.', en: 'Sign in with your password on this browser.' },
   passcodeServer: { ar: 'لم يُجب الخادم. حاول مرة أخرى، أو سجّل الدخول بكلمة المرور.', en: 'The server failed to answer. Try again, or sign in with your password.' },
@@ -292,6 +301,8 @@ export default function AdminApp() {
   const [blocked, setBlocked] = useState(null) // a SETUP step, not a bad password
   // The email of a browser that has a passcode set (device passcode, quick unlock). Null = password sign-in.
   const [passcodeFor, setPasscodeFor] = useState(null)
+  // The second sign-in step (an authenticator code): set when the password was right and the server asks for the code.
+  const [codeStep, setCodeStep] = useState(false)
 
   // Ask, once the browser is known to be signed out, whether the last email here can unlock with a passcode.
   // The server answers "enabled" only for a browser that has signed in before (its device cookie).
@@ -327,7 +338,8 @@ export default function AdminApp() {
         // A 202 is a sign-in that stopped at a second step (a code, or a new
         // password). Say so: a bare form with no reason is what it used to show
         // after a reload in the middle of that step.
-        if (status === 202) setError(data?.need_password_change ? MSG.passwordChange : MSG.secondStep)
+        if (status === 202 && data?.need_code) setCodeStep(true)
+        else if (status === 202) setError(data?.need_password_change ? MSG.passwordChange : MSG.secondStep)
         // ONLY a 200 is a session. This was `data ?? null`, and every error
         // response has a body — so {"error":"db_unreachable"} was truthy, the
         // app decided somebody was signed in, and rendered the whole dashboard
@@ -359,9 +371,15 @@ export default function AdminApp() {
       setForm((f) => ({ ...f, password: '' }))
       setSession(data)
     }
+    else if (status === 202 && data?.need_code) {
+      // The password was right; the account has two-step sign-in. Ask for the code (the password is dropped).
+      setForm((f) => ({ ...f, password: '' }))
+      setError(null)
+      setCodeStep(true)
+    }
     else if (status === 202) {
-      // The password was right; the server wants a second step this screen
-      // does not offer. Never report that as a wrong password.
+      // The password was right; the server wants a step this screen does not offer (a new password). Never report
+      // that as a wrong password.
       setForm((f) => ({ ...f, password: '' }))
       setError(data?.need_password_change ? MSG.passwordChange : MSG.secondStep)
     }
@@ -380,6 +398,24 @@ export default function AdminApp() {
     setBusy(false)
   }
 
+  // The second step: the authenticator code (or a recovery code) at login_code. A right code is a session.
+  async function submitCode(code) {
+    setBusy(true)
+    setError(null)
+    const { status, data } = await phpAdmin('login_code', { method: 'POST', body: { code } })
+      .catch(() => ({ status: 0, data: null }))
+    if (status === 200) {
+      rememberEmail(form.email)
+      setCodeStep(false)
+      setSession(data)
+    }
+    else if (status === 429 || data?.error === 'locked') setError(MSG.locked)
+    else if (status === 0) setError(MSG.network)
+    else if (status >= 500) setError(MSG.server)
+    else setError(MSG.codeWrong)
+    setBusy(false)
+  }
+
   if (session === undefined) {
     return <div className="flex min-h-screen items-center justify-center text-slate-500">{tx(COPY.loading, lang)}</div>
   }
@@ -391,6 +427,7 @@ export default function AdminApp() {
       <SignIn
         form={form} setForm={setForm} error={error} busy={busy} onSubmit={login}
         passcodeFor={passcodeFor}
+        codeStep={codeStep} onCode={submitCode} onCodeBack={() => { setCodeStep(false); setError(null) }}
         onUsePassword={() => { setPasscodeFor(null); setError(null) }}
         onPasscode={async (passcode) => {
           setBusy(true)
@@ -476,10 +513,48 @@ function LangToggle({ className = '' }) {
 // email field focused on arrival. Every label and message is in both languages,
 // and the direction follows the language the storefront chose. Email, password
 // and passcode fields stay left-to-right whatever the language.
-function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePassword, onPasscode }) {
+function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePassword, onPasscode, codeStep, onCode, onCodeBack }) {
   const { lang } = useLang()
   const [showPassword, setShowPassword] = useState(false)
   const [passcode, setPasscode] = useState('')
+  const [code, setCode] = useState('')
+  if (codeStep) {
+    // The second step: the password was right and this account has two-step sign-in. Six digits from the authenticator app,
+    // or a recovery code (the server takes either at login_code).
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-5 py-10">
+        <div className="flex w-full max-w-sm justify-end"><LangToggle /></div>
+        <form onSubmit={(e) => { e.preventDefault(); if (code.trim()) onCode(code.trim()) }} aria-labelledby="code-title" aria-busy={busy}
+          className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-300 bg-white p-7 shadow-sm sm:p-8">
+          <div className="text-center">
+            <div aria-hidden="true" className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">S</div>
+            <h1 id="code-title" className="text-xl font-bold text-slate-900">{tx(COPY.codeTitle, lang)}</h1>
+            <p className="mt-1 text-sm text-slate-600">{tx(COPY.codeHint, lang)}</p>
+          </div>
+          <div role="alert" aria-live="assertive" className="empty:hidden">
+            {error && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-semibold text-rose-800">{tx(error, lang)}</p>}
+          </div>
+          <div>
+            <label htmlFor="admin-code" className="block text-sm font-bold text-slate-800">{tx(COPY.codeLabel, lang)}</label>
+            <input
+              id="admin-code" type="text" dir="ltr" required autoFocus autoComplete="one-time-code" inputMode="text"
+              maxLength={32} aria-invalid={error === MSG.codeWrong || undefined}
+              value={code} onChange={(e) => setCode(e.target.value.slice(0, 32))}
+              className="mt-1.5 w-full rounded-xl border border-slate-400 bg-white px-3 py-2.5 text-center text-lg tracking-[0.3em] text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            />
+          </div>
+          <button type="submit" disabled={busy || !code.trim()}
+            className="min-h-11 w-full rounded-xl bg-indigo-600 py-2.5 text-base font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50">
+            {busy ? tx(COPY.codeBusy, lang) : tx(COPY.codeSubmit, lang)}
+          </button>
+          <button type="button" onClick={onCodeBack}
+            className="min-h-11 w-full rounded-lg text-sm font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900 focus-visible:outline-2 focus-visible:outline-indigo-600">
+            {tx(COPY.codeBack, lang)}
+          </button>
+        </form>
+      </div>
+    )
+  }
   if (passcodeFor) {
     // The quick unlock: the browser already knows this account, so it asks for the six-digit passcode only.
     return (
