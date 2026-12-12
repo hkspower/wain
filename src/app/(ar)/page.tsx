@@ -19,7 +19,7 @@ export default function ArabicHome() {
   return (
     <div dir="rtl" lang="ar" className="grn-ar">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-night-950">
+      <section className="relative flex min-h-[80svh] items-center overflow-hidden bg-night-950">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={shot("night.webp")}
@@ -30,7 +30,7 @@ export default function ArabicHome() {
           fetchPriority="high"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night-950/40 via-night-950/60 to-night-950" />
-        <div className="relative mx-auto max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-36">
+        <div className="relative mx-auto w-full max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-36">
           <p className="mb-4 inline-flex items-center rounded-full border border-brand-900 bg-night-900/80 px-4 py-1.5 text-sm font-medium text-brand-400">
             {AR.home.kicker}
           </p>
@@ -40,7 +40,7 @@ export default function ArabicHome() {
               {AR.home.titleAccent}
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-white/70">{INTRO.ar}</p>
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-xl">{INTRO.ar}</p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link href="/race" className="site-btn site-btn-primary rounded-xl px-6 py-3">
               {AR.home.play} ←
@@ -49,9 +49,9 @@ export default function ArabicHome() {
               {AR.home.about}
             </Link>
           </div>
-          <div className="mt-14 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-sm text-white/70">
+          <div className="mx-auto mt-14 grid max-w-2xl grid-cols-1 gap-3 text-sm text-white/70 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-white/15">
             {AR.home.facts.map((f) => (
-              <span key={f}>{f}</span>
+              <span key={f} className="sm:px-6">{f}</span>
             ))}
           </div>
         </div>
