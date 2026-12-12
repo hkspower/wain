@@ -336,8 +336,8 @@
     "autoprefixer": "^10.5.4",
     "basic-ftp": "^6.0.2",
     "dotenv": "^18.0.9",
-    "playwright": "^1.61.1",
-    "postcss": "^8.5.22",
+    "playwright": "^1.66.0",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.3",
     "vite": "^8.1.5"
   }
