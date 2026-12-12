@@ -95,6 +95,8 @@ ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=256)
 ap.add_argument("--filter", type=float, default=1.0,
                 help="pixel filter width in pixels (Blender's default, 1.5, is a soft one)")
+ap.add_argument("--soften", type=float, default=0.0,
+                help="round the body panels: a bevel of this many metres on the hard edges (about 0.05) and one level of subdivision; 0 leaves the model as the game drew it")
 ap.add_argument("--edges", action="store_true",
                 help="draw the car's outline and crease lines over the render (Freestyle line art)")
 ap.add_argument("--finish", choices=("gloss", "game"), default="game",
@@ -317,6 +319,28 @@ def studio(mn, mx, car_id=None):
     sc.camera = cam
 
 
+def soften_body(width):
+    """Round the boxy body: bevel the hard edges of the paint panels, then one
+    level of subdivision, smooth-shaded. Only meshes wearing the body paint are
+    touched, so the glass, lamps, wheels and wing keep their own shapes."""
+    n = 0
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not any(m and (m.name == "paint" or m.name.startswith("paint.")) for m in o.data.materials):
+            continue
+        bev = o.modifiers.new("soften-bevel", "BEVEL")
+        bev.width = width
+        bev.segments = 3
+        bev.limit_method = "ANGLE"
+        bev.angle_limit = math.radians(35)
+        sub = o.modifiers.new("soften-subsurf", "SUBSURF")
+        sub.levels = 1
+        sub.render_levels = 1
+        for poly in o.data.polygons:
+            poly.use_smooth = True
+        n += 1
+    log(f"soften: {n} body mesh(es) bevelled ({width} m) and subdivided")
+
+
 def apply_finish(finish):
     """Shoot every car's paint gloss (studio.GLOSS), whatever the game gives it.
 
@@ -484,6 +508,8 @@ def render_car(rec):
                 if node is not None and "Emission Strength" in node.inputs:
                     node.inputs["Emission Strength"].default_value *= args.lamp_boost
     apply_paint(args.paints_file, args.paint_id)
+    if args.soften > 0:
+        soften_body(args.soften)
     if args.finish == "gloss" and not painted:
         raise RuntimeError(f"{cid}: no paint material to make gloss — the glTF has changed shape")
     imported = [o for o in bpy.data.objects if o not in before]
