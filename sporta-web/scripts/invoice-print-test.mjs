@@ -352,7 +352,9 @@ await section('screen and print: the logo is always legible (black lettering on 
     [...document.querySelectorAll('article header img')]
       .filter((i) => getComputedStyle(i).display !== 'none')
       .map((i) => i.getAttribute('src')))
-  for (const [scheme, want] of [['light', '/logo.png'], ['dark', '/logo-white.png']]) {
+  // The shop is dark only (owner, 2026-12-12): the screen always shows the white logo, whatever the device says.
+  // The black logo is for paper, checked in the print case below.
+  for (const [scheme, want] of [['light', '/logo-white.png'], ['dark', '/logo-white.png']]) {
     const { ctx, page } = await open(SMALL, { lang: 'en', scheme, width: 768 })
     const v = await visible(page)
     is(v.length === 1 && v[0] === want, `${scheme} theme on screen: one logo, ${want}`, v.join(', ') || 'none')
