@@ -36,6 +36,7 @@ import { loginPage, setupPage, dashboardPage } from "./admin-panel.mjs";
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { availability, ALWAYS_ON } from "./car-availability.mjs";
+import { tuning, TUNABLE } from "./car-tuning.mjs";
 import { loadCatalogue } from "./backend/catalogue.mjs";
 
 // PORT first: most Node.js hosting platforms assign the listen port
@@ -729,6 +730,12 @@ async function handleRest(req, res) {
     return sendJson(res, 200, { apiVersion: API_VERSION, disabled: availability.list() });
   }
 
+  // Public: the overrides the game applies when it loads. Shipped numbers for
+  // any car not listed here.
+  if (path === "/api/v1/tuning" && method === "GET") {
+    return sendJson(res, 200, { apiVersion: API_VERSION, cars: tuning.all() });
+  }
+
   if (path === "/api/v1/status") {
     return sendJson(res, 200, {
       apiVersion: API_VERSION,
@@ -1092,6 +1099,30 @@ async function handleAdmin(req, res, url, path) {
     }
     audit(body.enabled ? "car.enable" : "car.disable", carMatch[1]);
     return sendAdminJson(res, 200, { id: carMatch[1], enabled: body.enabled });
+  }
+
+  // Tuning overrides: the fields an operator may change for one car.
+  if (path === "/api/v1/admin/tuning" && method === "GET") {
+    if (!need("cars.read")) return;
+    return sendAdminJson(res, 200, { apiVersion: API_VERSION, fields: TUNABLE, cars: tuning.all() });
+  }
+  const tuneMatch = path.match(/^\/api\/v1\/admin\/tuning\/([a-z0-9-]{1,64})$/);
+  if (tuneMatch && (method === "PUT" || method === "DELETE")) {
+    if (!need("cars.write")) return;
+    let known = false;
+    try { known = loadCatalogue().cars.has(tuneMatch[1]); } catch {}
+    if (!known) return sendAdminJson(res, 404, { error: "no such car" });
+    if (method === "DELETE") {
+      tuning.reset(tuneMatch[1]);
+      audit("tuning.reset", tuneMatch[1]);
+      return sendAdminJson(res, 200, { id: tuneMatch[1], reset: true });
+    }
+    const { body, error } = await readJson(req);
+    if (error) return sendAdminJson(res, 400, { error });
+    const err = tuning.set(tuneMatch[1], body);
+    if (err) return sendAdminJson(res, 400, { error: err });
+    audit("tuning.set", tuneMatch[1]);
+    return sendAdminJson(res, 200, { id: tuneMatch[1], overrides: tuning.forCar(tuneMatch[1]) });
   }
 
   if (path === "/api/v1/admin/parts" && method === "GET") {
