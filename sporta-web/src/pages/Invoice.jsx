@@ -140,7 +140,7 @@ export default function Invoice() {
               {t.invoice.date} <span dir="ltr" className="tabular-nums">{stamp(inv.placed_at)}</span>
             </p>
             <p className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold ${
-              paid ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'
+              paid ? 'bg-brand-light text-brand-dark' : 'bg-amber-100 text-amber-900'
             }`}>
               {paid ? t.invoice.paid : t.invoice.unpaid}
             </p>
@@ -289,7 +289,7 @@ export default function Invoice() {
                     other figure sits at the left end of the column, and it put
                     the minus on the far side of the currency, "3.000 د.ك. −".
                     Intl writes the sign inside an LRM, glued to the digits. */}
-                <td className="text-end tabular-nums text-emerald-700">
+                <td className="text-end tabular-nums text-brand-bright">
                   {formatKWD(-discountAmount, lang)}
                 </td>
               </tr>
