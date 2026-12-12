@@ -349,6 +349,9 @@ head('on the real compiled CRM (the captured live admin)')
     // SUMMARY STRIP: one strip above the figures, with the order count and what the contact mostly looks for
     const sum = await page.evaluate(() => { const s = document.querySelector('.crm-drawer [data-cin="summary"]'); return s ? { text: s.innerText.replace(/\s+/g, ' '), beforeFigures: s.nextElementSibling?.classList.contains('crm-drawer__metrics') === true, count: document.querySelectorAll('.crm-drawer [data-cin="summary"]').length } : null })
     is(!!sum && sum.count === 1 && sum.beforeFigures && /order/i.test(sum.text), 'the contact page has one summary strip, above the figures, with the order count', sum ? sum.text : 'none')
+    // SIDE BY SIDE: on a wide screen the figures and the Interests card share one row, the card on the other side
+    const row = await page.evaluate(() => { const m = document.querySelector('.crm-drawer .crm-drawer__metrics'), c = document.querySelector('.crm-drawer [data-cin="card"]'); if (!m || !c) return null; const a = m.getBoundingClientRect(), b = c.getBoundingClientRect(); return { sameTop: Math.abs(a.top - b.top) < 2, cardRight: b.left > a.left + 20, vw: innerWidth } })
+    is(row === null || row.vw < 1024 || (row.sameTop && row.cardRight), 'from 1024px the figures and the Interests card sit side by side', JSON.stringify(row))
     await page.evaluate(() => [...document.querySelectorAll('.cin-card button')].find((b) => b.textContent === '+ Alpha').click()); await sleep(300)
     const box = await page.evaluate(() => { const l = [...document.querySelectorAll('.crm-editor label')].find((x) => x.querySelector('span')?.textContent === 'Tags'); return l.querySelector('input').value })
     is(box === 'Alpha', 'a tag button fills the compiled Tags box (React\'s own state takes it)', box)

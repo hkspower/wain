@@ -23000,7 +23000,11 @@
     '.cin-note{min-height:1.3em;font-size:.8125rem;font-weight:600;color:var(--cin-muted)}',
     '.cin-sum{display:flex;flex-wrap:wrap;gap:.375rem;margin:.75rem 0 0}',
     '.cin-sum span{padding:.25rem .625rem;border:1px solid var(--cin-line);border-radius:999px;background:var(--cin-bg);color:var(--cin-text);font-size:.8125rem;font-weight:600}',
-    '.cin-sum span.cin-sum-top{background:var(--cin-chip)}'
+    '.cin-sum span.cin-sum-top{background:var(--cin-chip)}',
+    /* SIDE BY SIDE (owner, 2026-12-12, option 2): from 1024px the contact drawer is wider and its figures and Interests card sit
+       in two columns on one row; the head, identity, summary and everything else span the full width. Phones are unchanged. */
+    '@media (min-width:1024px){.crm-drawer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.75rem;align-content:start;width:min(58rem,100%)}',
+    '.crm-drawer > *{grid-column:1 / -1}.crm-drawer > .crm-drawer__metrics{grid-column:1;grid-row:4}.crm-drawer > [data-cin="card"]{grid-column:2;grid-row:4;margin:0}}'
   ].join('\n')
   function styleOnce() { if (document.getElementById('cin-style')) return; var s = el('style'); s.id = 'cin-style'; s.textContent = CSS; document.head.appendChild(s) }
 
