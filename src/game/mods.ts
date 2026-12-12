@@ -495,7 +495,9 @@ export type RollStyle = keyof typeof ROLL_DEG_PER_G;
  *  every AI car: a rival in a race-kitted coupe leans as that coupe
  *  does, and traffic — built on the street sedan — as a sedan does. */
 export function rollGradientFor(style: RollStyle = "sedan", kit: KitLevel = "street", coilovers = false): number {
-  return ROLL_DEG_PER_G[style] * ROLL_KIT_MULT[kit] * (coilovers ? ROLL_COILOVER_MULT : 1);
+  // Every style leans a fifth further than its table figure: the bodies read as
+  // stiff, and the lean is what sells a corner.
+  return ROLL_DEG_PER_G[style] * 1.2 * ROLL_KIT_MULT[kit] * (coilovers ? ROLL_COILOVER_MULT : 1);
 }
 
 /** That gradient as the radians the renderer leans the shell at the

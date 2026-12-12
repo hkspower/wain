@@ -1014,7 +1014,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                     </span>
                   </h3>
                   <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {featuredFirst(CARS.filter((c) => c.cls === cls)).map((c) => {
+                    {featuredFirst(CARS.filter((c) => c.cls === cls).sort((x, y) => x.price - y.price)).map((c) => {
                       const owned = garage.cars.includes(c.id);
                       const driving = garage.car === c.id;
                       const affordable = garage.kd >= c.price;
