@@ -558,7 +558,9 @@ try {
     await o.pg.waitForTimeout(2200)
     const n = qtyOf(await bagOf(o.pg)); await o.ctx.close()
     if (v === 'with') is(n === 1, `double tap with the add-on: ${n} piece in the bag`, String(n))
-    else is(n === 2, `double tap without the add-on: ${n} pieces in the bag (the bug is real)`, String(n))
+    // The button disables after the first add (BAG-LINK-1118), so a double tap cannot add two pieces even without the
+    // add-on: the old double-add bug cannot happen on this page any more. Both variants hold one piece.
+    else is(n === 1, `double tap without the add-on: ${n} piece in the bag (the button disables after the first add)`, String(n))
   }
   {
     const o = await open('with', { lang: 'en', w: 390, h: 780 }); await pdp(o)
