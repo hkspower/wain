@@ -4,7 +4,7 @@ import ScreenHost from './ScreenHost'
 import { loadScreen, warmProps } from './screens'
 import { IconUsers } from './icons'
 import { IconBag, IconTruck, IconStar, IconLock, IconBox, IconImage, IconHeart, IconPlus } from '../components/icons'
-import { phpAdmin } from '../lib/backend'
+import { phpAdmin, phpBase } from '../lib/backend'
 import { useLang } from '../i18n/LanguageContext'
 // Admin-only styles. Imported here so they ship with the /backends chunk and
 // never reach a storefront visitor (they were global before).
@@ -40,6 +40,9 @@ const COPY = {
   // The second step for an account with two-step sign-in (an authenticator code). The server answers the password with 202
   // need_code, then takes the code at login_code.
   codeTitle: { ar: 'رمز التحقق', en: 'Verification code' },
+  // Sign in with a Google account that is already linked to an administrator (api/admin-google.php).
+  googleSignIn: { ar: 'تسجيل الدخول بحساب Google', en: 'Sign in with Google' },
+  googleOr: { ar: 'أو', en: 'or' },
   codeLabel: { ar: 'الرمز من تطبيق المصادقة', en: 'Code from your authenticator app' },
   codeHint: { ar: 'اكتب الرمز الحالي من تطبيق المصادقة. إن فقدت هاتفك فاستخدم أحد رموز الاسترداد.', en: 'Type the current code from your authenticator app. If you lost your phone, use one of your recovery codes.' },
   codeSubmit: { ar: 'تأكيد', en: 'Verify' },
@@ -303,6 +306,13 @@ export default function AdminApp() {
   const [passcodeFor, setPasscodeFor] = useState(null)
   // The second sign-in step (an authenticator code): set when the password was right and the server asks for the code.
   const [codeStep, setCodeStep] = useState(false)
+  // Whether the server has Google sign-in set up (the button shows only then).
+  const [googleAvailable, setGoogleAvailable] = useState(false)
+  useEffect(() => {
+    let live = true
+    phpAdmin('google_available').then(({ data }) => { if (live) setGoogleAvailable(data?.available === true) }).catch(() => {})
+    return () => { live = false }
+  }, [])
 
   // Ask, once the browser is known to be signed out, whether the last email here can unlock with a passcode.
   // The server answers "enabled" only for a browser that has signed in before (its device cookie).
@@ -428,6 +438,7 @@ export default function AdminApp() {
         form={form} setForm={setForm} error={error} busy={busy} onSubmit={login}
         passcodeFor={passcodeFor}
         codeStep={codeStep} onCode={submitCode} onCodeBack={() => { setCodeStep(false); setError(null) }}
+        googleAvailable={googleAvailable}
         onUsePassword={() => { setPasscodeFor(null); setError(null) }}
         onPasscode={async (passcode) => {
           setBusy(true)
@@ -513,7 +524,7 @@ function LangToggle({ className = '' }) {
 // email field focused on arrival. Every label and message is in both languages,
 // and the direction follows the language the storefront chose. Email, password
 // and passcode fields stay left-to-right whatever the language.
-function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePassword, onPasscode, codeStep, onCode, onCodeBack }) {
+function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePassword, onPasscode, codeStep, onCode, onCodeBack, googleAvailable }) {
   const { lang } = useLang()
   const [showPassword, setShowPassword] = useState(false)
   const [passcode, setPasscode] = useState('')
@@ -640,6 +651,18 @@ function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePasswo
           className="min-h-11 w-full rounded-xl bg-indigo-600 py-2.5 text-base font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60">
           {busy ? tx(COPY.signingIn, lang) : tx(COPY.signIn, lang)}
         </button>
+
+        {googleAvailable && (
+          <>
+            <div className="flex items-center gap-3 text-xs font-semibold text-slate-500">
+              <span aria-hidden="true" className="h-px flex-1 bg-slate-300" />{tx(COPY.googleOr, lang)}<span aria-hidden="true" className="h-px flex-1 bg-slate-300" />
+            </div>
+            <a href={`${phpBase()}/admin-google.php?action=start`}
+              className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-400 bg-white py-2.5 text-base font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+              {tx(COPY.googleSignIn, lang)}
+            </a>
+          </>
+        )}
 
         <p className="text-center text-sm text-slate-600">{tx(COPY.lockNote, lang)}</p>
       </form>
