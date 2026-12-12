@@ -448,7 +448,7 @@ export const HANDLING = {
   /** Cornering grip, as a multiple of what the car's own figure gives.
    *  Applied where the lateral grip is read (engine.ts), so the cards
    *  and the brake and traction ceilings are untouched. */
-  cornerGripScale: 1.04,
+  cornerGripScale: 1.12,
   /** Front tires scrub speed when held near the cornering limit. */
   cornerScrubK: 0.3,
   cornerScrubSpeed: 40,
