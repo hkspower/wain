@@ -853,7 +853,7 @@ html[data-theme="dark"] .storefront-root :is(p, li, span).text-amber-700 { color
  *           background and the name below the photo says what it is (the alt is still there for a screen reader);
  *  [grid-3] the "Show more" button and the sort list are at least 44px tall, and the card's wishlist and add buttons keep 44px. */
 /* [grid-2] */
-:root .storefront-root .catalog-card-image img.catalog-card-photo { color: transparent; font-size: 0; }
+:root .storefront-root .catalog-card-image img.catalog-card-photo { color: transparent !important; font-size: 0 !important; }
 /* [grid-4] Under 360px the bundle clamped a name to THREE lines and reserved 4.25rem for it, so every card at 320px carried a
  * band for a line most names never use; the owner's rule is two lines, so the band is the one the wider phones have. */
 @media (max-width: 359px) {
