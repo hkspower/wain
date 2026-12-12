@@ -4028,11 +4028,12 @@ function raceCut(): { w: number; h: number } | null {
 
       {/* Menu */}
       {phase === "menu" && (
-        <div className="screen-in absolute inset-0 z-10">
-          {/* The turntable: your own car, lit by the night you are about
-              to drive into. Behind a scrim so the menu stays readable. */}
-          <canvas ref={attractRef} className="attract-canvas" aria-hidden />
-          <div className="menu-scrim" aria-hidden />
+        <div
+          className="screen-in absolute inset-0 z-10"
+          style={{ background: "var(--color-night-950)" }}
+        >
+          {/* Plain background: the turntable scene is no longer mounted
+              on the menu, so attractRef stays null and its effect no-ops. */}
           <div className="safe-pad absolute inset-0 overflow-y-auto">
           <div className="menu-shell relative mx-auto flex min-h-full w-full max-w-3xl flex-col">
             {/* Driver bar — who you are, what you have, how far you are.
