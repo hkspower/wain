@@ -77,7 +77,6 @@ export function overrideSurface(
       BASE + file,
       (tex) => {
         adopt(tex, previous, colour);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (mat as any)[slot] = tex;
         mat.needsUpdate = true;
         // The procedural original is no longer referenced by any material
