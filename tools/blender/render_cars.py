@@ -95,6 +95,8 @@ ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=256)
 ap.add_argument("--filter", type=float, default=1.0,
                 help="pixel filter width in pixels (Blender's default, 1.5, is a soft one)")
+ap.add_argument("--tailbar", action="store_true",
+                help="preview a full-width tail light bar: hide the car's own tail lamps and draw one glowing bar across them")
 ap.add_argument("--soften", type=float, default=0.0,
                 help="round the body panels: a bevel of this many metres on the hard edges (about 0.05) and one level of subdivision; 0 leaves the model as the game drew it")
 ap.add_argument("--edges", action="store_true",
@@ -319,6 +321,47 @@ def studio(mn, mx, car_id=None):
     sc.camera = cam
 
 
+def tail_bar():
+    """Preview of a full-width tail light bar. The car's own tail lamps are hidden
+    and one emissive bar is drawn across the span they covered, at their height and
+    flush with the tail. A render-side mock-up, not a change to the game."""
+    lamps = [o for o in bpy.data.objects if o.type == "MESH"
+             and any(m and m.name.startswith("taillamp") for m in o.data.materials)]
+    if not lamps:
+        log("tailbar: no tail lamp meshes found")
+        return
+    # The main tail lamps are the lowest cluster; a high-mounted brake lamp, if the
+    # car has one, is left alone.
+    def zc(o):
+        zs = [(o.matrix_world @ Vector(c)).z for c in o.bound_box]
+        return (min(zs) + max(zs)) / 2
+    lowest = min(zc(o) for o in lamps)
+    lamps = [o for o in lamps if zc(o) <= lowest + 0.25]
+    mn = Vector((math.inf,) * 3)
+    mx = Vector((-math.inf,) * 3)
+    for o in lamps:
+        for c in o.bound_box:
+            p = o.matrix_world @ Vector(c)
+            mn = Vector(map(min, mn, p))
+            mx = Vector(map(max, mx, p))
+        o.hide_render = True
+        o.hide_viewport = True
+    width = (mx.x - mn.x) * 1.0
+    cz = (mn.z + mx.z) / 2
+    bpy.ops.mesh.primitive_cube_add(location=((mn.x + mx.x) / 2, mx.y, cz))
+    bar = bpy.context.active_object
+    bar.name = "tailbar"
+    bar.scale = (width / 2, 0.02, 0.035)
+    m = bpy.data.materials.new("tailbar")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.9, 0.04, 0.02, 1.0)
+    b.inputs["Emission Color"].default_value = (1.0, 0.04, 0.02, 1.0)
+    b.inputs["Emission Strength"].default_value = 18.0
+    bar.data.materials.append(m)
+    log(f"tailbar: {len(lamps)} lamp mesh(es) replaced by one {width:.2f} m bar")
+
+
 def soften_body(width):
     """Round the boxy body: bevel the hard edges of the paint panels, then one
     level of subdivision, smooth-shaded. Only meshes wearing the body paint are
@@ -487,6 +530,8 @@ def render_car(rec):
         suffix += "-" + args.shot
     if args.edges:
         suffix += "-edges"
+    if args.tailbar:
+        suffix += "-tailbar"
     out_png = os.path.abspath(os.path.join(args.out, f"{cid}{suffix}.png"))
     if not args.force and os.path.exists(out_png) and os.path.getmtime(out_png) > os.path.getmtime(glb):
         log(f"{cid}: {os.path.relpath(out_png)} is newer than its GLB — skipped (--force to redo)")
@@ -510,6 +555,8 @@ def render_car(rec):
     apply_paint(args.paints_file, args.paint_id)
     if args.soften > 0:
         soften_body(args.soften)
+    if args.tailbar:
+        tail_bar()
     if args.finish == "gloss" and not painted:
         raise RuntimeError(f"{cid}: no paint material to make gloss — the glTF has changed shape")
     imported = [o for o in bpy.data.objects if o not in before]
