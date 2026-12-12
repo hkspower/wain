@@ -163,6 +163,8 @@ function makeApi() {
   }
   function respond(rec, req) {
     if (rec.r === 'brands' || rec.r === 'brand_products') return out(200, [])
+    // The dashboard's totals (variants) are another block's read: this fixture does not model them, and the screen copes with a 404.
+    if (rec.r === 'variants') return out(404, { error: 'not_found' })
     if (!['products_all', 'product_image_upload', 'product_save'].includes(rec.r)) { st.unknown.push(rec.method + ' ' + rec.r); return out(404, { error: 'not_found' }) }
     if (!st.signedIn) return out(401, { error: 'not_signed_in' })
     const hdr = req.headers()
@@ -300,7 +302,9 @@ head('the panel is on the Catalogue screen only')
   await pg.waitForSelector('[data-sporta-fab-open]', { state: 'attached', timeout: 3000 }).catch(() => {})
   const afterHtml = await shellHtml(pg)
   const firstDiff = (() => { let i = 0; while (i < before.length && i < afterHtml.length && before[i] === afterHtml[i]) i++; return i })()
-  is(afterHtml === before, 'the screen without the panel is byte-for-byte what it was',
+  // The ON/OFF button belongs to ADMIN PRODUCT ON-OFF 1204 (its own suite): it comes up after a route change, so it is left out of this comparison.
+  const afterOwn = afterHtml.replace(/<button[^>]*data-spt-onoff-open[^>]*>[\s\S]*?<\/button>/, '')
+  is(afterOwn === before, 'the screen without the panel is byte-for-byte what it was',
     `first difference at ${firstDiff} of ${before.length}/${afterHtml.length}: BEFORE ...${before.slice(Math.max(0, firstDiff - 60), firstDiff + 160)}... AFTER ...${afterHtml.slice(Math.max(0, firstDiff - 60), firstDiff + 160)}...`)
   is(await pg.evaluate(() => document.querySelectorAll('[data-sporta-savebar]').length) === 0, 'the Save bar of block 5 is not triggered by the panel')
   is(api.st.calls.filter((c) => c.r === 'products_all').length >= 1, 'products are read from products_all')
@@ -432,7 +436,7 @@ head('the run: order, bodies, lossless, one at a time')
   is(JSON.stringify(rowOf(api, 1)) === JSON.stringify(rowsBefore.find((r) => r.id === 1)) && JSON.stringify(rowOf(api, 2)) === JSON.stringify(rowsBefore.find((r) => r.id === 2)), 'other products are untouched')
   // routes, writes, deletes
   const routes = new Set(st.calls.map((c) => c.r))
-  is([...routes].every((r) => ['products_all', 'product_image_upload', 'product_save', 'brands', 'brand_products'].includes(r)) && st.unknown.length === 0, 'only existing routes were called', [...routes].join(','))
+  is([...routes].every((r) => ['products_all', 'variants', 'product_image_upload', 'product_save', 'brands', 'brand_products'].includes(r)) && st.unknown.length === 0, 'only existing routes were called', [...routes].join(','))
   is(st.calls.every((c) => c.method === 'GET' || ['product_image_upload', 'product_save'].includes(c.r)), 'POST only to the upload route and product_save')
   is(st.calls.every((c) => c.method === 'GET' || c.method === 'POST'), 'no DELETE, PUT or PATCH: nothing is ever deleted')
   // the panel afterwards
@@ -468,11 +472,16 @@ head('the run: order, bodies, lossless, one at a time')
 head('nothing outside the panel changes')
 {
   const { pg } = await open()
+  // Let the other admin blocks finish their own buttons first (ON/OFF, Suggested prices, Fabric): they are added a moment after the screen
+  // opens, and the comparison is about what THIS block changes, not about what those blocks add in their own time.
+  await pg.waitForSelector('[data-spt-onoff-open]', { state: 'attached', timeout: 3000 }).catch(() => {})
+  await pg.waitForSelector('[data-sporta-sugg-open]', { state: 'attached', timeout: 3000 }).catch(() => {})
+  await pg.waitForSelector('[data-sporta-fab-open]', { state: 'attached', timeout: 3000 }).catch(() => {})
   const before = await shellHtml(pg)
   const headBefore = await pg.evaluate(() => document.head.children.length)
   await addFiles(pg, P(...GOOD))
   await uploadAll(pg)
-  is(await shellHtml(pg) === before, 'after adding and uploading, the screen outside the panel is byte-for-byte the same DOM')
+  is((await shellHtml(pg)).replace(/<button[^>]*data-spt-onoff-open[^>]*>[\s\S]*?<\/button>/, '') === before.replace(/<button[^>]*data-spt-onoff-open[^>]*>[\s\S]*?<\/button>/, ''), 'after adding and uploading, the screen outside the panel is byte-for-byte the same DOM')
   is(await pg.evaluate(() => document.head.children.length) === headBefore, 'the head gained nothing new while running (the one style was added at load)')
   is(await pg.evaluate(() => getComputedStyle(document.querySelector('.admin-table')).display) !== 'none', 'the compiled table still renders')
   await pg.context().close()
