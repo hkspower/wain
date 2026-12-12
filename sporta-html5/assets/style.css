@@ -69,7 +69,7 @@ header.site { position: sticky; top: 0; z-index: 30; background: rgba(23, 26, 30
 .icons { display: flex; align-items: center; gap: 1rem; }
 .icons button, .icons a { background: none; border: 0; color: #fff; cursor: pointer; display: inline-flex; position: relative; padding: 0; }
 .badge { position: absolute; inset-inline-end: -.4rem; top: -.4rem; background: var(--brand); color: #fff; border-radius: 999px; font-size: .6rem; font-weight: 700; min-width: 1rem; height: 1rem; display: grid; place-items: center; padding: 0 .2rem; }
-.langbtn { border: 1px solid rgba(255,255,255,.25) !important; border-radius: 999px; padding: .2rem .7rem !important; font-size: .72rem; font-weight: 700; gap: .3rem; align-items: center; }
+.langbtn { border: 1px solid rgba(255,255,255,.25) !important; border-radius: 999px; min-height: 2.75rem; min-width: 2.75rem; padding: .2rem .7rem !important; font-size: .72rem; font-weight: 700; gap: .3rem; align-items: center; justify-content: center; }
 nav.sub { border-top: 1px solid rgba(255,255,255,.06); }
 nav.sub ul { display: flex; justify-content: center; gap: 1.5rem; list-style: none; margin: 0; padding: .5rem 0; font-size: .9rem; font-weight: 600; }
 nav.sub a { color: rgba(255,255,255,.8); }
