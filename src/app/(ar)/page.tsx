@@ -64,7 +64,7 @@ export default function ArabicHome() {
             <div key={p.title.en} className="rounded-2xl border border-white/10 bg-night-900 p-6">
               <FeatureIcon emoji={p.icon} />
               <h3 className="site-h mt-3 text-lg font-bold text-white">{p.title.ar}</h3>
-              <p className="mt-2 site-card-text">{p.body.ar}</p>
+              <p className="mt-2 line-clamp-2 site-card-text">{p.body.ar}</p>
             </div>
           ))}
         </div>
@@ -96,7 +96,7 @@ export default function ArabicHome() {
                 {s.icon}
               </span>
               <h3 className="site-h mt-2 font-bold text-white">{s.title.ar}</h3>
-              <p className="mt-1 site-card-text">{s.body.ar}</p>
+              <p className="mt-1 line-clamp-2 site-card-text">{s.body.ar}</p>
             </div>
           ))}
         </div>

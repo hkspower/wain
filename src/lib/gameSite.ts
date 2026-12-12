@@ -74,7 +74,7 @@ export const INTRO: Bi = {
     "the hour the city actually drives it. Flash your headlights at someone who " +
     "is worth the trouble, agree a distance and a stake, and settle it between " +
     "the roundabouts. It runs in a browser — there is nothing to install.",
-  ar: "لفة طولها ٨٫٥ كيلومتر على شارع الخليج العربي والدائري الثاني، في الساعة التي تقاد فيها فعلا. غمّض أضويتك لأحدهم يستاهل، اتفقوا على المسافة والمبلغ، وخلّصوها بين الدوارات. تشتغل داخل المتصفح — ما في شي تنزّله.",
+  ar: "لفة ٨٫٥ كم على شارع الخليج والدائري الثاني، في الساعة التي تقاد فيها فعلا. تشتغل في المتصفح، بلا تنزيل.",
 };
 
 /**
