@@ -3,7 +3,7 @@ import { NavLink, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import CartDrawer from './CartDrawer'
-import { IconBag } from './icons'
+import { IconBag, IconGlobe } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The bar across the top, when the admin has set one.
@@ -26,8 +26,53 @@ function usePromoBar() {
   return bar
 }
 
+// Kuwait time as an analogue clock (owner, 2026-12-12: "add analogue clock"). The markup is the one sporta-clock.js and
+// sporta-clock.css already animate (`.clock`, `[data-hand]`), so the hands sweep smoothly between the once-a-second
+// redraws. Kuwait is UTC+3 all year (no daylight saving), so the hour is read from UTC, never from the device's zone.
+function KuwaitClock({ lang }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  const ms = now.getTime() + 3 * 3600 * 1000
+  const sec = Math.floor(ms / 1000) % 60
+  const min = Math.floor(ms / 60000) % 60
+  const hr = Math.floor(ms / 3600000) % 12
+  const label = `${String(Math.floor(ms / 3600000) % 24).padStart(2, '0')}:${String(min).padStart(2, '0')}`
+  const ticks = Array.from({ length: 12 }, (_, i) => i * 30)
+  return (
+    <span
+      role="img"
+      aria-label={lang === 'ar' ? `الوقت في الكويت ${label}` : `Kuwait time ${label}`}
+      title={lang === 'ar' ? `الوقت في الكويت ${label}` : `Kuwait time ${label}`}
+      dir="ltr"
+      className="clock flex shrink-0 items-center is-sweeping"
+    >
+      <svg width="40" height="40" viewBox="0 0 48 48" className="h-10 w-10 sm:h-11 sm:w-11" aria-hidden="true" focusable="false">
+        <circle cx="24" cy="24" r="22" className="clock__face fill-white/10 stroke-white/25" strokeWidth="1" />
+        {ticks.map((deg) => (
+          <line
+            key={deg}
+            x1="24" y1={deg % 90 === 0 ? 5.5 : 6.5} x2="24" y2={deg % 90 === 0 ? 10 : 9}
+            className={deg % 90 === 0 ? 'stroke-white/80' : 'stroke-white/50'}
+            strokeWidth={deg % 90 === 0 ? 2.2 : 1.2} strokeLinecap="round" transform={`rotate(${deg} 24 24)`}
+          />
+        ))}
+        <line data-hand="hour" x1="24" y1="24" x2="24" y2="13" className="stroke-white" strokeWidth="2.4" strokeLinecap="round"
+          transform={`rotate(${(hr * 30 + min * 0.5)} 24 24)`} />
+        <line data-hand="minute" x1="24" y1="24" x2="24" y2="8" className="stroke-white/90" strokeWidth="1.6" strokeLinecap="round"
+          transform={`rotate(${min * 6} 24 24)`} />
+        <line data-hand="second" x1="24" y1="28" x2="24" y2="6" className="stroke-brand-bright" strokeWidth="0.9" strokeLinecap="round"
+          transform={`rotate(${sec * 6} 24 24)`} />
+        <circle cx="24" cy="24" r="1.6" className="fill-white" />
+      </svg>
+    </span>
+  )
+}
+
 export default function Navbar() {
-  const { t, lang } = useLang()
+  const { t, lang, toggle } = useLang()
   const bar = usePromoBar()
   const { count } = useCart()
   const [cartOpen, setCartOpen] = useState(false)
@@ -100,8 +145,16 @@ export default function Navbar() {
           </picture>
         </NavLink>
 
-        {/* The icons, all on the end side of the same row as the logo. */}
-        <div className="flex items-center justify-end gap-4 sm:gap-6">
+        {/* The icons, all on the end side of the same row as the logo: the Kuwait clock, the language switch, the bag. */}
+        <div className="flex items-center justify-end gap-3 sm:gap-5">
+          <KuwaitClock lang={lang} />
+          <button
+            onClick={toggle}
+            aria-label={t.a11y.switchLang}
+            className="tap flex items-center justify-center gap-1 rounded-full border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/90 hover:border-brand hover:text-brand-bright"
+          >
+            <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
+          </button>
           <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
             <IconBag size={22} />
             {count > 0 && (
