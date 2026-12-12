@@ -1655,6 +1655,10 @@ html[data-cluster-theme="neon"] .tach-cluster {
   letter-spacing: 0.01em;
 }
 .site-h { line-height: 1.15; }
+/* Headings break evenly rather than leaving one word alone on the last
+   line; running copy avoids a single-word last line. */
+.site-h { text-wrap: balance; }
+.site-copy, .site-card-text { text-wrap: pretty; }
 /* Keyboard focus: a visible white ring with a dark gap, on the site's links,
    buttons and inputs (mouse clicks do not show it). */
 :where(.site-head, .site-footer, main) :is(a, button, input, select, summary):focus-visible {
@@ -1683,6 +1687,8 @@ html[data-cluster-theme="neon"] .tach-cluster {
 [dir="rtl"] .site-card-text { line-height: 1.95; }
 /* Paragraphs set at the page's own size get a comfortable measure. */
 .site-copy { font-size: 1rem; line-height: 1.75; }
+/* The hero intro and section subtitles sit on the same balance. */
+.site-intro { text-wrap: balance; }
 [dir="rtl"] .site-copy, :lang(ar) .site-copy { line-height: 2; }
 .site-label {
   font-family: var(--ff-site-mono), var(--font-display);
