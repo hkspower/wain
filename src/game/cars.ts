@@ -6616,6 +6616,9 @@ export const PAINT_BASE_ROUGHNESS = 0.24;
 const PAINT_GLOSS_LIFT: Record<number, number> = {
   0xb8860b: 0.14, // Sahara V12 desert gold
   0xf2b90d: 0.14, // Efreet RX Kai competition yellow
+  // Factory white: a negative lift makes it a touch rougher, so the highlights spread
+  // and the peak brightness drops, without changing the colour (it stays 12 from Silver).
+  0xf2f4f7: -0.06,
 };
 
 export function paintParams(
