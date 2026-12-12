@@ -1020,10 +1020,11 @@ head('8. the client side, as far as the repo can show it')
   }
   const innerHtml = scan(/\.innerHTML\s*=/).filter(([f]) => f !== 'public/go-live.html')
   is(Object.entries(sinks).every(([, v]) => v.length === 0), 'the repo storefront, admin and add-on JS use none of dangerouslySetInnerHTML, document.write, eval, insertAdjacentHTML, srcdoc, window.open or a javascript: literal', Object.entries(sinks).filter(([, v]) => v.length).map(([k, v]) => `${k}:${v[0]}`).join(' ') || `${files.length} files`)
-  is(innerHtml.length === 2 && innerHtml.every(([f]) => ['public/sporta-features.js', 'index.html'].includes(f)), 'innerHTML is assigned in exactly two places (the brand banner, the load-failure notice) and go-live.html', innerHtml.map(([f, l]) => `${f}:${l}`).join(' '))
+  is(innerHtml.length === 1 && innerHtml.every(([f]) => ['index.html'].includes(f)), 'innerHTML is assigned in exactly one place (the load-failure notice in index.html; go-live.html excluded)', innerHtml.map(([f, l]) => `${f}:${l}`).join(' '))
   const feat = readFileSync(join(WEB, 'public/sporta-features.js'), 'utf8')
-  const bannerInputs = [...feat.slice(feat.indexOf('function build()')).split('sec.innerHTML')[1].split('return sec')[0].matchAll(/\+\s*([A-Za-z_.()\[\]0-9]+)\s*\+/g)].map((m) => m[1])
-  is(/esc\(t\.title\)/.test(feat) && /esc\(t\.sub\)/.test(feat) && /esc\(it\[1\]\)/.test(feat) && /esc\(it\[2\]\)/.test(feat) && /esc\(t\.shop\)/.test(feat) && /esc\(t\.wa\)/.test(feat), 'sporta-features.js: every interpolated string in the banner passes esc(), and its sources are constants in the file, not settings', `inputs ${bannerInputs.filter((x) => !/^(ID|esc|svg)/.test(x)).slice(0, 8).join(' ')}`)
+  // The brand banner used to be written with innerHTML and its inputs escaped with esc(). It is built with DOM calls now, so the
+  // check is that sporta-features.js assigns no innerHTML at all (the one remaining assignment is the load-failure notice in index.html).
+  is(!/\.innerHTML\s*=/.test(feat), 'sporta-features.js assigns no innerHTML (the brand banner is built with DOM calls and textContent)')
   const boot = readFileSync(join(WEB, 'index.html'), 'utf8')
   is(/failed\.replace\(\/\[<&\]\/g, ''\)/.test(boot), 'index.html load-failure notice strips < and & from the one URL it prints (and prints it inside <code>)')
   const adminJs = readFileSync(join(WEB, 'public/sporta-admin-brands.js'), 'utf8')
