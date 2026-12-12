@@ -45,18 +45,12 @@ whether it belongs in the history at all.
 | `film/` | The pre-race film, both encodings, and its poster frames. The 336 JPEGs it was made from are not the artefact. | `tools/shots/exportfilm.mjs` | part kept |
 | `ik/` | The rig at 4K. The JPEGs are the deliverable; the lossless PNGs beside them are 13 MB each. | `tools/shots/ik4k.mjs` | part kept |
 | `trailer/` | The trailer's Arabic narration take. The PNG frames, the lossless master and the MP4 are rebuilt by the tool and gigabytes between them. | `tools/shots/trailer.mjs` | part kept |
-| `renders/` | Studio renders of every catalogue car, exported from the game by tools/shots/export-cars.mjs and rendered in Cycles. The GLBs beside them are 160 MB of scratch, and renders.json is a timing log. | `tools/blender/render_cars.py` | part kept |
+| `renders/` | Studio renders of every catalogue car, exported from the game by tools/shots/export-cars.mjs and rendered in Cycles. The headlight GLBs under headlights/ are kept, since the engines load them; the other GLBs beside them are 160 MB of scratch, and renders.json is a timing log. | `tools/blender/render_cars.py` | part kept |
 | `unity/` | The same cars in a Unity (URP) studio, run on a machine with Unity 6; unity.log beside them is scratch. | `tools/unity/render-cars.sh` | part kept |
 | `max/` | The car shells as FBX for 3ds Max, with the envelope and a whole car for reference. | `tools/max/export_for_max.py` | regenerated |
 | `views/` | Car elevations, rendered on demand. | `tools/shots/car-views.mjs` | regenerated |
 | `export/` | Copies of every deliverable, indexed and zipped for handing over. | `tools/export-media.mjs` | regenerated |
 | `decals/` | Decal artwork, dumped to look at. | `tools/shots/decals.mjs` | regenerated |
-| `levels/` | Level histograms and the frames behind them. | `tools/shots/levels.mjs` | regenerated |
-| `shop/` | Shop screenshots. | `tools/shots/shopsmoke.mjs` | regenerated |
-| `grid/` | Overhead grid shots. | `tools/shots/grid.mjs` | regenerated |
-| `situations/` | Grade frames per situation. | `tools/shots/situations.mjs` | regenerated |
-| `glare/` | Glare falloff frames. | `tools/shots/glare.mjs` | regenerated |
-| `exhaust/` | Exhaust tip frames. | by hand | regenerated |
 | `hud/` | The per-run HUD type report; viewport-dependent. | `tools/shots/hudtype.mjs` | regenerated |
 | `sparks/` | One scrape, held still. The TABLE is the artefact — what the shower covers, what it casts, and how round it reads. | `tools/shots/sparks.mjs` | regenerated |
 | `smoke/` | One drift, held still: what the plume covers, how bright, and what it veils. | `tools/shots/smoke.mjs` | regenerated |
@@ -70,6 +64,10 @@ whether it belongs in the history at all.
 | `areas/` | Area-guide plates. No producer found by name. | by hand | regenerated |
 | `plants/` | Roadside planting frames. No producer found by name. | by hand | regenerated |
 | `limiter/` | Rev-limiter alert frames. No producer found by name. | by hand | regenerated |
+| `highlights/` | The highlight frames the game's press copy is written against. | `tools/shots/highlights.mjs` | kept |
+| `rear/` | Rear-end studio frames, committed as the reference for the tail-light work. | by hand | kept |
+| `unreal/` | Unreal-side reference frames the Blender comparison sheet reads. | by hand | kept |
+| `darkbuildings/` | Facing-aware dark-building scan frames. | `tools/shots/darkbuildings.mjs` | regenerated |
 <!-- assets:end -->
 
 ## Deliverable, or derived?

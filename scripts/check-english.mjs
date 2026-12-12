@@ -107,6 +107,9 @@ for (const f of files) {
 
   for (const s of strings) {
     const t = s.text;
+    // GLSL: `directLight.color` is three.js's own struct field, not prose.
+    // Renaming it would break the shader, so the check leaves it alone.
+    if (/directLight\.color/.test(t)) continue;
 
     // 1. One spelling per word.
     for (const c of CANON) {
