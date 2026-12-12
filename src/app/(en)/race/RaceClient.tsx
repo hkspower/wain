@@ -39,6 +39,7 @@ import { storageHealth, onStorageTrouble, type StorageHealth } from "@/game/stor
 import { getCloudState, startCloud } from "@/game/cloud";
 import CloudChip from "./CloudChip";
 import AccountPanel from "./AccountPanel";
+import { cloudEnabled } from "@/game/cloud";
 import { RESOLUTIONS, formatBuffer } from "@/game/render";
 import { hudInset, letterbox, RACE_ASPECT } from "@/game/aspect";
 import { padBrand, padLayout, padLabel, type PadBrand } from "@/game/pads";
@@ -2939,6 +2940,21 @@ function raceCut(): { w: number; h: number } | null {
         hint: "Picture, sound and controls",
         run: () => setSettingsOpen(true),
       },
+      // Registration lives in Settings with the account panel; the menu
+      // row only exists where the cloud server is configured.
+      ...(cloudEnabled()
+        ? [
+            {
+              key: "register",
+              minor: true,
+              label: "REGISTER",
+              ar: "تسجيل",
+              icon: "driver" as IconName,
+              hint: "Keep your profile on your account, on any device",
+              run: () => setSettingsOpen(true),
+            },
+          ]
+        : []),
       {
         key: "howto",
         minor: true,
