@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { num } from "@/game/format";
+import StartupSplash from "./StartupSplash";
 
 type Spec =
   | { kind: "string"; max: number }
@@ -122,9 +123,17 @@ export default function CarManager() {
       </main>
     );
   }
-  if (!data) return <main className="p-8 font-sans text-sm">Reading the roster…</main>;
+  if (!data)
+    return (
+      <>
+        <StartupSplash />
+        <main className="p-8 font-sans text-sm">Reading the roster…</main>
+      </>
+    );
 
   return (
+    <>
+    <StartupSplash />
     <main className="mx-auto grid max-w-6xl gap-6 p-6 font-sans text-sm md:grid-cols-[22rem_1fr]">
       <div>
         <h1 className="mb-1 text-xl font-bold">Car asset manager</h1>
@@ -280,5 +289,6 @@ export default function CarManager() {
         </div>
       )}
     </main>
+    </>
   );
 }
