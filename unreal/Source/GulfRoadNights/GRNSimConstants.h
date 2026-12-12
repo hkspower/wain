@@ -120,8 +120,8 @@ namespace GRNHandling
 	constexpr float DriftLiftAngleK = 0.3f;
 	constexpr float TractionBase = 0.8f;
 	constexpr float TractionRampSpeed = 22.f;
-	constexpr float BrakeGripK = 1.05f;
-	constexpr float BrakePadK = 0.25f;
+	constexpr float BrakeGripK = 0.84f;
+	constexpr float BrakePadK = 0.2f;
 	constexpr float TrailBrakeK = 0.6f;
 	constexpr float PowerCircleK = 0.45f;
 	constexpr float LatDemandSpeed = 40.f;
@@ -293,8 +293,8 @@ namespace GRNExact
 	constexpr double DriftLiftAngleK = 0.3;
 	constexpr double TractionBase = 0.8;
 	constexpr double TractionRampSpeed = 22;
-	constexpr double BrakeGripK = 1.05;
-	constexpr double BrakePadK = 0.25;
+	constexpr double BrakeGripK = 0.84;
+	constexpr double BrakePadK = 0.2;
 	constexpr double TrailBrakeK = 0.6;
 	constexpr double PowerCircleK = 0.45;
 	constexpr double LatDemandSpeed = 40;
