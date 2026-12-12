@@ -1534,4 +1534,21 @@ main span.order-last {
 main div.flex.items-start.justify-between > h1 {
   text-align: center !important;
 }
+/* The name and the price sit on the centre line of the summary: the name takes the full row (the wishlist heart is
+   taken out of the flow at the end, so the name centres on the column), and the price line centres its own items. */
+main div.flex.items-start.justify-between {
+  position: relative;
+}
+main div.flex.items-start.justify-between > h1 {
+  flex: 1 1 100%;
+  padding-inline: 2.75rem;
+}
+main div.flex.items-start.justify-between > button {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+}
+main p.text-accent.mt-6 {
+  justify-content: center;
+}
 /* ==== end PRODUCT ALIGN 1212 */
