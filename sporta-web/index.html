@@ -377,6 +377,22 @@
                        color: #8a8a8a; word-break: break-all }
       @media (min-width: 768px) { .boot-hero { height: var(--hero-h-md, 520px) } }
     </style>
+    <!-- Add-on layer (the owner's live add-ons, same files as before the storefront build): CSS + boot, before first paint -->
+    <link rel="stylesheet" href="/sporta-product-fix.css?v=1" />
+    <link rel="stylesheet" href="/sporta-brand-theme.css?v=1" />
+    <link rel="stylesheet" href="/sporta-home-trim.css?v=1" />
+    <link rel="stylesheet" href="/sporta-cart-drawer.css?v=1" />
+    <link rel="stylesheet" href="/sporta-grid.css?v=1" />
+    <link rel="stylesheet" href="/sporta-bag-touch.css?v=1" />
+    <link rel="stylesheet" href="/sporta-cat-tiles.css?v=1" />
+    <link rel="stylesheet" href="/sporta-admin-knet.css?v=1" />
+    <link rel="stylesheet" href="/sporta-returns-touch.css?v=1" />
+    <link rel="stylesheet" href="/sporta-clock.css?v=1" />
+    <link rel="stylesheet" href="/sporta-ui-colours.css?v=1" />
+    <link rel="stylesheet" href="/sporta-checkout-a11y.css?v=1" />
+    <link rel="stylesheet" href="/sporta-shadows.css?v=1" />
+    <link rel="stylesheet" href="/sporta-images.css?v=1" />
+    <script src="/boot.js?v=1"></script>
   </head>
   <body>
     <!-- ================================================================
@@ -464,5 +480,14 @@
       })()
     </script>
     <script type="module" src="/src/main.jsx"></script>
+    <!-- Add-on scripts: loaded after the app, as on the old build -->
+    <script src="/config.js?v=1" defer></script>
+    <script src="/birthday.js?v=1" defer></script>
+    <script src="/sporta-features.js?v=1" defer></script>
+    <script src="/sporta-admin-brands.js?v=1" defer></script>
+    <script src="/sporta-footer-call.js?v=1" defer></script>
+    <script src="/sporta-gov-autopick.js?v=1" defer></script>
+    <script src="/sporta-clock.js?v=1" defer></script>
+    <script src="/sporta-checkout-a11y.js?v=1" defer></script>
   </body>
 </html>
