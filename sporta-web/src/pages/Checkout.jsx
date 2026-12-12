@@ -306,6 +306,7 @@ export default function Checkout() {
         <p className="mb-6 text-sm text-slate-600">{t.quick.sub}</p>
         <QuickCheckout
           form={form}
+          methods={methods}
           accountOption={accountOption}
           items={items}
           total={total}

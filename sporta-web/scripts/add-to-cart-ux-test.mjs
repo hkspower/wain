@@ -174,7 +174,9 @@ const bagOf = (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.g
 const qtyOf = (bag) => (bag || []).reduce((n, l) => n + (Number(l.qty) || 0), 0)
 const chooseSize = async (pg, text = null) => {
   const chips = pg.locator('#product-size-options [role="group"] > button:not([disabled]):visible')
-  await (text ? chips.filter({ hasText: new RegExp(`^${text}$`) }).first() : chips.nth(2)).click()
+  // The third size when the product has one; the last size when it has fewer (the seeded products now carry two sizes).
+  const n = await chips.count()
+  await (text ? chips.filter({ hasText: new RegExp(`^${text}$`) }).first() : chips.nth(Math.max(0, Math.min(2, n - 1)))).click()
   await pg.waitForTimeout(250)
 }
 

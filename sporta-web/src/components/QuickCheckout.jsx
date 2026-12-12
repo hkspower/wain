@@ -27,6 +27,7 @@ import { IconTruck, IconLock } from './icons'
 // "use my details".
 export default function QuickCheckout({
   form,
+  methods = null,
   items,
   total,
   money,
@@ -167,7 +168,10 @@ export default function QuickCheckout({
           it must be readable without a tap. */}
       {accountOption && <div className="rounded-2xl border border-slate-100 bg-white p-5">{accountOption}</div>}
 
+      {/* The server's method list, as the full checkout gets it. Without it the card offered cash only, whatever the
+          server could take (found 2026-12-12: the quick card never showed KNET). */}
       <PaymentMethods
+        methods={methods}
         value={method}
         onChange={onMethod}
         className="rounded-2xl border border-slate-100 bg-white p-5"

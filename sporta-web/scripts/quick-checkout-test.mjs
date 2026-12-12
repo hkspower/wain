@@ -11,7 +11,7 @@
 //   npm run test:quick        (needs `npx vite preview --port 4173`)
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE ?? 'http://localhost:4173'
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8096' // the rig router: serves dist and proxies the API (the preview on 4173 has no API)
 let fails = 0
 const ok = (n, d = '') => console.log(`ok   ${n}${d ? `  — ${d}` : ''}`)
 const bad = (n, d = '') => {
@@ -82,7 +82,8 @@ async function open({ lang = 'en', saved = null, method = null, viewport = { wid
   is(h1 === 'Quick checkout', 'saved details open the quick card', h1)
 
   // No fields to fill in — that is the entire point.
-  const textInputs = await page.locator('form input:not([type=radio])').count()
+  // A checkbox is a choice ("Remember these details"), not something to type: the quick card asks for no typing.
+  const textInputs = await page.locator('form input:not([type=radio]):not([type=checkbox])').count()
   is(textInputs === 0, 'quick checkout asks for nothing', `${textInputs} inputs`)
 
   // The address on screen must be the address the order goes to. An express
@@ -191,7 +192,8 @@ async function open({ lang = 'en', saved = null, method = null, viewport = { wid
 // ------------------------------------------- the method this device last used
 // A returning shopper starts on the method they last chose (cash here), and a value an older build left behind
 // (T-Pay, retired as a customer method) falls back to KNET.
-const checked = async (page) => page.locator('input[type=radio][name="method"]:checked, input[type=radio]:checked').first().getAttribute('value')
+// The payment choice's radios are named "paymethod" (components/PaymentMethods.jsx); the old name "method" went with an earlier build.
+const checked = async (page) => page.locator('input[type=radio][name="paymethod"]:checked, input[type=radio]:checked').first().getAttribute('value')
 {
   const { ctx, page } = await open({ saved: SAVED, method: 'cod' })
   is((await checked(page)) === 'cod', 'a returning shopper whose last method was cash starts on cash', String(await checked(page)))
