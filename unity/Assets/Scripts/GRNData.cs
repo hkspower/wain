@@ -588,8 +588,8 @@ public static class GRNData
         public const float DriftLiftAngleK = 0.3f;
         public const float TractionBase = 0.8f;
         public const float TractionRampSpeed = 22f;
-        public const float BrakeGripK = 1.05f;
-        public const float BrakePadK = 0.25f;
+        public const float BrakeGripK = 0.84f;
+        public const float BrakePadK = 0.2f;
         public const float TrailBrakeK = 0.6f;
         public const float PowerCircleK = 0.45f;
         public const float LatDemandSpeed = 40f;
@@ -760,8 +760,8 @@ public static class GRNData
         public const double DriftLiftAngleK = 0.3;
         public const double TractionBase = 0.8;
         public const double TractionRampSpeed = 22;
-        public const double BrakeGripK = 1.05;
-        public const double BrakePadK = 0.25;
+        public const double BrakeGripK = 0.84;
+        public const double BrakePadK = 0.2;
         public const double TrailBrakeK = 0.6;
         public const double PowerCircleK = 0.45;
         public const double LatDemandSpeed = 40;

@@ -430,8 +430,8 @@ export const HANDLING = {
   /** …ramping to full by this speed (m/s). Excess torque is wheelspin. */
   tractionRampSpeed: 22,
   /** Brake ceiling = gripAccel * brakeGripK + brakeForce * brakePadK. */
-  brakeGripK: 1.05,
-  brakePadK: 0.25,
+  brakeGripK: 0.84,
+  brakePadK: 0.2,
   /** Friction circle: braking lost to steering demand (and vice versa). */
   trailBrakeK: 0.6,
   /** The same circle, on the DRIVE axle: a tyre cornering hard has less
