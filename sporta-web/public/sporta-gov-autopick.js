@@ -435,6 +435,10 @@
   function ensure() {
     var n = document.getElementById(NS);
     if (onCheckout()) scrubStored();
+    // The checkout's own page now draws this control (Checkout.jsx: the location group with the id loc-hint). A second copy from this
+    // file showed the same button and the same sentence twice, so when the page has its own, this file adds nothing.
+    var pageHasOwn = !!document.getElementById('loc-hint')
+    if (pageHasOwn) { if (n && n.parentNode) n.parentNode.removeChild(n); clearTimeout(dog); dog = null; busy = false; token++; msg = null; return }
     var ta = onCheckout() && !blocked() ? getNote() : null;
     if (!ta) {
       if (n && n.parentNode) n.parentNode.removeChild(n);
