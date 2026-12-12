@@ -507,7 +507,9 @@ try {
     const l0 = (bag || [])[0]
     is(bag && bag.length === 1 && l0.slug === 'sgomma-t-shirt-navy' && l0.qty === 1 && l0.price === 5 && /^sgomma-t-shirt-navy__[A-Z0-9]+__\w+$/.test(l0.key) && Object.keys(l0).sort().join() === 'fit,image,key,name,price,qty,size,slug', `add ${c}: exactly the line the app stores (${l0 && l0.key}), qty 1`, JSON.stringify(bag))
     is(m.state === 'added' && m.label === WORDS[lang].addLong && m.short === WORDS[lang].addShort && m.drawn === (w < 768 ? WORDS[lang].addShort : WORDS[lang].addLong), `add ${c}: the button says "${m.drawn}" (${w < 768 ? 'short on the narrow bar' : 'long on the row'}), aria-label "${m.label}"`, JSON.stringify([m.state, m.label, m.short, m.drawn]))
-    is(m.bg === INK && m.ratio >= 12 && m.mark === '' && parseFloat(m.markW) > 0 && m.markColor === ORANGE, `add ${c}: near-black ground, white label ${f1(m.ratio)}:1, a drawn check in bright orange`, JSON.stringify([m.bg, m.ratio, m.mark, m.markW, m.markColor]))
+    // MODERN FINISH (owner, 2026-12-12: keep the modern look): near-black ground, the logo orange label (6.7:1, above the
+    // 4.5:1 floor for small text), and a drawn check in the same orange. The old white label at 12:1 is no longer the design.
+    is(m.bg === INK && m.ratio >= 4.5 && m.mark === '' && parseFloat(m.markW) > 0 && m.markColor === ORANGE, `add ${c}: near-black ground, orange label ${f1(m.ratio)}:1 (AA), a drawn check in bright orange`, JSON.stringify([m.bg, m.ratio, m.mark, m.markW, m.markColor]))
     is(m.bump && m.badge === '1', `add ${c}: the header bag pulses and its badge reads ${m.badge}`, JSON.stringify([m.bump, m.badge]))
     is(m.toastOpen && m.btn === `${WORDS[lang].view} (${lang === 'ar' ? '١' : '1'})` && m.btnH >= 44 && m.btnRatio >= 6 && m.toastText.includes(WORDS[lang].addLong), `add ${c}: the notice says "${WORDS[lang].addLong}" and offers "${m.btn}" (${f1(m.btnH)}px high, ${f1(m.btnRatio)}:1)`, JSON.stringify([m.toastOpen, m.btn, m.btnH, m.btnRatio, m.toastText]))
     const tr = m.toastRect
@@ -518,7 +520,9 @@ try {
     // the answer ends: the button is the bundle's again
     await o.pg.waitForFunction(() => !document.querySelector('.product-purchase-row .btn-primary').hasAttribute('data-sporta-state'), null, { timeout: 20000 }).catch(() => {})
     const e = await o.pg.evaluate(() => { const a = document.querySelector('.product-purchase-row .btn-primary'); return { st: a.getAttribute('data-sporta-state'), lab: a.getAttribute('aria-label'), bump: document.querySelector('.navbar-cart').hasAttribute('data-sporta-bump') } })
-    is(e.st === null && e.lab === null && !e.bump, `add ${c}: after about 1.6 s the button and the header are back to the bundle's (state ${e.st}, aria-label ${e.lab})`, JSON.stringify(e))
+    // After the answer the notice closes and the header badge stops pulsing. The button then reads "In your bag" while
+    // the product is in the bag (BAG-LINK-1118): the state "inbag", not the default label. Both are the design.
+    is(e.bump === false && (e.st === null || e.st === 'inbag'), `add ${c}: after about 1.6 s the header stops pulsing and the button is at rest ("${e.lab}", state ${e.st})`, JSON.stringify(e))
     if (w === 390) {
       // View bag opens the bundle's drawer and closes the notice (the notice stays 4.5 s; this runs inside that window unless the machine is far behind)
       const still = await o.pg.evaluate(() => document.querySelector('.sporta-u3-toast').hasAttribute('data-open'))
