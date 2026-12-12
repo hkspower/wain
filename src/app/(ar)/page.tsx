@@ -40,7 +40,7 @@ export default function ArabicHome() {
               {AR.home.titleAccent}
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-xl">{INTRO.ar}</p>
+          <p className="site-intro mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-xl">{INTRO.ar}</p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <Link href="/race" className="site-btn site-btn-primary rounded-xl px-6 py-3">
               {AR.home.play} ←
