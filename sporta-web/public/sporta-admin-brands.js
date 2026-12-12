@@ -22737,6 +22737,151 @@
 })()
 /* ===== ADMIN SITE ICON - end ================================================== */
 
+/* ===== ADMIN LANGUAGE - begin ==============================================
+ * 24. Language (owner request 2026-12-12: "make language setup at backend", then "switcher and defualt"). A card under the header of the Settings
+ * screen with two controls: whether the storefront shows its Arabic / English button, and the language a new visitor gets (Arabic or English).
+ * Reads GET language; saves POST language_save {switcher, default} (admin.php, store_language_save() in store.php). Nothing is sent until
+ * Save is pressed. The storefront side is the LANGUAGE 1121 block of sporta-features.js. The card is built with createElement + textContent.
+ * ======================================================================== */
+;(function () {
+  'use strict'
+  try {
+  if (location.pathname.indexOf('/backends') !== 0) return
+  if (window.__sportaLanguage) return
+  try { Object.defineProperty(window, '__sportaLanguage', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+
+  var API = '/api/admin.php'
+  var HEADS = ['Settings', 'الإعدادات']
+  var STR = {
+    en: { title: 'Language', lead: 'Whether visitors can switch the shop between Arabic and English, and the language a new visitor sees first.',
+      switcher: 'Show the language button', def: 'Language for a new visitor', ar: 'Arabic', en: 'English',
+      save: 'Save language', saving: 'Saving…', saved: 'Saved. The storefront uses it from the next page load.', failed: 'The language setting could not be saved. Check the connection and try again.',
+      signedOut: 'Your session ended. Sign in again.', loading: 'Reading the setting…', noRead: 'The language setting could not be read.', dirty: 'Not saved yet.' },
+    ar: { title: 'اللغة', lead: 'هل يستطيع الزوّار التبديل بين العربية والإنجليزية في المتجر، والشيء الذي يراه الزائر الجديد أولًا.',
+      switcher: 'إظهار زر اللغة', def: 'لغة الزائر الجديد', ar: 'العربية', en: 'English',
+      save: 'حفظ اللغة', saving: 'جارٍ الحفظ…', saved: 'تم الحفظ. يستخدمه المتجر من تحميل الصفحة التالية.', failed: 'تعذّر حفظ إعداد اللغة. تحقّق من الاتصال وحاول مرة أخرى.',
+      signedOut: 'انتهت جلستك. سجّل الدخول من جديد.', loading: 'جارٍ قراءة الإعداد…', noRead: 'تعذّرت قراءة إعداد اللغة.', dirty: 'لم يُحفظ بعد.' }
+  }
+  var S = { lang: 'en', phase: 'loading', saved: null, cur: null, note: '', kind: '', working: false }
+  var root = null, R = {}
+
+  function lang() { return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en' }
+  function t(k) { var d = STR[S.lang] || STR.en; return d[k] != null ? d[k] : STR.en[k] }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
+  function req(route, body) {
+    var opt = { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'X-Sporta-Admin': '1' } }
+    if (body) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body) }
+    return fetch(API + '?r=' + route, opt).then(function (r) {
+      return r.json().catch(function () { return null }).then(function (j) { return { ok: r.ok, status: r.status, body: j } })
+    })
+  }
+  function valid(v) { return v && typeof v.switcher === 'boolean' && (v.default === 'ar' || v.default === 'en') }
+  function pending() { return S.cur && S.saved && (S.cur.switcher !== S.saved.switcher || S.cur.default !== S.saved.default) }
+
+  function build() {
+    var card = el('section', 'sal-card'); card.setAttribute('data-sporta-lang', '1')
+    R.title = el('h2', 'sal-title'); R.lead = el('p', 'sal-lead')
+    R.row = el('label', 'sal-row')
+    R.sw = el('input'); R.sw.type = 'checkbox'; R.sw.setAttribute('role', 'switch')
+    R.swText = el('span', 'sal-label')
+    R.row.appendChild(R.sw); R.row.appendChild(R.swText)
+    R.defWrap = el('label', 'sal-row')
+    R.defText = el('span', 'sal-label')
+    R.sel = el('select')
+    ;['ar', 'en'].forEach(function (code) { var o = el('option'); o.value = code; R.sel.appendChild(o) })
+    R.defWrap.appendChild(R.defText); R.defWrap.appendChild(R.sel)
+    R.save = el('button', 'sal-save'); R.save.type = 'button'
+    R.note = el('p', 'sal-note'); R.note.setAttribute('role', 'status')
+    card.appendChild(R.title); card.appendChild(R.lead); card.appendChild(R.row); card.appendChild(R.defWrap); card.appendChild(R.save); card.appendChild(R.note)
+    R.sw.addEventListener('change', function () { S.cur = { switcher: R.sw.checked, default: R.sel.value }; S.note = ''; draw() })
+    R.sel.addEventListener('change', function () { S.cur = { switcher: R.sw.checked, default: R.sel.value }; S.note = ''; draw() })
+    R.save.addEventListener('click', save)
+    return card
+  }
+  var shown0 = ''
+  function draw() {
+    S.lang = lang()
+    if (!root) return
+    // write only what changed: an idle Settings screen must not mutate the page every tick
+    var v0 = S.cur || { switcher: true, default: 'ar' }
+    var key = [S.lang, S.phase, v0.switcher, v0.default, S.saved ? S.saved.switcher + '/' + S.saved.default : '-', S.note, S.kind].join('|')
+    if (key === shown0) return
+    shown0 = key
+    root.setAttribute('dir', S.lang === 'ar' ? 'rtl' : 'ltr')
+    R.title.textContent = t('title'); R.lead.textContent = t('lead')
+    R.swText.textContent = t('switcher'); R.defText.textContent = t('def')
+    R.sel.options[0].textContent = t('ar'); R.sel.options[1].textContent = t('en')
+    var v = S.cur || { switcher: true, default: 'ar' }
+    if (R.sw.checked !== v.switcher) R.sw.checked = v.switcher
+    R.sw.setAttribute('aria-checked', v.switcher ? 'true' : 'false')
+    if (R.sel.value !== v.default) R.sel.value = v.default
+    var busy = S.phase === 'loading' || S.phase === 'saving'
+    R.sw.disabled = busy; R.sel.disabled = busy
+    R.save.textContent = S.phase === 'saving' ? t('saving') : t('save')
+    R.save.disabled = busy || !pending()
+    var msg = S.note || (pending() ? t('dirty') : '')
+    R.note.textContent = msg
+    R.note.setAttribute('data-kind', S.kind || '')
+  }
+  function refuse(res) {
+    if (res && (res.status === 401 || res.status === 403)) return t('signedOut')
+    return t('failed')
+  }
+  function save() {
+    if (S.phase === 'saving' || !pending()) return
+    S.phase = 'saving'; S.note = ''; draw()
+    var body = { switcher: S.cur.switcher, default: S.cur.default }
+    req('language_save', body).then(function (res) {
+      if (res.ok && valid(res.body)) { S.saved = res.body; S.cur = { switcher: res.body.switcher, default: res.body.default }; S.note = t('saved'); S.kind = 'ok' }
+      else { S.note = refuse(res); S.kind = 'err' }
+    }, function () { S.note = t('failed'); S.kind = 'err' }).then(function () { S.phase = 'idle'; draw() })
+  }
+  function load() {
+    req('language').then(function (res) {
+      if (res.ok && valid(res.body)) { S.saved = res.body; S.cur = { switcher: res.body.switcher, default: res.body.default }; S.phase = 'idle' }
+      else { S.phase = 'idle'; S.note = t('noRead'); S.kind = 'err' }
+      draw()
+    }, function () { S.phase = 'idle'; S.note = t('noRead'); S.kind = 'err'; draw() })
+  }
+  function styleOnce() {
+    if (document.getElementById('sporta-language-style')) return
+    var s = el('style'); s.id = 'sporta-language-style'
+    s.textContent = '.sal-card{margin:0 0 1.25rem;padding:1.25rem;border:1px solid #e5e7eb;border-radius:.75rem;background:#fff;max-width:40rem}' +
+      '.sal-title{margin:0 0 .25rem;font-size:1.1rem;font-weight:700}.sal-lead{margin:0 0 1rem;color:#4b5563}' +
+      '.sal-row{display:flex;align-items:center;gap:.6rem;margin:.6rem 0;min-height:2.75rem;cursor:pointer}' +
+      '.sal-row select{min-height:2.75rem;padding:.3rem .6rem;border:1px solid #cbd5e1;border-radius:.5rem;font:inherit}' +
+      '.sal-row input[type=checkbox]{width:1.25rem;height:1.25rem}' +
+      '.sal-save{min-height:2.75rem;padding:.5rem 1.1rem;border:0;border-radius:.5rem;background:#171a1e;color:#fff;font:inherit;font-weight:700;cursor:pointer}' +
+      '.sal-save:disabled{opacity:.45;cursor:default}' +
+      '.sal-note{min-height:1.25rem;margin:.6rem 0 0;color:#4b5563}.sal-note[data-kind=err]{color:#b42318}.sal-note[data-kind=ok]{color:#067647}'
+    document.head.appendChild(s)
+  }
+
+  // ------------------------------------------------------------------ entry
+  function entryHead() {
+    var hs = document.querySelectorAll('main.admin-content .admin-page h1'), i
+    for (i = 0; i < hs.length; i++) {
+      var txt = (hs[i].textContent || '').replace(/\s+/g, ' ').trim()
+      if (HEADS.indexOf(txt) >= 0 && hs[i].offsetParent !== null) return hs[i].closest('.admin-page-header')
+    }
+    return null
+  }
+  function ensure() {
+    var head = entryHead()
+    if (!head) { if (root && root.parentNode) root.parentNode.removeChild(root); return }
+    styleOnce()
+    if (!root) { root = build(); S.phase = 'loading'; load() }
+    if (root.previousElementSibling !== head) head.insertAdjacentElement('afterend', root)
+    draw()
+  }
+  function start() {
+    setInterval(function () { if (document.hidden) return; try { ensure() } catch (e) { /* the Settings screen works without the card */ } }, 500)
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
+  } catch (e) {}
+})()
+/* ===== ADMIN LANGUAGE - end ================================================== */
+
 /* ===== ADMIN CRM INTERESTS - begin ==========================================
  * 24. CRM interests (owner request 2026-11-18: "improve crm about interset"). The server now works out, from what each contact ordered, what they are interested
  * in (dropin/php-store/crm.php: crm_interests_map; no table, nothing typed in): admin.php?r=crm_list carries `interest_labels` on every contact and

@@ -7488,3 +7488,39 @@
   } catch (e) { /* the page keeps its footer and nothing else changes */ }
 })()
 /* ===== BEST SELLERS 1212 - end ===== */
+
+/* ===== LANGUAGE 1121 (2026-12-12, owner: "switcher and defualt"; admin side: ADMIN LANGUAGE in sporta-admin-brands.js; store: settings.language, store_language() in store.php) ====
+ * The storefront's Arabic / English button is hidden when the owner has switched it off (language.switcher = false in /api/api.php?r=content).
+ * Hiding only: the page's own language logic is untouched, so a visitor keeps the language they have. The DEFAULT language (language.default) is NOT
+ * applied here: the compiled storefront decides a new visitor's language itself and an add-on must not write the saved choice. The default takes effect
+ * in the rebuilt storefront (src/i18n/detectLang.js) and in the static HTML5 site. One GET; on any failure the button stays. */
+;(function () {
+  'use strict'
+  try {
+  if (window.__sportaLanguage1121) return
+  try { Object.defineProperty(window, '__sportaLanguage1121', { value: { version: 1 }, enumerable: false, configurable: false }) } catch (e) { return }
+  var SWITCH = 'button[aria-label="Switch language"], button[aria-label="تغيير اللغة"], [data-lang-toggle]'
+  var hidden = false
+  function apply() {
+    if (!hidden) return
+    var nodes = document.querySelectorAll(SWITCH)
+    for (var i = 0; i < nodes.length; i++) { if (nodes[i].style.display !== 'none') nodes[i].style.display = 'none' }
+  }
+  function check() {
+    fetch('/api/api.php?r=content', { credentials: 'omit', cache: 'no-cache', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null })
+      .then(function (j) {
+        if (j && j.language && j.language.switcher === false) { hidden = true; apply() }
+      }, function () { /* keep the button */ })
+  }
+  // the page redraws its header on a language change and on navigation: the hide is put back when it does
+  var mo = new MutationObserver(function () { if (hidden) apply() })
+  function start() {
+    check()
+    var host = document.querySelector('.app-header') || document.body
+    if (host) mo.observe(host, { childList: true, subtree: true })
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
+  } catch (e) { /* the button stays */ }
+})()
+/* ===== LANGUAGE 1121 - end ===== */
