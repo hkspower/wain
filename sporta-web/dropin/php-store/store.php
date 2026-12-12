@@ -2797,6 +2797,40 @@ function store_returns_policy_save(PDO $db, array $body): array {
     return $value;
 }
 
+// ------------------------------------------------------------------ language
+// settings.language, no migration: { switcher: bool, default: 'ar' | 'en' }.
+//   switcher  whether the storefront shows its Arabic / English button
+//   default   the language a visitor with no saved tap and no ?lang= gets
+// Both have defaults here, so a shop that never opened the editor keeps what
+// it always had: the switcher on and Arabic (the owner's standing rule).
+const STORE_LANGUAGE_DEFAULTS = ['switcher' => true, 'default' => 'ar'];
+const STORE_LANGUAGE_CODES = ['ar', 'en'];
+
+// Reads degrade to the defaults value by value: a hand-edited row must never
+// hide the switcher or change the default language by accident.
+function store_language(PDO $db): array {
+    $raw = store_setting_row($db, 'language');
+    $out = STORE_LANGUAGE_DEFAULTS;
+    if (is_bool($raw['switcher'] ?? null)) $out['switcher'] = $raw['switcher'];
+    if (is_string($raw['default'] ?? null) && in_array($raw['default'], STORE_LANGUAGE_CODES, true)) {
+        $out['default'] = $raw['default'];
+    }
+    return $out;
+}
+
+function store_language_save(PDO $db, array $body): array {
+    $switcher = $body['switcher'] ?? null;
+    if (is_int($switcher) && ($switcher === 0 || $switcher === 1)) $switcher = $switcher === 1;
+    if (!is_bool($switcher)) store_fail('invalid_language_switcher');
+    $default = $body['default'] ?? null;
+    if (!is_string($default) || !in_array($default, STORE_LANGUAGE_CODES, true)) {
+        store_fail('invalid_language_default');
+    }
+    $value = ['switcher' => $switcher, 'default' => $default];
+    store_setting_save($db, 'language', $value);
+    return $value;
+}
+
 // ------------------------------------------------------------------ shipping
 // "Add shipping setup at backends" (owner, 2026-11-12). ONE row,
 // settings.shipping, no migration:

@@ -427,7 +427,7 @@ $activityActions = [
     'discount_active', 'discount_delete',
     // passcode_set and passcode_clear are NOT listed here: store_passcode_change()
     // writes their row itself, and listing them too wrote every change twice (AUTH-06).
-    'content_save', 'returns_policy_save', 'assistant_settings_save', 'shipping_save', 'loyalty_settings_save',
+    'content_save', 'returns_policy_save', 'language_save', 'assistant_settings_save', 'shipping_save', 'loyalty_settings_save',
     'site_icon_save', 'site_icon_reset', 'catalogue_settings_save',
     // Sign in with Apple's keys, saved from /backends: the action is logged, the values never are.
     'apple_settings_save',
@@ -3641,6 +3641,20 @@ if ($r === 'returns_policy_save' && $method === 'POST') {
     }
     if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) store_fail('request_too_large', 413);
     store_out(store_returns_policy_save($db, store_body(65536)));
+}
+
+// The storefront's language switcher and default language: settings.language,
+// validated in store_language_save(). The answer is the saved value.
+if ($r === 'language' && $method === 'GET') {
+    store_out(store_language($db));
+}
+
+if ($r === 'language_save' && $method === 'POST') {
+    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') {
+        store_fail('bad_request', 403);
+    }
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 4096) store_fail('request_too_large', 413);
+    store_out(store_language_save($db, store_body(4096)));
 }
 
 // ------------------------------------------------------------------ shipping
