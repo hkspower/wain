@@ -1,27 +1,27 @@
 {
   "web https://www.sporta.com.kw/": {
-    "h": "9ec30125caf0024e",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "a6b329b7a11b99d3",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/shop": {
-    "h": "20c302cb253a48a6",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "2f466e75ab6f5e00",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/about": {
-    "h": "9f31d2649a14cdb6",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "d3a70d3bc866655b",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/contact": {
-    "h": "1413311a2771cd21",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "4e40e56974c44d34",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/track": {
-    "h": "f2e0d6b95a87fa95",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "62c4a8d612e2072f",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/returns": {
-    "h": "7b14ae8633645c08",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "ef5d434f6bb950d5",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/product/rheo-seamless-set": {
     "h": "f913706988e960ae",
@@ -204,12 +204,12 @@
     "t": "2026-07-26T15:29:51.452Z"
   },
   "web https://www.sporta.com.kw/terms": {
-    "h": "1d00147e002a4834",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "bb32d4c66b59dc59",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/privacy": {
-    "h": "fb7dda75bdff4190",
-    "t": "2026-11-14T16:07:06.319Z"
+    "h": "e49b7d84d62b6975",
+    "t": "2026-12-12T05:52:03.378Z"
   },
   "web https://www.sporta.com.kw/product/cagliari-calcio-backpack": {
     "h": "516cc53b8dc60833",
@@ -570,5 +570,13 @@
   "html5 https://www.sporta.com.kw/product.html?p=vanquish-tank-navy": {
     "h": "317867e096fdbffb",
     "t": "2026-07-26T15:29:51.452Z"
+  },
+  "web https://www.sporta.com.kw/support": {
+    "h": "e3b0c44298fc1c14",
+    "t": "2026-12-12T05:52:03.378Z"
+  },
+  "web https://www.sporta.com.kw/catalogue": {
+    "h": "e3b0c44298fc1c14",
+    "t": "2026-12-12T05:52:03.378Z"
   }
 }
