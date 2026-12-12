@@ -73,7 +73,7 @@ export default function PaymentResult() {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">
       <div className={`mb-4 text-6xl ${
-        effective === 'success' || effective === 'cod' ? 'text-emerald-500' : 'text-rose-500'
+        effective === 'success' || effective === 'cod' ? 'text-brand-bright' : 'text-rose-500'
       }`}>
         {effective === 'success' || effective === 'cod' ? '✓' : effective === 'cancelled' ? '⏱' : '✕'}
       </div>

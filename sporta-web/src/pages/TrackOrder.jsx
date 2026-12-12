@@ -44,7 +44,7 @@ export default function TrackOrder() {
   }
 
   const badge = {
-    paid: 'bg-emerald-100 text-emerald-700',
+    paid: 'bg-brand-light text-brand-dark',
     pending: 'bg-amber-100 text-amber-700',
     failed: 'bg-rose-100 text-rose-700',
   }
