@@ -22874,8 +22874,24 @@
     if (root.previousElementSibling !== head) head.insertAdjacentElement('afterend', root)
     draw()
   }
+  // No timer: the card is looked for after each click or history change (the admin moves between screens that way), and three times
+  // after the page loads, while React is still drawing the first screen. An idle page therefore runs nothing of ours.
+  var langLook = 0
+  function check() {
+    if (document.hidden) return
+    try { ensure() } catch (e) { /* the Settings screen works without the card */ }
+  }
+  function soon() {
+    if (langLook) return
+    langLook = 1
+    // React draws the new screen after the click: look again a few times, then stop
+    setTimeout(check, 0); setTimeout(check, 150); setTimeout(function () { langLook = 0; check() }, 600)
+  }
   function start() {
-    setInterval(function () { if (document.hidden) return; try { ensure() } catch (e) { /* the Settings screen works without the card */ } }, 500)
+    check()
+    setTimeout(check, 200); setTimeout(check, 500); setTimeout(check, 900)
+    document.addEventListener('click', soon, true)
+    window.addEventListener('popstate', soon)
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start()
   } catch (e) {}
