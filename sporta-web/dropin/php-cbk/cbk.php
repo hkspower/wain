@@ -348,7 +348,10 @@ function cbk_attempt_ref_matches_order(string $ref, string $trackid): bool
 // reverse by editing a URL.
 function cbk_method_ok(array $cfg, string $method): bool
 {
-    // KNET through CBK was removed (owner, 2026-12-12). Orders already placed as KNET stay on the classic endpoint.
+    // KNET through CBK was removed (owner, 2026-12-12). A KNET order never reaches this check through the shop's own
+    // flow. A callback for a KNET order that was started through CBK before this change is refused here, so it is put in
+    // review (wrong_payment_method) and is NOT marked paid, even if the bank captured the money. No such order exists on
+    // the live shop (no order since 2026-09-30); if one appears, check the bank's record before deciding it.
     return $method === 'tpay';
 }
 

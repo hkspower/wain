@@ -9,7 +9,7 @@ nothing is POSTed server-to-server at init, the same hand-off as KNET's own
 iPayPipe plug-in, `iPayPipe.java:133-158`). Use this if your bank issued **Tranportal** credentials
 (ID + password + resource key). If instead you got CBK's REST-JSON hosted-payment API (the pay/ folder)
 (ClientId/ClientSecret/ENCRP_KEY), use `../php-cbk/` instead. With the
-`knet_via_cbk` switch on in /backends, the same CBK credentials take KNET cards
+(Removed 2026-12-12: the `knet_via_cbk` switch no longer exists. KNET always uses the Tranportal setup here.) Previously the `knet_via_cbk` switch on in /backends let the same CBK credentials take KNET cards
 through that hosted page (`pay/`).
 
 **You cannot get KNET credentials directly from KNET Co** — they're issued

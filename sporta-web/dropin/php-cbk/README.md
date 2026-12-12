@@ -63,8 +63,7 @@ follow-up is queued in the same transaction as the status it reports.
 
 ## Payment mode
 - `tij_MerchPayType` is decided by the ORDER, not by the URL or the config:
-  a KNET order (`payment_method = 'knet'`, with `knet_via_cbk` on) is sent as
-  '1' (KNET); a T-Pay order as '2' (T-Pay QR). `cbk_pay_type()` in cbk.php does
+  - a T-Pay order is sent as '2' (T-Pay QR). `cbk_pay_type()` in cbk.php does
   this. The URL's `paytype` and `amount` parameters are ignored. An empty value
   (customer chooses) is not used.
 
