@@ -109,7 +109,7 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
 ap.add_argument("--lamp-boost", type=float, default=1.0,
@@ -291,6 +291,16 @@ def studio(mn, mx, car_id=None):
         aim = (mx.x - 0.2 + w[3], mn.y + 0.95 + w[4], mn.z + 0.34 + w[5])
         v = studio_def.view_dir(waz, wel)
         loc = (aim[0] + v[0] * wd, aim[1] + v[1] * wd, aim[2] + v[2] * wd)
+    if args.shot == "top":
+        # Straight down, so every car is drawn at the same scale: the frame is 8 m
+        # across, whatever the car's size.
+        # An orthographic camera: its ortho_scale is the frame's width in metres,
+        # so the scale is exact (a perspective distance gave about 12 m, not 8).
+        cam_d.type = "ORTHO"
+        cam_d.ortho_scale = 8.0
+        cxy = ((mn.x + mx.x) / 2, (mn.y + mx.y) / 2)
+        loc = (float(cxy[0]), float(cxy[1]), float(mn.z + 12.0))
+        aim = (float(cxy[0]), float(cxy[1]), float(mn.z))
     cam.location = loc
     cam.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     sc.camera = cam
