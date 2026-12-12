@@ -443,11 +443,11 @@ BLOCKS['K2-1'] = async () => {
 // ---------------------------------------------------------------- K2-2
 BLOCKS['K2-2'] = async () => {
   head('K2-2  gateway config files: two saves read the same file, the later one erases the earlier')
-  // payment_config (tpay), payment_server_ips and payment_knet_via_cbk each read
+  // payment_config (tpay), payment_server_ips and a second payment_config save (client_id) each read
   // pay-config.php, change a key and rewrite the WHOLE file (tmp + rename). Two
   // admins saving at once both start from the same bytes, so the last rename wins
-  // and the other save vanishes — silently, including a switched-on knet_via_cbk or
-  // a replaced secret. (One admin's own clicks cannot race: a session id serialises
+  // and the other save vanishes — silently, including a replaced secret.
+  // (The KNET-through-CBK switch route was removed, owner 2026-12-12.) (One admin's own clicks cannot race: a session id serialises
   // its requests.) The file is padded with 3 MB of inert data so parse + var_export +
   // write take long enough for a barrier-released burst to overlap reliably.
   const payFile = join(R.PRIV, 'pay-config.php')
@@ -456,7 +456,7 @@ BLOCKS['K2-2'] = async () => {
     client_id: 'TESTCLIENT', client_secret: 'testsecret', encrp_key: 'TESTENCRP',
     return_url: 'https://www.sporta.com.kw/pay/callback.php', result_page_url: 'https://www.sporta.com.kw/payment/result',
     lang: 'en', log_file: join(R.tmp, 'logs/cbk.log'), token_cache_file: join(R.tmp, 'cbk-token.json'),
-    server_ip_1: '', server_ip_2: '', knet_via_cbk: false, padding: 'x'.repeat(3_000_000),
+    server_ip_1: '', server_ip_2: '', padding: 'x'.repeat(3_000_000),
   })
   const jars = await Promise.all([adminJar(), adminJar(), adminJar()])
   const rounds = Math.max(4, Math.min(ROUNDS, 10))
@@ -469,14 +469,17 @@ BLOCKS['K2-2'] = async () => {
         gateway: 'tpay', env: 'test', test_base: 'https://pgtest.cbk.com', production_base: 'https://pg.cbk.com',
         return_url: 'https://www.sporta.com.kw/pay/callback.php', result_page_url: mark } }),
       () => at(freshIp(), 'admin.php?r=payment_server_ips', { method: 'POST', jar: jars[1], body: { server_ip_1: `10.1.0.${i + 1}`, server_ip_2: '' } }),
-      () => at(freshIp(), 'admin.php?r=payment_knet_via_cbk', { method: 'POST', jar: jars[2], body: { enabled: true } }),
+      () => at(freshIp(), 'admin.php?r=payment_config', { method: 'POST', jar: jars[2], body: {
+        gateway: 'tpay', env: 'test', test_base: 'https://pgtest.cbk.com', production_base: 'https://pg.cbk.com',
+        client_id: `RACECLIENT${i + 1}`, return_url: 'https://www.sporta.com.kw/pay/callback.php',
+        result_page_url: mark } }),
     ][k]())
     if (rs.some((r) => r.status !== 200)) { errors++; continue }
     const text = readFileSync(payFile, 'utf8')
     const got = {
       result: text.includes(`'result_page_url' => '${mark}'`),
       ip: text.includes(`'server_ip_1' => '10.1.0.${i + 1}'`),
-      via: /'knet_via_cbk' => true/.test(text),
+      via: text.includes(`'client_id' => 'RACECLIENT${i + 1}'`),
     }
     const kept = Object.values(got).filter(Boolean).length
     if (kept < 3) lost++

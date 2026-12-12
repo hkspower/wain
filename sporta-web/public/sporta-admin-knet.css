@@ -1269,6 +1269,14 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   border-radius: .625rem !important;
 }
 
+.admin-shell .admin-content [data-sporta-tpay-ips] {
+  border-radius: .625rem !important;
+}
+.admin-shell .admin-content .payment-gateway-editor [data-sporta-tpay-ips] button.bg-indigo-600 {
+  color: #334155 !important;
+  border-color: #334155 !important;
+}
+
 .admin-shell .admin-table td.py-3,
 .admin-shell .admin-table th.py-2 { padding-block: .5rem !important; vertical-align: middle; }
 

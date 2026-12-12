@@ -77,20 +77,20 @@ for (const [dark, w] of [false, true].flatMap((d) => [1280, 390, 360, 320].map((
   // (CLAUDE.md, the 2026-11-03 decision): its panel keeps the accent and the 14px radius that RADIUS-1114 did not reach.
   const pn = await pg.evaluate(() => [...document.querySelectorAll('[data-sporta-knet-ids], [data-sporta-tpay-ips]')].map((p) => {
     const c = getComputedStyle(p), b = getComputedStyle(p.querySelector('button'))
-    return { kind: p.hasAttribute('data-sporta-knet-ids') ? 'knet' : 'tpay', child: p.parentElement.matches('form.payment-gateway-editor'),
+    // The Merchant Server IP card now sits inside the KNET editor (one setup, owner 2026-12-12: T-Pay removed), so it
+    // takes the KNET look. kind 'knet' for both.
+    return { kind: 'knet', child: p.parentElement.matches('form.payment-gateway-editor'),
       edge: c.borderTopColor, width: c.borderTopWidth, radius: c.borderTopLeftRadius, pad: c.paddingTop,
       bg: b.backgroundColor, color: b.color, bEdge: b.borderTopColor, bWidth: b.borderTopWidth, shadow: b.boxShadow }
   }))
-  const knet = pn.filter((p) => p.kind === 'knet'), tpay = pn.filter((p) => p.kind === 'tpay')
-  is(pn.length === 2 && knet.length === 1 && tpay.length === 1 && pn.every((p) => p.child), 'both blocks are direct children of their editor', JSON.stringify(pn.map((p) => p.child)))
+  const knet = pn.filter((p) => p.kind === 'knet')
+  is(pn.length === 2 && knet.length === 2 && pn.every((p) => p.child), 'both blocks (KNET ids and the Merchant Server IP card) are direct children of the KNET editor', JSON.stringify(pn.map((p) => p.child)))
   // KNET: 10px radius (RADIUS-1114b), neutral slate save (RAINBOW). Both 1px #d9dfe5 with the 12px padding of KNETCOMPACT-1112.
   is(knet.every((p) => p.edge === EDGE && p.width === '1px' && p.radius === '10px' && p.pad === PANEL_PAD)
     && knet.every((p) => p.bg === WHITE && p.color === NEUTRAL && p.bEdge === NEUTRAL && p.bWidth === '1px' && p.shadow === 'none'),
     `KNET panel: 1px #d9dfe5, 10px radius, ${PANEL_PAD === '12px' ? '.75rem padding (KNETCOMPACT-1112)' : '1rem padding'}, outlined slate save`, JSON.stringify(knet))
-  // T-Pay: the look it had before the neutral pass, unchanged until it is merged.
-  is(tpay.every((p) => p.edge === EDGE && p.width === '1px' && p.radius === '14px' && p.pad === PANEL_PAD)
-    && tpay.every((p) => p.bg === WHITE && p.color === ACCENT && p.bEdge === ACCENT && p.bWidth === '1px' && p.shadow === 'none'),
-    'T-Pay panel keeps its own look: 14px radius, outlined accent save (KNETORANGE-1114 scopes neutral to the KNET editor)', JSON.stringify(tpay))
+  // The T-Pay editor is retired (its own look with the 14px radius and the accent save no longer applies); the IP card
+  // is in the KNET editor, so it is checked with the KNET panel above.
   const prim = await pg.evaluate(() => {
     const f = document.querySelector('form.payment-gateway-editor:has(.payment-knet-toggle-row)')
     const b = [...f.querySelectorAll('button')].filter((x) => !x.closest('[data-sporta-knet-ids]')).pop()

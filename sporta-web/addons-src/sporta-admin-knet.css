@@ -2112,6 +2112,16 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
   border-radius: .625rem !important;
 }
 
+/* IP-1212: the Merchant Server IP card now sits inside the KNET editor (one setup; T-Pay removed, owner 2026-12-12), so it
+   takes the KNET look: the same 10px card and the neutral slate save (#334155, KNETORANGE-1114), not the old T-Pay accent. */
+.admin-shell .admin-content [data-sporta-tpay-ips] {
+  border-radius: .625rem !important;
+}
+.admin-shell .admin-content .payment-gateway-editor [data-sporta-tpay-ips] button.bg-indigo-600 {
+  color: #334155 !important;
+  border-color: #334155 !important;
+}
+
 /* ==== ADMIN TABLE 1122 (orders table: tighter rows, dates and track IDs on one line) ========================
  * Owner, 2026-11-22: "arrange order table layout" (density + alignment). The orders table is `table.admin-table`
  * (scripts/fixtures/sizes-admin/orders.html). The same class is used by the other admin tables, so this applies
