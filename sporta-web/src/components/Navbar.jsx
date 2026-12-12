@@ -61,6 +61,8 @@ export default function Navbar() {
   const links = [
     { to: '/', label: t.nav.home },
     { to: '/shop', label: t.nav.shop, prefetch: () => import('../pages/Shop') },
+    // The catalogue page (a printable and searchable list of every product), served by the catalogue add-on on the live site.
+    { to: '/catalogue', label: t.nav.catalogue },
     { to: '/about', label: t.nav.about, prefetch: () => import('../pages/About') },
     { to: '/contact', label: t.nav.contact, prefetch: () => import('../pages/Contact') },
   ]

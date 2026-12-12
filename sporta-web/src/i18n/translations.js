@@ -30,7 +30,7 @@ export function arabicCount(n, forms) {
 export const translations = {
   en: {
     dir: 'ltr',
-    nav: { home: 'Home', shop: 'Shop', about: 'About', contact: 'Contact', cart: 'Bag' },
+    nav: { home: 'Home', shop: 'Shop', catalogue: 'Catalogue', about: 'About', contact: 'Contact', cart: 'Bag' },
     pull: { pull: 'Pull to refresh', release: 'Release to refresh', refreshing: 'Refreshing…' },
     a11y: {
       skip: 'Skip to content',
@@ -579,7 +579,7 @@ export const translations = {
 
   ar: {
     dir: 'rtl',
-    nav: { home: 'الرئيسية', shop: 'المتجر', about: 'من نحن', contact: 'اتصل بنا', cart: 'الحقيبة' },
+    nav: { home: 'الرئيسية', shop: 'المتجر', catalogue: 'الكتالوج', about: 'من نحن', contact: 'اتصل بنا', cart: 'الحقيبة' },
     pull: { pull: 'اسحب للتحديث', release: 'أفلت للتحديث', refreshing: 'جارٍ التحديث…' },
     a11y: {
       skip: 'تجاوز إلى المحتوى',
