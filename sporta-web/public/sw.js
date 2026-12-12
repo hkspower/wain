@@ -45,7 +45,7 @@
 // that is not the current one, so a deploy cannot leave a visitor pinned to old
 // assets — and skipWaiting + clients.claim mean it happens on the first load
 // after the deploy rather than after every tab has been closed.
-const VERSION = 'v2'
+const VERSION = 'v1'
 const SHELL = `sporta-shell-${VERSION}`
 const ASSETS = `sporta-assets-${VERSION}`
 
