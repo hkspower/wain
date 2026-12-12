@@ -86,8 +86,8 @@ export default function Navbar() {
           itself: at 390px the language toggle sat flush against the left edge
           and the search icon against the right, with no 16px gutter at all. */}
       <nav className="mx-auto flex max-w-7xl items-center py-2 sm:py-3">
-      <div className="flex w-full flex-col items-center gap-2 px-4">
-        {/* Row 1: the logo, centred on its own line. */}
+      <div className="flex w-full flex-row items-center justify-between gap-4 px-4">
+        {/* One row: the logo at the start edge, every icon at the end edge (owner, 2026-12-12: "icons at one row with logo, all icons same side"). */}
         {/* logo (centred) — official mark, white variant for dark header.
             Dark surface, so the white logo; the WebP is the same mark (600x184,
             the real size of the file, so the declared ratio is the true one).
@@ -100,8 +100,8 @@ export default function Navbar() {
           </picture>
         </NavLink>
 
-        {/* Row 2: the top-bar controls on one centred line: the bag only. Language switch, wishlist and search were removed (owner, 2026-12-12). */}
-        <div className="flex w-full items-center justify-center gap-4 sm:gap-6">
+        {/* The icons, all on the end side of the same row as the logo. */}
+        <div className="flex items-center justify-end gap-4 sm:gap-6">
           <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
             <IconBag size={22} />
             {count > 0 && (
