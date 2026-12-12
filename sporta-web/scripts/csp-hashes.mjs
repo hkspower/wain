@@ -24,6 +24,12 @@ const html = readFileSync(join(dist, 'index.html'), 'utf8')
 const htaccessPath = join(dist, '.htaccess')
 if (!existsSync(htaccessPath)) throw new Error('dist/.htaccess missing: run after vite build')
 const ht = readFileSync(htaccessPath, 'utf8')
+// PINNED (owner decision, 2026-12-12, "fix root"): public/.htaccess carries the CSP as it is served now, under the marker
+// CSP-PINNED-LIVE, so the policy does not change for visitors. The build must not overwrite it.
+if (ht.includes('CSP-PINNED-LIVE')) {
+  console.log('csp: policy pinned as served (CSP-PINNED-LIVE); not filled from this build')
+  process.exit(0)
+}
 if (!ht.includes('__SCRIPT_HASHES__')) throw new Error('dist/.htaccess has no __SCRIPT_HASHES__ placeholder')
 
 const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)]

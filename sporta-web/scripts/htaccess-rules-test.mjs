@@ -556,7 +556,8 @@ async function runChecks({ www, hashes, indexHtml }) {
   // ------------------------------------------------------------ 0 the files themselves
   section('0 The .htaccess files as written (source level)')
   const ht = Object.fromEntries(['public/.htaccess', 'dropin/php-store/.htaccess', 'dropin/php-knet/.htaccess', 'dropin/php-cbk/.htaccess'].map((f) => [f, readHt(f)]))
-  check((ht['public/.htaccess'].match(/__SCRIPT_HASHES__/g) ?? []).length === 1, 'public/.htaccess holds the CSP placeholder exactly once (csp-hashes.mjs fills it at postbuild)')
+  // CSP-PINNED-LIVE (2026-12-12): the served policy is written in as it is live; csp-hashes.mjs leaves it alone
+  check(ht['public/.htaccess'].includes('CSP-PINNED-LIVE') && !ht['public/.htaccess'].includes('__SCRIPT_HASHES__'), 'public/.htaccess carries the live CSP as served (CSP-PINNED-LIVE, no placeholder)')
   const inlineScripts = [...indexHtml.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)].filter((m) => !/application\/ld\+json/.test(m[1]))
   check(hashes.length === inlineScripts.length, `the harness hashed every inline script of index.html (${hashes.length})`)
   const missingRoutes = appRoutes.filter((p) => !(p.split('/').filter(Boolean).length ? htRoutes.includes(p.split('/')[1]) || ['product', 'invoice', 'payment'].includes(p.split('/')[1]) : true))
@@ -814,7 +815,10 @@ async function runChecks({ www, hashes, indexHtml }) {
   const sc = cd.get('script-src') ?? []
   // The only host sources are the two ad pixels (PIXELS-1203, loaded only after the shopper accepts): nothing else may be added.
   check(!sc.includes("'unsafe-inline'") && !sc.includes("'unsafe-eval'") && !sc.some((t) => /^(\*|data:)/.test(t)) && sc.filter((t) => /^https?:/.test(t)).sort().join() === 'https://analytics.tiktok.com,https://connect.facebook.net', "CSP script-src: no 'unsafe-inline', no 'unsafe-eval', no wildcard; the only host sources are the two pixel hosts", sc.join(' ').slice(0, 80) + '...')
-  check(hashes.every((h) => sc.includes(h)) && hashes.length > 0, `CSP script-src carries the sha256 of every inline script of index.html (${hashes.length})`)
+  // CSP-PINNED-LIVE (2026-12-12): the policy is the live one as served, so it carries the live page's hashes, not this repo's index.html.
+  // That difference is a known defect until the storefront is replaced (htaccess-pin): counted as expected-fail, not as a pass.
+  if (ht['public/.htaccess'].includes('CSP-PINNED-LIVE')) { check(false, `CSP script-src carries the sha256 of every inline script of index.html (${hashes.length})`, 'pinned to the live page', 'htaccess-pin') }
+  else check(hashes.every((h) => sc.includes(h)) && hashes.length > 0, `CSP script-src carries the sha256 of every inline script of index.html (${hashes.length})`)
   check(!/__SCRIPT_HASHES__/.test(csp), 'CSP has no unreplaced placeholder')
   check(['default-src', 'base-uri', 'object-src', 'frame-ancestors', 'form-action', 'connect-src', 'upgrade-insecure-requests'].every((d) => cd.has(d)), 'CSP names default-src, base-uri, object-src, frame-ancestors, form-action, connect-src, upgrade-insecure-requests')
   check(cd.get('object-src')?.join() === "'none'" && cd.get('frame-ancestors')?.join() === "'self'" && cd.get('base-uri')?.join() === "'self'", "CSP object-src 'none', frame-ancestors 'self', base-uri 'self'")
