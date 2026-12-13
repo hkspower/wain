@@ -43,6 +43,8 @@ const COPY = {
   // Sign in with a Google account that is already linked to an administrator (api/admin-google.php).
   googleSignIn: { ar: 'تسجيل الدخول بحساب Google', en: 'Sign in with Google' },
   googleOr: { ar: 'أو', en: 'or' },
+  more: { ar: 'المزيد', en: 'More' },
+  moreScreens: { ar: 'شاشات أخرى', en: 'More screens' },
   codeLabel: { ar: 'الرمز من تطبيق المصادقة', en: 'Code from your authenticator app' },
   codeHint: { ar: 'اكتب الرمز الحالي من تطبيق المصادقة. إن فقدت هاتفك فاستخدم أحد رموز الاسترداد.', en: 'Type the current code from your authenticator app. If you lost your phone, use one of your recovery codes.' },
   codeSubmit: { ar: 'تأكيد', en: 'Verify' },
@@ -690,9 +692,14 @@ const ADMIN_TABS = [
 
 const FIRST_TAB = 'overview'
 
+// Phone bottom bar (MORE 1213): the four screens used most sit on the bar; the rest open from "More". The
+// desktop sidebar still lists every screen, so nothing is removed.
+const BAR_TAB_IDS = ['overview', 'orders', 'catalog', 'profiles']
+
 function Dashboard({ email, onSignOut, signOutError }) {
   const { lang } = useLang()
   const [tab, setTab] = useState(FIRST_TAB)
+  const [moreOpen, setMoreOpen] = useState(false) // the phone bar's "More" menu
   // Lets the Overview alerts deep-link into a filtered Orders view.
   const [orderFilter, setOrderFilter] = useState('all')
   // Every tab press starts that screen fresh. A filter from an Overview alert
@@ -767,20 +774,41 @@ function Dashboard({ email, onSignOut, signOutError }) {
 
       </main>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile bottom tab bar: four screens, then "More" for the rest (the sidebar still lists all of them) */}
+      {moreOpen && (
+        <div role="menu" aria-label={tx(COPY.moreScreens, lang)}
+          className="fixed inset-x-0 z-40 space-y-1 rounded-t-2xl border-t border-slate-200 bg-white px-3 pb-3 pt-3 shadow-lg"
+          style={{ bottom: 'calc(4.25rem + env(safe-area-inset-bottom, 0px))' }}>
+          {ADMIN_TABS.filter((tb) => !BAR_TAB_IDS.includes(tb.id)).map((tb) => (
+            <button key={tb.id} role="menuitem" aria-current={tab === tb.id ? 'page' : undefined}
+              onClick={() => { setMoreOpen(false); goto(tb.id) }}
+              className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-start text-base font-semibold ${
+                tab === tb.id ? 'bg-indigo-50 text-indigo-600' : 'text-slate-700 hover:bg-slate-50'}`}>
+              <tb.Icon size={18} />
+              {tx(tb.label, lang)}
+            </button>
+          ))}
+        </div>
+      )}
       <nav className="m-tabbar">
-        {ADMIN_TABS.map((tb) => (
+        {ADMIN_TABS.filter((tb) => BAR_TAB_IDS.includes(tb.id)).map((tb) => (
           <button
             key={tb.id}
             className="m-tabbar__item"
             aria-current={tab === tb.id}
-            onClick={() => goto(tb.id)}
+            onClick={() => { setMoreOpen(false); goto(tb.id) }}
             {...warmProps(tb.id)}
           >
             <span className="m-tabbar__icon"><tb.Icon size={20} /></span>
             {tx(tb.label, lang)}
           </button>
         ))}
+        <button type="button" className="m-tabbar__item" aria-haspopup="menu" aria-expanded={moreOpen}
+          aria-current={!BAR_TAB_IDS.includes(tab) ? 'page' : undefined}
+          onClick={() => setMoreOpen((v) => !v)}>
+          <span className="m-tabbar__icon" aria-hidden="true"><span className="text-lg font-bold leading-none">···</span></span>
+          {tx(COPY.more, lang)}
+        </button>
       </nav>
     </div>
   )
