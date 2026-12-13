@@ -179,14 +179,16 @@ export default function Navbar() {
             inside itself (overflow-x-auto, from the start edge) instead of pushing the whole page past the screen. From
             640px the tabs are centred as before. */}
         <ul className="mx-auto flex max-w-7xl items-center justify-start gap-2 overflow-x-auto px-4 text-sm font-semibold sm:justify-center sm:gap-6 sm:overflow-visible">
+          {/* MENU 1213: one line per label (a label wraps into two lines otherwise: "من / نحن", "اتصل / بنا"); the row
+              scrolls sideways when the tabs do not fit. The current page has a 3px orange underline, so it reads without colour. */}
           {links.map((l) => (
-            <li key={l.to}>
+            <li key={l.to} className="shrink-0">
               <NavLink
                 to={l.to}
                 end={l.to === '/'}
                 onMouseEnter={l.prefetch}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center px-2 transition hover:text-brand-bright ${isActive ? 'text-brand-bright' : 'text-white/80'}`
+                  `flex min-h-11 items-center whitespace-nowrap px-2 transition hover:text-brand-bright ${isActive ? 'text-brand-bright shadow-[inset_0_-3px_0_#FF7B17]' : 'text-white/80'}`
                 }
               >
                 {l.label}
