@@ -344,17 +344,39 @@ function PaymentsSettings() {
         {info.loading ? 'Checking…'
           : info.error ? 'Could not read the KNET settings.'
           : !info.knet?.installed ? 'The KNET settings file is not installed on this server, so KNET cannot be configured here.'
-          : `Environment: ${info.knet?.env ?? 'test'} · Tranportal ID ${saved(active.has_tranportal_id)} · password ${saved(active.has_tranportal_password)} · resource key ${saved(active.has_resource_key)}`}
+          : null}
       </p>
+      {info.knet?.installed && (
+        <ul className="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-4" aria-label="KNET readiness">
+          {[
+            ['Tranportal ID', active.has_tranportal_id],
+            ['Tranportal password', active.has_tranportal_password],
+            ['Resource key', active.has_resource_key],
+          ].map(([label, ok]) => (
+            <li key={label} className="flex items-center justify-between gap-3">
+              <span className="font-semibold text-slate-800">{label}</span>
+              <span className={ok ? 'font-bold text-emerald-700' : 'font-bold text-rose-700'}>{ok ? 'Saved' : 'Missing'}</span>
+            </li>
+          ))}
+          <li className="flex items-center justify-between gap-3">
+            <span className="font-semibold text-slate-800">Offered at checkout</span>
+            <span className={knetOn ? 'font-bold text-emerald-700' : 'font-bold text-slate-500'}>{knetOn ? 'On' : 'Off'}</span>
+          </li>
+        </ul>
+      )}
 
       {info.knet?.installed && (
-        <form onSubmit={saveCredentials} className="mt-4 space-y-4">
+        <form onSubmit={saveCredentials} className="mt-6 space-y-4">
+          <h3 className="font-bold text-slate-800">1. Credentials from the bank</h3>
           <div>
             <label htmlFor="knet-env" className="block font-bold text-slate-800">Environment</label>
             <select id="knet-env" value={env} onChange={(e) => setEnv(e.target.value)} className={field + ' max-w-xs'}>
               <option value="test">Test</option>
-              <option value="production">Production</option>
+              <option value="production">Production (real payments)</option>
             </select>
+            {env === 'production' && (
+              <p className="mt-2 font-semibold text-rose-700">Production takes real card payments. Enter the production values only.</p>
+            )}
           </div>
           <div>
             <label htmlFor="knet-id" className="block font-bold text-slate-800">Tranportal ID</label>
@@ -371,8 +393,13 @@ function PaymentsSettings() {
           <div>
             <label htmlFor="knet-key" className="block font-bold text-slate-800">Resource key (16 characters)</label>
             <input id="knet-key" type="password" dir="ltr" autoComplete="new-password" maxLength={16} value={env === 'test' ? creds.testKey : creds.prodKey}
+              aria-describedby="knet-key-count"
               placeholder={active.has_resource_key ? 'saved: leave blank to keep' : ''}
               onChange={(e) => setCreds({ ...creds, [env === 'test' ? 'testKey' : 'prodKey']: e.target.value })} className={field} />
+            <p id="knet-key-count" className="mt-1 text-sm text-slate-600">
+              {(env === 'test' ? creds.testKey : creds.prodKey).length}/16 characters
+              {(env === 'test' ? creds.testKey : creds.prodKey).length > 0 && (env === 'test' ? creds.testKey : creds.prodKey).length !== 16 && ' · must be exactly 16'}
+            </p>
           </div>
           <button type="submit" disabled={busy}
             className="min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
@@ -382,6 +409,8 @@ function PaymentsSettings() {
       )}
 
       <div className="mt-6 space-y-3 border-t border-slate-200 pt-4">
+        <h3 className="font-bold text-slate-800">2. Checkout</h3>
+        <p>KNET is offered to shoppers only after the credentials above are saved.</p>
         <label className="flex min-h-11 items-center gap-3 font-semibold text-slate-800">
           <input type="checkbox" checked={knetOn} onChange={(e) => setKnetOn(e.target.checked)} className="h-5 w-5 accent-indigo-600" />
           Offer KNET at checkout
