@@ -249,6 +249,156 @@ function TwoStepSettings() {
   )
 }
 
+// KNET payments (PAYMENTS 1213): the card gateway's settings, in the admin. The server reports only whether each value is
+// saved (never the value); a blank field keeps the saved value (payment_config POST). The resource key must be exactly 16
+// characters, which is checked here before anything is sent. The checkout switch saves the same checkout settings the
+// checkout reads (settings_save, name checkout): KNET is offered only once the gateway is ready on the server.
+function PaymentsSettings() {
+  const [info, setInfo] = useState({ loading: true, knet: null, error: false })
+  const [checkout, setCheckout] = useState(null)
+  const [env, setEnv] = useState('test')
+  const [creds, setCreds] = useState({ testId: '', testPass: '', testKey: '', prodId: '', prodPass: '', prodKey: '' })
+  const [knetOn, setKnetOn] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState({ text: '', ok: false })
+
+  function load() {
+    phpAdmin('payment_config').then(({ status, data }) => {
+      const knet = status === 200 ? data?.knet ?? null : null
+      setInfo({ loading: false, knet, error: !knet })
+      if (knet?.env === 'production' || knet?.env === 'test') setEnv(knet.env)
+    }).catch(() => setInfo({ loading: false, knet: null, error: true }))
+  }
+  useEffect(() => {
+    load()
+    let live = true
+    fetch(`${phpBase()}/api.php?r=checkout_config`, { credentials: 'omit' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => { if (live && c) { setCheckout(c); setKnetOn(Array.isArray(c.methods) && c.methods.includes('knet')) } })
+      .catch(() => {})
+    return () => { live = false }
+  }, [])
+
+  const active = info.knet?.credentials?.[env] ?? {}
+  const field = 'mt-1.5 w-full rounded-xl border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100'
+  const saved = (ok) => (ok ? 'saved' : 'not saved')
+
+  function failure(status, token) {
+    if (status === 0) return 'Cannot reach the server. Check that the site is up, then retry.'
+    if (status === 401) return 'Your admin session has ended. Reload this page and sign in again.'
+    if (status === 409 && token === 'config_missing') return 'The KNET configuration file is missing on the server.'
+    return `Could not save (${token || status}). Check the values and try again.`
+  }
+
+  async function saveCredentials(e) {
+    e.preventDefault()
+    const key = env === 'test' ? creds.testKey : creds.prodKey
+    if (key !== '' && key.length !== 16) { setMsg({ text: 'The resource key must be exactly 16 characters.', ok: false }); return }
+    const k = info.knet
+    if (!k) return
+    setBusy(true); setMsg({ text: '', ok: false })
+    const body = {
+      gateway: 'knet', env,
+      test_url: k.test_url, production_url: k.production_url, response_url: k.response_url,
+      error_url: k.error_url, result_page_url: k.result_page_url,
+      test_tranportal_id: creds.testId, test_tranportal_password: creds.testPass, test_resource_key: creds.testKey,
+      production_tranportal_id: creds.prodId, production_tranportal_password: creds.prodPass, production_resource_key: creds.prodKey,
+    }
+    const { status, data } = await phpAdmin('payment_config', { method: 'POST', body }).catch(() => ({ status: 0, data: null }))
+    setBusy(false)
+    if (status === 200) {
+      setCreds({ testId: '', testPass: '', testKey: '', prodId: '', prodPass: '', prodKey: '' })
+      setMsg({ text: 'KNET settings saved.', ok: true })
+      load()
+    } else setMsg({ text: failure(status, data?.error), ok: false })
+  }
+
+  async function saveCheckout() {
+    if (!checkout) return
+    const enabled = new Set(Array.isArray(checkout.methods) ? checkout.methods : ['cod'])
+    if (knetOn) enabled.add('knet'); else enabled.delete('knet')
+    if (enabled.size === 0) { setMsg({ text: 'Keep at least one payment method on (cash on delivery or KNET).', ok: false }); return }
+    const value = {
+      delivery_fee: checkout.delivery_fee ?? 0,
+      default_method: enabled.has(checkout.default_method) ? checkout.default_method : [...enabled][0],
+      notice_en: checkout.notice_en ?? '', notice_ar: checkout.notice_ar ?? '',
+      knet: enabled.has('knet'), cod: enabled.has('cod'),
+    }
+    setBusy(true); setMsg({ text: '', ok: false })
+    const { status, data } = await phpAdmin('settings_save', { method: 'POST', body: { name: 'checkout', value } }).catch(() => ({ status: 0, data: null }))
+    setBusy(false)
+    if (status === 200) {
+      setCheckout({ ...checkout, methods: [...enabled] })
+      setMsg({ text: knetOn ? 'KNET is offered at checkout.' : 'KNET is hidden at checkout.', ok: true })
+    } else setMsg({ text: failure(status, data?.error), ok: false })
+  }
+
+  return (
+    <section aria-labelledby="payments-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
+      <h2 id="payments-heading" className="font-semibold text-slate-800">Payments: KNET</h2>
+      <p className="mt-2">
+        KNET is the card payment at checkout. Enter the Tranportal ID, password and the 16-character resource key from the bank.
+        Blank fields keep what is saved. The values are never shown again.
+      </p>
+      <p className="mt-2 font-semibold text-slate-800" role="status">
+        {info.loading ? 'Checking…'
+          : info.error ? 'Could not read the KNET settings.'
+          : !info.knet?.installed ? 'The KNET settings file is not installed on this server, so KNET cannot be configured here.'
+          : `Environment: ${info.knet?.env ?? 'test'} · Tranportal ID ${saved(active.has_tranportal_id)} · password ${saved(active.has_tranportal_password)} · resource key ${saved(active.has_resource_key)}`}
+      </p>
+
+      {info.knet?.installed && (
+        <form onSubmit={saveCredentials} className="mt-4 space-y-4">
+          <div>
+            <label htmlFor="knet-env" className="block font-bold text-slate-800">Environment</label>
+            <select id="knet-env" value={env} onChange={(e) => setEnv(e.target.value)} className={field + ' max-w-xs'}>
+              <option value="test">Test</option>
+              <option value="production">Production</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="knet-id" className="block font-bold text-slate-800">Tranportal ID</label>
+            <input id="knet-id" type="text" dir="ltr" autoComplete="off" value={env === 'test' ? creds.testId : creds.prodId}
+              placeholder={active.has_tranportal_id ? 'saved: leave blank to keep' : ''}
+              onChange={(e) => setCreds({ ...creds, [env === 'test' ? 'testId' : 'prodId']: e.target.value })} className={field} />
+          </div>
+          <div>
+            <label htmlFor="knet-pass" className="block font-bold text-slate-800">Tranportal password</label>
+            <input id="knet-pass" type="password" dir="ltr" autoComplete="new-password" value={env === 'test' ? creds.testPass : creds.prodPass}
+              placeholder={active.has_tranportal_password ? 'saved: leave blank to keep' : ''}
+              onChange={(e) => setCreds({ ...creds, [env === 'test' ? 'testPass' : 'prodPass']: e.target.value })} className={field} />
+          </div>
+          <div>
+            <label htmlFor="knet-key" className="block font-bold text-slate-800">Resource key (16 characters)</label>
+            <input id="knet-key" type="password" dir="ltr" autoComplete="new-password" maxLength={16} value={env === 'test' ? creds.testKey : creds.prodKey}
+              placeholder={active.has_resource_key ? 'saved: leave blank to keep' : ''}
+              onChange={(e) => setCreds({ ...creds, [env === 'test' ? 'testKey' : 'prodKey']: e.target.value })} className={field} />
+          </div>
+          <button type="submit" disabled={busy}
+            className="min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+            Save KNET settings
+          </button>
+        </form>
+      )}
+
+      <div className="mt-6 space-y-3 border-t border-slate-200 pt-4">
+        <label className="flex min-h-11 items-center gap-3 font-semibold text-slate-800">
+          <input type="checkbox" checked={knetOn} onChange={(e) => setKnetOn(e.target.checked)} className="h-5 w-5 accent-indigo-600" />
+          Offer KNET at checkout
+        </label>
+        <button type="button" onClick={saveCheckout} disabled={busy || !checkout}
+          className="min-h-11 rounded-xl border border-slate-400 px-5 py-2.5 font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+          Save checkout methods
+        </button>
+      </div>
+
+      {msg.text && (
+        <p role="alert" className={`mt-3 font-semibold ${msg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{msg.text}</p>
+      )}
+    </section>
+  )
+}
+
 // Financial statements (XBRL). A period of up to a year: the figures are shown first, then the XBRL file can be saved.
 // The definitions are in dropin/php-store/xbrl.php; the entity identifier is a placeholder until the legal one is set.
 const K = (n) => (Number(n ?? 0)).toFixed(3)
@@ -341,6 +491,8 @@ export default function Settings() {
       <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
 
       <TwoStepSettings />
+
+      <PaymentsSettings />
 
       <PasscodeSettings />
 
