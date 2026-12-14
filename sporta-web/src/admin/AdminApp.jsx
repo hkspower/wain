@@ -43,8 +43,8 @@ const COPY = {
   // Sign in with a Google account that is already linked to an administrator (api/admin-google.php).
   googleSignIn: { ar: 'تسجيل الدخول بحساب Google', en: 'Sign in with Google' },
   googleOr: { ar: 'أو', en: 'or' },
-  more: { ar: 'المزيد', en: 'More' },
-  moreScreens: { ar: 'شاشات أخرى', en: 'More screens' },
+  openMenu: { ar: 'فتح القائمة', en: 'Open menu' },
+  closeMenu: { ar: 'إغلاق القائمة', en: 'Close menu' },
   codeLabel: { ar: 'الرمز من تطبيق المصادقة', en: 'Code from your authenticator app' },
   codeHint: { ar: 'اكتب الرمز الحالي من تطبيق المصادقة. إن فقدت هاتفك فاستخدم أحد رموز الاسترداد.', en: 'Type the current code from your authenticator app. If you lost your phone, use one of your recovery codes.' },
   codeSubmit: { ar: 'تأكيد', en: 'Verify' },
@@ -692,14 +692,18 @@ const ADMIN_TABS = [
 
 const FIRST_TAB = 'overview'
 
-// Phone bottom bar (MORE 1213): the four screens used most sit on the bar; the rest open from "More". The
-// desktop sidebar still lists every screen, so nothing is removed.
-const BAR_TAB_IDS = ['overview', 'orders', 'catalog', 'profiles']
-
 function Dashboard({ email, onSignOut, signOutError }) {
   const { lang } = useLang()
   const [tab, setTab] = useState(FIRST_TAB)
-  const [moreOpen, setMoreOpen] = useState(false) // the phone bar's "More" menu
+  // Phone: the desktop sidebar opens as a drawer from the header (DRAWER 1213). Desktop ignores this state.
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  // Escape closes the drawer.
+  useEffect(() => {
+    if (!drawerOpen) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setDrawerOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawerOpen])
   // Lets the Overview alerts deep-link into a filtered Orders view.
   const [orderFilter, setOrderFilter] = useState('all')
   // Every tab press starts that screen fresh. A filter from an Overview alert
@@ -713,7 +717,7 @@ function Dashboard({ email, onSignOut, signOutError }) {
   return (
     <div className="admin-shell min-h-screen bg-slate-50 md:flex">
       {/* Desktop sidebar — hidden on mobile via .admin-sidebar */}
-      <aside className="admin-sidebar w-60 shrink-0 border-e border-slate-300 bg-white p-4 md:min-h-screen">
+      <aside id="admin-drawer" className={`admin-sidebar border-e border-slate-300 bg-white p-4 ${drawerOpen ? 'drawer-open fixed inset-y-0 start-0 z-50 block w-72 max-w-[85vw] overflow-y-auto shadow-2xl' : 'hidden'} md:static md:block md:w-60 md:max-w-none md:shrink-0 md:overflow-visible md:shadow-none md:min-h-screen`}>
         <div className="mb-6 flex items-center gap-3 px-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">S</span>
           <span className="font-bold text-slate-800">{tx(BRAND, lang)}</span>
@@ -722,7 +726,7 @@ function Dashboard({ email, onSignOut, signOutError }) {
           {ADMIN_TABS.map((tb) => (
             <button
               key={tb.id}
-              onClick={() => goto(tb.id)}
+              onClick={() => { setDrawerOpen(false); goto(tb.id) }}
               {...warmProps(tb.id)}
               aria-current={tab === tb.id ? 'page' : undefined}
               className={`flex min-h-11 items-center rounded-lg px-3 py-2 text-start text-sm font-semibold ${
@@ -746,7 +750,19 @@ function Dashboard({ email, onSignOut, signOutError }) {
       </aside>
 
       {/* Mobile sticky header */}
+      {/* Phone drawer: a dimmed backdrop closes it, and so does Escape (Escape closes it too). */}
+      {drawerOpen && (
+        <button type="button" aria-label={tx(COPY.closeMenu, lang)} onClick={() => setDrawerOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-900/40 md:hidden" />
+      )}
       <header className="m-header">
+        <button type="button" aria-expanded={drawerOpen} aria-controls="admin-drawer" aria-label={tx(COPY.openMenu, lang)}
+          onClick={() => setDrawerOpen((v) => !v)}
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">S</span>
         <span className="m-header__title min-w-0 truncate">{tx(tabName, lang)}</span>
         <LangToggle />
@@ -774,42 +790,6 @@ function Dashboard({ email, onSignOut, signOutError }) {
 
       </main>
 
-      {/* Mobile bottom tab bar: four screens, then "More" for the rest (the sidebar still lists all of them) */}
-      {moreOpen && (
-        <div role="menu" aria-label={tx(COPY.moreScreens, lang)}
-          className="fixed inset-x-0 z-40 space-y-1 rounded-t-2xl border-t border-slate-200 bg-white px-3 pb-3 pt-3 shadow-lg"
-          style={{ bottom: 'calc(4.25rem + env(safe-area-inset-bottom, 0px))' }}>
-          {ADMIN_TABS.filter((tb) => !BAR_TAB_IDS.includes(tb.id)).map((tb) => (
-            <button key={tb.id} role="menuitem" aria-current={tab === tb.id ? 'page' : undefined}
-              onClick={() => { setMoreOpen(false); goto(tb.id) }}
-              className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-start text-base font-semibold ${
-                tab === tb.id ? 'bg-indigo-50 text-indigo-600' : 'text-slate-700 hover:bg-slate-50'}`}>
-              <tb.Icon size={18} />
-              {tx(tb.label, lang)}
-            </button>
-          ))}
-        </div>
-      )}
-      <nav className="m-tabbar">
-        {ADMIN_TABS.filter((tb) => BAR_TAB_IDS.includes(tb.id)).map((tb) => (
-          <button
-            key={tb.id}
-            className="m-tabbar__item"
-            aria-current={tab === tb.id}
-            onClick={() => { setMoreOpen(false); goto(tb.id) }}
-            {...warmProps(tb.id)}
-          >
-            <span className="m-tabbar__icon"><tb.Icon size={20} /></span>
-            {tx(tb.label, lang)}
-          </button>
-        ))}
-        <button type="button" className="m-tabbar__item" aria-haspopup="menu" aria-expanded={moreOpen}
-          aria-current={!BAR_TAB_IDS.includes(tab) ? 'page' : undefined}
-          onClick={() => setMoreOpen((v) => !v)}>
-          <span className="m-tabbar__icon" aria-hidden="true"><span className="text-lg font-bold leading-none">···</span></span>
-          {tx(COPY.more, lang)}
-        </button>
-      </nav>
     </div>
   )
 }

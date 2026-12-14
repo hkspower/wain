@@ -13,8 +13,8 @@
 .m-tabbar { display: none; }
 
 @media (max-width: 767px) {
-  /* Hide the desktop sidebar on phones. */
-  .admin-sidebar { display: none !important; }
+  /* The desktop sidebar is hidden on phones unless the drawer is open (DRAWER 1213: the header's menu button). */
+  .admin-sidebar:not(.drawer-open) { display: none !important; }
 
   /* Sticky top header. The status-bar inset is added to the height, not taken
      out of it, so the 56px row itself never shrinks. Physical left/right are
