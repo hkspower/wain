@@ -399,6 +399,149 @@ function PaymentsSettings() {
   )
 }
 
+// T-Pay (CBK payment link, TPAY 1214): the bank's Merchant API ID (ClientId), Merchant API Password (ClientSecret) and
+// Merchant Encrypted account key (ENCRP_KEY), the return URL, and the two Merchant Server IPs. The server reports only
+// whether each value is saved; a blank field keeps the saved value (payment_config gateway tpay, payment_server_ips).
+// The Merchant Server IP 1 is the shop's VPS address, which must also be registered with CBK.
+function TpaySettings() {
+  const [info, setInfo] = useState({ loading: true, tpay: null, error: false })
+  const [ips, setIps] = useState({ server_ip_1: '', server_ip_2: '' })
+  const [env, setEnv] = useState('test')
+  const [creds, setCreds] = useState({ testId: '', testSecret: '', testKey: '', prodId: '', prodSecret: '', prodKey: '' })
+  const [returnUrl, setReturnUrl] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState({ text: '', ok: false })
+
+  function load() {
+    phpAdmin('payment_config').then(({ status, data }) => {
+      const tpay = status === 200 ? data?.tpay ?? null : null
+      setInfo({ loading: false, tpay, error: !tpay })
+      if (tpay?.env === 'production' || tpay?.env === 'test') setEnv(tpay.env)
+      setReturnUrl(tpay?.return_url ?? '')
+    }).catch(() => setInfo({ loading: false, tpay: null, error: true }))
+    phpAdmin('payment_server_ips').then(({ status, data }) => {
+      if (status === 200 && data) setIps({ server_ip_1: data.server_ip_1 ?? '', server_ip_2: data.server_ip_2 ?? '' })
+    }).catch(() => {})
+  }
+  useEffect(() => { load() }, [])
+
+  const active = info.tpay?.credentials?.[env] ?? {}
+  const field = 'mt-1.5 w-full rounded-xl border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100'
+  const saved = (ok) => (ok ? 'saved' : 'not saved')
+
+  function failure(status, token) {
+    if (status === 0) return 'Cannot reach the server. Check that the site is up, then retry.'
+    if (status === 401) return 'Your admin session has ended. Reload this page and sign in again.'
+    if (token === 'merchant_credentials_required') return 'Enter the Merchant API ID and the Merchant API Password.'
+    if (token === 'encrypted_account_key_required') return 'Enter the Merchant Encrypted account key.'
+    if (token === 'invalid_return_url') return 'The return URL must be an https address on sporta.com.kw.'
+    if (token === 'invalid_server_ip') return 'A server IP must be a valid IP address.'
+    return `Could not save (${token || status}). Check the values and try again.`
+  }
+
+  async function saveCredentials(e) {
+    e.preventDefault()
+    setBusy(true); setMsg({ text: '', ok: false })
+    const body = {
+      gateway: 'tpay', env, return_url: returnUrl,
+      test_client_id: creds.testId, test_client_secret: creds.testSecret, test_encrp_key: creds.testKey,
+      production_client_id: creds.prodId, production_client_secret: creds.prodSecret, production_encrp_key: creds.prodKey,
+    }
+    const { status, data } = await phpAdmin('payment_config', { method: 'POST', body }).catch(() => ({ status: 0, data: null }))
+    setBusy(false)
+    if (status === 200) {
+      setCreds({ testId: '', testSecret: '', testKey: '', prodId: '', prodSecret: '', prodKey: '' })
+      setMsg({ text: 'T-Pay settings saved.', ok: true })
+      load()
+    } else setMsg({ text: failure(status, data?.error), ok: false })
+  }
+
+  async function saveIps(e) {
+    e.preventDefault()
+    setBusy(true); setMsg({ text: '', ok: false })
+    const { status, data } = await phpAdmin('payment_server_ips', { method: 'POST', body: ips }).catch(() => ({ status: 0, data: null }))
+    setBusy(false)
+    if (status === 200) setMsg({ text: 'Server IPs saved.', ok: true })
+    else setMsg({ text: failure(status, data?.error), ok: false })
+  }
+
+  return (
+    <section aria-labelledby="tpay-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
+      <h2 id="tpay-heading" className="font-semibold text-slate-800">Payments: T-Pay (CBK)</h2>
+      <p className="mt-2">
+        T-Pay sends the customer to the bank's payment page. Enter the Merchant API ID, the Merchant API Password and the
+        Merchant Encrypted account key from CBK. Blank fields keep what is saved, and the values are never shown again.
+      </p>
+      <p className="mt-2 font-semibold text-slate-800" role="status">
+        {info.loading ? 'Checking…'
+          : info.error ? 'Could not read the T-Pay settings.'
+          : !info.tpay?.installed ? 'The T-Pay settings file is not installed on this server.'
+          : `Environment: ${info.tpay?.env ?? 'test'} · Merchant API ID ${saved(active.has_client_id)} · password ${saved(active.has_client_secret)} · encrypted key ${saved(active.has_encrp_key)}`}
+      </p>
+
+      {info.tpay?.installed && (
+        <form onSubmit={saveCredentials} className="mt-4 space-y-4">
+          <div>
+            <label htmlFor="tpay-env" className="block font-bold text-slate-800">Environment</label>
+            <select id="tpay-env" value={env} onChange={(e) => setEnv(e.target.value)} className={field + ' max-w-xs'}>
+              <option value="test">Test</option>
+              <option value="production">Production</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="tpay-id" className="block font-bold text-slate-800">Merchant API ID [ClientId]</label>
+            <input id="tpay-id" type="text" dir="ltr" autoComplete="off" value={env === 'test' ? creds.testId : creds.prodId}
+              placeholder={active.has_client_id ? 'saved: leave blank to keep' : ''}
+              onChange={(e) => setCreds({ ...creds, [env === 'test' ? 'testId' : 'prodId']: e.target.value })} className={field} />
+          </div>
+          <div>
+            <label htmlFor="tpay-secret" className="block font-bold text-slate-800">Merchant API Password [ClientSecret]</label>
+            <input id="tpay-secret" type="password" dir="ltr" autoComplete="new-password" value={env === 'test' ? creds.testSecret : creds.prodSecret}
+              placeholder={active.has_client_secret ? 'saved: leave blank to keep' : ''}
+              onChange={(e) => setCreds({ ...creds, [env === 'test' ? 'testSecret' : 'prodSecret']: e.target.value })} className={field} />
+          </div>
+          <div>
+            <label htmlFor="tpay-key" className="block font-bold text-slate-800">Merchant Encrypted account key [ENCRP_KEY]</label>
+            <input id="tpay-key" type="password" dir="ltr" autoComplete="new-password" value={env === 'test' ? creds.testKey : creds.prodKey}
+              placeholder={active.has_encrp_key ? 'saved: leave blank to keep' : ''}
+              onChange={(e) => setCreds({ ...creds, [env === 'test' ? 'testKey' : 'prodKey']: e.target.value })} className={field} />
+          </div>
+          <div>
+            <label htmlFor="tpay-return" className="block font-bold text-slate-800">Merchant Return URL</label>
+            <input id="tpay-return" type="url" dir="ltr" autoComplete="off" value={returnUrl} onChange={(e) => setReturnUrl(e.target.value)} className={field} />
+          </div>
+          <button type="submit" disabled={busy}
+            className="min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+            Save T-Pay settings
+          </button>
+        </form>
+      )}
+
+      <form onSubmit={saveIps} className="mt-6 space-y-4 border-t border-slate-200 pt-4">
+        <p className="font-semibold text-slate-800">Merchant Server IPs</p>
+        <div>
+          <label htmlFor="tpay-ip1" className="block font-bold text-slate-800">Merchant Server IP 1</label>
+          <input id="tpay-ip1" type="text" dir="ltr" inputMode="decimal" value={ips.server_ip_1}
+            onChange={(e) => setIps({ ...ips, server_ip_1: e.target.value })} className={field} />
+        </div>
+        <div>
+          <label htmlFor="tpay-ip2" className="block font-bold text-slate-800">Merchant Server IP 2</label>
+          <input id="tpay-ip2" type="text" dir="ltr" inputMode="decimal" value={ips.server_ip_2}
+            onChange={(e) => setIps({ ...ips, server_ip_2: e.target.value })} className={field} />
+        </div>
+        <button type="submit" disabled={busy}
+          className="min-h-11 rounded-xl border border-slate-400 px-5 py-2.5 font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+          Save server IPs
+        </button>
+      </form>
+
+      {msg.text && (
+        <p role="alert" className={`mt-3 font-semibold ${msg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{msg.text}</p>
+      )}
+    </section>
+  )
+}
+
 // Financial statements (XBRL). A period of up to a year: the figures are shown first, then the XBRL file can be saved.
 // The definitions are in dropin/php-store/xbrl.php; the entity identifier is a placeholder until the legal one is set.
 const K = (n) => (Number(n ?? 0)).toFixed(3)
@@ -493,6 +636,8 @@ export default function Settings() {
       <TwoStepSettings />
 
       <PaymentsSettings />
+
+      <TpaySettings />
 
       <PasscodeSettings />
 
