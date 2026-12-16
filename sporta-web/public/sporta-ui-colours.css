@@ -342,6 +342,19 @@ html:not(.dark):not([data-theme="dark"]) .admin-login .admin-login__form-panel :
 :where(html:not(.dark):not([data-theme="dark"])) .storefront-root .app-header [role="dialog"].fixed:not(#m-never) > :not(header) :not(svg, svg *, [role="alert"], [role="alert"] *) {
   color: #171a1e !important;
 }
+/* [ai-1-dark] On the DARK theme the body under the strip is charcoal, not white. When the shop follows the device's dark setting (no saved
+ * choice) the rule above still made the greeting-less chips, the microphone and the text of the answers ink on charcoal: the four question
+ * chips were 1.17:1 and read as empty ovals (screenshot 2026-12-16, 390 px, dark). Here the text is the shop's warm white. Not the input (its
+ * ground is white: its typed words stay ink), not an element with a brand fill (the orange buttons keep their ink text, rule 3), not a light
+ * bubble of its own (the greeting is bg-slate-100 and stays ink), not an alert. */
+@media (prefers-color-scheme: dark) {
+  .storefront-root .app-header [role="dialog"].fixed:not(#m-never) > :not(header) :not(svg, svg *, input, textarea, select, [role="alert"], [role="alert"] *, [class*="bg-brand"], [class*="bg-brand"] *, [class*="bg-slate-1"], [class*="bg-white"]) {
+    color: #f5f1ea !important;
+  }
+}
+:where(html.dark, html[data-theme="dark"]) .storefront-root .app-header [role="dialog"].fixed:not(#m-never) > :not(header) :not(svg, svg *, input, textarea, select, [role="alert"], [role="alert"] *, [class*="bg-brand"], [class*="bg-brand"] *, [class*="bg-slate-1"], [class*="bg-white"]) {
+  color: #f5f1ea !important;
+}
 /* [ai-2] */
 .storefront-root .app-header [role="dialog"].fixed {
   --sporta-ai-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
