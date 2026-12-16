@@ -206,7 +206,9 @@ function sporta_seo_product_schema(array $product, array $meta, string $lang): a
         $rules = $product['returns'] ?? null;
         if (is_array($rules) && ($rules['allow_return'] ?? false) === true && is_int($rules['window_days'] ?? null) && $rules['window_days'] >= 1) {
             $offer['hasMerchantReturnPolicy'] = ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'KW',
-                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => $rules['window_days']];
+                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => $rules['window_days'],
+            // RETURNS-1212 (owner 2026-12-12: free returns, 2 days, Sporta collects): ReturnByMail is Google's closest value to a collection
+            'returnFees' => 'https://schema.org/FreeReturn', 'returnMethod' => 'https://schema.org/ReturnByMail'];
         }
         $schema['offers'] = $offer;
     }
