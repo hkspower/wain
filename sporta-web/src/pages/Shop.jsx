@@ -152,8 +152,8 @@ export default function Shop() {
 
       <h2 className="sr-only">{t.shop.gridHeading}</h2>
       <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-4 lg:grid-cols-4">
-        {visible.map((p) => (
-          <ProductCard key={p.slug} product={p} />
+        {visible.map((p, i) => (
+          <ProductCard key={p.slug} product={p} priority={i < 2 ? 2 : i < 4 ? 1 : 0} />
         ))}
       </div>
 

@@ -19,7 +19,7 @@ import { SIZE_LADDER, fitsFor } from '../lib/options'
 // The order the size row draws in: the shop's ladder (S, M, L ... 5XL); anything else after it.
 const sizeRank = (s) => { const i = SIZE_LADDER.indexOf(s); return i < 0 ? 99 : i }
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, priority = 0 }) {
   const { lang, t } = useLang()
   const { items, add, setQty } = useCart()
   const { has, toggle } = useWishlist()
@@ -118,7 +118,10 @@ export default function ProductCard({ product }) {
         <img
           src={product.image}
           alt={productAlt(product, lang)}
-          loading="lazy"
+          // The first cards of a page are what the shopper sees without scrolling: they load at once (priority 1), the very
+          // first ones with a high fetch priority (priority 2). Every other card stays lazy.
+          loading={priority ? 'eager' : 'lazy'}
+          fetchpriority={priority > 1 ? 'high' : undefined}
           // decoding="async" keeps the decode off the main thread. Without it a
           // card entering the viewport decoded during the scroll frame, and the
           // shop page's worst frame under 4x CPU throttling was 58 ms.
