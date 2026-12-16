@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>حسابك في سبورتا · Your Sporta account</title>
+<meta name="robots" content="noindex, follow" />
+<meta name="theme-color" content="#171A1E" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/plex-400-arabic.woff2" />
+<style>
+@font-face{font-family:Alexandria;font-weight:400 900;font-display:swap;src:url(/fonts/alexandria-var-latin.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Alexandria;font-weight:400 900;font-display:swap;src:url(/fonts/alexandria-var-arabic.woff2) format("woff2-variations");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(/fonts/plex-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(/fonts/plex-400-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(/fonts/plex-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(/fonts/plex-600-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
+:root{--ink:#171a1e;--orange:#e0561c;--orange-dark:#b8420f;--bg:#f4f2ef;--card:#fff;--line:#dedad4;--muted:#5d6269;--ok:#1d6b3a;--ok-bg:#e8f4ec;--err:#a3201a;--err-bg:#fbeceb}
+*{box-sizing:border-box}
+html{font-size:clamp(16px,15.5px + .104vw,17px);background:var(--bg)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:Plex,"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);line-height:1.55;-webkit-text-size-adjust:100%}
+.bar{background:var(--orange);color:#fff;text-align:center;font-size:.82rem;padding:.35rem 1rem}
+header.top{background:var(--ink);color:#fff}
+.top-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 1.1rem}
+.top-in img{height:38px;width:auto;display:block}
+.top-links{display:flex;align-items:center;gap:.6rem}
+.top-links a,.lang-btn{color:#fff;text-decoration:none;font:inherit;font-size:.92rem;background:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:.35rem .9rem;cursor:pointer;min-height:40px;display:inline-flex;align-items:center}
+.top-links a:hover,.lang-btn:hover{border-color:#fff}
+main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:1.6rem 1rem 3rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.6rem 1.4rem;max-width:480px;margin:0 auto;box-shadow:0 6px 24px rgba(23,26,30,.06)}
+.card.wide{max-width:none}
+.brand{margin:0 0 .3rem;font-size:.8rem;letter-spacing:.06em;color:var(--orange);font-weight:600;font-family:Alexandria,Plex,sans-serif}
+h1,h2{font-family:Alexandria,Plex,sans-serif;line-height:1.25;margin:0 0 .6rem}
+h1{font-size:1.6rem}
+h2{font-size:1.15rem}
+.intro,.muted{color:var(--muted);margin:0 0 1.1rem}
+.field{margin:0 0 1rem}
+label,.label{display:block;font-weight:600;margin:0 0 .35rem;font-size:.95rem}
+input{width:100%;font:inherit;font-size:1rem;padding:.75rem .85rem;border:1px solid #bdb7ae;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+input:focus{outline:3px solid rgba(224,86,28,.35);outline-offset:1px;border-color:var(--orange)}
+input[aria-invalid=true]{border-color:var(--err)}
+.pw{display:flex;gap:.5rem}
+.pw input{flex:1}
+.pw button{flex:none}
+.phone{display:flex;align-items:stretch;direction:ltr}
+.phone span{display:flex;align-items:center;padding:0 .8rem;border:1px solid #bdb7ae;border-right:0;border-radius:10px 0 0 10px;background:#f0ede8;font-weight:600}
+.phone input{border-radius:0 10px 10px 0}
+.hint{font-size:.85rem;color:var(--muted);margin:.35rem 0 0}
+.ferr{font-size:.88rem;color:var(--err);margin:.35rem 0 0;font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;font-size:1rem;border-radius:10px;padding:.75rem 1.2rem;min-height:48px;cursor:pointer;text-decoration:none;border:1px solid transparent}
+.btn-primary{background:var(--orange);color:#fff;width:100%}
+.btn-primary:hover{background:var(--orange-dark)}
+.btn-ghost{background:#fff;color:var(--ink);border-color:#bdb7ae}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn[disabled],fieldset[disabled] .btn{opacity:.6;cursor:default}
+.linkbtn{background:none;border:0;padding:.4rem 0;font:inherit;color:var(--orange-dark);text-decoration:underline;cursor:pointer;min-height:40px}
+.links{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;margin-top:1rem}
+.links a{color:var(--orange-dark);padding:.4rem 0}
+.switch{margin:1rem 0 0}
+.terms{font-size:.88rem;color:var(--muted);margin:0 0 1rem}
+.terms a{color:var(--orange-dark)}
+.alert{border-radius:10px;padding:.75rem .9rem;margin:0 0 1rem;font-weight:600}
+.alert.err{background:var(--err-bg);color:var(--err)}
+.alert.ok{background:var(--ok-bg);color:var(--ok)}
+.alert .linkbtn{color:inherit;display:block;padding:.3rem 0 0;min-height:0}
+.dash-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1.2rem}
+.dash-head p{margin:0}
+.dash-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.dash-actions .btn-primary{width:auto}
+.email{direction:ltr;unicode-bidi:isolate;color:var(--muted)}
+.grid{display:grid;gap:1.2rem}
+@media (min-width:860px){.grid{grid-template-columns:1.4fr 1fr}}
+.panel{border:1px solid var(--line);border-radius:14px;padding:1.2rem}
+.side{display:grid;gap:1.2rem;align-content:start}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap}
+.sec-head a{color:var(--orange-dark);font-size:.92rem}
+ol.orders{list-style:none;margin:0;padding:0;display:grid;gap:.8rem}
+ol.orders li{border:1px solid var(--line);border-radius:12px;padding:.9rem}
+.o-head{display:flex;justify-content:space-between;gap:1rem}
+.o-head span{display:block;color:var(--muted);font-size:.88rem}
+.o-id{direction:ltr;unicode-bidi:isolate}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.chips span{background:#f0ede8;border-radius:999px;padding:.15rem .7rem;font-size:.85rem}
+.o-items{font-size:.9rem;color:var(--muted);margin:0 0 .5rem}
+.o-links{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
+.o-links a{color:var(--orange-dark);font-size:.92rem;padding:.3rem 0}
+.ro{direction:ltr;text-align:start;margin:0;padding:.75rem .85rem;background:#f6f4f1;border-radius:10px}
+[dir=rtl] .ro{text-align:end}
+.verify{background:#fff6ea;border:1px solid #f1d3a8;border-radius:12px;padding:.9rem;margin:0 0 1.2rem}
+.verify p{margin:0 0 .5rem}
+.verify .btn{width:auto}
+footer.foot{background:var(--ink);color:#c9cbcf;font-size:.88rem}
+.foot-in{max-width:1100px;margin:0 auto;padding:1.2rem 1rem;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:center}
+.foot-in a{color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.noscript{max-width:480px;margin:2rem auto;padding:1rem;background:#fff;border-radius:12px}
+</style>
+</head>
+<body>
+<div class="bar" id="acc-bar">توصيل داخل الكويت خلال ٢٤ ساعة</div>
+<header class="top">
+  <div class="top-in">
+    <a href="/" id="acc-home" aria-label="Sporta"><img src="/logo-white.webp" width="120" height="38" alt="Sporta" /></a>
+    <nav class="top-links" aria-label="Sporta">
+      <a href="/shop" id="acc-shop">المتجر</a>
+      <button type="button" class="lang-btn" id="acc-lang" lang="en">English</button>
+    </nav>
+  </div>
+</header>
+<main id="acc-root" aria-live="polite">
+  <noscript><div class="noscript">يحتاج هذا الحساب إلى تفعيل JavaScript. · Please turn on JavaScript to use your account.</div></noscript>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <a href="/terms" id="acc-f-terms">الشروط والأحكام</a>
+    <a href="/privacy" id="acc-f-privacy">سياسة الخصوصية</a>
+    <a href="/contact" id="acc-f-contact">تواصل معنا</a>
+    <span>© Sporta</span>
+  </div>
+</footer>
+<script src="/assets/sporta-account-6a2a53b169.js" defer></script>
+</body>
+</html>

@@ -189,6 +189,12 @@ Options -Indexes
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
+  # Customer account page (sign-up, sign-in, orders). Added by hand on the server 14 Dec 2026 and lost twice on 16 Dec when a
+  # deploy replaced .htaccess without it (this repo's storefront has no /account route): it lives here now, with its files
+  # public/sporta-account.html and public/assets/sporta-account-6a2a53b169.js (byte-for-byte the live ones). [END] so the
+  # seo-page rule below never sees /account.
+  RewriteRule ^account/?$ /sporta-account.html [END]
+
   # /exchange and /support have no page in this build (the support tickets page is still to be rebuilt). Exchanges are
   # requested on the Returns page, so both addresses go there: one hop, and the query string is kept.
   RewriteRule ^(exchange|support)/?$ https://www.sporta.com.kw/returns [R=301,L]
