@@ -57,12 +57,15 @@ export default function ProductDetail() {
   // flashed "product not found" for the length of one request before rendering
   // — and a crawler, which does not wait, would have indexed the not-found.
   const [ready, setReady] = useState(false)
+  // The catalogue the shop is selling from (the live list, or the bundled one only when the API cannot be read).
+  // The related products are taken from it, so a link never points at a product the shop has taken off.
+  const [catalogue, setCatalogue] = useState(null)
   useEffect(() => {
     let alive = true
     setLive(null)
     setReady(false)
     loadProducts()
-      .then((all) => { if (alive) setLive(all.find((p) => p.slug === slug) ?? null) })
+      .then((all) => { if (alive) { setCatalogue(all); setLive(all.find((p) => p.slug === slug) ?? null) } })
       .catch(() => {})
       .finally(() => { if (alive) setReady(true) })
     return () => { alive = false }
@@ -198,12 +201,12 @@ export default function ProductDetail() {
       if (!mine || !o || o.collection !== mine.collection) return 3
       return o.colour === mine.colour ? 0 : 1
     }
-    return PRODUCTS.filter((p) => p.slug !== slug)
+    return (catalogue || PRODUCTS).filter((p) => p.slug !== slug)
       .map((p) => [rank(p), p])
       .sort((a, b) => a[0] - b[0])
       .slice(0, 4)
       .map(([, p]) => p)
-  }, [slug])
+  }, [slug, catalogue])
 
   // Clear a selection that has just gone out of stock, rather than letting the
   // customer carry a sold-out size into the cart.
