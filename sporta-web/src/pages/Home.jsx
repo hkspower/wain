@@ -5,6 +5,7 @@ import { PRODUCTS, loadProducts } from '../lib/products'
 import ProductCard from '../components/ProductCard'
 import CategoryTile from '../components/CategoryTile'
 import HeroSlider from '../components/HeroSlider'
+import BrandStrip from '../components/BrandStrip'
 import { IconTruck, IconReturn, IconArrowRight } from '../components/icons'
 import { usePageMeta } from '../lib/seo'
 
@@ -101,6 +102,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <BrandStrip />
 
       {/* Services strip — the owner's flat-lay photograph (named infobar by
           them) under a dark wash. The gradient anchors dark at the start edge

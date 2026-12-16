@@ -401,6 +401,7 @@ export const translations = {
       discount: 'Up to 60% off',
     },
     ess: { kicker: 'Trending now', title: 'Shop the essentials' },
+    brandStrip: { title: 'Brands we carry', label: 'Shop {name}' },
     services: {
       delivery: { t: 'Fast delivery', s: 'Within 24–48 hours' },
       returns: { t: 'Easy returns', s: 'Return within 14 days' },
@@ -958,6 +959,7 @@ export const translations = {
       discount: 'خصومات حتى ٦٠٪',
     },
     ess: { kicker: 'الأكثر رواجًا', title: 'تسوق الأساسيات' },
+    brandStrip: { title: 'الماركات المتوفرة', label: 'تسوق {name}' },
     services: {
       delivery: { t: 'توصيل سريع', s: 'من ٢٤ إلى ٤٨ ساعة' },
       returns: { t: 'إرجاع سهل', s: 'إرجاع خلال ١٤ يومًا' },

@@ -36,6 +36,8 @@ export default function Shop() {
   // schema, so it must really filter.
   const [params] = useSearchParams()
   const q = (params.get('q') || '').trim().toLowerCase()
+  // /shop?brand=<slug> — the address a brand chip on the home page opens. Only a product tagged with that brand is listed.
+  const brandSlug = (params.get('brand') || '').trim().toLowerCase()
   // /shop?category=men — the address a category is shared and searched at. It
   // starts the list on that category; the tabs still change it in place.
   const fromUrl = params.get('category')
@@ -75,7 +77,7 @@ export default function Shop() {
     path: '/shop',
     jsonLd,
   })
-  const products = (cat === 'all' ? catalogue : catalogue.filter((p) => p.category === cat)).filter(
+  const products = (cat === 'all' ? catalogue : catalogue.filter((p) => p.category === cat)).filter((p) => !brandSlug || p.brand?.slug === brandSlug).filter(
     (p) =>
       !q ||
       p.name.en.toLowerCase().includes(q) ||
