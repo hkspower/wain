@@ -182,7 +182,8 @@ function layerA(used, ctx) {
   const masters = readdirSync(MASTERS).filter((n) => n.endsWith('.woff2')).sort()
   check('shipped font set is the 8 expected files, nothing else', JSON.stringify(shipped) === JSON.stringify([...FILES].sort()), 'shipped: ' + shipped.join(', '))
   check('every shipped file has a master of the same name in brand/fonts-original (and none is missing)', JSON.stringify(shipped) === JSON.stringify(masters), 'masters: ' + masters.join(', '))
-  check('no stray file in public/fonts', !existsSync(SHIPPED) || readdirSync(SHIPPED).every((n) => FILES.includes(n)), existsSync(SHIPPED) ? readdirSync(SHIPPED).filter((n) => !FILES.includes(n)).join(', ') : '')
+  // OFL.txt is the SIL licence the bundled fonts require (commit 302cf1fa4, F1-07): the one allowed non-font file.
+  check('no stray file in public/fonts (the licence OFL.txt is the one allowed non-font file)', !existsSync(SHIPPED) || readdirSync(SHIPPED).every((n) => FILES.includes(n) || n === 'OFL.txt'), existsSync(SHIPPED) ? readdirSync(SHIPPED).filter((n) => !FILES.includes(n) && n !== 'OFL.txt').join(', ') : '')
 
   // rebuild == shipped
   const r = spawnSync(process.execPath, [path.join(HERE, 'slim-fonts.mjs'), '--check'], { encoding: 'utf8', timeout: 20 * 60 * 1000 })
