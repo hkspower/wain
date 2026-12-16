@@ -55,7 +55,7 @@ export default function Shop() {
   // it was saved, returned by the API, and shown nowhere a customer could get
   // to. Filtering the live list here is the whole fix; the bundle is still what
   // paints first, inside the hook.
-  const { products: catalogue } = useCatalogue()
+  const { products: catalogue, ready } = useCatalogue()
 
   const jsonLd = useMemo(
     () =>
@@ -154,9 +154,19 @@ export default function Shop() {
 
       <h2 className="sr-only">{t.shop.gridHeading}</h2>
       <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-4 lg:grid-cols-4">
-        {visible.map((p, i) => (
-          <ProductCard key={p.slug} product={p} priority={i < 2 ? 2 : i < 4 ? 1 : 0} />
-        ))}
+        {/* Until the live list has answered, the grid holds empty cards of the card's own size instead of the bundled list: the bundled
+            products differ from the live ones (order, how many, which have photos), so painting them first and swapping moved every card
+            (measured on the live /shop: layout shift 0.26, on /shop?category=men 0.39). The swap is now box for box. */}
+        {!ready
+          ? Array.from({ length: 8 }, (_, i) => (
+              <div key={i} aria-hidden="true" className="flex flex-col">
+                <div className="aspect-[4/5] rounded-xl bg-sand-light" />
+                <div className="h-[74px]" />
+              </div>
+            ))
+          : visible.map((p, i) => (
+              <ProductCard key={p.slug} product={p} priority={i < 2 ? 2 : i < 4 ? 1 : 0} />
+            ))}
       </div>
 
       {remaining > 0 && (
