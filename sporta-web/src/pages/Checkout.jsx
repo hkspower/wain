@@ -118,7 +118,7 @@ export default function Checkout() {
   // What the summary shows: the coupon answer when there is one, otherwise the
   // plain quote. Both come from the server.
   const money = applied ?? quote
-  usePageMeta({ path: '/checkout', robots: 'noindex, follow' })
+  usePageMeta({ title: t.cart.checkout, path: '/checkout', robots: 'noindex, follow' })
 
   const [form, setForm] = useState(loadDelivery)
   const [remember, setRemember] = useState(remembering)

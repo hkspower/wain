@@ -16,7 +16,6 @@ export default function PaymentResult() {
   const { t } = useLang()
   const { clear } = useCart()
   const status = params.get('status') || 'error'
-  usePageMeta({ path: '/payment/result', robots: 'noindex, follow' })
   const trackid = params.get('trackid') || ''
   const [confirmed, setConfirmed] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -69,6 +68,8 @@ export default function PaymentResult() {
     : status === 'success' && confirmed === 'pending' ? 'error'
     : status
   const r = t.result[effective] || t.result.error
+  // The tab names what the page says, once the order's real state is known (the h1 shows an ellipsis until then).
+  usePageMeta({ title: loading ? undefined : r.title, path: '/payment/result', robots: 'noindex, follow' })
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">

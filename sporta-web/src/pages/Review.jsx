@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { phpBase } from '../lib/backend'
+import { usePageMeta } from '../lib/seo'
 
 // "How did we do?" — reached only from a signed link the shop sent.
 //
@@ -18,6 +19,7 @@ import { phpBase } from '../lib/backend'
 export default function Review() {
   const { t, lang } = useLang()
   const T = t.rate
+  usePageMeta({ title: T.title, path: '/review', robots: 'noindex, follow' })
   const [params] = useSearchParams()
   const track = params.get('o') ?? ''
   const token = params.get('t') ?? ''
