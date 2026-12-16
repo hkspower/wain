@@ -279,7 +279,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         <div className="flex flex-wrap gap-2 px-4 pb-2">
           {T.starters.map((s) => (
             <button key={s} onClick={() => send(s)}
-              className="rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-600 hover:border-brand hover:text-brand dark:border-slate-600 dark:text-slate-300">
+              className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-600 hover:border-brand hover:text-brand dark:border-slate-600 dark:text-slate-300">
               {s}
             </button>
           ))}
