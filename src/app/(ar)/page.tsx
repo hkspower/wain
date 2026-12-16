@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   alternates: { languages: { en: "/en", ar: "/" } },
 };
 
-const shot = (file: string) => assetUrl(`/game/${file}`);
-const shot800 = (file: string) => assetUrl(`/game/${file.replace(".webp", "@800.webp")}`);
+const shot = (file: string) => assetUrl(`/images/shots/${file}`);
+const shot800 = (file: string) => assetUrl(`/images/shots/${file.replace(".webp", "@800.webp")}`);
 
 export default function ArabicHome() {
   return (

@@ -1,7 +1,7 @@
 // Shop thumbnails for the parts that change what the car looks like.
 //
 //   npm run dev
-//   npm run shot:parts            # -> public/parts/<id>.webp
+//   npm run shot:parts            # -> public/images/parts/<id>.webp
 //   OUT=/tmp/p node tools/shots/parts.mjs exhaust lamps-round
 //
 // One 320x200 webp per part, framed close on the part, all on one car
@@ -24,7 +24,7 @@ const C = [
 const exe = C.find((p) => existsSync(p));
 if (!exe) { console.error("no chromium"); process.exit(2); }
 
-const OUT = process.env.OUT || "public/parts";
+const OUT = process.env.OUT || "public/images/parts";
 const BASE = process.env.BASE || "hawally-2t";
 
 // [dx, dy, dz, zoom] and what to aim at.

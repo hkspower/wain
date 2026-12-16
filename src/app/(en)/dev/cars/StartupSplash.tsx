@@ -30,7 +30,7 @@ export default function StartupSplash() {
       className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/almuhallab-code-main-clean.svg" alt="Almuhallab Code" className="w-72 max-w-[70vw]" />
+      <img src="/images/brand/almuhallab-code-main-clean.svg" alt="Almuhallab Code" className="w-72 max-w-[70vw]" />
       <p className="mt-8 text-xs tracking-wide text-white/75">© 2026 Almuhallab Code. All rights reserved.</p>
     </div>
   );

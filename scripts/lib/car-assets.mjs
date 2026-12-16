@@ -21,7 +21,7 @@ import { readCars } from "./car-source.mjs";
 /** Where each kind of car asset lives, and what it is called there. */
 export const ASSET_PATHS = {
   /** The shop's own picture of the car. */
-  shop: (car) => `public/cars/${car.id}.webp`,
+  shop: (car) => `public/images/cars/${car.id}.webp`,
   /** The press render, and the second angle when a car has one. */
   press: (car) => `press/cars/${car.id}.png`,
   pressRear: (car) => `press/cars/${car.id}-rear.png`,

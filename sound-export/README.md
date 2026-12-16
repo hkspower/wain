@@ -1,6 +1,6 @@
 # sound-export — the game's audio, rendered
 
-The game ships no audio: `public/sfx/manifest.json` is `{}` and the music and
+The game ships no audio: `public/audio/sfx/manifest.json` is `{}` and the music and
 voice manifests are `[]`, so `src/game/sound.ts` synthesises every effect live
 and `VoiceBox` falls back to the browser's Arabic speech synthesis. This folder
 is that same catalogue rendered once through ElevenLabs, so it can be listened
@@ -103,6 +103,6 @@ should try v3 with directions and keep whichever is better.
 **There are two music generators and they disagree.** `scripts/generate-music.mjs`
 asks for slow synthwave with an oud motif; `tools/elevenlabs/generate-music.mjs`
 asks for 128 BPM rocky techno with distorted guitar. Both write
-`public/music/cruise.mp3` and `battle.mp3`, so whichever runs last wins. The
+`public/audio/music/cruise.mp3` and `battle.mp3`, so whichever runs last wins. The
 beds here are the rocky techno. That duplication should be collapsed to one
 table the way the road positions were.

@@ -161,7 +161,7 @@ clean. **Fifty-five pass.**
 voices and SFX needs `api.elevenlabs.io`, which this environment's
 egress policy does not allow. It clears by allowlisting that host, or by
 running the generators somewhere with direct internet and committing
-`public/sfx/`, `public/voices/` and `public/music/`.
+`public/audio/sfx/`, `public/audio/voices/` and `public/audio/music/`.
 
 Four suites have failed on a full run at some point and **every one of
 them turned out to be the test rather than the game.** That is worth

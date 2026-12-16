@@ -137,7 +137,7 @@ for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(sig, () => { res
   const authored = inv.filter((c) => c.assets.shell.authored).length;
   console.log(`assets       ${inv.length} cars · ${withShop} with a shop image · ${authored} on an authored shell`);
   check(inv.length === ROSTER, `the inventory found ${inv.length} cars, not ${ROSTER}`);
-  check(inv.every((c) => c.assets.shop.path.startsWith("public/cars/")), "a shop image is being looked for in the wrong place");
+  check(inv.every((c) => c.assets.shop.path.startsWith("public/images/cars/")), "a shop image is being looked for in the wrong place");
   check(inv.every((c) => c.silhouetteShared >= 1), "a car is on no silhouette");
   // The gaps list must be honest in both directions: it reports the two
   // procedural silhouettes, and it must not invent a missing image.

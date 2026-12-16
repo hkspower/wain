@@ -11,8 +11,8 @@
 //
 // scripts/lib/assets.mjs already declares every asset family in the
 // repository and which of them ship to the browser (`ships: true`).
-// This walks exactly those — public/cars, game, models, music, radio,
-// sfx, textures, voices — rather than carrying a second list that would
+// This walks exactly those — public/audio/*, public/images/*, models and
+// textures — rather than carrying a second list that would
 // drift the first time a family was added. README.md and dotfiles in
 // those folders are documentation and scratch, not assets, and stay
 // home; so do the two scratch names .gitignore knows from tests/audio.
@@ -113,7 +113,11 @@ const files = HTACCESS_ONLY
         const rel = relative("public", f.path).split(sep).join("/");
         return { ...f, rel, remote: `${REMOTE_DIR}/${rel}`, sha: sha256(readFileSync(f.path)) };
       })
-    );
+    )
+    // public/audio and public/images are families that contain families
+    // (public/audio/music ...), so a walk of the parent lists the same
+    // file as a walk of the child. One upload each.
+    .filter((f, i, all) => all.findIndex((g) => g.rel === f.rel) === i);
 const htaccess = {
   path: null,
   rel: ".htaccess",
@@ -244,11 +248,11 @@ console.log(
 );
 if (!failed && files.length) {
   const pick = (fam) => files.find((f) => f.rel.startsWith(`${fam}/`) && !f.rel.endsWith(".htaccess"));
-  const show = ["models/build.json", pick("models")?.rel, pick("music")?.rel, pick("voices")?.rel, pick("sfx")?.rel, pick("cars")?.rel]
+  const show = ["models/build.json", pick("models")?.rel, pick("audio/music")?.rel, pick("audio/voices")?.rel, pick("audio/sfx")?.rel, pick("images/cars")?.rel]
     .filter((x, i, a) => x && a.indexOf(x) === i);
   console.log("\ncheck the host is answering as intended:");
   for (const rel of show) console.log(`  curl -sI ${PUBLIC_BASE}/${rel}`);
-  console.log(`  curl -sI -X OPTIONS -H "Origin: https://wainkw.com" -H "Access-Control-Request-Method: GET" ${PUBLIC_BASE}/music/cruise.mp3`);
+  console.log(`  curl -sI -X OPTIONS -H "Origin: https://wainkw.com" -H "Access-Control-Request-Method: GET" ${PUBLIC_BASE}/audio/music/cruise.mp3`);
   console.log(`  npm run deploy:assets -- --verify`);
 }
 process.exit(failed ? 1 : 0);

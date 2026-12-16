@@ -61,7 +61,7 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
         <Link href={ar ? "/" : "/en"} className="flex items-center gap-2" aria-label={SITE.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/night-racers-wordmark.webp"
+            src="/images/brand/night-racers-wordmark.webp"
             alt={SITE.name}
             width={155}
             height={24}

@@ -23,7 +23,7 @@ export interface Bi {
 }
 
 export interface Shot {
-  /** File under public/game/. */
+  /** File under public/images/shots/. */
   src: string;
   alt: Bi;
   caption: Bi;

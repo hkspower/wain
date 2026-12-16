@@ -12,7 +12,7 @@ export default function Footer({ lang }: { lang: "en" | "ar" }) {
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/night-racers-wordmark.webp"
+              src="/images/brand/night-racers-wordmark.webp"
               alt={SITE.name}
               width={113}
               height={18}

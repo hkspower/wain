@@ -22,7 +22,7 @@ import { readdirSync, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SRC = "press/cars";
-const OUT = "public/cars";
+const OUT = "public/images/cars";
 // 1080 wide, not the 480 this shipped at. Measured live in a browser
 // (GameSite.tsx's fleet grid, capped by its max-w-6xl container): a
 // card renders at exactly 355 CSS px, unchanged from 1280px viewport up

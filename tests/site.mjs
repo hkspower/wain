@@ -78,14 +78,14 @@ console.log(`${pairs.length} bilingual pairs, all present  ${verdict()}`);
 // invisible on a desktop and the only file a phone asks for.
 let shots = 0;
 for (const g of GALLERY) {
-  const wide = `public/game/${g.src}`;
-  const narrow = `public/game/${g.src.replace(".webp", "@800.webp")}`;
+  const wide = `public/images/shots/${g.src}`;
+  const narrow = `public/images/shots/${g.src.replace(".webp", "@800.webp")}`;
   check(existsSync(wide), `missing gallery image ${wide} — run: npm run shots && npm run site:images`);
   check(existsSync(narrow), `missing narrow variant ${narrow} — run: npm run site:images`);
   shots++;
 }
 for (const c of CARS) {
-  check(existsSync(`public/cars/${c.id}.webp`), `missing car image public/cars/${c.id}.webp`);
+  check(existsSync(`public/images/cars/${c.id}.webp`), `missing car image public/images/cars/${c.id}.webp`);
 }
 console.log(`${shots} gallery shots x2 widths, ${CARS.length} car portraits  ${verdict()}`);
 

@@ -43,7 +43,7 @@ const ARW = "ء-ي";
 // explicit list rather than a second walk() root: the point is real
 // strings a player reads, not sweeping in scripts/, tests/ or docs,
 // which is where the tsx walk stops mattering as a boundary.
-const EXTRA_FILES = ["public/radio/stations.json"];
+const EXTRA_FILES = ["public/audio/radio/stations.json"];
 
 const strings = [];
 for (const f of [...walk("src"), ...EXTRA_FILES]) {

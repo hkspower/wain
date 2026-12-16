@@ -17,7 +17,7 @@
 // question, and it is the operator's question rather than mine: whoever
 // ships this build is the one who can obtain permission, and the terms
 // differ per service. So `url` is empty in the manifest and the game
-// works without it. Fill public/radio/stations.json in with the streams
+// works without it. Fill public/audio/radio/stations.json in with the streams
 // you have the right to carry and every one of them lights up.
 //
 // WHAT PLAYS WHEN NOTHING IS CONFIGURED
@@ -58,7 +58,7 @@ export interface RadioStation {
 
 export type RadioMode = "synth" | "mixed" | "direct";
 
-const MANIFEST = assetUrl("/radio/stations.json");
+const MANIFEST = assetUrl("/audio/radio/stations.json");
 
 /**
  * The stations that are always there: the ones the game plays itself.

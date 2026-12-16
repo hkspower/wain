@@ -469,7 +469,7 @@ if (music) {
 // a broken file or a malformed manifest all fall back to the synth in
 // silence. That is right at runtime and means every failure mode looks
 // like success from outside, so the consumption path has to be proved
-// rather than assumed. A real audio file is written into public/sfx,
+// rather than assumed. A real audio file is written into public/audio/sfx,
 // the manifest points at it, the page reloads, and the sample voice has
 // to be the one that fires — then it is all removed again.
 //
@@ -479,8 +479,8 @@ if (music) {
 // decodeAudioData takes both formats.
 {
   const { writeFileSync, rmSync, existsSync, readFileSync } = await import("node:fs");
-  const MAN = "public/sfx/manifest.json";
-  const WAV = "public/sfx/__probe.wav";
+  const MAN = "public/audio/sfx/manifest.json";
+  const WAV = "public/audio/sfx/__probe.wav";
   // A finally block is not a guarantee. This section swaps the SHIPPED
   // manifest for a one-entry probe, and the restore below lives in a
   // finally — which node runs on a thrown error and does NOT run on a
@@ -512,7 +512,7 @@ if (music) {
   // did not run — a killed process that never got as far as writing the
   // backup — refuse to treat what is on disk as the shipped manifest.
   if (before !== null && before.includes("__probe.wav")) {
-    console.log("FAILURES:\n - public/sfx/manifest.json is a leftover test probe, not the shipped manifest; restore it from git before running this again");
+    console.log("FAILURES:\n - public/audio/sfx/manifest.json is a leftover test probe, not the shipped manifest; restore it from git before running this again");
     await browser.close();
     process.exit(1);
   }

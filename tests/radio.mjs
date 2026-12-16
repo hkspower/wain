@@ -50,7 +50,7 @@ await page.waitForTimeout(900);
 
 // --- 1. The manifest, and what the tuner made of it ------------------
 const shipped = await page.evaluate(async () => {
-  const r = await fetch("/radio/stations.json").then((x) => (x.ok ? x.json() : null));
+  const r = await fetch("/audio/radio/stations.json").then((x) => (x.ok ? x.json() : null));
   const radio = window.__grnRadio;
   return {
     manifest: Array.isArray(r) ? r.map((s) => ({ id: s.id, hasUrl: !!s.url })) : null,
