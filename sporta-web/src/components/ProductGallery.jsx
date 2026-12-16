@@ -341,13 +341,7 @@ function Carousel({ images, at, setI, onOpen, t, rtl }) {
           </button>
         ))}
       </div>
-      <span
-        aria-hidden="true"
-        dir="ltr"
-        className="pointer-events-none absolute bottom-3 end-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
-      >
-        {at + 1} / {total}
-      </span>
+      {/* No "1 / N" counter over the photograph (owner, 2026-12-17): swipe, or use the full-screen view. */}
     </div>
   )
 }

@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
-import { useWishlist } from '../lib/wishlist'
-import { IconHeart, IconCheck, IconPlus, IconMinus } from './icons'
+import { IconCheck, IconPlus, IconMinus } from './icons'
 import { formatKWD } from '../lib/format'
-import { discountPercent } from '../lib/discount'
 import { fetchStockTable } from '../lib/stock'
 import { photoFit } from '../lib/productImage'
 import { productAlt } from '../lib/productAlt'
@@ -22,7 +20,6 @@ const sizeRank = (s) => { const i = SIZE_LADDER.indexOf(s); return i < 0 ? 99 : 
 export default function ProductCard({ product, priority = 0 }) {
   const { lang, t } = useLang()
   const { items, add, setQty } = useCart()
-  const { has, toggle } = useWishlist()
   const navigate = useNavigate()
   const [added, setAdded] = useState(false)
   // The size row a garment's + opens on the card (see quickAdd). Closed by Close, Escape, a size, or leaving the card.
@@ -54,7 +51,6 @@ export default function ProductCard({ product, priority = 0 }) {
 
   // The discount badge: the cut as a percentage, shown only while the server
   // says the sale is live (on_sale). Null when there is nothing honest to show.
-  const discountPct = product.on_sale ? discountPercent(product.list_price, product.price) : null
 
   // WHY THIS BUTTON SOMETIMES NAVIGATES INSTEAD OF ADDING.
   //
@@ -145,41 +141,8 @@ export default function ProductCard({ product, priority = 0 }) {
           </>
         )}
 
-        {product.badge && !soldOut && (
-          <span className="absolute start-2.5 top-2.5 rounded-lg bg-brand px-2 py-1 text-xs font-bold uppercase tracking-wide text-ink">
-            {product.badge[lang]}
-          </span>
-        )}
-
-        {/* DISCOUNT badge, bottom-start of the photo so it never meets the
-            brand badge (top-start) or the wishlist heart (top-end). Dark
-            pill with white text (about 17:1 on the #171A1E ink), and it reads as a
-            price cut, not as the orange "New" style. aria-hidden: the price
-            sentence below already tells a screen reader the old and new price. */}
-        {discountPct !== null && !soldOut && (
-          <span
-            aria-hidden="true"
-            className="absolute start-2.5 bottom-2.5 rounded-lg bg-ink px-2 py-1 text-xs font-bold tabular-nums text-white"
-          >
-            -{discountPct}%
-          </span>
-        )}
-
-        {/* Wishlist — hover-reveal on pointer screens, always visible where
-            there is no hover to reveal it. */}
-        <button
-          type="button"
-          onClick={(e) => { e.preventDefault(); toggle(product.slug) }}
-          aria-label={t.a11y.saveWishlist}
-          aria-pressed={has(product.slug)}
-          className={`absolute end-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition hover:text-brand focus-visible:opacity-100 ${
-            has(product.slug)
-              ? 'text-brand opacity-100'
-              : 'text-slate-600 lg:opacity-0 lg:group-hover:opacity-100'
-          }`}
-        >
-          <IconHeart size={17} filled={has(product.slug)} />
-        </button>
+        {/* No icons, tags or buttons on the photograph (owner, 2026-12-17): the picture stands alone. The sale price and the
+            brand are in the text under it; the wishlist heart is on the product page; Sold out above stays, it is a state. */}
 
         {/* Quantity counter for an accessory already in the bag. Same 44px
             targets as the rest of the card; sits where the + sits. */}
