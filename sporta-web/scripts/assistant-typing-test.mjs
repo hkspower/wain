@@ -83,6 +83,10 @@ const metrics = (page) => page.evaluate((sel) => {
     overflowY: c.overflowY,
     resize: c.resize,
     dir: e.getAttribute('dir'),
+    // The ATTRIBUTE is not the behaviour: an empty dir="auto" form control
+    // resolves to ltr, not to the page, so only the computed value says what the
+    // shopper sees. This is what an earlier version of the box got wrong.
+    cssDir: c.direction,
     enterKeyHint: e.getAttribute('enterkeyhint'),
     maxLength: e.maxLength,
     pageScrollW: document.documentElement.scrollWidth,
@@ -100,7 +104,8 @@ for (const [w, lang, mobile] of [[390, 'en', true], [390, 'ar', true], [1280, 'e
   is(empty.height <= 56, `[${w} ${lang}] the empty box is one line (<=56px)`, `${empty.height}px`)
   is(empty.height >= 44, `[${w} ${lang}] the empty box is still a 44px target`, `${empty.height}px`)
   is(empty.font >= 16, `[${w} ${lang}] 16px type, so iOS does not zoom the page on focus`, `${empty.font}px`)
-  is(empty.dir === 'auto', `[${w} ${lang}] dir="auto": mixed Arabic and English align by their own text`, String(empty.dir))
+  is(empty.cssDir === (lang === 'ar' ? 'rtl' : 'ltr'), `[${w} ${lang}] the EMPTY box reads in the page's own direction`, `${empty.cssDir} (attribute ${empty.dir})`)
+  is(empty.scrollH <= empty.clientH, `[${w} ${lang}] the empty box fits its own text (the height carries the border too)`, `client ${empty.clientH} / scroll ${empty.scrollH}`)
   is(empty.enterKeyHint === 'send', `[${w} ${lang}] the phone keyboard offers Send`, String(empty.enterKeyHint))
   is(empty.maxLength === 500, `[${w} ${lang}] the cap matches the server's 500 characters`, String(empty.maxLength))
   is(empty.resize === 'none', `[${w} ${lang}] the shopper cannot drag it into a shape that breaks the panel`, empty.resize)
@@ -120,7 +125,74 @@ for (const [w, lang, mobile] of [[390, 'en', true], [390, 'ar', true], [1280, 'e
   const huge = await metrics(page)
   is(huge.height <= 125 && huge.overflowY !== 'hidden', `[${w} ${lang}] past the cap the box scrolls, the text is not cut off`, `${huge.height}px overflow-y:${huge.overflowY}`)
 
+  // A question that is two lines but nowhere near the cap must fit exactly: no
+  // scrollbar inside the box, no clipped descenders, no 2px jump as it is typed.
+  await page.fill(BOX, 'one\ntwo')
+  await page.waitForTimeout(150)
+  const twoLine = await metrics(page)
+  is(twoLine.scrollH <= twoLine.clientH, `[${w} ${lang}] a two-line question fits the grown box exactly`, `client ${twoLine.clientH} / scroll ${twoLine.scrollH}`)
+
   is(errors.length === 0, `[${w} ${lang}] no page error while typing`, errors.join(' | '))
+  await ctx.close()
+}
+
+// Directionality once there IS text: `auto` takes over, so an English question
+// typed into the Arabic-default page still lays out as English, and an Arabic
+// one stays Arabic. This is the case the attribute was added for.
+for (const [lang, text, want] of [['ar', 'where is my order', 'ltr'], ['ar', 'وين طلبي', 'rtl'], ['en', 'وين طلبي', 'rtl']]) {
+  const { ctx, page } = await open({ w: 390, lang })
+  await page.fill(BOX, text)
+  await page.waitForTimeout(120)
+  const m = await metrics(page)
+  is(m.cssDir === want, `[${lang}] a typed ${want === 'rtl' ? 'Arabic' : 'English'} question lays out ${want}`, m.cssDir)
+  await ctx.close()
+}
+
+// The conversation is re-pinned as the box grows: the answer being asked about
+// must not slide out of view while the question is being typed.
+{
+  const { ctx, page } = await open({ w: 390, lang: 'en' })
+  await page.fill(BOX, 'where is my order')
+  await page.press(BOX, 'Enter')
+  await page.waitForTimeout(900)
+  await page.fill(BOX, `${LONG} ${LONG}`)
+  await page.waitForTimeout(250)
+  const pinned = await page.evaluate(() => {
+    const live = document.querySelector('[aria-live]')
+    const last = live.lastElementChild
+    const lr = last.getBoundingClientRect(), sr = live.getBoundingClientRect()
+    return { visible: lr.bottom <= sr.bottom + 2 && lr.bottom > sr.top, gap: Math.round(sr.bottom - lr.bottom) }
+  })
+  is(pinned.visible, 'the last answer stays in view while a long question is typed', `${pinned.gap}px from the bottom of the scroller`)
+  await ctx.close()
+}
+
+// The Mic and Send buttons stay level with the box when the counter appears.
+{
+  const { ctx, page } = await open({ w: 390, lang: 'en' })
+  await page.fill(BOX, 'x'.repeat(480))
+  await page.waitForTimeout(150)
+  const row = await page.evaluate((sel) => {
+    const box = document.querySelector(sel)
+    const form = box.closest('form')
+    const btns = [...form.querySelectorAll('button')]
+    const b = box.getBoundingClientRect()
+    return { box: Math.round(b.bottom), buttons: btns.map((x) => Math.round(x.getBoundingClientRect().bottom)) }
+  }, BOX)
+  const worst = Math.max(...row.buttons.map((b) => Math.abs(b - row.box)))
+  is(worst <= 4, 'with the counter showing, Mic and Send are still level with the box', `worst ${worst}px off (box bottom ${row.box}, buttons ${row.buttons.join(', ')})`)
+  await ctx.close()
+}
+
+// WCAG 2.5.3: the words on screen must be contained in the accessible name, or
+// "tap Ask about an order" does not match what a voice user can say.
+for (const lang of ['en', 'ar']) {
+  const { ctx, page } = await open({ w: 390, lang })
+  const names = await page.evaluate((sel) => {
+    const e = document.querySelector(sel)
+    return { shown: (e.placeholder || '').trim(), name: (e.getAttribute('aria-label') || '').trim() }
+  }, BOX)
+  is(names.shown.length > 0 && names.name.includes(names.shown), `[${lang}] the visible placeholder is contained in the accessible name`, `"${names.shown}" in "${names.name}"`)
   await ctx.close()
 }
 
@@ -165,6 +237,12 @@ for (const lang of ['en', 'ar']) {
   is(full.trim().length > 0 && !/^0\b/.test(full.trim()), `[${lang}] at the cap it says the question is as long as it can be`, full.trim())
   const kept = await page.inputValue(BOX)
   is(kept.length === 500, `[${lang}] the cap holds at 500 characters`, String(kept.length))
+  // One left is one character, not "1 characters". Arabic counts in five cases
+  // and goes through arabicCount(); English needed the plural written.
+  await page.fill(BOX, 'x'.repeat(499))
+  await page.waitForTimeout(120)
+  const one = ((await page.locator('#sporta-ai-left').textContent()) || '').trim()
+  is(!/\b1 characters\b/.test(one) && one.length > 0, `[${lang}] with one character left it does not say "1 characters"`, one)
   await ctx.close()
 }
 
@@ -210,8 +288,8 @@ section('the wait is a bubble with dots and one sentence for a screen reader')
 // Each rule is removed and the check that guards it must fail. The page is
 // patched in the browser (the built file is never written to).
 section('mutation checks: with each rule cut, its own check goes red')
-async function mutant(name, patch, probe) {
-  const { ctx, page } = await open({ w: 390, lang: 'en' })
+async function mutant(name, patch, probe, lang = 'en') {
+  const { ctx, page } = await open({ w: 390, lang })
   await page.evaluate(patch)
   await page.waitForTimeout(120)
   const red = await probe(page)
@@ -226,9 +304,48 @@ await mutant('the box no longer grows (height pinned to one line)',
     const m = await metrics(page)
     return (m.clientH / m.scrollH) < 0.6
   })
-await mutant('dir="auto" removed',
-  () => document.querySelector('form textarea').removeAttribute('dir'),
-  async (page) => (await metrics(page)).dir !== 'auto')
+// The old bug put back: a plain dir="auto" on the empty box. On the ARABIC page
+// that is what makes it read left-to-right, so the check has to be run there.
+await mutant('dir="auto" put back on the empty box (Arabic page)',
+  () => document.querySelector('form textarea').setAttribute('dir', 'auto'),
+  async (page) => (await metrics(page)).cssDir !== 'rtl',
+  'ar')
+// The border dropped from the height again: the box goes back to being 2px short
+// of its own text, i.e. permanently scrollable.
+await mutant('the border is no longer carried into the height',
+  () => {
+    const e = document.querySelector('form textarea')
+    e.style.height = 'auto'
+    e.style.height = `${Math.min(e.scrollHeight, 120)}px`
+  },
+  async (page) => {
+    const m = await metrics(page)
+    return m.scrollH > m.clientH
+  })
+// The counter back inside the box's flex child, which is what dropped the
+// buttons below the box.
+await mutant('the counter shares the flex child with the box again',
+  () => {
+    const box = document.querySelector('form textarea')
+    const row = box.parentElement
+    const wrap = document.createElement('div')
+    wrap.className = 'min-w-0 flex-1'
+    row.insertBefore(wrap, box)
+    wrap.appendChild(box)
+    const p = document.createElement('p')
+    p.className = 'mt-1 text-xs'
+    p.textContent = '20 characters left'
+    wrap.appendChild(p)
+  },
+  async (page) => {
+    await page.waitForTimeout(150)
+    const off = await page.evaluate((sel) => {
+      const b = document.querySelector(sel).getBoundingClientRect()
+      const btns = [...document.querySelector(sel).closest('form').querySelectorAll('button')]
+      return Math.max(...btns.map((x) => Math.abs(x.getBoundingClientRect().bottom - b.bottom)))
+    }, BOX)
+    return off > 4
+  })
 await mutant('enterkeyhint removed',
   () => document.querySelector('form textarea').removeAttribute('enterkeyhint'),
   async (page) => (await metrics(page)).enterKeyHint !== 'send')

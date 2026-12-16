@@ -2211,9 +2211,9 @@
       "needs": "rig+browser",
       "parallelSafe": false,
       "timeoutSec": 900,
-      "minOk": 73,
+      "minOk": 90,
       "parse": "auto",
-      "measuredSec": 110,
+      "measuredSec": 150,
       "quick": false,
       "triggers": [
         "@storefront-js",

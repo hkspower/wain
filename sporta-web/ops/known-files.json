@@ -301,7 +301,9 @@
       ],
       "purpose": "supplier price-list screenshots behind data/ahed.json (wholesale cost data in a public repo)",
       "owner": "scripts/generate-ahed.mjs / owner",
-      "web": false
+      "web": false,
+      "optional": true,
+      "note": "The folder was deliberately removed from the public repo by commit 1893d07a (wholesale cost data does not belong in it) and should stay out; data/ahed.json, which it stood behind, is still here. The rule is kept and marked optional so that a screenshot dropped back in is explained rather than UNKNOWN, without the scan reporting the rule itself as dead."
     },
     {
       "id": "R-BRAND-DOCS",
@@ -837,8 +839,8 @@
     {
       "path": "sporta-web/public/sporta-admin-brands.js",
       "detector": "D-BIDI-IN-SOURCE",
-      "max": 3,
-      "reason": "three CSV byte-order marks (U+FEFF) written on purpose so Excel reads the Arabic names in the exports (invoices, CRM, catalogue)"
+      "max": 4,
+      "reason": "CSV byte-order marks (U+FEFF) written on purpose so Excel reads the Arabic names in the exports (invoices, CRM, catalogue, and since the price tools a fourth one). Re-read character by character 2026-12-16: each is the first character of a CSV string handed to new Blob(), and removing one turns that export into mojibake. The file holds no bidi override at all (none of U+202A-U+202E, U+2066-U+2069), so nothing in it can read as one thing and run as another; its single U+200E, which this detector does not count, sits before the shop's Kuwaiti number in an Arabic WhatsApp sentence so the + and the digit groups keep their order. Raise this number only after reading the new hit the same way."
     },
     {
       "path": "sporta-web/dropin/php-store/dbcenter-manifest.php",
@@ -865,6 +867,12 @@
       "path": "sporta-web/scripts/catalogue-e2e-test.mjs",
       "max": 1,
       "reason": "test-rig cron key for a throwaway database on the shared test rig (not the live key)"
+    },
+    {
+      "path": "sporta-web/CATEGORIES-1202.md",
+      "detector": "S-NAMED",
+      "max": 1,
+      "reason": "A false positive on English prose, read 2026-12-16: the scan report lists the API's refusal codes as '400 tokens: `<name>` (shape), `invalid_category_slug`', and the detector reads the word 'tokens' followed by a colon and a quoted value as a credential assignment. The quoted value is an error-code name, not a secret. One hit, no more."
     }
   ],
   "acknowledged": [

@@ -59,7 +59,20 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     const el = inputRef.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, MAX_BOX)}px`
+    // `height` sets the BORDER box (Tailwind's preflight makes everything
+    // border-box) while `scrollHeight` counts only the content and padding, so
+    // writing scrollHeight straight into height leaves the box 2px short of its
+    // own text: measured client 44 / scroll 46 on a phone and 46 / 48 on a
+    // desktop, i.e. always one scroll step away from its own last line. That is
+    // a scrollbar drawn inside a one-line question box on Windows, clipped
+    // descenders, and a 2px jump while typing. `chrome` is the border the
+    // height has to carry as well (2px here, 0 if the border class ever goes).
+    const chrome = el.offsetHeight - el.clientHeight
+    el.style.height = `${Math.min(el.scrollHeight + chrome, MAX_BOX)}px`
+    // Growing the box eats into the conversation above it, so the answer being
+    // asked about slid out of view as the question got longer. Re-pin in the
+    // same layout pass as the growth, not a frame later.
+    endRef.current?.scrollIntoView({ block: 'nearest' })
   }
   useLayoutEffect(fitBox, [draft])
   // The first measurement is taken with whatever font is on screen at that
@@ -228,12 +241,17 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         </div>
       )}
 
+      {/* The row is its own flex box and the character count sits UNDER it, not
+          inside the box's flex child: while the count was in that child it made
+          the child taller than the box, and `items-end` then dropped the Mic and
+          Send buttons ~20px below the box they belong to, exactly when the
+          shopper was at 450 characters and most likely to reach for Send. */}
       <form onSubmit={(e) => { e.preventDefault(); send() }}
-        className="flex items-end gap-2 border-t border-slate-200 p-3 dark:border-slate-700">
+        className="border-t border-slate-200 p-3 dark:border-slate-700">
+        <div className="flex items-end gap-2">
         <Mic lang={lang} T={T} disabled={busy}
              onHeard={(said) => send(said, true)}
              onDenied={() => setLog((l) => [...l, { from: 'ai', text: T.micDenied }])} />
-        <div className="min-w-0 flex-1">
           <textarea
             ref={inputRef}
             rows={1}
@@ -241,17 +259,35 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             onChange={(e) => setDraft(e.target.value)}
             // Enter sends, because this is a conversation and not a form:
             // every chat the shopper already uses works this way. Shift+Enter
-            // (and Ctrl/Cmd+Enter) make a new line for the rare long question.
+            // makes a new line for the rare long question; Ctrl/Cmd+Enter sends
+            // as well, which is what those keys do in a chat (returning early on
+            // them would make the key do nothing at all, since a textarea has no
+            // default action for it).
             // `isComposing` is the guard a Japanese or Chinese keyboard needs:
             // Enter there CHOOSES a candidate word, and sending on it would cut
-            // the sentence in half mid-word.
+            // the sentence in half mid-word. WebKit fires `compositionend`
+            // before that keydown, so the word is already in `value` by then and
+            // nothing is lost; `keyCode === 229` is the conventional second
+            // signal for the browsers that do not set `isComposing` in time.
             onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent?.isComposing) return
+              if (e.nativeEvent?.isComposing || e.nativeEvent?.keyCode === 229) return
+              if (e.key !== 'Enter' || e.shiftKey) return
               e.preventDefault()
               send()
             }}
             maxLength={500}
-            dir="auto"
+            // NOT a plain `dir="auto"`: HTML resolves auto-directionality on a
+            // form control from its VALUE, and an EMPTY value falls back to ltr
+            // rather than to the page. Measured in Chromium on the Arabic page:
+            // `direction: ltr` with the attribute, `rtl` without it. So every
+            // open of the panel in the shop's default language drew the Arabic
+            // placeholder against the left edge with its ellipsis at the wrong
+            // end and the caret on the left, then flipped on the first letter.
+            // Follow the page while the box is empty, and hand over to `auto`
+            // once there is text, which is the case it was added for: an English
+            // question typed into the Arabic-default page (most of Kuwait's
+            // market shops in English) still lays out as English.
+            dir={draft ? 'auto' : (ar ? 'rtl' : 'ltr')}
             enterKeyHint="send"
             autoComplete="off"
             autoCapitalize="sentences"
@@ -266,19 +302,19 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             // which is the tap target anyway. The px cap matches MAX_BOX
             // exactly; the page's rem scales with the viewport, so 7.5rem
             // would not.
-            className="block max-h-[120px] w-full resize-none overflow-y-auto rounded-xl border border-slate-300 px-3 py-3 text-base leading-snug dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+            className="block min-w-0 max-h-[120px] w-full flex-1 resize-none overflow-y-auto rounded-xl border border-slate-300 px-3 py-3 text-base leading-snug dark:border-slate-600 dark:bg-slate-800 dark:text-white"
           />
-          {/* The cap was silent: at 500 characters the keyboard simply stopped
-              working, with nothing on screen to say why. The count appears for
-              the last 50 and is read out when focus is in the box. */}
-          {draft.length >= 450 && (
-            <p id="sporta-ai-left" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {draft.length >= 500 ? T.charsFull : T.charsLeft(500 - draft.length)}
-            </p>
-          )}
-        </div>
         <button type="submit" disabled={busy || !draft.trim()}
           className="btn btn-primary shrink-0 px-4 py-2.5 text-sm disabled:opacity-40">{T.send}</button>
+        </div>
+        {/* The cap was silent: at 500 characters the keyboard simply stopped
+            working, with nothing on screen to say why. The count appears for
+            the last 50 and is read out when focus is in the box. */}
+        {draft.length >= 450 && (
+          <p id="sporta-ai-left" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {draft.length >= 500 ? T.charsFull : T.charsLeft(500 - draft.length)}
+          </p>
+        )}
       </form>
     </div>
   )

@@ -341,8 +341,14 @@ async function liveSection() {
   check(clean.records.every((r) => r.rule), 'CLEAN docroot: every KNOWN entry names the rule that explains it')
   const sample = (rule) => clean.records.filter((r) => r.rule === rule).length
   const kinds = ['repo:head', 'repo-normalized', 'referenced-by-live-index', 'live-entry', 'live-config-js', 'priv-api-config', 'priv-gateway-config', 'media-image', 'media-htaccess-refuses-php', 'bk-deploy', 'rel-deploy', 'top-dockerfile', 'copy-site-old', 'acme-challenge']
-  const missingRules = kinds.filter((k) => sample(k) === 0 && !(k === 'live-config-js' && usedCapture === false && false))
-  check(missingRules.length === 0 || missingRules.every((k) => ['live-config-js'].includes(k)), 'CLEAN docroot: each kind of evidence is exercised', `unused: ${missingRules.join(' ')}`)
+  // repo-normalized explains a root .htaccess that is a committed version once the BUILD-FILLED CSP script hashes are
+  // folded back to the placeholder. While the repo file is pinned (CSP-PINNED-LIVE: the policy written out as the live
+  // site serves it, so csp-hashes.mjs leaves it alone) nothing is filled in, the file matches exactly as repo:head, and
+  // no record can carry that rule. Tolerated only while the pin is there, so lifting the pin makes this strict again.
+  const htPinned = fs.readFileSync(path.join(WEB, 'public', '.htaccess'), 'utf8').includes('CSP-PINNED-LIVE')
+  const tolerated = ['live-config-js', ...(htPinned ? ['repo-normalized'] : [])]
+  const missingRules = kinds.filter((k) => sample(k) === 0)
+  check(missingRules.length === 0 || missingRules.every((k) => tolerated.includes(k)), 'CLEAN docroot: each kind of evidence is exercised', `unused: ${missingRules.join(' ')}${htPinned ? ' (htaccess pinned)' : ''}`)
   check(clean.lastDeploy?.name === DEPLOY_NAME && clean.lastDeploy.ms === DEPLOY_MS, `the last deploy is read from backups/ and releases/ names (${clean.lastDeploy?.name})`)
   check(clean.build.kind === 'FOREIGN', 'the live index.html is reported as a FOREIGN build (no sporta-build marker)')
   check(clean.reachedCount > 15, `the reference walk reached ${clean.reachedCount} site files from the live index.html`)

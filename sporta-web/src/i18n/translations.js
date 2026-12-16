@@ -228,7 +228,10 @@ export const translations = {
       // 390px phone and the empty box stood 68px tall, then shrank to 46px the
       // moment a letter was typed. The sentence above stays the box's accessible
       // name, and this is its first words.
-      placeholderShort: 'Ask about an order…',
+      // No trailing ellipsis: WCAG 2.5.3 asks that the VISIBLE label be contained
+      // in the accessible name, and the name is the long `placeholder` sentence,
+      // which has none. "Ask about an order" is a literal prefix of it.
+      placeholderShort: 'Ask about an order',
       greeting: 'Hello. I can check an order, explain delivery and returns, or help you find a size.',
       thinking: 'Checking…',
       // Said when /api cannot be reached at all. It points at a person,
@@ -262,7 +265,7 @@ export const translations = {
       // TYPING 1217: the 500-character cap used to be silent — the keyboard simply
       // stopped working. Shown for the last 50 characters only, so it is a warning
       // and not a counter ticking beside every word.
-      charsLeft: (n) => `${n} characters left`,
+      charsLeft: (n) => `${n} character${n === 1 ? '' : 's'} left`,
       charsFull: 'That is as long as a question can be. Send it, or shorten it.',
       // Hands-free: the reply is spoken aloud automatically when the question
       // was asked aloud. Off by default for typed questions.
@@ -752,7 +755,9 @@ export const translations = {
       close: 'إغلاق',
       send: 'إرسال',
       placeholder: 'اسأل عن طلبك أو التوصيل أو الإرجاع…',
-      placeholderShort: 'اسأل عن طلبك…',
+      // See the English note: no ellipsis, so the visible words are contained in
+      // the accessible name (WCAG 2.5.3).
+      placeholderShort: 'اسأل عن طلبك',
       greeting: 'أهلًا بك. أقدر أتحقق من طلبك، أو أشرح لك التوصيل والإرجاع، أو أساعدك في اختيار المقاس.',
       thinking: 'جارٍ التحقق…',
       failed: 'تعذّر الوصول إلى المتجر الآن. حاول مرة أخرى أو اتصل بنا على \u2066+965 22091914\u2069.',
