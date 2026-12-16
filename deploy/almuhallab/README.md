@@ -54,3 +54,17 @@ zip's files over the site. It does not delete anything.
 - **Replaces** the worker the server holds now (`almuhallab-v218-lock14`). The company page and the portal both
   register `sw.js`, so this one file serves both.
 - **File** is `0644`, so the deployer keeps the mode.
+
+## The company page (16 December, index only)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-company-d6774ad0.zip` | `index.html` | `d6774ad066fa0821fdd407d56986a77fb94e656ee5c6f84491558dc5d00c152b` |
+
+- **The company page** with the nine chart tokens added to `:root` (`--ord-1` to `--ord-5`, `--viz-grid`,
+  `--viz-neg`, `--viz-pos`, `--viz-zero`). They match `nizam.html` and are unused here, so nothing
+  visible changes. The `index.html` inside is byte-identical to the repo's.
+- **Delivery:** the zip is placed on the VPS by hand, not fetched from a repository.
+- **Not in this zip:** `nizam.html`, `nokhatha.html` and `admin.html`. Their repo versions differ from
+  the live pages by about 1,400 to 1,800 diff lines and have not been approved for deploy.
+- **File** is `0644`, so the deployer keeps the mode.
