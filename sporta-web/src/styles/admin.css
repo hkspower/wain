@@ -57,3 +57,7 @@
   white-space: nowrap;
 }
 /* ===== PROFILES - end ===== */
+
+/* LAYOUT 1217: free text typed by a shopper or an ad link (a customer name, a campaign source) is capped and wraps anywhere, so one long
+   word cannot push the table wider than the screen and carry the last column (Fulfilment) out of sight. */
+.admin-table .cell-wrap { max-width: 14rem; overflow-wrap: anywhere; }

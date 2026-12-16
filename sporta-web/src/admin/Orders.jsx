@@ -258,13 +258,13 @@ export default function Orders({ initialPayment = 'all' }) {
                     </button>
                   </td>
                   <td className="py-3 text-slate-500">{when(o.created_at)}</td>
-                  <td className="py-3">{o.customer_name || <span className="text-slate-500">—</span>}</td>
+                  <td className="cell-wrap py-3">{o.customer_name || <span className="text-slate-500">—</span>}</td>
                   <td className="py-3 text-end font-semibold tabular-nums">{kwd(o.amount)}</td>
                   <td className="py-3"><Badge tone={PAY_TONE[o.payment_status]}>{o.payment_status}</Badge></td>
                   <td className="py-3 text-xs font-semibold text-slate-500">
                     {{ cod: 'Cash', tpay: 'T-Pay', knet: 'KNET' }[o.payment_method] ?? o.payment_method}
                   </td>
-                  <td className="py-3 text-xs"><SourceCell o={o} /></td>
+                  <td className="cell-wrap py-3 text-xs"><SourceCell o={o} /></td>
                   <td className="py-3"><Badge tone={FUL_TONE[o.fulfilment_status]}>{o.fulfilment_status}</Badge></td>
                 </tr>
               ))}

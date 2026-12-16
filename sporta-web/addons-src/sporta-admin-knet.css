@@ -2611,3 +2611,32 @@ html .admin-shell {
 :is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) [class*="note"]:not(.admin-editor-modal *) {
   color: #a3b0bf;
 }
+
+/* ==== NOTICE DARK 1217 ====
+   Found by looking at /backends in the dark theme (2026-12-16): the info / warning / error notices (src/admin/Notice.jsx) and the Overview's
+   highlighted revenue tile kept their pale light-theme ground (indigo-50, amber-50, rose-50) on the dark page, light boxes with dark ink
+   standing in an otherwise dark screen. They keep their hue but become a tint of it on the dark ground, with light ink (every pair 7:1 or more).
+   Light theme untouched (each rule starts from the dark selector). The Payments screen stays light on purpose (no dark mode there). */
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.16);
+  border-color: rgba(129, 140, 248, 0.4);
+  color: #e4e8ff;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #ffe9b8;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #ffd9e0;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-indigo-900,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .bg-indigo-50 .text-indigo-700,
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .bg-indigo-50 .text-indigo-600 {
+  color: #e4e8ff;
+}
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-amber-900 { color: #ffe9b8; }
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .text-rose-900 { color: #ffd9e0; }
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-content:not(:has(.payment-settings)) .bg-amber-50 .text-amber-700 { color: #ffd37a; }
