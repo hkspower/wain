@@ -1971,3 +1971,12 @@ the SAME path the checkout uses, and the guardrails below are what keeps that sa
   on open, the tray on close); the total shown before a governorate was chosen read as the price to pay (now "Items", the total after the area); a product or size
   refusal was reported as sold out (now named); an English-only product had no Arabic name (now named in both); a language switch showed the other language's
   product name in an open order (names kept in both); bidi and zero-width characters were not stripped from descriptions (now stripped, and invalid UTF-8 is logged).
+
+**SPORTA AI ICON IN THE TOP BAR (owner, 2026-12-17: "make sporta ai icons at frontend at topbar") — built, NOT deployed.** The repo's header
+(`src/components/Navbar.jsx`) had no AI icon: the floating launcher was removed on 2026-12-12 and only the old compiled build drew one. The icon is now a link
+to the full-page assistant `/ai`, drawn with `IconSparkle` (`src/components/icons.jsx`), labelled "Sporta AI, the shop assistant" / "سبورتا AI، مساعد المتجر"
+(`a11y.openAssistant`), 44px or larger, beside the language and bag buttons. The rule `[tacc-1]` in `public/sporta-shadows.css` (which hid the AI button of the
+compiled header) is retired. Measured on the rig at 320, 360, 390, 768 and 1280 px, ar and en: the target is 44 px, the tap lands on the link, no sideways scroll.
+**Suites still written for the OLD hidden state and now red by design:** `test:topbar-account-1120` (the AI button "is in the page but not shown"), and probably
+`test:menu-layout`, `test:iconset` (asserts the assistant glyph is on no page) and `test:icons-polish` (the hidden AI icon's ids). Their expectations need updating to
+the visible icon; not done in this change. Deploy: `public/sporta-shadows.css` and the storefront build (`Navbar.jsx`, `icons.jsx`, `translations.js`).

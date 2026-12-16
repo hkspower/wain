@@ -2286,10 +2286,8 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
  * the shop's icon set (brand/iconset/user.svg: 24 grid, round caps and joins) at 20 px with the 1.5 px stroke of the other top bar
  * icons, in a 44 px box (2.75rem: 46 px on a desktop), with the language and bag buttons' colour, hover and focus ring.
  */
-/* [tacc-1] the Sporta AI button is not shown in the header */
-.storefront-root .app-header .navbar-ai {
-  display: none !important;
-}
+/* [tacc-1] RETIRED 2026-12-17 (owner: "make sporta ai icons at frontend at topbar"): the Sporta AI button is shown in the top bar
+   again, beside the account icon. The rule that hid it is gone; the account icon keeps its own place ([tacc-2]). */
 /* [tacc-2] the account link's box, in the AI button's old place beside the clock */
 .storefront-root .app-header .navbar-main .navbar-account {
   box-sizing: border-box;

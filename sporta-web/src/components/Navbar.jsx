@@ -3,7 +3,7 @@ import { NavLink, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import CartDrawer from './CartDrawer'
-import { IconBag, IconGlobe } from './icons'
+import { IconBag, IconGlobe, IconSparkle } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The bar across the top, when the admin has set one.
@@ -151,8 +151,13 @@ export default function Navbar() {
           </picture>
         </NavLink>
 
-        {/* The icons on the end side: the language switch and the bag. */}
+        {/* The icons on the end side: Sporta AI, the language switch and the bag. Sporta AI is the full-page assistant at /ai
+            (the floating launcher was removed on 2026-12-12); the link is a real address, so it opens in a new tab on request too. */}
         <div className="flex items-center justify-end gap-3 sm:gap-5">
+          <NavLink to="/ai" aria-label={t.a11y.openAssistant} title={t.a11y.openAssistant}
+            className="tap flex min-h-11 min-w-11 items-center justify-center text-white/90 hover:text-brand-bright">
+            <IconSparkle size={22} />
+          </NavLink>
           <button
             onClick={toggle}
             aria-label={t.a11y.switchLang}

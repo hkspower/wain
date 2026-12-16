@@ -169,3 +169,11 @@ export const IconStar = ({ filled = true, ...p }) => (
     <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14l-5-4.87 6.91-1.01L12 2Z" />
   </Svg>
 )
+
+// The Sporta AI mark in the top bar: a four-point spark, drawn in the same 24-grid line style as the other icons.
+export const IconSparkle = (p) => (
+  <Svg {...p}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />
+    <path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z" />
+  </Svg>
+)
