@@ -244,6 +244,19 @@ html:lang(en) .brand-bar__item > span:dir(rtl) {
     justify-content: center;
   }
 }
+/* [hb-5] (2026-12-16, all-pages scan) A brand wordmark that is text, not a logo, broke in the middle of a word on a phone: "EYESPORTWEAR"
+ * drew as "EYESPORTWE" / "AR" in its 173px tile. A name is never split: it stays on one line and the type steps down with the screen
+ * so the longest name fits the tile; a name too long even then ends in an ellipsis, never in half a word. */
+.campaign-brand-bar .brand-bar__item {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: none !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.68rem, 3.3vw, 0.95rem);
+  letter-spacing: 0.04em;
+}
 /* ==== end BRANDS-1119 */
 
 /* ==== BRANDBAR 1122 (home "brands we trust" strip: no heading, equal space above and below) ================================
