@@ -113,7 +113,7 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top", "fender"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top", "fender", "frontbumper"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
 ap.add_argument("--facade", default="35,6",
@@ -122,6 +122,9 @@ ap.add_argument("--lamp-boost", type=float, default=1.0,
                 help="multiplies the emission of the tail-lamp materials (taillamp-*)")
 ap.add_argument("--paints-file", default="", help="JSON from tools/shots/export-paints.mjs")
 ap.add_argument("--paint-id", default="", help="paint id from that file (e.g. paint-maroon): shoot the car in it")
+ap.add_argument("--layers", action="store_true",
+                help="after the picture, write one mask per material group (paint, glass, lights, wheels, trim) "
+                     "as <id>-mask-<group>.png, for tools/blender/layers.mjs to cut the picture into layers")
 ap.add_argument("--roll-deg", type=float, default=0.0,
                 help="lean the car about its length axis by this many degrees (body roll), then stand it back on the floor")
 args = ap.parse_args(sys.argv[1:] if "--" not in sys.argv else sys.argv[sys.argv.index("--") + 1:])
@@ -264,6 +267,14 @@ def studio(mn, mx, car_id=None):
         L, H = float(mx.y - mn.y), float(mx.z - mn.z)
         aim = (float((mn.x + mx.x) / 2), float(mx.y), float(mn.z + 0.3 * H))
         v = studio_def.view_dir(180.0 - 16.0, 6.0)
+        dist = 3.0
+        loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
+    if args.shot == "frontbumper":
+        # Close on the nose, low: the front bumper, its splitter and intakes,
+        # under the lamps (nose = -Y). The mirror of the "bumper" shot.
+        L, H = float(mx.y - mn.y), float(mx.z - mn.z)
+        aim = (float((mn.x + mx.x) / 2), float(mn.y), float(mn.z + 0.28 * H))
+        v = studio_def.view_dir(16.0, 6.0)
         dist = 3.0
         loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "fender":
@@ -515,6 +526,75 @@ def configure(sc, out_png, exposure):
     r.threads_mode = "AUTO"
 
 
+# The material groups a picture is cut into (--layers). A material's group is
+# read off its name as the game exports it; whatever matches none is "trim".
+LAYER_GROUPS = {
+    "paint": lambda m: m in ("paint", "carbon", "accent-stripe", "hot-stripe", "decal", "panel-gap", "seam"),
+    "glass": lambda m: m in ("glass", "sun-band"),
+    "lights": lambda m: m.startswith(("headlamp", "taillamp", "reflector")) or m in ("reverse-lamp", "indicator", "lamp-housing"),
+    "wheels": lambda m: m in ("tire", "hubcap", "disc") or m.startswith(("rim", "caliper")),
+}
+
+
+def layer_of(mat_name):
+    m = mat_name.split(".")[0]
+    for group, test in LAYER_GROUPS.items():
+        if test(m):
+            return group
+    return "trim"
+
+
+def render_masks(sc, imported, out_png):
+    """One white-on-black mask per group, from the same camera: every material is
+    swapped for a flat emission (white for the group, black for the rest), the
+    world and the studio's own objects go black, and the frame is drawn with the
+    same pixel filter so the masks' soft edges line up with the picture's."""
+    def flat(name, v):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        m.node_tree.nodes.clear()
+        out = m.node_tree.nodes.new("ShaderNodeOutputMaterial")
+        em = m.node_tree.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (v, v, v, 1)
+        em.inputs["Strength"].default_value = 1.0
+        m.node_tree.links.new(em.outputs["Emission"], out.inputs["Surface"])
+        return m
+    white, black = flat("mask-white", 1.0), flat("mask-black", 0.0)
+    car = set(imported)
+    slots = []  # (slot, group or None)
+    for o in sc.objects:
+        if o.type == "LIGHT":
+            o.hide_render = True
+            continue
+        if o.type != "MESH":
+            continue
+        if not o.material_slots:
+            o.data.materials.append(black)
+        for sl in o.material_slots:
+            slots.append((sl, layer_of(sl.material.name) if (o in car and sl.material) else None))
+    wn = sc.world.node_tree
+    wn.nodes.clear()
+    wo = wn.nodes.new("ShaderNodeOutputWorld")
+    wb = wn.nodes.new("ShaderNodeBackground")
+    wb.inputs["Color"].default_value = (0, 0, 0, 1)
+    wn.links.new(wb.outputs["Background"], wo.inputs["Surface"])
+    sc.cycles.samples = 24
+    sc.cycles.use_adaptive_sampling = False
+    sc.cycles.use_denoising = False
+    sc.cycles.max_bounces = 0
+    sc.render.use_freestyle = False
+    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.exposure = 0.0
+    written = []
+    for group in list(LAYER_GROUPS) + ["trim"]:
+        for sl, g in slots:
+            sl.material = white if g == group else black
+        sc.render.filepath = out_png[:-4] + f"-mask-{group}.png"
+        bpy.ops.render.render(write_still=True)
+        written.append(os.path.relpath(sc.render.filepath))
+    return written
+
+
 def valid_glb(path):
     """The header says the file is whole: magic, then the total length at byte 8."""
     try:
@@ -612,6 +692,9 @@ def render_car(rec):
     if args.keep_blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(args.glb_dir, f"{cid}.blend")), compress=True)
     log(f"{cid}: rendered in {took:.0f} s -> {out_png} ({os.path.getsize(out_png) / 1e6:.1f} MB)")
+    if args.layers:
+        masks = render_masks(sc, imported, out_png)
+        log(f"{cid}: {len(masks)} masks -> {os.path.dirname(out_png)}")
     return {"id": cid, "png": os.path.relpath(out_png), "seconds": round(took, 1), "polys": tris,
             "materials": mats, "images": images, "width": args.width, "height": args.height,
             "samples": args.samples, "view": sc.view_settings.view_transform, "exposure": exposure,
