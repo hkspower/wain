@@ -1818,3 +1818,15 @@ guaranteed to be the baseline commit's).
   shipped tile file carries none of the WIP markers). The WIP GRIDSTYLE section stays in `addons-src/wip/` and is not shipped.
 - Still held after 2026-12-11: nothing from the pending storefront or admin set is held now, except what the records above name as built-but-unreleased (the
   backend API release set behind the review gate, and the add-ons listed as NOT deployed in the older records).
+
+## Session record (2026-12-16: admin on a phone) — DEPLOYED 2026-12-16 13:14 UTC
+
+**DEPLOYED (owner: "deploy"): `deploy-20261216T131436Z-aceaa09`, DEPLOY_OK** (undo `compose --rollback deploy-20261216T131436Z-aceaa09`;
+`--only index.html,sw.js,assets,sporta-admin-brands.js,sporta-admin-brands.full.js`; 3 replaced, 34 added, no shrink, health identical before and after,
+products API 31). Live now = commit `aceaa09d`: Slides / Discounts / Brands editors keep Save in view (sticky bar), small admin links are 44 px targets,
+the Brands "View on site" link is 44 px (add-on), and APP FEEL 1217 in `src/admin/AdminApp.jsx` + `src/styles/admin-mobile.css`: phone bottom bar
+(Overview, Orders, Catalogue, Inventory, Menu), pull to refresh (remounts the screen; off on Settings, with a dialog, the drawer or a focused field),
+press feedback, screen fade, no tap flash or bounce. Not seen on a real phone. `profiles-screen-test` shell budget raised 35% -> 37%.
+**Still open: live `/account` answered "Page not found" after `deploy-20261216T113902Z-b4cdb74` (it showed the account page at 08:28 UTC); cause not found,
+the repo has no /account route; the owner has not answered the rollback question.** `/support` and `/exchange` redirect to `http://` (relative
+`RewriteRule` target in `public/.htaccess`; fix = absolute `https://www.sporta.com.kw/returns`, not made).
