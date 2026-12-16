@@ -130,8 +130,11 @@ def https_checks():
         age = re.search(r"max-age=(\d+)", value)
         check(S, "HSTS lasts at least a year",
               age and int(age.group(1)) >= 31536000, value)
-        check(S, "it covers subdomains", "includeSubDomains" in value, value)
-        check(S, "and is eligible for the preload list", "preload" in value, value)
+        # Owner's decision, 16 Dec 2026: includeSubDomains removed, because the subdomains
+        # quiz, quiz3d, cloud and files cannot all be forced onto HTTPS. Without it the
+        # header is not preload-eligible, so the pin is that it is absent.
+        check(S, "it does not cover subdomains (owner's decision)",
+              "includeSubDomains" not in value, value)
 
     # The preload list requires http://<bare> to reach https://<bare> — the
     # SAME host — before any redirect to www. Putting the canonical-host rule
