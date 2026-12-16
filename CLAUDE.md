@@ -1846,3 +1846,20 @@ again before `/account` is understood: the repo storefront has no /account page,
 `compose --rollback deploy-20261216T133951Z-2cd5cab`; `--only .htaccess`, 35,156 -> 35,316 bytes, health identical, products 31). The live `.htaccess` is now the
 branch's (the 11:39 redirect rule + the https target); every other live file is the pre-11:39 state (see the ROLLED BACK note above). Live check (fetch job, deleted):
 `/support`, `/support/` and `/exchange` answer 301 to `https://www.sporta.com.kw/returns` in one hop; `/returns`, `/account`, `/account?lang=en`, `/shop` 200.
+
+**ACCOUNT PAGE: CAUSE FOUND AND FIXED 2026-12-16 (owner: "fix account page"). The two notes above that say "cause not found" and "do NOT deploy HEAD again" are SUPERSEDED.**
+The live `/account` is NOT part of the React build. It is a standalone page written on the server on 14 Dec 2026: `site/sporta-account.html` (8,736 bytes) +
+`site/assets/sporta-account-6a2a53b169.js` (36,870 bytes; a second hash `sporta-account-419ef5e51f.js` is an unused earlier copy), reached by ONE hand-added line
+in the live root `.htaccess`: `RewriteRule ^account/?$ /sporta-account.html [END]` ("Added 14 Dec 2026"). The repo's `.htaccess` did not have it, so **every `.htaccess`
+deploy of 16 Dec removed the account page**: the 11:39 deploy (`b4cdb74`, not the build: a rollback of that deploy only brought it back because it restored the old
+`.htaccess`) and my 13:39 `.htaccess`-only deploy, after which I reported "`/account` 200" from a status-code fetch and did NOT render the page (a status code cannot
+tell this page from the app's "Page not found": it is 200 either way). Rule for live checks: render the page and read the h1 / a landmark, never only the status.
+Fix: the rule, the html and the js are in the repo now (`public/.htaccess` before the exchange/support redirect, `public/sporta-account.html`,
+`public/assets/sporta-account-6a2a53b169.js`, both files byte-for-byte the live ones, sha256 `de36ca20...` / `6a2a53b1...`); `test:htaccess-rules` holds it (987 checks, 0 FAIL;
+the first run of a batch can show 503s from the rig: rerun). **DEPLOYED 14:04 UTC: `deploy-20261216T140457Z-3fcf8f0`, DEPLOY_OK** (`--only .htaccess`, 35,316 -> 35,786 bytes;
+undo `compose --rollback deploy-20261216T140457Z-3fcf8f0`). Live check, RENDERED (Playwright on the VPS): `/account` h1 "Quick registration" / "تسجيل سريع", `#acc-root`,
+1 form with 3 inputs, no sideways scroll at 390 and 1280, no page error; `/support` lands on the Returns page in one hop; `/shop?lang=en` fine.
+So the branch HEAD is deployable again for the account page. Still live as of 14:04 UTC: the rollback state of 13:25 (old `index.html`, `sw.js`, `sporta-images.css`, admin full js) +
+the current `.htaccess`; NOT live: the admin phone changes (`aceaa09`) and the 11:39 changes other than the redirect, until the owner says "deploy". The page is a separate piece of
+code nobody reviewed in this repo (36 kB of vanilla JS: sign-up, sign-in, orders); it was not read line by line here. **Any deploy that replaces `.htaccess` must come from this repo's
+copy, which now carries the account rule: if the live `.htaccess` ever differs from the repo's in more than the release, diff them first (`diff` in a read-only job) before applying.**
