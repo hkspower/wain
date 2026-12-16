@@ -24,8 +24,8 @@
   --color-sand-800: #894825;
   --color-sand-900: #6f3d21;
 
-  /* Font stacks. next/font publishes each family under its own --ff-*
-     variable; these compose the fallbacks around them. They must be
+  /* Font stacks. src/app/fonts/fonts.css declares each family under its own
+     --ff-* variable at :root; these compose the fallbacks around them. They must be
      different names: --font-x: var(--font-x), … is a self-reference,
      which makes the property invalid at computed-value time and throws
      the whole declared fallback chain away. */
@@ -141,7 +141,7 @@
      the first family either, and fell through to a generic system sans
      rather than to the brand face sitting right next to it. Naming the
      Latin family before the generics pairs the two scripts properly in
-     both directions. No cycle: these read the raw next/font --ff-*
+     both directions. No cycle: these read the raw --ff-*
      variables, never the composed --font-* ones. */
   --font-arabic: var(--ff-arabic), "IBM Plex Sans Arabic", "Noto Sans Arabic",
     var(--ff-sans), ui-sans-serif, sans-serif;
