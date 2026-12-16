@@ -65,6 +65,8 @@ export const ASSETS = [
     what: "Shop card thumbnails, one per car, derived from the press renders." },
   { path: "public/images/shots", kind: "kept", ships: true, by: "—",
     what: "Icons, the manifest and the install art the browser asks for." },
+  { path: "public/icons", kind: "kept", ships: true, by: "—",
+    what: "The 192 and 512 px app icons the web manifest (src/app/manifest.ts) names." },
   { path: "public/models", kind: "kept", ships: true, by: "scripts/export-car-profiles.mjs",
     what: "Blender-authored shells, wheels, the patrol bar and the driver, plus build.json." },
   { path: "public/audio/music", kind: "kept", ships: true, by: "scripts/generate-music.mjs",
