@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import CookieNotice from "@/components/CookieNotice";
 import { hubHintOrigin } from "@/game/net";
 import { assetHintOrigin } from "@/game/cdn";
-import { fontClassNames } from "@/app/fonts";
+import "@/app/fonts/fonts.css";
 import "@/app/globals.css";
 
 /**
@@ -36,19 +36,20 @@ export function RootShell({
     preconnect(origin, { crossOrigin: "anonymous" });
   }
   return (
-    // The font variables go on <html>, not <body>: the composed stacks in
-    // globals.css live at :root and reference them, and a var() that is
-    // undefined on the element where it is substituted makes the whole
-    // declaration invalid — which silently dropped every family.
-    <html lang={lang} dir={dir} className={fontClassNames}>
+    // The font variables (--ff-*) are declared at :root by
+    // src/app/fonts/fonts.css, the element the composed stacks in
+    // globals.css live on: a var() that is undefined where it is
+    // substituted makes the whole declaration invalid, which once
+    // silently dropped every family.
+    <html lang={lang} dir={dir}>
       {/*
         Resolve the hub before the player needs it.
 
         This is the only host the game contacts that the browser has not
-        already looked up. The six font families above do not count:
-        next/font downloads them at build time and serves them from this
-        origin, so there is no runtime trip to fonts.gstatic.com to warm —
-        which is why there are no hints for them and should not be.
+        already looked up. The font families do not count: they are files
+        in this repository, served from this origin, so there is no
+        runtime trip to fonts.gstatic.com to warm — which is why there are
+        no hints for them and should not be.
 
         The hub connection is made at the worst moment there is. The
         player has just pressed "race online" and is watching a spinner
