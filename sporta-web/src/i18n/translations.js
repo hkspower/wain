@@ -223,6 +223,12 @@ export const translations = {
       close: 'Close',
       send: 'Send',
       placeholder: 'Ask about an order, delivery, returns…',
+      // What is WRITTEN in the empty box. Short on purpose: a textarea is as tall
+      // as its placeholder needs, so the long sentence wrapped to two lines on a
+      // 390px phone and the empty box stood 68px tall, then shrank to 46px the
+      // moment a letter was typed. The sentence above stays the box's accessible
+      // name, and this is its first words.
+      placeholderShort: 'Ask about an order…',
       greeting: 'Hello. I can check an order, explain delivery and returns, or help you find a size.',
       thinking: 'Checking…',
       // Said when /api cannot be reached at all. It points at a person,
@@ -253,6 +259,11 @@ export const translations = {
       speak: 'Speak to us',
       listening: 'Listening — tap to stop',
       micDenied: 'I could not hear you — the microphone is blocked in your browser. You can still type below.',
+      // TYPING 1217: the 500-character cap used to be silent — the keyboard simply
+      // stopped working. Shown for the last 50 characters only, so it is a warning
+      // and not a counter ticking beside every word.
+      charsLeft: (n) => `${n} characters left`,
+      charsFull: 'That is as long as a question can be. Send it, or shorten it.',
       // Hands-free: the reply is spoken aloud automatically when the question
       // was asked aloud. Off by default for typed questions.
       handsFree: 'Speak the replies',
@@ -741,6 +752,7 @@ export const translations = {
       close: 'إغلاق',
       send: 'إرسال',
       placeholder: 'اسأل عن طلبك أو التوصيل أو الإرجاع…',
+      placeholderShort: 'اسأل عن طلبك…',
       greeting: 'أهلًا بك. أقدر أتحقق من طلبك، أو أشرح لك التوصيل والإرجاع، أو أساعدك في اختيار المقاس.',
       thinking: 'جارٍ التحقق…',
       failed: 'تعذّر الوصول إلى المتجر الآن. حاول مرة أخرى أو اتصل بنا على \u2066+965 22091914\u2069.',
@@ -759,6 +771,8 @@ export const translations = {
       speak: 'كلّمنا',
       listening: 'أسمعك — اضغط للإيقاف',
       micDenied: 'ما قدرت أسمعك — المايك محظور في المتصفح. تقدر تكتب سؤالك بالأسفل.',
+      charsLeft: (n) => arabicCount(n, ['حرف واحد متبقٍ', 'حرفان متبقيان', 'أحرف متبقية', 'حرفًا متبقيًا']),
+      charsFull: 'وصلت إلى أطول سؤال ممكن. أرسله أو اختصره.',
       handsFree: 'اقرأ الردود بصوت',
       stages: {
         unfulfilled: 'قيد التجهيز',

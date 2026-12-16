@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
@@ -41,7 +41,37 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   const panelRef = useRef(null)
 
   useEffect(() => { inputRef.current?.focus() }, [])
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [log, busy])
+  // `nearest` and not `end`: the conversation lives in its own scroller, and
+  // `end` also scrolls every ANCESTOR that can scroll — on the floating panel
+  // that is the storefront page behind it, which jumped a little every time a
+  // message arrived.
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }) }, [log, busy])
+
+  // TYPING 1217: the box grows with the question instead of scrolling it out of
+  // sight. Measured on a 390px phone before this: a real 153-character question
+  // ("I ordered a hoodie … order number SP… can I change the size to large")
+  // was 1123px of text inside a 219px box, so the shopper could read back a
+  // fifth of what they had written and could not check their own order number.
+  // It grows to MAX_BOX and scrolls after that, so the conversation above it is
+  // never pushed off the screen.
+  const MAX_BOX = 120
+  const fitBox = () => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, MAX_BOX)}px`
+  }
+  useLayoutEffect(fitBox, [draft])
+  // The first measurement is taken with whatever font is on screen at that
+  // moment. The shop's Arabic and Latin faces arrive later, and the box kept
+  // the old number: measured 64px at rest on a phone where one line is 48.
+  // Re-measure when the fonts land and when the window changes shape.
+  useEffect(() => {
+    document.fonts?.ready?.then(fitBox).catch(() => {})
+    window.addEventListener('resize', fitBox)
+    return () => window.removeEventListener('resize', fitBox)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Escape closes it, and focus goes back where it came from — the panel is a
   // dialog, and a dialog you cannot leave by keyboard is a trap.
@@ -62,6 +92,11 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     if (!msg || busy) return
     if (spoken) setHandsFree(true)
     setDraft('')
+    // Back to the box, so a second question is one keystroke away rather than
+    // another click. Only where a pointer is the input device: on a phone this
+    // would re-open the keyboard over the answer the shopper just asked for.
+    if (!spoken && typeof window !== 'undefined'
+        && window.matchMedia?.('(pointer: fine)')?.matches) inputRef.current?.focus()
     setLog((l) => [...l, { from: 'me', text: msg }])
     setBusy(true)
     try {
@@ -124,7 +159,13 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {log.map((m, i) => (
           <div key={i} className={m.from === 'me' ? 'text-end' : ''}>
-            <div className={`inline-block max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
+            {/* `whitespace-pre-wrap` because the box now takes more than one
+                line: a question typed over three lines is shown as it was
+                written, not folded into one. `break-words` keeps an order
+                number or a link inside the bubble, and dir="auto" lets an
+                English order number in an Arabic conversation (and the reverse)
+                align by its own text rather than by the page. */}
+            <div dir="auto" className={`inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-start text-sm ${
               m.from === 'me'
                 ? 'bg-brand text-ink'
                 : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'}`}>
@@ -135,7 +176,27 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} cart={cart} ar={ar} />}
           </div>
         ))}
-        {busy && <p className="text-sm text-slate-600 dark:text-slate-300">{T.thinking}</p>}
+        {/* The wait, shaped like what it is: a reply being written, in the same
+            bubble the reply will arrive in, so the conversation does not jump
+            when the words land. The dots are decoration (aria-hidden) and the
+            sentence is what a screen reader hears, once, from the live region
+            around this list. Without motion they simply sit there — still a
+            visible "it is working", which a spinner that does not spin is not. */}
+        {busy && (
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-2xl bg-slate-100 px-3 py-3 dark:bg-slate-800">
+              <span className="sr-only">{T.thinking}</span>
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  style={{ animationDelay: `${i * 160}ms` }}
+                  className="h-1.5 w-1.5 rounded-full bg-slate-500 motion-safe:animate-bounce dark:bg-slate-400"
+                />
+              ))}
+            </div>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -168,21 +229,56 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       )}
 
       <form onSubmit={(e) => { e.preventDefault(); send() }}
-        className="flex gap-2 border-t border-slate-200 p-3 dark:border-slate-700">
+        className="flex items-end gap-2 border-t border-slate-200 p-3 dark:border-slate-700">
         <Mic lang={lang} T={T} disabled={busy}
              onHeard={(said) => send(said, true)}
              onDenied={() => setLog((l) => [...l, { from: 'ai', text: T.micDenied }])} />
-        <input
-          ref={inputRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          maxLength={500}
-          placeholder={T.placeholder}
-          aria-label={T.placeholder}
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white"
-        />
+        <div className="min-w-0 flex-1">
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            // Enter sends, because this is a conversation and not a form:
+            // every chat the shopper already uses works this way. Shift+Enter
+            // (and Ctrl/Cmd+Enter) make a new line for the rare long question.
+            // `isComposing` is the guard a Japanese or Chinese keyboard needs:
+            // Enter there CHOOSES a candidate word, and sending on it would cut
+            // the sentence in half mid-word.
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent?.isComposing) return
+              e.preventDefault()
+              send()
+            }}
+            maxLength={500}
+            dir="auto"
+            enterKeyHint="send"
+            autoComplete="off"
+            autoCapitalize="sentences"
+            aria-describedby={draft.length >= 450 ? 'sporta-ai-left' : undefined}
+            placeholder={T.placeholderShort || T.placeholder}
+            aria-label={T.placeholder}
+            // `resize-none` because the height is ours to decide (it follows
+            // the text); 16px type, so iOS does not zoom the page on focus.
+            // No min-height: `scrollHeight` counts it, so a 44px floor made
+            // every empty box 44px + its own padding (measured 64px at rest on
+            // a phone). One line of 16px type with py-3 is 46px on its own,
+            // which is the tap target anyway. The px cap matches MAX_BOX
+            // exactly; the page's rem scales with the viewport, so 7.5rem
+            // would not.
+            className="block max-h-[120px] w-full resize-none overflow-y-auto rounded-xl border border-slate-300 px-3 py-3 text-base leading-snug dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+          />
+          {/* The cap was silent: at 500 characters the keyboard simply stopped
+              working, with nothing on screen to say why. The count appears for
+              the last 50 and is read out when focus is in the box. */}
+          {draft.length >= 450 && (
+            <p id="sporta-ai-left" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {draft.length >= 500 ? T.charsFull : T.charsLeft(500 - draft.length)}
+            </p>
+          )}
+        </div>
         <button type="submit" disabled={busy || !draft.trim()}
-          className="btn btn-primary shrink-0 px-4 py-2 text-sm disabled:opacity-40">{T.send}</button>
+          className="btn btn-primary shrink-0 px-4 py-2.5 text-sm disabled:opacity-40">{T.send}</button>
       </form>
     </div>
   )

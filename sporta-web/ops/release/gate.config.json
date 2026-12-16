@@ -2207,6 +2207,21 @@
       ]
     },
     {
+      "name": "assistant-typing",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 900,
+      "minOk": 73,
+      "parse": "auto",
+      "measuredSec": 110,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
       "name": "ai-layout-1211",
       "needs": "browser",
       "parallelSafe": false,
@@ -4000,11 +4015,10 @@
       "parallelSafe": true,
       "timeoutSec": 120,
       "minOk": 10,
-      "note": "10 ok since 7b7954ee (no pixel or side cap, owner decision 2026-12-04); 11 was the 6000 px version",
+      "note": "PHP CLI only, no database",
       "parse": "auto",
       "measuredSec": 0,
       "quick": true,
-      "note": "PHP CLI only, no database",
       "triggers": [
         "dropin/php-store/photo-limits.php",
         "dropin/php-store/admin.php"
@@ -4152,7 +4166,10 @@
       "parse": "auto",
       "measuredSec": 3,
       "quick": false,
-      "triggers": ["@php-all", "dropin/php-store/seo-page.php"]
+      "triggers": [
+        "@php-all",
+        "dropin/php-store/seo-page.php"
+      ]
     },
     {
       "name": "product-missing-values",
@@ -4163,7 +4180,10 @@
       "parse": "auto",
       "measuredSec": 2,
       "quick": false,
-      "triggers": ["@php-all", "dropin/php-store/product-listable.php"]
+      "triggers": [
+        "@php-all",
+        "dropin/php-store/product-listable.php"
+      ]
     },
     {
       "name": "support-staff-name",
@@ -4174,7 +4194,10 @@
       "parse": "auto",
       "measuredSec": 2,
       "quick": false,
-      "triggers": ["@php-all", "dropin/php-store/support.php"]
+      "triggers": [
+        "@php-all",
+        "dropin/php-store/support.php"
+      ]
     },
     {
       "name": "product-card-1202",
@@ -4257,6 +4280,9 @@
       "name": "db-center",
       "reason": "private MariaDB (110 checks); run by hand with the Database center"
     },
-    {"name": "seo-1202-render", "reason": "JSONLD-1202, the structured data of the product pages (SEO S-08), is held back from the 2026-12-10 snapshot: the owner has not decided its return-window wording. Measured 2026-12-10: 21 of the 49 checks fail, all on that held-back structured-data code (and its mutants); the 28 checks of the CATALOGUE-1118 page (the \"Page not found\" fix) pass. Run by hand with the live capture; put back in suites when JSONLD-1202 ships."}
+    {
+      "name": "seo-1202-render",
+      "reason": "JSONLD-1202, the structured data of the product pages (SEO S-08), is held back from the 2026-12-10 snapshot: the owner has not decided its return-window wording. Measured 2026-12-10: 21 of the 49 checks fail, all on that held-back structured-data code (and its mutants); the 28 checks of the CATALOGUE-1118 page (the \"Page not found\" fix) pass. Run by hand with the live capture; put back in suites when JSONLD-1202 ships."
+    }
   ]
 }
