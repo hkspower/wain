@@ -41,3 +41,16 @@ zip's files over the site. It does not delete anything.
 - **Not in this zip:** `nizam.html`, `nokhatha.html` and `admin.html`, which also carry the new border token.
   They need their own zips.
 - **Files** are `0644`, so the deployer keeps the modes.
+
+## The service worker (16 December)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-worker-dcd8c4a4.zip` | `sw.js` | `dcd8c4a4ed4b326b86a727dd1d9d8fa49347ddfb825c9a8d0c7c38c68808a982` |
+
+- **The worker** as it stands on `claude/almuhalla-code-editor-hbzc8z` at the commit that adds this zip. Page
+  navigations are network-first, so a deployed page reaches visitors at once. The cache name is `nokhatha-v40`,
+  so the old cache is cleared when the new worker activates.
+- **Replaces** the worker the server holds now (`almuhallab-v218-lock14`). The company page and the portal both
+  register `sw.js`, so this one file serves both.
+- **File** is `0644`, so the deployer keeps the mode.

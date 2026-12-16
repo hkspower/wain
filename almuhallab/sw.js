@@ -1,7 +1,9 @@
-/* النوخذة service worker — precache the app shell, serve cache-first, refresh in background. */
+/* النوخذة service worker — precache the app shell. Page navigations are network-first, so a deployed
+   page reaches the visitor at once; other same-origin files are served from cache and refreshed in the
+   background. */
 "use strict";
 
-var CACHE = "nokhatha-v39";
+var CACHE = "nokhatha-v40";
 var ASSETS = [
   "./",
   "index.html",
@@ -51,6 +53,27 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Page navigations go to the network first. The cache answers only when the network cannot, so a
+  // page that was just deployed is what the visitor sees. (Cache-first here kept returning the last
+  // copy seen, until a second visit.)
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req, { cache: "reload" }).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        // Offline: the page itself if it was cached, otherwise the app shell.
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || caches.match("index.html");
+        });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (cached) {
       // Stale-while-revalidate: serve the cache immediately, refresh it in the background.
@@ -60,11 +83,7 @@ self.addEventListener("fetch", function (event) {
           caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
         }
         return res;
-      }).catch(function () {
-        // Offline and uncached: fall back to the app shell for page navigations.
-        if (req.mode === "navigate") return caches.match("index.html");
-        return cached;
-      });
+      }).catch(function () { return cached; });
       return cached || refresh;
     })
   );
