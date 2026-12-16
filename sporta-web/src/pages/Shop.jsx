@@ -7,6 +7,28 @@ import { useCatalogue } from '../lib/useCatalogue'
 import ProductCard from '../components/ProductCard'
 import { usePageMeta, itemListJsonLd, breadcrumbJsonLd, graph } from '../lib/seo'
 
+// The description a category page gives a search result. A name alone ("Men", 3 characters) told a searcher nothing; these say
+// what is on the page and the delivery promise the shop makes elsewhere (within 24 hours in Kuwait). Keyed by the category id;
+// a category without an entry falls back to its name. The Arabic is new copy: a native reader should check it before release.
+const CATEGORY_DESCRIPTIONS = {
+  men: {
+    en: "Men's sportswear from Sporta in Kuwait: training tops, hoodies, jackets and shorts. Delivery within 24 hours in Kuwait.",
+    ar: 'ملابس رياضية للرجال من سبورتا في الكويت: تيشيرتات تدريب، هوديز، جاكيتات وشورتات. التوصيل خلال 24 ساعة داخل الكويت.',
+  },
+  women: {
+    en: "Women's activewear from Sporta in Kuwait: leggings, tops and jackets. Delivery within 24 hours in Kuwait.",
+    ar: 'ملابس رياضية للنساء من سبورتا في الكويت: ليقنز، بلوزات وجاكيتات. التوصيل خلال 24 ساعة داخل الكويت.',
+  },
+  outerwear: {
+    en: 'Hoodies and jackets from Sporta in Kuwait. Delivery within 24 hours in Kuwait.',
+    ar: 'هوديز وجواكيت من سبورتا في الكويت. التوصيل خلال 24 ساعة داخل الكويت.',
+  },
+  accessories: {
+    en: 'Gym and sports accessories from Sporta in Kuwait. Delivery within 24 hours in Kuwait.',
+    ar: 'إكسسوارات رياضية للصالة والتمارين من سبورتا في الكويت. التوصيل خلال 24 ساعة داخل الكويت.',
+  },
+}
+
 export default function Shop() {
   const { lang, t } = useLang()
   const [sort, setSort] = useState('newest')
@@ -49,7 +71,7 @@ export default function Shop() {
     // Was one string with an Arabic sentence bolted on the end, which reads
     // as neither language to a searcher in either.
     // A category page says only what it is: its name (the shop's own description stays on the All page).
-    description: picked ? picked.name[lang] : t.seo.shop,
+    description: picked ? (CATEGORY_DESCRIPTIONS[picked.id]?.[lang] ?? picked.name[lang]) : t.seo.shop,
     path: '/shop',
     jsonLd,
   })

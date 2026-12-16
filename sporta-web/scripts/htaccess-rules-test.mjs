@@ -449,7 +449,9 @@ const htRoutes = htRoutesLine ? htRoutesLine[1].split('|') : []
 const SPA_FIXED = ['/shop', '/cart', '/checkout', '/about', '/contact', '/wishlist', '/track', '/returns', '/terms', '/privacy', '/review', '/payment/result']
 const SPA_PARAM = ['/product/anything', '/product/%D8%AD%D8%B0%D8%A7%D8%A1', '/invoice/ABC123', '/invoice/a1B2c3']
 // In the .htaccess list, with no screen in this repo's App.jsx (the live storefront has them): still routed.
-const SPA_BACKLOG = ['/account', '/support', '/exchange', '/catalogue']
+const SPA_BACKLOG = ['/account', '/catalogue']
+// /support and /exchange have no page: they are a one-hop 301 to /returns (public/.htaccess, the rule before the known-route list).
+const REDIRECTED_TO_RETURNS = ['/support', '/exchange']
 const SPA_ADMIN = ['/backends', '/backends/orders', '/backends/orders/', '/backends/a/b/c']
 const NOT_ROUTES = ['/nope', '/nope/deep/path', '/Shop', '/SHOP', '/Cart', '/shop/x', '/shop.html', '/product/', '/product/a/b', '/invoice/', '/invoice/AB-1',
   '/invoice/' + 'A'.repeat(31), '/payment/result/x', '/payment', '/terms/x', '/backends/', '/backends//', '/Backends', '/BACKENDS/x', '/favicon.gif', '/apple-touch-icon-precomposed.png',
@@ -597,6 +599,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('home + query', '/?lang=en', okRoute)
   await run('home + query', '/?x=1&y=%D8%B3', okRoute)
   for (const p of [...SPA_FIXED, ...SPA_BACKLOG]) { await run('route', p, okRoute); await run('route, trailing slash', `${p}/`, okRoute) }
+  for (const p of REDIRECTED_TO_RETURNS) { await run('retired page: one 301 to /returns', p, { s: 301, h: { location: /\/returns$/ } }); await run('retired page, trailing slash', `${p}/`, { s: 301, h: { location: /\/returns$/ } }) }
   for (const p of SPA_PARAM) await run('parameterised route', p, okRoute)
   await run('param route, trailing slash', '/product/anything/', okRoute)
   await run('param route, trailing slash', '/invoice/ABC123/', okRoute)
