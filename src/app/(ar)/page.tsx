@@ -31,12 +31,12 @@ export default function ArabicHome() {
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night-950/40 via-night-950/60 to-night-950" />
         <div className="relative mx-auto w-full max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-36">
-          <p className="mb-4 inline-flex items-center rounded-full border border-brand-900 bg-night-900/80 px-4 py-1.5 text-sm font-medium text-brand-400">
+          <p className="mb-4 inline-flex items-center rounded-full border border-accent-900 bg-night-900/80 px-4 py-1.5 text-sm font-medium text-accent-400">
             {AR.home.kicker}
           </p>
           <h1 className="site-h mx-auto max-w-3xl text-4xl font-bold text-white sm:text-6xl">
             {AR.home.title}{" "}
-            <span className="whitespace-nowrap bg-gradient-to-l from-brand-600 to-brand-400 bg-clip-text text-transparent">
+            <span className="whitespace-nowrap bg-gradient-to-l from-accent-600 to-accent-400 bg-clip-text text-transparent">
               {AR.home.titleAccent}
             </span>
           </h1>
@@ -92,7 +92,7 @@ export default function ArabicHome() {
         <div className="mt-10 grid gap-8 sm:grid-cols-3">
           {HOWTO.steps.slice(0, 3).map((s) => (
             <div key={s.icon} className="relative rounded-2xl border border-white/10 p-6">
-              <span className="absolute -top-4 start-6 grid size-8 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
+              <span className="absolute -top-4 start-6 grid size-8 place-items-center rounded-full bg-accent-600 text-sm font-bold text-white">
                 {s.icon}
               </span>
               <h3 className="site-h mt-2 font-bold text-white">{s.title.ar}</h3>
@@ -104,11 +104,11 @@ export default function ArabicHome() {
 
       {/* CTA */}
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-brand-700 to-brand-500 px-6 py-14 text-center shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-accent-700 to-accent-500 px-6 py-14 text-center shadow-xl">
           <h2 className="site-h text-3xl font-bold text-white sm:text-4xl">{CTA.heading.ar}</h2>
           <p className="mx-auto mt-3 max-w-md text-white site-copy">{CTA.body.ar}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/race" className="inline-block rounded-xl bg-night-900 px-7 py-3 font-bold text-brand-400 shadow-md transition hover:bg-night-800">
+            <Link href="/race" className="inline-block rounded-xl bg-night-900 px-7 py-3 font-bold text-accent-400 shadow-md transition hover:bg-night-800">
               {CTA.play.ar} ←
             </Link>
             <Link href="/hub" className="inline-block rounded-xl border border-white/40 px-7 py-3 font-bold text-white transition hover:bg-white/10">

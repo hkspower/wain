@@ -51,7 +51,7 @@ export default function FeatureIcon({ emoji, className = "size-7" }: { emoji: st
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={`${className} text-brand-400`}
+      className={`${className} text-accent-400`}
     >
       {PATHS[name]}
     </svg>

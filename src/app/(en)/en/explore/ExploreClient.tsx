@@ -56,7 +56,7 @@ export default function ExploreClient() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search places or areas…"
           aria-label="Search places, areas or vibes, in English or Arabic"
-          className="w-full rounded-2xl border border-white/15 bg-night-900 py-3.5 pl-12 pr-4 text-white shadow-sm outline-none transition placeholder:text-white/85 focus:border-brand-700 focus:ring-4 focus:ring-brand-600/40"
+          className="w-full rounded-2xl border border-white/15 bg-night-900 py-3.5 pl-12 pr-4 text-white shadow-sm outline-none transition placeholder:text-white/85 focus:border-accent-700 focus:ring-4 focus:ring-accent-600/40"
         />
       </div>
 
@@ -66,8 +66,8 @@ export default function ExploreClient() {
           onClick={() => setCategory("All")}
           className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
             category === "All"
-              ? "bg-brand-600 text-white shadow-sm"
-              : "border border-white/15 bg-night-900 text-white/85 hover:border-brand-800 hover:text-brand-400"
+              ? "bg-accent-600 text-white shadow-sm"
+              : "border border-white/15 bg-night-900 text-white/85 hover:border-accent-800 hover:text-accent-400"
           }`}
         >
           All
@@ -78,8 +78,8 @@ export default function ExploreClient() {
             onClick={() => setCategory(cat.name)}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               category === cat.name
-                ? "bg-brand-600 text-white shadow-sm"
-                : "border border-white/15 bg-night-900 text-white/85 hover:border-brand-800 hover:text-brand-400"
+                ? "bg-accent-600 text-white shadow-sm"
+                : "border border-white/15 bg-night-900 text-white/85 hover:border-accent-800 hover:text-accent-400"
             }`}
           >
             {cat.emoji} {cat.name}
@@ -106,7 +106,7 @@ export default function ExploreClient() {
               setQuery("");
               setCategory("All");
             }}
-            className="mt-6 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+            className="mt-6 rounded-xl bg-accent-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-700"
           >
             Clear filters
           </button>

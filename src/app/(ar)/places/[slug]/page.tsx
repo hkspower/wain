@@ -39,7 +39,7 @@ export default async function ArabicPlacePage({ params }: Props) {
   return (
     <div dir="rtl" lang="ar" className="grn-ar mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <nav className="mb-6 text-sm text-white/85">
-        <Link href="/explore" className="-my-3.5 inline-block py-3.5 transition hover:text-brand-400">{AR.place.crumb}</Link>
+        <Link href="/explore" className="-my-3.5 inline-block py-3.5 transition hover:text-accent-400">{AR.place.crumb}</Link>
         <span className="mx-2">/</span>
         <span>{place.nameAr}</span>
       </nav>
@@ -57,8 +57,8 @@ export default async function ArabicPlacePage({ params }: Props) {
           <p className="mt-1 text-lg text-white/75">{place.name}</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-brand-400">{cat.name}</span>
-          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-brand-400">
+          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-accent-400">{cat.name}</span>
+          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-accent-400">
             {AR.place.kd} {"•".repeat(place.priceLevel)}
           </span>
         </div>
@@ -73,7 +73,7 @@ export default async function ArabicPlacePage({ params }: Props) {
           <ul className="mt-3 space-y-2">
             {t.highlights.map((h) => (
               <li key={h} className="flex items-start gap-2 text-sm text-white/85">
-                <span className="mt-0.5 text-brand-400">✓</span>
+                <span className="mt-0.5 text-accent-400">✓</span>
                 {h}
               </li>
             ))}
@@ -101,7 +101,7 @@ export default async function ArabicPlacePage({ params }: Props) {
                   <span className="text-5xl">{p.emoji}</span>
                 </div>
                 <div className="p-4">
-                  <h3 className="site-h font-bold text-white group-hover:text-brand-400">{p.nameAr}</h3>
+                  <h3 className="site-h font-bold text-white group-hover:text-accent-400">{p.nameAr}</h3>
                   <p className="mt-1 site-card-text">{PLACES_AR[p.slug].tagline}</p>
                 </div>
               </Link>
@@ -111,7 +111,7 @@ export default async function ArabicPlacePage({ params }: Props) {
       )}
 
       <div className="mt-12 text-center">
-        <Link href="/explore" className="inline-block rounded-xl border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:border-brand-800 hover:text-brand-400">
+        <Link href="/explore" className="inline-block rounded-xl border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:border-accent-800 hover:text-accent-400">
           {AR.place.back}
         </Link>
       </div>

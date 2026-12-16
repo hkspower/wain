@@ -37,7 +37,7 @@ export default function ArabicAbout() {
           </p>
         </div>
         <div className="mt-12">
-          <Link href="/race" className="inline-block rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-brand-700">
+          <Link href="/race" className="inline-block rounded-xl bg-accent-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-accent-700">
             {AR.about.start} ←
           </Link>
         </div>

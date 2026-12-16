@@ -36,7 +36,7 @@ export default async function PlacePage({ params }: Props) {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       {/* Breadcrumb */}
       <nav className="mb-6 text-sm text-white/85">
-        <Link href="/en/explore" className="-my-3.5 inline-block py-3.5 transition hover:text-brand-400">
+        <Link href="/en/explore" className="-my-3.5 inline-block py-3.5 transition hover:text-accent-400">
           Explore
         </Link>
         <span className="mx-2">/</span>
@@ -64,10 +64,10 @@ export default async function PlacePage({ params }: Props) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-brand-400">
+          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-accent-400">
             {place.category}
           </span>
-          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-brand-400">
+          <span className="rounded-full bg-night-800 px-3 py-1.5 text-sm font-semibold text-accent-400">
             KD {"•".repeat(place.priceLevel)}
           </span>
         </div>
@@ -84,7 +84,7 @@ export default async function PlacePage({ params }: Props) {
           <ul className="mt-3 space-y-2">
             {place.highlights.map((h) => (
               <li key={h} className="flex items-start gap-2 text-sm text-white/85">
-                <span className="mt-0.5 text-brand-400">✓</span>
+                <span className="mt-0.5 text-accent-400">✓</span>
                 {h}
               </li>
             ))}
@@ -117,7 +117,7 @@ export default async function PlacePage({ params }: Props) {
       <div className="mt-12 text-center">
         <Link
           href="/en/explore"
-          className="inline-block rounded-xl border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:border-brand-800 hover:text-brand-400"
+          className="inline-block rounded-xl border border-white/15 px-6 py-3 font-semibold text-white/85 transition hover:border-accent-800 hover:text-accent-400"
         >
           ← Back to explore
         </Link>

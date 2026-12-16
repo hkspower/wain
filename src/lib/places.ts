@@ -42,7 +42,7 @@ export const places: Place[] = [
     rating: 4.7,
     priceLevel: 2,
     emoji: "🗼",
-    gradient: "from-sky-400 via-cyan-500 to-brand-600",
+    gradient: "from-sky-400 via-cyan-500 to-accent-600",
     tagline: "The icon of Kuwait, 187 metres above the Gulf.",
     description:
       "The three striking towers on the Arabian Gulf shoreline are Kuwait's most recognisable landmark. Ride up to the viewing sphere for a 360° panorama of the city and sea, then stay for dinner in the revolving restaurant.",
@@ -76,7 +76,7 @@ export const places: Place[] = [
     rating: 4.6,
     priceLevel: 1,
     emoji: "🌳",
-    gradient: "from-lime-400 via-emerald-500 to-brand-700",
+    gradient: "from-lime-400 via-emerald-500 to-accent-700",
     tagline: "The green lung of the capital.",
     description:
       "The largest urban park in Kuwait, with botanical gardens, lakes, two museums, jogging tracks, and open-air concerts. A favourite spot for a cool evening walk in the heart of the city.",
@@ -110,7 +110,7 @@ export const places: Place[] = [
     rating: 4.9,
     priceLevel: 1,
     emoji: "🕌",
-    gradient: "from-teal-400 via-brand-500 to-brand-800",
+    gradient: "from-teal-400 via-accent-500 to-accent-800",
     tagline: "Kuwait's largest mosque, a masterpiece of Islamic art.",
     description:
       "Covering 45,000 square metres, the Grand Mosque dazzles with Andalusian-inspired calligraphy, a vast central dome, and serene courtyards. Free guided tours welcome visitors of all backgrounds.",
@@ -142,7 +142,7 @@ export const places: Place[] = [
     rating: 4.8,
     priceLevel: 2,
     emoji: "🎭",
-    gradient: "from-slate-400 via-slate-500 to-brand-900",
+    gradient: "from-slate-400 via-slate-500 to-accent-900",
     tagline: "The opera house of the Gulf.",
     description:
       "A jewel-like complex of theatres and concert halls wrapped in geometric Islamic patterns. Catch an opera, a symphony, or simply admire the architecture reflecting in the surrounding pools.",

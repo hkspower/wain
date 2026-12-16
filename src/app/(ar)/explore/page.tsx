@@ -33,7 +33,7 @@ export default function ArabicExplore() {
                 </span>
               </div>
               <div className="p-4">
-                <h2 className="site-h font-bold text-white group-hover:text-brand-400">{p.nameAr}</h2>
+                <h2 className="site-h font-bold text-white group-hover:text-accent-400">{p.nameAr}</h2>
                 <p className="site-card-text">{cat.name} · {AR_AREAS[p.area] ?? p.area}</p>
                 <p className="mt-2 site-card-text">{t.tagline}</p>
               </div>

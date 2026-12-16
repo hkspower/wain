@@ -26,7 +26,7 @@ export default function AboutPage() {
             ) means <em>&ldquo;the night racers&rdquo;</em>. It is a street
             racing game set on Kuwait&apos;s Gulf Road, where the city keeps
             going long after the traffic should have stopped:{" "}
-            <strong className="text-brand-400">
+            <strong className="text-accent-400">
               the Gulf Road, after dark.
             </strong>
           </p>
@@ -86,7 +86,7 @@ export default function AboutPage() {
         <div className="mt-12">
           <Link
             href="/race"
-            className="inline-block rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700"
+            className="inline-block rounded-xl bg-accent-600 px-6 py-3 font-semibold text-white shadow-md shadow-accent-600/20 transition hover:bg-accent-700"
           >
             Play now →
           </Link>

@@ -26,14 +26,14 @@ export default function PlaceCard({ place, heading = "h3" }: { place: Place; hea
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <Heading className="site-h font-bold text-white group-hover:text-brand-400">
+            <Heading className="site-h font-bold text-white group-hover:text-accent-400">
               {place.name}
             </Heading>
             <p className="site-card-text text-left" dir="rtl" lang="ar">
               {place.nameAr}
             </p>
           </div>
-          <span className="shrink-0 text-sm font-medium text-brand-400">
+          <span className="shrink-0 text-sm font-medium text-accent-400">
             {"KD".padEnd(2)}
             {"•".repeat(place.priceLevel)}
           </span>
@@ -42,7 +42,7 @@ export default function PlaceCard({ place, heading = "h3" }: { place: Place; hea
         <p className="mt-2 line-clamp-2 site-card-text">{place.tagline}</p>
 
         <div className="mt-3 flex items-center gap-2 text-xs text-white/85">
-          <span className="rounded-full bg-night-800 px-2.5 py-1 font-medium text-brand-400">
+          <span className="rounded-full bg-night-800 px-2.5 py-1 font-medium text-accent-400">
             {place.category}
           </span>
           <span>📍 {place.area}</span>

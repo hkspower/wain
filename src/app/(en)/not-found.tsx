@@ -14,7 +14,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/en/explore"
-        className="mt-8 rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-brand-700"
+        className="mt-8 rounded-xl bg-accent-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-accent-700"
       >
         Find a real place →
       </Link>

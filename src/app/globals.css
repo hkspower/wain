@@ -13,6 +13,21 @@
   --color-brand-900: #4a0a10;
   --color-brand-950: #220508;
 
+  /* The website's accent: the wordmark's amber (#ffbb33), with the
+     steps either side of it. Website pages use this; the game's own
+     screens keep the brand red above. */
+  --color-accent-50: #2b1d05;
+  --color-accent-100: #3d2a08;
+  --color-accent-200: #5e410b;
+  --color-accent-300: #8f620d;
+  --color-accent-400: #ffbb33;
+  --color-accent-500: #f5ad22;
+  --color-accent-600: #e09a12;
+  --color-accent-700: #b87d0c;
+  --color-accent-800: #8a5e08;
+  --color-accent-900: #5c3e05;
+  --color-accent-950: #2e1f02;
+
   --color-sand-50: #fdf9f0;
   --color-sand-100: #faf0db;
   --color-sand-200: #f4ddb6;
@@ -1593,15 +1608,15 @@ html[data-cluster-theme="neon"] .tach-cluster {
   height: 2.25rem;
   white-space: nowrap;
   border-radius: 0.5rem;
-  background: var(--color-brand-600);
+  background: var(--color-accent-400);
   padding: 0 0.875rem;
   line-height: 1.4;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #fff;
+  color: #1a0f00;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
-.site-cta:hover { background: var(--color-brand-700); }
+.site-cta:hover { background: var(--color-accent-500); }
 .site-menu { display: none; position: relative; }
 .site-menu-button {
   display: inline-flex;
@@ -1714,7 +1729,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
     linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015)),
     #141416;
   border: 1px solid rgb(255 255 255 / 0.13);
-  border-left: 3px solid var(--color-brand-600);
+  border-left: 3px solid var(--color-accent-400);
   border-radius: 0.85rem;
   box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.9);
 }
@@ -1731,21 +1746,21 @@ html[data-cluster-theme="neon"] .tach-cluster {
 }
 .site-btn:hover { transform: translateY(-1px); }
 .site-btn-primary {
-  background: linear-gradient(180deg, var(--color-brand-400), var(--color-brand-600));
-  color: #fff;
-  box-shadow: 0 12px 30px -12px rgb(225 29 46 / 0.85);
+  background: linear-gradient(180deg, var(--color-accent-400), var(--color-accent-600));
+  color: #1a0f00;
+  box-shadow: 0 12px 30px -12px rgb(255 187 51 / 0.6);
 }
-.site-btn-primary:hover { box-shadow: 0 16px 36px -12px rgb(225 29 46 / 0.95); }
+.site-btn-primary:hover { box-shadow: 0 16px 36px -12px rgb(255 187 51 / 0.75); }
 .site-btn-ghost {
   border: 1px solid rgb(255 255 255 / 0.25);
   color: #fff;
   background: rgb(255 255 255 / 0.05);
 }
 .site-btn-ghost:hover { background: rgb(255 255 255 / 0.12); }
-/* The HUD rule under a section heading: a red line that fades out. */
+/* The HUD rule under a section heading: an amber line that fades out. */
 .site-rule {
   height: 2px;
   width: 4rem;
   margin-top: 0.75rem;
-  background: linear-gradient(90deg, var(--color-brand-600), transparent);
+  background: linear-gradient(90deg, var(--color-accent-400), transparent);
 }

@@ -4,7 +4,7 @@ import { AR } from "@/lib/i18n";
 
 export default function Footer({ lang }: { lang: "en" | "ar" }) {
   const ar = lang === "ar";
-  const link = "inline-flex min-h-11 items-center transition hover:text-brand-400";
+  const link = "inline-flex min-h-11 items-center transition hover:text-accent-400";
   return (
     <footer className="border-t border-white/10 bg-night-800">
       <div className="site-container site-footer">
