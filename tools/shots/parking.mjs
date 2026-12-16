@@ -15,6 +15,8 @@
 //   bays   a low three-quarter on the six bays with the shop behind them
 //   wide   from the road side, taking in the whole forecourt
 //   along  from the pump island looking along the row of bays
+//   cars   square on to the row, from between the pumps and the bays
+// BASE sets the server (default http://localhost:3000).
 // Written as <OUT>/parking-st<STATION>-<hour>-<view>.png. The player,
 // traffic and rival are parked half a lap away and the player's car hidden,
 // so the frame is the forecourt and whatever the world has put on it.
@@ -50,7 +52,7 @@ await page.addInitScript(() => {
   localStorage.setItem("gulf-road-nights-onboarded", "2");
   localStorage.setItem("gulf-road-nights-coach", "3");
 });
-await page.goto("http://localhost:3000/race", { waitUntil: "domcontentloaded" });
+await page.goto(`${process.env.BASE ?? "http://localhost:3000"}/race`, { waitUntil: "domcontentloaded" });
 await page.getByText(/START ENGINE|CONTINUE/).first().click();
 await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 900000 });
 await page.evaluate(() => window.__grnEngine?.skipCinematic?.());
@@ -105,6 +107,9 @@ for (const st of STATIONS) {
           eye = L(7.5, 1.5, -11); look = L(-7, 0.9, -1); fov = 58;
         } else if (view === "wide") {
           eye = L(26, 3.2, -4); look = L(-5, 2.4, 0); fov = 66;
+        } else if (view === "cars") {
+          // From between the pumps and the bays, square on to the row.
+          eye = L(1.2, 1.7, 0); look = L(-7, 0.8, 0); fov = 78;
         } else {
           eye = L(1.5, 1.4, 11); look = L(-6, 1.0, -4); fov = 62;
         }

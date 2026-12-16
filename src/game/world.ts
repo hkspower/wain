@@ -3121,6 +3121,102 @@ function fuelStation(): THREE.Group {
         g.add(pad);
       }
     }
+
+    // Parked cars, nose-in to the shop against the wheel stops. Each is a
+    // side profile extruded across its width (bonnet, raked screen, roof,
+    // boot or hatch), a glass cabin and four wheels: a forecourt's cars
+    // are scenery seen from the road, and a full car shell is ninety
+    // meshes. Colours and kinds are fixed by bay, not drawn from the
+    // world's random stream, so adding them moves nothing built after
+    // them. The accessible bay (2) and the far bay (4) stay empty, as a
+    // half-full lot is.
+    {
+      const CAR_L = 4.2, CAR_W = 1.78, HALF = CAR_L / 2;
+      const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12);
+      wheelGeo.rotateX(Math.PI / 2);
+      const tyreMat = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.9 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x1a222c, roughness: 0.15, metalness: 0.4 });
+      const tailMat = new THREE.MeshStandardMaterial({
+        color: 0x5a0a0f,
+        emissive: 0xc01020,
+        emissiveIntensity: 0.55,
+        roughness: 0.5,
+      });
+      /** A side profile (x along the car, nose at -x; y up) extruded
+       *  across `width`, centred on z. */
+      const extrude = (pts: Array<[number, number]>, width: number) => {
+        const shape = new THREE.Shape();
+        pts.forEach(([x, y], k) => (k === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+        geo.translate(0, 0, -width / 2);
+        return geo;
+      };
+      // bay, colour, belt height, roof height, roof front x, roof rear x,
+      // where the rear glass meets the body (x), tail deck height
+      const PARKED: Array<[number, number, number, number, number, number, number, number]> = [
+        [0, 0xc4c8ce, 0.82, 1.27, -0.3, 0.85, 1.5, 0.86], // silver saloon
+        [1, 0x23262b, 0.84, 1.32, -0.35, 1.45, 1.95, 0.9], // dark hatch
+        [3, 0xf0f0f2, 0.98, 1.6, -0.45, 1.6, 2.0, 1.0], // white SUV
+        [5, 0x7a1f2b, 0.82, 1.27, -0.3, 0.85, 1.5, 0.86], // maroon saloon
+      ];
+      for (const [bay, colour, belt, roofY, roofF, roofR, glassR, deck] of PARKED) {
+        const car = new THREE.Group();
+        const paint = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.35, metalness: 0.45 });
+        // Lower body: bumper, bonnet rising to the screen base, belt line,
+        // boot deck, tail.
+        const body = new THREE.Mesh(
+          extrude(
+            [
+              [-HALF, 0.25],
+              [-HALF, belt - 0.2],
+              [-HALF + 0.16, belt - 0.1],
+              [-0.85, belt],
+              [glassR, belt + 0.03],
+              [HALF, deck],
+              [HALF, 0.25],
+            ],
+            CAR_W
+          ),
+          paint
+        );
+        body.castShadow = true;
+        car.add(body);
+        // Cabin: raked windscreen, roof, rear glass, all glass, set in
+        // from the flanks.
+        const cabin = new THREE.Mesh(
+          extrude(
+            [
+              [-0.85, belt],
+              [roofF, roofY],
+              [roofR, roofY],
+              [glassR, belt + 0.03],
+            ],
+            CAR_W - 0.14
+          ),
+          glassMat
+        );
+        cabin.castShadow = true;
+        car.add(cabin);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(roofR - roofF + 0.06, 0.05, CAR_W - 0.1), paint);
+        roof.position.set((roofF + roofR) / 2, roofY + 0.025, 0);
+        car.add(roof);
+        for (const wx of [-1.3, 1.3]) {
+          for (const wz of [-(CAR_W / 2 - 0.1), CAR_W / 2 - 0.1]) {
+            const w = new THREE.Mesh(wheelGeo, tyreMat);
+            w.position.set(wx, 0.32, wz);
+            car.add(w);
+          }
+        }
+        for (const tz of [-0.62, 0.62]) {
+          const t = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.4), tailMat);
+          t.position.set(HALF + 0.01, deck - 0.14, tz);
+          car.add(t);
+        }
+        // Nose toward the shop (-x): the profile's front is its -x end.
+        car.position.set(BAY_X0 + 0.55 + HALF, 0.16, -span / 2 + BAY_W * (bay + 0.5));
+        g.add(car);
+      }
+    }
   }
 
   // Price board at the kerb, facing oncoming traffic on both sides.
