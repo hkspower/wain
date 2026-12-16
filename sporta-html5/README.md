@@ -9,7 +9,7 @@ No build step, no npm — upload the folder and it runs.
 
 ## Features
 - Bilingual AR/EN with RTL, persisted; light/dark theme
-- 20 products (`assets/products.js`, generated from the React catalog)
+- 46 products (`assets/products.js`, the source of truth for this site; `sporta-web/scripts/generate-seo.mjs` reads it)
 - Cart + wishlist in localStorage, size selection on apparel
 - KNET checkout → `/knet/pay.php` (same PHP endpoints as the React site)
 - Brand logo, orange/black palette, Changa + IBM Plex Arabic fonts
@@ -23,5 +23,6 @@ Upload everything into `public_html/` (include `.htaccess` — enable
 (see `sporta-web/dropin/php-knet/`).
 
 ## Keeping products in sync
-`assets/products.js` is generated from `sporta-web/src/lib/products.js`,
-which stays the single source of truth.
+`assets/products.js` is this site's own catalogue (46 products); `sporta-web/scripts/generate-seo.mjs` reads it for the sitemaps and
+`llms.txt`. The live shop's catalogue is managed in /backends and is not copied here: the two lists are separate, so change both when a
+product is added or removed.
