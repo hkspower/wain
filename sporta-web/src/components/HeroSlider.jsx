@@ -422,10 +422,10 @@ function Slide({ item, copy, size, active, first, label }) {
               {copy.kicker}
             </span>
           </span>
-          <Title className="mt-5 text-5xl font-black leading-none drop-shadow md:text-7xl">
+          <Title className="mt-5 text-3xl font-black leading-none drop-shadow md:text-5xl">
             {copy.title}
           </Title>
-          <p className="mt-4 max-w-md text-lg text-white/85">{copy.sub}</p>
+          <p className="mt-3 max-w-md text-base text-white/85">{copy.sub}</p>
           <Link to="/shop" className="btn btn-light mt-7 inline-flex" tabIndex={active ? undefined : -1}>
             {copy.cta} <IconArrowRight size={16} className="rtl:rotate-180" />
           </Link>
@@ -723,11 +723,11 @@ function PhotoSlide({ slide, size, active, first, label, lang, t }) {
       <div className={`relative mx-auto flex ${size} max-w-7xl items-center px-4 py-16 md:px-6`}>
         <div className="max-w-xl text-start">
           {title && (
-            <Title className="text-5xl font-black leading-none text-white drop-shadow md:text-7xl">
+            <Title className="text-3xl font-black leading-none text-white drop-shadow md:text-5xl">
               {title}
             </Title>
           )}
-          {sub && <p className="mt-4 max-w-md text-lg text-white/85">{sub}</p>}
+          {sub && <p className="mt-3 max-w-md text-base text-white/85">{sub}</p>}
           {slide.cta_href && (
             <Link
               to={slide.cta_href}
