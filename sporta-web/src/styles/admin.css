@@ -51,7 +51,7 @@
 
 /* One long address must not stretch its column across the others. */
 .profiles-cell-email {
-  max-width: 16rem;
+  max-width: 13.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

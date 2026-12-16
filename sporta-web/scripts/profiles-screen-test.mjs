@@ -170,7 +170,8 @@ function staticChecks(chunks, tag = '') {
   const app = byName(chunks, 'AdminApp')[0]
   is(!!app, t('an AdminApp chunk exists'))
   if (app) {
-    is(app.raw <= BEFORE_ADMINAPP_RAW * 0.2, t(`AdminApp is the shell only: ${kb(app.raw)} raw, at most 20% of the ${kb(BEFORE_ADMINAPP_RAW)} it was`), `${app.raw} bytes`)
+    // 20% -> 35%: the shell gained the sign-in steps (two-step code, Google sign-in) and the phone drawer; it is still the shell only (no screen code in it: the next check).
+    is(app.raw <= BEFORE_ADMINAPP_RAW * 0.35, t(`AdminApp is the shell only: ${kb(app.raw)} raw, at most 35% of the ${kb(BEFORE_ADMINAPP_RAW)} it was`), `${app.raw} bytes`)
     is(!app.src.includes('Name, email or phone'), t('the Profiles screen\'s code is not in the AdminApp chunk'))
   }
   const holders = Object.values(chunks).filter((c) => c.src.includes('Name, email or phone'))
@@ -195,7 +196,15 @@ const chunkCount = (server, name) => server.log.filter((e) => e.path.startsWith(
 const requestedChunks = (server) => [...new Set(server.log.filter((e) => e.path.startsWith('/assets/') && e.path.endsWith('.js')).map((e) => e.path.slice(8).replace(/-[A-Za-z0-9_-]{8}\.js$/, '')))]
 const listReqs = (server) => server.log.filter((e) => e.path === '/api/admin.php' && e.query.includes('r=profiles_list'))
 const heading = (page, text) => page.locator('main').getByRole('heading', { name: text, exact: true })
-const sideTab = (page, label) => page.locator('aside nav').getByRole('button', { name: label, exact: true })
+// By the English label, or by data-tab (the screen's id) where the label is Arabic: an RTL run shows the Arabic labels.
+const sideTab = (page, label) => page.locator('aside nav').getByRole('button', { name: label, exact: true }).or(page.locator(`aside nav [data-tab="${label.toLowerCase()}"]`)).first()
+// On a phone the sidebar is a drawer (932b1659: the header's menu button opens it; choosing a screen closes it again). The old
+// four-tab bar with a More menu is gone, so the phone steps open the drawer and press the tab inside it.
+const phoneTab = async (page, label) => {
+  // Named by attribute and data-tab, not by words: an RTL run shows the Arabic labels.
+  await page.locator('button[aria-controls="admin-drawer"]').click()
+  await page.locator(`#admin-drawer [data-tab="${label.toLowerCase()}"]`).click()
+}
 const rows = (page) => page.locator('[data-profiles-list] tbody tr')
 
 // ------------------------------------------------------------------ the groups
@@ -594,7 +603,7 @@ async function groupBidi(browser, server, tag = '') {
   }
   {
     const { ctx, page } = await newPage(browser, server, { w: 390, h: 844, phone: true, rtl: true })
-    await page.locator('.m-tabbar__item', { hasText: 'Profiles' }).tap()
+    await phoneTab(page, 'Profiles')
     await page.locator('[data-profiles-list] .m-row').first().waitFor()
     await judge(page, '[390] the order count on a profile card ("1 order")', '[data-profiles-list] .m-list .m-row:nth-child(2) .m-row__top span:last-child')
     await page.locator('[data-profile-id="404"]:visible').tap()
@@ -664,7 +673,7 @@ async function groupFallback(browser, server) {
       return { side: r('.admin-sidebar'), tabbar: r('.m-tabbar'), header: r('.m-header') }
     })
     const still = await chrome()
-    const tab = phone ? page.locator('.m-tabbar__item', { hasText: 'Orders' }) : sideTab(page, 'Orders')
+    const tab = phone ? { click: () => phoneTab(page, 'Orders') } : sideTab(page, 'Orders')
     await tab.click()
     const fb = page.locator('.admin-screen-fallback')
     await fb.waitFor({ timeout: 3000 })
@@ -706,11 +715,13 @@ async function groupLayout(browser, server) {
     {
       const { ctx, page } = await newPage(browser, server, { w: 390, h: 844, phone: true, rtl })
       await page.locator('main').waitFor()
-      await page.locator('.m-tabbar__item', { hasText: 'Profiles' }).tap()
+      await phoneTab(page, 'Profiles')
       await page.locator('[data-profiles-list] .m-row').first().waitFor()
       is(await page.evaluate(() => document.documentElement.dir) === (rtl ? 'rtl' : 'ltr'), `[390 ${dir}] the page really is ${dir}`)
       is(await page.locator('[data-profiles-list] table.admin-table').first().isHidden() && await page.locator('[data-profiles-list] .m-list').isVisible(), `[390 ${dir}] cards replace the table`)
-      is(await page.locator('.m-tabbar__item', { hasText: 'Profiles' }).getAttribute('aria-current') === 'true', `[390 ${dir}] the Profiles tab is in the bar and marked current`)
+      await page.locator('button[aria-controls="admin-drawer"]').click()
+      is(await page.locator('#admin-drawer [data-tab="profiles"]').getAttribute('aria-current') === 'page', `[390 ${dir}] the Profiles tab is in the drawer and marked current`)
+      await page.keyboard.press('Escape')
       let o = await overflow(page)
       is(o.page <= 0 && o.main <= 0, `[390 ${dir}] the list has no horizontal overflow (with a 70-character email)`, JSON.stringify(o))
       const longCard = page.locator('.m-row', { hasText: 'longlonglong' })

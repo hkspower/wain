@@ -6833,6 +6833,8 @@
     }
     function save(m) {
       try {
+        // The admin (/backends) keeps its own place and is not a page a shopper returns to: nothing is written for it.
+        if (/^\/backends(\/|$)/.test(location.pathname)) return
         var keys = Object.keys(m)
         if (keys.length > MAX) keys.slice(0, keys.length - MAX).forEach(function (k) { delete m[k] })
         sessionStorage.setItem(KEY, JSON.stringify(m))

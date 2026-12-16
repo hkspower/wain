@@ -23504,6 +23504,11 @@
     + '.sal-dot{display:none}.sal-dot{width:.5rem;height:.5rem;border-radius:50%;background:#22c55e;flex:none}.sal-chip[data-state="paused"] .sal-dot,.sal-chip[data-state="offline"] .sal-dot{background:#9ca3af}.sal-chip[data-state="fresh"] .sal-dot{background:#f59e0b}'
     + '.sal-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sal-btn{min-height:2.75rem;padding:.25rem .75rem;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}'
     + '.sal-btn:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px}'
+    // The chip is fixed to the bottom corner, so on a long list the last controls (the paging "More" button of the Profiles list) sat
+    // under it and could not be clicked (profiles-screen-test: "<chip> intercepts pointer events"). While the chip is on the page the
+    // page keeps 5rem of room under its content (the chip is about 4rem tall plus its 0.75rem margin), so every control can be
+    // scrolled clear of it.
+    + 'body:has(.sal-chip){padding-bottom:5rem}'
     // NEW DATA 1206: on an editor screen the "New data" state is the one thing to act on, so it is drawn as a clear button: the
     // logo orange, a 44 px target, and a ring on the chip. The live state is unchanged.
     + '.sal-chip[data-state="fresh"]{border-color:#f97316;box-shadow:0 0 0 2px #fdba74,0 8px 24px rgba(0,0,0,.25)}'

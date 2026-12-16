@@ -726,6 +726,7 @@ function Dashboard({ email, onSignOut, signOutError }) {
           {ADMIN_TABS.map((tb) => (
             <button
               key={tb.id}
+              data-tab={tb.id}
               onClick={() => { setDrawerOpen(false); goto(tb.id) }}
               {...warmProps(tb.id)}
               aria-current={tab === tb.id ? 'page' : undefined}
