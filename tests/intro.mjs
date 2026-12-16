@@ -70,6 +70,7 @@ const open = async (extra = {}) => {
     localStorage.clear();
     localStorage.setItem("gulf-road-nights-onboarded", "2");
     localStorage.setItem("gulf-road-nights-coach", "3");
+    localStorage.setItem("gulf-road-nights-attract", "rolling");
     for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
   }, extra);
   await page.reload({ waitUntil: "networkidle" });

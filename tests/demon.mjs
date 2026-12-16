@@ -819,6 +819,7 @@ const rear = await page.evaluate(async (id) => {
     localStorage.clear();
     localStorage.setItem("gulf-road-nights-onboarded", "2");
     localStorage.setItem("gulf-road-nights-coach", "3");
+    localStorage.setItem("gulf-road-nights-attract", "rolling");
     localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ kd: 0, cars: [id], car: id, builds: {} }));
   }, DEMON);
   await page.reload({ waitUntil: "networkidle" });

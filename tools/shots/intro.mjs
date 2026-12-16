@@ -35,6 +35,7 @@ await page.evaluate(() => {
   localStorage.clear();
   localStorage.setItem("gulf-road-nights-onboarded", "2");
   localStorage.setItem("gulf-road-nights-coach", "3");
+  localStorage.setItem("gulf-road-nights-attract", "rolling");
 });
 await page.reload({ waitUntil: "networkidle" });
 await page.waitForFunction(() => !!window.__grnAttract, null, { timeout: 120000 });

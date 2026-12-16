@@ -1228,6 +1228,17 @@ function raceCut(): { w: number; h: number } | null {
   // Main menu: which item the keyboard is on, and the turntable behind it
   const [menuSel, setMenuSel] = useState(0);
   const attractRef = useRef<HTMLCanvasElement>(null);
+  // The rolling-car scene behind the menu is off for players (the menu is a
+  // plain dark screen). Capture tools and tests that need it switch it on
+  // with the gulf-road-nights-attract setting ("rolling" or "turntable").
+  const [menuScene, setMenuScene] = useState(false);
+  useEffect(() => {
+    try {
+      setMenuScene(!!localStorage.getItem("gulf-road-nights-attract"));
+    } catch {
+      // storage blocked: the plain menu
+    }
+  }, []);
   const attractScene = useRef<import("@/game/attract").AttractHandle | null>(null);
   /** The menu's own score, alive between the first gesture on the menu
    *  and the race taking over. Only what the menu needs of it. */
@@ -2667,7 +2678,7 @@ function raceCut(): { w: number; h: number } | null {
   // or the career changes under it, torn down the moment the race takes
   // the canvas.
   useEffect(() => {
-    if (phase !== "menu" || !attractRef.current) return;
+    if (phase !== "menu" || !menuScene || !attractRef.current) return;
     let handle: import("@/game/attract").AttractHandle | null = null;
     let cancelled = false;
     const reduced =
@@ -2773,7 +2784,7 @@ function raceCut(): { w: number; h: number } | null {
     };
     // `beaten` is in here because the car alongside is the next legend's:
     // win a battle and the machine in the next lane changes with it.
-  }, [phase, garage, beaten]);
+  }, [phase, garage, beaten, menuScene]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -4078,8 +4089,15 @@ function raceCut(): { w: number; h: number } | null {
           className="screen-in absolute inset-0 z-10"
           style={{ background: "var(--color-night-950)" }}
         >
-          {/* Plain background: the turntable scene is no longer mounted
-              on the menu, so attractRef stays null and its effect no-ops. */}
+          {/* Plain background for players. The scene (canvas and the scrim
+              that keeps the menu legible over it) is mounted only when a
+              capture tool or test has asked for it: see menuScene. */}
+          {menuScene && (
+            <>
+              <canvas ref={attractRef} className="attract-canvas" aria-hidden />
+              <div className="menu-scrim" aria-hidden />
+            </>
+          )}
           <div className="safe-pad absolute inset-0 overflow-y-auto">
           <div className="menu-shell relative mx-auto flex min-h-full w-full max-w-3xl flex-col">
             {/* Driver bar — who you are, what you have, how far you are.

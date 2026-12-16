@@ -26,7 +26,7 @@ page.on("pageerror",(e)=>{errors.push(e.message);console.log("PAGEERROR:",e.mess
 const fail=[]; const check=(c,m)=>{if(!c)fail.push(m);return c?"ok":"FAIL";};
 
 await page.goto("http://localhost:3000/race",{waitUntil:"networkidle"});
-await page.evaluate(()=>{localStorage.clear();localStorage.setItem("gulf-road-nights-onboarded","2");localStorage.setItem("gulf-road-nights-coach","3");});
+await page.evaluate(()=>{localStorage.clear();localStorage.setItem("gulf-road-nights-onboarded","2");localStorage.setItem("gulf-road-nights-attract","rolling");localStorage.setItem("gulf-road-nights-coach","3");});
 await page.reload({waitUntil:"networkidle"});
 
 // --- 1. The menu is what you land on, before any game exists ---
