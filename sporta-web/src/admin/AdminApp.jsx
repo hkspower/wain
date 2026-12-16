@@ -45,6 +45,12 @@ const COPY = {
   googleOr: { ar: 'أو', en: 'or' },
   openMenu: { ar: 'فتح القائمة', en: 'Open menu' },
   closeMenu: { ar: 'إغلاق القائمة', en: 'Close menu' },
+  // APP FEEL 1217: the phone's bottom bar, "More" (opens the full menu) and the pull-to-refresh pill.
+  mainNav: { ar: 'التنقل الرئيسي', en: 'Main navigation' },
+  more: { ar: 'القائمة', en: 'Menu' },
+  pullRefresh: { ar: 'اسحب للتحديث', en: 'Pull to refresh' },
+  pullRelease: { ar: 'أفلت للتحديث', en: 'Release to refresh' },
+  refreshing: { ar: 'جارٍ التحديث…', en: 'Refreshing…' },
   codeLabel: { ar: 'الرمز من تطبيق المصادقة', en: 'Code from your authenticator app' },
   codeHint: { ar: 'اكتب الرمز الحالي من تطبيق المصادقة. إن فقدت هاتفك فاستخدم أحد رموز الاسترداد.', en: 'Type the current code from your authenticator app. If you lost your phone, use one of your recovery codes.' },
   codeSubmit: { ar: 'تأكيد', en: 'Verify' },
@@ -692,6 +698,14 @@ const ADMIN_TABS = [
 
 const FIRST_TAB = 'overview'
 
+// APP FEEL 1217: the four screens used most sit in the phone's bottom bar; every other one is behind "More" (the drawer).
+const BAR_TABS = ['overview', 'orders', 'catalog', 'stock']
+// How far a pull must travel (px, after the 0.5 resistance) before a release refreshes the screen.
+const PULL_AT = 64
+const PULL_MAX = 96
+// A short tick on a tab press where the device has one (Android; iOS ignores it). Never throws.
+const tick = () => { try { navigator.vibrate?.(8) } catch { /* no haptics here */ } }
+
 function Dashboard({ email, onSignOut, signOutError }) {
   const { lang } = useLang()
   const [tab, setTab] = useState(FIRST_TAB)
@@ -713,6 +727,57 @@ function Dashboard({ email, onSignOut, signOutError }) {
     setTab(id)
   }
   const tabName = ADMIN_TABS.find((t) => t.id === tab)?.label
+
+  // PULL TO REFRESH (phone, standalone or not): a downward drag from the very top of a screen remounts it, so it asks the
+  // server again. Not while a dialog, the drawer or a typed-in field is in play, and never on Settings (its forms hold
+  // typing). The browser's own pull-to-refresh is switched off in admin-mobile.css (overscroll-behavior), so there is one.
+  const [reloadKey, setReloadKey] = useState(0)
+  const [pull, setPull] = useState({ y: 0, busy: false })
+  useEffect(() => {
+    const phone = window.matchMedia?.('(max-width: 767px)')
+    if (!phone) return undefined
+    let start = null
+    let y = 0
+    const blocked = (target) =>
+      tab === 'settings' || drawerOpen || window.scrollY > 0 ||
+      !!document.querySelector('[role="dialog"]') ||
+      !!(target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [data-no-pull]')) ||
+      (document.activeElement instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))
+    const onStart = (e) => {
+      start = null; y = 0
+      if (!phone.matches || e.touches.length !== 1 || blocked(e.target)) return
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+    }
+    const onMove = (e) => {
+      if (!start) return
+      const dy = e.touches[0].clientY - start.y
+      const dx = e.touches[0].clientX - start.x
+      if (dy <= 0 || Math.abs(dx) > dy || window.scrollY > 0) { start = null; y = 0; setPull((p) => (p.y ? { ...p, y: 0 } : p)); return }
+      y = Math.min(PULL_MAX, dy * 0.5)
+      setPull((p) => ({ ...p, y }))
+    }
+    const onEnd = () => {
+      const go = !!start && y >= PULL_AT
+      start = null
+      if (go) {
+        tick()
+        setReloadKey((k) => k + 1)
+        setPull({ y: 0, busy: true })
+        window.setTimeout(() => setPull({ y: 0, busy: false }), 900)
+      } else if (y) setPull((p) => ({ ...p, y: 0 }))
+      y = 0
+    }
+    window.addEventListener('touchstart', onStart, { passive: true })
+    window.addEventListener('touchmove', onMove, { passive: true })
+    window.addEventListener('touchend', onEnd, { passive: true })
+    window.addEventListener('touchcancel', onEnd, { passive: true })
+    return () => {
+      window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchmove', onMove)
+      window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', onEnd)
+    }
+  }, [tab, drawerOpen])
 
   return (
     <div className="admin-shell min-h-screen bg-slate-50 md:flex">
@@ -782,14 +847,53 @@ function Dashboard({ email, onSignOut, signOutError }) {
         {/* One screen at a time, each its own chunk (see screens.js). Orders is
             keyed by its filter so a deep link from the Overview alerts opens it
             on that filter, as it did when it was a static import. */}
+        {(pull.y > 0 || pull.busy) && (
+          <div role="status" className="m-pull" style={{ '--pull': `${pull.y}px` }} data-busy={pull.busy ? '1' : undefined}>
+            {tx(pull.busy ? COPY.refreshing : pull.y >= PULL_AT ? COPY.pullRelease : COPY.pullRefresh, lang)}
+          </div>
+        )}
         <ScreenHost
-          key={tab === 'orders' ? `orders:${orderFilter}` : tab}
+          key={`${tab === 'orders' ? `orders:${orderFilter}` : tab}:${reloadKey}`}
           id={tab}
           label={tx(tabName ?? COPY.thisScreen, lang)}
           screenProps={tab === 'overview' ? { onGoto: goto } : tab === 'orders' ? { initialPayment: orderFilter } : undefined}
         />
 
       </main>
+
+      {/* APP FEEL 1217: the phone's bottom bar (hidden from 768 px). Four screens and "More", which opens the full menu. */}
+      <nav className="m-tabbar" aria-label={tx(COPY.mainNav, lang)}>
+        {BAR_TABS.map((id) => {
+          const tb = ADMIN_TABS.find((x) => x.id === id)
+          return (
+            <button
+              key={id}
+              type="button"
+              data-mtab={id}
+              onClick={() => { tick(); setDrawerOpen(false); goto(id) }}
+              {...warmProps(id)}
+              aria-current={tab === id ? 'page' : undefined}
+              className="m-tabbar__item"
+            >
+              <tb.Icon size={22} />
+              <span className="m-tabbar__label">{tx(tb.label, lang)}</span>
+            </button>
+          )
+        })}
+        <button
+          type="button"
+          data-mtab="more"
+          aria-expanded={drawerOpen}
+          onClick={() => { tick(); setDrawerOpen((v) => !v) }}
+          aria-current={!BAR_TABS.includes(tab) ? 'page' : undefined}
+          className="m-tabbar__item"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" />
+          </svg>
+          <span className="m-tabbar__label">{tx(COPY.more, lang)}</span>
+        </button>
+      </nav>
 
     </div>
   )
