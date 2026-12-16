@@ -46,6 +46,9 @@ const CAR = process.env.CAR ?? "zeta-300-gtr";
 // is how a car keeps its factory colour — mods.ts, tuneFor).
 const PAINT = (process.env.PAINT ?? "paint-red") === "factory" ? "paint-white" : process.env.PAINT ?? "paint-red";
 const TIER = process.env.TIER ?? "ultra";
+// SKY=noon (or dawn, dusk) renders the stills by daylight; the default is the
+// night they were made for. Daylight uses the meter, not the night-floor pin.
+const SKY = process.env.SKY ?? "night";
 const W = 3840, H = 2160;
 const OUT = process.env.OUT ?? "press/ik/4k";
 // Exposure, pinned per still rather than left to the meter: the meter
@@ -96,10 +99,10 @@ const SERVED = await page.evaluate(() => {
 console.log(`served by the ${SERVED}`);
 console.log(`booted in ${secs()} s`);
 
-await page.evaluate(async ({ car, tier, ev, paint }) => {
+await page.evaluate(async ({ car, tier, ev, paint, sky }) => {
   const e = window.__grnEngine;
   e.setPaused(true);
-  e.setSky("night");
+  e.setSky(sky);
   localStorage.setItem("gulf-road-nights-garage", JSON.stringify({
     car, cars: [car], owned: [], kd: 99999,
     equipped: { paint, glow: "glow-none" },
@@ -111,10 +114,14 @@ await page.evaluate(async ({ car, tier, ev, paint }) => {
   // engine's own pin, which also eases the night shadow lift off with the
   // square of it (it is sized for the 0.55 floor, not for this): a
   // quarter of the lift at EV+1.
-  e.setExposure(0, false);
-  e.setManualExposure(0.55 * Math.pow(2, ev));
+  if (sky === "night") {
+    e.setExposure(0, false);
+    e.setManualExposure(0.55 * Math.pow(2, ev));
+  } else {
+    e.setExposure(0, true);
+  }
   await new Promise((r) => setTimeout(r, 300));
-}, { car: CAR, tier: TIER, ev: EV, paint: PAINT });
+}, { car: CAR, tier: TIER, ev: EV, paint: PAINT, sky: SKY });
 
 // The authored shells and wheels arrive as async fetches; a 4K still of
 // the procedural stand-ins would be a still of the wrong car.
