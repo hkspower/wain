@@ -1863,3 +1863,71 @@ So the branch HEAD is deployable again for the account page. Still live as of 14
 the current `.htaccess`; NOT live: the admin phone changes (`aceaa09`) and the 11:39 changes other than the redirect, until the owner says "deploy". The page is a separate piece of
 code nobody reviewed in this repo (36 kB of vanilla JS: sign-up, sign-in, orders); it was not read line by line here. **Any deploy that replaces `.htaccess` must come from this repo's
 copy, which now carries the account rule: if the live `.htaccess` ever differs from the repo's in more than the release, diff them first (`diff` in a read-only job) before applying.**
+
+**SPORTA AI TYPING (owner: "improve sportq ai typing") — built 2026-12-16, NOT deployed.** The question box in
+`src/components/AssistantPanel.jsx` is a growing `<textarea>` instead of a one-line `<input>` (a real 153-character
+question was 1123px of text inside a 219px box, so a shopper could read back a fifth of what they had written and
+could not check their own order number), with a typing indicator, a 500-character countdown for the last 50, and
+`block: 'nearest'` scrolling so the storefront page behind the floating panel no longer jumps. React source, so it
+reaches the live shop only through a storefront deploy. **Three independent reviewers then tried to break it (code
+reading, then a skeptic pass over all 19 claims: 10 confirmed, 8 refuted, 1 unclear), and every confirmed defect is
+fixed with a check**, suite 73 -> 90 including three new mutants:
+- HIGH, introduced by the rewrite: `dir="auto"` made the EMPTY box read left-to-right on the Arabic site. HTML
+  resolves auto-directionality on a form control from its VALUE and an empty value falls back to ltr, not to the
+  page (measured in Chromium: `ltr` with the attribute, `rtl` without). Every open of the panel in the shop's own
+  default language drew the Arabic placeholder against the left edge with its ellipsis at the wrong end and the
+  caret on the left, then flipped on the first letter. Now `dir={draft ? 'auto' : (ar ? 'rtl' : 'ltr')}`: it follows
+  the page while empty and hands over to `auto` once there is text, so an English question typed into the
+  Arabic-default page still lays out as English. **The suite asserted the ATTRIBUTE and was blind to it**; it reads
+  the computed direction now. Rule to keep: a `dir` check that does not read `getComputedStyle().direction` proves
+  nothing.
+- The box was permanently 2px short of its own text: Tailwind preflight makes it border-box, so `height` sets the
+  border box while `scrollHeight` counts only content and padding (client 44 / scroll 46 on a phone, 46 / 48 on a
+  desktop). A scrollbar inside a one-line box on Windows, clipped descenders, a 2px jump while typing. `fitBox` now
+  adds `offsetHeight - clientHeight`.
+- `fitBox` did not re-pin the conversation, so the answer being asked about slid out of view as the question grew.
+- The character count sat inside the box's flex child, so at 450 characters `items-end` dropped Mic and Send ~20px
+  below the box, exactly when the shopper was reaching for Send. The row is its own flex box, the count sits under it.
+- English said "1 characters left" (Arabic already counts in five cases through `arabicCount`); the short
+  placeholders ended in an ellipsis the long accessible name does not have (WCAG 2.5.3 containment), dropped in both
+  languages; the comment claimed Ctrl/Cmd+Enter makes a new line while the code sends on it (reworded to match the
+  code: returning early would make the key do nothing, a textarea has no default action for it); the IME guard also
+  reads `keyCode === 229` now.
+- Refuted and deliberately NOT changed: that a WebKit IME loses a half-composed word (`compositionend` fires before
+  that keydown, so the value is already complete), and the Android predictive-keyboard half of the same claim (the
+  proposed fix is byte-identical to the current behaviour).
+- Proof: `npm run test:assistant-typing` (90, rig + Chromium, ar/en at 390 and 1280, 8 mutants; registry `minOk`
+  73 -> 90), `test:ai-panel` 36, `test:arabic` 67, `test:assistant` 2,350, `test:release-gate` 203, all 0 FAIL.
+  Not seen on a real phone, Safari or Firefox. Shoppers still cannot open the assistant at all: `[tacc-1]` of
+  `sporta-shadows.css` hides the top-bar button and the AI menu tab is gated off (`SPORTA_CONFIG.aiTab`).
+
+**FILE SCANS REPAIRED 2026-12-16 (found while checking the account-page work, not asked for).**
+`npm run test:unknown-files` had been **dead since 12 December**: it threw `public/.htaccess lost its
+__SCRIPT_HASHES__ placeholder` because commit `281437b9` deliberately replaced that placeholder with the live CSP
+(marker `CSP-PINNED-LIVE`) and taught `csp-hashes.mjs` and `htaccess-rules-test.mjs` about the pin but not this
+suite. It takes either shape now and still throws when there are no hashes at all. Checked while there: the pinned
+policy covers every executable inline script of `dist/index.html` (the one it does not cover is the
+`application/ld+json` block, which CSP `script-src` does not evaluate), so the pin is sound. Two real defects it had
+been hiding:
+- `old-files-inventory.mjs` flags every `.html` outside `KNOWN_HTML` as a page left from an older site, so
+  **`public/sporta-account.html` read as deletable and its only script (`assets/sporta-account-*.js`, 36 kB,
+  nothing else links to it) read as an orphan**. Both are explained now; being in that set also makes the page a
+  walk root, so what it loads is reached.
+- `live-files-scan.mjs` read only a 4 kB head of any file over 1 MB, so no git blob id was computed and the file
+  could never match a committed version: **`public/sporta-admin-brands.js` passed 1 MB in November and every scan
+  since called the unchanged, committed file modified**. A path the repo manifest knows is read up to 8 MB now;
+  anything else keeps the 1 MB cap (a photo is never matched against git anyway).
+Also documented where the scan asks for it: the admin add-on's four CSV byte-order marks (re-read character by
+character — the file holds no bidi override at all, and its single U+200E sits before the shop's Kuwaiti number in
+an Arabic sentence), an `S-NAMED` false positive on the English words "400 tokens:" in a scan report, and the dead
+`R-BRAND-SUPPLIER` rule marked optional because `brand/ahed-supplier` was deliberately removed by `1893d07a`.
+`ops/live-files-scan.compose.json` regenerated (`--check` ok). **State now: crash -> 299 checks passed, 5 FAIL, two
+causes, both recorded rather than fixed:** (1) the real-tree "every blocking finding is documented" check lists
+`D-PHP-EXEC` on `dropin/php-store/admin.php` and `scripts/loyalty-test.php` (both mode 644; pre-existing, they need
+an entry in `ops/known-files.json`) plus `D-HIDDEN` on `scripts/.*.tmp.mjs` scratch probes, which are transient —
+the convention is in this file and they are gitignored now, but the scan reads the working tree, so a run while
+probes exist always shows them; (2) all four CLEAN-docroot failures are one cause — the suite overlays today's live
+mirror (`scratchpad/scan-words/live`), whose `sporta-admin-brands.js` comes from a **snapshot commit deployed by SHA
+and reverted on the branch**, the documented release practice, so its bytes match no commit reachable from HEAD.
+That is a true statement about the live server, not a code defect; closing it needs the manifest to know snapshot
+commits.
