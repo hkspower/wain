@@ -128,7 +128,9 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
   const deliveryAvailable = quote ? quote.delivery_available !== false : true
   const total = quote?.total_fils
   const hasGov = !!form.governorate
-  const ready = items.length > 0 && !!quote && !quoting && deliveryAvailable && !!config && !configErr
+  // The total the shopper confirms must be a whole number of fils: without it the order would be sent with no expected total and
+  // the server's quote check would not run, so a missing total keeps the button off.
+  const ready = items.length > 0 && !!quote && Number.isInteger(total) && !quoting && deliveryAvailable && !!config && !configErr
     && Object.keys(errors).length === 0 && !placing
 
   // What is missing, shown in the field, with the focus on the first one. The button runs this when the order is not ready yet.

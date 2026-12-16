@@ -248,8 +248,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       {/* The bag bar — the AI's route to a completed order. It fills the REAL
           cart (same store the whole shop uses) and hands off to the normal,
           fully-validated checkout, where the server prices every line and
-          collects the address and payment. The assistant never prices and
-          never places the order itself; it only gets the shopper to the door. */}
+          collects the address and payment. This tray is the bag route; the
+          order sheet (AssistantOrder) is the other route, and it sends the
+          order only through startCheckout() with the total the shopper saw.
+          The server prices every line itself either way. */}
       {lines.length > 0 && (
         <button
           ref={trayRef}
