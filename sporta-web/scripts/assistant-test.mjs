@@ -2114,13 +2114,17 @@ echo json_encode($o);
 await unthrottle()
 head('the answer keeps the shape the live widget reads')
 {
+  // The card's fields. The first eleven are the ones the widget always read; the rest are the shop's own card fields
+  // (Sporta AI, 2026-12-17: photograph, link, description, fabric, brand, sizes in stock, list price on sale). A card must carry
+  // every one of the first eleven, and NOTHING outside the whole list: a stock count, a SKU or a cost is refused here.
   const ITEM = ['buyable', 'category', 'has_sizes', 'in_stock', 'name', 'name_ar', 'name_en', 'price', 'price_kwd', 'sale', 'slug']
+  const CARD = [...ITEM, 'brand', 'desc', 'fabric', 'image', 'list_price_kwd', 'sizes', 'url']
   const s = await ask('do you have white t-shirts')
   is(['data', 'intent', 'reply', 'source'].every((k) => k in (s.body ?? {})) &&
      Object.keys(s.body ?? {}).every((k) => ['data', 'intent', 'reply', 'source', 'speak'].includes(k)),
      'the same top-level fields, no new ones', Object.keys(s.body ?? {}).join(','))
-  is(s.body?.data?.kind === 'products' && s.body.data.items.every((p) => Object.keys(p).sort().join() === ITEM.join()),
-     'and each product card has exactly the fields it had', Object.keys(s.body?.data?.items?.[0] ?? {}).sort().join())
+  is(s.body?.data?.kind === 'products' && s.body.data.items.every((p) => ITEM.every((k) => k in p) && Object.keys(p).every((k) => CARD.includes(k))),
+     'and each product card has the fields it had, and only the shop\'s own card fields besides', Object.keys(s.body?.data?.items?.[0] ?? {}).sort().join())
   is(s.body.data.items.every((p) => typeof p.price === 'string' && typeof p.price_kwd === 'number' && typeof p.sale === 'boolean'),
      'with the same types')
   for (const [q, lang, want, re] of [

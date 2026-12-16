@@ -57,6 +57,30 @@ function store_product_photo_slugs(array $slugs): array {
     return $found;
 }
 
+// THE PHOTO FILE OF EACH SLUG, as the browser asks for it: slug => "/images/products/<file>", for the slugs that have one.
+// The same folder and the same name rule as store_product_photo_slugs(), but it keeps the FILE NAME, so the assistant's cards
+// can show the photograph the shop shows (Sporta AI: "use products images"). A plain "<slug>.<ext>" wins over "<slug>-view-N.<ext>";
+// among several views the lowest number wins. Nothing is read from inside a file.
+// @return array<string, string>
+function store_product_photo_urls(array $slugs): array {
+    $dir = dirname(__DIR__) . STORE_PRODUCT_PHOTO_DIR;
+    $files = is_dir($dir) ? scandir($dir) : false;
+    if (!is_array($files)) return [];
+    $want = array_fill_keys(array_map('strval', $slugs), true);
+    $best = [];   // slug => [rank, file]; a lower rank wins
+    $ext = ['jpg' => 0, 'jpeg' => 1, 'png' => 2, 'webp' => 3];
+    foreach ($files as $file) {
+        if (!preg_match('/^([a-z0-9-]+?)(?:-view-(\d+))?\.(jpe?g|png|webp)$/D', $file, $m)) continue;
+        if (!isset($want[$m[1]])) continue;
+        $view = isset($m[2]) && $m[2] !== '' ? 1 + (int)$m[2] : 0;
+        $rank = $view * 10 + ($ext[strtolower($m[3])] ?? 9);
+        if (!isset($best[$m[1]]) || $rank < $best[$m[1]][0]) $best[$m[1]] = [$rank, $file];
+    }
+    $out = [];
+    foreach ($best as $slug => [$rank, $file]) $out[(string)$slug] = STORE_PRODUCT_PHOTO_DIR . '/' . $file;
+    return $out;
+}
+
 // The slugs, out of $slugs, that have at least one size row with a SKU.
 // @return array<string, true>
 function store_product_sku_slugs(PDO $db, array $slugs): array {

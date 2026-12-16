@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import { phpBase } from '../lib/backend'
+import { photoFit } from '../lib/productImage'
+import OrderSheet, { cleanLines } from './AssistantOrder'
 
 // سبورتا AI — the conversation itself.
 //
@@ -36,6 +38,26 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // and typing to it and being shouted at in an open-plan office is the other
   // wrong shape. The way the question arrived decides.
   const [handsFree, setHandsFree] = useState(false)
+  // THE ORDER BEING TAKEN. Lines are { slug, name, image, size, qty }: which piece, which size, how many. No price and no
+  // personal detail is kept here (the sheet asks for those, and the server quotes the total). It survives closing the panel
+  // in this tab, so a shopper who closes the chat to look at a product does not lose the order.
+  const [lines, setLines] = useState(() => readOrderDraft())
+  const [reviewing, setReviewing] = useState(false)
+  // Focus goes back to the tray button when the sheet closes; the tray is the control the shopper just used.
+  const trayRef = useRef(null)
+  const wasReviewing = useRef(false)
+  useEffect(() => {
+    if (wasReviewing.current && !reviewing) trayRef.current?.focus()
+    wasReviewing.current = reviewing
+  }, [reviewing])
+  useEffect(() => { writeOrderDraft(lines) }, [lines])
+  const addLine = (p, size, qty) => setLines((ls) => {
+    const at = ls.findIndex((l) => l.slug === p.slug && (l.size ?? null) === (size ?? null))
+    if (at >= 0) return ls.map((l, k) => (k === at ? { ...l, qty: Math.min(10, l.qty + qty) } : l))
+    return cleanLines([...ls, { slug: p.slug, name_en: p.name_en ?? p.name, name_ar: p.name_ar ?? p.name, image: p.image, size, qty }])
+  })
+  const setQty = (line, qty) => setLines((ls) => ls.map((l) => (l === line ? { ...l, qty: Math.max(1, Math.min(10, qty)) } : l)))
+  const removeLine = (line) => setLines((ls) => ls.filter((l) => l !== line))
   const endRef = useRef(null)
   const inputRef = useRef(null)
   const panelRef = useRef(null)
@@ -167,6 +189,16 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         )}
       </header>
 
+      {reviewing ? (
+        <OrderSheet
+          lines={lines}
+          setQty={setQty}
+          remove={removeLine}
+          onBack={() => setReviewing(false)}
+        />
+      ) : (
+      <>
+
       {/* aria-live so a screen reader hears the answer arrive. `polite`, not
           `assertive`: it must not interrupt someone mid-sentence. */}
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
@@ -186,7 +218,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             </div>
             {m.from === 'ai' && m.speak && <Speaker text={m.text} sig={m.speak} lang={lang} T={T} auto={m.auto} />}
             {m.data?.kind === 'order' && <OrderCard d={m.data} T={T} ar={ar} />}
-            {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} cart={cart} ar={ar} />}
+            {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} ar={ar} lines={lines} onAdd={addLine} />}
           </div>
         ))}
         {/* The wait, shaped like what it is: a reply being written, in the same
@@ -218,6 +250,17 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           fully-validated checkout, where the server prices every line and
           collects the address and payment. The assistant never prices and
           never places the order itself; it only gets the shopper to the door. */}
+      {lines.length > 0 && (
+        <button
+          ref={trayRef}
+          type="button"
+          onClick={() => setReviewing(true)}
+          className="btn btn-primary mx-3 mb-1 mt-1 flex min-h-[44px] items-center justify-center gap-2 py-2 text-sm"
+        >
+          {t.assistant.order.review} · {lines.reduce((n, l) => n + l.qty, 0)}
+        </button>
+      )}
+
       {cart.count > 0 && (
         <button
           type="button"
@@ -316,6 +359,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           </p>
         )}
       </form>
+      </>
+      )}
     </div>
   )
 }
@@ -335,6 +380,18 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
 // by. Set it on a typed reply and the play() promise rejects: no sound, no
 // error the visitor can see, and a feature that looks broken on some browsers
 // and not others.
+// The draft in this tab's sessionStorage. Unreadable or missing: an empty order, never an error.
+const ORDER_KEY = 'sporta.ai.order'
+function readOrderDraft() {
+  try { return cleanLines(JSON.parse(window.sessionStorage.getItem(ORDER_KEY) || '[]')) } catch { return [] }
+}
+function writeOrderDraft(lines) {
+  try {
+    if (lines.length) window.sessionStorage.setItem(ORDER_KEY, JSON.stringify(lines))
+    else window.sessionStorage.removeItem(ORDER_KEY)
+  } catch { /* private window: the draft lasts as long as the panel */ }
+}
+
 function Speaker({ text, sig, lang, T, auto = false }) {
   const ref = useRef(null)
   const [playing, setPlaying] = useState(false)
@@ -469,56 +526,87 @@ function OrderCard({ d, T, ar }) {
   )
 }
 
-function ProductRow({ items, T, cart, ar }) {
+// THE PRODUCT CARDS. Each one is the shop's own card in small: the photograph the shop shows, the name (a link to the
+// product page), the price with the sale price struck through, the brand, the description and the fabric the owner wrote, and
+// the sizes that have stock. "Order" puts the piece in the order being taken (AssistantOrder.jsx); nothing is ordered here.
+function ProductRow({ items, T, ar, lines, onAdd }) {
   return (
-    <div className="mt-2 space-y-1">
-      {items.map((p) => (
-        <div key={p.slug}
-          className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-700">
-          <Link to={`/product/${p.slug}`} className="min-w-0 flex-1 truncate hover:text-brand">
-            {p.name}
-          </Link>
-          <span className="shrink-0 font-bold">{p.price} {ar ? 'د.ك' : 'KWD'}</span>
-          <BuyButton p={p} T={T} cart={cart} />
-        </div>
-      ))}
+    <div className="mt-2 space-y-2">
+      {items.map((p) => <ProductCard key={p.slug} p={p} T={T} ar={ar} lines={lines} onAdd={onAdd} />)}
     </div>
   )
 }
 
-// One product's call to action. A garment with sizes cannot be added blind —
-// create_order refuses a size-less line — so it links to the product page to
-// pick one. A size-less item (an accessory) is added straight to the bag, and
-// the button confirms it rather than silently doing nothing.
-function BuyButton({ p, T, cart }) {
-  const [added, setAdded] = useState(false)
+function ProductCard({ p, T, ar, lines, onAdd }) {
+  const O = T.order
+  const [size, setSize] = useState(null)
+  const [qty, setQty] = useState(1)
+  const [image, setImage] = useState(p.image || null)
+  const sizes = Array.isArray(p.sizes) ? p.sizes : []
+  const inOrder = lines.filter((l) => l.slug === p.slug).reduce((n, l) => n + l.qty, 0)
+  const soldOut = p.buyable === false
+  const needsSize = !!p.has_sizes
+  const canAdd = !soldOut && (!needsSize || !!size)
+  const price = Number(p.price_kwd ?? p.price)
 
-  // A piece with every size at 0 is shown (so the customer sees what was meant) but not offered: the server says
-  // `buyable: false` (assistant_products_payload). Absent on an older server, which means buyable, as before.
-  if (p.buyable === false) {
-    return <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-1 font-semibold text-slate-500 dark:bg-slate-800">{T.soldOut}</span>
-  }
-
-  if (p.has_sizes) {
-    return (
-      <Link to={`/product/${p.slug}`}
-        className="shrink-0 rounded-lg border border-brand px-2 py-1 font-semibold text-brand hover:bg-brand hover:text-ink">
-        {T.chooseSize}
-      </Link>
-    )
-  }
   return (
-    <button
-      type="button"
-      onClick={() => {
-        // price is for display only; create_order re-prices from the database.
-        cart.add({ slug: p.slug, name: p.name, price: p.price_kwd, image: p.image }, 1)
-        setAdded(true)
-      }}
-      disabled={added}
-      className="shrink-0 rounded-lg bg-brand px-2 py-1 font-semibold text-ink disabled:opacity-60"
-    >
-      {added ? T.added : T.addToBag}
-    </button>
+    <article aria-label={p.name} className="flex gap-3 rounded-xl border border-slate-200 p-2 text-xs dark:border-slate-700">
+      {image ? (
+        <img src={image} alt="" loading="lazy" decoding="async" width="72" height="88"
+          className={`h-[88px] w-[72px] shrink-0 rounded-lg bg-slate-100 ${photoFit(image)} dark:bg-slate-800`}
+          onError={() => setImage(null)} />
+      ) : null}
+      <div className="min-w-0 flex-1 space-y-1">
+        <Link to={p.url || `/product/${p.slug}`} className="flex min-h-[44px] items-center truncate text-sm font-semibold text-slate-900 hover:text-brand dark:text-slate-100">
+          {p.name}
+        </Link>
+        <p className="text-slate-800 dark:text-slate-200">
+          <span className="font-bold">{p.price} {ar ? 'د.ك' : 'KWD'}</span>
+          {p.sale && p.list_price_kwd != null && (
+            <s className="ms-2 text-slate-500 dark:text-slate-400">{Number(p.list_price_kwd).toFixed(3)}</s>
+          )}
+        </p>
+        {p.brand && <p className="text-slate-600 dark:text-slate-300">{p.brand}</p>}
+        {p.desc && <p className="line-clamp-2 text-slate-700 dark:text-slate-300">{p.desc}</p>}
+        {p.fabric && <p className="text-slate-600 dark:text-slate-300">{ar ? 'القماش: ' : 'Fabric: '}{p.fabric}</p>}
+
+        {needsSize && !soldOut && (
+          sizes.length ? (
+            <div role="group" aria-label={O.chooseSize} className="flex flex-wrap gap-1 pt-1">
+              {sizes.map((z) => (
+                <button key={z} type="button" aria-pressed={size === z} onClick={() => setSize(z)}
+                  className={`min-h-[44px] min-w-[44px] rounded-lg border px-2 text-xs font-bold ${size === z
+                    ? 'border-brand bg-brand text-ink'
+                    : 'border-slate-300 text-slate-800 dark:border-slate-600 dark:text-slate-100'}`}>
+                  {z}
+                </button>
+              ))}
+            </div>
+          ) : <p className="text-slate-600 dark:text-slate-300">{O.soldOut}</p>
+        )}
+
+        {soldOut ? (
+          <span className="inline-block rounded-lg bg-slate-100 px-2 py-1 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{O.soldOut}</span>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label={`${O.qty}: ${p.name} −`} disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}
+                className="h-11 w-11 rounded-lg border border-slate-300 text-base font-bold disabled:opacity-40 dark:border-slate-600">−</button>
+              <span className="w-6 text-center font-bold tabular-nums" aria-live="polite">{qty}</span>
+              <button type="button" aria-label={`${O.qty}: ${p.name} +`} disabled={qty >= 10} onClick={() => setQty((q) => Math.min(10, q + 1))}
+                className="h-11 w-11 rounded-lg border border-slate-300 text-base font-bold disabled:opacity-40 dark:border-slate-600">+</button>
+            </div>
+            <button type="button" disabled={!canAdd}
+              onClick={() => { onAdd(p, needsSize ? size : null, qty); setQty(1) }}
+              className="btn btn-primary min-h-[44px] flex-1 px-3 text-sm disabled:opacity-40">
+              {needsSize && !size ? O.chooseSize : inOrder ? O.inOrder(inOrder) : O.add}
+            </button>
+          </div>
+        )}
+        <Link to={p.url || `/product/${p.slug}`} className="inline-block min-h-[44px] pt-1 text-xs font-semibold text-slate-700 underline underline-offset-4 dark:text-slate-200">
+          {O.view}
+        </Link>
+      </div>
+    </article>
   )
 }

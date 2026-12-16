@@ -1931,3 +1931,43 @@ mirror (`scratchpad/scan-words/live`), whose `sporta-admin-brands.js` comes from
 and reverted on the branch**, the documented release practice, so its bytes match no commit reachable from HEAD.
 That is a true statement about the live server, not a code defect; closing it needs the manifest to know snapshot
 commits.
+
+**SPORTA AI CARDS AND ORDERS (owner, 2026-12-17: "make sporta ai use products images and all info and make to create orders for customers") — built, NOT deployed.**
+**This CHANGES a rule that stood until today:** the assistant used to "never place the order itself; it only gets the shopper to the door". It now takes an order, through
+the SAME path the checkout uses, and the guardrails below are what keeps that safe. Read them before changing either side.
+- **Cards** (`dropin/php-store/assistant.php`, `assistant_products_payload`): each product card carries the shop's own photograph (`image`: the row's own
+  `/images/products/` path, else the file named after the slug, found by `store_product_photo_urls()` in `product-listable.php`), the link (`url`), the
+  description cut to 240 characters (`desc`), the fabric (`fabric`), the brand (`brand`), the sizes that have stock by name in the shop's order (`sizes`), and
+  the list price when a sale is on (`list_price_kwd`). **No stock count, SKU, cost or internal column is in the payload**; `test:assistant` pins the exact field set
+  (the card's own eleven fields plus these). A product named in one language only is named in the other (as `catalogue.php` does). The card is "in stock" only when
+  one of its sizes is one the shop sells (a stocked size outside `STORE_SIZES` made a card say sold out and still be buyable).
+- **Orders** (`src/components/AssistantOrder.jsx`, the sheet; `src/components/AssistantPanel.jsx`, the cards and the tray): "Order" on a card adds the piece and size to
+  the order being taken; "Review order" opens the sheet, which asks the delivery details (the checkout's own fields, rules and length limits), the payment (cash or KNET,
+  only what `checkout_config` offers) and shows the TOTAL THE SHOP WORKS OUT (`api.php?r=discount`, with the governorate, so the delivery fee is the order's own).
+  **Place order** sends the order through `startCheckout()` with `expected_total_fils` = the total the shopper saw; the server prices every line itself
+  (`api.php?r=order`) and refuses a total that moved (`quote_changed`), and the sheet asks the shop again and shows its figure. The sheet names the field a refusal
+  is about and moves the focus there. A double tap sends one order. **Nothing is ordered from a typed sentence**: `test:assistant-orders` types "order 2 hoodies"
+  and checks that no order request is sent. The draft lives in this tab's sessionStorage (slugs, sizes, quantities and names; no personal detail) and is cleared
+  when the order is handed to its result page.
+- Copy: `assistant.order` in `src/i18n/translations.js`, both languages. The Arabic is new and has not been read by a native speaker.
+- **Not seen on a real phone, in Safari or Firefox, or with a real order number.** The rig's photographs are a stand-in; the card photo on the live shop depends on
+  the shop's own photo files.
+- **Still not reachable by a shopper on the live shop:** the floating launcher is hidden (`[tacc-1]`, owner 2026-11-20) and the page is `/ai`. Unhiding either is
+  the owner's decision, and nothing here changes it.
+- **Release, when the owner says "deploy":** the API files `assistant.php` and `product-listable.php` (one release, behind the review gate; read the plan's
+  live -> release bytes, the live API is a mix of snapshots, see the 2026-12-10 record) and the storefront build (`AssistantPanel.jsx`, `AssistantOrder.jsx`,
+  `translations.js` ship inside the build, so a storefront deploy carries them; the live storefront is this repo's build since 2026-12-12).
+- Proof: `npm run test:assistant-orders` (43 checks: card fields and no leak; photo drawn; sizes; order from the cards to a real cash order whose amount is the
+  confirmed total; typed sentence places nothing; refusals named, in the field, retryable; double tap sends once; empty form names what is missing; draft kept;
+  photo and size-button mutants; a product image outside the folder is not shown). Neighbours: `test:assistant` 2,350 (the card-shape check now names the added
+  fields), `test:ai-panel` 36, `test:assistant-typing` 90, `test:assistant-admin` 98, `test:assistant-faq` 366, `test:product-listing` 55, `test:arabic` 67.
+- **Pre-existing failures, checked and NOT from this work:** `test:admin-light` 6 (the brand orange in the dark Payments screen; it fails the same with the previous
+  theme code), `test:admin-buttons` 2 (`SIZES is still the last section`: sections added after SIZES in commits b1d6b73d and c69918cb; and the 0.7rem radius on
+  `.sal-save`).
+- Found by the independent review of this work (all confirmed and fixed, except the one refuted: sizes outside STORE_SIZES are already filtered): the Place button
+  could be tapped again while the order was being sent (now one order, one request); a refused street or phone was reported only as "did not go through" (now named
+  in its field); a failed total could not be asked again (now a retry); a disabled button can not be focused, so its reason could never be read (now aria-disabled,
+  with the reason in the field); errors were not tied to their fields (now aria-describedby / aria-invalid); the sheet lost focus on open and close (now the heading
+  on open, the tray on close); the total shown before a governorate was chosen read as the price to pay (now "Items", the total after the area); a product or size
+  refusal was reported as sold out (now named); an English-only product had no Arabic name (now named in both); a language switch showed the other language's
+  product name in an open order (names kept in both); bidi and zero-width characters were not stripped from descriptions (now stripped, and invalid UTF-8 is logged).

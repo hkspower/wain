@@ -3424,7 +3424,11 @@ function assistant_catalogue(PDO $db): array
     $stop = assistant_vocab()['stop'];
     $brands = [];
     $brandToks = [];
+    // The photograph each listed product shows in the shop (product-listable.php): its own image column when that names a
+    // path under /images/products/, else the file named after the slug. Read once per request, for every row.
+    $photoUrls = function_exists('store_product_photo_urls') ? store_product_photo_urls(array_column($rows, 'slug')) : [];
     foreach ($rows as &$p) {
+        $p['_photo'] = $photoUrls[(string) $p['slug']] ?? null;
         $eff = store_effective_price($p);
         $p['_fils'] = $eff['fils'];
         $p['_sale'] = $eff['on_sale'];
@@ -3432,7 +3436,8 @@ function assistant_catalogue(PDO $db): array
         // every size is out. Without this, three sold-out leggings filled the
         // top three slots, each with an Add button.
         $p['_sizes'] = ($p['sizes'] ?? null) !== null ? explode(',', (string) $p['sizes']) : [];
-        $p['_in_stock'] = (int) $p['nvar'] === 0 || $p['_sizes'] !== [];
+        // A size the shop does not sell (outside STORE_SIZES) is not one the card can offer, so it does not make the piece buyable.
+        $p['_in_stock'] = (int) $p['nvar'] === 0 || assistant_card_sizes($p['_sizes']) !== [];
         $bt = [];
         if (($p['brand_slug'] ?? null) !== null && $p['brand_en'] !== null) {
             foreach (assistant_tokens($p['brand_en'] . ' ' . $p['brand_ar']) as $tok) {
@@ -3929,6 +3934,50 @@ function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
     return [$reply, assistant_products_payload($db, [$best], $ar)];
 }
 
+// THE CARD'S PHOTOGRAPH: the product's own image column when it names a path under /images/products/ (the admin's upload
+// writes that), else the file the shop finds by the slug. Only same-origin paths of that folder, never a URL a row could
+// point anywhere with (assistant_products_payload is read by the browser and drawn as an <img>).
+function assistant_card_image(array $p): ?string
+{
+    foreach ([$p['image'] ?? null, $p['images'] ?? null] as $raw) {
+        if (!is_string($raw) || $raw === '') continue;
+        $first = trim(explode(',', $raw)[0]);
+        if (strpos($first, '/images/products/') === 0 && strpos($first, '..') === false
+            && preg_match('#^/images/products/[A-Za-z0-9._/-]{1,200}$#', $first)) return $first;
+    }
+    $file = $p['_photo'] ?? null;
+    return is_string($file) && $file !== '' ? $file : null;
+}
+
+// A piece of the owner's text, for a card: whitespace collapsed, control characters dropped, cut at a word near $max with an
+// ellipsis. Null when there is nothing left, so the card draws no empty line.
+function assistant_card_text(string $text, int $max): ?string
+{
+    // Control characters, zero-width characters, the bidi overrides and isolates: none of them is text a card should carry (the
+    // left-to-right and right-to-left marks are kept, Arabic and English punctuation use them). Invalid UTF-8 cannot be cleaned
+    // by the /u pattern, so it is dropped and the drop is logged, never shown as an empty line without a trace.
+    $clean = preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x{200B}-\x{200D}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{FEFF}]+/u', ' ', $text);
+    if ($clean === null) { error_log('Sporta AI card: a product text is not valid UTF-8 and was left off the card'); return null; }
+    $t = trim(preg_replace('/\s+/u', ' ', $clean) ?? '');
+    if ($t === '') return null;
+    if (mb_strlen($t) <= $max) return $t;
+    $cut = mb_substr($t, 0, $max);
+    $sp = mb_strrpos($cut, ' ');
+    if ($sp !== false && $sp > $max * 0.6) $cut = mb_substr($cut, 0, $sp);
+    return rtrim($cut, " ,;:.-") . '…';
+}
+
+// The sizes with stock, in the shop's own order (STORE_SIZES), and only names the shop defines. Never a count.
+function assistant_card_sizes(array $sizes): array
+{
+    $ok = [];
+    foreach ($sizes as $z) {
+        $z = trim((string) $z);
+        if ($z !== '' && in_array($z, STORE_SIZES, true)) $ok[$z] = true;
+    }
+    return array_values(array_filter(STORE_SIZES, static fn (string $z): bool => isset($ok[$z])));
+}
+
 function assistant_products_payload(PDO $db, array $rows, bool $ar): array
 {
     return [
@@ -3939,15 +3988,30 @@ function assistant_products_payload(PDO $db, array $rows, bool $ar): array
                 throw new LogicException('assistant_products_payload needs rows from assistant_catalogue');
             }
             $eff = store_effective_price($p);
+            $list = $eff['on_sale'] ? (float) store_kwd((int) round((float) $p['price'] * 1000)) : null;
             return [
                 'slug'      => $p['slug'],
-                'name'      => $ar ? $p['name_ar'] : $p['name_en'],
+                // A product named in one language only is named in the other by it (catalogue.php does the same): a card with no name
+                // is a link with no words.
+                'name'      => $ar ? (trim((string) $p['name_ar']) !== '' ? $p['name_ar'] : $p['name_en'])
+                                   : (trim((string) $p['name_en']) !== '' ? $p['name_en'] : $p['name_ar']),
                 'name_en'   => $p['name_en'],
                 'name_ar'   => $p['name_ar'],
                 'price'     => store_kwd($eff['fils']),
                 'price_kwd' => $eff['fils'] / 1000,
+                // The price before the sale, shown struck through, and only when a sale is on.
+                'list_price_kwd' => $list,
                 'sale'      => $eff['on_sale'],
                 'category'  => $p['category'],
+                // THE SHOP'S OWN CARD FIELDS (Sporta AI: "use products images and all info"). The photograph is the one the shop
+                // shows; the link is the product page; the description and fabric are the owner's text, cut to a card; the brand is
+                // the tagged brand. Sizes are the NAMES of the sizes with stock, in the shop's order, never a count.
+                'image'     => assistant_card_image($p),
+                'url'       => '/product/' . $p['slug'],
+                'desc'      => assistant_card_text($ar ? ($p['desc_ar'] ?? '') : ($p['desc_en'] ?? ''), 240),
+                'fabric'    => assistant_card_text((string) ($p['fabric'] ?? ''), 120),
+                'brand'     => assistant_card_text((string) ($ar ? ($p['brand_ar'] ?? '') : ($p['brand_en'] ?? '')), 60),
+                'sizes'     => assistant_card_sizes($p['_sizes'] ?? []),
                 // Whether it needs a size chosen first. A garment with per-size
                 // stock rows must be picked in a size before it can be ordered —
                 // create_order refuses it with size_required_<slug> otherwise —
