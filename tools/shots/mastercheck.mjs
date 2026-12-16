@@ -130,6 +130,15 @@ const r = await page.evaluate(async (GAINS) => {
   const slide = { ...cruise, skid: 1, yaw: 0.6, speedKmh: 140, rpmFrac: 0.7, throttle: 0.8 };
 
   const res = { calPeak: +calPeak.toFixed(3), scenes: {}, bursts: {}, adds: {} };
+  // Which recorded effects are decoded and loaded. A one-shot whose sample
+  // is not here plays its synth fallback, and the loudness gains are not
+  // exercised at all; the report says so rather than leaving it to be
+  // inferred from the numbers.
+  res.samples = {
+    loaded: [...(s.samples?.keys?.() ?? [])],
+    gains: Object.fromEntries([...(s.samples?.entries?.() ?? [])].map(([k, v]) => [k, +v.gain.toFixed(3)])),
+    skidBed: s.sampleSkidGain ? +(s.sampleSkidGain.userData ?? 1).toFixed(3) : null,
+  };
 
   // The blocks captured while `onTick` drives the scene for `ms`: each
   // one is a window of about 85 ms. The first is dropped, as it may start
@@ -234,9 +243,11 @@ const mode = BEFORE ? "BEFORE (every gain 1)" : "AFTER (levelled)";
 console.log(`\nmaster output, ${mode}    tap calibration: a 0.5 sine reads ${r.calPeak}\n`);
 const row = (n, m) =>
   console.log(`  ${n.padEnd(24)} peak ${String(m.peakDb).padStart(6)}   loudest window ${String(m.loudestDb).padStart(6)}   mean ${String(m.meanDb).padStart(6)}   limiter ${String(m.limiterDb).padStart(5)} dB`);
+console.log(`recorded effects loaded: ${r.samples.loaded.join(", ") || "none"}`);
+console.log(`  sample gains (manifest trim x loudness gain): ${JSON.stringify(r.samples.gains)}   skid bed ${r.samples.skidBed}\n`);
 console.log("dBFS at the output.  steady scenes, music off");
 for (const [k, m] of Object.entries(r.scenes)) row(k, m);
-console.log("\none-shots over an idling car (loudest window window and peak)");
+console.log("\none-shots over an idling car (loudest window and peak)");
 for (const [k, m] of Object.entries(r.bursts)) row(k, m);
 console.log("\nvoice lines over an idling car, music off");
 for (const [k, m] of Object.entries(r.voice)) row(`${k} (${m.gainDb >= 0 ? "+" : ""}${m.gainDb} dB)`, m);
