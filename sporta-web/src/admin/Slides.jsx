@@ -469,7 +469,7 @@ function SlideEditor({ slide, onClose, onSaved }) {
           Show this slide on the site
         </label>
 
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-2xl border-t border-slate-200 bg-white px-6 py-3">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600">
             Cancel
           </button>

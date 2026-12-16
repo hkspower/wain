@@ -360,7 +360,7 @@ function BrandEditor({ brand, onClose, onSaved }) {
               <button
                 type="button"
                 onClick={() => { setForm((s) => ({ ...s, logo: null })); setLogoTouched(true); setLogoNote('') }}
-                className="ms-2 text-xs font-bold text-rose-600 hover:underline"
+                className="ms-2 inline-flex min-h-[44px] items-center px-2 text-xs font-bold text-rose-600 hover:underline"
               >
                 Remove logo
               </button>
@@ -401,7 +401,7 @@ function BrandEditor({ brand, onClose, onSaved }) {
           </Field>
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3 sm:rounded-b-3xl">
           <button type="button" onClick={requestClose} className="rounded-xl px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">
             Cancel
           </button>

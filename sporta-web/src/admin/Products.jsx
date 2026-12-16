@@ -176,7 +176,7 @@ export default function Products() {
                 <td className="p-3 text-end">
                   <button
                     onClick={() => setEditing({ ...r, price: String(r.price) })}
-                    className="text-xs font-bold text-indigo-600 hover:underline"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs font-bold text-indigo-600 hover:underline"
                   >
                     Edit
                   </button>

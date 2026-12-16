@@ -73,7 +73,7 @@ export default function Overview({ onGoto }) {
         <Notice tone="error" title={`${missing} of ${state.catalog.length} products are not in the database`}>
           Orders are priced from the products table. Until it holds the catalogue, every checkout
           fails with “Order has no payable amount”.{' '}
-          <button className="font-semibold underline" onClick={() => onGoto?.('catalog')}>
+          <button className="inline-flex min-h-[44px] items-center font-semibold underline" onClick={() => onGoto?.('catalog')}>
             Open Catalogue to fix it
           </button>
         </Notice>
@@ -81,7 +81,7 @@ export default function Overview({ onGoto }) {
       {missing === 0 && differs > 0 && (
         <Notice tone="warn" title={`${differs} product prices differ from the site`}>
           The database price is what customers are charged.{' '}
-          <button className="font-semibold underline" onClick={() => onGoto?.('catalog')}>
+          <button className="inline-flex min-h-[44px] items-center font-semibold underline" onClick={() => onGoto?.('catalog')}>
             Review in Catalogue
           </button>
         </Notice>
@@ -90,7 +90,7 @@ export default function Overview({ onGoto }) {
         <Notice tone="warn" title={`${s.review_count} payment(s) need checking`}>
           The bank may have taken the money but the server could not verify the amount or the
           order. Check these in the KNET portal before refunding or re-charging.{' '}
-          <button className="font-semibold underline" onClick={() => onGoto?.('orders', 'review')}>
+          <button className="inline-flex min-h-[44px] items-center font-semibold underline" onClick={() => onGoto?.('orders', 'review')}>
             Show them
           </button>
         </Notice>

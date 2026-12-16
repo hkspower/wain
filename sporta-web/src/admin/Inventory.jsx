@@ -179,7 +179,7 @@ export default function Inventory() {
   const costSub = ahed ? `at ${ahed.fx?.aedPerKwd ?? '…'} AED/KWD` : ahedFailed ? (
     <>
       Cost table did not load.{' '}
-      <button type="button" onClick={loadAhed} className="font-semibold text-indigo-600 underline">
+      <button type="button" onClick={loadAhed} className="inline-flex min-h-[44px] items-center font-semibold text-indigo-600 underline">
         Retry
       </button>
     </>
@@ -246,7 +246,7 @@ export default function Inventory() {
             Live · updated {updatedAt.toLocaleTimeString('en-GB')}
           </span>
         )}
-        <button onClick={load} className="text-sm font-semibold text-indigo-600 underline">
+        <button onClick={load} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-indigo-600 underline">
           Refresh
         </button>
       </div>
