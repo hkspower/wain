@@ -860,7 +860,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   for (const [name, p, o] of [['403 (denied file)', '/api/store.php', {}], ['403 (dotfile)', '/.env', {}], ['301 (host)', '/shop', { host: 'sporta.com.kw' }], ['301 (http)', '/shop', { proto: 'http' }], ['410', '/image/cache/x.jpg', {}]]) {
     const r = await req(p, o)
     const bad = judge(r, { h: { 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN' } })
-    check(bad.length === 0, `${name}: carries nosniff and X-Frame-Options (Apache-made pages only get headers set with 'always')`, bad.join('; ') || `${r.status}`, 'htaccess-6')
+    check(bad.length === 0, `${name}: carries nosniff and X-Frame-Options (Apache-made pages only get headers set with 'always')`, bad.join('; ') || `${r.status}`)
     check(hv(r, 'strict-transport-security').length === 1, `${name}: HSTS exactly once`, `${r.status}`)
   }
   for (const [name, p, o, known] of [['/knet 301', '/knet/pay.php', { proto: 'http' }, 'htaccess-16'], ['/pay 301', '/pay/pay.php', { proto: 'http' }, 'htaccess-16'], ['/knet 403', '/knet/config.php', {}], ['/api 403', '/api/config.php', {}]]) {
@@ -1040,7 +1040,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   for (const [p, re, why] of [['/robots.txt', /^text\/plain; charset=utf-8$/i, 'robots.txt'], ['/llms.txt', /^text\/plain; charset=utf-8$/i, 'llms.txt (holds Arabic text; an unlabelled text/plain is decoded by guesswork in Firefox)'],
     ['/big.txt', /^text\/plain; charset=utf-8$/i, 'any .txt']]) {
     const r = await req(p)
-    check(re.test(h1(r, 'content-type')), `${p}: Content-Type names the charset (${why})`, h1(r, 'content-type'), 'htaccess-10')
+    check(re.test(h1(r, 'content-type')), `${p}: Content-Type names the charset (${why})`, h1(r, 'content-type'))
   }
   for (const [p, re] of [['/sitemap-pages.xml', /^application\/xml/], ['/sitemap.xml', /^application\/xml/], ['/site.webmanifest', /^application\/manifest\+json$/], ['/backends.webmanifest', /^application\/manifest\+json$/],
     ['/backends-icon.svg', /^image\/svg\+xml/], ['/sw.js', /^text\/javascript/], ['/config.js', /^text\/javascript/], ['/assets/About-sNx2ecy0.css', /^text\/css/], ['/fonts/alexandria-var-latin.woff2', /^font\/woff2$/],
