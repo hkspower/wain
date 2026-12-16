@@ -44,20 +44,20 @@ export default function Footer() {
         <div className="mt-12 grid grid-cols-2 gap-8 text-center sm:text-start">
           <div>
             <h2 className="mb-3 text-sm font-bold text-brand">{t.footer.infoTitle}</h2>
-            <ul className="space-y-2 text-sm">
-              <li><Link to="/about" className="inline-flex min-h-6 items-center hover:text-brand">{L.about}</Link></li>
-              <li><Link to="/about#why" className="inline-flex min-h-6 items-center hover:text-brand">{L.why}</Link></li>
-              <li><Link to="/terms" className="inline-flex min-h-6 items-center hover:text-brand">{L.terms}</Link></li>
-              <li><Link to="/privacy" className="inline-flex min-h-6 items-center hover:text-brand">{L.privacy}</Link></li>
+            <ul className="text-sm">
+              <li><Link to="/about" className="inline-flex min-h-11 items-center hover:text-brand">{L.about}</Link></li>
+              <li><Link to="/about#why" className="inline-flex min-h-11 items-center hover:text-brand">{L.why}</Link></li>
+              <li><Link to="/terms" className="inline-flex min-h-11 items-center hover:text-brand">{L.terms}</Link></li>
+              <li><Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-brand">{L.privacy}</Link></li>
             </ul>
           </div>
           <div>
             <h2 className="mb-3 text-sm font-bold text-brand">{t.footer.navTitle}</h2>
-            <ul className="space-y-2 text-sm">
-              <li><Link to="/contact" className="inline-flex min-h-6 items-center hover:text-brand">{L.contact}</Link></li>
-              <li><Link to="/terms#delivery" className="inline-flex min-h-6 items-center hover:text-brand">{L.shipping}</Link></li>
-              <li><Link to="/returns" className="inline-flex min-h-6 items-center hover:text-brand">{L.returns}</Link></li>
-              <li><Link to="/track" className="inline-flex min-h-6 items-center hover:text-brand">{L.track}</Link></li>
+            <ul className="text-sm">
+              <li><Link to="/contact" className="inline-flex min-h-11 items-center hover:text-brand">{L.contact}</Link></li>
+              <li><Link to="/terms#delivery" className="inline-flex min-h-11 items-center hover:text-brand">{L.shipping}</Link></li>
+              <li><Link to="/returns" className="inline-flex min-h-11 items-center hover:text-brand">{L.returns}</Link></li>
+              <li><Link to="/track" className="inline-flex min-h-11 items-center hover:text-brand">{L.track}</Link></li>
             </ul>
           </div>
         </div>
@@ -90,13 +90,13 @@ export default function Footer() {
           ))}
         </div>
 
-        <p className="mt-8 text-center text-xs text-slate-400">
+        <p className="mt-8 text-center text-[13px] text-slate-400">
           © {new Date().getFullYear()} Sporta — {t.footer.rights} · 30199/2023
         </p>
         {/* Who the shop actually trades as. A customer disputing a charge, and
             the bank behind KNET, both need the legal entity named — the card
             statement says Al-Muhallab, not Sporta. */}
-        <p className="mt-1 text-center text-xs text-slate-400">{t.footer.operator}</p>
+        <p className="mt-1 text-center text-[13px] text-slate-400">{t.footer.operator}</p>
       </div>
       </div>
     </footer>
