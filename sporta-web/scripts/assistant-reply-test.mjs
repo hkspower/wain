@@ -877,6 +877,104 @@ for (const [w, h, lang, mobile] of [[320, 640, 'en', true], [390, 844, 'ar', tru
   await ctx.close()
 }
 
+// ------------------------------------------------------- H. review findings
+section('H. found by the independent review: scrolling back, the microphone, the order sheet')
+const withOrder = () => { try { sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }])) } catch { /* private window */ } }
+{
+  // H1. a shopper who scrolled up to re-read an answer is not pulled back to the end by typing or by the keyboard
+  const { ctx, page } = await open({ h: 700, answers: [{ body: { reply: 'Short answer, one line of it and then a little more so it wraps over two lines.' } }] })
+  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await page.waitForTimeout(1900) }
+  await page.evaluate(() => { const l = document.querySelector('[data-ai-log]'); l.scrollTop = 120 })
+  await page.waitForTimeout(200)
+  await page.locator(BOX).focus()
+  await page.keyboard.type('a')
+  await page.waitForTimeout(150)
+  const typed = await page.evaluate(() => document.querySelector('[data-ai-log]').scrollTop)
+  is(typed === 120, 'typing a letter does not pull a conversation that was scrolled back to the end', `scrollTop 120 -> ${typed}`)
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')) })
+  await page.waitForTimeout(150)
+  const resized = await page.evaluate(() => document.querySelector('[data-ai-log]').scrollTop)
+  is(resized === 120, 'nor does the window changing size (the keyboard opening)', `scrollTop ${resized}`)
+  await page.evaluate(() => { const l = document.querySelector('[data-ai-log]'); l.scrollTop = l.scrollHeight })
+  await page.waitForTimeout(200)
+  await page.keyboard.type('bcdefghij klmno pqrst uvwxyz abcdefg hijklmn opqrstu vwxyz abc def ghi jkl mno pqr stu vwx yz')
+  await page.waitForTimeout(200)
+  const end = await page.evaluate(() => { const l = document.querySelector('[data-ai-log]'); return l.scrollHeight - l.scrollTop - l.clientHeight })
+  is(end <= 2, 'but a shopper at the end stays at the end while the box grows', `${end}px from the end`)
+  await ctx.close()
+}
+{
+  // H2. a recogniser's late result does not start a second question beside the one in the air
+  const rec = () => {
+    window.__recs = []
+    class R { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
+    window.SpeechRecognition = R
+  }
+  const { ctx, page, asked } = await open({ init: rec, answers: [{ body: { reply: 'First answer.' }, delay: 1400 }, { body: { reply: 'Spoken answer.' } }] })
+  await page.locator('form button[aria-pressed]').click()
+  await page.waitForTimeout(100)
+  await ask(page, 'typed question')
+  await page.waitForTimeout(300)
+  await page.evaluate(() => { const r = window.__recs[0]; r.onresult({ results: [[{ transcript: 'spoken question' }]] }) })
+  await page.waitForTimeout(250)
+  is(asked.length === 1, 'a spoken question that arrives while a typed one is with the shop is not sent beside it', JSON.stringify(asked.map((a) => a.message)))
+  await page.waitForTimeout(1500)
+  is((await page.locator('[data-ai-thinking]').count()) === 0 && (await last(page)).text === 'First answer.', 'and the first answer lands normally, with nothing left thinking')
+  await ask(page, 'third question')
+  await page.waitForTimeout(1500)
+  is(asked.length === 2 && asked[1].message === 'third question', 'after it the next question is sent as usual', JSON.stringify(asked.map((a) => a.message)))
+  await ctx.close()
+}
+{
+  // H3 + H5 (+ H4). the order sheet comes and goes: a read answer is not uncovered again, the box keeps its height, a
+  // voice that has played does not play again
+  const { ctx, page } = await open({ init: withOrder, answers: [{ body: { reply: LONG } }] })
+  await page.evaluate(() => sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }])))
+  await page.reload({ waitUntil: 'networkidle' })
+  await ask(page, 'long answer please')
+  await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 })
+  await page.waitForTimeout(250)
+  await page.fill(BOX, 'a\nb\nc')
+  await page.waitForTimeout(100)
+  const boxBefore = await page.evaluate((sel) => Math.round(document.querySelector(sel).getBoundingClientRect().height), BOX)
+  await page.locator('button', { hasText: /Review order/ }).click()
+  await page.waitForTimeout(2600)
+  await page.locator('button', { hasText: /Back to the chat/ }).click()
+  await page.waitForTimeout(80)
+  const back = await page.evaluate((sel) => ({
+    again: !!document.querySelector('[data-ai-reveal]'), text: [...document.querySelectorAll('[data-ai-bubble]')].pop().textContent,
+    box: Math.round(document.querySelector(sel).getBoundingClientRect().height), value: document.querySelector(sel).value,
+  }), BOX)
+  is(!back.again && back.text === LONG, 'an answer that was on screen when the order sheet opened is shown whole when it closes, not uncovered again', JSON.stringify([back.again]))
+  is(boxBefore > 70 && back.box === boxBefore && back.value === 'a\nb\nc', 'and the question box comes back as tall as it was', `${boxBefore} -> ${back.box}`)
+  await ctx.close()
+}
+{
+  // H4. an answer that reads itself aloud (a spoken question, a voice on the shop) does it once, however often the
+  // order sheet is opened and closed
+  const init = () => {
+    window.__audio = 0
+    window.Audio = class { constructor() { window.__audio++ } play() { return Promise.resolve() } pause() {} }
+    window.__recs = []
+    window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
+    try { sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }])) } catch { /* private window */ }
+  }
+  const { ctx, page } = await open({ init, answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] })
+  await page.locator('form button[aria-pressed]').click()
+  await page.evaluate(() => window.__recs[0].onresult({ results: [[{ transcript: 'say it aloud' }]] }))
+  await page.waitForTimeout(900)
+  const first = await page.evaluate(() => window.__audio)
+  for (let k = 0; k < 2; k++) {
+    await page.locator('button', { hasText: /Review order/ }).click()
+    await page.waitForTimeout(200)
+    await page.locator('button', { hasText: /Back to the chat/ }).click()
+    await page.waitForTimeout(300)
+  }
+  const after = await page.evaluate(() => window.__audio)
+  is(first === 1 && after === 1, 'an answer that reads itself aloud does so once, however often the order sheet is opened and closed', `${first} player after the answer, ${after} after two round trips`)
+  await ctx.close()
+}
+
 // ------------------------------------------------------------ mutations
 section('mutation checks: with each rule cut, its own check goes red')
 async function mutant(name, opts, probe) {

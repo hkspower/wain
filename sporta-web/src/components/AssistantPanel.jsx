@@ -131,6 +131,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     wasReviewing.current = reviewing
   }, [reviewing])
   useEffect(() => { writeOrderDraft(lines) }, [lines])
+  // The sheet takes the conversation off the page, and a reveal that is cut off by that would start again, from the
+  // first word, when the shopper comes back to an answer they have long read. Opening the sheet shows it whole.
+  useEffect(() => { if (reviewing) setRevealing(null) }, [reviewing])
   const addLine = (p, size, qty) => setLines((ls) => {
     const at = ls.findIndex((l) => l.slug === p.slug && (l.size ?? null) === (size ?? null))
     if (at >= 0) return ls.map((l, k) => (k === at ? { ...l, qty: Math.min(10, l.qty + qty) } : l))
@@ -186,6 +189,14 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // transform. Not a native smooth scroll: a second write during one cannot be relied on to land (and "reduce
   // motion" does not stop a scripted one). No glide for a conversation that has only just been put on the page.
   const stick = useRef('end')
+  // Is the shopper at the end of the conversation (within a finger's width of it)? Kept from the scroller's own scroll
+  // events, so a conversation the shopper scrolled up to re-read is not pulled back to the end by a keystroke, the
+  // keyboard opening or a font arriving. Writes of our own count too: they end at the end, or at a held first line.
+  const nearEnd = useRef(true)
+  const watchEnd = (e) => {
+    const sc = e.currentTarget
+    nearEnd.current = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 48
+  }
   const glide = useRef(null)
   const drawn = useRef(null)
   const pin = () => {
@@ -257,12 +268,14 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     // asked about slid out of view as the question got longer. Re-pin in the
     // same layout pass as the growth, not a frame later (and without the glide:
     // a keystroke must not set the conversation moving). Only while the
-    // conversation is held by its end: a tall answer that is being read from
-    // its first line stays where the shopper left it.
+    // conversation is held by its end AND the shopper is there: a tall answer that is being read from its first
+    // line, or an earlier answer scrolled back to, stays where the shopper left it.
     const sc = listRef.current
-    if (sc && stick.current === 'end') sc.scrollTop = sc.scrollHeight
+    if (sc && stick.current === 'end' && nearEnd.current) sc.scrollTop = sc.scrollHeight
   }
-  useLayoutEffect(fitBox, [draft])
+  // `reviewing` too: the question box is a new element each time the order sheet closes, and its height was lost
+  // (a three-line draft came back as one clipped line until the next keystroke).
+  useLayoutEffect(fitBox, [draft, reviewing])
   // The first measurement is taken with whatever font is on screen at that
   // moment. The shop's Arabic and Latin faces arrive later, and the box kept
   // the old number: measured 64px at rest on a phone where one line is 48.
@@ -312,9 +325,21 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // `again` = the "Try again" button under an answer that said the shop could not be reached: the same question goes
   // out once more. The question is already in the conversation, so it is not written a second time, and the sentence
   // that reported the failure is taken away (its replacement is on the way).
-  async function send(text, { spoken = false, again = false, from = 'enter' } = {}) {
+  // ONE question in the air, decided by a ref that is written in the same breath as the send (the `busy` state is a
+  // render behind: the microphone's callback holds the send of the render in which it was tapped, and a question
+  // typed after that tap went out beside the spoken one).
+  const flying = useRef(false)
+  async function send(text, opts) {
     const msg = (text ?? draft).trim()
-    if (!msg || busy) return
+    if (!msg || flying.current) return
+    flying.current = true
+    nearEnd.current = true
+    try { await ask(msg, opts) } finally { flying.current = false }
+  }
+  // the newest send, for callers that outlive a render (the speech recogniser)
+  const sendNow = useRef(send)
+  sendNow.current = send
+  async function ask(msg, { spoken = false, again = false, from = 'enter' } = {}) {
     if (spoken) setHandsFree(true)
     // "Try again" leaves the box alone: the shopper may already be typing the next question in it.
     if (!again) setDraft('')
@@ -444,7 +469,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           control that sent a question is removed by the send. `relative`, so offsets are measured from it (see pin);
           `overscroll` so reaching its end does not start scrolling the page behind it; no scroll anchoring, because
           the panel sets scrollTop itself. */}
-      <div ref={listRef} data-ai-log role="group" aria-label={T.conversation} tabIndex={0}
+      <div ref={listRef} data-ai-log role="group" aria-label={T.conversation} tabIndex={0} onScroll={watchEnd}
         className={`relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none] focus-visible:outline-offset-[-2px] ${GUTTER}`}>
         {/* The rows have a box of their own: it is what the glide moves (the scroller itself is never transformed). */}
         <div ref={rowsRef} data-ai-rows className="relative space-y-4">
@@ -487,7 +512,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                 </div>
               </div>
               <div className="sm:ms-9">
-                {m.speak && <Speaker text={m.text} sig={m.speak} lang={lang} T={T} auto={m.auto} onSilent={() => say(heardOf(m))} />}
+                {m.speak && <Speaker text={m.text} sig={m.speak} lang={lang} T={T} auto={m.auto} onSilent={() => say(heardOf(m))}
+                  onAutoUsed={() => setLog((l) => l.map((x) => (x.id === m.id && x.auto ? { ...x, auto: false } : x)))} />}
                 {/* Only under the LAST line, and never while a question is on its way: an old failure is not something
                     to ask again about, and two questions in the air would answer each other. */}
                 {m.retry && i === log.length - 1 && !busy && (
@@ -576,7 +602,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         className={`border-t border-slate-200 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 dark:border-slate-700 ${GUTTER}`}>
         <div className="flex items-end gap-2.5">
         <Mic lang={lang} T={T} disabled={busy}
-             onHeard={(heard) => send(heard, { spoken: true, from: 'voice' })}
+             onHeard={(heard) => sendNow.current(heard, { spoken: true, from: 'voice' })}
              onDenied={() => tell(T.micDenied)} />
           <textarea
             ref={inputRef}
@@ -837,7 +863,7 @@ function writeOrderDraft(lines) {
   } catch { /* private window: the draft lasts as long as the panel */ }
 }
 
-function Speaker({ text, sig, lang, T, auto = false, onSilent }) {
+function Speaker({ text, sig, lang, T, auto = false, onSilent, onAutoUsed }) {
   const ref = useRef(null)
   const handed = useRef(false)
   const [playing, setPlaying] = useState(false)
@@ -871,7 +897,9 @@ function Speaker({ text, sig, lang, T, auto = false, onSilent }) {
   // Once, on arrival. The empty-ish dependency list is deliberate: re-running
   // this on every render would restart the sentence each time the panel
   // re-renders, which it does on every keystroke in the box below.
-  useEffect(() => { if (auto) toggle() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // The message is told that its voice has been used, so a remount (the order sheet closing puts the conversation
+  // back on the page) does not start the sentence again.
+  useEffect(() => { if (auto) { onAutoUsed?.(); toggle() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <button
