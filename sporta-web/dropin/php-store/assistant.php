@@ -4427,8 +4427,8 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
             'en' => 'The payment for this order was voided before it was completed, so you will not be charged; if the amount shows in your account for a while, your bank will release it. If you have a question, message us on WhatsApp ' . $phone . ' with the order number.',
         ],
         'no_order' => [
-            'ar' => 'لم أجد طلبًا بهذا الرقم. تأكد منه كما يظهر في صفحة تأكيد الطلب، أو راسلنا على واتساب ' . $phoneRtl . ' ونساعدك.',
-            'en' => 'I could not find an order with that number. Check it against the number on your order confirmation page, or message us on WhatsApp ' . $phone . ' and we will help.',
+            'ar' => 'ما لقيت طلب بهذا الرقم. رقم الطلب يبدأ بـ SP ويظهر في صفحة تأكيد الطلب. تأكد منه هناك، أو راسلنا على واتساب ' . $phoneRtl . ' وأرسل معه رقم الجوال اللي كتبته وقت الطلب، ونحدد لك الطلب.',
+            'en' => 'I could not find an order with that number. Order numbers start with SP and are on your order confirmation page. Check it there, or message us on WhatsApp ' . $phone . ' with the phone number you gave at checkout, and we will find it.',
         ],
         // Honest for a product miss AND an unrecognised question. It used to
         // say "I did not follow" to a question it had understood, and «لم أفهم
@@ -4440,8 +4440,8 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
             'en' => 'Which item do you mean? Tell me its name or type, for example "hoodie" or "shorts", and I will show you the colours it comes in.',
         ],
         'no_idea' => [
-            'ar' => 'ما لقيت شي يطابق كلامك في المتجر. جرّب اسم القطعة بكلمة ثانية، أو اسألني عن طلبك أو التوصيل أو الإرجاع أو الدفع أو المقاسات. وإذا تبي أحد يكلمك، راسلنا على واتساب ' . $phoneRtl . '.',
-            'en' => 'I could not find anything in the shop that matches that. Try another word for the item, or ask me about your order, delivery, returns, payment or sizes. If you would like a person, WhatsApp us on ' . $phone . '.',
+            'ar' => 'ما لقيت شي يطابق كلامك في المتجر. جرّب اسم القطعة أو نوعها، مثل "هودي" أو "شورت". وأقدر أساعدك في طلبك أو التوصيل أو الإرجاع أو الدفع أو المقاسات. ولأي شي ثاني راسلنا على واتساب ' . $phoneRtl . '.',
+            'en' => 'I could not find anything in the shop that matches that. Try the item name or type, for example "hoodie" or "shorts". I can also help with your order, delivery, returns, payment or sizes. For anything else, WhatsApp us on ' . $phone . '.',
         ],
         // THE SEARCH FAMILY SPEAKS ONE REGISTER — Kuwaiti, like no_idea, which
         // sits beside them in the same conversation. 'found' was formal
