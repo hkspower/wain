@@ -41,3 +41,10 @@ dropin/images/
 # The release gate (scripts/release-gate.mjs): per-run logs and results
 /.gate/
 .lock
+
+# Scratch probe scripts. A read-only look at the rig or at a captured page is
+# written as scripts/.<name>.tmp.mjs, run once and deleted; the convention is
+# in CLAUDE.md. They are never source, and a run that is interrupted (or is
+# still going in another agent) must not leave the tree dirty for the next
+# commit.
+scripts/.*.tmp.mjs

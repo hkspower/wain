@@ -141,6 +141,9 @@ export function scanText(text, lang, tier = 'all', extraLangs = []) {
 
 // ============================================================ 2. SMALL HELPERS
 const ONE_MB = 1024 * 1024
+// A file whose path is in the repo manifest is read up to this size, so its bytes can still be matched against the
+// committed versions; anything of ours above it is a build artefact nobody hand-edits. Everything else stops at 1 MB.
+const OURS_READ_MAX = 8 * ONE_MB
 const SMALL = 64 * 1024               // outside site/ and media/, only files below this are ever opened
 const sha256 = (b) => createHash('sha256').update(b).digest('hex')
 // The id git gives a file's bytes: sha1("blob <size>\0" + bytes). The manifest holds these, so a live
@@ -557,8 +560,16 @@ export function scanLive(opts) {
       rec.why = 'a FIFO, socket or device node in the web root'
       return finish(rec)
     }
+    // A file is read WHOLE so its git blob id (below) can be compared with the committed versions; past the cap only
+    // a 4 kB head is read and that comparison cannot run at all, so the file falls through to "the bytes are no
+    // version committed". The cap is therefore higher for a path the repo manifest knows — those are ours and have to
+    // stay verifiable. public/sporta-admin-brands.js (the readable admin add-on source) passed 1 MB in November, and
+    // every scan since has reported the unchanged, committed file as modified: a standing false alarm in the one
+    // report whose job is to make a REALLY changed file stand out. A path the manifest does not know keeps the 1 MB
+    // cap: a photo or a video is never matched against git, and reading it whole buys nothing.
+    const readCap = mf.byPath.get(ent.rel) ? OURS_READ_MAX : ONE_MB
     if (secretName) rec.type = 'secret-shaped name (not opened)'
-    else if (ent.st.size <= ONE_MB) buf = io.read(ent.abs)
+    else if (ent.st.size <= readCap) buf = io.read(ent.abs, Math.max(readCap, 2 * ONE_MB))
     else head = io.head(ent.abs, 4096)
     const sample = buf ? buf.subarray(0, 4096) : head
     if (!secretName) rec.type = sniff(sample)

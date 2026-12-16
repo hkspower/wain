@@ -89,7 +89,12 @@ const MAX_FILES = 200000    // a runaway tree stops the walk, not the job
 const LISTED = /\.(m?js|cjs|css|html?|php|map|json|txt|xml|webmanifest)$/i
 const FOLLOW = /\.(m?js|cjs|css|html?|json|webmanifest|xml|txt|map|php|woff2?|ttf|otf|png|jpe?g|webp|avif|gif|svg|ico)$/i
 const BACKEND = new Set(['api', 'knet', 'pay'])
-const KNOWN_HTML = new Set(['index.html', 'backends-offline.html'])
+// sporta-account.html is the customer account page (/account), a standalone page served beside the app, not part of
+// the React build: the root .htaccess sends ^account/?$ to it. Without it here every .html but these is read as a page
+// left over from an older site (OLD_HTML), so this inventory would offer the live account page for deletion, and its
+// only script (assets/sporta-account-*.js) would read as an orphan — nothing else links to either. Being in this set
+// also makes it a walk root below, so what it loads is reached.
+const KNOWN_HTML = new Set(['index.html', 'backends-offline.html', 'sporta-account.html'])
 const SETUP_TOOLS = new Set(['go-live.html', 'knet/selftest.php', 'knet/setup-config.php',
   'api/setup-admin.php', 'api/preflight.php'])
 const SECRET = /(^|\/)(config\.php|\.env(\.[\w.-]+)?|\.cbk_token\.json)$/

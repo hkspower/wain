@@ -133,10 +133,20 @@ function buildFake(R, sha, { capture = true } = {}) {
       put(R, `site/${to}/${rel}`, fs.readFileSync(path.join(src, rel)), { uid: 0 })
     }
   }
-  // the build fills the CSP script hashes into the root .htaccess
+  // The root .htaccess reaches the server with real CSP script hashes in it, by one of two routes, and the
+  // normalised-hash rule below ("the root .htaccess carries normalised (CSP-folded) hashes") needs hashes either way:
+  //   - placeholder: the build fills `__SCRIPT_HASHES__` from dist/index.html (scripts/csp-hashes.mjs). Stand in for
+  //     the build here with two obvious fixture hashes.
+  //   - pinned (marker CSP-PINNED-LIVE, commit 281437b9): the policy is written out exactly as the live site serves
+  //     it and csp-hashes.mjs leaves it alone, so the file ALREADY carries the hashes. Use it as it stands.
+  // Neither one present is a real defect — the deployed policy would then have no hashes and every inline script of
+  // the shell would be blocked — so that still throws.
   const ht = fs.readFileSync(path.join(R, 'site/.htaccess'), 'utf8')
-  if (!ht.includes('__SCRIPT_HASHES__')) throw new Error('public/.htaccess lost its __SCRIPT_HASHES__ placeholder; the normalised-hash rule needs a new fixture')
-  put(R, 'site/.htaccess', ht.replace('__SCRIPT_HASHES__', `'sha256-${'A'.repeat(43)}=' 'sha256-${'B'.repeat(43)}='`), { uid: 0 })
+  if (ht.includes('__SCRIPT_HASHES__')) {
+    put(R, 'site/.htaccess', ht.replace('__SCRIPT_HASHES__', `'sha256-${'A'.repeat(43)}=' 'sha256-${'B'.repeat(43)}='`), { uid: 0 })
+  } else if (!(ht.includes('CSP-PINNED-LIVE') && /'sha256-[A-Za-z0-9+/=]{10,}'/.test(ht))) {
+    throw new Error('public/.htaccess has neither a __SCRIPT_HASHES__ placeholder nor a pinned (CSP-PINNED-LIVE) policy with real hashes; the normalised-hash rule needs a new fixture')
+  }
   foreignBuild(R)
   let usedCapture = false
   if (capture && fs.existsSync(path.join(CAPTURE, 'index.html'))) {
