@@ -68,3 +68,14 @@ zip's files over the site. It does not delete anything.
 - **Not in this zip:** `nizam.html`, `nokhatha.html` and `admin.html`. Their repo versions differ from
   the live pages by about 1,400 to 1,800 diff lines and have not been approved for deploy.
 - **File** is `0644`, so the deployer keeps the mode.
+
+## The company page with the coming-soon page (16 December, second build)
+
+| file | contents | sha256 |
+|---|---|---|
+| `almuhallab-company-c40d09e5.zip` | `index.html`, `coming-soon.html` | `c40d09e59926fbe30fcddff976410f9e12632802bbd56ca115fe8c0c6c8d8e51` |
+
+- **`index.html`** as above: the nine chart tokens, unused, so nothing visible changes.
+- **`coming-soon.html`** is new. It is `noindex`, has no script, and is linked from no page. It replaces nothing.
+- **Delivery:** placed on the VPS by hand. This zip replaces `almuhallab-company-d6774ad0.zip`, which was not yet applied.
+- **Files** are `0644`, so the deployer keeps the mode.
