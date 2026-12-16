@@ -4086,7 +4086,7 @@ function raceCut(): { w: number; h: number } | null {
       {/* Menu */}
       {phase === "menu" && (
         <div
-          className="screen-in absolute inset-0 z-10"
+          className="comfort-scope screen-in absolute inset-0 z-10"
           style={{ background: "var(--color-night-950)" }}
         >
           {/* Plain background for players. The scene (canvas and the scrim
@@ -4523,7 +4523,7 @@ function raceCut(): { w: number; h: number } | null {
 
       {/* Settings */}
       {settingsOpen && settings && (
-        <div className="safe-pad absolute inset-0 z-30 overflow-y-auto menu-backdrop">
+        <div className="comfort-scope safe-pad absolute inset-0 z-30 overflow-y-auto menu-backdrop">
           <div className="mx-auto max-w-xl">
             <div className="flex items-center justify-between">
               <div>
@@ -4580,6 +4580,34 @@ function raceCut(): { w: number; h: number } | null {
                       }`}
                     />
                   </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Comfort: the menus and the garage in dark or light colours.
+                The race HUD and the scene stay as they are. */}
+            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
+              Comfort · <span className="grn-ar" lang="ar">الراحة</span>
+            </h3>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["dark", "Dark"],
+                  ["light", "Light"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  data-comfort-option={id}
+                  onClick={() => updateSetting("comfort", id)}
+                  aria-pressed={settings.comfort === id}
+                  className={`tap grn-panel flex items-center justify-center px-3 py-3 transition ${
+                    settings.comfort === id
+                      ? "border-sodium-400/80 bg-sodium-500/10 text-white"
+                      : "text-white/85 hover:border-white/30"
+                  }`}
+                >
+                  <span className="grn-display text-base">{label}</span>
                 </button>
               ))}
             </div>
@@ -4984,15 +5012,17 @@ function raceCut(): { w: number; h: number } | null {
 
       {/* Garage */}
       {garageOpen && garage && (
-        <Garage
-          garage={garage}
-          onClose={() => setGarageOpen(false)}
-          onBuyCar={buyOrDrive}
-          onSellCar={onSellCar}
-          onBuyPart={buyOrEquip}
-          onFitPart={fitOwned}
-          onTint={setTint}
-        />
+        <div className="comfort-scope contents">
+          <Garage
+            garage={garage}
+            onClose={() => setGarageOpen(false)}
+            onBuyCar={buyOrDrive}
+            onSellCar={onSellCar}
+            onBuyPart={buyOrEquip}
+            onFitPart={fitOwned}
+            onTint={setTint}
+          />
+        </div>
       )}
 
       {/* Champion */}

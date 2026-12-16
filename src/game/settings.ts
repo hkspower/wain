@@ -9,6 +9,9 @@ import type { CameraView } from "./views";
 import { writeJSON } from "./storage";
 
 export type ClusterTheme = "sodium" | "ice" | "neon";
+/** The menus' and garage's colours: the night set, or a light set for daytime
+ *  or bright rooms. The race HUD and the 3D scene do not change with it. */
+export type Comfort = "dark" | "light";
 export type SpeedUnit = "kmh" | "mph";
 /** km/h to mph, for the one readout that offers both. */
 export const MPH_PER_KMH = 0.621371;
@@ -46,6 +49,8 @@ export interface Settings {
    *  green. A race cluster stays red whatever this says — that face is
    *  telling the driver something. */
   clusterTheme: ClusterTheme;
+  /** Dark or light colours for the menus and the garage. */
+  comfort: Comfort;
   /** What the HUD speed reads in. The game itself stays in km/h. */
   speedUnit: SpeedUnit;
   /** Where the camera sits. Chase is road-mounted and shows what the car
@@ -105,6 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sfxVolume: 0.75,
   largeHud: false,
   clusterTheme: "sodium",
+  comfort: "dark",
   speedUnit: "kmh",
   cameraView: "chase",
   // Dry, because that is what Kuwait is for most of the year — and
@@ -187,6 +193,7 @@ export function applySettings(s: Settings): void {
   root.dataset.cvd = s.colorBlindSafe ? "1" : "0";
   root.dataset.largeHud = s.largeHud ? "1" : "0";
   root.dataset.clusterTheme = s.clusterTheme;
+  root.dataset.comfort = s.comfort;
 }
 
 /**

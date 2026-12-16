@@ -1764,3 +1764,98 @@ html[data-cluster-theme="neon"] .tach-cluster {
   margin-top: 0.75rem;
   background: linear-gradient(90deg, var(--color-accent-400), transparent);
 }
+
+/* The comfort view: a light set for the menus and the garage.
+ *
+ * The screens draw their colours from Tailwind's theme variables. Text-white
+ * and every white overlay are var(--color-white); the night surfaces are
+ * var(--color-night-*). So a light set is these variables redefined inside
+ * `.comfort-scope` when the page is set to light. The race HUD and the 3D
+ * scene are not inside a comfort scope, so they stay dark whatever this says.
+ *
+ * The few colours that are literal (the panel gradient, the amber and cyan
+ * accents, the solid white button) are overridden by name below. */
+html[data-comfort="light"] .comfort-scope {
+  --color-white: #15151a;
+  --color-night-950: #f2f3f6;
+  --color-night-900: #eaecf0;
+  --color-night-800: #e0e3e9;
+  --color-night-700: #d2d6de;
+  --color-sodium-400: #8a5200;
+  --color-gulf-400: #17677d;
+  --color-gulf-300: #1d7d96;
+  color-scheme: light;
+}
+html[data-comfort="light"] .comfort-scope .grn-panel {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.01)),
+    #fbfbfc;
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+html[data-comfort="light"] .comfort-scope .menu-backdrop {
+  background: linear-gradient(180deg, #f2f3f6, #e6e9ee 50%, #f2f3f6);
+}
+html[data-comfort="light"] .comfort-scope .bg-white {
+  background-color: #ffffff;
+}
+html[data-comfort="light"] .comfort-scope .grn-btn-primary {
+  color: #ffffff;
+}
+/* The light set, continued: the panels and text that set their own colours.
+ * The dialog panels take a steel gradient from the dark theme; the light set
+ * gives them a light panel. Their text is forced to white by the glass rules
+ * above, so those are overridden here with the same selector weight. */
+html[data-comfort="light"] .comfort-scope {
+  color: var(--color-white);
+}
+html[data-comfort="light"] .comfort-scope .grn-dialog,
+html[data-comfort="light"] .comfort-scope .grn-dialog-glass {
+  background: #fbfbfc;
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.25);
+}
+html[data-comfort="light"] .comfort-scope .grn-dialog-glass [class*="text-white/"],
+html[data-comfort="light"] .comfort-scope .grn-dialog-glass :where(h1, h2, h3, p, span, div, button) {
+  color: var(--color-white);
+  text-shadow: none;
+}
+html[data-comfort="light"] .comfort-scope .grn-dialog-glass .text-gulf-400 {
+  color: var(--color-gulf-400);
+}
+/* The main menu's rows set their own white and cyan tints. The light set
+ * keeps each row's state (idle, selected, primary, minor) and changes the
+ * ink: dark text on light rows, with the selected and primary tints kept. */
+html[data-comfort="light"] .comfort-scope .menu-item {
+  color: rgba(21, 21, 26, 0.86);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0));
+}
+html[data-comfort="light"] .comfort-scope .menu-item:hover,
+html[data-comfort="light"] .comfort-scope .menu-item.is-sel,
+html[data-comfort="light"] .comfort-scope .menu-item.is-primary,
+html[data-comfort="light"] .comfort-scope .menu-item.is-minor.is-sel {
+  color: #15151a;
+}
+html[data-comfort="light"] .comfort-scope .menu-item.is-minor {
+  color: rgba(21, 21, 26, 0.66);
+}
+html[data-comfort="light"] .comfort-scope .menu-item-hint {
+  color: rgba(21, 21, 26, 0.7);
+}
+html[data-comfort="light"] .comfort-scope .menu-item.is-sel {
+  border-color: rgba(23, 103, 125, 0.55);
+  background: linear-gradient(90deg, rgba(23, 103, 125, 0.14), rgba(23, 103, 125, 0.02));
+}
+/* The small caps labels (grn-label) carry white in several places: the stats
+ * over the menu, the hints under it. The light set inks them. Labels that
+ * name an accent keep it. */
+html[data-comfort="light"] .comfort-scope .grn-label {
+  color: rgba(21, 21, 26, 0.72);
+}
+html[data-comfort="light"] .comfort-scope .grn-label.text-gulf-400 {
+  color: var(--color-gulf-400);
+}
+html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-400,
+html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
+  color: var(--color-sodium-400);
+}
