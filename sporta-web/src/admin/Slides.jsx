@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { fetchSlides, saveSlide, deleteSlide, reorderSlides, saveSettings } from './api'
 import { Notice } from './Notice'
 import { IconClose, IconImage } from '../components/icons'
+import { useDialog, confirmDiscard } from './useDialog'
 import { downscaleImage, ACCEPTED_ATTR } from './lib/downscaleImage'
 import { useLang } from '../i18n/LanguageContext'
 
@@ -328,20 +329,11 @@ function SlideEditor({ slide, onClose, onSaved }) {
   const fileRef = useRef(null)
   const titleId = useId()
   const panelRef = useRef(null)
-  // The button that opened the editor, so focus goes back to it on close.
-  const [opener] = useState(() => (typeof document !== 'undefined' ? document.activeElement : null))
-  // Focus moves into the dialog when it opens and back to the opener when it
-  // closes. Escape closes it, exactly as Cancel does (the same as the other
-  // admin dialogs: Products, Discounts, Brands).
-  useEffect(() => {
-    panelRef.current?.focus()
-    return () => { if (opener instanceof HTMLElement) opener.focus() }
-  }, [opener])
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // Anything typed, or a photograph chosen, that is not saved yet. Escape and Cancel used to throw all of it away
+  // without a word (BACKENDS-SCAN-2026-12-16, forms-2): a slide's headline and a 1600px photo the owner had just
+  // picked went with one key. Focus, the Tab trap, Escape and the question come from the shared hook.
+  const dirty = JSON.stringify(form) !== JSON.stringify({ ...BLANK, ...slide }) || picked !== null
+  const { requestClose } = useDialog(panelRef, { onClose, confirmClose: () => confirmDiscard(dirty) })
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   async function choose(e) {
@@ -382,7 +374,7 @@ function SlideEditor({ slide, onClose, onSaved }) {
       >
         <div className="flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-bold text-slate-900">{form.id ? 'Edit slide' : 'New slide'}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
+          <button type="button" onClick={requestClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
             <IconClose className="h-5 w-5" />
           </button>
         </div>
@@ -474,7 +466,7 @@ function SlideEditor({ slide, onClose, onSaved }) {
             add-on bar was drawn ON TOP of this row, hiding Cancel and half of Save (measured at 1280 and at
             390px). The add-on honours the attribute on any ancestor of the button. */}
         <div data-sporta-nobar="1" className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-2xl border-t border-slate-200 bg-white px-6 py-3">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600">
+          <button type="button" onClick={requestClose} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600">
             Cancel
           </button>
           <button disabled={busy} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">

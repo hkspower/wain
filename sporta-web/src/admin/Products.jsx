@@ -3,6 +3,8 @@ import { fetchAllProducts, fetchBrands, saveProduct, setProductActive, slugify }
 import { Notice } from './Notice'
 import { IconClose } from '../components/icons'
 import { useLang } from '../i18n/LanguageContext'
+import { kuwaitInputToUtc, utcToKuwaitInput } from '../lib/format'
+import { useDialog, confirmDiscard } from './useDialog'
 
 // The single-product editor: add a piece, change a price, take one off sale.
 //
@@ -231,9 +233,13 @@ export default function Products() {
   )
 }
 
-// The server sends sale dates as 'YYYY-MM-DD HH:MM:SS'; a datetime-local input
-// wants 'YYYY-MM-DDTHH:MM'.
-const toLocalInput = (v) => (v ? String(v).slice(0, 16).replace(' ', 'T') : '')
+// The server sends sale dates as 'YYYY-MM-DD HH:MM:SS' in UTC; a datetime-local input wants 'YYYY-MM-DDTHH:MM'.
+// KUWAIT TIME IN, UTC OUT. The server stores and compares these in UTC (store_datetime, and the shop's window
+// check uses gmdate), and the boxes used to pass the typed digits straight through: a sale an owner set to end
+// at 23:59 really ended at 02:59 the next morning, Kuwait time, and the labels asked them to do the three-hour
+// sum in their head. The boxes now hold Kuwait time, which is the clock the shop runs on, and the conversion
+// happens here. Kuwait is UTC+3 all year, with no daylight saving since 1990. See lib/format.js.
+const toLocalInput = (v) => utcToKuwaitInput(v)
 
 // Everything the server stores for a product, in the shape the form edits.
 // The sale and featured fields are part of this on purpose: a save that leaves
@@ -258,19 +264,10 @@ function Editor({ product, onClose, onSaved }) {
   const titleId = useId()
   const panelRef = useRef(null)
   const errRef = useRef(null)
-  // The button that opened the editor, so focus can go back to it on close.
-  const [opener] = useState(() => (typeof document !== 'undefined' ? document.activeElement : null))
-  // Focus moves into the panel when it opens and back to the opener when it
-  // closes. Escape closes it, as it does for the Orders drawer.
-  useEffect(() => {
-    panelRef.current?.focus()
-    return () => { if (opener instanceof HTMLElement) opener.focus() }
-  }, [opener])
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // Focus, the Tab trap, Escape and the discard question all come from useDialog (see src/admin/useDialog.js); the
+  // call is below, once `dirty` is known. Escape used to call onClose() straight out, so it threw away everything
+  // typed while this editor's own "Unsaved changes" chip was on screen saying there was something to lose, and Tab
+  // walked out of a dialog that declares aria-modal="true".
   // A save error is put next to the Save button and focused, so it is seen and
   // read out where the admin just acted, not at the top of a long form.
   useEffect(() => { if (err) errRef.current?.focus() }, [err])
@@ -293,6 +290,7 @@ function Editor({ product, onClose, onSaved }) {
   const brandListed = brands.some((b) => b.slug === brandSlug)
   // Unsaved changes: the form against the product as it was loaded. Shown next to the buttons, so a closed dialog is not a surprise.
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(toForm(product)), [form, product])
+  const { requestClose } = useDialog(panelRef, { onClose, confirmClose: () => confirmDiscard(dirty) })
 
   // The web name the save will use. A product that already exists keeps its
   // address, so a change to it is said before the admin saves.
@@ -329,8 +327,8 @@ function Editor({ product, onClose, onSaved }) {
       images: form.images || '',
       image: form.image || null,
       sale_price: salePrice,
-      sale_starts_at: form.sale_starts_at || null,
-      sale_ends_at: form.sale_ends_at || null,
+      sale_starts_at: kuwaitInputToUtc(form.sale_starts_at) || null,
+      sale_ends_at: kuwaitInputToUtc(form.sale_ends_at) || null,
       featured: !!form.featured,
       featured_sort: Number(form.featured_sort) || 0,
       active: form.active,
@@ -354,7 +352,7 @@ function Editor({ product, onClose, onSaved }) {
           <h3 id={titleId} className="text-lg font-bold text-slate-800">
             {form.id ? 'Edit product' : 'Add a product'}
           </h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
+          <button type="button" onClick={requestClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
             <IconClose size={20} />
           </button>
         </header>
@@ -386,11 +384,11 @@ function Editor({ product, onClose, onSaved }) {
           </label>
           <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-bold text-slate-600">Sale starts</span>
+              <span className="mb-1.5 block text-xs font-bold text-slate-600">Sale starts (Kuwait time)</span>
               <input type="datetime-local" value={form.sale_starts_at} onChange={set('sale_starts_at')} className={field} />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-bold text-slate-600">Sale ends</span>
+              <span className="mb-1.5 block text-xs font-bold text-slate-600">Sale ends (Kuwait time)</span>
               <input type="datetime-local" value={form.sale_ends_at} onChange={set('sale_ends_at')} className={field} />
             </label>
           </div>
@@ -511,7 +509,7 @@ function Editor({ product, onClose, onSaved }) {
         {/* data-sporta-nobar: see the note in Slides.jsx. */}
         <div data-sporta-nobar="1" className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3">
           {dirty && !busy && <span role="status" className="mr-auto text-xs font-semibold text-amber-800">Unsaved changes</span>}
-          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">
+          <button type="button" onClick={requestClose} className="rounded-xl px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">
             Cancel
           </button>
           <button type="submit" disabled={busy} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">

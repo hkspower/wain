@@ -4,12 +4,16 @@ import {
   blockCustomer, fetchBlocked, toCsv, PAYMENT_STATES, FULFILMENT_STATES,
 } from './api'
 import { Notice } from './Notice'
-import { formatKWD } from '../lib/format'
+import { formatKWD, formatServerDateTime, kuwaitDay } from '../lib/format'
 import { formatAddress } from '../lib/kuwait'
 import { IconClose, IconSearch } from '../components/icons'
+import { useDialog } from './useDialog'
 
 const kwd = (n) => formatKWD(Number(n ?? 0), 'en')
-const when = (t) => (t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+// Kuwait time, from the server's zone-less UTC string. `new Date(t)` read those digits as the DEVICE's time and
+// printed them unconverted, so an order placed at 11:10 in Kuwait read "08:10" and one placed just after midnight
+// read as the day before. See the SERVER TIME note in lib/format.js.
+const when = (t) => formatServerDateTime(t)
 
 const NOT_MIGRATED = 'The database for this is not installed yet. Import the schema in phpMyAdmin, then try again. / قاعدة البيانات لهذه الميزة غير مثبّتة بعد. استورد المخطط في phpMyAdmin ثم أعد المحاولة.'
 const NOT_RECORDED = 'Nothing was recorded. Try again. / لم يُسجَّل شيء. حاول مرة أخرى.'
@@ -55,15 +59,9 @@ const PAYMENT_FILTERS = [...PAYMENT_STATES, 'refunded', 'voided']
 // cannot page further yet, so a full page means there may be more orders.
 const ORDER_LIMIT = 500
 
-// The calendar date in Kuwait (UTC+3). An export made at 01:00 on the 13th
-// must be named for the 13th, not for the UTC day before.
-function kuwaitDate(d = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kuwait', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(d)
-  const part = (type) => parts.find((p) => p.type === type)?.value
-  return `${part('year')}-${part('month')}-${part('day')}`
-}
+// The calendar date in Kuwait (UTC+3), shared with every other screen that
+// names a file or fills a date box: lib/format.js, kuwaitDay().
+const kuwaitDate = kuwaitDay
 const FUL_TONE = {
   unfulfilled: 'bg-indigo-100 text-indigo-700',
   packed: 'bg-sky-100 text-sky-700',
@@ -374,14 +372,12 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
   const custDirty = CUSTOMER_FIELDS.some(([k]) => cust[k] !== stored[k])
   const dirty = cardRef.trim() !== '' || custDirty
 
-  // Closing with unsaved customer edits or a typed payment ID asks first. The
-  // X, the backdrop and Escape all go through here.
-  function tryClose() {
-    if (dirty && !window.confirm(
-      'Close without saving? Your changes to this order will be lost. / الإغلاق دون حفظ؟ ستضيع التغييرات على هذا الطلب.',
-    )) return
-    onClose()
-  }
+  // Closing with unsaved customer edits or a typed payment ID asks first. The X, the backdrop and Escape all go
+  // through the shared dialog hook, which also keeps Tab inside the drawer: it declares aria-modal="true", and Tab
+  // used to walk straight out into the order list behind it (BACKENDS-SCAN-2026-12-16, forms-11 / code-16).
+  const confirmClose = () => !dirty || window.confirm(
+    'Close without saving? Your changes to this order will be lost. / الإغلاق دون حفظ؟ ستضيع التغييرات على هذا الطلب.',
+  )
 
   useEffect(() => {
     setItemsError('')
@@ -408,22 +404,10 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
     return () => { live = false }
   }, [canBlock, storedLocal, blockTry])
 
-  // Focus moves into the dialog when it opens and goes back to whatever opened
-  // it when it closes, so a keyboard or screen-reader user is not left behind
-  // the overlay.
-  useEffect(() => {
-    const opener = document.activeElement
-    closeRef.current?.focus()
-    return () => {
-      if (opener instanceof HTMLElement) opener.focus()
-    }
-  }, [])
-
-  useEffect(() => {
-    const esc = (e) => e.key === 'Escape' && tryClose()
-    document.addEventListener('keydown', esc)
-    return () => document.removeEventListener('keydown', esc)
-  }, [dirty, onClose])
+  // Focus in (on the Close button), Tab kept inside, Escape through the guard above, focus back to whatever opened
+  // the drawer. See src/admin/useDialog.js.
+  const asideRef = useRef(null)
+  const { requestClose } = useDialog(asideRef, { onClose, confirmClose, initialFocus: closeRef })
 
   async function move(status) {
     // A shipping message, a review invitation and a do-not-ship all leave the
@@ -537,8 +521,9 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
   const wa = kwLocalPhone(cust.customer_phone)
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={tryClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={requestClose}>
       <aside
+        ref={asideRef}
         className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -550,7 +535,7 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
             <p className="font-mono text-sm font-bold text-slate-800">{order.track_id}</p>
             <p className="text-xs text-slate-500">{when(order.created_at)}</p>
           </div>
-          <button ref={closeRef} onClick={tryClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
+          <button ref={closeRef} onClick={requestClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
             <IconClose size={20} />
           </button>
         </header>

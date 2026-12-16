@@ -19,6 +19,15 @@
 //
 // Each is checked on the real admin at 390px, and then the rule is cut in the browser and the same check must go red.
 import { chromium } from 'playwright'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+
+// This suite signs in once per context and opens a dozen of them, so it clears the rig's own sign-in limiter first;
+// without it a later sign-in is refused and the screen under test never renders.
+const run = promisify(execFile)
+const resetLimiter = () => run('mariadb', ['sporta', '-N', '-B', '-e',
+  'delete from rate_limit; update admin_users set failed_attempts = 0, locked_until = null']).catch(() => {})
+await resetLimiter()
 
 const BASE = process.env.RIG_BASE || 'http://127.0.0.1:8096'
 let pass = 0, fail = 0
@@ -125,21 +134,104 @@ for (const theme of ['light', 'dark']) {
   await ctx.close()
 }
 
+// ------------------------------------------- 1b. a dialog behaves like a dialog
+// aria-modal="true" is a promise about the keyboard as well as the screen reader, and three of the five editors did
+// not keep it: Tab walked out into the page, and Escape threw away everything typed without asking. One shared hook
+// (src/admin/useDialog.js) now does focus, the Tab trap, Escape and the question for all five.
+section('a dialog keeps the keyboard inside it, and asks before throwing work away')
+for (const [screen, open, firstField] of [
+  // The first VISIBLE text box: the Slides editor's first input is its hidden file picker.
+  ['Catalogue', /^Edit$/, '[role="dialog"] input[type="text"]:visible, [role="dialog"] input:not([type]):visible'],
+  ['Slides', /Add a slide|New slide/i, '[role="dialog"] input[type="text"]:visible, [role="dialog"] input:not([type]):visible'],
+  ['Discounts', /New discount|Add a discount/i, '[role="dialog"] input[type="text"]:visible, [role="dialog"] input:not([type]):visible'],
+]) {
+  const { ctx, page } = await openAdmin({ theme: 'light', width: 1280 })
+  if (!(await openScreen(page, screen))) { is(false, `the ${screen} screen opens`); await ctx.close(); continue }
+  const opener = page.locator('button', { hasText: open }).first()
+  if (!(await opener.count())) { is(false, `${screen}: the control that opens the editor is there`); await ctx.close(); continue }
+  await opener.click()
+  await page.waitForTimeout(1200)
+  if (!(await page.locator('[role="dialog"]').count())) { is(false, `${screen}: the editor opened`); await ctx.close(); continue }
+
+  // Focus starts inside, and Tab keeps it there — 40 presses is more than any of these forms has controls.
+  const startedInside = await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement))
+  is(startedInside, `${screen}: focus starts inside the editor`)
+  let escaped = false
+  for (let i = 0; i < 40 && !escaped; i++) {
+    await page.keyboard.press('Tab')
+    escaped = !(await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)))
+  }
+  is(!escaped, `${screen}: Tab never leaves the editor (40 presses)`)
+  for (let i = 0; i < 6 && !escaped; i++) {
+    await page.keyboard.press('Shift+Tab')
+    escaped = !(await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement)))
+  }
+  is(!escaped, `${screen}: Shift+Tab never leaves it either`)
+
+  // The other branch of the trap: focus can already be OUT in the page — a click on the backdrop, or a control the
+  // browser focused — and the next Tab has to bring it back rather than walk further away.
+  await page.evaluate(() => {
+    const out = [...document.querySelectorAll('button')].find((b) => !document.querySelector('[role="dialog"]')?.contains(b) && b.getClientRects().length)
+    out?.focus()
+  })
+  const wasOut = await page.evaluate(() => !document.querySelector('[role="dialog"]')?.contains(document.activeElement))
+  await page.keyboard.press('Tab')
+  const backInside = await page.evaluate(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement))
+  is(!wasOut || backInside, `${screen}: focus that escaped is pulled back on the next Tab`)
+
+  // Typing then Escape: exactly one question, and saying no keeps the editor open.
+  let asked = 0
+  const onDialog = async (d) => { asked++; await d.dismiss() }
+  page.on('dialog', onDialog)
+  const field = page.locator(firstField).first()
+  if (await field.count()) await field.fill('ZZ changed')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(900)
+  is(asked === 1, `${screen}: Escape with unsaved work asks ONCE, not never and not twice`, `${asked} question(s)`)
+  is((await page.locator('[role="dialog"]').count()) === 1, `${screen}: and saying no keeps the editor open`)
+  page.off('dialog', onDialog)
+
+  // Saying yes closes it.
+  page.once('dialog', (d) => d.accept())
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(900)
+  is((await page.locator('[role="dialog"]').count()) === 0, `${screen}: and saying yes closes it`)
+  await ctx.close()
+}
+
+// Nothing typed: Escape closes straight away, with no question to dismiss.
+{
+  const { ctx, page } = await openAdmin({ theme: 'light', width: 1280 })
+  await openScreen(page, 'Slides')
+  const add = page.locator('button').filter({ hasText: /Add a slide|New slide/i }).first()
+  if (await add.count()) {
+    await add.click(); await page.waitForTimeout(1000)
+    let asked = 0
+    page.on('dialog', async (d) => { asked++; await d.accept() })
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(800)
+    is(asked === 0 && (await page.locator('[role="dialog"]').count()) === 0,
+      'an editor with nothing typed closes on Escape without asking', `${asked} question(s)`)
+  } else is(false, 'the Slides add button is there')
+  await ctx.close()
+}
+
 // ---------------------------------------------------- 2. the dark theme is dark
 section('the dark admin is dark on a phone, not white cards with white writing')
 {
   const { ctx, page } = await openAdmin({ theme: 'dark' })
   await openScreen(page, 'Orders')
+  await page.locator('.m-row').first().waitFor({ timeout: 20000 }).catch(() => {})
   const card = await contrastOf(page, '.m-row', '.m-row__title')
   is(card !== null, 'an order card is drawn as a phone card')
   if (card) is(card.ratio >= 4.5, "an order card's own title reads against it", `${card.ratio}:1 (${card.fg} on ${card.bg})`)
-  const chrome = await page.evaluate(() => ({
-    header: getComputedStyle(document.querySelector('.m-header')).backgroundColor,
-    tabbar: getComputedStyle(document.querySelector('.m-tabbar')).backgroundColor,
-    body: getComputedStyle(document.body).backgroundColor,
-  }))
-  is(!/255,\s*255,\s*255/.test(chrome.header), 'the header is not white on a dark page', chrome.header)
-  is(!/255,\s*255,\s*255/.test(chrome.tabbar), 'the tab bar is not white on a dark page', chrome.tabbar)
+  const chrome = await page.evaluate(() => {
+    const bg = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).backgroundColor : 'missing' }
+    return { header: bg('.m-header'), tabbar: bg('.m-tabbar') }
+  })
+  is(chrome.header !== 'missing' && !/255,\s*255,\s*255/.test(chrome.header), 'the header is not white on a dark page', chrome.header)
+  is(chrome.tabbar !== 'missing' && !/255,\s*255,\s*255/.test(chrome.tabbar), 'the tab bar is not white on a dark page', chrome.tabbar)
   await ctx.close()
 }
 

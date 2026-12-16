@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchAhedCost, fetchVariants, setStock } from './api'
 import { AHED_COLLECTIONS } from '../lib/ahed'
-import { formatKWD } from '../lib/format'
+import { formatKWD, formatServerClock } from '../lib/format'
 import { Notice } from './Notice'
 import { useLang } from '../i18n/LanguageContext'
 
@@ -243,7 +243,7 @@ export default function Inventory() {
         </label>
         {updatedAt && (
           <span className="text-xs text-slate-500" aria-live="off">
-            Live · updated {updatedAt.toLocaleTimeString('en-GB')}
+            Live · updated {formatServerClock(updatedAt)}
           </span>
         )}
         <button onClick={load} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-indigo-600 underline">

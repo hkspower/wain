@@ -1232,7 +1232,13 @@ if ($r === 'stats') {
     // (payment-records.php: a partial refund leaves the order 'paid'). Before
     // refunds.mysql.sql there is no such column, and nothing was refunded.
     $net = store_column_exists($db, 'orders', 'refunded_amount') ? '(amount - refunded_amount)' : 'amount';
-    $row = $db->query("
+    // The day tiles are cut at the SHOP's midnight, not the database's. curdate() is the UTC day, so between midnight
+    // and 03:00 in Kuwait "Today" showed yesterday's orders and an order paid at 01:00 counted against the day before.
+    // "Last 7 days" is today and the six days before it: curdate() - interval 7 day reached back over eight calendar
+    // days. See store_kuwait_day_start_utc().
+    $dayStart  = store_kuwait_day_start_utc(0);
+    $weekStart = store_kuwait_day_start_utc(6);
+    $row = $db->prepare("
         select
           count(case when payment_status = 'paid' then 1 end)                          as paid_count,
           coalesce(sum(case when payment_status = 'paid' then {$net} end), 0)          as paid_revenue,
@@ -1240,27 +1246,34 @@ if ($r === 'stats') {
           count(case when payment_status = 'review' then 1 end)                        as review_count,
           count(case when payment_status = 'failed' then 1 end)                        as failed_count,
           count(case when payment_status = 'paid' and fulfilment_status = 'unfulfilled' then 1 end) as unfulfilled_count,
-          count(case when payment_status = 'paid' and paid_at >= curdate() then 1 end) as paid_today,
-          coalesce(sum(case when payment_status = 'paid' and paid_at >= curdate() then {$net} end), 0) as revenue_today,
-          count(case when payment_status = 'paid' and paid_at >= curdate() - interval 7 day then 1 end) as paid_7d,
-          coalesce(sum(case when payment_status = 'paid' and paid_at >= curdate() - interval 7 day then {$net} end), 0) as revenue_7d,
+          count(case when payment_status = 'paid' and paid_at >= :day_start then 1 end) as paid_today,
+          coalesce(sum(case when payment_status = 'paid' and paid_at >= :day_start2 then {$net} end), 0) as revenue_today,
+          count(case when payment_status = 'paid' and paid_at >= :week_start then 1 end) as paid_7d,
+          coalesce(sum(case when payment_status = 'paid' and paid_at >= :week_start2 then {$net} end), 0) as revenue_7d,
           count(case when payment_method = 'cod' and payment_status = 'pending' then 1 end) as cod_awaiting_count,
           coalesce(sum(case when payment_method = 'cod' and payment_status = 'pending' then amount end), 0) as cod_awaiting_amount
         from orders
-    ")->fetch();
-    store_out($row);
+    ");
+    // Named placeholders cannot be reused in one statement under emulated prepares, so each reading binds its own.
+    $row->execute([
+        'day_start' => $dayStart, 'day_start2' => $dayStart,
+        'week_start' => $weekStart, 'week_start2' => $weekStart,
+    ]);
+    store_out($row->fetch());
 }
 
 if ($r === 'revenue') {
     $days = max(1, min(60, (int)($_GET['days'] ?? 14)));
     $net = store_column_exists($db, 'orders', 'refunded_amount') ? '(amount - refunded_amount)' : 'amount';
+    // Grouped by the SHOP's day, and starting at the shop's midnight: by the database's UTC day an order paid at
+    // 01:00 Kuwait drew its bar on the day before, and the first bar covered only part of a day.
     $q = $db->prepare("
-        select date(paid_at) as day, sum({$net}) as revenue
+        select date(convert_tz(paid_at, '+00:00', '+03:00')) as day, sum({$net}) as revenue
           from orders
-         where payment_status = 'paid' and paid_at >= curdate() - interval ? day
-         group by date(paid_at) order by day
+         where payment_status = 'paid' and paid_at >= ?
+         group by day order by day
     ");
-    $q->execute([$days]);
+    $q->execute([store_kuwait_day_start_utc($days - 1)]);
     store_out($q->fetchAll());
 }
 

@@ -1,5 +1,6 @@
 import { PRODUCTS } from '../lib/products'
 import { phpAdmin, phpBase } from '../lib/backend'
+import { kuwaitSheetTime } from '../lib/format'
 
 export const PAYMENT_STATES = ['paid', 'pending', 'review', 'failed']
 export const FULFILMENT_STATES = ['unfulfilled', 'packed', 'shipped', 'delivered', 'cancelled']
@@ -414,7 +415,15 @@ export function toCsv(orders) {
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
-  return [cols.join(','), ...orders.map((o) => cols.map((c) => esc(o[c])).join(','))].join('\n')
+  // The two timestamps are the server's zone-less UTC. Written out as they came,
+  // the courier sheet said an order was placed three hours before it was, and one
+  // placed just after midnight in Kuwait was dated the day before — on the sheet
+  // someone packs from. They go out in Kuwait time, with the zone in the column
+  // name so nobody has to guess which it is.
+  const TIMES = new Set(['created_at', 'paid_at'])
+  const head = cols.map((c) => (TIMES.has(c) ? `${c} (Kuwait time)` : c))
+  const cell = (o, c) => (TIMES.has(c) ? kuwaitSheetTime(o[c]) : o[c])
+  return [head.join(','), ...orders.map((o) => cols.map((c) => esc(cell(o, c))).join(','))].join('\n')
 }
 
 // ---------------------------------------------------------------------------

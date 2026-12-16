@@ -3802,10 +3802,10 @@
         "name": "admin-phone-dialogs",
         "needs": "rig+browser",
         "parallelSafe": false,
-        "timeoutSec": 900,
-        "minOk": 22,
+        "timeoutSec": 1500,
+        "minOk": 44,
         "parse": "auto",
-        "measuredSec": 130,
+        "measuredSec": 420,
         "quick": false,
         "note": "ADMIN DIALOGS 1216: the editors' own controls are reachable and single, and the dark phone admin is dark. Signs in to the rig, so it cannot share it.",
         "triggers": [
@@ -3814,6 +3814,21 @@
           "@storefront-css"
         ]
       },
+        {
+          "name": "admin-kuwait-time",
+          "needs": "rig",
+          "parallelSafe": false,
+          "timeoutSec": 300,
+          "minOk": 26,
+          "parse": "auto",
+          "measuredSec": 25,
+          "quick": false,
+          "note": "KUWAIT TIME 1216: the day tiles, the revenue chart and the date boxes are cut on the shop's clock. Writes SPKWT* orders into the rig database, so it cannot share it.",
+          "triggers": [
+            "@php-store",
+            "@storefront-src"
+          ]
+        },
     {
       "name": "product-listing",
       "needs": "rig",

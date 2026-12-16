@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { fetchAllProducts, saveProduct, saveSettings } from './api'
 import { Notice } from './Notice'
-import { formatKWD } from '../lib/format'
+import { formatKWD, utcToKuwaitInput, kuwaitInputToUtc } from '../lib/format'
 import { useLang } from '../i18n/LanguageContext'
 
 // Promotions: what the shop is pushing right now.
@@ -18,7 +18,10 @@ import { useLang } from '../i18n/LanguageContext'
 // switching it off — nobody has to remember what the original price was.
 
 const kwd = (n) => formatKWD(Number(n ?? 0), 'en')
-const toInput = (v) => (v ? String(v).replace(' ', 'T').slice(0, 16) : '')
+// KUWAIT TIME IN, UTC OUT. The server stores and compares the window in UTC; the box used to pass the typed digits
+// straight through, so a sale an owner ended at 23:59 really ended at 02:59 the next morning. The box holds Kuwait
+// time now, the clock the shop runs on, and these two convert. Kuwait is UTC+3 all year. See lib/format.js.
+const toInput = (v) => utcToKuwaitInput(v)
 
 // The sale window, read the way the server reads it (store_window_open): a sale
 // counts from its start to its end, both in UTC. The server compares the stored
@@ -365,15 +368,15 @@ function SaleRow({ p, onPatch }) {
           </span>
           {starts && ` · ${tx('from', 'من')} ${starts}`}
           {' · '}
-          {ends ? `${tx('until', 'حتى')} ${ends} UTC` : tx('no end date', 'بلا تاريخ انتهاء')}
+          {ends ? `${tx('until', 'حتى')} ${ends}` : tx('no end date', 'بلا تاريخ انتهاء')}
         </p>
       </div>
       <label className="flex items-center gap-1.5 text-xs text-slate-500">
-        {tx('Ends (UTC, Kuwait is UTC+3)', 'ينتهي (بتوقيت UTC، الكويت بتوقيت UTC+3)')}
+        {tx('Ends (Kuwait time)', 'ينتهي (بتوقيت الكويت)')}
         <input
           type="datetime-local" defaultValue={toInput(p.sale_ends_at)}
           onBlur={(e) => {
-            if (e.target.value !== toInput(p.sale_ends_at)) onPatch(p, { sale_ends_at: e.target.value })
+            if (e.target.value !== toInput(p.sale_ends_at)) onPatch(p, { sale_ends_at: kuwaitInputToUtc(e.target.value) })
           }}
           className="rounded-lg border border-[#7d8799] px-2 py-1.5 text-xs"
         />

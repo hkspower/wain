@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { deleteBrand, fetchBrands, saveBrand, setBrandActive, slugify } from './api'
 import { Notice } from './Notice'
+import { useDialog } from './useDialog'
 import { IconClose, IconImage } from '../components/icons'
 import { downscaleImage, ACCEPTED_ATTR } from './lib/downscaleImage'
 
@@ -48,6 +49,7 @@ const BLANK = { id: 0, slug: '', name_en: '', name_ar: '', logo: null, sort: 0 }
 export default function Brands() {
   const [state, setState] = useState({ loading: true, brands: [] })
   const [editing, setEditing] = useState(null)
+  const [switchErr, setSwitchErr] = useState(null)
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true }))
@@ -70,7 +72,15 @@ export default function Brands() {
       brands: s.brands.map((b) => (b.id === brand.id ? { ...b, active: !b.active } : b)),
     }))
     const r = await setBrandActive(brand.id, !brand.active)
-    if (r.error) load()
+    // A refusal used to put the switch back and say NOTHING, so the owner saw it flip, flip back, and had no idea
+    // whether the shop had been told (BACKENDS-SCAN-2026-12-16, states-13 / code-13). The reload below restores the
+    // true state; this says which brand it was and why.
+    if (r.error) {
+      setSwitchErr({ name: brand.name_en, text: r.error })
+      load()
+    } else {
+      setSwitchErr(null)
+    }
   }
 
   async function remove(brand) {
@@ -113,6 +123,14 @@ export default function Brands() {
       {state.error && (
         <Notice tone="error" title={state.loadFailed ? 'Could not load brands' : 'Could not complete that'}>
           {state.error}
+        </Notice>
+      )}
+
+      {/* A refused Shown/Hidden switch. It used to flip back in silence, so the owner could not tell whether the shop
+          had been told or not. Named, because the switches look alike. */}
+      {switchErr && (
+        <Notice tone="error" title={`"${switchErr.name}" was not switched`}>
+          {switchErr.text}
         </Notice>
       )}
 
@@ -216,57 +234,21 @@ function BrandEditor({ brand, onClose, onSaved }) {
   const panel = useRef(null)
   const nameField = useRef(null)
 
-  // Whether anything was typed or picked. Cancel, the X and Escape ask before
-  // throwing that away, so one stray click does not lose a long edit.
+  // Whether anything was typed or picked. Cancel, the X and Escape ask before throwing that away, so one stray click
+  // does not lose a long edit. This editor's own behaviour is now the shared one (src/admin/useDialog.js): focus in,
+  // Tab kept inside, Escape through the guard, focus back to the opener. The other four editors lifted it from here,
+  // so it lives in one place instead of five.
   const dirty = logoTouched || ['name_en', 'name_ar', 'slug', 'sort'].some(
     (k) => String(form[k] ?? '') !== String(brand[k] ?? ''),
   )
-  function requestClose() {
-    if (dirty && !window.confirm(say(
+  const { requestClose } = useDialog(panel, {
+    onClose,
+    initialFocus: nameField,
+    confirmClose: () => !dirty || window.confirm(say(
       'Discard the changes you made to this brand?',
       'تجاهل التغييرات التي أدخلتها على هذه العلامة؟',
-    ))) return
-    onClose()
-  }
-  // The latest close handler. The Escape listener below is attached once, so it
-  // reaches the current `dirty` through this ref rather than a stale copy.
-  const closeRef = useRef(requestClose)
-  closeRef.current = requestClose
-
-  // A dialog, not a box on the page: focus moves in on open, Tab stays inside
-  // until the editor closes, Escape closes it, and focus goes back to the
-  // button that opened it.
-  useEffect(() => {
-    const opener = document.activeElement
-    nameField.current?.focus()
-    function onKey(e) {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        closeRef.current()
-        return
-      }
-      if (e.key !== 'Tab' || !panel.current) return
-      const items = panel.current.querySelectorAll(
-        'button:not([disabled]), input:not([disabled]):not([type="file"]), select:not([disabled]), textarea:not([disabled])',
-      )
-      if (!items.length) return
-      const first = items[0]
-      const last = items[items.length - 1]
-      const inside = panel.current.contains(document.activeElement)
-      if (e.shiftKey && (!inside || document.activeElement === first)) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
-        e.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      opener?.focus?.()
-    }
-  }, [])
+    )),
+  })
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 

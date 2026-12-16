@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { fetchDiscounts, saveDiscount, setDiscountActive, deleteDiscount, fetchAllProducts } from './api'
 import { Notice } from './Notice'
+import { useDialog, confirmDiscard } from './useDialog'
+import { utcToKuwaitInput, kuwaitInputToUtc } from '../lib/format'
 import { formatKWD } from '../lib/format'
 import { IconClose } from '../components/icons'
 import { useLang } from '../i18n/LanguageContext'
@@ -30,8 +32,12 @@ const BLANK = {
   min_order: 0, category: '', starts_at: '', ends_at: '', usage_limit: 0, active: true,
 }
 
-// datetime-local wants "YYYY-MM-DDTHH:MM"; MySQL gives "YYYY-MM-DD HH:MM:SS".
-const toInput = (v) => (v ? String(v).replace(' ', 'T').slice(0, 16) : '')
+// datetime-local wants "YYYY-MM-DDTHH:MM"; MySQL gives "YYYY-MM-DD HH:MM:SS" in UTC.
+// KUWAIT TIME IN, UTC OUT: the server stores and compares these in UTC, and the boxes used to pass the typed digits
+// straight through, so a window an owner set to end at 23:59 really ended at 02:59 the next morning and the label
+// asked them to do the sum themselves. The boxes hold Kuwait time now, the clock the shop runs on, and these two
+// convert. Kuwait is UTC+3 all year. See lib/format.js; the product editor and Promotions do the same.
+const toInput = (v) => utcToKuwaitInput(v)
 
 export default function Discounts() {
   const [state, setState] = useState({ loading: true, rows: [] })
@@ -150,7 +156,7 @@ function Group({ title, note, rows, onEdit, onToggle, onRemove }) {
                   <p className="mt-0.5 text-xs text-slate-500">
                     {d.starts_at ? `from ${toInput(d.starts_at).replace('T', ' ')}` : 'from now'}
                     {' · '}
-                    {d.ends_at ? `until ${toInput(d.ends_at).replace('T', ' ')} UTC` : 'no end date'}
+                    {d.ends_at ? `until ${toInput(d.ends_at).replace('T', ' ')} Kuwait time` : 'no end date'}
                   </p>
                 )}
               </div>
@@ -193,19 +199,10 @@ function Editor({ value, onClose, onSaved }) {
   const titleId = useId()
   const panelRef = useRef(null)
   const errRef = useRef(null)
-  // The button that opened the editor, so focus goes back to it on close.
-  const [opener] = useState(() => (typeof document !== 'undefined' ? document.activeElement : null))
-  // Focus moves into the dialog when it opens and back to the opener when it
-  // closes. Escape closes it, as it does for the other admin dialogs.
-  useEffect(() => {
-    panelRef.current?.focus()
-    return () => { if (opener instanceof HTMLElement) opener.focus() }
-  }, [opener])
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // Anything typed that is not saved yet. Escape and Cancel used to throw it away without a word
+  // (BACKENDS-SCAN-2026-12-16, forms-2). Focus, the Tab trap, Escape and the question come from the shared hook.
+  const dirty = JSON.stringify(form) !== JSON.stringify(value)
+  const { requestClose } = useDialog(panelRef, { onClose, confirmClose: () => confirmDiscard(dirty) })
   // A save error is put next to the Save button and focused, so it is read out
   // where the owner just acted, not at the top of a long form.
   useEffect(() => { if (error) errRef.current?.focus() }, [error])
@@ -230,7 +227,13 @@ function Editor({ value, onClose, onSaved }) {
     e.preventDefault()
     setBusy(true)
     setError('')
-    const r = await saveDiscount({ ...form, category: form.category || null })
+    // The two date boxes hold Kuwait time (see toInput above); the server wants UTC.
+    const r = await saveDiscount({
+      ...form,
+      category: form.category || null,
+      starts_at: kuwaitInputToUtc(form.starts_at),
+      ends_at: kuwaitInputToUtc(form.ends_at),
+    })
     setBusy(false)
     if (r.error) setError(r.error)
     else onSaved()
@@ -244,7 +247,7 @@ function Editor({ value, onClose, onSaved }) {
       >
         <div className="flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-bold text-slate-900">{form.id ? 'Edit discount' : 'New discount'}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
+          <button type="button" onClick={requestClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
             <IconClose className="h-5 w-5" />
           </button>
         </div>
@@ -366,14 +369,14 @@ function Editor({ value, onClose, onSaved }) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Starts (UTC, optional)</span>
+            <span className="text-xs font-semibold text-slate-600">Starts (Kuwait time, optional)</span>
             <input
               type="datetime-local" value={form.starts_at} onChange={(e) => set('starts_at', e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
             />
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Ends (UTC, optional)</span>
+            <span className="text-xs font-semibold text-slate-600">Ends (Kuwait time, optional)</span>
             <input
               type="datetime-local" value={form.ends_at} onChange={(e) => set('ends_at', e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
@@ -381,8 +384,9 @@ function Editor({ value, onClose, onSaved }) {
           </label>
         </div>
         <p className="-mt-2 text-xs text-slate-500">
-          Times are UTC — Kuwait is UTC+3, so 18:00 UTC is 21:00 in Kuwait. Stated rather than
-          guessed, because a promotion that starts three hours early is a price nobody meant to offer.
+          Times are Kuwait time, the clock the shop runs on. They are stored as UTC for you, so a promotion
+          starts and ends at the hour you typed — it used to begin three hours early, which is a price nobody meant
+          to offer.
         </p>
 
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -403,7 +407,7 @@ function Editor({ value, onClose, onSaved }) {
         {/* data-sporta-nobar: see the note in Slides.jsx - the add-on must not mirror a Save that already sits in a
             footer which never scrolls away, and its floating bar covered this row. */}
         <div data-sporta-nobar="1" className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-2xl border-t border-slate-200 bg-white px-6 py-3">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600">
+          <button type="button" onClick={requestClose} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600">
             Cancel
           </button>
           <button disabled={busy} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">

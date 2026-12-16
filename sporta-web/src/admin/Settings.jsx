@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { phpAdmin, phpBase } from '../lib/backend'
+import { kuwaitDay } from '../lib/format'
 import { useLang } from '../i18n/LanguageContext'
 
 // The Settings tab: the sign-in note, the device passcode, and the photo note. A screen of its own (and so its own
@@ -575,10 +576,13 @@ function TpaySettings() {
 // The definitions are in dropin/php-store/xbrl.php; the entity identifier is a placeholder until the legal one is set.
 const K = (n) => (Number(n ?? 0)).toFixed(3)
 function FinancialStatements() {
-  const today = new Date()
-  const ymd = (d) => d.toISOString().slice(0, 10)
-  const [from, setFrom] = useState(`${today.getUTCFullYear()}-01-01`)
-  const [to, setTo] = useState(ymd(today))
+  // The Kuwait calendar day, not the UTC one: between midnight and 03:00 in
+  // Kuwait the UTC date is still yesterday, so "to" opened on the wrong day and
+  // a statement pulled in the small hours stopped a day short. xbrl.php cuts its
+  // periods at the shop's own midnight (ACCOUNTING-1118), and this matches it.
+  const todayKw = kuwaitDay()
+  const [from, setFrom] = useState(`${todayKw.slice(0, 4)}-01-01`)
+  const [to, setTo] = useState(todayKw)
   const [figures, setFigures] = useState(null)
   const [msg, setMsg] = useState({ text: '', ok: false })
   const [busy, setBusy] = useState(false)

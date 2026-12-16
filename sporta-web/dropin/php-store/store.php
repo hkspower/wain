@@ -266,6 +266,9 @@ function store_send_admin_mail(array $cfg, string $to, string $subject, string $
 // The checkout helpers, same names as the Postgres functions they replace, same
 // error tokens, same limits.
 
+// Where the shop is, for every place a CALENDAR DAY has to be decided (the day tiles, the revenue chart, the
+// accounting periods). The database keeps UTC; this is the clock the owner reads. Kuwait is UTC+3 all year.
+const STORE_SHOP_TZ      = 'Asia/Kuwait';
 const STORE_GOVERNORATES = ['capital', 'hawalli', 'farwaniya', 'mubarak-al-kabeer', 'ahmadi', 'jahra'];
 const STORE_SIZES        = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'ONE'];
 const STORE_FITS         = ['normal', 'slim', 'loose', 'oversize', 'boxy', 'tank'];
@@ -4392,6 +4395,26 @@ function store_price_lines(PDO $db, array $items): array {
 // says so — the alternative is guessing a timezone, and a promotion that
 // starts three hours early because the server disagreed with the browser is a
 // bug nobody can see until a customer gets a price nobody meant to offer.
+// THE SHOP'S OWN MIDNIGHT, as a UTC timestamp the database can be compared with.
+//
+// The database keeps UTC and the shop lives in Kuwait (UTC+3 all year, no daylight saving since 1990), so a day
+// counted with the database's own curdate() is not the day the owner means: between midnight and 03:00 in Kuwait the
+// UTC date is still yesterday. The Overview's "Today" tile therefore showed yesterday's orders for the first three
+// hours of every Kuwait day, an order paid at 01:00 was counted against the day before, and the revenue chart drew
+// its bars on UTC days. xbrl.php has cut its accounting periods at this same boundary since ACCOUNTING-1118; this is
+// the same rule for the day tiles and the chart.
+//
+// $daysBack 0 is the start of today in Kuwait, 1 the start of yesterday, and so on. A seven-day window is therefore
+// store_kuwait_day_start_utc(6): today plus the six days before it, not the eight days "curdate() - interval 7 day"
+// used to reach back over.
+function store_kuwait_day_start_utc(int $daysBack = 0): string {
+    $shop = new DateTimeZone(STORE_SHOP_TZ);
+    $today = (new DateTimeImmutable('now', $shop))->format('Y-m-d');
+    $start = new DateTimeImmutable($today . ' 00:00:00', $shop);
+    if ($daysBack > 0) $start = $start->modify('-' . $daysBack . ' day');
+    return $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+}
+
 function store_datetime(mixed $raw): ?string {
     $v = trim(store_input_string($raw, 'date', 32));
     if ($v === '') return null;

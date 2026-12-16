@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchProfiles, fetchProfile, PAGE_SIZE } from './profilesApi'
 import { Notice } from './Notice'
-import { formatKWD } from '../lib/format'
+import { formatKWD, formatServerDate, formatServerDateTime } from '../lib/format'
 import { formatAddress } from '../lib/kuwait'
 import { IconClose, IconSearch } from '../components/icons'
 
@@ -30,16 +30,13 @@ const CONTROL = /[\u0000-\u001f\u007f]/g // the server refuses these in a search
 
 const kwd = (n) => formatKWD(Number(n ?? 0), 'en')
 
-// MySQL gives "2026-10-30 12:20:00". A space instead of the ISO "T" is read
-// differently by different browsers (older Safari answers Invalid Date), so
-// the separator is normalised first.
-function parse(t) {
-  if (!t) return null
-  const d = new Date(String(t).replace(' ', 'T'))
-  return Number.isNaN(d.getTime()) ? null : d
-}
-const day = (t) => parse(t)?.toLocaleDateString('en-GB', { dateStyle: 'medium' }) ?? '—'
-const when = (t) => parse(t)?.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) ?? '—'
+// MySQL gives "2026-10-30 12:20:00" and the database runs in UTC. Normalising
+// the separator was not enough: the string carries no zone, so a browser read
+// it as the DEVICE's time and the admin showed the UTC wall clock as if it were
+// Kuwait's. Both of these now parse it as UTC and print Kuwait time; see the
+// SERVER TIME note in lib/format.js.
+const day = (t) => formatServerDate(t)
+const when = (t) => formatServerDateTime(t)
 
 const PAY_TONE = {
   paid: 'bg-emerald-100 text-emerald-800',
