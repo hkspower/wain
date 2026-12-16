@@ -80,6 +80,12 @@ export const MARKINGS = deepFreeze({
    * red on the right and contradicts the rail reflectors' own comment.
    * Neither is citable for Kuwait, so the colour stays white and only
    * this field names the choice. VERIFY before anything reads it.
+   *
+   * Searched 2026-12: Kuwait's Interior Ministry explains white broken lines
+   * (lane change allowed) and solid white (no crossing), and a yellow line
+   * for expressway entrances and exits and the end of an expressway
+   * (kuwaittimes.com/article/53732). It gives no colour for the road edges, and
+   * the GCC unified manual's text was not reachable. The edges stay white.
    */
   convention: "white" as MarkingConvention,
   /**
