@@ -2208,11 +2208,26 @@
       ]
     },
     {
+      "name": "assistant-reply",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 1500,
+      "minOk": 401,
+      "parse": "auto",
+      "measuredSec": 520,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
       "name": "assistant-typing",
       "needs": "rig+browser",
       "parallelSafe": false,
       "timeoutSec": 900,
-      "minOk": 90,
+      "minOk": 91,
       "parse": "auto",
       "measuredSec": 150,
       "quick": false,

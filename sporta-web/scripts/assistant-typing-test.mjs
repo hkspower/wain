@@ -158,7 +158,7 @@ for (const [lang, text, want] of [['ar', 'where is my order', 'ltr'], ['ar', 'و
   await page.fill(BOX, `${LONG} ${LONG}`)
   await page.waitForTimeout(250)
   const pinned = await page.evaluate(() => {
-    const live = document.querySelector('[aria-live]')
+    const live = document.querySelector('[data-ai-log]')
     const last = live.lastElementChild
     const lr = last.getBoundingClientRect(), sr = live.getBoundingClientRect()
     return { visible: lr.bottom <= sr.bottom + 2 && lr.bottom > sr.top, gap: Math.round(sr.bottom - lr.bottom) }
@@ -205,15 +205,15 @@ section('Enter sends, Shift+Enter makes a line, the line survives')
   await page.type(BOX, 'two')
   const typed = await page.inputValue(BOX)
   is(typed === 'one\ntwo', 'Shift+Enter makes a new line instead of sending', JSON.stringify(typed))
-  const before = await page.locator('[aria-live] .bg-brand').count()
+  const before = await page.locator('[data-ai-log] [data-ai-mine]').count()
   await page.press(BOX, 'Enter')
   await page.waitForTimeout(900)
-  const after = await page.locator('[aria-live] .bg-brand').count()
+  const after = await page.locator('[data-ai-log] [data-ai-mine]').count()
   is(after === before + 1, 'Enter sends the question', `${before} -> ${after} of my messages`)
   is((await page.inputValue(BOX)) === '', 'the box is empty again after sending')
-  const mine = (await page.locator('[aria-live] .bg-brand').last().textContent()) || ''
+  const mine = (await page.locator('[data-ai-log] [data-ai-mine]').last().textContent()) || ''
   is(mine.includes('one') && mine.includes('two'), 'the sent question keeps both lines', JSON.stringify(mine))
-  const pre = await page.evaluate(() => getComputedStyle(document.querySelector('[aria-live] .bg-brand')).whiteSpace)
+  const pre = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ai-log] [data-ai-mine]')).whiteSpace)
   is(/pre-wrap|pre-line/.test(pre), 'the bubble shows the line break the shopper typed', pre)
   const boxAfter = await metrics(page)
   is(boxAfter.height <= 56, 'the box shrinks back to one line after sending', `${boxAfter.height}px`)
@@ -247,27 +247,38 @@ for (const lang of ['en', 'ar']) {
 }
 
 // ------------------------------------------------------- 4. the wait, drawn
-section('the wait is a bubble with dots and one sentence for a screen reader')
+// REPLY 1218 changed what the wait IS (a word and FOUR dots, "....", and the sentence for a screen reader in a status
+// line of its own instead of inside the conversation). What it promises is the same, and this section still holds it;
+// the steps after the wait (the least time it is shown, the words being uncovered) are assistant-reply-test.mjs's.
+section('the wait is a row with four dots and one sentence for a screen reader')
 {
   const { ctx, page } = await open({ w: 390, lang: 'en', slowReply: 1500 })
   await page.fill(BOX, 'where is my order')
   await page.press(BOX, 'Enter')
   await page.waitForTimeout(400)
   const wait = await page.evaluate(() => {
-    const live = document.querySelector('[aria-live]')
-    const dots = [...live.querySelectorAll('span[aria-hidden="true"]')]
-    const sr = [...live.querySelectorAll('.sr-only')].map((e) => e.textContent.trim()).filter(Boolean)
-    const anim = dots.map((d) => getComputedStyle(d).animationName)
-    const delays = dots.map((d) => d.style.animationDelay)
-    return { dots: dots.length, sr, anim, delays, liveMode: live.getAttribute('aria-live') }
+    const row = document.querySelector('[data-ai-log] [data-ai-thinking]')
+    const dots = row ? [...row.querySelectorAll('[data-ai-dots] > span')] : []
+    const status = document.querySelector('[data-ai-status]')
+    return {
+      row: !!row,
+      dots: dots.length,
+      hidden: row ? row.getAttribute('aria-hidden') : null,
+      sr: status ? status.textContent.trim() : '',
+      anim: dots.map((d) => getComputedStyle(d).animationName),
+      delays: dots.map((d) => getComputedStyle(d).animationDelay),
+      liveMode: status ? status.getAttribute('aria-live') : null,
+      otherLive: [...document.querySelectorAll('[data-ai-log] [aria-live], [data-ai-log][aria-live]')].length,
+    }
   })
-  is(wait.dots === 3, 'three dots are drawn', String(wait.dots))
-  is(wait.sr.length === 1 && wait.sr[0].length > 2, 'exactly one sentence is offered to a screen reader', JSON.stringify(wait.sr))
+  is(wait.row && wait.dots === 4, 'four dots are drawn ("....")', String(wait.dots))
+  is(wait.hidden === 'true' && wait.sr.length > 2, 'exactly one sentence is offered to a screen reader, and the dots are not', JSON.stringify([wait.hidden, wait.sr]))
   is(wait.liveMode === 'polite', 'the conversation is announced politely, never interrupting', String(wait.liveMode))
+  is(wait.otherLive === 0, 'the drawn conversation is not a live region itself (the dots would be read out)', String(wait.otherLive))
   is(wait.anim.every((a) => a && a !== 'none'), 'the dots move', JSON.stringify(wait.anim))
-  is(new Set(wait.delays).size === 3, 'they move one after another, not as one block', JSON.stringify(wait.delays))
-  await page.waitForTimeout(1600)
-  is((await page.locator('[aria-live] span[aria-hidden="true"]').count()) === 0, 'the dots go when the answer lands')
+  is(new Set(wait.delays).size === 4, 'they move one after another, not as one block', JSON.stringify(wait.delays))
+  await page.waitForTimeout(2300)
+  is((await page.locator('[data-ai-log] [data-ai-dots]').count()) === 0, 'the dots go when the answer is in')
   await ctx.close()
 }
 {
@@ -276,10 +287,10 @@ section('the wait is a bubble with dots and one sentence for a screen reader')
   await page.press(BOX, 'Enter')
   await page.waitForTimeout(400)
   const still = await page.evaluate(() => {
-    const d = [...document.querySelectorAll('[aria-live] span[aria-hidden="true"]')]
-    return { n: d.length, anim: d.map((x) => getComputedStyle(x).animationName), visible: d.every((x) => x.getBoundingClientRect().height > 0) }
+    const d = [...document.querySelectorAll('[data-ai-log] [data-ai-thinking] [data-ai-dots] > span')]
+    return { n: d.length, anim: d.map((x) => getComputedStyle(x).animationName), visible: d.every((x) => x.getBoundingClientRect().height > 0 && +getComputedStyle(x).opacity > 0.9) }
   })
-  is(still.n === 3 && still.visible, 'with reduced motion the dots are still there to see', JSON.stringify(still))
+  is(still.n === 4 && still.visible, 'with reduced motion the dots are still there to see', JSON.stringify(still))
   is(still.anim.every((a) => a === 'none'), 'and they do not move', JSON.stringify(still.anim))
   await ctx.close()
 }
@@ -355,7 +366,7 @@ await mutant('the type shrinks under 16px (iOS zoom)',
 await mutant('the bubble stops keeping line breaks',
   () => {
     const s = document.createElement('style')
-    s.textContent = '[aria-live] .bg-brand{white-space:normal !important}'
+    s.textContent = '[data-ai-log] [data-ai-mine]{white-space:normal !important}'
     document.head.appendChild(s)
   },
   async (page) => {
@@ -364,7 +375,7 @@ await mutant('the bubble stops keeping line breaks',
     await page.type(BOX, 'two')
     await page.press(BOX, 'Enter')
     await page.waitForTimeout(900)
-    const pre = await page.evaluate(() => getComputedStyle(document.querySelector('[aria-live] .bg-brand')).whiteSpace)
+    const pre = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ai-log] [data-ai-mine]')).whiteSpace)
     return !/pre-wrap|pre-line/.test(pre)
   })
 await mutant('the counter disappears',

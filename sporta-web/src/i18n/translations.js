@@ -234,7 +234,20 @@ export const translations = {
       // which has none. "Ask about an order" is a literal prefix of it.
       placeholderShort: 'Ask about an order',
       greeting: 'Hello. I can check an order, explain delivery and returns, or help you find a size.',
-      thinking: 'Checking…',
+      // REPLY 1218: the word that is SEEN beside the four dots while the shop is asked, and the same word is what a
+      // screen reader is told. No ellipsis of its own: the dots are drawn after it. `stillThinking` replaces it when
+      // the shop has not answered after four seconds.
+      thinking: 'Thinking',
+      stillThinking: 'Still thinking',
+      // For a screen reader: the panel's name (the title is the shop's Arabic name, which an English voice cannot
+      // say), who is speaking before each line, the name of the conversation, and what stands under an answer.
+      name: 'Sporta AI',
+      you: 'You',
+      conversation: 'Conversation',
+      productsBelow: (n) => (n === 1 ? '1 product below.' : `${n} products below.`),
+      orderBelow: 'The order details are below.',
+      // Under an answer that says the shop could not be reached: asks the same question again without retyping it.
+      retry: 'Try again',
       // Said when /api cannot be reached at all. It points at a person,
       // because a broken assistant that only apologises is a dead end.
       failed: 'I could not reach the shop just now. Please try again, or call us on +965 22091914.',
@@ -815,10 +828,17 @@ export const translations = {
       // the accessible name (WCAG 2.5.3).
       placeholderShort: 'اسأل عن طلبك',
       greeting: 'أهلًا بك. أقدر أتحقق من طلبك، أو أشرح لك التوصيل والإرجاع، أو أساعدك في اختيار المقاس.',
-      thinking: 'جارٍ التحقق…',
+      thinking: 'جارٍ التفكير',
+      stillThinking: 'ما زال التفكير جاريًا',
+      name: 'سبورتا AI',
+      you: 'أنت',
+      conversation: 'المحادثة',
+      productsBelow: (n) => arabicCount(n, ['منتج واحد بالأسفل.', 'منتجان بالأسفل.', 'منتجات بالأسفل.', 'منتجًا بالأسفل.']),
+      orderBelow: 'تفاصيل الطلب بالأسفل.',
+      retry: 'حاول مرة أخرى',
       failed: 'تعذّر الوصول إلى المتجر الآن. حاول مرة أخرى أو اتصل بنا على \u2066+965 22091914\u2069.',
       offline: 'يبدو أنك غير متصل بالإنترنت. تحقق من الاتصال ثم أرسل سؤالك مرة أخرى.',
-      serverBusy: 'المساعد مشغول حاليًا. حاول مرة أخرى بعد دقيقة، أو اتصل بنا على +965 22091914.',
+      serverBusy: 'المساعد مشغول حاليًا. حاول مرة أخرى بعد دقيقة، أو اتصل بنا على \u2066+965 22091914\u2069.',
       tooFast: 'وصلتني أسئلة كثيرة دفعة واحدة — أمهلني لحظة ثم أعد السؤال.',
       starters: ['وين طلبي؟', 'متى يوصل؟', 'أقدر أرجّع قطعة؟', 'كيف أدفع؟'],
       amount: 'الإجمالي',

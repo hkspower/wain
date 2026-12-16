@@ -996,3 +996,86 @@ p, li, dd, figcaption {
   font-weight: 700;
   color: hsl(var(--accent-text));
 }
+
+/* ==== SPORTA AI REPLY 1218 (owner, 2026-12-16: "make typing effects use .... and make thinking focus then reply") ====
+ * The moving parts of components/AssistantPanel.jsx (Dots, Reveal, the thinking row). Plain rules, like the block above.
+ *
+ * "....": four dots beside the word in the thinking row. They light one after another, 140ms apart, and STAY lit (the
+ * way a line of dots is typed), then go out in the same order: all four are lit from 532ms to 980ms of each 1.4s
+ * cycle, which is why the row is held 700ms. No direction of their own: in Arabic the first dot to light is the
+ * right-most, next to the word. Logo orange, 5.7:1 on the assistant's bubble (#232830); the shop is dark only, so
+ * there is no light ground here and the darker orange step (#B34D00, 2.8:1 on this bubble) is never used.
+ * With "reduce motion" nothing here moves: the dots stand lit, a new row is simply there, the words of an answer are
+ * simply shown. */
+.ai-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ff7b17;
+}
+.ai-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+/* the thinking row: a still line in the logo orange around the bubble. Decoration (the word carries the state). */
+.ai-think {
+  box-shadow: 0 0 0 1px rgb(255 123 23 / 0.55);
+}
+/* The answer being uncovered: the pieces' box (the tail is placed inside it) and the tail, "....": four small still
+ * dots, 18px in all, about as wide as the four typed characters. It is hidden until Reveal's one animation places it. */
+.ai-reveal {
+  position: relative;
+  display: block;
+}
+.ai-tail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  color: #ff7b17;
+}
+.ai-tail > i {
+  flex: none;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ai-dot {
+    opacity: 0.4;
+    animation: ai-dot 1.4s linear infinite backwards;
+    animation-delay: calc(var(--k, 0) * 140ms);
+  }
+  /* my own question and the thinking row arrive; the answer does not (it takes the place the thinking row had) */
+  .ai-in {
+    animation: ai-in 0.16s ease-out both;
+  }
+  /* A piece of the answer is transparent until its own delay has passed, then comes in. ONLY inside this block: with
+   * "reduce motion", or if this stylesheet is not applied, a piece has no rule at all and is simply shown. The delay
+   * is the stylesheet's to keep, so the words arrive even if the script stops after it has drawn them. (The site's
+   * "reduce motion" rule shortens durations but not delays, which is one more reason these rules are not outside.) */
+  [data-ai-reveal] .ai-word {
+    opacity: 0;
+    animation: ai-word 140ms ease-out var(--d, 0ms) forwards;
+  }
+}
+@keyframes ai-dot {
+  0% { opacity: 0.4; }
+  8%, 70% { opacity: 1; }
+  78%, 100% { opacity: 0.4; }
+}
+@keyframes ai-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ai-word {
+  to { opacity: 1; }
+}

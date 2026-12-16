@@ -177,3 +177,40 @@ export const IconSparkle = (p) => (
     <path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z" />
   </Svg>
 )
+
+// Sporta AI composer and reply controls (REPLY 1218). The same 24-grid line style; none of them points sideways, so
+// none needs mirroring in Arabic.
+export const IconMic = (p) => (
+  <Svg {...p}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7" />
+  </Svg>
+)
+
+export const IconArrowUp = (p) => (
+  <Svg {...p}>
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </Svg>
+)
+
+export const IconVolume = (p) => (
+  <Svg {...p}>
+    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12" />
+  </Svg>
+)
+
+export const IconStop = (p) => (
+  <Svg {...p}>
+    <rect x="6" y="6" width="12" height="12" rx="2" />
+  </Svg>
+)
+
+export const IconRetry = (p) => (
+  <Svg {...p}>
+    <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+    <path d="M3 21v-5h5" />
+  </Svg>
+)
