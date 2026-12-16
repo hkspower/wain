@@ -1,10 +1,14 @@
 import Link from "next/link";
 import type { Place } from "@/lib/places";
 
-export default function PlaceCard({ place }: { place: Place }) {
+// Used on the English pages only, so it links to the English place page (the
+// Arabic one is at /places/<slug>). `heading` is the level of the place name:
+// h2 when the cards follow the page title directly, h3 under a section heading.
+export default function PlaceCard({ place, heading = "h3" }: { place: Place; heading?: "h2" | "h3" }) {
+  const Heading = heading;
   return (
     <Link
-      href={`/places/${place.slug}`}
+      href={`/en/places/${place.slug}`}
       className="group overflow-hidden rounded-2xl border border-white/10 bg-night-900 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
     >
       <div
@@ -22,9 +26,9 @@ export default function PlaceCard({ place }: { place: Place }) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="site-h font-bold text-white group-hover:text-brand-400">
+            <Heading className="site-h font-bold text-white group-hover:text-brand-400">
               {place.name}
-            </h3>
+            </Heading>
             <p className="site-card-text text-left" dir="rtl" lang="ar">
               {place.nameAr}
             </p>

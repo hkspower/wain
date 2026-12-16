@@ -110,7 +110,7 @@ export default function GameSite({
                 typographic error this project treats as absolute. The
                 string here is localized rather than bilingual, so the
                 fix is on the element, not a span inside it. */}
-            <span className={`grn-label rounded-full border border-white/15 bg-night-900/5 px-3 py-1 text-2xs text-white/85 ${arc}`}>
+            <span className={`grn-label rounded-full border border-white/15 bg-night-900/5 px-3 py-1 text-xs text-white/85 ${arc}`}>
               🌙 {t({ en: "The Gulf Road, after midnight", ar: "شارع الخليج، بعد منتصف الليل" })}
             </span>
             <LangSwitch lang={lang} onChange={choose} />
@@ -178,7 +178,7 @@ export default function GameSite({
               className="rounded-2xl border border-white/10 bg-steel-900/60 p-6"
             >
               <span className="text-2xl">{p.icon}</span>
-              <h3 className="mt-3 text-lg font-bold">{t(p.title)}</h3>
+              <h2 className="mt-3 text-lg font-bold">{t(p.title)}</h2>
               <p className="mt-2 leading-7 text-white/65">{t(p.body)}</p>
             </div>
           ))}
@@ -220,7 +220,7 @@ export default function GameSite({
           <SectionHead title={t(ROAD.heading)} />
           <p className="max-w-3xl leading-7 text-white/85">{t(ROAD.body)}</p>
 
-          <h3 className="grn-label mt-9 text-2xs text-white/50">
+          <h3 className="grn-label mt-9 text-xs text-white/70">
             {t(ROAD.roadsLabel)}
           </h3>
           <div className="mt-3 flex flex-wrap gap-3">
@@ -234,7 +234,7 @@ export default function GameSite({
             ))}
           </div>
 
-          <h3 className="grn-label mt-8 text-2xs text-white/50">
+          <h3 className="grn-label mt-8 text-xs text-white/70">
             {t(ROAD.districtsLabel)}
           </h3>
           <ol className="mt-3 flex flex-wrap gap-2">
@@ -280,7 +280,7 @@ export default function GameSite({
                   <h3 className="font-bold" dir="ltr">{c.name}</h3>
                   <span className="grn-ar text-sm text-white/85" lang="ar">{c.ar}</span>
                 </div>
-                <p className="grn-label mt-1 text-2xs text-white/45">
+                <p className="grn-label mt-1 text-xs text-white/70">
                   {t(FLEET.classes[c.cls] ?? { en: c.cls, ar: c.cls })}
                 </p>
                 <dl className="mt-3 space-y-1 text-sm text-white/65">
@@ -388,7 +388,7 @@ export default function GameSite({
         <div className="divide-y divide-white/10 border-y border-white/10">
           {FAQ.map((f) => (
             <details key={f.q.en} className="group py-4">
-              <summary className="cursor-pointer list-none font-semibold text-white/90 transition group-open:text-sodium-300">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold text-white/90 transition group-open:text-sodium-300">
                 {t(f.q)}
               </summary>
               <p className="mt-3 leading-7 text-white/65">{t(f.a)}</p>
@@ -424,7 +424,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
         type="button"
         onClick={() => onChange("en")}
         aria-pressed={lang === "en"}
-        className={`px-3 py-1.5 font-semibold transition ${
+        className={`px-3 py-3 font-semibold transition ${
           lang === "en" ? "bg-white text-night-950" : "text-white/85 hover:text-white"
         }`}
       >
@@ -457,7 +457,7 @@ function Stat({ n, label, small }: { n: string; label: string; small?: boolean }
       >
         {n}
       </dt>
-      <dd className="grn-label mt-0.5 text-2xs text-white/45">{label}</dd>
+      <dd className="grn-label mt-0.5 text-xs text-white/70">{label}</dd>
     </div>
   );
 }

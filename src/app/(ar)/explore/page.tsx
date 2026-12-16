@@ -5,7 +5,7 @@ import { PLACES_AR } from "@/lib/places.ar";
 import { places } from "@/lib/places";
 
 export const metadata: Metadata = {
-  title: "الأماكن | متسابقو الليل",
+  title: "الأماكن",
   description: "أماكن الكويت على طريق السباق: معالم وأسواق وشواطئ ومتاحف، مع أفضل وقت للزيارة.",
   alternates: { languages: { en: "/en/explore", ar: "/explore" } },
 };

@@ -257,10 +257,10 @@ export default function HubLobby() {
     <div className="fixed inset-0 z-[60] overflow-y-auto menu-backdrop text-white">
       <div className="mx-auto max-w-5xl px-6 py-8">
         <div className="flex items-center justify-between">
-          <Link href="/" className="text-sm text-white/74 transition hover:text-white">
+          <Link href="/" className="-my-3 inline-block py-3 text-sm text-white/74 transition hover:text-white">
             ← {SITE.name}
           </Link>
-          <Link href="/race" className="text-sm text-white/74 transition hover:text-white">
+          <Link href="/race" className="-my-3 inline-block py-3 text-sm text-white/74 transition hover:text-white">
             Solo mode →
           </Link>
         </div>
@@ -438,7 +438,7 @@ export default function HubLobby() {
                     </>
                   )}
                 </button>
-                <p className="mt-3 text-center text-2xs leading-4 text-white/45">
+                <p className="mt-3 text-center text-xs leading-4 text-white/70">
                   No account, no password, no email. The name is kept on this device, and you can
                   change it whenever you like.
                 </p>
@@ -468,7 +468,7 @@ export default function HubLobby() {
                 )}
                 <Link
                   href="/race"
-                  className="mt-3 block text-2xs text-white/45 underline-offset-4 hover:text-white/80 hover:underline"
+                  className="mt-3 block text-xs text-white/70 underline-offset-4 hover:text-white/80 hover:underline"
                 >
                   Drive solo instead — the road is still yours
                 </Link>

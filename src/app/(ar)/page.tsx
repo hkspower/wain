@@ -63,7 +63,7 @@ export default function ArabicHome() {
           {PILLARS.slice(0, 4).map((p) => (
             <div key={p.title.en} className="rounded-2xl border border-white/10 bg-night-900 p-6">
               <FeatureIcon emoji={p.icon} />
-              <h3 className="site-h mt-3 text-lg font-bold text-white">{p.title.ar}</h3>
+              <h2 className="site-h mt-3 text-lg font-bold text-white">{p.title.ar}</h2>
               <p className="mt-2 line-clamp-2 site-card-text">{p.body.ar}</p>
             </div>
           ))}

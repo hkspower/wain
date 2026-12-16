@@ -36,7 +36,7 @@ export default async function PlacePage({ params }: Props) {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       {/* Breadcrumb */}
       <nav className="mb-6 text-sm text-white/85">
-        <Link href="/en/explore" className="transition hover:text-brand-400">
+        <Link href="/en/explore" className="-my-3.5 inline-block py-3.5 transition hover:text-brand-400">
           Explore
         </Link>
         <span className="mx-2">/</span>

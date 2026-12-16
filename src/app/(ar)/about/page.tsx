@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { AR } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "عن اللعبة | متسابقو الليل",
+  title: "عن اللعبة",
   description: "متسابقو الليل: لعبة سباق شوارع على شارع الخليج في الكويت، تلعب في المتصفح.",
   alternates: { languages: { en: "/en/about", ar: "/about" } },
 };

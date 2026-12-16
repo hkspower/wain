@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = place && PLACES_AR[place.slug];
   if (!place || !t) return { title: AR.notFound };
   return {
-    title: `${place.nameAr} | متسابقو الليل`,
+    title: place.nameAr,
     description: t.tagline,
     alternates: { languages: { en: `/en/places/${place.slug}`, ar: `/places/${place.slug}` } },
   };
@@ -39,7 +39,7 @@ export default async function ArabicPlacePage({ params }: Props) {
   return (
     <div dir="rtl" lang="ar" className="grn-ar mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <nav className="mb-6 text-sm text-white/85">
-        <Link href="/explore" className="transition hover:text-brand-400">{AR.place.crumb}</Link>
+        <Link href="/explore" className="-my-3.5 inline-block py-3.5 transition hover:text-brand-400">{AR.place.crumb}</Link>
         <span className="mx-2">/</span>
         <span>{place.nameAr}</span>
       </nav>
