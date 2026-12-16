@@ -14,6 +14,7 @@
 /wain-deploy.zip
 # versioned release archives from `npm run release`
 /wain-*.zip
+/wain.zip
 /wain-*.zip.sha256
 /wain-source.zip
 # ...and the same archive under a name the server will actually serve. Both

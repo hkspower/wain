@@ -6800,3 +6800,11 @@ The owner chose to switch off the live ElevenLabs calls («Live call widget»), 
 - **ElevenLabs, read the same day:** 506,089 of 506,232 characters used, with the reset around 18 December. Her voice (`rh16DBXwtscjdPFeMBYf`) was not on the first page of the account's voice list, and no tool here adds a library voice. Adding it is the ElevenLabs web app's «Add to my voices». Nothing was spent.
 - **Lint skips `.claude/worktrees/`** (`eslint.config.mjs`). Workflow runs leave full copies of the repository there, and the first scan after the 2 December fix runs reported 81,645 errors, none in `src/`.
 - **The 1 November note is out of date:** «`www` runs the owner's own source» was true until this deploy. `www` now runs this branch's free build. Put the agent build back after 18 December with the same route and the agent variables.
+
+## The deploy route, fixed — 16 December
+
+- **Use the server's own deployer, not a helper project.** `/docker/deployer` watches `/srv/deploy/inbox` for `wain.zip`, snapshots, copies over `public_html` without `--delete`, regenerates the CSP, and rebuilds only `wain`. `npm run release` writes that file (`wain.zip`, git-ignored) beside `wain-1.1.0.zip`. `docs/vps.md` has the steps and the rollback (an empty `rollback-wain` file in the inbox).
+- **`scripts/vps/deploy-free.sh` is deleted.** It fetched the archive from a GitHub raw link, which the owner's standing rules forbid, and it replaced `public_html` wholesale, which is how `api/wain.php` and `api/media.php` were lost on the 9 December and 10 December deploys. Do not commit the archive any more: nothing needs a repository to carry it.
+- **The back end is still missing on `www`.** The deployer's copy keeps `api/`, but does not put it back. Restoring it needs the owner's yes (it would ship the repository's `wain-api.php` and `media-endpoint.php`).
+- **Not read:** `/srv/deploy/deploy.log` and `/srv/deploy/wain-csp.py` (no file read on the VPS through the API), so whether the CSP generator is installed is not known.
+- **Standing rules, read from the owner's skill on 16 December:** never use or suggest GitHub, for anything including raw links; report only changed files; Saudi time for task timing; a production deploy needs his explicit approval; verify the server after any shared-server change. Git push to this branch stays as the 7 October note allows.

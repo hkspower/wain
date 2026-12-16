@@ -23,6 +23,7 @@ import { execSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
+  copyFileSync,
 } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -198,6 +199,11 @@ if (DRY) {
   console.log(`    ${(zipBytes / 1048576).toFixed(2)} MB, ${files.length} files`);
   console.log(`    sha256 ${zipSha.slice(0, 32)}…`);
   console.log(`    checksum written to ${relative(ROOT, sums)}`);
+  // The VPS's own deployer takes a file named for the site (wain.zip) from its
+  // inbox, so the same bytes are written under that name too. It is
+  // git-ignored: nothing needs to go through a repository to reach the server.
+  copyFileSync(archive, join(ROOT, "wain.zip"));
+  console.log(`    the same archive as wain.zip, the name the VPS deployer reads`);
 }
 
 if (!backend.api) {
@@ -225,18 +231,15 @@ if (!backend.api) {
  * the reader is told to go and look, and the safe option is named first —
  * File Manager's Extract merges, which is what you want in a shared docroot.
  */
-console.log(`\n⚠  The route below is the Hostinger shared-hosting one. On 2026-10-31 that docroot`);
-console.log(`   was not on the account and www answered from a VPS; no deploy route for`);
-console.log(`   it exists yet (CLAUDE.md, «The 31 October scan, continued»).`);
-console.log(`\nDeploy, by hand: upload this zip to public_html and use File Manager's`);
-console.log(`"Extract". It merges — it leaves anything already there alone.`);
-console.log(`\nOr have the server fetch it itself, which is the same merge and needs`);
-console.log(`no upload:   npm run deploy:plan`);
-console.log(`\nhPanel's "deploy static archive" button is NOT the same thing:`);
-console.log(`it EMPTIES public_html first. Only use it once you have looked in`);
-console.log(`the folder and know that everything in it is this export. On`);
-console.log(`2026-09-09 it was not: /api/, /pay/, /knet/ and /assets/ held another`);
-console.log(`project's PHP app, removed on 17 September (docs/hosting.md).`);
+console.log(`\nDeploy (the VPS, since 31 October): put wain.zip in the deployer's inbox,`);
+console.log(`/srv/deploy/inbox (the FTP server or the panel reaches it). The deployer`);
+console.log(`snapshots the live site, copies the files over WITHOUT deleting anything`);
+console.log(`(so api/ and storage/ survive), regenerates the CSP and rebuilds only the`);
+console.log(`wain container. /srv/deploy/deploy.log says "wain rebuilt" when it is done;`);
+console.log(`an empty file named rollback-wain in the inbox restores the last snapshot.`);
+console.log(`Nothing goes through GitHub: do not commit the archive.`);
+console.log(`\nThe old shared-hosting routes (File Manager Extract, deploy:plan, hPanel's`);
+console.log(`"deploy static archive") target a docroot that is no longer on the account.`);
 /**
  * This used to end by naming `curl -s .../build.json` as the confirmation.
  * That is a root file, and on 2026-09-09 the root landed while all 232 files
