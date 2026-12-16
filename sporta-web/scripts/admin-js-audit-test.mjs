@@ -227,7 +227,7 @@ head('8. console and page errors on every captured admin screen')
 head('9. an idle screen costs nothing')
 {
   for (const name of ['settings', 'payments']) {
-    const pg = await openScreen(name, { pathname: '/backends/' + name }); await pg.waitForTimeout(1200)
+    const pg = await openScreen(name, { pathname: '/backends/' + name }); await pg.waitForTimeout(3200) // past the blocks' one-shot load timers (the latest is at 2.5 s), so the window measures the steady state
     const idle = await pg.evaluate(() => new Promise((resolve) => {
       const recs = []
       const mo = new MutationObserver((m) => { for (const r of m) recs.push(r.type + ':' + (r.target.nodeName || '') + ':' + (r.addedNodes.length + r.removedNodes.length)) })
@@ -236,7 +236,7 @@ head('9. an idle screen costs nothing')
       setTimeout(() => { mo.disconnect(); resolve({ recs: recs.length, sample: recs.slice(0, 4), raf: window.__counts.raf - before.raf }) }, 2000)
     }))
     is(idle.recs === 0, `${name}: two idle seconds change nothing in the page (0 mutation records)`, `${idle.recs} ${idle.sample.join(',')}`)
-    is(idle.raf <= 4, `${name}: and schedule at most a few animation frames (${idle.raf})`)
+    is(idle.raf <= 2, `${name}: and schedule at most a couple of animation frames (${idle.raf})`)
     await pg.__ctx.close()
   }
   const pg = await openScreen('settings'); await pg.waitForTimeout(900)
