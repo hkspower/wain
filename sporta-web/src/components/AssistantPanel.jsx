@@ -43,6 +43,12 @@ const MARK = '/favicon-192.png'   // the Sporta mark: the panel header and the a
 const GUTTER = 'px-3 min-[360px]:px-4 sm:px-5'
 const GUTTER_X = 'mx-3 min-[360px]:mx-4 sm:mx-5'
 
+// Is some of the text inside `el` selected right now? (A drag across an answer ends with a click on it: that click is
+// the end of a selection, not a tap to show the answer.)
+const selectedIn = (el) => {
+  const sel = typeof window !== 'undefined' && typeof window.getSelection === 'function' ? window.getSelection() : null
+  return !!sel && !sel.isCollapsed && !!sel.anchorNode && !!el && el.contains(sel.anchorNode)
+}
 const nowMs = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now())
 const media = (q) => typeof window !== 'undefined' && !!window.matchMedia?.(q)?.matches
 const calm = () => media('(prefers-reduced-motion: reduce)')
@@ -199,6 +205,14 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   }
   const glide = useRef(null)
   const drawn = useRef(null)
+  // A group that cannot scroll is not a place for the Tab key to stop (the greeting alone, before any question). It is
+  // focusable by script always (-1: a removed chip or "Try again" hands the focus to it) and by Tab only while there is
+  // something to scroll back to (0: the arrow keys then move it). Set on the element, not in the markup, so React
+  // leaves it alone.
+  const markFocusable = () => {
+    const sc = listRef.current
+    if (sc) sc.tabIndex = sc.scrollHeight > sc.clientHeight + 1 ? 0 : -1
+  }
   const pin = () => {
     const sc = listRef.current
     const rows = rowsRef.current
@@ -228,6 +242,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       stick.current = 'end'
       sc.scrollTop = sc.scrollHeight
     }
+    markFocusable()
     const moved = sc.scrollTop - before
     try { glide.current?.cancel() } catch { /* already over */ }
     glide.current = null
@@ -272,6 +287,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     // line, or an earlier answer scrolled back to, stays where the shopper left it.
     const sc = listRef.current
     if (sc && stick.current === 'end' && nearEnd.current) sc.scrollTop = sc.scrollHeight
+    markFocusable()
   }
   // `reviewing` too: the question box is a new element each time the order sheet closes, and its height was lost
   // (a three-line draft came back as one clipped line until the next keystroke).
@@ -305,7 +321,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // 'button' (Send), 'chip' (a starter question), 'retry' (Try again) or 'voice' (the microphone).
   //   A mouse: back to the box, so a second question is one keystroke away.
   //   A finger: never back to the box (that re-opens the keyboard over the answer that was just asked for). If the
-  //   keyboard is up it is put away, so the thinking row and the answer are not behind it. A starter question and
+  //   keyboard is up it is put away (the focus goes to the conversation), so the thinking row and the answer are not
+  //   behind it. A starter question and
   //   "Try again" are removed from the page by the send, and a control that disappears while it has the focus drops
   //   the focus on the page's body, which is where a screen reader's cursor is lost: the conversation takes it.
   // The focus is never put on the thinking row or on an answer: "thinking in focus" is the row brought into view
@@ -314,7 +331,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     if (from === 'voice') return
     if (fine()) { inputRef.current?.focus({ preventScroll: true }); return }
     if (from === 'chip' || from === 'retry') { listRef.current?.focus({ preventScroll: true }); return }
-    if (document.activeElement === inputRef.current && keyboardUp()) inputRef.current.blur()
+    // Moving the focus off the box is what puts the keyboard away; the conversation takes it, as it does for a removed
+    // chip, so a screen reader's cursor is never left on the page's body.
+    if (document.activeElement === inputRef.current && keyboardUp()) listRef.current?.focus({ preventScroll: true })
   }
 
   // `spoken` says the question arrived by microphone, which decides two things:
@@ -331,7 +350,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   const flying = useRef(false)
   async function send(text, opts) {
     const msg = (text ?? draft).trim()
-    if (!msg || flying.current) return
+    if (!msg) return
+    // One question at a time, and the shopper is told so: Enter and Send do nothing visible while the first one is
+    // being answered, which is a key press that was received and refused with no word to say so. The draft stays.
+    if (flying.current) { say(T.stillAnswering); return }
     flying.current = true
     nearEnd.current = true
     try { await ask(msg, opts) } finally { flying.current = false }
@@ -469,8 +491,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           control that sent a question is removed by the send. `relative`, so offsets are measured from it (see pin);
           `overscroll` so reaching its end does not start scrolling the page behind it; no scroll anchoring, because
           the panel sets scrollTop itself. */}
-      <div ref={listRef} data-ai-log role="group" aria-label={T.conversation} tabIndex={0} onScroll={watchEnd}
-        className={`relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none] focus-visible:outline-offset-[-2px] ${GUTTER}`}>
+      <div ref={listRef} data-ai-log role="group" aria-label={T.conversation} onScroll={watchEnd}
+        className={`relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none] ${GUTTER}`}>
         {/* The rows have a box of their own: it is what the glide moves (the scroller itself is never transformed). */}
         <div ref={rowsRef} data-ai-rows className="relative space-y-4">
         {log.map((m, i) => {
@@ -505,7 +527,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                       its full stop at the wrong end. While its words are being uncovered a tap on the answer shows
                       all of it at once. From 640px the line is capped at 36rem: on a wide screen an uncapped bubble
                       was 110 characters a line. */}
-                  <div dir={ar ? 'rtl' : 'ltr'} data-ai-bubble onClick={typing ? finish : undefined}
+                  <div dir={ar ? 'rtl' : 'ltr'} data-ai-bubble onClick={typing ? (e) => { if (!selectedIn(e.currentTarget)) finish() } : undefined}
                     className="inline-block max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-es-md bg-slate-100 px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-slate-800 sm:max-w-[min(75%,36rem)] dark:bg-slate-800 dark:text-slate-100">
                     {typing ? <Reveal text={m.text} rtl={ar} onDone={finish} /> : m.text}
                   </div>
@@ -736,11 +758,15 @@ function Reveal({ text, rtl, onDone }) {
   const tail = useRef(null)
   const done = useRef(onDone)
   done.current = onDone
+  // The answer is shown in full by taking the effect off the words that are already in the page, not by swapping them
+  // for one piece of text, while some of it is selected: a swap destroys the selection (and the place of a screen
+  // reader's cursor inside it). The plain text comes back when the next question goes out or the bubble is tapped.
+  const [settled, setSettled] = useState(false)
 
   useLayoutEffect(() => {
     const el = box.current
     const bubble = el?.closest('[data-ai-bubble]')
-    const end = () => done.current?.()
+    const end = () => { if (bubble && selectedIn(bubble)) setSettled(true); else done.current?.() }
     if (!el || !bubble || units.length < MIN_UNITS) { end(); return undefined }
 
     const twin = bubble.cloneNode(false)
@@ -777,7 +803,7 @@ function Reveal({ text, rtl, onDone }) {
   }, [units, plan, text, rtl])
 
   return (
-    <span ref={box} data-ai-reveal className="ai-reveal">
+    <span ref={box} data-ai-reveal className={settled ? 'ai-reveal ai-settled' : 'ai-reveal'}>
       {units.map((u, i) => <span key={i} className="ai-word" style={{ '--d': `${plan.delays[i]}ms` }}>{u}</span>)}
       <span ref={tail} aria-hidden="true" className="ai-tail"><i /><i /><i /><i /></span>
     </span>

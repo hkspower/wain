@@ -1079,3 +1079,35 @@ p, li, dd, figcaption {
 @keyframes ai-word {
   to { opacity: 1; }
 }
+
+/* ACCESSIBILITY 1218 (the independent review of REPLY 1218).
+ * The conversation takes the keyboard focus (the arrow keys scroll it), and the ring is drawn INSIDE it: the panel
+ * clips an outer one, and on a phone the group is as wide as the screen. The global `:focus-visible` rule is
+ * unlayered, so it beats a Tailwind utility; this one is unlayered too and more specific. */
+[data-ai-log]:focus-visible {
+  outline-offset: -2px;
+}
+/* An answer whose text is selected when its effect ends keeps its word spans (a swap to plain text would destroy the
+ * selection): every word is simply shown and the dots are gone. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-ai-reveal].ai-settled .ai-word {
+    opacity: 1;
+    animation: none;
+  }
+}
+.ai-reveal.ai-settled .ai-tail {
+  display: none;
+}
+/* Windows high contrast (forced colours) replaces every colour with the system's and drops box-shadows: the dots would
+ * be drawn in the bubble's own colour and the ring would vanish, leaving only the word. They take the text colour,
+ * and the ring becomes a line. */
+@media (forced-colors: active) {
+  .ai-dot,
+  .ai-tail > i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .ai-think {
+    outline: 1px solid CanvasText;
+  }
+}

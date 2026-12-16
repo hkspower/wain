@@ -101,10 +101,10 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 // `answers` are served in order, the last one again for any further question. Each: { status, body, delay, hang }.
 // `patchJs` rewrites the served bundle (a mutant); `css` is injected into the page; `init` runs before the page's own
 // scripts (both are mutants, or a stand-in for something a headless browser does not have).
-async function open({ w = 390, h = 844, lang = 'en', mobile = true, answers = [{ body: { reply: EN } }], reduceMotion = false, patchJs = null, css = '', init = null, scrollPage = 0 } = {}) {
+async function open({ w = 390, h = 844, lang = 'en', mobile = true, answers = [{ body: { reply: EN } }], reduceMotion = false, forced = false, patchJs = null, css = '', init = null, scrollPage = 0 } = {}) {
   const ctx = await browser.newContext({
     viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
-    reducedMotion: reduceMotion ? 'reduce' : 'no-preference',
+    reducedMotion: reduceMotion ? 'reduce' : 'no-preference', forcedColors: forced ? 'active' : 'none',
   })
   const page = await ctx.newPage()
   const errors = []
@@ -498,13 +498,13 @@ for (const lang of ['en', 'ar']) {
     const log = document.querySelector('[data-ai-log]')
     const status = document.querySelector('[data-ai-status]')
     return {
-      name: panel.getAttribute('aria-label'), logRole: log.getAttribute('role'), logName: log.getAttribute('aria-label'), logTab: log.tabIndex,
+      name: panel.getAttribute('aria-label'), logRole: log.getAttribute('role'), logName: log.getAttribute('aria-label'), logTab: log.tabIndex, logOverflow: log.scrollHeight > log.clientHeight + 1,
       logLive: log.getAttribute('aria-live'), lives: [...panel.querySelectorAll('[aria-live]')].length,
       statusLast: panel.lastElementChild === status, statusRole: status.getAttribute('role'), statusLive: status.getAttribute('aria-live'), statusEmpty: status.textContent === '',
     }
   })
   is(shape.name === (lang === 'ar' ? 'سبورتا AI' : 'Sporta AI'), `[${lang}] the panel has a name a voice in that language can say`, shape.name)
-  is(shape.logRole === 'group' && !!shape.logName && shape.logTab === 0 && shape.logLive === null, `[${lang}] the conversation is a named group a keyboard can reach, and is not a live region`, JSON.stringify(shape))
+  is(shape.logRole === 'group' && !!shape.logName && shape.logTab === -1 && !shape.logOverflow && shape.logLive === null, `[${lang}] the conversation is a named group, not a live region, and (with nothing to scroll yet) not a stop for the Tab key`, JSON.stringify(shape))
   is(shape.statusLast && shape.statusRole === 'status' && shape.statusLive === 'polite' && shape.statusEmpty && shape.lives === 1, `[${lang}] one polite status line, last in the panel, empty until something is said`, JSON.stringify([shape.statusLast, shape.lives]))
   await ask(page, 'hoodies')
   await page.waitForTimeout(1700)
@@ -625,7 +625,7 @@ for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, tru
   await ask(page, 'hello')
   await page.waitForTimeout(200)
   const l = await last(page)
-  is(l.active !== 'TEXTAREA', 'with the keyboard up, sending puts the keyboard away (it would cover the answer)', l.active)
+  is(l.active === 'LOG', 'with the keyboard up, sending puts the keyboard away and the conversation takes the focus (not the page\'s body)', l.active)
   await ctx.close()
   const plain = await open({ answers: [{ body: { reply: 'Fine.' } }] })
   await plain.page.locator(BOX).tap()
@@ -975,6 +975,117 @@ const withOrder = () => { try { sessionStorage.setItem('sporta.ai.order', JSON.s
   await ctx.close()
 }
 
+// ------------------------------------------------------- I. accessibility minors
+section('I. found by the accessibility review: the focus ring, selecting text, forced colours, a refused second question')
+{
+  // I1. the conversation is a tab stop once it can scroll, and its ring is drawn INSIDE it
+  const { ctx, page } = await open({ mobile: false, w: 1280, h: 700, answers: [{ body: { reply: 'Short answer, one line of it and then a little more so it wraps over two lines of text.' } }] })
+  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await page.waitForTimeout(1900) }
+  const tab = await page.evaluate(() => { const l = document.querySelector('[data-ai-log]'); return { tab: l.tabIndex, over: l.scrollHeight > l.clientHeight + 1 } })
+  is(tab.over && tab.tab === 0, 'once there is something to scroll back to the conversation is a stop for the Tab key', JSON.stringify(tab))
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
+  let ring = null
+  for (let k = 0; k < 25 && !ring; k++) {
+    await page.keyboard.press('Tab')
+    ring = await page.evaluate(() => {
+      const l = document.querySelector('[data-ai-log]')
+      if (document.activeElement !== l) return null
+      const cs = getComputedStyle(l)
+      const r = l.getBoundingClientRect(), p = document.querySelector('[role="region"]').getBoundingClientRect()
+      return { offset: cs.outlineOffset, style: cs.outlineStyle, width: cs.outlineWidth, insideLeft: r.left - 2 >= p.left, insideRight: r.right + 2 <= p.right }
+    })
+  }
+  is(!!ring && ring.style !== 'none' && ring.offset === '-2px', 'Tab reaches it, and its ring is drawn inside the box (offset -2px)', JSON.stringify(ring))
+  await page.keyboard.press('ArrowUp')
+  await page.waitForTimeout(100)
+  is((await page.evaluate(() => document.querySelector('[data-ai-log]').scrollTop)) < (await page.evaluate(() => document.querySelector('[data-ai-log]').scrollHeight - document.querySelector('[data-ai-log]').clientHeight)), 'and the arrow keys scroll it')
+  await ctx.close()
+}
+{
+  // I2. a selection made while an answer is being uncovered survives the end of the effect, and a drag across the answer
+  // does not end the effect with its closing click
+  const { ctx, page } = await open({ mobile: false, w: 1280, h: 800, answers: [{ body: { reply: EN } }] })
+  await ask(page)
+  await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 })
+  await page.waitForTimeout(150)
+  await page.evaluate(() => { const b = [...document.querySelectorAll('[data-ai-bubble]')].pop(); const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r) })
+  await page.waitForTimeout(2300)
+  const after = await page.evaluate(() => ({ text: getSelection().toString().trim(), rv: !!document.querySelector('[data-ai-reveal]'), settled: !!document.querySelector('.ai-settled'), covered: [...document.querySelectorAll('.ai-word')].filter((w) => +getComputedStyle(w).opacity < 0.99).length, tail: document.querySelector('.ai-tail') ? getComputedStyle(document.querySelector('.ai-tail')).display : 'none' }))
+  is(after.text === EN && after.settled && after.covered === 0 && after.tail === 'none', 'a selection made while the words come in is still there when they have all come in (the words are shown, not swapped for text)', JSON.stringify(after).slice(0, 220))
+  await ask(page, 'next question')
+  await page.waitForTimeout(150)
+  const next = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-ai-row="ai"]')]; const b = rows[rows.length - 1].querySelector('[data-ai-bubble]'); return { plain: b.querySelectorAll('.ai-word').length === 0 } })
+  is(next.plain, 'and the next question puts the answer back as plain text', JSON.stringify(next))
+  await ctx.close()
+}
+{
+  const { ctx, page } = await open({ mobile: false, w: 1280, h: 800, answers: [{ body: { reply: LONG } }] })
+  await ask(page)
+  await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 })
+  await page.waitForTimeout(250)
+  const box = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-ai-bubble]')].pop().getBoundingClientRect(); return { x: r.left, y: r.top + 20, w: r.width } })
+  await page.mouse.move(box.x + 24, box.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.w - 24, box.y, { steps: 8 })
+  await page.mouse.up()
+  await page.waitForTimeout(120)
+  const drag = await page.evaluate(() => ({ len: getSelection().toString().length, rv: !!document.querySelector('[data-ai-reveal]') }))
+  is(drag.len > 10 && drag.rv, 'a drag across the answer selects text and does not end the effect with its closing click', JSON.stringify(drag))
+  await page.evaluate(() => getSelection().removeAllRanges())
+  await page.mouse.click(box.x + 40, box.y)
+  await page.waitForTimeout(120)
+  is(!(await last(page)).reveal, 'and once nothing is selected a tap on it shows the whole answer')
+  await ctx.close()
+}
+for (const lang of ['en', 'ar']) {
+  // I3. Windows high contrast: the dots and the ring do not vanish
+  const { ctx, page } = await open({ lang, forced: true, answers: [{ body: { reply: lang === 'ar' ? AR : EN }, delay: 1200 }] })
+  await ask(page)
+  await page.waitForTimeout(500)
+  const f = await page.evaluate(() => {
+    const row = document.querySelector('[data-ai-thinking]'), b = row.lastElementChild
+    const dot = row.querySelector('.ai-dot')
+    return { dot: getComputedStyle(dot).backgroundColor, bubble: getComputedStyle(b).backgroundColor, ring: getComputedStyle(b).outlineStyle, ringW: parseFloat(getComputedStyle(b).outlineWidth), dotW: dot.getBoundingClientRect().width }
+  })
+  is(f.dot !== f.bubble && f.dotW > 0, `[${lang}] in forced-colours mode the dots are drawn in the text colour, not the bubble's`, JSON.stringify(f))
+  is(f.ring === 'solid' && f.ringW >= 1, `[${lang}] and the thinking row keeps a line around it`, JSON.stringify([f.ring, f.ringW]))
+  await ctx.close()
+}
+for (const lang of ['en', 'ar']) {
+  // I4. a key press that is refused is answered in words
+  const { ctx, page, asked } = await open({ lang, answers: [{ body: { reply: 'First.' }, delay: 1500 }, { body: { reply: 'Second.' } }] })
+  await ask(page, 'first question')
+  await page.waitForTimeout(250)
+  const want = lang === 'ar' ? 'ما زلت أجيب عن سؤالك السابق' : 'Still answering your last question'
+  // every time the status line gets a NEW node holding this sentence (the recorder folds equal neighbours into one)
+  await page.evaluate((w) => {
+    window.__refused = 0
+    new MutationObserver((recs) => { for (const r of recs) for (const n of r.addedNodes) if ((n.textContent || '').startsWith(w)) window.__refused++ }).observe(document.querySelector('[data-ai-status]'), { childList: true })
+  }, want)
+  await page.fill(BOX, 'second question')
+  await page.press(BOX, 'Enter')
+  await page.waitForTimeout(150)
+  const said = await page.evaluate(() => ({ status: document.querySelector('[data-ai-status]').textContent, draft: document.querySelector('form textarea').value, rows: document.querySelectorAll('[data-ai-row="me"]').length }))
+  is(said.status.startsWith(want), `[${lang}] Enter while a question is being answered says so for a screen reader`, JSON.stringify(said.status.slice(0, 50)))
+  is(said.draft === 'second question' && said.rows === 1 && asked.length === 1, `[${lang}] and the new question stays in the box, unsent`, JSON.stringify([said.draft, said.rows, asked.length]))
+  await page.press(BOX, 'Enter')
+  await page.waitForTimeout(100)
+  const again = await page.evaluate(() => window.__refused)
+  is(again === 2, `[${lang}] every refused press is answered, not only the first`, String(again))
+  await page.waitForTimeout(2200)
+  await page.press(BOX, 'Enter')
+  await page.waitForTimeout(1900)
+  is(asked.length === 2 && asked[1].message === 'second question', `[${lang}] and once the answer is in, the same Enter sends it`, JSON.stringify(asked.map((a) => a.message)))
+  await ctx.close()
+}
+{
+  const { ctx, page } = await open({ answers: [{ body: { reply: 'Fine.' } }] })
+  await page.press(BOX, 'Enter')
+  await page.waitForTimeout(100)
+  is((await page.evaluate(() => document.querySelector('[data-ai-status]').textContent)) === '', 'Enter in an empty box says nothing (there is no question to refuse)')
+  await ctx.close()
+}
+
 // ------------------------------------------------------------ mutations
 section('mutation checks: with each rule cut, its own check goes red')
 async function mutant(name, opts, probe) {
@@ -1090,6 +1201,36 @@ await mutant('the bubbles are padded 14px by 10px again',
 await mutant('the thinking row is shorter than a one-line answer',
   { css: '[data-ai-thinking] > div:last-child{padding-block:0 !important}', answers: [{ body: { reply: 'Yes, it is.' }, delay: 200 }] },
   async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const A = await rec(page); const l = await last(page); return !(Math.abs(A.thinkRow.h - l.bubH) < 1.5) })
+
+await mutant('the conversation\'s ring is drawn outside again',
+  { css: '[data-ai-log]:focus-visible{outline-offset:2px !important}', mobile: false, w: 1280, h: 700, answers: [{ body: { reply: 'Short answer, one line of it and then a little more so it wraps over two lines of text.' } }] },
+  async ({ page }) => {
+    for (let k = 0; k < 5; k++) { await ask(page, `q${k}`); await page.waitForTimeout(1900) }
+    await page.locator('body').click({ position: { x: 5, y: 5 } })
+    for (let k = 0; k < 25; k++) {
+      await page.keyboard.press('Tab')
+      const off = await page.evaluate(() => (document.activeElement === document.querySelector('[data-ai-log]') ? getComputedStyle(document.activeElement).outlineOffset : null))
+      if (off !== null) return off !== '-2px'
+    }
+    return true
+  })
+await mutant('the page cannot tell a selection from a tap (a selected answer is swapped for text)',
+  { init: () => { Object.defineProperty(Selection.prototype, 'isCollapsed', { get: () => true }) }, mobile: false, w: 1280, h: 800 },
+  async ({ page }) => {
+    await ask(page); await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 }); await page.waitForTimeout(150)
+    await page.evaluate(() => { const b = [...document.querySelectorAll('[data-ai-bubble]')].pop(); const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r) })
+    await page.waitForTimeout(2300)
+    return (await page.evaluate(() => getSelection().toString().trim())) !== EN
+  })
+await mutant('forced colours: the dots are the bubble\'s own colour again',
+  { forced: true, css: '@media (forced-colors: active){.ai-dot{background:Canvas !important;forced-color-adjust:auto !important}}', answers: [{ body: { reply: EN }, delay: 1200 }] },
+  async ({ page }) => {
+    await ask(page); await page.waitForTimeout(500)
+    return !(await page.evaluate(() => { const row = document.querySelector('[data-ai-thinking]'); return getComputedStyle(row.querySelector('.ai-dot')).backgroundColor !== getComputedStyle(row.lastElementChild).backgroundColor }))
+  })
+await mutant('forced colours: the ring is gone again',
+  { forced: true, css: '@media (forced-colors: active){.ai-think{outline:none !important}}', answers: [{ body: { reply: EN }, delay: 1200 }] },
+  async ({ page }) => { await ask(page); await page.waitForTimeout(500); return (await page.evaluate(() => getComputedStyle(document.querySelector('[data-ai-thinking]').lastElementChild).outlineStyle)) !== 'solid' })
 
 await browser.close()
 console.log(`\n${ok} passed, ${fail} failed`)

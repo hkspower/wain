@@ -239,6 +239,8 @@ export const translations = {
       // the shop has not answered after four seconds.
       thinking: 'Thinking',
       stillThinking: 'Still thinking',
+      // Said when Enter or Send is pressed while the last question is still being answered (the draft stays in the box).
+      stillAnswering: 'Still answering your last question. Your new one is waiting in the box.',
       // For a screen reader: the panel's name (the title is the shop's Arabic name, which an English voice cannot
       // say), who is speaking before each line, the name of the conversation, and what stands under an answer.
       name: 'Sporta AI',
@@ -830,6 +832,7 @@ export const translations = {
       greeting: 'أهلًا بك. أقدر أتحقق من طلبك، أو أشرح لك التوصيل والإرجاع، أو أساعدك في اختيار المقاس.',
       thinking: 'جارٍ التفكير',
       stillThinking: 'ما زال التفكير جاريًا',
+      stillAnswering: 'ما زلت أجيب عن سؤالك السابق. سؤالك الجديد ينتظر في الخانة.',
       name: 'سبورتا AI',
       you: 'أنت',
       conversation: 'المحادثة',
