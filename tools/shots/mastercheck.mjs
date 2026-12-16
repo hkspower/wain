@@ -142,54 +142,80 @@ const r = await page.evaluate(async (GAINS) => {
 
   const res = { calPeak: +calPeak.toFixed(3), scenes: {}, bursts: {}, adds: {} };
 
+  // A time series of 100 ms RMS windows, so a sound that lasts a third of
+  // a second is judged by its loudest window and not diluted by the rest
+  // of the read.
+  const series = async (ms, onTick) => {
+    const wins = [];
+    let peak = 0, red = 0, wSq = 0, wN = 0, wEnd = performance.now() + 100;
+    for (let t0 = performance.now(); performance.now() - t0 < ms; await wait(8)) {
+      if (onTick) onTick();
+      tap.getFloatTimeDomainData(buf);
+      for (let i = 0; i < buf.length; i++) {
+        const v = Math.abs(buf[i]);
+        if (v > peak) peak = v;
+        wSq += buf[i] * buf[i];
+        wN++;
+      }
+      red = Math.min(red, s.limiter?.reduction ?? 0);
+      if (performance.now() >= wEnd) {
+        wins.push(Math.sqrt(wSq / Math.max(1, wN)));
+        wSq = 0; wN = 0; wEnd = performance.now() + 100;
+      }
+    }
+    return { wins, peak, red };
+  };
+  const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+  const mean = (xs) => Math.sqrt(xs.reduce((a, b) => a + b * b, 0) / Math.max(1, xs.length));
+  const summary = (m) => ({
+    peakDb: dbfs(m.peak),
+    loudestDb: dbfs(Math.max(0, ...m.wins)),
+    meanDb: dbfs(mean(m.wins)),
+    floorDb: dbfs(median(m.wins)),
+    limiterDb: +m.red.toFixed(2),
+  });
+
   // The music is mixed by the engine itself; take it out for a baseline.
   const music = eng.music;
   music?.setVolume?.(0);
   await wait(600);
-  res.scenes.idle = out(await scene(quiet));
-  res.scenes.cruise = out(await scene(cruise));
-  res.scenes.flatOut = out(await scene(flat));
-  const slideM = await scene(slide);
-  res.scenes.slide = out(slideM);
-  const cruiseM = await scene(cruise);
 
-  // The slide bed on its own: the power the skid adds to a cruise.
-  const addDb = (withM, withoutM) =>
-    +(10 * Math.log10(Math.max(1e-12, withM.rms ** 2 - withoutM.rms ** 2) )).toFixed(1);
-  res.adds.slideBed = addDb(slideM, cruiseM);
+  // Steady scenes, music off. The slide bed is judged against the same
+  // car without the slide.
+  for (const [name, frame] of [["idle", quiet], ["cruise", cruise], ["flatOut", flat], ["slide", slide]]) {
+    res.scenes[name] = summary(await series(1200, () => s.update(frame)));
+  }
 
-  // One-shots, as bursts over a cruise, each against a baseline taken the
-  // same way a moment before it.
-  const burst = async (name, fire) => {
-    for (let i = 0; i < 10; i++) s.update(cruise);
-    await wait(900);
-    const base = await read(700, () => s.update(cruise));
+  // One-shots over an IDLING car, which is quiet enough that a short
+  // sound is the loudest thing in the window: the loudest 100 ms window
+  // and the peak, to be read against the cruise and flat-out figures above.
+  const oneShot = async (name, fire) => {
+    for (let i = 0; i < 10; i++) s.update(quiet);
     await wait(900);
     let fired = false;
-    const m = await read(700, () => {
-      s.update(cruise);
+    const m = await series(1400, () => {
+      s.update(quiet);
       if (!fired) { fired = true; fire(); }
     });
-    res.bursts[name] = { ...out(m), addedDb: addDb(m, base) };
+    res.bursts[name] = summary(m);
   };
-  await burst("bump", () => s.bump(1));
-  await burst("scrape", () => s.scrape(1));
-  await burst("blowoff", () => s.blowOff());
-  await burst("flash", () => s.flashClick());
-  await burst("backfire", () => s.backfire(1));
-  await burst("nosKick", () => s.nosKick());
-  await burst("shift", () => s.shiftHiss());
+  await oneShot("bump", () => s.bump(1));
+  await oneShot("scrape", () => s.scrape(1));
+  await oneShot("blowoff", () => s.blowOff());
+  await oneShot("flash", () => s.flashClick());
+  await oneShot("backfire", () => s.backfire(1));
+  await oneShot("nosKick", () => s.nosKick());
+  await oneShot("shift", () => s.shiftHiss());
 
   const decode = async (url) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
 
   // Music: the cruise bed into the music's own master, as the element
   // would be, at the gain loudness.ts gives it (and the 0.75..1 intensity
-  // level the music class rides it at, here its middle, 0.9).
+  // level the music class rides it at, here 0.9).
   if (music) {
-    const base = await scene(quiet, 1200);
-    const buf = await decode("/music/cruise.mp3");
+    const buf2 = await decode("/music/cruise.mp3");
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = buf2;
     src.loop = true;
     const g = ctx.createGain();
     g.gain.value = 0.9 * GAINS.music;
@@ -198,27 +224,28 @@ const r = await page.evaluate(async (GAINS) => {
     music.master.gain.value = 0.32;
     src.start();
     await wait(1500);
-    const withMusic = await scene(quiet, 1500);
-    res.adds.music = addDb(withMusic, base);
-    res.scenes.idleWithMusic = out(withMusic);
+    res.scenes.musicOverIdle = summary(await series(1500, () => s.update(quiet)));
     src.stop();
     g.disconnect();
+    await wait(600);
   }
 
-  // Voice lines: each into the mix bus through its trim, over a quiet scene.
-  res.adds.voice = {};
-  const base = await scene(quiet, 1000);
+  // Voice lines: each into the mix bus through its trim, over an idling
+  // car with the music off, judged by its loudest 100 ms window and its
+  // mean over the line.
+  res.voice = {};
   for (const [id, gain] of Object.entries(GAINS.voices)) {
-    const buf = await decode(`/voices/${id}.mp3`);
+    const vb = await decode(`/voices/${id}.mp3`);
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = vb;
     const g = ctx.createGain();
     g.gain.value = 0.9 * gain;
     src.connect(g).connect(s.mixBus);
+    for (let i = 0; i < 6; i++) s.update(quiet);
+    await wait(400);
     src.start();
-    await wait(300);
-    const m = await read(Math.min(2500, buf.duration * 1000 - 400), () => s.update(quiet));
-    res.adds.voice[id] = addDb(m, base);
+    const m = await series(Math.max(600, vb.duration * 1000), () => s.update(quiet));
+    res.voice[id] = { gainDb: +(20 * Math.log10(gain)).toFixed(1), ...summary(m) };
     src.stop();
     g.disconnect();
     await wait(400);
@@ -228,15 +255,13 @@ const r = await page.evaluate(async (GAINS) => {
 
 const mode = BEFORE ? "BEFORE (every gain 1)" : "AFTER (levelled)";
 console.log(`\nmaster output, ${mode}    tap calibration: a 0.5 sine reads ${r.calPeak}\n`);
-const row = (n, m) => console.log(`  ${n.padEnd(16)} peak ${String(m.peakDb).padStart(6)} dBFS   rms ${String(m.rmsDb).padStart(6)} dBFS   limiter ${String(m.limiterDb).padStart(6)} dB`);
-console.log("scenes (music off)");
+const row = (n, m) =>
+  console.log(`  ${n.padEnd(24)} peak ${String(m.peakDb).padStart(6)}   loudest 100 ms ${String(m.loudestDb).padStart(6)}   mean ${String(m.meanDb).padStart(6)}   limiter ${String(m.limiterDb).padStart(5)} dB`);
+console.log("dBFS at the output.  steady scenes, music off");
 for (const [k, m] of Object.entries(r.scenes)) row(k, m);
-console.log("\none-shot bursts over a 110 km/h cruise (peak over 700 ms)");
-for (const [k, m] of Object.entries(r.bursts)) { row(k, m); console.log(`${"".padEnd(18)}adds ${String(m.addedDb).padStart(6)} dBFS over the cruise`); }
-console.log("\npower each layer adds, dBFS (rms of the difference)");
-console.log(`  slide bed        ${r.adds.slideBed}`);
-console.log(`  music            ${r.adds.music ?? "n/a"}`);
-if (r.adds.voice) for (const [k, v] of Object.entries(r.adds.voice)) console.log(`  voice ${k.padEnd(22)} ${v}`);
-if (r.adds.voiceError) console.log(`  voice: ${r.adds.voiceError}`);
+console.log("\none-shots over an idling car (loudest 100 ms window and peak)");
+for (const [k, m] of Object.entries(r.bursts)) row(k, m);
+console.log("\nvoice lines over an idling car, music off");
+for (const [k, m] of Object.entries(r.voice)) row(`${k} (${m.gainDb >= 0 ? "+" : ""}${m.gainDb} dB)`, m);
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ mode, ...r }, null, 1) + "\n");
 await browser.close();
