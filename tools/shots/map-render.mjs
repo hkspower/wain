@@ -15,7 +15,9 @@ const exe = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/chromi
 if (!exe) { console.error("no Chromium: set CHROME_PATH"); process.exit(2); }
 const browser = await chromium.launch({ executablePath: exe, args: ["--use-gl=angle", "--enable-webgl", "--no-sandbox", "--disable-dev-shm-usage"] });
 
-for (const sc of [{ w: 1280, h: 720, dsf: 4, corner: true }, { w: 2560, h: 1440, dsf: 1, corner: false }]) {
+// --width/--height set the opened map's size (default 2560x1440; 3840x2160 for 4K).
+const FULL_W = Number(arg("width", 2560)), FULL_H = Number(arg("height", 1440));
+for (const sc of [{ w: 1280, h: 720, dsf: 4, corner: true }, { w: FULL_W, h: FULL_H, dsf: 1, corner: false }]) {
   const ctx = await browser.newContext({ viewport: { width: sc.w, height: sc.h }, deviceScaleFactor: sc.dsf });
   const page = await ctx.newPage();
   page.setDefaultTimeout(300000);
