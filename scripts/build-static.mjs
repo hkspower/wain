@@ -11,8 +11,16 @@
 // cruise WebSocket is, and optionally a separate asset host. The defaults
 // are the production VPS (docker-compose.backend.yml): Traefik sends
 // /api and /hub on www.nightracergame.com to the hub, so the page, the
-// API and the socket share one origin and the assets ship inside the
-// tarball (asset base left unset).
+// API and the socket share one origin, and the game data (models, music,
+// voices, effects, card images) ships inside the tarball and is served
+// from that same origin.
+//
+// The asset base is given explicitly on purpose. cdn.ts defaults a
+// production build to https://www.nightracergame.com/Nr, the Hostinger
+// folder that npm run deploy:assets fills, so leaving it unset would make
+// this build fetch its models from there and ignore the copies it carries.
+// It must be an absolute URL (cdn.ts resolves anything else to ''), so it
+// is the site's own origin: unpack at the web root and /models/... resolve.
 //
 // The car editor's route (src/app/api/dev) is development-only and is not
 // a static page, which `output: export` refuses to build. It is moved
@@ -31,7 +39,7 @@ const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 
 const OUT = resolve(arg("out", "night-racers-web.tar.gz"));
 const API_BASE = arg("api-base", "https://www.nightracergame.com/api");
 const HUB_WS = arg("hub-ws", "wss://www.nightracergame.com/hub");
-const ASSET_BASE = arg("asset-base", "");
+const ASSET_BASE = arg("asset-base", "https://www.nightracergame.com");
 
 const DEV_ROUTE = "src/app/api/dev";
 const HOLD = ".static-build-hold";
@@ -75,10 +83,13 @@ writeFileSync(
     "",
     `API base   ${API_BASE}`,
     `Hub socket ${HUB_WS}`,
-    `Assets     ${ASSET_BASE || "inside this folder (same origin)"}`,
+    `Assets     ${ASSET_BASE} (the folders models/, music/, voices/, sfx/, cars/ ... in this archive)`,
     "",
-    "Unpack into the web root that serves www.nightracergame.com:",
+    "Unpack into the web root that serves the site's origin, so that",
+    "/models/car-gtr.glb, /music/cruise.mp3 and so on resolve there:",
     "  tar -xzf night-racers-web.tar.gz -C /path/to/webroot",
+    "The server needs clean URLs: /race must serve race.html, /places/kuwait-towers",
+    "must serve places/kuwait-towers.html (nginx: try_files $uri $uri.html $uri/ =404).",
     "The hub and its database are a separate deploy (server/README.md, 'On the VPS'):",
     "  docker compose -f server/docker-compose.backend.yml up -d --build",
     "Behind Traefik, /api and /hub go to the hub; everything else is these files.",
@@ -86,6 +97,9 @@ writeFileSync(
   ].join("\n"),
 );
 mkdirSync(dirname(OUT), { recursive: true });
+// The car asset manager is a development page: its API is not in this
+// build, so it would only be a broken screen on the public site.
+for (const f of ["out/dev", "out/dev.html", "out/dev.txt"]) rmSync(f, { recursive: true, force: true });
 const t = spawnSync("tar", ["-czf", OUT, "-C", "out", "."], { stdio: "inherit" });
 if (t.status !== 0) process.exit(t.status || 1);
 const sha = createHash("sha256").update(readFileSync(OUT)).digest("hex");
