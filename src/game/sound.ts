@@ -15,6 +15,7 @@ import { conditionSfx } from "./sfxcondition";
 import { ENGINE_VOICES, voiceLevels, voiceTables } from "./voices";
 import type { EngineId } from "./engines";
 import { assetUrl } from "./cdn";
+import { gainFor, loadLoudness } from "./loudness";
 import { wetGripMult } from "./weather";
 
 export interface SoundFrame {
@@ -1394,9 +1395,15 @@ export class SoundEngine {
     } catch {
       return;
     }
+    // The measured level of each file, so a quiet render and a hot one
+    // arrive at their place in the mix and not at wherever the model
+    // happened to put them. The manifest `gain` stays as the designer's
+    // trim on top. A missing file leaves every norm at 1.
+    await loadLoudness();
     await Promise.all(
       Object.entries(manifest).map(async ([name, e]) => {
         if (!e?.file) return;
+        const norm = gainFor(`sfx/${e.file}`);
         try {
           const data = await (await fetch(assetUrl(`/sfx/${e.file}`))).arrayBuffer();
           const raw = await this.ctx.decodeAudioData(data);
@@ -1417,12 +1424,12 @@ export class SoundEngine {
             src.loop = true;
             this.sampleSkidGain = this.ctx.createGain();
             this.sampleSkidGain.gain.value = 0;
-            (this.sampleSkidGain as GainNode & { userData?: unknown }).userData = e.gain ?? 1;
+            (this.sampleSkidGain as GainNode & { userData?: unknown }).userData = (e.gain ?? 1) * norm;
             src.connect(this.sampleSkidGain).connect(this.sfx);
             src.start();
             this.sampleSkidSrc = src;
           } else {
-            this.samples.set(name, { buf, gain: e.gain ?? 1 });
+            this.samples.set(name, { buf, gain: (e.gain ?? 1) * norm });
           }
         } catch {
           // A missing or undecodable file silently leaves the synth voice

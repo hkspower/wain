@@ -5,6 +5,7 @@
 // system only ships one Arabic voice.
 
 import { assetUrl } from "./cdn";
+import { gainFor, loadLoudness } from "./loudness";
 
 export interface VoiceStyle {
   pitch: number; // 0..2
@@ -63,12 +64,16 @@ export class VoiceBox {
       this.pickVoices();
       this.synth.addEventListener?.("voiceschanged", () => this.pickVoices());
     }
+    // The measured level of each line, fetched beside the manifest so the
+    // first clip is not held up by a second round trip.
+    const levels = loadLoudness();
     this.manifestLoading = fetch(assetUrl("/voices/manifest.json"))
       .then((r) => (r.ok ? r.json() : []))
       .then((list: string[]) => {
         if (Array.isArray(list)) for (const id of list) this.clips.add(id);
       })
       .catch(() => {})
+      .then(() => levels)
       .finally(() => {
         this.manifestLoading = null;
       });
@@ -113,17 +118,23 @@ export class VoiceBox {
    * element dry if no bus has been attached, which is what happens in
    * SSR and in a test that never boots the audio.
    */
-  private routeToMix(el: HTMLAudioElement): void {
+  private routeToMix(el: HTMLAudioElement, norm = 1): void {
     if (!this.mixCtx || !this.mixOut || this.routed.has(el)) return;
     try {
       const ctx = this.mixCtx;
       const out = this.mixOut;
       const src = ctx.createMediaElementSource(el);
       this.routed.add(el);
+      // Bring the line to its measured place before anything else touches
+      // it: the 27 lines span 15 LU as rendered, and the radio's drive
+      // below is level-dependent, so it should see an even input.
+      const trim = ctx.createGain();
+      trim.gain.value = norm;
+      src.connect(trim);
       if (!this.radio) {
         // Open air: straight into the mix, so Mute, the limiter and the
         // ceiling all reach it.
-        src.connect(out);
+        trim.connect(out);
         return;
       }
       const hp = ctx.createBiquadFilter();
@@ -139,7 +150,7 @@ export class VoiceBox {
         curve[i] = Math.tanh(x * 2.6);
       }
       drive.curve = curve as Float32Array<ArrayBuffer>;
-      src.connect(hp).connect(lp).connect(drive).connect(out);
+      trim.connect(hp).connect(lp).connect(drive).connect(out);
     } catch {
       // A clip already routed once cannot be re-routed; it just plays dry
     }
@@ -188,7 +199,7 @@ export class VoiceBox {
       // nothing failing. The same line music.ts carries for its beds.
       // Inert on the same-origin default.
       audio.crossOrigin = "anonymous";
-      this.routeToMix(audio);
+      this.routeToMix(audio, gainFor(`voices/${clipId}.mp3`));
       let released = false;
       const release = () => {
         if (released) return;
