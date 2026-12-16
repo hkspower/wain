@@ -46,15 +46,14 @@ page.setDefaultTimeout(300000);
 page.on("pageerror", (e) => console.log("PAGEERROR:", e.message));
 if (BEFORE) await page.route("**/audio/loudness.json", (r) => r.abort());
 
-await page.goto("http://localhost:3000/race", { waitUntil: "domcontentloaded" });
-await page.evaluate(() => {
-  localStorage.clear();
+await page.addInitScript(() => {
   localStorage.setItem("gulf-road-nights-onboarded", "2");
   localStorage.setItem("gulf-road-nights-coach", "3");
 });
-await page.reload({ waitUntil: "domcontentloaded" });
-await page.getByText("START ENGINE").first().click();
+await page.goto("http://localhost:3000/race", { waitUntil: "domcontentloaded" });
+await page.getByText(/START ENGINE|CONTINUE/).first().click();
 await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 300000 });
+await page.evaluate(() => window.__grnEngine?.skipCinematic?.());
 await page.evaluate(() => window.__grnEngine.sound?.resume());
 await page.waitForTimeout(4000); // samples and the loudness table decode
 
