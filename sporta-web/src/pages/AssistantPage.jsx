@@ -8,7 +8,7 @@ export default function AssistantPage() {
   const { t } = useLang()
   usePageMeta({ title: t.assistant.title, description: t.assistant.subtitle, path: '/ai' })
   return (
-    <section className="mx-auto max-w-3xl px-4 py-8">
+    <section className="flex w-full flex-col px-0 sm:px-4 sm:py-6">
       <h1 className="sr-only">{t.assistant.title}</h1>
       <AssistantPanel page />
     </section>
