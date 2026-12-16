@@ -204,6 +204,8 @@
     "test:shop": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/shop.mjs",
     "test:size": "node tests/size.mjs",
     "test:sfxcondition": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/sfxcondition.mjs",
+    "test:loudness": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/loudness.mjs",
+    "audio:loudness": "node tools/audio/loudness.mjs",
     "test:voices": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/voices.mjs",
     "test:soundtiming": "node tests/soundtiming.mjs",
     "test:spin": "node tests/spin.mjs",

@@ -52,6 +52,8 @@ export const ASSETS = [
   // ---- Shipped to the browser. All of it is loaded at runtime, all of
   // it must be committed, and none of it is optional in the sense the
   // press kit is.
+  { path: "public/audio", kind: "kept", ships: true, by: "tools/audio/loudness.mjs",
+    what: "loudness.json: the measured loudness and true peak of every shipped sound, which src/game/loudness.ts turns into a gain at load." },
   { path: "public/cars", kind: "kept", ships: true, by: "tools/shots/cardthumbs.mjs",
     what: "Shop card thumbnails, one per car, derived from the press renders." },
   { path: "public/game", kind: "kept", ships: true, by: "—",

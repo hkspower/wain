@@ -1,0 +1,215 @@
+{
+ "note": "Written by tools/audio/loudness.mjs. EBU R128 integrated loudness (LUFS) and true peak (dBFS) of each shipped file, and the SHA-1 it was measured from. Read by src/game/loudness.ts.",
+ "files": {
+  "music/battle.mp3": {
+   "lufs": -11.7,
+   "tp": -0.2,
+   "lra": 2.6,
+   "sha1": "69e9a42c6978af13363d9da9f626450e8d81fe1e"
+  },
+  "music/cruise.mp3": {
+   "lufs": -12.9,
+   "tp": 0.2,
+   "lra": 0.8,
+   "sha1": "053ef4f50f37fc4cdaeb14a90e9b34806f45a430"
+  },
+  "sfx/blowoff.mp3": {
+   "lufs": -11.2,
+   "tp": 2,
+   "lra": 0,
+   "sha1": "ac2601079b84295b0ffc8f580880811e8db1526b"
+  },
+  "sfx/flash.mp3": {
+   "lufs": -30.7,
+   "tp": -7.9,
+   "lra": 0,
+   "sha1": "95969b2feb9e344420abba0a395440ff07bcba1e"
+  },
+  "sfx/impact.mp3": {
+   "lufs": -15.5,
+   "tp": 0.3,
+   "lra": 0,
+   "sha1": "e3b8f1b4ed6c40c92728e18ff4c6615b63eca552"
+  },
+  "sfx/scrape.mp3": {
+   "lufs": -10.8,
+   "tp": 1,
+   "lra": 0,
+   "sha1": "b50d371205569e158282639968b1afd48e7aa12b"
+  },
+  "sfx/shift.mp3": {
+   "lufs": -19.1,
+   "tp": -2.1,
+   "lra": 0,
+   "sha1": "4ac3d1ac5796a7fcd9376c3d62e64b7fbfb0b868"
+  },
+  "sfx/skid-loop.mp3": {
+   "lufs": -6.4,
+   "tp": 0.6,
+   "lra": 11.6,
+   "sha1": "f6b0bcd662928da63ac9b023e6cd6216702f6a93"
+  },
+  "voices/abu-shanab-intro.mp3": {
+   "lufs": -14.9,
+   "tp": -1.3,
+   "lra": 1.1,
+   "sha1": "95c8554e38f47c944375ca11c605b2a1e9154860"
+  },
+  "voices/abu-shanab-lose.mp3": {
+   "lufs": -28.4,
+   "tp": -8.9,
+   "lra": 20,
+   "sha1": "2a127268e4eb3739cd0f767e1254b3d4f962d35e"
+  },
+  "voices/abu-shanab-win.mp3": {
+   "lufs": -14.2,
+   "tp": -1.5,
+   "lra": 0.9,
+   "sha1": "90a1609ee331fa3de1287ee619d83881e083da5f"
+  },
+  "voices/al-daboos-intro.mp3": {
+   "lufs": -15.1,
+   "tp": -1.3,
+   "lra": 0,
+   "sha1": "09d336c0ba55790ce7e826fa2c8312477b0e4fbf"
+  },
+  "voices/al-daboos-lose.mp3": {
+   "lufs": -17.2,
+   "tp": -1.5,
+   "lra": 20.1,
+   "sha1": "1913a910b694fb79d84eb8f544b1702ae9c3439c"
+  },
+  "voices/al-daboos-win.mp3": {
+   "lufs": -21.2,
+   "tp": -1.8,
+   "lra": 2.4,
+   "sha1": "5841b9db9662add1630633604033be7d7fe1dd76"
+  },
+  "voices/al-saqer-intro.mp3": {
+   "lufs": -24.2,
+   "tp": -3.7,
+   "lra": 20.1,
+   "sha1": "5d30208bc12d2dc8074dc983aa1a482706471240"
+  },
+  "voices/al-saqer-lose.mp3": {
+   "lufs": -21.4,
+   "tp": -2.2,
+   "lra": 0,
+   "sha1": "b2635f9fa5007eac9d0df60c608bf42b31f9777c"
+  },
+  "voices/al-saqer-win.mp3": {
+   "lufs": -14.7,
+   "tp": -1,
+   "lra": 0,
+   "sha1": "b940758887dd9e99d22bf67a2cc114091078e6a4"
+  },
+  "voices/al-sayyaf-intro.mp3": {
+   "lufs": -13.6,
+   "tp": -1.2,
+   "lra": 2.8,
+   "sha1": "27b85db5e8710f36cb19555751a0a7f08245791a"
+  },
+  "voices/al-sayyaf-lose.mp3": {
+   "lufs": -13.8,
+   "tp": -1,
+   "lra": 20,
+   "sha1": "dcdfc27a9d71ad973ec713098784a180e20ba5ea"
+  },
+  "voices/al-sayyaf-win.mp3": {
+   "lufs": -17.1,
+   "tp": -1.5,
+   "lra": 1.8,
+   "sha1": "5fa02bb029af572e1f640aba14c67b9a1b4adb34"
+  },
+  "voices/announcer-champion.mp3": {
+   "lufs": -15.7,
+   "tp": -1.6,
+   "lra": 20.2,
+   "sha1": "e6c12c6e93df9319b296851924838f707b226e93"
+  },
+  "voices/announcer-start.mp3": {
+   "lufs": -12.8,
+   "tp": -1,
+   "lra": 0,
+   "sha1": "befb25b5c461412edf2d67fc77c24e740337b354"
+  },
+  "voices/bint-aldeera-intro.mp3": {
+   "lufs": -19,
+   "tp": -4.3,
+   "lra": 1,
+   "sha1": "c79bfca3ebc8645d11223db4a0e79229c1ab7e9c"
+  },
+  "voices/bint-aldeera-lose.mp3": {
+   "lufs": -18,
+   "tp": -3.1,
+   "lra": 20,
+   "sha1": "420d7da7d11d9c279b7aeb86c7b3e4663054e75a"
+  },
+  "voices/bint-aldeera-win.mp3": {
+   "lufs": -18.9,
+   "tp": -3.7,
+   "lra": 0,
+   "sha1": "e53c475095adb3f5b8ec571763f20f80fec3bab8"
+  },
+  "voices/bu-machboos-intro.mp3": {
+   "lufs": -21.1,
+   "tp": -2.3,
+   "lra": 2.1,
+   "sha1": "8815411c0f38f4b9ed1ee2ca143860185140ba5c"
+  },
+  "voices/bu-machboos-lose.mp3": {
+   "lufs": -15.7,
+   "tp": -1.3,
+   "lra": 20.1,
+   "sha1": "8812ec25e2fddb505a5aa1da491f5b281efbaf22"
+  },
+  "voices/bu-machboos-win.mp3": {
+   "lufs": -13.2,
+   "tp": -0.4,
+   "lra": 0.6,
+   "sha1": "913711ccabd1c5e4d2e4fa3c12f52d4b9019da38"
+  },
+  "voices/bu-torab-intro.mp3": {
+   "lufs": -13.8,
+   "tp": -1,
+   "lra": 3.2,
+   "sha1": "c7895be7398d759d55ccfc0a49a28aaaba1bc300"
+  },
+  "voices/bu-torab-lose.mp3": {
+   "lufs": -14.9,
+   "tp": -1.1,
+   "lra": 0,
+   "sha1": "03e0b505fb16704f2fc464de7ca2e26269a45b5e"
+  },
+  "voices/bu-torab-win.mp3": {
+   "lufs": -18.6,
+   "tp": -1,
+   "lra": 0,
+   "sha1": "af779c4f728de369094502137985ab91a4023d5e"
+  },
+  "voices/shabah-alkhaleej-intro.mp3": {
+   "lufs": -15.1,
+   "tp": -1.2,
+   "lra": 0.8,
+   "sha1": "7ae12e3231e2d5787942f2a60287a415fb5b0bd1"
+  },
+  "voices/shabah-alkhaleej-lose.mp3": {
+   "lufs": -23.5,
+   "tp": -7.6,
+   "lra": 0,
+   "sha1": "e9e2f421c2dbe83f1cf205fe40bd273e064b971b"
+  },
+  "voices/shabah-alkhaleej-win.mp3": {
+   "lufs": -16.3,
+   "tp": -1.5,
+   "lra": 0,
+   "sha1": "c5629b1fd9486015bc9a11c90bce1c10b4c75c55"
+  },
+  "voices/voices-on.mp3": {
+   "lufs": -23.1,
+   "tp": -7.3,
+   "lra": 0,
+   "sha1": "a11c2db3b2ab23db652138493593c2214d8af056"
+  }
+ }
+}

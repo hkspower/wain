@@ -7,6 +7,7 @@
 // scored, so the game is never silent and ships with no audio assets.
 
 import { assetUrl } from "./cdn";
+import { gainFor, loadLoudness } from "./loudness";
 
 /** cruise: the night drive. battle: the fight. challenge: the film that
  *  starts it — the shortest and the hardest, because it plays under a
@@ -84,6 +85,10 @@ export class Music {
   // Generated-track path
   private tracks = new Map<MusicMood, HTMLAudioElement>();
   private gains = new Map<MusicMood, GainNode>();
+  /** Per-track gain that brings each recorded bed to its measured place
+   *  in the mix (loudness.ts). Multiplies every level this class sets on
+   *  a track, so the fades and the intensity swell keep their shape. */
+  private norm = new Map<MusicMood, number>();
   private haveTracks = false;
 
   // Procedural fallback
@@ -120,8 +125,9 @@ export class Music {
 
     fetch(MANIFEST)
       .then((r) => (r.ok ? r.json() : null))
-      .then((list: string[] | null) => {
+      .then(async (list: string[] | null) => {
         if (!Array.isArray(list) || list.length === 0) return;
+        await loadLoudness();
         for (const mood of ["cruise", "battle"] as MusicMood[]) {
           if (!list.includes(mood)) continue;
           const el = new Audio(assetUrl(`/music/${mood}.mp3`));
@@ -133,6 +139,7 @@ export class Music {
           src.connect(g).connect(this.master);
           this.tracks.set(mood, el);
           this.gains.set(mood, g);
+          this.norm.set(mood, gainFor(`music/${mood}.mp3`));
         }
         this.haveTracks = this.tracks.size > 0;
         if (this.haveTracks && this.started) {
@@ -167,7 +174,7 @@ export class Music {
     const g = this.gains.get(mood);
     if (!g) return;
     g.gain.cancelScheduledValues(this.ctx.currentTime);
-    g.gain.setTargetAtTime(target, this.ctx.currentTime, FADE / 3);
+    g.gain.setTargetAtTime(target * (this.norm.get(mood) ?? 1), this.ctx.currentTime, FADE / 3);
   }
 
   /**
@@ -237,7 +244,7 @@ export class Music {
       // that is already playing, so it swells rather than switching.
       const g = this.gains.get(this.mood);
       g?.gain.setTargetAtTime(
-        this.enabled ? 0.75 + this.intensity * 0.25 : 0,
+        (this.enabled ? 0.75 + this.intensity * 0.25 : 0) * (this.norm.get(this.mood) ?? 1),
         this.ctx.currentTime,
         0.4
       );

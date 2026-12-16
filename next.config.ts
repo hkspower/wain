@@ -51,7 +51,7 @@ const publicHeaders = [
     ],
   },
   {
-    source: "/:dir(textures|radio|sfx|music|voices|cars)/:file*",
+    source: "/:dir(textures|radio|sfx|music|voices|cars|audio)/:file*",
     headers: [
       {
         key: "Cache-Control",
