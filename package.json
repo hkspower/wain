@@ -260,9 +260,9 @@
     "cars:ue-compare:rules": "node tools/shots/ue-compare.mjs --self-test"
   },
   "dependencies": {
-    "@capacitor/android": "^6.2.0",
-    "@capacitor/core": "^6.2.0",
-    "@capacitor/ios": "^6.2.0",
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
     "@types/three": "^0.184.1",
     "next": "^15.3.3",
     "react": "^19.1.0",
@@ -271,15 +271,19 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.0",
+    "@capacitor/cli": "^8.7.1",
+    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.1.8",
     "@types/node": "^22.15.29",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^15.5.19",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
     "playwright-core": "^1.62.1",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "postcss": "8.5.35"
   }
 }
