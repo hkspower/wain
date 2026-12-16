@@ -71,15 +71,6 @@
   .home-category-grid > .campaign-category { align-self: stretch !important; }
 }
 
-/* "Photo unavailable" placeholder (2026-11-02): it is a 600x750 portrait
- * picture, and the product page shows it in a SQUARE box with object-fit:
- * cover, which cut off its top and bottom. Show it whole instead, on the
- * same light grey the picture fades to. Real product photos are untouched. */
-img[src$="/product-photo-unavailable.svg"] {
-  object-fit: contain !important;
-  background-color: #f3f5f7 !important;
-}
-
 /* ==== TILE LABEL 1211 (2026-12-11, owner: "improve catogries layout ux ui css"; proof: npm run test:tile-label-1211) =======================
  * The orange kicker ("معدات الأداء", "Performance gear", ...) is 12px orange text sitting straight on the photo. Measured on the captured
  * home page with the text hidden and the pixels behind it sampled (95th percentile of their luminance, against the orange): on a phone it
