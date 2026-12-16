@@ -13,6 +13,7 @@
     "hub:admin": "node server/admin-cli.mjs",
     "build": "next build",
     "build:mobile": "NEXT_OUTPUT=export next build",
+    "build:vps": "node scripts/build-static.mjs",
     "build:steam": "NEXT_OUTPUT=export next build && rm -rf desktop/out && cp -r out desktop/out",
     "deploy:assets": "node scripts/deploy-assets.mjs",
     "mobile:sync": "npm run build:mobile && npx cap sync",

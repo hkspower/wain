@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { places } from "@/lib/places";
 
+// Static, so the `output: export` builds can write it.
+export const dynamic = "force-static";
+
 // Every public page in both languages. The game pages are English only.
 export default function sitemap(): MetadataRoute.Sitemap {
   // Arabic is at the root; English is under /en. The game pages are shared.

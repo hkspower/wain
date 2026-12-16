@@ -194,3 +194,6 @@ press/unreal/**/logs/
 # npm run check:unity-compile). Rebuilt on every run, and machine-specific.
 /tools/unity/*/bin/
 /tools/unity/*/obj/
+
+# scripts/build-static.mjs parks the dev-only car editor route here during a static build
+/.static-build-hold/
