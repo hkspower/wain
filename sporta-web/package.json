@@ -312,6 +312,7 @@
     "test:admin-live-data": "node scripts/admin-live-data-test.mjs",
     "test:admin-phone-dialogs": "node scripts/admin-phone-dialogs-test.mjs",
     "test:admin-kuwait-time": "node scripts/admin-kuwait-time-test.mjs",
+    "test:admin-layout-1216": "node scripts/admin-layout-1216-test.mjs",
     "test:product-listing": "node scripts/product-listing-test.mjs",
     "test:admin-hidden-products": "node scripts/admin-hidden-products-test.mjs",
     "test:multi-replica": "node scripts/multi-replica-test.mjs",

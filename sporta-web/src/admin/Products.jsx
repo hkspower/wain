@@ -14,7 +14,7 @@ import { useDialog, confirmDiscard } from './useDialog'
 //
 // THERE IS NO DELETE, and that is the same decision the Brands screen makes:
 // order_items point at products, so deleting a product that has ever sold
-// takes that line off every invoice containing it. Off sale is reversible;
+// takes that line off every invoice containing it. Hiding a product is reversible;
 // deleted is not.
 //
 // The price field is money. It is stored to three decimals because KWD has
@@ -119,8 +119,8 @@ export default function Products() {
         <div>
           <h3 className="font-bold text-slate-800">Every product in the database</h3>
           <p className="text-sm text-slate-600">
-            {state.rows.filter((r) => Number(r.active)).length} on sale ·{' '}
-            {state.rows.filter((r) => !Number(r.active)).length} off sale
+            {state.rows.filter((r) => Number(r.active)).length} shown ·{' '}
+            {state.rows.filter((r) => !Number(r.active)).length} hidden
           </p>
         </div>
         <button
@@ -142,14 +142,21 @@ export default function Products() {
         </div>
       )}
 
-      <div className="hidden overflow-x-auto rounded-2xl border border-slate-300 bg-white md:block">
+      {/* admin-table-wrap: overflow-x alone is not enough — without `contain: inline-size` the wide table's own
+          minimum width is counted when the content area works out how narrow it may get, so the PAGE grows a
+          sideways scrollbar at tablet widths (measured 875px inside 768 at 768px). See admin.css. */}
+      <div className="admin-table-wrap hidden rounded-2xl border border-slate-300 bg-white md:block">
         <table className="admin-table w-full text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-start text-xs font-bold uppercase text-slate-500">
               <th className="p-3 text-start">Product</th>
               <th className="p-3 text-start">Web name</th>
               <th className="p-3 text-end">Price</th>
-              <th className="p-3 text-start">On sale</th>
+              {/* "Shown on the shop", not "On sale": this column is products.active, and "on sale" means a sale
+                  PRICE on the Promotions screen. The owner read "46 on sale" here and "Nothing is on sale" there
+                  (BACKENDS-SCAN-2026-12-16, desktop-10 / forms-14). The editor has always called it "Shown on the
+                  shop"; the list says the same now, and so does the Brands screen. */}
+              <th className="p-3 text-start">Shown on the shop</th>
               <th className="p-3" />
             </tr>
           </thead>
@@ -172,7 +179,7 @@ export default function Products() {
                       onChange={() => toggle(r)}
                       className="h-4 w-4 accent-indigo-600"
                     />
-                    {Number(r.active) ? 'On sale' : 'Off sale'}
+                    {Number(r.active) ? 'Shown' : 'Hidden'}
                   </label>
                 </td>
                 <td className="p-3 text-end">
@@ -190,7 +197,7 @@ export default function Products() {
       </div>
 
       {/* Phone layout: the table above is hidden under 768 px (admin-mobile.css), so every product
-          keeps its On sale switch and a 44px Edit button here. */}
+          keeps its Shown switch and a 44px Edit button here. */}
       <div className="m-list">
         {state.rows.map((r) => (
           <div key={r.id} className="m-row">
@@ -209,7 +216,7 @@ export default function Products() {
                   onChange={() => toggle(r)}
                   className="h-5 w-5 accent-indigo-600"
                 />
-                {Number(r.active) ? 'On sale' : 'Off sale'}
+                {Number(r.active) ? 'Shown' : 'Hidden'}
               </label>
               <button
                 onClick={() => setEditing({ ...r, price: String(r.price) })}

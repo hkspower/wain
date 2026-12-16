@@ -143,8 +143,13 @@ function Kpi({ label, value, sub, accent, warn }) {
       }`}
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      {/* whitespace-nowrap: a money figure is never broken across lines (see the Inventory tiles). */}
       <p
-        className={`mt-1 text-xl font-extrabold tabular-nums lg:text-2xl ${
+        // nowrap as a style, not the utility: on /backends the Tailwind utility layer loses to the admin's own
+        // unlayered sheets, so `whitespace-nowrap` computed as `normal` there (measured 2026-12-16). A money
+        // figure must never be broken across lines whatever the cascade does.
+        style={{ whiteSpace: 'nowrap' }}
+        className={`mt-1 whitespace-nowrap text-lg font-extrabold tabular-nums min-[400px]:text-xl lg:text-2xl ${
           accent ? 'text-indigo-700' : warn ? 'text-amber-700' : 'text-slate-800'
         }`}
       >

@@ -229,6 +229,8 @@ export default function Catalog() {
             {synced} {tx(T.sumOk, lang)} · {differs.length} {tx(T.sumDiffer, lang)} · {missing.length} {tx(T.sumMissing, lang)}
           </span>
         </div>
+        {/* The table scrolls inside its own frame, never the page: see .admin-table-wrap in admin.css. */}
+        <div className="admin-table-wrap">
         <table className="admin-table w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-300 text-slate-500">
@@ -263,6 +265,7 @@ export default function Catalog() {
             ))}
           </tbody>
         </table>
+        </div>
 
         <div className="m-list">
           {rows.map((r) => (

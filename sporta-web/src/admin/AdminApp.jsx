@@ -781,8 +781,13 @@ function Dashboard({ email, onSignOut, signOutError }) {
 
   return (
     <div className="admin-shell min-h-screen bg-slate-50 md:flex">
-      {/* Desktop sidebar — hidden on mobile via .admin-sidebar */}
-      <aside id="admin-drawer" className={`admin-sidebar border-e border-slate-300 bg-white p-4 ${drawerOpen ? 'drawer-open fixed inset-y-0 start-0 z-50 block w-72 max-w-[85vw] overflow-y-auto shadow-2xl' : 'hidden'} md:static md:block md:w-60 md:max-w-none md:shrink-0 md:overflow-visible md:shadow-none md:min-h-screen`}>
+      {/* Desktop sidebar — hidden on mobile via .admin-sidebar.
+          STICKY, not static: the screens are long (Catalogue measured 5,896px at 1280 and 6,814 at 1024) and the
+          sidebar scrolled away with the page, so changing screen or signing out meant scrolling all the way back
+          up. `self-start` matters as much as `sticky`: the shell is a flex row, so without it the aside stretches
+          to the full page height and sticky has nothing to stick within. `h-screen` + `overflow-y-auto` so a short
+          window can still reach every item. */}
+      <aside id="admin-drawer" className={`admin-sidebar border-e border-slate-300 bg-white p-4 ${drawerOpen ? 'drawer-open fixed inset-y-0 start-0 z-50 block w-72 max-w-[85vw] overflow-y-auto shadow-2xl' : 'hidden'} md:sticky md:top-0 md:block md:h-screen md:w-60 md:max-w-none md:shrink-0 md:self-start md:overflow-y-auto md:shadow-none`}>
         <div className="mb-6 flex items-center gap-3 px-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">S</span>
           <span className="font-bold text-slate-800">{tx(BRAND, lang)}</span>

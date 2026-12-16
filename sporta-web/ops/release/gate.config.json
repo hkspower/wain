@@ -3829,6 +3829,22 @@
             "@storefront-src"
           ]
         },
+        {
+          "name": "admin-layout-1216",
+          "needs": "rig+browser",
+          "parallelSafe": false,
+          "timeoutSec": 1500,
+          "minOk": 43,
+          "parse": "auto",
+          "measuredSec": 400,
+          "quick": false,
+          "note": "ADMIN LAYOUT 1216: no sideways scroll, sticky sidebar, a light theme that reads, unbroken figures, honest wording. Signs in to the rig, so it cannot share it.",
+          "triggers": [
+            "@storefront-src",
+            "@storefront-css",
+            "@admin-addon"
+          ]
+        },
     {
       "name": "product-listing",
       "needs": "rig",

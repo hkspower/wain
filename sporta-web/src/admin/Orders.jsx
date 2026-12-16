@@ -174,14 +174,17 @@ export default function Orders({ initialPayment = 'all' }) {
           </button>
         ))}
         <label className="relative ms-auto">
-          <span className="sr-only">Search by track ID</span>
+          {/* The server searches the track ID, the customer NAME and the PHONE (admin.php, "the details an operator
+              actually has when a customer calls"), and the box said "Track ID" — so nobody tried a name.
+              (BACKENDS-SCAN-2026-12-16, states-8.) */}
+          <span className="sr-only">Search by track ID, customer name or phone</span>
           <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-slate-500">
             <IconSearch size={16} />
           </span>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Track ID…"
+            placeholder="Track ID, name or phone…"
             className="min-h-[44px] w-48 rounded-lg border border-[#7d8799] bg-white py-2 pe-3 ps-9 text-sm text-slate-800 outline-none focus:border-indigo-500"
           />
         </label>
@@ -208,17 +211,34 @@ export default function Orders({ initialPayment = 'all' }) {
 
       {!state.loading && !orders.length && !state.needsMigration && !state.error && (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="font-semibold text-slate-700">No orders here yet</p>
-          <p className="mt-1 text-sm text-slate-500">
-            {payment === 'all'
-              ? 'Orders appear the moment a customer starts checkout.'
-              : `No orders with payment status “${payment}”.`}
+          {/* A search that matches nothing is not an empty shop: it used to say "No orders here yet. Orders appear the
+              moment a customer starts checkout." on a shop with 27 orders, which reads as "the orders are gone". */}
+          <p className="font-semibold text-slate-700">
+            {search.trim() ? `No orders match “${search.trim()}”` : 'No orders here yet'}
           </p>
+          <p className="mt-1 text-sm text-slate-500">
+            {search.trim()
+              ? 'The search covers the track ID, the customer name and the phone number.'
+              : payment === 'all'
+                ? 'Orders appear the moment a customer starts checkout.'
+                : `No orders with payment status “${payment}”.`}
+          </p>
+          {search.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="mt-3 inline-flex min-h-[44px] items-center rounded-lg border border-[#7d8799] px-4 text-sm font-semibold text-slate-700 hover:border-slate-500"
+            >
+              Clear search
+            </button>
+          )}
         </div>
       )}
 
       {orders.length > 0 && (
         <>
+          {/* The table scrolls inside its own frame, never the page: see .admin-table-wrap in admin.css. */}
+          <div className="admin-table-wrap">
           <table className="admin-table w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-300 text-slate-500">
@@ -268,6 +288,7 @@ export default function Orders({ initialPayment = 'all' }) {
               ))}
             </tbody>
           </table>
+          </div>
 
           <div className="m-list">
             {orders.map((o) => (

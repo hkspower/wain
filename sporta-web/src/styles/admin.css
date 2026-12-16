@@ -53,8 +53,13 @@
 .profiles-wrap { overflow-wrap: anywhere; }
 
 /* The table is the widest thing in the admin (eight columns). On a narrow
- * desktop window it scrolls inside its own frame instead of the page. */
-.profiles-table-wrap {
+ * desktop window it scrolls inside its own frame instead of the page.
+ *
+ * The Orders table needs the same frame and did not have one: measured at 1024px it was 799px wide inside a 734px
+ * container, so the PAGE scrolled sideways, the Fulfilment heading was cut to "FULFILME", and in Arabic the sidebar
+ * itself was pushed off the edge (BACKENDS-SCAN-2026-12-16, desktop-1 / phone-5). */
+.profiles-table-wrap,
+.admin-table-wrap {
   overflow-x: auto;
   /* Without this the wide table's minimum width is counted when the content
    * area works out how narrow it may get, so the PAGE (not the frame) grows a
@@ -63,6 +68,8 @@
   contain: inline-size;
 }
 .profiles-table { min-width: 44rem; }
+/* Wide enough for eight columns to be readable, narrow enough that a 1280px window needs no scrolling at all. */
+.admin-table-wrap > .admin-table { min-width: 48rem; }
 /* The table's own columns sit flush against each other without this: Orders'
  * cells get away with it because they hold short, differently aligned text. */
 .profiles-table th,

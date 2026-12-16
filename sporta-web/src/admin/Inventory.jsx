@@ -6,6 +6,8 @@ import { Notice } from './Notice'
 import { useLang } from '../i18n/LanguageContext'
 
 const kwd = (n) => formatKWD(Number(n ?? 0), 'en')
+// Grouped digits: a bare 42000 reads as a code, 42,000 reads as a count.
+const count = (n) => Number(n ?? 0).toLocaleString('en-US')
 
 // Stock, per size, for the AHED shipment — and the one number the owner could
 // not see anywhere before: what each piece cost against what it sells for.
@@ -202,12 +204,13 @@ export default function Inventory() {
 
       {/* Money out versus money in, on what is actually on the shelf. */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Pieces in stock" value={String(totals.pieces)} sub={`${totals.received} received`} />
+        {/* 42000 read as a part number; 42,000 reads as a count. */}
+        <Tile label="Pieces in stock" value={count(totals.pieces)} sub={`${count(totals.received)} received`} />
         <Tile label="Cost of stock held" value={costValue} sub={costSub} warn={ahedFailed} />
         <Tile label="Retail value" value={kwd(totals.retail)} sub="if it all sells" accent />
         <Tile
           label="Sold-out sizes"
-          value={String(totals.soldOut)}
+          value={count(totals.soldOut)}
           sub={totals.soldOut ? 'not buyable' : 'all sizes available'}
           warn={totals.soldOut > 0}
         />
@@ -251,6 +254,8 @@ export default function Inventory() {
         </button>
       </div>
 
+      {/* The table scrolls inside its own frame, never the page: see .admin-table-wrap in admin.css. */}
+      <div className="admin-table-wrap">
       <table className="admin-table w-full text-sm">
         <thead>
           <tr className="text-start text-xs uppercase tracking-wide text-slate-500">
@@ -309,6 +314,7 @@ export default function Inventory() {
           )}
         </tbody>
       </table>
+      </div>
 
       {/* .admin-table is display:none below 768px (admin-mobile.css), so a table
           on its own is a blank screen on a phone — which is where the owner
@@ -444,8 +450,16 @@ function Tile({ label, value, sub, accent, warn }) {
       }`}
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        // A money figure is never broken across lines: `break-words` split "KWD 250,792.000" after the comma group and
+        // left ".000" alone on the next line (measured at 390px and at 1024px, where four tiles are about 175px wide),
+        // which also made the tiles different heights. The size steps up with the room instead, so the whole figure
+        // stays on one line at every width.
       <p
-        className={`mt-1 break-words text-lg font-extrabold tabular-nums sm:text-xl ${
+        // nowrap as a style, not the utility: on /backends the Tailwind utility layer loses to the admin's own
+        // unlayered sheets, so `whitespace-nowrap` computed as `normal` there (measured 2026-12-16). A money
+        // figure must never be broken across lines whatever the cascade does.
+        style={{ whiteSpace: 'nowrap' }}
+        className={`mt-1 whitespace-nowrap text-base font-extrabold tabular-nums min-[400px]:text-lg xl:text-xl ${
           accent ? 'text-indigo-700' : warn ? 'text-amber-700' : 'text-slate-800'
         }`}
       >

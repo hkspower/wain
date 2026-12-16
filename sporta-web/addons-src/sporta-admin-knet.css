@@ -1211,7 +1211,12 @@
      and keeps the build's rose on hover. !important: the build's dark utility for text-slate-600 is. */
 .admin-shell .admin-content .text-slate-300:not(svg):not([class*="__preview"] *) { color: var(--ak-meta, #64748b) !important; }
 .admin-shell [data-sporta-brand-tagger] label[data-hay] > span + span { color: var(--ak-meta, #556274) !important; }
-.admin-shell .admin-sidebar button.text-slate-600:not(.admin-nav-item):not(:hover) { color: #acb8c4 !important; }
+/* DARK ONLY (2026-12-16). This rule was written when the sidebar was the dark gradient in BOTH themes (live rescan
+   2026-11-02). This repo's own admin paints it with --admin-surface, which is WHITE in the light theme, so the pale
+   #acb8c4 landed on white: measured on all ten screens at 2.02:1, and every navigation label that was not the current
+   one was hard to read, in the drawer on a phone as well. In the light theme the utility's own text-slate-600
+   (#475569, 7.6:1 on white) is right; the pale colour is kept for the dark surface, where it reads 8.6:1. */
+:is(html.dark, html[data-theme="dark"]) .admin-shell .admin-sidebar button.text-slate-600:not(.admin-nav-item):not(:hover) { color: #acb8c4 !important; }
 
 /* [full-8] Keyboard focus on the controls that had none of ours.
    Section 2g rings buttons, links and [role=button]; section 1 rings bordered text fields. Left to the browser's default
