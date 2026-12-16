@@ -134,8 +134,15 @@
   @media (prefers-reduced-motion: no-preference) {
     .admin-shell button:not(:disabled):active, .admin-shell [role='button']:active { transform: scale(0.97); transition: transform 90ms ease; }
     /* A screen fades in as it opens (opacity only: a transform here would turn the dialogs inside it from fixed to
-       relative for the length of the animation). */
-    .admin-content > :not(.m-pull):not([role='alert']) { animation: m-screen-in 180ms ease-out both; }
+       relative for the length of the animation).
+       `backwards`, NEVER `both`. A fill mode of `both` keeps the final opacity applied for ever, and an element with
+       an opacity value applied by an animation is a STACKING CONTEXT: every dialog inside this screen was then trapped
+       in it at z-index auto, i.e. painted UNDER the header and the tab bar (z-40). Measured on a 390px phone: in the
+       Orders drawer a tap on the sticky Close X landed on the header's Sign out button, and the Save row of the Slides
+       and Discounts editors was covered by the tab bar. `backwards` still paints the first frame at opacity 0, so the
+       fade looks the same, and releases the element the moment it ends. A phone with reduced motion never ran the
+       animation and never had the bug, which is why it was easy to miss. */
+    .admin-content > :not(.m-pull):not([role='alert']) { animation: m-screen-in 180ms ease-out backwards; }
   }
   @keyframes m-screen-in { from { opacity: 0; } to { opacity: 1; } }
 

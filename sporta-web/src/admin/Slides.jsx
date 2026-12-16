@@ -469,7 +469,11 @@ function SlideEditor({ slide, onClose, onSaved }) {
           Show this slide on the site
         </label>
 
-        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-2xl border-t border-slate-200 bg-white px-6 py-3">
+        {/* data-sporta-nobar: this Save sits in a footer that never scrolls away, so the admin add-on must not
+            mirror it into its own floating Save bar. Without it the shopkeeper saw two Save buttons and the
+            add-on bar was drawn ON TOP of this row, hiding Cancel and half of Save (measured at 1280 and at
+            390px). The add-on honours the attribute on any ancestor of the button. */}
+        <div data-sporta-nobar="1" className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-2xl border-t border-slate-200 bg-white px-6 py-3">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600">
             Cancel
           </button>

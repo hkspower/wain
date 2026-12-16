@@ -205,6 +205,12 @@
   }
   function addRemove(c) {
     var li = c.li, edit = c.edit
+    // The admin has its own Remove on every brand card since the storefront build in this repo went live, and this
+    // block kept adding a second one beside it: two buttons, two confirm wordings and two network paths for one
+    // action, on every card (measured at 1280 and at 360px, where the row then overflowed the screen). The app's own
+    // is the one to keep — it asks first and refuses a brand that products still use — so stand down whenever it is
+    // there. `:not([data-sporta-remove-btn])` so this never sees the one it added itself.
+    if (li.querySelector('button[aria-label^="Remove"]:not([data-sporta-remove-btn])')) return
     var have = li.querySelector('[data-sporta-remove-btn]')
     // Only written when the language changed: a DOM write here would be a childList change, which starts another scan.
     if (have) { var lbl = tr('Remove', 'حذف'); if (have.textContent !== lbl) have.textContent = lbl; return }
@@ -23508,7 +23514,14 @@
     // under it and could not be clicked (profiles-screen-test: "<chip> intercepts pointer events"). While the chip is on the page the
     // page keeps 5rem of room under its content (the chip is about 4rem tall plus its 0.75rem margin), so every control can be
     // scrolled clear of it.
-    + 'body:has(.sal-chip){padding-bottom:5rem}'
+    //
+    // The room is reserved INSIDE the shell, not on <body>. Padding on the body is outside the admin's own background, so it showed as
+    // a bare strip of the page background at the end of every screen (84px of warm beige in the light theme on a desktop) and, on a
+    // phone, made a screen that otherwise fits scroll 80px past its end, with the strip sitting above the tab bar. The phone also needs
+    // the tab bar's own height on top, which the shell already accounts for elsewhere, so the two are added together there.
+    + 'body:has(.sal-chip) .admin-shell .admin-content{padding-bottom:5rem}'
+    + '@media (max-width:767px){body:has(.sal-chip) .admin-shell .admin-content'
+    + '{padding-bottom:calc(5rem + 76px + env(safe-area-inset-bottom,0px))}}'
     // NEW DATA 1206: on an editor screen the "New data" state is the one thing to act on, so it is drawn as a clear button: the
     // logo orange, a 44 px target, and a ring on the chip. The live state is unchanged.
     + '.sal-chip[data-state="fresh"]{border-color:#f97316;box-shadow:0 0 0 2px #fdba74,0 8px 24px rgba(0,0,0,.25)}'

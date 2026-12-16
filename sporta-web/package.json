@@ -310,6 +310,7 @@
     "test:pdf-text-layer": "node scripts/pdf-text-layer-test.mjs",
     "test:qr": "node scripts/qr-test.mjs",
     "test:admin-live-data": "node scripts/admin-live-data-test.mjs",
+    "test:admin-phone-dialogs": "node scripts/admin-phone-dialogs-test.mjs",
     "test:product-listing": "node scripts/product-listing-test.mjs",
     "test:admin-hidden-products": "node scripts/admin-hidden-products-test.mjs",
     "test:multi-replica": "node scripts/multi-replica-test.mjs",

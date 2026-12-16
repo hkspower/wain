@@ -116,23 +116,28 @@ export default function Brands() {
         </Notice>
       )}
 
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {/* Three columns only from 2xl. The content area beside the sidebar is about 985px at a 1280px window, so
+          three columns left each card ~310px and its TEXT column about 58px: every brand name was cut to
+          "Vanq...", the Arabic name and the slug with it, and the Shown/Hidden label wrapped to seven lines. */}
+      <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {state.brands.map((b) => (
           <li
             key={b.id}
-            className={`flex items-center gap-3 rounded-2xl border p-3 ${
+            // flex-wrap and a basis for the text: at 360px the mark, the text and the two 44px buttons do not fit one
+            // line, and the row used to push the whole page sideways. Now the actions drop under the name instead.
+            className={`flex flex-wrap items-center gap-3 rounded-2xl border p-3 ${
               b.active ? 'border-slate-300 bg-white' : 'border-slate-300 bg-slate-50'
             }`}
           >
             <BrandMark brand={b} />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-40">
               <p className={`truncate font-bold ${b.active ? 'text-slate-800' : 'text-slate-500'}`}>
                 {b.name_en}
               </p>
               <p className="truncate text-sm text-slate-500" dir="rtl">{b.name_ar}</p>
               <p className="truncate font-mono text-[0.7rem] text-slate-500">{b.slug}</p>
             </div>
-            <div className="flex flex-col items-end gap-2">
+            <div className="flex w-full flex-col items-end gap-2 sm:w-auto">
               {/* A real checkbox: it is a switch, and a switch has to be
                   reachable by keyboard and announced as checked or not. */}
               <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
@@ -318,8 +323,9 @@ function BrandEditor({ brand, onClose, onSaved }) {
     onSaved()
   }
 
+  // z-50: see the note in Products.jsx - at z-40 the phone tab bar covers Cancel and Save brand.
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
       <form
         ref={panel}
         role="dialog"
@@ -401,7 +407,8 @@ function BrandEditor({ brand, onClose, onSaved }) {
           </Field>
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3 sm:rounded-b-3xl">
+        {/* data-sporta-nobar: see the note in Slides.jsx. */}
+        <div data-sporta-nobar="1" className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3 sm:rounded-b-3xl">
           <button type="button" onClick={requestClose} className="rounded-xl px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">
             Cancel
           </button>

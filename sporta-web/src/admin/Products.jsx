@@ -342,8 +342,10 @@ function Editor({ product, onClose, onSaved }) {
 
   const field = 'w-full rounded-xl border border-[#7d8799] px-3 py-2.5 text-sm outline-none focus:border-indigo-400'
 
+  // z-50, like the other editors: the phone tab bar is z-40 and comes later in the document, so a z-40 dialog has
+  // its Cancel and Save row painted under the bar.
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-6">
       <form
         ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onSubmit={submit} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 focus:outline-none sm:rounded-3xl lg:max-w-4xl"
@@ -506,7 +508,8 @@ function Editor({ product, onClose, onSaved }) {
           </div>
         )}
 
-        <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3">
+        {/* data-sporta-nobar: see the note in Slides.jsx. */}
+        <div data-sporta-nobar="1" className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3">
           {dirty && !busy && <span role="status" className="mr-auto text-xs font-semibold text-amber-800">Unsaved changes</span>}
           <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">
             Cancel

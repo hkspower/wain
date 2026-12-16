@@ -14,6 +14,25 @@
   --admin-text: #1e293b;   /* slate-800 */
   --admin-muted: #64748b;  /* slate-500: 4.76:1 on white, the floor for meta text */
   --admin-accent: #4f46e5; /* indigo-600: 6.29:1 on white */
+  --admin-accent-soft: rgba(79, 70, 229, 0.12); /* the pill behind the current phone tab */
+}
+
+/* THE SAME TOKENS FOR THE DARK ADMIN. Without this block they kept their light values while the compiled dark rules
+ * recoloured the TEXT, so on a phone in the dark theme every card, the header and the tab bar stayed white while the
+ * writing on them turned near-white: measured on Orders, Inventory and Catalogue, card #fff with a #eef2f5 title,
+ * contrast 1.13:1 — a customer's name was not there to read at all. The theme is not the device's alone: boot.js sets
+ * html[data-theme] from the stored choice before the first paint and falls back to the device on /backends, so this
+ * reached any owner whose phone is in dark mode.
+ *
+ * The Payments screen is deliberately untouched: it re-declares the light tokens inside .payment-settings (owner,
+ * 2026-11-03, "no dark mode for knet"), and that rule is more specific than this one. */
+:is(html.dark, html[data-theme='dark']) .admin-shell {
+  --admin-surface: #171a1e; /* the storefront's charcoal, so the two halves of the site match */
+  --admin-line: #313a45;
+  --admin-text: #eef2f5;    /* 13.6:1 on the surface above */
+  --admin-muted: #9aa3ae;   /* 6.1:1: the floor for meta text, as slate-500 is on white */
+  --admin-accent: #a5b4fc;  /* indigo-300: the indigo accent, readable on a dark ground (8.7:1) */
+  --admin-accent-soft: rgba(165, 180, 252, 0.18); /* the 12% indigo-600 wash was invisible on charcoal */
 }
 
 /* Desktop sidebar + table wrappers (mobile overrides live in admin-mobile.css). */

@@ -371,7 +371,8 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
   const canBlock = /^[569]\d{7}$/.test(storedLocal)
   const phoneEdited = cust.customer_phone !== stored.customer_phone
 
-  const dirty = cardRef.trim() !== '' || CUSTOMER_FIELDS.some(([k]) => cust[k] !== stored[k])
+  const custDirty = CUSTOMER_FIELDS.some(([k]) => cust[k] !== stored[k])
+  const dirty = cardRef.trim() !== '' || custDirty
 
   // Closing with unsaved customer edits or a typed payment ID asks first. The
   // X, the backdrop and Escape all go through here.
@@ -428,6 +429,19 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
     // A shipping message, a review invitation and a do-not-ship all leave the
     // shop the moment this is saved, so the tap is confirmed first.
     if (FUL_CONFIRM[status] && !window.confirm(FUL_CONFIRM[status])) return
+    // CORRECTED DETAILS GO FIRST. This used to close the drawer through onClose()
+    // rather than tryClose(), so the dirty guard never ran: an operator who fixed
+    // a wrong street and then tapped Packed sent the OLD address to the warehouse
+    // and lost the correction without a word. The fix is not to ask — the answer
+    // is always "save it" — but to save the details before the status moves, and
+    // to stop if that save is refused, so the goods are never picked against an
+    // address the shop has just been told is wrong.
+    if (custDirty && !(await persistCustomer())) return
+    // A typed payment ID is a different action (it is recorded with the card
+    // payment, not with the address), so it is the one case still worth a question.
+    if (cardRef.trim() && !window.confirm(
+      'The payment ID you typed has not been recorded yet and will be lost. Move the order anyway? / لم يُسجَّل معرّف الدفع الذي كتبته وسيضيع. هل تريد نقل الطلب على أي حال؟',
+    )) return
     setBusy(true); setErr('')
     const r = await setFulfilment(order.id, status)
     setBusy(false)
@@ -473,15 +487,18 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
     onChanged?.()
   }
 
+  // Returns true when the details are stored, so a caller that must not go on
+  // without them (move(), which hands the address to the warehouse) can stop.
   async function persistCustomer() {
     setBusy(true); setErr(''); setSaved(false)
     const r = await saveCustomer(order.id, cust)
     setBusy(false)
     const failure = failureOf(r)
-    if (failure) return setErr(failure)
+    if (failure) { setErr(failure); return false }
     setStored(cust)
     setSaved(true)
     onChanged?.()
+    return true
   }
 
   // Blocking this number. Cash-on-delivery only by default — the proportionate

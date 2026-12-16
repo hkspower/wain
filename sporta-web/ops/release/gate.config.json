@@ -3798,6 +3798,22 @@
         "public/sporta-admin-brands.full.js"
       ]
     },
+      {
+        "name": "admin-phone-dialogs",
+        "needs": "rig+browser",
+        "parallelSafe": false,
+        "timeoutSec": 900,
+        "minOk": 22,
+        "parse": "auto",
+        "measuredSec": 130,
+        "quick": false,
+        "note": "ADMIN DIALOGS 1216: the editors' own controls are reachable and single, and the dark phone admin is dark. Signs in to the rig, so it cannot share it.",
+        "triggers": [
+          "@admin-addon",
+          "@storefront-src",
+          "@storefront-css"
+        ]
+      },
     {
       "name": "product-listing",
       "needs": "rig",
