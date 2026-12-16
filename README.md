@@ -57,7 +57,7 @@ Generate the two soundtrack loops with the ElevenLabs Music API:
 ELEVENLABS_API_KEY=sk_... node scripts/generate-music.mjs
 ```
 
-They land in `public/music/` and the game crossfades between them —
+They land in `public/audio/music/` and the game crossfades between them —
 a slow synthwave cruise theme, and a driving battle theme that takes over
 the moment a fight starts. Without them the game plays a procedural synth
 score instead, so it is never silent. `B` toggles music in-game.
@@ -71,7 +71,7 @@ unlock, victory and defeat stings — with the ElevenLabs Sound Effects API:
 ELEVENLABS_API_KEY=sk_... node scripts/generate-sfx.mjs
 ```
 
-They land in `public/sfx/` and the results screen, menus and settings pick
+They land in `public/audio/sfx/` and the results screen, menus and settings pick
 them up automatically. Without them the game uses its procedural synth
 stings, so nothing is ever silent.
 
@@ -83,7 +83,7 @@ Pre-render the rivals' Kuwaiti lines with a real ElevenLabs voice:
 ELEVENLABS_API_KEY=sk_... node scripts/generate-voices.mjs
 ```
 
-Clips land in `public/voices/` and the game plays them in preference to
+Clips land in `public/audio/voices/` and the game plays them in preference to
 the browser's speech synthesis (which remains the zero-setup fallback).
 The Unity port (`unity/`) uses the same lines and caches them at runtime —
 see `unity/README.md`.

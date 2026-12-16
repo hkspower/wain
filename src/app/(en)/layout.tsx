@@ -18,13 +18,13 @@ export const metadata: Metadata = {
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
     locale: "en_US",
-    images: [{ url: "/og/night-racers.jpg", width: 1200, height: 630, alt: "Night Racers: a car on the Arabian Gulf Street at night" }],
+    images: [{ url: "/images/og/night-racers.jpg", width: 1200, height: 630, alt: "Night Racers: a car on the Arabian Gulf Street at night" }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
-    images: ["/og/night-racers.jpg"],
+    images: ["/images/og/night-racers.jpg"],
   },
 };
 

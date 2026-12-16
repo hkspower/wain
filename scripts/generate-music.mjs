@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generate the game's two background tracks with the ElevenLabs Music API
-// and drop them in public/music/, where the game picks them up
+// and drop them in public/audio/music/, where the game picks them up
 // automatically.
 //
 //   ELEVENLABS_API_KEY=sk_... node scripts/generate-music.mjs
@@ -45,11 +45,11 @@ const TRACKS = [
   },
 ];
 
-await mkdir("public/music", { recursive: true });
+await mkdir("public/audio/music", { recursive: true });
 const done = [];
 
 for (const { id, prompt } of TRACKS) {
-  const out = `public/music/${id}.mp3`;
+  const out = `public/audio/music/${id}.mp3`;
   if (existsSync(out)) {
     console.log(`skip (exists): ${id}`);
     done.push(id);
@@ -77,7 +77,7 @@ for (const { id, prompt } of TRACKS) {
   done.push(id);
 }
 
-await writeFile("public/music/manifest.json", JSON.stringify(done, null, 2));
+await writeFile("public/audio/music/manifest.json", JSON.stringify(done, null, 2));
 console.log(
   `\nmanifest.json written with ${done.length}/${TRACKS.length} tracks.` +
     (done.length ? "\nStart the game — the tracks load and crossfade automatically." : "")

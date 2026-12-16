@@ -38,6 +38,6 @@ if (ready === JOBS.length) {
   console.log("not a key or API problem — the request never reaches ElevenLabs. Add");
   console.log("api.elevenlabs.io to the environment's network egress allowlist, or run");
   console.log("the generators from a machine with direct internet access and commit");
-  console.log("public/sfx/, public/voices/ and public/music/.");
+  console.log("public/audio/sfx/, public/audio/voices/ and public/audio/music/.");
 }
 process.exit(ready === JOBS.length ? 0 : 1);

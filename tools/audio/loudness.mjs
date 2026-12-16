@@ -30,6 +30,8 @@ import { join } from "node:path";
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, "public/audio/loudness.json");
+// Keys in loudness.json are relative to public/audio, so they read
+// "music/cruise.mp3" whichever folder the audio sits in.
 const DIRS = ["music", "sfx", "voices"];
 const CHECK = process.argv.includes("--check");
 
@@ -37,7 +39,7 @@ const sha1 = (path) => createHash("sha1").update(readFileSync(path)).digest("hex
 
 const files = [];
 for (const d of DIRS) {
-  const dir = join(ROOT, "public", d);
+  const dir = join(ROOT, "public/audio", d);
   if (!existsSync(dir)) continue;
   for (const f of readdirSync(dir).sort()) if (f.endsWith(".mp3")) files.push(`${d}/${f}`);
 }
@@ -56,7 +58,7 @@ if (CHECK) {
   for (const f of files) {
     const e = have[f];
     if (!e) problems.push(`${f} has no loudness entry — run npm run audio:loudness`);
-    else if (e.sha1 !== sha1(join(ROOT, "public", f))) problems.push(`${f} changed since it was measured — run npm run audio:loudness`);
+    else if (e.sha1 !== sha1(join(ROOT, "public/audio", f))) problems.push(`${f} changed since it was measured — run npm run audio:loudness`);
   }
   for (const f of Object.keys(have)) if (!files.includes(f)) problems.push(`${f} is in loudness.json but not on disk`);
   if (problems.length) {
@@ -71,7 +73,7 @@ if (CHECK) {
 const num = (s) => (s === undefined || /inf/i.test(s) ? null : Number(s));
 
 function measure(rel) {
-  const path = join(ROOT, "public", rel);
+  const path = join(ROOT, "public/audio", rel);
   const r = spawnSync(
     "ffmpeg",
     ["-nostats", "-hide_banner", "-i", path, "-af", "ebur128=peak=true", "-f", "null", "-"],

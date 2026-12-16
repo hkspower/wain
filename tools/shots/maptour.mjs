@@ -65,7 +65,7 @@ const FRAMEDIR = arg("frames", `press/map/frames-${HEIGHT}p`);
 const JOBS = Math.max(1, Number(arg("jobs", 1)));
 const JOB = Number(arg("job", -1)); // internal: which of the jobs this process is
 const ENCODE_ONLY = process.argv.includes("--encode-only");
-const MUSIC = "public/music/battle.mp3";
+const MUSIC = "public/audio/music/battle.mp3";
 
 function findFfmpeg() {
   if (process.env.FFMPEG && existsSync(process.env.FFMPEG)) return process.env.FFMPEG;

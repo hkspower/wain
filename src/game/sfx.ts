@@ -1,7 +1,7 @@
 // Interface sound effects.
 //
 // If `scripts/generate-sfx.mjs` has been run with an ElevenLabs key, the
-// clips in public/sfx/ are used. If not, every call is a silent no-op and
+// clips in public/audio/sfx/ are used. If not, every call is a silent no-op and
 // the procedural stings in sound.ts carry the game — so the interface is
 // never broken by a missing asset, only less rich.
 //
@@ -50,7 +50,7 @@ let volume = 0.75;
  */
 function ensureManifest(): Promise<void> {
   if (loading) return loading;
-  loading = fetch(assetUrl("/sfx/manifest.json"))
+  loading = fetch(assetUrl("/audio/sfx/manifest.json"))
     .then((r) => (r.ok ? r.json() : []))
     .then((parsed: unknown) => {
       // NAME -> FILE, not just the names.
@@ -59,7 +59,7 @@ function ensureManifest(): Promise<void> {
       // meant to be: the manifest says `bump` is `impact.mp3` and `skid`
       // is `skid-loop.mp3`, which is the whole reason it has a `file`
       // field. This reader kept only the keys and then built its URLs as
-      // `/sfx/${name}.mp3`, so preloading the shipped set asked for
+      // `/audio/sfx/${name}.mp3`, so preloading the shipped set asked for
       // /sfx/bump.mp3 and /sfx/skid.mp3 — two 404s on every single page
       // load, for two of the six effects the game actually ships.
       //
@@ -96,7 +96,7 @@ export function playSfx(name: SfxName, gain = 1): void {
     if (!file) return;
     let base = cache.get(name);
     if (!base) {
-      base = new Audio(assetUrl(`/sfx/${file}`));
+      base = new Audio(assetUrl(`/audio/sfx/${file}`));
       base.preload = "auto";
       cache.set(name, base);
     }
@@ -115,7 +115,7 @@ export function preloadSfx(): void {
     if (!manifest) return;
     for (const [name, file] of manifest) {
       if (cache.has(name)) continue;
-      const a = new Audio(assetUrl(`/sfx/${file}`));
+      const a = new Audio(assetUrl(`/audio/sfx/${file}`));
       a.preload = "auto";
       cache.set(name, a);
     }

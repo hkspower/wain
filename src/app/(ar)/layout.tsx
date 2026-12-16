@@ -17,12 +17,12 @@ export const metadata: Metadata = {
     title: `${SITE.nameAr} — الكويت بعد منتصف الليل`,
     description: "متسابقو الليل: لعبة سباق شوارع على شارع الخليج في الكويت، تلعب في المتصفح.",
     locale: "ar_KW",
-    images: [{ url: "/og/night-racers.jpg", width: 1200, height: 630, alt: "متسابقو الليل: سيارة على شارع الخليج ليلا" }],
+    images: [{ url: "/images/og/night-racers.jpg", width: 1200, height: 630, alt: "متسابقو الليل: سيارة على شارع الخليج ليلا" }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE.nameAr} — الكويت بعد منتصف الليل`,
-    images: ["/og/night-racers.jpg"],
+    images: ["/images/og/night-racers.jpg"],
   },
 };
 

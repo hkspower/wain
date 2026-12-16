@@ -89,8 +89,8 @@ export default function GameSite({
       {/* ------------------------------------------------------- HERO */}
       <section className="relative isolate overflow-hidden">
         <img
-          src={assetUrl("/game/night.webp")}
-          srcSet={`${assetUrl("/game/night@800.webp")} 800w, ${assetUrl("/game/night.webp")} 1920w`}
+          src={assetUrl("/images/shots/night.webp")}
+          srcSet={`${assetUrl("/images/shots/night@800.webp")} 800w, ${assetUrl("/images/shots/night.webp")} 1920w`}
           sizes="100vw"
           alt={t({
             en: "Arabian Gulf Street at night, seen from behind a car",
@@ -197,8 +197,8 @@ export default function GameSite({
               }`}
             >
               <img
-                src={assetUrl(`/game/${shot.src}`)}
-                srcSet={`${assetUrl(`/game/${shot.src.replace(".webp", "@800.webp")}`)} 800w, ${assetUrl(`/game/${shot.src}`)} 1600w`}
+                src={assetUrl(`/images/shots/${shot.src}`)}
+                srcSet={`${assetUrl(`/images/shots/${shot.src.replace(".webp", "@800.webp")}`)} 800w, ${assetUrl(`/images/shots/${shot.src}`)} 1600w`}
                 sizes={i === 0 ? "(min-width: 640px) 66vw, 100vw" : "(min-width: 640px) 33vw, 100vw"}
                 alt={t(shot.alt)}
                 width={1600}
@@ -267,7 +267,7 @@ export default function GameSite({
               }`}
             >
               <img
-                src={assetUrl(`/cars/${c.id}.webp`)}
+                src={assetUrl(`/images/cars/${c.id}.webp`)}
                 alt={ar ? c.ar : c.name}
                 width={480}
                 height={180}

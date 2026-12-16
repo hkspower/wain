@@ -14,7 +14,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SFX = join(ROOT, "public", "sfx");
+const SFX = join(ROOT, "public", "audio", "sfx");
 const MANIFEST = join(SFX, "manifest.json");
 
 const fail = [];
@@ -23,7 +23,7 @@ const ok = (m) => console.log(`  ok    ${m}`);
 
 // --- the manifest itself ---------------------------------------------
 if (!existsSync(MANIFEST)) {
-  console.error("no public/sfx/manifest.json — nothing to verify");
+  console.error("no public/audio/sfx/manifest.json — nothing to verify");
   process.exit(2);
 }
 let manifest;
@@ -95,7 +95,7 @@ for (const [name, e] of Object.entries(manifest)) {
 for (const f of ["impact.mp3", "scrape.mp3", "blowoff.mp3", "shift.mp3", "flash.mp3", "skid-loop.mp3"]) {
   const listed = Object.values(manifest).some((e) => e && e.file === f);
   if (!listed && existsSync(join(SFX, f))) {
-    bad(`${f} is in public/sfx but no manifest entry points at it — it ships and never plays`);
+    bad(`${f} is in public/audio/sfx but no manifest entry points at it — it ships and never plays`);
   }
 }
 

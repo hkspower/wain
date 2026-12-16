@@ -308,10 +308,10 @@ const swept = await page.evaluate(async ([ONESHOTS, HELD_IN, FRAME_IN]) => {
   }
   // And the files, which fail differently: a manifest entry whose mp3 is
   // missing plays nothing and logs nothing.
-  const man = await (await fetch("/sfx/manifest.json")).json();
+  const man = await (await fetch("/audio/sfx/manifest.json")).json();
   const files = [];
   for (const [id, e] of Object.entries(man)) {
-    const r = await fetch(`/sfx/${e.file}`, { method: "HEAD" });
+    const r = await fetch(`/audio/sfx/${e.file}`, { method: "HEAD" });
     files.push({ id, file: e.file, ok: r.ok, kb: +(+(r.headers.get("content-length") ?? 0) / 1024).toFixed(1) });
   }
   return { floor, shots, held, files };

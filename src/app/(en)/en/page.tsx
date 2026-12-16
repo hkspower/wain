@@ -5,8 +5,8 @@ import { assetUrl } from "@/game/cdn";
 import { CTA, GALLERY, HOWTO, INTRO, PILLARS, TAGLINE } from "@/lib/gameSite";
 import { SITE } from "@/lib/site";
 
-const shot = (file: string) => assetUrl(`/game/${file}`);
-const shot800 = (file: string) => assetUrl(`/game/${file.replace(".webp", "@800.webp")}`);
+const shot = (file: string) => assetUrl(`/images/shots/${file}`);
+const shot800 = (file: string) => assetUrl(`/images/shots/${file.replace(".webp", "@800.webp")}`);
 
 export const metadata: Metadata = {
   alternates: { languages: { en: "/en", ar: "/" } },

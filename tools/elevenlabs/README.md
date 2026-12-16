@@ -2,7 +2,7 @@
 
 One command generates the game's recorded effects at the highest quality
 the sound-generation API serves (44.1 kHz / 192 kbps MP3) and drops them
-into `public/sfx/` where the game loads them automatically:
+into `public/audio/sfx/` where the game loads them automatically:
 
 ```bash
 export ELEVENLABS_API_KEY=sk_...
@@ -59,7 +59,7 @@ Two ways through:
    the allowlist lives in the environment, and only its owner can
    change it.
 2. **Generate elsewhere.** Run the script on any machine with normal
-   internet access and commit the resulting `public/sfx/*.mp3` and
+   internet access and commit the resulting `public/audio/sfx/*.mp3` and
    `manifest.json`. Nothing else has to change.
 
 The generator detects this case and stops immediately rather than
@@ -70,7 +70,7 @@ retrying a policy decision four times.
 
 ## How the game consumes them
 
-`src/game/sound.ts` fetches `public/sfx/manifest.json` at boot:
+`src/game/sound.ts` fetches `public/audio/sfx/manifest.json` at boot:
 
 ```json
 {
@@ -107,9 +107,9 @@ close that gap:
   every listed file exists, is large enough to be audio rather than an
   error page, starts with a real MP3 or WAV header, has a sane gain, and
   only the slide bed loops. It also catches files sitting in
-  `public/sfx` that no manifest entry points at — they ship and never
+  `public/audio/sfx` that no manifest entry points at — they ship and never
   play.
-- `npm run test:audio` writes a real audio file into `public/sfx`,
+- `npm run test:audio` writes a real audio file into `public/audio/sfx`,
   points the manifest at it, reloads the game and asserts the *sample*
   voice fires on an impact rather than the synth — then removes both.
   That is the only test that proves the whole consumption path.
@@ -126,7 +126,7 @@ node scripts/generate-voices.mjs --dry-run   # the whole script, no key
 ELEVENLABS_API_KEY=sk_... node scripts/generate-voices.mjs
 ```
 
-It writes `public/voices/<clip-id>.mp3` plus a manifest listing the ids;
+It writes `public/audio/voices/<clip-id>.mp3` plus a manifest listing the ids;
 `src/game/voice.ts` plays a clip when one exists and falls back to the
 browser's Arabic speech synthesis when it does not.
 
@@ -154,10 +154,10 @@ npm run music -- --dry-run    # the musical brief, no key needed
 ELEVENLABS_API_KEY=sk_... npm run music
 ```
 
-Two tracks into `public/music/`, because the game has two states and
+Two tracks into `public/audio/music/`, because the game has two states and
 crossfades between them on the SP bar: `cruise` is the road when
 nothing is at stake, `battle` is a rival alongside you. `src/game/music.ts`
-picks them up from `public/music/manifest.json` and drops its
+picks them up from `public/audio/music/manifest.json` and drops its
 synthesized score the moment they exist.
 
 The brief is rocky techno — a live-sounding kit and distorted guitar

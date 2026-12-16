@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generate the game's sound effects with ElevenLabs, at the highest
-// quality the API serves, and write them straight into public/sfx/
+// quality the API serves, and write them straight into public/audio/sfx/
 // where src/game/sound.ts picks them up through the manifest.
 //
 //   export ELEVENLABS_API_KEY=sk_...
@@ -10,7 +10,7 @@
 //
 // Output is mp3_44100_192 — 44.1 kHz at 192 kbps, the top MP3 tier of
 // the sound-generation endpoint. Every effect that lands is added to
-// public/sfx/manifest.json; effects that fail are skipped and the game
+// public/audio/sfx/manifest.json; effects that fail are skipped and the game
 // keeps its synth voice for them, so a partial run is never harmful.
 //
 // NOTE for this repo's cloud sessions: api.elevenlabs.io is typically
@@ -22,7 +22,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT = join(ROOT, "public", "sfx");
+const OUT = join(ROOT, "public", "audio", "sfx");
 const API = "https://api.elevenlabs.io/v1/sound-generation";
 
 // The roster. Prompts are written the way the model listens: material,
@@ -103,7 +103,7 @@ if (dryRun) {
   for (const name of wanted) {
     const def = EFFECTS[name];
     if (!def) { console.error(`unknown effect "${name}"`); continue; }
-    console.log(`${name}  ->  public/sfx/${def.file}`);
+    console.log(`${name}  ->  public/audio/sfx/${def.file}`);
     console.log(`  ${def.duration}s, gain ${def.gain}${def.loop ? ", looping" : ""}, prompt_influence 0.75`);
     console.log(`  "${def.prompt}"\n`);
   }
@@ -191,7 +191,7 @@ const generate = async (name, def) => {
             `        ${body.trim().slice(0, 160)}\n` +
             `        Fix: add api.elevenlabs.io to the environment's network egress allowlist,\n` +
             `        or run this script from a machine with direct internet access and commit\n` +
-            `        the resulting public/sfx/ files.`
+            `        the resulting public/audio/sfx/ files.`
           );
           return false;
         }
@@ -213,7 +213,7 @@ const generate = async (name, def) => {
         console.error(
           `${name}: blocked before reaching ElevenLabs — the egress proxy answered 403 to CONNECT.\n` +
           `        This is a network policy, not an API or key problem. Run this from a machine\n` +
-          `        with direct internet access and commit the resulting public/sfx/ files.`
+          `        with direct internet access and commit the resulting public/audio/sfx/ files.`
         );
         return false; // retrying a policy denial only wastes time
       }

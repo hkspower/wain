@@ -312,7 +312,7 @@ function PartThumb({ p, swatch, big }: { p: Part; swatch?: number; big?: boolean
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={ref}
-        src={assetUrl(`/parts/${p.id}.webp`)}
+        src={assetUrl(`/images/parts/${p.id}.webp`)}
         alt=""
         loading="lazy"
         decoding="async"
@@ -1070,7 +1070,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                             aria-hidden
                           >
                             <img
-                              src={assetUrl(`/cars/${c.id}.webp`)}
+                              src={assetUrl(`/images/cars/${c.id}.webp`)}
                               alt=""
                               loading="lazy"
                               decoding="async"

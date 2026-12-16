@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generate the race score with ElevenLabs Music and drop it into
-// public/music/, where src/game/music.ts crossfades between the two
+// public/audio/music/, where src/game/music.ts crossfades between the two
 // moods and falls back to its synthesized score when they are absent.
 //
 //   node tools/elevenlabs/generate-music.mjs --check     # key + reach
@@ -19,7 +19,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT = join(ROOT, "public", "music");
+const OUT = join(ROOT, "public", "audio", "music");
 const API = "https://api.elevenlabs.io/v1/music";
 // Match generate-sfx.mjs and ask for the best MP3 the account allows.
 // Without it the API returns 128 kbps, and a music bed loses more to that
@@ -70,7 +70,7 @@ if (args.includes("--dry-run")) {
   for (const n of wanted) {
     const t = TRACKS[n];
     if (!t) { console.error(`unknown track "${n}"`); continue; }
-    console.log(`${n}  ->  public/music/${t.file}   ${t.lengthMs / 1000}s, looping`);
+    console.log(`${n}  ->  public/audio/music/${t.file}   ${t.lengthMs / 1000}s, looping`);
     console.log(`  "${t.prompt}"\n`);
   }
   console.log("Nothing was written. Drop --dry-run and set ELEVENLABS_API_KEY.");
@@ -138,7 +138,7 @@ for (const name of wanted) {
         `${name}: blocked by this environment's network policy, not by ElevenLabs.\n` +
         `        ${body.trim().slice(0, 160)}\n` +
         `        Fix: allowlist api.elevenlabs.io, or run this from a machine with\n` +
-        `        direct internet access and commit public/music/.`
+        `        direct internet access and commit public/audio/music/.`
       );
       break;
     }

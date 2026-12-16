@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generate the UI and reward sound effects with the ElevenLabs
-// Sound Effects API and drop them in public/sfx/, where the game picks
+// Sound Effects API and drop them in public/audio/sfx/, where the game picks
 // them up automatically.
 //
 //   ELEVENLABS_API_KEY=sk_... node scripts/generate-sfx.mjs
@@ -85,11 +85,11 @@ const EFFECTS = [
   },
 ];
 
-await mkdir("public/sfx", { recursive: true });
+await mkdir("public/audio/sfx", { recursive: true });
 const done = [];
 
 for (const { id, prompt, seconds } of EFFECTS) {
-  const out = `public/sfx/${id}.mp3`;
+  const out = `public/audio/sfx/${id}.mp3`;
   if (existsSync(out)) {
     console.log(`skip (exists): ${id}`);
     done.push(id);
@@ -120,7 +120,7 @@ for (const { id, prompt, seconds } of EFFECTS) {
   done.push(id);
 }
 
-await writeFile("public/sfx/manifest.json", JSON.stringify(done, null, 2));
+await writeFile("public/audio/sfx/manifest.json", JSON.stringify(done, null, 2));
 console.log(
   `\nmanifest.json written with ${done.length}/${EFFECTS.length} effects.` +
     (done.length ? "\nStart the game — the interface picks them up automatically." : "")

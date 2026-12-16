@@ -52,23 +52,30 @@ export const ASSETS = [
   // ---- Shipped to the browser. All of it is loaded at runtime, all of
   // it must be committed, and none of it is optional in the sense the
   // press kit is.
+  // public/audio and public/images are grouping folders: the sounds and
+  // the pictures that ship, each kind in its own folder below. They are
+  // declared as families themselves because check:assets wants every
+  // folder at the top of public/ declared, and the folders inside are
+  // declared as families of their own so each keeps its producer.
   { path: "public/audio", kind: "kept", ships: true, by: "tools/audio/loudness.mjs",
-    what: "loudness.json: the measured loudness and true peak of every shipped sound, which src/game/loudness.ts turns into a gain at load." },
-  { path: "public/cars", kind: "kept", ships: true, by: "tools/shots/cardthumbs.mjs",
+    what: "The shipped sound, one folder per kind (music, sfx, voices, radio), and loudness.json: the measured loudness and true peak of every sound, which src/game/loudness.ts turns into a gain at load." },
+  { path: "public/images", kind: "kept", ships: true, by: "—",
+    what: "The shipped pictures, one folder per kind (cars, parts, shots, og, brand)." },
+  { path: "public/images/cars", kind: "kept", ships: true, by: "tools/shots/cardthumbs.mjs",
     what: "Shop card thumbnails, one per car, derived from the press renders." },
-  { path: "public/game", kind: "kept", ships: true, by: "—",
+  { path: "public/images/shots", kind: "kept", ships: true, by: "—",
     what: "Icons, the manifest and the install art the browser asks for." },
   { path: "public/models", kind: "kept", ships: true, by: "scripts/export-car-profiles.mjs",
     what: "Blender-authored shells, wheels, the patrol bar and the driver, plus build.json." },
-  { path: "public/music", kind: "kept", ships: true, by: "scripts/generate-music.mjs",
+  { path: "public/audio/music", kind: "kept", ships: true, by: "scripts/generate-music.mjs",
     what: "The station beds the radio plays." },
-  { path: "public/radio", kind: "kept", ships: true, by: "—",
+  { path: "public/audio/radio", kind: "kept", ships: true, by: "—",
     what: "Station idents." },
-  { path: "public/sfx", kind: "kept", ships: true, by: "tools/elevenlabs/generate-sfx.mjs",
+  { path: "public/audio/sfx", kind: "kept", ships: true, by: "tools/elevenlabs/generate-sfx.mjs",
     what: "Sampled effects and the manifest naming them. See sfx.ts: the manifest maps a NAME to a FILE and they are not the same string." },
   { path: "public/textures", kind: "kept", ships: true, by: "—",
     what: "The few bitmaps the world does not draw on a canvas." },
-  { path: "public/voices", kind: "kept", ships: true, by: "scripts/generate-voices.mjs",
+  { path: "public/audio/voices", kind: "kept", ships: true, by: "scripts/generate-voices.mjs",
     what: "Rival voice lines and their manifest." },
 
   // ---- The press kit. Committed, never shipped, referenced from
@@ -188,11 +195,11 @@ export const ASSETS = [
     what: "Unreal-side reference frames the Blender comparison sheet reads." },
   { path: "press/darkbuildings", kind: "scratch", optional: true, by: "tools/shots/darkbuildings.mjs",
     what: "Facing-aware dark-building scan frames." },
-  { path: "public/brand", kind: "kept", ships: true, by: "—",
+  { path: "public/images/brand", kind: "kept", ships: true, by: "—",
     what: "The Almuhallab Code logos the startup splash and the site use." },
-  { path: "public/og", kind: "kept", ships: true, by: "—",
+  { path: "public/images/og", kind: "kept", ships: true, by: "—",
     what: "The social-share card image." },
-  { path: "public/parts", kind: "kept", ships: true, by: "tools/shots/parts.mjs",
+  { path: "public/images/parts", kind: "kept", ships: true, by: "tools/shots/parts.mjs",
     what: "Shop part thumbnails, one webp per part view." },
 ];
 

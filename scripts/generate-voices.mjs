@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Pre-render the game's Kuwaiti voice lines through ElevenLabs into
-// public/voices/*.mp3 (+ manifest.json).
+// public/audio/voices/*.mp3 (+ manifest.json).
 //
 //   ELEVENLABS_API_KEY=sk_... node scripts/generate-voices.mjs
 //   node scripts/generate-voices.mjs --check     # key + reachability
@@ -140,10 +140,10 @@ if (!KEY) {
   process.exit(1);
 }
 
-await mkdir("public/voices", { recursive: true });
+await mkdir("public/audio/voices", { recursive: true });
 const done = [];
 for (const [id, text, stability, female] of LINES) {
-  const out = `public/voices/${id}.mp3`;
+  const out = `public/audio/voices/${id}.mp3`;
   if (existsSync(out) && !force) {
     console.log(`skip (exists): ${id}`);
     done.push(id);
@@ -165,7 +165,7 @@ for (const [id, text, stability, female] of LINES) {
         `${id}: blocked by this environment's network policy, not by ElevenLabs.\n` +
         `        ${body.trim().slice(0, 160)}\n` +
         `        Fix: allowlist api.elevenlabs.io, or run this from a machine with\n` +
-        `        direct internet access and commit public/voices/.`
+        `        direct internet access and commit public/audio/voices/.`
       );
       break; // a policy denial will not clear on the next line
     }
@@ -176,5 +176,5 @@ for (const [id, text, stability, female] of LINES) {
   console.log(`generated: ${id}${female ? "  (F)" : ""}`);
   done.push(id);
 }
-await writeFile("public/voices/manifest.json", JSON.stringify(done, null, 2) + "\n");
+await writeFile("public/audio/voices/manifest.json", JSON.stringify(done, null, 2) + "\n");
 console.log(`\nmanifest.json written with ${done.length}/${LINES.length} clips.`);

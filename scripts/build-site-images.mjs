@@ -2,7 +2,7 @@
 // Turn the reference stills into the website's images.
 //
 //   npm run shots            # capture press/shots/*.png from the game
-//   npm run site:images      # then this: public/game/*.webp
+//   npm run site:images      # then this: public/images/shots/*.webp
 //
 // The stills are 1600x900 PNGs of 1.3-2 MB each, which is the right
 // format for comparing two builds frame by frame and the wrong one for
@@ -17,7 +17,7 @@ import sharp from "sharp";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 
 const SRC = "press/shots";
-const OUT = "public/game";
+const OUT = "public/images/shots";
 
 // The gallery, and only the gallery. This list is checked against
 // GALLERY in src/lib/gameSite.ts by tests/site.mjs, so a shot added to

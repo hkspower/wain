@@ -199,7 +199,7 @@ const r = await page.evaluate(async (GAINS) => {
   // would be, at the gain loudness.ts gives it (and the 0.75..1 intensity
   // level the music class rides it at, here 0.9).
   if (music) {
-    const buf2 = await decode("/music/cruise.mp3");
+    const buf2 = await decode("/audio/music/cruise.mp3");
     const src = ctx.createBufferSource();
     src.buffer = buf2;
     src.loop = true;
@@ -221,7 +221,7 @@ const r = await page.evaluate(async (GAINS) => {
   // mean over the line.
   res.voice = {};
   for (const [id, gain] of Object.entries(GAINS.voices)) {
-    const vb = await decode(`/voices/${id}.mp3`);
+    const vb = await decode(`/audio/voices/${id}.mp3`);
     const src = ctx.createBufferSource();
     src.buffer = vb;
     const g = ctx.createGain();

@@ -67,7 +67,7 @@ export class VoiceBox {
     // The measured level of each line, fetched beside the manifest so the
     // first clip is not held up by a second round trip.
     const levels = loadLoudness();
-    this.manifestLoading = fetch(assetUrl("/voices/manifest.json"))
+    this.manifestLoading = fetch(assetUrl("/audio/voices/manifest.json"))
       .then((r) => (r.ok ? r.json() : []))
       .then((list: string[]) => {
         if (Array.isArray(list)) for (const id of list) this.clips.add(id);
@@ -190,7 +190,7 @@ export class VoiceBox {
         this.clipAudio.pause();
         this.endSpeaking();
       }
-      const audio = new Audio(assetUrl(`/voices/${clipId}.mp3`));
+      const audio = new Audio(assetUrl(`/audio/voices/${clipId}.mp3`));
       this.clipAudio = audio;
       audio.volume = 0.9;
       // Set BEFORE routeToMix: that hands the element to

@@ -1,6 +1,6 @@
 // The recorded effects, made fit to play before they are played.
 //
-// public/sfx carries six ElevenLabs renders. Decoded and measured
+// public/audio/sfx carries six ElevenLabs renders. Decoded and measured
 // (tools/shots/sfxscan in the session that wrote this; the numbers are
 // in tests/sfxcondition.mjs), they had three faults the game could hear
 // and none of the synth voices have:

@@ -78,7 +78,7 @@ const JPEG = process.argv.includes("--jpeg");
 const EXT = JPEG ? "jpg" : "png";
 const MASTER = OUT.replace(/\.mp4$/, "-master.mkv");
 const NARRATION = "press/trailer/narration-ar.mp3";
-const MUSIC = "public/music/battle.mp3";
+const MUSIC = "public/audio/music/battle.mp3";
 const LEN = 39;
 
 /** The narration's seven lines: [from, to] in the take, and where each
@@ -94,9 +94,9 @@ const LINES = [
 ];
 /** Effects from the game's own sfx, on the beats that want them. */
 const SFX = [
-  { file: "public/sfx/flash.mp3", at: 17.6, gain: 0.8 },
-  { file: "public/sfx/flash.mp3", at: 18.3, gain: 0.8 },
-  { file: "public/sfx/blowoff.mp3", at: 29.4, gain: 0.6 },
+  { file: "public/audio/sfx/flash.mp3", at: 17.6, gain: 0.8 },
+  { file: "public/audio/sfx/flash.mp3", at: 18.3, gain: 0.8 },
+  { file: "public/audio/sfx/blowoff.mp3", at: 29.4, gain: 0.6 },
 ];
 
 function findFfmpeg() {
