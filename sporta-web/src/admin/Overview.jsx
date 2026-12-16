@@ -184,7 +184,7 @@ function Chart({ series }) {
           const pct = Math.round((v / max) * 100)
           const day = String(d.day).slice(5)
           return (
-            <div key={d.day} className="group relative flex flex-1 flex-col items-center justify-end gap-1">
+            <div key={d.day} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1">
               <div
                 className={`w-full rounded-t transition-colors ${v > 0 ? 'bg-indigo-500 group-hover:bg-indigo-600' : 'bg-slate-100'}`}
                 style={{ height: `${Math.max(pct, 2)}%` }}
