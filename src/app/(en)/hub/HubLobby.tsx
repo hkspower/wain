@@ -33,6 +33,7 @@ import {
   REFERRAL_KD,
 } from "@/game/community";
 import { addKd, PAINT_SWATCHES } from "@/game/mods";
+import { RETIRED_PAINTS } from "@/game/paints";
 import { cleanHandle, rollHandle, MAX_HANDLE } from "@/game/handles";
 import {
   QUESTS,
@@ -55,7 +56,8 @@ import type { ReferralState } from "@/game/net";
  * both read the one palette. Picking here still buys nothing — it is
  * what the other cars see, not what is in your garage.
  */
-const CAR_COLORS = PAINT_SWATCHES;
+// The colours on offer: the retired (neon and candy) paints are not.
+const CAR_COLORS = PAINT_SWATCHES.filter((c) => !RETIRED_PAINTS.has(c.id));
 const DEFAULT_COLOR =
   PAINT_SWATCHES.find((c) => c.id === "paint-white")?.css ?? PAINT_SWATCHES[0].css;
 

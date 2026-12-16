@@ -20,7 +20,7 @@ import type { Bulb } from "./bulbs";
 import type { TintFilm } from "./tint";
 import { writeJSON } from "./storage";
 import {
-  PAINTS, PAINT_HEX, GLOW_HEX, COVER_HEX, CARBON_KG, NOMINAL_CAR_KG,
+  PAINTS, PAINT_HEX, GLOW_HEX, COVER_HEX, CARBON_KG, NOMINAL_CAR_KG, RETIRED_PAINTS,
   swatch, type PaintFamily, type CarbonLevel,
 } from "./paints";
 
@@ -547,6 +547,16 @@ export const PAINT_COLORS: Record<string, number> = PAINT_HEX;
  * colour a player chose to be seen in was one the game could not name
  * and did not sell.
  */
+/**
+ * Is this part on the shelf for this garage? Everything is, except a
+ * retired paint (paints.ts, Paint.retired) the garage does not already
+ * own: those are not sold any more, and the people who have one keep
+ * seeing it.
+ */
+export function onShelf(part: { id: string }, owned: readonly string[]): boolean {
+  return !RETIRED_PAINTS.has(part.id) || owned.includes(part.id);
+}
+
 export const PAINT_SWATCHES: Array<{
   id: string;
   hex: number;
@@ -1081,7 +1091,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 400,
     grip: 17.5,
     brake: 44,
-    color: 0xf2b90d, // competition yellow
+    color: 0x6e5530, // dark bronze (was a vivid factory colour: the lineup is muted)
     desc: "One-off time-attack build on the twin-turbo six — swan-neck wing, canards, bronze forged wheels. The fastest thing on Gulf Road that money alone can buy.",
   },
   {
@@ -1110,7 +1120,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 385,
     grip: 16.4,
     brake: 42,
-    color: 0xb8860b,
+    color: 0xd8c9a0, // desert sand (was a vivid factory colour: the lineup is muted)
     desc: "Big-block V8 hypercar. Nothing on the corniche leaves a corner harder.",
   },
   {
@@ -1137,7 +1147,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 360,
     grip: 15.8,
     brake: 40,
-    color: 0xc1121f,
+    color: 0x742d3a, // wine (was a vivid factory colour: the lineup is muted)
     desc: "Mid-engine V8, feather light, screams past 300.",
   },
   {
@@ -1228,7 +1238,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 310,
     grip: 16.2, // AWD monster — nothing in the class sticks like it
     brake: 38,
-    color: 0x3f66c4, // that blue
+    color: 0x4a68a8, // slate blue (was a vivid factory colour: the lineup is muted)
     desc: "Four round tails, boxed arches, AWD bite. Add the GT Wing to complete the legend.",
   },
   {
@@ -1255,7 +1265,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 295,
     grip: 14.8,
     brake: 35,
-    color: 0xe8590c, // rotary orange
+    color: 0xb06a52, // rotary brick (was a vivid factory colour: the lineup is muted)
     desc: "Flat-six curves — pop-ups up, first light on the horizon, nothing else on the road.",
   },
   {
@@ -1282,7 +1292,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 275,
     grip: 13.9,
     brake: 34,
-    color: 0x0e6e55, // Z32 emerald
+    color: 0x1f4a3f, // Z32 deep green (was a vivid factory colour: the lineup is muted)
     desc: "Twin-turbo wedge from the golden era — one light bar, no grille, all nose.",
   },
   {
@@ -1313,7 +1323,7 @@ export const CARS: CarModel[] = [
     grip: 14.6,
     brake: 35,
     // The colour a fast three-door is supposed to be.
-    color: 0x138d90,
+    color: 0x3f6b72, // petrol (was a vivid factory colour: the lineup is muted)
     desc: "Three-door hot hatch: short, upright, red stripe across the nose. Small car, big hurry."
   },
   {
@@ -1340,7 +1350,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 255,
     grip: 13.8,
     brake: 32,
-    color: 0xb84dd6,
+    color: 0x96819e, // dusty mauve (was a vivid factory colour: the lineup is muted)
     desc: "The street favourite. Boost from every corner exit.",
   },
   {
@@ -1366,7 +1376,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 240,
     grip: 13.2,
     brake: 30,
-    color: 0xf5c211,
+    color: 0xa88c4a, // dusty gold (was a vivid factory colour: the lineup is muted)
     desc: "Cheap thrills with a real chassis under them.",
   },
   {
@@ -1464,7 +1474,7 @@ export const CARS: CarModel[] = [
     topSpeedKmh: 203,
     grip: 12.4,
     brake: 27,
-    color: 0x16a34a,
+    color: 0x6f8a6a, // sage (was a vivid factory colour: the lineup is muted)
     desc: "Tiny, tossable, easy on the wallet.",
   },
   {

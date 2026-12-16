@@ -56,6 +56,17 @@ export interface Paint {
   asColor?: string;
   asColorAr?: string;
   /**
+   * Withdrawn from sale, still a colour.
+   *
+   * The "loud" family (thirteen neon and candy colours) was taken off the
+   * shelf: it is not offered in the shop, the paint shop or the hub's
+   * colour picker. It stays in this table because a car that already wears
+   * one must still draw in it, a garage that owns one still owns it, and
+   * the server catalogue still knows the id. Retiring is hiding, not
+   * deleting; nothing is refunded and no save changes.
+   */
+  retired?: boolean;
+  /**
    * Solid pigment, or metallic flake?
    *
    * A PROPERTY OF THE PAINT, not something derivable from its hex. Every
@@ -234,34 +245,34 @@ export const PAINTS: Paint[] = [
   { id: "paint-indigo", hex: 0x695ce0, family: "cool" },
 
   // --- loud: bought to be seen
-  { id: "paint-purple", hex: 0x5b2a86, family: "loud" },
-  { id: "paint-rose", hex: 0xd9557f, family: "loud" },
-  { id: "paint-orange", hex: 0xef7a0a, family: "loud" },
-  { id: "paint-coral", hex: 0xffab95, family: "loud", solid: true },
-  { id: "paint-yellow", hex: 0xf7e21c, family: "loud", solid: true },
-  { id: "paint-lime", hex: 0x9ad11f, family: "loud" },
-  { id: "paint-violet", hex: 0xc814f5, family: "loud" },
+  { id: "paint-purple", hex: 0x5b2a86, family: "loud", retired: true },
+  { id: "paint-rose", hex: 0xd9557f, family: "loud", retired: true },
+  { id: "paint-orange", hex: 0xef7a0a, family: "loud", retired: true },
+  { id: "paint-coral", hex: 0xffab95, family: "loud", retired: true, solid: true },
+  { id: "paint-yellow", hex: 0xf7e21c, family: "loud", retired: true, solid: true },
+  { id: "paint-lime", hex: 0x9ad11f, family: "loud", retired: true },
+  { id: "paint-violet", hex: 0xc814f5, family: "loud", retired: true },
   // Not solid, though a real signal green usually is: at saturation 1.0
   // it has all the colour it needs to hold its hue as flake — measured
   // 2 degrees off as metallic against 7 as solid — and accuracy is the
   // point of the flag.
-  { id: "paint-signal", hex: 0x079d25, family: "loud" },
+  { id: "paint-signal", hex: 0x079d25, family: "loud", retired: true },
 
   // --- mono, but a colour: the grey with an argument in it
   { id: "paint-mauve", hex: 0x806986, family: "mono" },
   // Six colours added to fill gaps in the booth, each at least 12 dE from
   // every other paint (tests/paints.mjs): amber, cobalt, jade and crimson in
   // their own hues, plum as a dark purple, and lilac as a light purple.
-  { id: "paint-amber", hex: 0xf7b538, family: "loud" },
+  { id: "paint-amber", hex: 0xf7b538, family: "loud", retired: true },
   { id: "paint-cobalt", hex: 0x1a5aa6, family: "cool" },
   { id: "paint-jade", hex: 0x2aa878, family: "cool" },
   { id: "paint-crimson", hex: 0xa0163a, family: "warm" },
-  { id: "paint-plum", hex: 0x35163f, family: "loud" },
-  { id: "paint-lilac", hex: 0xcdb0e6, family: "loud" },
+  { id: "paint-plum", hex: 0x35163f, family: "loud", retired: true },
+  { id: "paint-lilac", hex: 0xcdb0e6, family: "loud", retired: true },
   // Eight more, found in the gaps by tools/paint-space.mjs (the roomiest spots on the wall).
   { id: "paint-oud", hex: 0x382e05, family: "warm" },
-  { id: "paint-sunsetcoral", hex: 0xf75745, family: "loud" },
-  { id: "paint-orchid", hex: 0xab2b85, family: "loud" },
+  { id: "paint-sunsetcoral", hex: 0xf75745, family: "loud", retired: true },
+  { id: "paint-orchid", hex: 0xab2b85, family: "loud", retired: true },
   { id: "paint-antique", hex: 0xae7e0f, family: "warm" },
   { id: "paint-lagoon", hex: 0x04616c, family: "cool" },
   { id: "paint-datepalm", hex: 0x243b02, family: "cool" },
@@ -290,6 +301,11 @@ export function currentPaintHex(hex: number): number {
   if (!id) return hex;
   return PAINTS.find((p) => p.id === id)?.hex ?? hex;
 }
+
+/** The paints withdrawn from sale (see Paint.retired). */
+export const RETIRED_PAINTS: ReadonlySet<string> = new Set(
+  PAINTS.filter((p) => p.retired).map((p) => p.id)
+);
 
 /** id to hex, for the renderer. */
 export const PAINT_HEX: Record<string, number> = Object.fromEntries(

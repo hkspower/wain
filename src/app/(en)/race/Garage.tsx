@@ -26,6 +26,7 @@ import {
   lockedByCar,
   rivalsBeaten,
   tradeInValue,
+  onShelf,
 } from "@/game/mods";
 import { zeroTo100For } from "@/game/accel";
 import { getEngine, layoutTag } from "@/game/engines";
@@ -753,7 +754,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
         </p>
       )}
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        {PARTS.filter((p) => p.cat === cat).map(partCard)}
+        {PARTS.filter((p) => p.cat === cat && onShelf(p, build.owned)).map(partCard)}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
   Part,
   buildOf,
   getCar,
+  onShelf,
 } from "@/game/mods";
 import { IconPaint } from "./Icons";
 import { num } from "@/game/format";
@@ -38,7 +39,7 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 export default function PaintShop({ garage, onPick, onClose }: Props) {
   const car = getCar(garage.car);
   const build = buildOf(garage, garage.car);
-  const paints = useMemo(() => PARTS.filter((p) => p.cat === "paint"), []);
+  const paints = useMemo(() => PARTS.filter((p) => p.cat === "paint" && onShelf(p, build.owned)), [build.owned]);
   const finishes = useMemo(() => PARTS.filter((p) => p.cat === "finish"), []);
   const equipped = (p: Part) =>
     EXCLUSIVE_CATS.has(p.cat) && build.equipped[p.cat as keyof typeof build.equipped] === p.id;
