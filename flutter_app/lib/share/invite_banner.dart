@@ -143,7 +143,7 @@ class _InviteBannerState extends State<InviteBanner> {
                   widget.onPropose?.call();
                 },
                 style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.coral700,
+                  backgroundColor: WainColors.sea700,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(0, 44),
                   shape: RoundedRectangleBorder(
@@ -170,7 +170,7 @@ class _InviteBannerState extends State<InviteBanner> {
                     key: const ValueKey('invite-accept'),
                     onPressed: _busy ? null : _accept,
                     style: FilledButton.styleFrom(
-                      backgroundColor: WainColors.coral700,
+                      backgroundColor: WainColors.sea700,
                       foregroundColor: Colors.white,
                       minimumSize: const Size(0, 44),
                       shape: RoundedRectangleBorder(

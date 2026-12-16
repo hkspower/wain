@@ -127,7 +127,7 @@ export default function MediaUploader({
               <button
                 type="button"
                 onClick={() => { urls.drop(logo.preview); onLogo(null); }}
-                className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-coral-700"
+                className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700"
               >
                 <IconClose className="size-4" />
                 احذف

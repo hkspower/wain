@@ -122,11 +122,11 @@ class WainChip extends StatelessWidget {
         child: Opacity(
           opacity: onTap == null ? 0.4 : 1,
           child: Material(
-            color: active ? WainColors.ink900 : Colors.white,
+            color: active ? WainColors.sea100 : Colors.white,
             shape: StadiumBorder(
-              side: active
-                  ? BorderSide.none
-                  : const BorderSide(color: WainColors.lineControl),
+              side: BorderSide(
+                color: active ? WainColors.sea200 : WainColors.lineControl,
+              ),
             ),
             child: InkWell(
               customBorder: const StadiumBorder(),
@@ -152,7 +152,7 @@ class WainChip extends StatelessWidget {
                         style: wainText(
                           WainText.xs,
                           weight: FontWeight.w600,
-                          color: active ? Colors.white : WainColors.ink600,
+                          color: active ? WainColors.sea700 : WainColors.ink600,
                         ),
                       ),
                     ],

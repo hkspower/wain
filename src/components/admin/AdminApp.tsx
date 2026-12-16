@@ -387,7 +387,7 @@ export default function AdminApp() {
           <button
             type="button"
             onClick={() => { setApproving(null); setView({ mode: "list" }); }}
-            className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition hover:text-coral-700"
+            className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition hover:text-sea-700"
           >
             <IconBack className="size-4" />
             رجوع للقائمة
@@ -456,7 +456,7 @@ export default function AdminApp() {
             <button
               type="button"
               onClick={() => setView({ mode: "edit" })}
-              className="rounded-xl bg-coral-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-coral-700"
+              className="rounded-xl bg-sea-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sea-700"
             >
               + مكان جديد
             </button>

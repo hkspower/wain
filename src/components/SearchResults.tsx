@@ -219,7 +219,7 @@ export default function SearchResults({
               </span>
             </span>
             {hit.doc.kind === "place" && <PlaceMeta id={hit.doc.id} />}
-            <IconGo className="size-4 shrink-0 text-sand-400 transition group-hover:-translate-x-1 group-hover:text-coral-600" />
+            <IconGo className="size-4 shrink-0 text-sand-400 transition group-hover:-translate-x-1 group-hover:text-sea-600" />
           </Link>
         </li>
         );

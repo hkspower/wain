@@ -72,7 +72,7 @@ export default function HomePage() {
             <h2 className="font-display text-xl font-bold text-ink-900 sm:text-2xl">أماكن ما تنقال عنها لا</h2>
             <Link
               href="/explore"
-              className="group flex min-h-tap items-center gap-1.5 text-sm font-semibold text-coral-700 transition hover:text-coral-800"
+              className="group flex min-h-tap items-center gap-1.5 text-sm font-semibold text-sea-700 transition hover:text-sea-800"
             >
               شوف الكل
               <IconGo className="size-4 transition group-hover:-translate-x-0.5" />

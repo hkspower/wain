@@ -528,7 +528,7 @@ export default function SearchClient() {
                   aria-pressed={kind === f.id}
                   className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
                     kind === f.id
-                      ? "bg-ink-900 text-white"
+                      ? "border border-sea-200 bg-sea-100 text-sea-700"
                       : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
                   }`}
                 >
@@ -617,7 +617,7 @@ export default function SearchClient() {
                 تبي تحكي بدال ما تكتب؟
                 <Link
                   href="/find/"
-                  className="inline-flex min-h-tap items-center gap-2 rounded-full bg-coral-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-coral-700"
+                  className="inline-flex min-h-tap items-center gap-2 rounded-full bg-sea-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-700"
                 >
                   <IconCall className="size-4" aria-hidden="true" />
                   كلّمي شوق

@@ -157,7 +157,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
               type="button"
               onClick={leave}
               disabled={leaving}
-              className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-coral-700 disabled:opacity-50"
+              className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700 disabled:opacity-50"
             >
               <IconClose className="size-4" />
               {leaving ? "نلغي…" : "ألغِ دوري"}
@@ -166,7 +166,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
           <button
             type="button"
             onClick={() => { forgetTicket(ticket.id); onForget(); }}
-            className="inline-flex min-h-tap items-center rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-coral-700"
+            className="inline-flex min-h-tap items-center rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700"
           >
             احذفه من القائمة
           </button>

@@ -1385,7 +1385,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           aria-label={WAIN_AI_CHAT_COPY.readAloud}
           title={WAIN_AI_CHAT_COPY.readAloud}
           className={`grid size-11 shrink-0 place-items-center rounded-full transition ${
-            readAloud ? "bg-coral-600 text-white hover:bg-coral-700" : "bg-white/10 text-white hover:bg-white/20"
+            readAloud ? "bg-sea-600 text-white hover:bg-sea-700" : "bg-white/10 text-white hover:bg-white/20"
           }`}
         >
           {readAloud ? <IconSpeaker className="size-5" /> : <IconSpeakerOff className="size-5" />}

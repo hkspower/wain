@@ -188,7 +188,7 @@ export default function PickClient() {
                   aria-label={`أنا مع ${["١", "٢", "٣"][i]}: ${place.nameAr}`}
                   aria-pressed={poll ? chosen : undefined}
                   className={`inline-flex min-h-tap items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50 ${
-                    replied || chosen ? "bg-palm-700 text-white" : "bg-coral-700 text-white hover:bg-coral-800"
+                    replied || chosen ? "bg-palm-700 text-white" : "bg-sea-700 text-white hover:bg-sea-800"
                   }`}
                 >
                   {replied || chosen ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}

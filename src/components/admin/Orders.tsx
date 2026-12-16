@@ -288,7 +288,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                         </button>
                         <button type="button" onClick={() => setStatus(row, "cancelled")}
                           aria-label={`ألغِ الطلب ${orderReference(row.id)}`}
-                          className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-coral-700">
+                          className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700">
                           <IconClose className="size-4" />
                           إلغاء
                         </button>

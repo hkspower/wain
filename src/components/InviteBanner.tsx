@@ -114,7 +114,7 @@ export default function InviteBanner({ place }: { place: Place }) {
           <button
             type="button"
             onClick={propose}
-            className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-coral-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-coral-800"
+            className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-sea-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-800"
           >
             <IconSend className="size-4" />
             اقترح وقت ثاني
@@ -126,7 +126,7 @@ export default function InviteBanner({ place }: { place: Place }) {
             type="button"
             onClick={accept}
             disabled={busy}
-            className="inline-flex min-h-tap items-center gap-2 rounded-2xl bg-coral-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-coral-800 disabled:opacity-60"
+            className="inline-flex min-h-tap items-center gap-2 rounded-2xl bg-sea-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-800 disabled:opacity-60"
           >
             {outcome ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}
             {outcome ? "رديت عليهم" : "تمام، أنا معكم"}

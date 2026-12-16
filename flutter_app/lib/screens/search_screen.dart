@@ -647,7 +647,7 @@ class _VoiceControls extends StatelessWidget {
             icon: WainSvg.icon(
               on ? 'speaker' : 'speakeroff',
               size: 22,
-              color: on ? WainColors.coral700 : WainColors.ink500,
+              color: on ? WainColors.sea700 : WainColors.ink500,
             ),
           ),
         ),
@@ -725,7 +725,7 @@ class _EmptyWaysOn extends StatelessWidget {
               key: const ValueKey('search-call-link'),
               onPressed: () => context.push('/find'),
               style: FilledButton.styleFrom(
-                backgroundColor: WainColors.coral600,
+                backgroundColor: WainColors.sea600,
                 foregroundColor: Colors.white,
                 shape: const StadiumBorder(),
                 minimumSize: const Size(48, 48),
@@ -1040,7 +1040,7 @@ class _DeadEnd extends StatelessWidget {
             key: const ValueKey('dead-end-call-link'),
             onPressed: () => context.push('/find'),
             style: FilledButton.styleFrom(
-              backgroundColor: WainColors.coral600,
+              backgroundColor: WainColors.sea600,
               minimumSize: const Size(48, 48),
             ),
             icon: WainSvg.icon('call', size: 18, color: Colors.white),

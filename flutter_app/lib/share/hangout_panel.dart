@@ -249,7 +249,7 @@ class _ShareHangoutState extends State<ShareHangout> {
         children: [
           Row(
             children: [
-              WainSvg.icon('send', size: 20, color: WainColors.coral700),
+              WainSvg.icon('send', size: 20, color: WainColors.sea700),
               const SizedBox(width: 8),
               Text(
                 'رسّلها للربع',
@@ -382,7 +382,7 @@ class _ShareHangoutState extends State<ShareHangout> {
                     key: ValueKey('when-${o.id.wire}'),
                     label: o.labelAr,
                     active: o.id == selected,
-                    activeColor: WainColors.coral700,
+                    activeColor: WainColors.sea700,
                     onTap: () => setState(() {
                       _when = o.id;
                       _touched = true;
@@ -419,7 +419,7 @@ class _ShareHangoutState extends State<ShareHangout> {
                         _send();
                       },
                 style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.coral700,
+                  backgroundColor: WainColors.sea700,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(0, 44),
                   shape: RoundedRectangleBorder(

@@ -103,7 +103,7 @@ export default function ExploreClient() {
           aria-pressed={category === "all"}
           className={`flex min-h-tap items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
             category === "all"
-              ? "bg-ink-900 text-white shadow-sm"
+              ? "border border-sea-200 bg-sea-100 text-sea-700"
               : "border border-line-control bg-white text-ink-600 hover:border-sea-300 hover:text-sea-700"
           }`}
         >
@@ -118,7 +118,7 @@ export default function ExploreClient() {
             aria-pressed={category === cat.id}
             className={`flex min-h-tap items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
               category === cat.id
-                ? "bg-ink-900 text-white shadow-sm"
+                ? "border border-sea-200 bg-sea-100 text-sea-700"
                 : "border border-line-control bg-white text-ink-600 hover:border-sea-300 hover:text-sea-700"
             }`}
           >

@@ -86,7 +86,7 @@ function agoAr(iso: string | null | undefined): string {
 const POLL_MS = 45_000;
 
 const ACTION =
-  "inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-coral-700 disabled:opacity-50";
+  "inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700 disabled:opacity-50";
 
 function CardHead({ order, chip }: { order: TrackedOrder; chip: React.ReactNode }) {
   return (

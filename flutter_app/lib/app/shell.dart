@@ -166,7 +166,7 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? WainColors.coral700 : WainColors.ink500;
+    final color = active ? WainColors.sea700 : WainColors.ink500;
     return Semantics(
       button: true,
       selected: active,
@@ -178,18 +178,33 @@ class _TabButton extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: active ? WainColors.coral100 : Colors.transparent,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: WainSvg.icon(tab.icon, size: 24, color: color),
+              // A short bar over the icon marks the active tab (style
+              // direction A, 16 December), as the site's does.
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: -6,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      height: 2,
+                      width: active ? 24 : 0,
+                      decoration: BoxDecoration(
+                        color: WainColors.sea600,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 4,
+                    ),
+                    child: WainSvg.icon(tab.icon, size: 24, color: color),
+                  ),
+                ],
               ),
               const SizedBox(height: 2),
               Text(

@@ -321,11 +321,11 @@ class _Featured extends StatelessWidget {
                       style: wainText(
                         WainText.sm,
                         weight: FontWeight.w600,
-                        color: WainColors.coral700,
+                        color: WainColors.sea700,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    WainSvg.icon('go', size: 16, color: WainColors.coral700),
+                    WainSvg.icon('go', size: 16, color: WainColors.sea700),
                   ],
                 ),
               ),

@@ -131,7 +131,7 @@ export default function PlaceCard({
           {/* text-sm, not text-lg. Two cards to a phone row leaves ~181px of
               card, and an 18px display face wrapped every second name onto a
               third line. */}
-          <Heading className="font-display text-sm font-semibold leading-snug text-ink-900 transition group-hover:text-coral-700">
+          <Heading className="font-display text-sm font-semibold leading-snug text-ink-900 transition group-hover:text-sea-700">
             {place.nameAr}
           </Heading>
           {/* role="img" for the same reason as the rating chip. Its children
@@ -185,7 +185,7 @@ export default function PlaceCard({
               {distanceAr(awayKm, place.coordsUnverified)}
             </span>
           )}
-          <IconGo className="ms-auto size-3.5 shrink-0 text-sand-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-coral-600" />
+          <IconGo className="ms-auto size-3.5 shrink-0 text-sand-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-sea-600" />
         </div>
       </div>
     </Link>

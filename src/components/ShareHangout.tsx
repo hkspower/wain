@@ -241,7 +241,7 @@ export default function ShareHangout({
   return (
     <section id={id} className="mt-5 scroll-mt-4 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
       <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-900">
-        <IconSend className="size-5 text-coral-700" />
+        <IconSend className="size-5 text-sea-700" />
         رسّلها للربع
       </h2>
       {/* The plan, ready: what and when, in one line, with «غيّر» for the
@@ -345,7 +345,7 @@ export default function ShareHangout({
                 aria-pressed={active}
                 className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
                   active
-                    ? "bg-coral-700 text-white shadow-sm"
+                    ? "bg-sea-700 text-white shadow-sm"
                     : "border border-line-control bg-sand-100 text-ink-700 hover:bg-sand-200"
                 }`}
               >
@@ -366,7 +366,7 @@ export default function ShareHangout({
           type="button"
           onClick={send}
           disabled={!ready || busy || (listMode && listed.length < 2)}
-          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-coral-700 px-6 text-base font-semibold text-white shadow-sm transition hover:bg-coral-800 disabled:opacity-60"
+          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-700 px-6 text-base font-semibold text-white shadow-sm transition hover:bg-sea-800 disabled:opacity-60"
         >
           <IconSend className="size-4" />
           {busy ? "لحظة…" : listMode ? "رسّل القائمة" : "رسّلها"}

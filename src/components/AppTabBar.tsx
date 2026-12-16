@@ -67,20 +67,20 @@ export default function AppTabBar() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center gap-1 py-2.5 text-2xs font-semibold transition ${
-                active ? "text-coral-700" : "text-ink-500 hover:text-ink-700"
+                active ? "text-sea-700" : "text-ink-500 hover:text-ink-700"
               }`}
             >
-              {/* The pill is what makes the bar read as a native tab bar
-                  rather than as coloured text. It grows out from behind the
-                  icon on selection and shrinks away again, so moving between
-                  tabs is a thing that travels rather than two colours
-                  swapping. Purely decorative — the state a screen reader
-                  needs is on aria-current above. */}
+              {/* A short bar over the icon marks the active tab (style
+                  direction A, 16 December). It grows out on selection and
+                  shrinks away again, so moving between tabs is a thing that
+                  travels rather than two colours swapping. Purely
+                  decorative — the state a screen reader needs is on
+                  aria-current above. */}
               <span className="relative flex items-center justify-center">
                 <span
                   aria-hidden="true"
-                  className={`absolute -inset-x-3.5 -inset-y-1 rounded-full bg-coral-100 transition duration-200 ease-out ${
-                    active ? "scale-100 opacity-100" : "scale-50 opacity-0"
+                  className={`absolute inset-x-0 -top-2.5 mx-auto h-0.5 w-6 rounded-full bg-sea-600 transition duration-200 ease-out ${
+                    active ? "scale-x-100 opacity-100" : "scale-x-50 opacity-0"
                   }`}
                 />
                 <Icon className="icon-pop relative size-6" />

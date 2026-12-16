@@ -72,7 +72,7 @@ export default function SearchHub({
         <Link
           href={CALL_ACTION.href}
           onClick={onNavigate}
-          className="inline-flex min-h-tap items-center gap-2 rounded-full bg-coral-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-coral-700"
+          className="inline-flex min-h-tap items-center gap-2 rounded-full bg-sea-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-700"
         >
           <IconCall className="size-4" aria-hidden="true" />
           {CALL_ACTION.hintAr}

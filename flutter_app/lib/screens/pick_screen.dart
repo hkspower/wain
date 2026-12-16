@@ -326,7 +326,7 @@ class _Choice extends StatelessWidget {
         key: ValueKey('pick-vote-${place.slug}'),
         onPressed: enabled ? onVote : null,
         style: FilledButton.styleFrom(
-          backgroundColor: mine ? WainColors.palm700 : WainColors.coral700,
+          backgroundColor: mine ? WainColors.palm700 : WainColors.sea700,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(
