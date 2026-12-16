@@ -113,7 +113,7 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top", "fender"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
 ap.add_argument("--facade", default="35,6",
@@ -265,6 +265,15 @@ def studio(mn, mx, car_id=None):
         aim = (float((mn.x + mx.x) / 2), float(mx.y), float(mn.z + 0.3 * H))
         v = studio_def.view_dir(180.0 - 16.0, 6.0)
         dist = 3.0
+        loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
+    if args.shot == "fender":
+        # Close on the near front fender: the wing over the front wheel, its arch
+        # and flare, the shut lines either side, from ahead of the wheel and a
+        # little above the arch (near flank = +X, nose = -Y).
+        L, H = float(mx.y - mn.y), float(mx.z - mn.z)
+        aim = (float(mx.x - 0.18), float(mn.y + 0.95), float(mn.z + 0.64))
+        v = studio_def.view_dir(58.0, 12.0)
+        dist = 2.7
         loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "hood":
         # Looking down on the bonnet from the nose side, about 3 m off: the bonnet's
