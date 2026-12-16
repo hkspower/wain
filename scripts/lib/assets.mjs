@@ -146,7 +146,7 @@ export const ASSETS = [
     what: "The trailer's Arabic narration take. The PNG frames, the lossless master and the MP4 are rebuilt by the tool and gigabytes between them." },
   { path: "press/renders", kind: "split", by: "tools/blender/render_cars.py",
     keep: ["*.png", "cars.json", "contact-sheet.jpg", "headlights/*.glb"],
-    what: "Studio renders of every catalogue car, exported from the game by tools/shots/export-cars.mjs and rendered in Cycles. The headlight GLBs under headlights/ are kept, since the engines load them; the other GLBs beside them are 160 MB of scratch, and renders.json is a timing log." },
+    what: "Studio renders of every catalogue car, exported from the game by tools/shots/export-cars.mjs and rendered in Cycles. The headlight GLBs under headlights/ are kept, since the engines load them; parts/ (every car split into its parts by tools/blender/export_parts.py) is scratch like glb/; the other GLBs beside them are 160 MB of scratch, and renders.json is a timing log." },
   { path: "press/unity", kind: "split", optional: true, by: "tools/unity/render-cars.sh",
     keep: ["*.png", "contact-sheet.jpg", "unity.json"],
     what: "The same cars in a Unity (URP) studio, run on a machine with Unity 6; unity.log beside them is scratch." },

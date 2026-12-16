@@ -169,6 +169,9 @@ press/map/*.mp4
 # The catalogue cars exported for the Blender renders (100+ MB, rebuilt
 # by tools/shots/export-cars.mjs); the renders themselves are committed.
 press/renders/glb/
+# Each car split into its parts by tools/blender/export_parts.py: 184 MB of GLBs,
+# rebuilt from press/renders/glb on demand.
+press/renders/parts/
 press/renders/renders.json
 press/renders/*.blend
 
