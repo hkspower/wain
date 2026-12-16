@@ -53,7 +53,9 @@ head('the sections and their sources')
   // SIZES on desktop (moved above it, 204 elements of the desktop Inventory screen change; measured 2026-12-10 with the rendered
   // comparison of every admin screen). Nothing else may follow SIZES.
   const after = [...SRCTXT.slice(sizes + 5).matchAll(/\/\*\s*={4,}\s*([A-Z][A-Z0-9 ]*?\d{4})\b/g)].map((m) => m[1])
-  is(JSON.stringify(after) === JSON.stringify(['PHONE 1202', 'PHONE FOCUS 1204', 'INVENTORY 1202']), 'SIZES is followed only by PHONE 1202, PHONE FOCUS 1204 and INVENTORY 1202, in that order (they win over SIZES on desktop)', JSON.stringify(after))
+  // CATALOGUE DARK 1211, PRODUCT EDITOR 1212 and DARK TEXT 1211 were appended later (dark-theme colours and the product editor's own layout: none
+  // sets an icon's size, which this suite measures separately); they are listed so a NEW section after SIZES still fails here and has to be looked at.
+  is(JSON.stringify(after) === JSON.stringify(['PHONE 1202', 'PHONE FOCUS 1204', 'INVENTORY 1202', 'CATALOGUE DARK 1211', 'PRODUCT EDITOR 1212', 'DARK TEXT 1211']), 'SIZES is followed only by PHONE 1202, PHONE FOCUS 1204, INVENTORY 1202, CATALOGUE DARK 1211, PRODUCT EDITOR 1212 and DARK TEXT 1211, in that order', JSON.stringify(after))
   const code = sec.replace(/\/\*[\s\S]*?\*\//g, '')
   const sels = code.split('}').map((b) => b.split('{')[0].trim()).filter(Boolean)
   const bad = sels.filter((s) => !/^(\.admin-shell\b|:is\(\s*\.admin-shell\b)/.test(s) && !/^\[dir="rtl"\] \.admin-shell/.test(s))

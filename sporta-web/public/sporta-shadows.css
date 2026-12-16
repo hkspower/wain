@@ -2889,16 +2889,23 @@ html[lang="ar"] .invoice-table__row td > span.mt-0\.5::before { content: "الم
 }
 /* ==== end CONTACT ICONS 1213 */
 /* ==== TOUCH 1216 (owner, 2026-12-16: "fix them" after the all-pages scan): the quantity buttons on a product page and the home
- * slider's dots were 48 x 16 px and 24 px. A finger needs 44 px. The box is grown with padding and its negative margin, so no line
- * of the page moves (the same trick as the account links, ACCOUNT 1120). Named by what the control says, so a restyle elsewhere
- * cannot quietly shrink them again. The product CARD name links (about 28 px) are NOT changed here: that band is the card's layout. */
-:root .storefront-root main button[aria-label^="Decrease quantity" i],
-:root .storefront-root main button[aria-label^="Increase quantity" i],
+ * slider's dots were 48 x 16 px and 24 px. A finger needs 44 px. The hit area is an invisible ::after that reaches out to 44 px in
+ * each direction the button is smaller than that: nothing is added to the button's own box, so no line of the page moves (the first
+ * version grew the box with padding and a negative margin and pushed the product page's icons down 17 px: test:icons-polish).
+ * Named by what the control says, so a restyle elsewhere cannot quietly shrink them again. The product CARD name links (about 28 px)
+ * are NOT changed here: that band is the card's layout. */
+:root button[aria-label^="Decrease quantity" i],
+:root button[aria-label^="Increase quantity" i],
 :root button[aria-label^="Go to slide" i] {
-  min-width: 44px;
-  min-height: 44px;
-  padding: calc((44px - 1.25rem) / 2) calc((44px - 1.25rem) / 2);
-  margin: calc(-1 * (44px - 1.25rem) / 2);
+  position: relative;
+}
+:root button[aria-label^="Decrease quantity" i]::after,
+:root button[aria-label^="Increase quantity" i]::after,
+:root button[aria-label^="Go to slide" i]::after {
+  content: "";
+  position: absolute;
+  inset-block: min(0px, calc((100% - 44px) / 2));
+  inset-inline: min(0px, calc((100% - 44px) / 2));
 }
 /* end TOUCH 1216 */
 /* ==== ICON SET (2026-11-11, owner: "build full new set icons sporta style") =====================================
