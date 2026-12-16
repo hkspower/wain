@@ -599,7 +599,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('home + query', '/?lang=en', okRoute)
   await run('home + query', '/?x=1&y=%D8%B3', okRoute)
   for (const p of [...SPA_FIXED, ...SPA_BACKLOG]) { await run('route', p, okRoute); await run('route, trailing slash', `${p}/`, okRoute) }
-  for (const p of REDIRECTED_TO_RETURNS) { await run('retired page: one 301 to /returns', p, { s: 301, h: { location: /\/returns$/ } }); await run('retired page, trailing slash', `${p}/`, { s: 301, h: { location: /\/returns$/ } }) }
+  for (const p of REDIRECTED_TO_RETURNS) { await run('retired page: one 301 to /returns', p, { s: 301, h: { location: /^https:\/\/www\.sporta\.com\.kw\/returns$/ } }); await run('retired page, trailing slash', `${p}/`, { s: 301, h: { location: /^https:\/\/www\.sporta\.com\.kw\/returns$/ } }) }
   for (const p of SPA_PARAM) await run('parameterised route', p, okRoute)
   await run('param route, trailing slash', '/product/anything/', okRoute)
   await run('param route, trailing slash', '/invoice/ABC123/', okRoute)

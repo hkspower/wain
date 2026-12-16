@@ -191,7 +191,7 @@ Options -Indexes
 
   # /exchange and /support have no page in this build (the support tickets page is still to be rebuilt). Exchanges are
   # requested on the Returns page, so both addresses go there: one hop, and the query string is kept.
-  RewriteRule ^(exchange|support)/?$ /returns [R=301,L]
+  RewriteRule ^(exchange|support)/?$ https://www.sporta.com.kw/returns [R=301,L]
 
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^(shop|cart|checkout|account|about|contact|wishlist|track|returns|terms|privacy|review|catalogue)/?$ /api/seo-page.php [END]
