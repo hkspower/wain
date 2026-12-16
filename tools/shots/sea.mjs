@@ -4,6 +4,13 @@
 //   node tools/shots/sea.mjs                          # defaults below
 //   S=600,2404,5000 HOURS=5.8,12,18,22.5 node tools/shots/sea.mjs
 //   OUT=/tmp/sea W=2560 H=1440 node tools/shots/sea.mjs
+//   LAT=38 SETTLE=30 VIEWS=out node tools/shots/sea.mjs
+//
+// LAT is how far past the seaward kerb the "out" camera stands, metres:
+// the beach is wide (the sea edge is 48 m from the kerb), so a camera at
+// the kerb sees sand with a thin band of water at the horizon, and one
+// near the waterline sees the sea. SETTLE is how many frames are rendered
+// for the exposure to settle (software GL is slow: ~1 s a frame).
 //
 // For each stretch of road (S, metres along the lap) and each hour, a
 // frame from the sea-side kerb looking out over the water, and a second
@@ -34,6 +41,9 @@ const STRETCHES = list("S", "600,1500,2404,3300,5000");
 const HOURS = list("HOURS", "5.8,12,18,22.5");
 const W = Number(process.env.W ?? 1920), H = Number(process.env.H ?? 1080);
 const OUT = process.env.OUT ?? "press/sea";
+const LAT = Number(process.env.LAT ?? 38);
+const SETTLE = Number(process.env.SETTLE ?? 30);
+const VIEWS = (process.env.VIEWS ?? "out,along").split(",");
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({
@@ -56,8 +66,8 @@ await page.waitForTimeout(4000);
 const fmt = (h) => String(h).replace(".", "_");
 for (const s of STRETCHES) {
   for (const hour of HOURS) {
-    for (const view of ["out", "along"]) {
-      const png = await page.evaluate(async ([s, hour, view]) => {
+    for (const view of VIEWS) {
+      const png = await page.evaluate(async ([s, hour, view, LAT, SETTLE]) => {
         const THREE = window.__grnThree;
         const e = window.__grnEngine;
         e.setPaused(true);
@@ -84,8 +94,8 @@ for (const s of STRETCHES) {
         if (view === "out") {
           // On the seaward kerb, eye height of someone standing there,
           // looking straight out over the water, a little above the horizon.
-          e.track.pose(s, -(half + 3.2), pos, dir);
-          cam.position.set(pos.x, 2.1, pos.z);
+          e.track.pose(s, -(half + LAT), pos, dir);
+          cam.position.set(pos.x, 1.8, pos.z);
           cam.lookAt(pos.x - side.x * 400, 4, pos.z - side.z * 400);
           cam.fov = 58;
         } else {
@@ -97,10 +107,10 @@ for (const s of STRETCHES) {
         }
         cam.updateProjectionMatrix();
         e.updateBeamVisibility?.();
-        for (let i = 0; i < 90; i++) e.composer.render(); // exposure settles
+        for (let i = 0; i < SETTLE; i++) e.composer.render(); // exposure settles
         e.composer.render();
         return e.renderer.domElement.toDataURL("image/png");
-      }, [s, hour, view]);
+      }, [s, hour, view, LAT, SETTLE]);
       const name = `sea-s${s}-${fmt(hour)}-${view}.png`;
       (await import("node:fs")).writeFileSync(`${OUT}/${name}`, Buffer.from(png.split(",")[1], "base64"));
       console.log(name);
