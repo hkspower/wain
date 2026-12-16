@@ -3,9 +3,12 @@
 // gains from src/game/loudness.ts.
 //
 //   npm run dev
-//   node tools/shots/mastercheck.mjs                 # levelled, as shipped
-//   node tools/shots/mastercheck.mjs --before        # loudness.json blocked: every gain 1
-//   node tools/shots/mastercheck.mjs --json out.json # also write the numbers
+//   npm run check:master                 # levelled, as shipped
+//   npm run check:master -- --before     # loudness.json blocked: every gain 1
+//   npm run check:master -- --json out.json   # also write the numbers
+//
+// (npm runs it under node --experimental-strip-types, so it can import
+// src/game/loudness.ts and use the very law the game uses.)
 //
 // Taps the SoundEngine's output (after the limiter and the ceiling, which
 // is what the speakers get) with an AnalyserNode, the way tests/audio.mjs
@@ -15,11 +18,19 @@
 //
 // Scenes are measured as RMS and peak in dBFS and the limiter's gain
 // reduction. The effects are measured as BURSTS on top of an idling car,
-// reported as the peak over the next 600 ms; the music and the voice line
-// are measured as the power they ADD to a quiet scene, because they can
-// not be played alone from outside the engine.
+// reported as the peak over the next 700 ms and the power they ADD to the
+// same cruise measured the same way a moment before.
+//
+// The music and the voice lines are NOT played through their <audio>
+// elements: a headless Chromium never starts media elements (readyState
+// stays 0), so they read silence. They are decoded and played into the
+// same buses the game routes them to — the music's own master gain node,
+// and the sound engine's mix bus — with the gain src/game/loudness.ts
+// gives that file. That checks the levels and the sum, not the element
+// wiring, which the page confirms separately (music.norm holds the gain).
 import { chromium } from "playwright-core";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { gainFor, setLoudnessTable } from "../../src/game/loudness.ts";
 
 const BEFORE = process.argv.includes("--before");
 const jsonAt = process.argv.indexOf("--json");
@@ -32,6 +43,13 @@ const C = [
   "/usr/bin/chromium",
   "/usr/bin/google-chrome",
 ].filter(Boolean);
+setLoudnessTable(JSON.parse(readFileSync("public/audio/loudness.json", "utf8")).files);
+const G = (key) => (BEFORE ? 1 : gainFor(key));
+const VOICE_IDS = ["announcer-start", "abu-shanab-intro", "abu-shanab-lose", "bint-aldeera-win", "shabah-alkhaleej-lose"];
+const GAINS = {
+  music: G("music/cruise.mp3"),
+  voices: Object.fromEntries(VOICE_IDS.map((id) => [id, G(`voices/${id}.mp3`)])),
+};
 const exe = C.find((p) => existsSync(p));
 if (!exe) { console.error("no Chromium: set CHROME_PATH"); process.exit(2); }
 
@@ -57,7 +75,7 @@ await page.evaluate(() => window.__grnEngine?.skipCinematic?.());
 await page.evaluate(() => window.__grnEngine.sound?.resume());
 await page.waitForTimeout(4000); // samples and the loudness table decode
 
-const r = await page.evaluate(async () => {
+const r = await page.evaluate(async (GAINS) => {
   const eng = window.__grnEngine;
   const s = eng.sound;
   const ctx = s.ctx;
@@ -126,7 +144,6 @@ const r = await page.evaluate(async () => {
 
   // The music is mixed by the engine itself; take it out for a baseline.
   const music = eng.music;
-  const musicVol = music ? music.level : 0;
   music?.setVolume?.(0);
   await wait(600);
   res.scenes.idle = out(await scene(quiet));
@@ -141,16 +158,19 @@ const r = await page.evaluate(async () => {
     +(10 * Math.log10(Math.max(1e-12, withM.rms ** 2 - withoutM.rms ** 2) )).toFixed(1);
   res.adds.slideBed = addDb(slideM, cruiseM);
 
-  // One-shots, as bursts over a cruise.
+  // One-shots, as bursts over a cruise, each against a baseline taken the
+  // same way a moment before it.
   const burst = async (name, fire) => {
     for (let i = 0; i < 10; i++) s.update(cruise);
+    await wait(900);
+    const base = await read(700, () => s.update(cruise));
     await wait(900);
     let fired = false;
     const m = await read(700, () => {
       s.update(cruise);
       if (!fired) { fired = true; fire(); }
     });
-    res.bursts[name] = out(m);
+    res.bursts[name] = { ...out(m), addedDb: addDb(m, base) };
   };
   await burst("bump", () => s.bump(1));
   await burst("scrape", () => s.scrape(1));
@@ -160,37 +180,51 @@ const r = await page.evaluate(async () => {
   await burst("nosKick", () => s.nosKick());
   await burst("shift", () => s.shiftHiss());
 
-  // Music: power added to a quiet scene by the engine's own bed.
+  const decode = async (url) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+
+  // Music: the cruise bed into the music's own master, as the element
+  // would be, at the gain loudness.ts gives it (and the 0.75..1 intensity
+  // level the music class rides it at, here its middle, 0.9).
   if (music) {
-    const base = await scene(quiet);
-    music.setVolume(musicVol);
-    music.start?.();
-    await wait(3500);
+    const base = await scene(quiet, 1200);
+    const buf = await decode("/music/cruise.mp3");
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const g = ctx.createGain();
+    g.gain.value = 0.9 * GAINS.music;
+    src.connect(g).connect(music.master);
+    music.master.gain.cancelScheduledValues(ctx.currentTime);
+    music.master.gain.value = 0.32;
+    src.start();
+    await wait(1500);
     const withMusic = await scene(quiet, 1500);
     res.adds.music = addDb(withMusic, base);
     res.scenes.idleWithMusic = out(withMusic);
-    music.setVolume(0);
+    src.stop();
+    g.disconnect();
   }
 
-  // A voice line: power added to a quiet scene while it plays.
-  try {
-    const v = eng.voice;
-    const base = await scene(quiet, 500);
-    const lines = ["announcer-start", "abu-shanab-intro", "abu-shanab-lose", "bint-aldeera-win", "shabah-alkhaleej-lose"];
-    res.adds.voice = {};
-    for (const id of lines) {
-      v.speak("x", {}, id);
-      await wait(900);
-      const m = await read(1200, () => s.update(quiet));
-      res.adds.voice[id] = addDb(m, base);
-      v.silence?.();
-      await wait(500);
-    }
-  } catch (e) {
-    res.adds.voiceError = String(e);
+  // Voice lines: each into the mix bus through its trim, over a quiet scene.
+  res.adds.voice = {};
+  const base = await scene(quiet, 1000);
+  for (const [id, gain] of Object.entries(GAINS.voices)) {
+    const buf = await decode(`/voices/${id}.mp3`);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = 0.9 * gain;
+    src.connect(g).connect(s.mixBus);
+    src.start();
+    await wait(300);
+    const m = await read(Math.min(2500, buf.duration * 1000 - 400), () => s.update(quiet));
+    res.adds.voice[id] = addDb(m, base);
+    src.stop();
+    g.disconnect();
+    await wait(400);
   }
   return res;
-});
+}, GAINS);
 
 const mode = BEFORE ? "BEFORE (every gain 1)" : "AFTER (levelled)";
 console.log(`\nmaster output, ${mode}    tap calibration: a 0.5 sine reads ${r.calPeak}\n`);
@@ -198,7 +232,7 @@ const row = (n, m) => console.log(`  ${n.padEnd(16)} peak ${String(m.peakDb).pad
 console.log("scenes (music off)");
 for (const [k, m] of Object.entries(r.scenes)) row(k, m);
 console.log("\none-shot bursts over a 110 km/h cruise (peak over 700 ms)");
-for (const [k, m] of Object.entries(r.bursts)) row(k, m);
+for (const [k, m] of Object.entries(r.bursts)) { row(k, m); console.log(`${"".padEnd(18)}adds ${String(m.addedDb).padStart(6)} dBFS over the cruise`); }
 console.log("\npower each layer adds, dBFS (rms of the difference)");
 console.log(`  slide bed        ${r.adds.slideBed}`);
 console.log(`  music            ${r.adds.music ?? "n/a"}`);
