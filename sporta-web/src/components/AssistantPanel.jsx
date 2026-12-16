@@ -35,6 +35,14 @@ const TIMEOUT = 25000          // ms: the question is given up
 const SAID_FOR = 4000          // ms: how long the status line keeps what it said
 const MARK = '/favicon-192.png'   // the Sporta mark: the panel header and the assistant's rows
 
+// PADDING 1218 (owner, 2026-12-16: "make padding"). ONE side gutter for everything in the panel, so the mark in the
+// header, the bubbles, the tray buttons, the starter questions and the question box all start on the same line: 12px
+// on a very small phone (the box must keep room beside Mic and Send), 16px from 360px (the order sheet's own padding),
+// 20px from 640px. The header used to be 16px and the conversation 12px, so the two edges did not meet.
+// Whole class strings, not built ones: Tailwind only keeps a class it can read in the source.
+const GUTTER = 'px-3 min-[360px]:px-4 sm:px-5'
+const GUTTER_X = 'mx-3 min-[360px]:mx-4 sm:mx-5'
+
 const nowMs = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now())
 const media = (q) => typeof window !== 'undefined' && !!window.matchMedia?.(q)?.matches
 const calm = () => media('(prefers-reduced-motion: reduce)')
@@ -407,7 +415,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         ? 'mx-auto flex h-[calc(100dvh_-_var(--ai-top,10.5rem))] min-h-64 w-full max-w-4xl flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm dark:bg-slate-900 sm:dark:border-slate-700'
         : 'fixed bottom-24 z-50 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl end-4 dark:border-slate-700 dark:bg-slate-900'}
     >
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-ink px-4 py-3 dark:border-slate-700">
+      <header className={`flex items-center gap-3 border-b border-slate-200 bg-ink py-3.5 dark:border-slate-700 ${GUTTER}`}>
         <img src={MARK} alt="" width="192" height="192" className="h-7 w-7" />
         <span className="min-w-0 flex-1">
           <span lang={ar ? undefined : 'ar'} className="block text-sm font-bold text-white">{T.title}</span>
@@ -437,9 +445,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           `overscroll` so reaching its end does not start scrolling the page behind it; no scroll anchoring, because
           the panel sets scrollTop itself. */}
       <div ref={listRef} data-ai-log role="group" aria-label={T.conversation} tabIndex={0}
-        className="relative flex-1 overflow-y-auto overscroll-contain px-3 py-4 [overflow-anchor:none] focus-visible:outline-offset-[-2px] sm:px-5">
+        className={`relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none] focus-visible:outline-offset-[-2px] ${GUTTER}`}>
         {/* The rows have a box of their own: it is what the glide moves (the scroller itself is never transformed). */}
-        <div ref={rowsRef} data-ai-rows className="relative space-y-3">
+        <div ref={rowsRef} data-ai-rows className="relative space-y-4">
         {log.map((m, i) => {
           const typing = m.id === revealing
           if (m.from === 'me') {
@@ -455,7 +463,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                     English order number in an Arabic conversation (and the reverse)
                     align by its own text rather than by the page. The fill is the
                     logo's own orange (bg-brand is the older, darker one). */}
-                <div dir="auto" data-ai-mine className="inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-brand-bright px-3.5 py-2.5 text-start text-[0.9375rem] leading-relaxed text-ink sm:max-w-[75%]">
+                <div dir="auto" data-ai-mine className="inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-brand-bright px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-ink sm:max-w-[75%]">
                   {m.text}
                 </div>
               </div>
@@ -473,7 +481,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                       all of it at once. From 640px the line is capped at 36rem: on a wide screen an uncapped bubble
                       was 110 characters a line. */}
                   <div dir={ar ? 'rtl' : 'ltr'} data-ai-bubble onClick={typing ? finish : undefined}
-                    className="inline-block max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-es-md bg-slate-100 px-3.5 py-2.5 text-start text-[0.9375rem] leading-relaxed text-slate-800 sm:max-w-[min(75%,36rem)] dark:bg-slate-800 dark:text-slate-100">
+                    className="inline-block max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-es-md bg-slate-100 px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-slate-800 sm:max-w-[min(75%,36rem)] dark:bg-slate-800 dark:text-slate-100">
                     {typing ? <Reveal text={m.text} rtl={ar} onDone={finish} /> : m.text}
                   </div>
                 </div>
@@ -485,7 +493,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                 {m.retry && i === log.length - 1 && !busy && (
                   <div>
                     <button type="button" data-ai-retry onClick={() => send(m.retry, { again: true, from: 'retry' })}
-                      className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-3.5 text-sm font-semibold text-slate-800 hover:border-brand-bright dark:border-slate-600 dark:text-slate-100">
+                      className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-800 hover:border-brand-bright dark:border-slate-600 dark:text-slate-100">
                       <IconRetry size={16} />
                       {T.retry}
                     </button>
@@ -504,7 +512,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         {busy && (
           <div data-ai-thinking aria-hidden="true" className="ai-in flex items-end gap-2">
             <Mark />
-            <div className="ai-think inline-flex min-h-11 items-center rounded-2xl rounded-es-md bg-slate-100 px-3.5 text-[0.9375rem] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <div className="ai-think inline-flex min-h-11 items-center rounded-2xl rounded-es-md bg-slate-100 px-4 py-3 text-[0.9375rem] font-semibold leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {/* the dots stand on the line of the word, the way "...." is written after it */}
               <span className="inline-flex items-baseline gap-1.5">
                 <span data-ai-thinking-word>{slow ? T.stillThinking : T.thinking}</span>
@@ -528,7 +536,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           ref={trayRef}
           type="button"
           onClick={() => setReviewing(true)}
-          className="btn btn-primary mx-3 mb-1 mt-1 flex min-h-[44px] items-center justify-center gap-2 py-2 text-sm sm:mx-5"
+          className={`btn btn-primary my-1.5 flex min-h-[44px] items-center justify-center gap-2 py-2 text-sm ${GUTTER_X}`}
         >
           {t.assistant.order.review} · {lines.reduce((n, l) => n + l.qty, 0)}
         </button>
@@ -538,7 +546,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         <button
           type="button"
           onClick={() => { onClose(); navigate('/checkout') }}
-          className="btn btn-primary mx-3 mb-1 mt-1 flex min-h-11 items-center justify-center gap-2 py-2 text-sm sm:mx-5"
+          className={`btn btn-primary my-1.5 flex min-h-11 items-center justify-center gap-2 py-2 text-sm ${GUTTER_X}`}
         >
           {T.reviewBag.replace('{n}', cart.count)}
         </button>
@@ -549,10 +557,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           as wide as its half and 44px tall, so the four read as one block and none
           is a sliver beside a long one. */}
       {log.length < 2 && !busy && (
-        <div className="grid grid-cols-2 gap-2 px-3 pb-2 sm:flex sm:flex-wrap sm:px-5">
+        <div className={`grid grid-cols-2 gap-2.5 pb-3 sm:flex sm:flex-wrap ${GUTTER}`}>
           {T.starters.map((s) => (
             <button key={s} type="button" onClick={() => send(s, { from: 'chip' })}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-center text-[0.8125rem] font-medium leading-snug text-slate-600 hover:border-brand-bright hover:text-brand-bright dark:border-slate-600 dark:text-slate-300">
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3.5 py-2.5 text-center text-[0.8125rem] font-medium leading-snug text-slate-600 hover:border-brand-bright hover:text-brand-bright dark:border-slate-600 dark:text-slate-300">
               {s}
             </button>
           ))}
@@ -565,8 +573,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           Send buttons ~20px below the box they belong to, exactly when the
           shopper was at 450 characters and most likely to reach for Send. */}
       <form onSubmit={(e) => { e.preventDefault(); send(undefined, { from: 'button' }) }}
-        className="border-t border-slate-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 dark:border-slate-700">
-        <div className="flex items-end gap-2">
+        className={`border-t border-slate-200 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 dark:border-slate-700 ${GUTTER}`}>
+        <div className="flex items-end gap-2.5">
         <Mic lang={lang} T={T} disabled={busy}
              onHeard={(heard) => send(heard, { spoken: true, from: 'voice' })}
              onDenied={() => tell(T.micDenied)} />
@@ -638,7 +646,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             working, with nothing on screen to say why. The count appears for
             the last 50 and is read out when focus is in the box. */}
         {draft.length >= 450 && (
-          <p id="sporta-ai-left" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p id="sporta-ai-left" className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             {draft.length >= 500 ? T.charsFull : T.charsLeft(500 - draft.length)}
           </p>
         )}
@@ -962,7 +970,7 @@ function Mic({ lang, T, disabled, onHeard, onDenied }) {
 function OrderCard({ d, T, ar }) {
   const stage = T.stages[d.stage] ?? d.stage
   return (
-    <div className="mt-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700">
+    <div className="mt-3 rounded-xl border border-slate-200 p-3.5 text-xs dark:border-slate-700">
       <div className="font-mono font-bold">{d.track}</div>
       <dl className="mt-2 grid grid-cols-2 gap-1 text-slate-600 dark:text-slate-300">
         <dt>{T.amount}</dt><dd className="text-end font-semibold">{d.amount} {ar ? 'د.ك' : 'KWD'}</dd>
@@ -979,7 +987,7 @@ function OrderCard({ d, T, ar }) {
 // the sizes that have stock. "Order" puts the piece in the order being taken (AssistantOrder.jsx); nothing is ordered here.
 function ProductRow({ items, T, ar, lines, onAdd }) {
   return (
-    <div className="mt-2 space-y-2">
+    <div className="mt-3 space-y-2.5">
       {items.map((p) => <ProductCard key={p.slug} p={p} T={T} ar={ar} lines={lines} onAdd={onAdd} />)}
     </div>
   )
@@ -998,7 +1006,7 @@ function ProductCard({ p, T, ar, lines, onAdd }) {
   const price = Number(p.price_kwd ?? p.price)
 
   return (
-    <article aria-label={p.name} className="flex gap-3 rounded-xl border border-slate-200 p-2 text-xs dark:border-slate-700">
+    <article aria-label={p.name} className="flex gap-3 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700">
       {image ? (
         <img src={image} alt="" loading="lazy" decoding="async" width="72" height="88"
           className={`h-[88px] w-[72px] shrink-0 rounded-lg bg-slate-100 ${photoFit(image)} dark:bg-slate-800`}

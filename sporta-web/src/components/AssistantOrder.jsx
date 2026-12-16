@@ -203,7 +203,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
 
   return (
     <section aria-label={T.title} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
+      <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-3.5">
         <h3 ref={headingRef} tabIndex={-1} className="text-sm font-bold text-slate-800 focus:outline-none dark:text-slate-100">
           {T.title}{count ? ` · ${count}` : ''}
         </h3>
@@ -213,7 +213,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-5">
         {/* The lines: a photograph, the name and size in the shopper's language, a quantity, and a way out of the line. */}
         {lines.length === 0 ? (
           <p className="text-sm text-slate-600 dark:text-slate-300">{T.empty}</p>
@@ -343,7 +343,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
         {placing && <p role="status" className="text-sm font-semibold text-slate-700 dark:text-slate-200">{T.placing}</p>}
       </div>
 
-      <div className="border-t border-slate-200 p-3 dark:border-slate-700">
+      <div className="border-t border-slate-200 px-4 py-3.5 dark:border-slate-700">
         {/* aria-disabled, not disabled: a disabled button cannot take focus, so the reason it is not ready could never be read out.
             A click when the order is not ready says what is missing; a click when it is ready places it. */}
         <button type="button" onClick={() => (ready ? place() : explain())} aria-disabled={!ready || placing}

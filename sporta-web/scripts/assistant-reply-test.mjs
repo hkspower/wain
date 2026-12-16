@@ -721,7 +721,7 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
   is(empty.send[0] >= 44 && empty.send[1] >= 44 && (!empty.mic || (empty.mic[0] >= 44 && empty.mic[1] >= 44)), `${tag} Send and the microphone are 44px or more`, JSON.stringify([empty.send, empty.mic]))
   is(!!empty.sendName && (w < 640 ? empty.sendSvg && !empty.sendWord : empty.sendWord), `${tag} Send is ${w < 640 ? 'an arrow with its name for a screen reader' : 'the word'}`, JSON.stringify([empty.sendName, empty.sendSvg, empty.sendWord]))
   is(!empty.emoji && (empty.micSvg === null || empty.micSvg === true), `${tag} the controls are drawn icons, not emoji`, JSON.stringify([empty.emoji, empty.micSvg]))
-  is(empty.boxW >= (w === 320 ? 180 : w === 390 ? 250 : 400), `${tag} the question box has room`, `${empty.boxW}px`)
+  is(empty.boxW >= (w === 320 ? 180 : w === 390 ? 240 : 400), `${tag} the question box has room`, `${empty.boxW}px`)
   is(empty.boxBottom <= empty.vh, `${tag} the question box is on the screen`, `${empty.boxBottom} of ${empty.vh}`)
   is(empty.starters.length === 4 && empty.starters.every((s) => s[2] >= 44), `${tag} the four starters are 44px or more`, JSON.stringify(empty.starters))
   if (w < 640) is(new Set(empty.starters.map((s) => s[0])).size === 2 && new Set(empty.starters.map((s) => s[1])).size === 1, `${tag} two to a row, each as wide as the other`, JSON.stringify(empty.starters))
@@ -831,6 +831,52 @@ for (const [w, lang, mobile] of [[320, 'en', true], [390, 'ar', true], [1280, 'e
   await ctx.close()
 }
 
+// ------------------------------------------------------------ G. padding
+section('G. padding: one side gutter, roomy bubbles, no jump when the thinking row is replaced')
+// PADDING 1218 (owner: "make padding"): the mark in the header, the bubbles, the starter questions and the question
+// box start on ONE line (12px on a very small phone, 16px from 360px, 20px from 640px; measured from the panel's own
+// edge, because the panel is centred from 640px and has a 1px border there; from 640px the line the answers start
+// on is the Sporta mark beside them); a bubble is 16px by 12px inside; and the thinking row is exactly as
+// tall as a one-line answer, so the answer takes its place without moving what stands under it.
+const gutterOf = (w) => (w < 360 ? 12 : w < 640 ? 16 : 20)
+async function paddingProbe(page) {
+  return page.evaluate(() => {
+    const panel = document.querySelector('[role="region"]')
+    const pr = panel.getBoundingClientRect()
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    const edge = (el) => { const r = el.getBoundingClientRect(); return rtl ? pr.right - r.right : r.left - pr.left }
+    const bubble = document.querySelector('[data-ai-bubble]')
+    const bs = getComputedStyle(bubble)
+    // from 640px the Sporta mark stands beside each answer, so the line the answers start on is the mark's
+    const lead = document.querySelector('[data-ai-row="ai"] img')
+    const leader = lead && lead.getBoundingClientRect().width > 0 ? lead : bubble
+    const form = panel.querySelector('form')
+    const first = form.querySelector('.flex > :first-child')
+    const send = form.querySelector('button[type="submit"]')
+    const chip = [...panel.querySelectorAll('[data-ai-log] ~ div button')].find((b) => !b.closest('form'))
+    const sendEnd = rtl ? send.getBoundingClientRect().left - pr.left : pr.right - send.getBoundingClientRect().right
+    return {
+      mark: edge(panel.querySelector('header img')), bubble: edge(leader), chip: chip ? edge(chip) : null, first: edge(first), sendEnd,
+      padX: parseFloat(bs.paddingLeft), padY: parseFloat(bs.paddingTop), rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    }
+  })
+}
+for (const [w, h, lang, mobile] of [[320, 640, 'en', true], [390, 844, 'ar', true], [390, 844, 'en', true], [768, 1024, 'en', false], [1280, 800, 'ar', false]]) {
+  const { ctx, page } = await open({ w, h, lang, mobile, answers: [{ body: { reply: lang === 'ar' ? 'نعم، متوفر.' : 'Yes, it is.' }, delay: 200 }] })
+  const tag = `[${w} ${lang}]`
+  const g = await paddingProbe(page)
+  const want = gutterOf(w)
+  const near = (v) => Math.abs(v - (want * (w >= 640 ? g.rem / 16 : 1) + (w >= 640 ? 1 : 0))) <= 1.6
+  is([g.mark, g.bubble, g.chip, g.first, g.sendEnd].every((v) => v !== null && near(v)), `${tag} the header mark, the bubbles, the starters, the question row and Send all stand ${want}px from the panel's edges`, JSON.stringify(g))
+  is(g.padX >= 15.9 && g.padY >= 11.9, `${tag} a bubble is padded 16px by 12px inside`, `${g.padX} x ${g.padY}`)
+  await ask(page, lang === 'ar' ? 'هل متوفر' : 'is it in stock')
+  await page.waitForTimeout(2200)
+  const A = await rec(page)
+  const l = await last(page)
+  is(l.text.length > 3 && Math.abs(A.thinkRow.h - l.bubH) < 1.5, `${tag} the thinking row is as tall as a one-line answer (no jump when the answer takes its place)`, `${A.thinkRow.h}px then ${Math.round(l.bubH * 10) / 10}px`)
+  await ctx.close()
+}
+
 // ------------------------------------------------------------ mutations
 section('mutation checks: with each rule cut, its own check goes red')
 async function mutant(name, opts, probe) {
@@ -924,7 +970,9 @@ await mutant('the height of the page version is the old guess again (100dvh - 10
   })
 await mutant('the floor of the page version is tall again (the box falls under the fold of a small phone)',
   { css: '[role="region"][aria-label]{min-height:28rem !important}', w: 320, h: 568 },
-  async ({ page }) => (await page.evaluate((sel) => document.querySelector(sel).getBoundingClientRect().bottom > window.innerHeight, BOX)))
+  // the panel itself runs past the bottom of the screen (the box inside it stands a gutter above that edge, so the
+  // box alone would still look "on the screen" by a few pixels)
+  async ({ page }) => (await page.evaluate(() => document.querySelector('[role="region"]').getBoundingClientRect().bottom > window.innerHeight + 1)))
 await mutant('Send is the word on a phone again',
   { css: 'form button[type="submit"]{width:auto !important;padding:0 1.5rem !important} form button[type="submit"] span{display:inline !important}', w: 320, h: 640 },
   async ({ page }) => (await page.evaluate((sel) => Math.round(document.querySelector(sel).getBoundingClientRect().width), BOX)) < 180)
@@ -934,6 +982,16 @@ await mutant('the "View" link of a card is a sliver again',
     await ask(page, 'hoodies'); await page.waitForTimeout(2300)
     return (await page.evaluate(() => [...document.querySelectorAll('[data-ai-row] article a')].some((a) => { const r = a.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5 })))
   })
+
+await mutant('the header has a gutter of its own again (its mark no longer lines up with the bubbles)',
+  { css: '[role="region"] > header{padding-inline:28px !important}' },
+  async ({ page }) => { const g = await paddingProbe(page); return !(Math.abs(g.mark - g.bubble) <= 1.6) })
+await mutant('the bubbles are padded 14px by 10px again',
+  { css: '[data-ai-bubble]{padding:10px 14px !important}' },
+  async ({ page }) => { const g = await paddingProbe(page); return !(g.padX >= 15.9 && g.padY >= 11.9) })
+await mutant('the thinking row is shorter than a one-line answer',
+  { css: '[data-ai-thinking] > div:last-child{padding-block:0 !important}', answers: [{ body: { reply: 'Yes, it is.' }, delay: 200 }] },
+  async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const A = await rec(page); const l = await last(page); return !(Math.abs(A.thinkRow.h - l.bubH) < 1.5) })
 
 await browser.close()
 console.log(`\n${ok} passed, ${fail} failed`)
