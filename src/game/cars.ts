@@ -11190,6 +11190,7 @@ export function createCar(colors: CarColors): THREE.Group {
       if (!colors.fullStripe) {
         const st = new THREE.Mesh(new THREE.PlaneGeometry(stripeLen, BELT_STRIPE_H), stripe);
         st.position.set(sign * sideX, stripeY, stripeZ);
+        st.userData.decal = "beltline-stripe";
         st.rotation.y = flipY;
         group.add(st);
       }
@@ -11216,11 +11217,13 @@ export function createCar(colors: CarColors): THREE.Group {
       const r = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), roundel);
       r.position.set(x, d.creaseY + 0.12, roundelZ);
       r.rotation.y = flipY;
+      r.userData.decal = "door-roundel";
       group.add(r);
       if (colors.name) {
         const word = new THREE.Mesh(new THREE.PlaneGeometry(0.86, WORDMARK_H), nameDecal!);
         word.position.set(sign * (sideX + 0.004), d.creaseY - WORDMARK_DROP, roundelZ);
         word.rotation.y = flipY;
+        word.userData.decal = "wordmark";
         group.add(word);
       }
       // The crew's horned mark on the rear quarter, clear of the stripe
