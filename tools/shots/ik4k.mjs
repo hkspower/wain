@@ -268,9 +268,11 @@ results.lock = await shoot("lock", `
   // the car's forward turned through the steer angle about its up.
   const steerY = e.carBody.userData.wheels[0].rotation.y;
   const wf = a.fwd.clone().applyAxisAngle(a.up, steerY).setY(0).normalize();
-  const cam = a.pos.clone().add(wf.clone().multiplyScalar(6.5)).add(a.fwd.clone().multiplyScalar(1.5));
-  cam.y = a.pos.y + 0.75;
-  return { cam: cam.toArray(), look: [a.pos.x, a.pos.y + 0.55, a.pos.z], fov: 30, s: e.player.s, note: { scene: "full lock at 15 km/h, front quarter", lat } };
+  // Dead ahead and a little high, so both front tyres show their
+  // tread at their own angles and the bonnet does not hide the far one.
+  const cam = a.pos.clone().add(a.fwd.clone().multiplyScalar(6.0)).add(wf.clone().multiplyScalar(1.2));
+  cam.y = a.pos.y + 1.1;
+  return { cam: cam.toArray(), look: [a.pos.x, a.pos.y + 0.3, a.pos.z], fov: 30, s: e.player.s, note: { scene: "full lock at 15 km/h, both fronts from ahead", lat } };
   });
 `);
 
@@ -302,8 +304,10 @@ results.sweep = await shoot("sweep", `
   const rp = new V().setFromMatrixPosition(r.mesh.matrixWorld);
   const mid = a.pos.clone().add(rp).multiplyScalar(0.5);
   // Stays on the tarmac: past about 6 m the camera is behind the rail.
-  const cam = mid.clone().add(a.fwd.clone().multiplyScalar(7)).add(outside.multiplyScalar(-5.5));
-  cam.y = a.pos.y + 1.1;
+  // Further back and across, so the two cars sit side by side and the
+  // rival no longer covers the player car.
+  const cam = mid.clone().add(a.fwd.clone().multiplyScalar(11)).add(outside.multiplyScalar(-8.5));
+  cam.y = a.pos.y + 1.6;
   const rt = tilt(r.mesh);
   return { cam: cam.toArray(), look: [mid.x, a.pos.y + 0.55, mid.z], fov: 46, s: e.player.s,
     note: { scene: "Ras Al-Ard at 120 km/h, wheel straight", lat: e.player.lat, rivalLat: r.lat, rival: r.def.carId, rivalRoll: +(rt.roll*180/Math.PI).toFixed(2), rivalHubs: hubs(r.mesh), rivalFronts: fronts(r.mesh), rivalWing: r.mesh.userData.wing ? +r.mesh.userData.wing.rotation.x.toFixed(3) : null } };
