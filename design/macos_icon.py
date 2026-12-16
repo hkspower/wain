@@ -18,7 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 OUT = ROOT / "nokhatha_app" / "macos" / "AppIcon.appiconset"
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+from _browser import find_chrome
+CHROME = find_chrome()
 
 # Apple asks for each of these at 1x and 2x. 16@2x and 32@1x are both 32px of
 # pixels but different files: the OS picks by role, not only by size.

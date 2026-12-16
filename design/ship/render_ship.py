@@ -15,7 +15,9 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+sys.path.insert(0, str(HERE.parent))
+from _browser import find_chrome
+CHROME = find_chrome()
 
 
 def main():

@@ -5,7 +5,8 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = str(HERE.parent / "almuhallab")
 OUT  = HERE / "out" / "shots"; OUT.mkdir(parents=True, exist_ok=True)
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+from _browser import find_chrome
+CHROME = find_chrome()
 PORT = 8741; BASE = f"http://127.0.0.1:{PORT}"
 
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)

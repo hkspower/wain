@@ -221,7 +221,8 @@ def main() -> int:
         print("playwright missing — HTML written, PNGs skipped")
         return 0
 
-    chrome = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+    from _browser import find_chrome
+    chrome = find_chrome()
     with sync_playwright() as pw:
         br = pw.chromium.launch(executable_path=chrome)
         for name, w, h in written:

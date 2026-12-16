@@ -31,6 +31,8 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from _browser import find_chrome
 
 SEEK = """(t) => {
   // Seek every animation on the page to the same instant. Not just the ones
@@ -107,7 +109,7 @@ def main():
 
     with sync_playwright() as p:
         br = p.chromium.launch(
-            executable_path="/opt/pw-browsers/chromium-1194/chrome-linux/chrome",
+            executable_path=find_chrome(),
             args=["--force-color-profile=srgb", "--font-render-hinting=none",
                   "--disable-lcd-text"])
         page = br.new_page(viewport={"width": 1920, "height": 1080},

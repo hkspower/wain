@@ -11,7 +11,8 @@ import io, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 OUT = ROOT / "nokhatha_app" / "windows" / "runner" / "resources" / "app_icon.ico"
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+from _browser import find_chrome
+CHROME = find_chrome()
 
 # Windows uses every one of these; omitting the small ones is why some apps
 # look like mud in the taskbar.

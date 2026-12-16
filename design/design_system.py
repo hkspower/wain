@@ -24,7 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 OUT = ROOT / "design" / "design-system"
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+from _browser import find_chrome
+CHROME = find_chrome()
 
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
 

@@ -14,7 +14,8 @@ from playwright.sync_api import sync_playwright
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 ROOT = REPO / "almuhallab"
-CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+from _browser import find_chrome
+CHROME = find_chrome()
 PORT = 8751
 BASE = f"http://127.0.0.1:{PORT}"
 # index.html is the Almuhallab Code company site; النوخذة is a product inside
