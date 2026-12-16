@@ -41,7 +41,7 @@ export default function Shop() {
   const fromUrl = params.get('category')
   // The owner's categories from the backend (the bundled four until it answers).
   const categories = useCategories()
-  const [cat, setCat] = useState(() => (categories.some((c) => c.id === fromUrl) ? fromUrl : 'all'))
+  const [cat] = useState(() => (categories.some((c) => c.id === fromUrl) ? fromUrl : 'all'))
   // A category page names itself: its heading and its title are the category,
   // so /shop?category=men and /shop?category=women are not the same page to a
   // searcher. "All" keeps the shop's own heading.
@@ -132,9 +132,9 @@ export default function Shop() {
     <section className="mx-auto max-w-7xl px-4 py-12">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className={picked ? 'w-full text-center' : undefined}>
-          <h1 className={`font-extrabold text-slate-900 ${picked ? 'text-2xl md:text-[1.75rem]' : 'text-3xl'}`}>{pageName || t.shop.h1}</h1>
+          {/* The visible title is removed; the heading stays for screen readers and search engines. */}
+          <h1 className="sr-only">{pageName || t.shop.h1}</h1>
           <p className="mt-1 text-sm text-slate-600">{sorted.length} · KWD</p>
-          {!picked && <p className="mt-2 max-w-2xl text-slate-600">{t.shop.intro}</p>}
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
           {t.sort.label}
@@ -148,22 +148,6 @@ export default function Shop() {
             <option value="priceDesc">{t.sort.priceDesc}</option>
           </select>
         </label>
-      </div>
-
-      {/* The category filters sit on ONE row: they scroll sideways on a phone instead of wrapping onto a second line. */}
-      <div className="mb-8 flex flex-nowrap gap-2 overflow-x-auto pb-1">
-        {categories.map((c) => (
-          <button
-            key={c.id}
-            onClick={() => setCat(c.id)}
-            aria-pressed={cat === c.id}
-            className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition ${
-              cat === c.id ? 'bg-brand text-ink shadow' : 'bg-white text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            {c.name[lang]}
-          </button>
-        ))}
       </div>
 
       <h2 className="sr-only">{t.shop.gridHeading}</h2>
