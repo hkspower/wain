@@ -1831,3 +1831,13 @@ press feedback, screen fade, no tap flash or bounce. Not seen on a real phone. `
 the repo has no /account route; the owner has not answered the rollback question.** `/support` and `/exchange` redirected through `http://` (relative target): FIXED and DEPLOYED 13:22 UTC,
 `deploy-20261216T132227Z-a511f5b`, DEPLOY_OK (undo `compose --rollback` that name; `--only .htaccess`, 35,291 -> 35,316 bytes). Live check: `/support`, `/exchange`
 and `/support/` each answer 301 to `https://www.sporta.com.kw/returns` in one hop; `/returns` 200.
+
+**ROLLED BACK 2026-12-16 13:25 UTC (owner: "roll back the 11:39 deploy"): `compose --rollback deploy-20261216T113902Z-b4cdb74`, ROLLED_BACK** (5 files restored,
+the 34 assets that deploy added removed; health identical, products API 31). Why: after the 11:39 deploy `/account` answered "Page not found" (the 08:28 scan had
+"Quick registration"). Live check after the rollback (Playwright on the VPS, read-only): `/account` h1 "Quick registration" / "تسجيل سريع" again (title "Your Sporta
+account — Sporta", robots noindex, follow); `/shop?lang=en` serves entry `index-B2FPkYB6.js`. **The cause is NOT found: this repo has no /account route at any commit
+(`git log -S` on `src/App.jsx`), and the page served at 08:28 is not made by this source.** Side effect, said before it ran: the rollback restored the OLD copies of
+`index.html`, `sw.js`, `.htaccess`, `sporta-images.css` and `sporta-admin-brands.full.js`, so these are NOT live now: the 13:14 deploy (`aceaa09`: phone bottom bar,
+pull to refresh, sticky Save bars, 44 px links, Brands link) and the 13:22 `.htaccess` (`/support` and `/exchange` to https `/returns`), and everything of the 11:39
+deploy (`/exchange` + `/support` to Returns, category descriptions, related products, `/ai` layout, brand-bar fix, Live data chip). **Do NOT deploy the branch HEAD
+again before `/account` is understood: the repo storefront has no /account page, so a deploy of HEAD would very likely bring "Page not found" back.**
