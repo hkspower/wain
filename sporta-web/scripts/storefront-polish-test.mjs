@@ -81,7 +81,7 @@ const gridInfo = (long) => {
   const priceEq = Object.values(rows).every((ix) => new Set(ix.map((i) => { const p = cards[i].querySelector('.price-card'); return p ? Math.round(p.getBoundingClientRect().top - rect[i].top) : -1 })).size === 1)
   const nm = names.map((n) => {
     const c = getComputedStyle(n), r = n.getBoundingClientRect(), lh = parseFloat(c.lineHeight)
-    return { clamp: c.webkitLineClamp, overflow: c.overflow, h: r.height, lh, band: 2.9 * parseFloat(getComputedStyle(document.documentElement).fontSize), tt: c.textTransform, ls: c.letterSpacing, fs: parseFloat(c.fontSize), title: n.getAttribute('title'), text: n.textContent.trim(), wrapAnywhere: c.overflowWrap }
+    return { clamp: c.webkitLineClamp, overflow: c.overflow, h: r.height, lh, band: (document.documentElement.lang === 'ar' ? 3 : 2.9) * parseFloat(getComputedStyle(document.documentElement).fontSize), tt: c.textTransform, ls: c.letterSpacing, fs: parseFloat(c.fontSize), title: n.getAttribute('title'), text: n.textContent.trim(), wrapAnywhere: c.overflowWrap }
   })
   const leak = cards.some((c) => c.scrollWidth > c.clientWidth + 1)
   const btn = (sel) => [...g.querySelectorAll(sel)].filter((e) => e.checkVisibility()).map((e) => Math.round(Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)))
@@ -131,7 +131,7 @@ async function namesAndGrid(css, widths, pages, full) {
     const st = await s.p.evaluate(gridInfo, LONG[lang])
     await s.p.evaluate(TITLE_JS); await s.p.waitForTimeout(260)
     const titles = await s.p.evaluate(() => [...document.querySelectorAll('.catalog-card-name')].map((n) => [n.getAttribute('title'), n.textContent.replace(/\s+/g, ' ').trim()]))
-    is(st.nm.slice(0, 2).every((n) => n.h <= n.band + 1), `${T}: a long name stays inside the two-line band (2.9rem)`, st.nm.slice(0, 2).map((n) => `${n.h}/${n.lh}`).join(' '))
+    is(st.nm.slice(0, 2).every((n) => n.h <= n.band + 1), `${T}: a long name stays inside the two-line band (2.9rem, Arabic 3rem)`, st.nm.slice(0, 2).map((n) => `${n.h}/${n.lh}`).join(' '))
     is(!st.leak, `${T}: nothing leaves the card (a 60-character word)`)
     is(st.rowEq && st.priceEq, `${T}: the row stays level and the prices aligned with long names`)
     is(titles.length > 0 && titles.every(([t, x]) => t === x), `${T}: every card name carries its full name as title (${titles.length})`)

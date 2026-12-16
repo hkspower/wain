@@ -2642,6 +2642,11 @@ img.h-18.w-18.rounded-xl.object-cover {
   line-height: 1.6;
   text-wrap: balance;
 }
+/* [an-band] The two-line band the grid reserves for a name is 2.9rem (the Latin 14px x 1.35 x 2 lines). An Arabic name is 15px on a
+ * 1.6 line height, so two lines are 3rem: 1.6px over the band, which grew the card by that much whenever a name ran to two lines
+ * (storefront-polish: "a long name stays inside the two-line band"). Arabic only; the +.75rem is the link's own padding, as in
+ * sporta-grid.css. One name per card, so a card with a one-line name keeps the same height as its neighbour. */
+:root:lang(ar) .storefront-root .product-grid-card .catalog-card-info > a { min-height: calc(3rem + .75rem); }
 /* end ARABIC NAMES 1213 */
 
 /* NAME TITLE 1220 (owner, 2026-12-09, "improve name title"): the product name block read as two columns. The name and the price are
