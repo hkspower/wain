@@ -1,20 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import PlaceCard from "@/components/PlaceCard";
 import { categories, places, type Category } from "@/lib/places";
 
 export default function ExploreClient() {
-  const searchParams = useSearchParams();
-  const initialCategory = searchParams.get("category");
-
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<Category | "All">(
-    categories.some((c) => c.name === initialCategory)
-      ? (initialCategory as Category)
-      : "All"
-  );
+  const [category, setCategory] = useState<Category | "All">("All");
+
+  // A link such as /en/explore?category=Culture opens that filter. It is
+  // read after the page has loaded, not during render: useSearchParams()
+  // in render made the production build skip server rendering for the whole
+  // page, so the HTML a search engine or a slow phone got was empty (no
+  // title, no places). Now the server sends every place and the filter
+  // narrows it once the script runs.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("category");
+    const match = categories.find((c) => c.name === wanted);
+    if (match) setCategory(match.name);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
