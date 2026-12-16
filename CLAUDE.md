@@ -1841,3 +1841,8 @@ account — Sporta", robots noindex, follow); `/shop?lang=en` serves entry `inde
 pull to refresh, sticky Save bars, 44 px links, Brands link) and the 13:22 `.htaccess` (`/support` and `/exchange` to https `/returns`), and everything of the 11:39
 deploy (`/exchange` + `/support` to Returns, category descriptions, related products, `/ai` layout, brand-bar fix, Live data chip). **Do NOT deploy the branch HEAD
 again before `/account` is understood: the repo storefront has no /account page, so a deploy of HEAD would very likely bring "Page not found" back.**
+
+**DEPLOYED 2026-12-16 13:39 UTC (owner: "2" = only the `.htaccess` redirect after the rollback): `deploy-20261216T133951Z-2cd5cab`, DEPLOY_OK** (undo
+`compose --rollback deploy-20261216T133951Z-2cd5cab`; `--only .htaccess`, 35,156 -> 35,316 bytes, health identical, products 31). The live `.htaccess` is now the
+branch's (the 11:39 redirect rule + the https target); every other live file is the pre-11:39 state (see the ROLLED BACK note above). Live check (fetch job, deleted):
+`/support`, `/support/` and `/exchange` answer 301 to `https://www.sporta.com.kw/returns` in one hop; `/returns`, `/account`, `/account?lang=en`, `/shop` 200.
