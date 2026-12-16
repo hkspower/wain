@@ -1,3 +1,4 @@
+import { preconnect, prefetchDNS } from "react-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CookieNotice from "@/components/CookieNotice";
@@ -23,6 +24,17 @@ export function RootShell({
   // already be done by then; nothing is emitted for the same-origin
   // default, for the same reason nothing is emitted for a localhost hub.
   const assetOrigin = assetHintOrigin();
+  // The hints go out through React's resource-hint calls, which put the
+  // <link> tags in the document <head> for us. They used to be written as
+  // JSX <head> elements here, and that is not allowed to be rendered more
+  // than once: with both a hub and an asset host set, the layout produced
+  // two, and a build with a hub set at all failed to prerender /game in
+  // the static export ("The <head> tag may only be rendered once").
+  for (const origin of [hubOrigin, assetOrigin]) {
+    if (!origin) continue;
+    prefetchDNS(origin);
+    preconnect(origin, { crossOrigin: "anonymous" });
+  }
   return (
     // The font variables go on <html>, not <body>: the composed stacks in
     // globals.css live at :root and reference them, and a var() that is
@@ -51,18 +63,6 @@ export function RootShell({
         a hint for a host that needs no resolution is markup that costs a
         parse and buys nothing.
       */}
-      {hubOrigin && (
-        <head>
-          <link rel="dns-prefetch" href={hubOrigin} />
-          <link rel="preconnect" href={hubOrigin} crossOrigin="anonymous" />
-        </head>
-      )}
-      {assetOrigin && (
-        <head>
-          <link rel="dns-prefetch" href={assetOrigin} />
-          <link rel="preconnect" href={assetOrigin} crossOrigin="anonymous" />
-        </head>
-      )}
       <body className="flex min-h-screen flex-col font-sans">
         <Navbar lang={lang} />
         <main className="flex-1">{children}</main>
