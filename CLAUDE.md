@@ -1828,5 +1828,6 @@ the Brands "View on site" link is 44 px (add-on), and APP FEEL 1217 in `src/admi
 (Overview, Orders, Catalogue, Inventory, Menu), pull to refresh (remounts the screen; off on Settings, with a dialog, the drawer or a focused field),
 press feedback, screen fade, no tap flash or bounce. Not seen on a real phone. `profiles-screen-test` shell budget raised 35% -> 37%.
 **Still open: live `/account` answered "Page not found" after `deploy-20261216T113902Z-b4cdb74` (it showed the account page at 08:28 UTC); cause not found,
-the repo has no /account route; the owner has not answered the rollback question.** `/support` and `/exchange` redirect to `http://` (relative
-`RewriteRule` target in `public/.htaccess`; fix = absolute `https://www.sporta.com.kw/returns`, not made).
+the repo has no /account route; the owner has not answered the rollback question.** `/support` and `/exchange` redirected through `http://` (relative target): FIXED and DEPLOYED 13:22 UTC,
+`deploy-20261216T132227Z-a511f5b`, DEPLOY_OK (undo `compose --rollback` that name; `--only .htaccess`, 35,291 -> 35,316 bytes). Live check: `/support`, `/exchange`
+and `/support/` each answer 301 to `https://www.sporta.com.kw/returns` in one hop; `/returns` 200.
