@@ -255,7 +255,7 @@
         var warn = shown && m === 0
         box.appendChild(el('span', '', line + (warn ? tr(' — this brand opens an empty page', ' — هذه العلامة تفتح صفحة فارغة') : ''), warn ? WARN : CALM))
       }
-      var a = el('a', '', tr('View on site ↗', 'عرض في الموقع ↗'), 'color:var(--admin-action, #b34d00);font-weight:700;text-decoration:none;white-space:nowrap')
+      var a = el('a', '', tr('View on site ↗', 'عرض في الموقع ↗'), 'color:var(--admin-action, #b34d00);font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;padding:0 .25rem')
       a.href = '/shop?brand=' + encodeURIComponent(slug)
       a.target = '_blank'
       a.rel = 'noopener'
