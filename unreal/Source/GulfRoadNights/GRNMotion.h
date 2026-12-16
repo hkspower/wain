@@ -28,7 +28,7 @@ namespace GRNMotion
 	constexpr double RollRefAccel = 14.0;
 	constexpr double PitchPerAccel = 0.0039;
 	constexpr double PitchDiveMax = 0.045;
-	constexpr double PitchSquatMax = -0.02;
+	constexpr double PitchSquatMax = -0.033;
 	constexpr double RollK = 95.0;
 	constexpr double RollC = 13.5;
 	constexpr double PitchK = 120.0;

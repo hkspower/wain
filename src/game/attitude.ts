@@ -43,9 +43,12 @@ export const ATTITUDE = {
   pitchPerAccel: 0.0039,
   /** The nose-down clamp: braking. */
   pitchDiveMax: 0.045,
-  /** The nose-up clamp: launching. Less, because squat is stiffer than
-   *  dive on any car with an engine over the driven axle. */
-  pitchSquatMax: -0.02,
+  /** The nose-up clamp: launching. Less than the dive, because squat is
+   *  stiffer than dive on any car with an engine over the driven axle.
+   *  Was -0.02 (1.1 degrees), which a launch hit at 0.5 g and then sat
+   *  flat on; -0.033 (1.9 degrees) is the most the suspension stroke
+   *  test takes before it adds failures (-0.035 added two). */
+  pitchSquatMax: -0.033,
   /** Spring and damper on each axis. Slightly underdamped (ζ 0.69 roll,
    *  0.73 pitch) so a quick flick leaves the shell rocking for a beat
    *  the way a real one does. */
