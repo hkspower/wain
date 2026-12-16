@@ -148,11 +148,8 @@
   }
 }
 
-/* [sizes-home-2] */
-@media (max-width: 767px) {
-  .campaign-home .campaign-brand-bar { padding-block: .5rem; }
-  .campaign-home .campaign-brand-bar .campaign-brand-bar__heading { margin-block-end: .5rem; }
-}
+/* [sizes-home-2] removed 2026-12-17: the brand strip's padding rule changed nothing once BRANDS-1119 held the strip level (118px with or
+ * without it, measured by scripts/sizes-screen-test.mjs). */
 
 /* [sizes-home-3] */
 @media (min-width: 768px) {

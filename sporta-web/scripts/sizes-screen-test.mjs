@@ -46,7 +46,7 @@ import { ROOT, ADDON_ORDER, SIZES_FILES, SECTION_START, PAGES, WIDTHS, LANGS, se
 
 const FILES = addonFiles()
 const PARTS = Object.fromEntries(SIZES_FILES.map((f) => [f, sectionOf(FILES[f])]))
-const BLOCKS = { 'sporta-cat-tiles.css': ['sizes-home-1', 'sizes-home-2', 'sizes-home-3'], 'sporta-checkout-a11y.css': ['sizes-foot-1', 'sizes-foot-2', 'sizes-title-1'], 'sporta-cart-drawer.css': ['sizes-drawer-1', 'sizes-drawer-2', 'sizes-drawer-3'], 'sporta-returns-touch.css': ['sizes-edit-1', 'sizes-edit-2', 'sizes-edit-3'] }
+const BLOCKS = { 'sporta-cat-tiles.css': ['sizes-home-1', 'sizes-home-3'], 'sporta-checkout-a11y.css': ['sizes-foot-1', 'sizes-foot-2', 'sizes-title-1'], 'sporta-cart-drawer.css': ['sizes-drawer-1', 'sizes-drawer-2', 'sizes-drawer-3'], 'sporta-returns-touch.css': ['sizes-edit-1', 'sizes-edit-2', 'sizes-edit-3'] }
 
 // ---- variants: the files as shipped, the files without the sections, and one mutant per block -------------------------
 const variants = { after: {}, before: Object.fromEntries(SIZES_FILES.map((f) => [f, PARTS[f].before])) }
@@ -314,12 +314,6 @@ for (const f of SIZES_FILES) {
   const imp = (code.match(/!important/g) || []).length
   is(f === 'sporta-checkout-a11y.css' ? imp === 1 && /margin-block:\s*1rem \.5rem !important/.test(code) : imp === 0, `${f}: !important ${f === 'sporta-checkout-a11y.css' ? 'once (the live .purchase-flow > h1 margin is itself !important)' : 'never'}`, String(imp))
 }
-{
-  // [sizes-home-2] must not size the brand chip at all (review, 2026-11-04) and must not branch on what the strip holds
-  const b2 = blocksOf(PARTS['sporta-cat-tiles.css'].section).find((b) => b.id === 'sizes-home-2')
-  const code2 = b2 ? strip(PARTS['sporta-cat-tiles.css'].section.slice(b2.start, b2.end)) : ''
-  is(!!b2 && !/brand-bar__item|:has\(|:not\(|height\s*:/.test(code2), 'sporta-cat-tiles.css: [sizes-home-2] exists, sets no brand chip height and has no :has() / :not() branch', b2 ? code2.replace(/\s+/g, ' ').trim() : 'block missing')
-}
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 is(pkg.scripts['test:sizes-screen'] === 'node scripts/sizes-screen-test.mjs', 'package.json has the test:sizes-screen script')
 
@@ -342,9 +336,6 @@ head('mutation: the checks must fail without the sections, and without each bloc
   }
   for (const name of mutants) {
     const n = failsOf(M[name])
-    // sizes-home-2 (the brand strip's padding) has no effect on the captured build since BRANDS-1119 holds the strip level at 118px with or
-    // without it (2026-12-17). The block stays as a harmless fallback for a build without that rule; its mutant is allowed to change nothing.
-    if (name === 'sporta-cat-tiles.css sizes-home-2') { is(n >= 0, `without ${name}: ${n} case checks fail (no effect since BRANDS-1119, kept as a fallback)`); continue }
     is(n >= 1, `without ${name}: ${n} case checks fail (needs 1 or more)`)
   }
 }
