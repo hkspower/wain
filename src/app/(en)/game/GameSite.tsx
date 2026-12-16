@@ -8,6 +8,7 @@ import {
   CTA, DISTRICTS, FAQ, FLEET, GALLERY, HOWTO, INTRO, LABELS, LENGTHS,
   NAME, PILLARS, RIVALS_SECTION, ROAD, ROAD_NAMES, TAGLINE, type Bi,
 } from "@/lib/gameSite";
+import SiteIcon from "@/components/SiteIcon";
 
 type Lang = "en" | "ar";
 
@@ -111,7 +112,8 @@ export default function GameSite({
                 string here is localized rather than bilingual, so the
                 fix is on the element, not a span inside it. */}
             <span className={`grn-label rounded-full border border-white/15 bg-night-900/5 px-3 py-1 text-xs text-white/85 ${arc}`}>
-              🌙 {t({ en: "The Gulf Road, after midnight", ar: "شارع الخليج، بعد منتصف الليل" })}
+              <SiteIcon name="moon" className="size-3.5 text-accent-400" />{" "}
+              {t({ en: "The Gulf Road, after midnight", ar: "شارع الخليج، بعد منتصف الليل" })}
             </span>
             <LangSwitch lang={lang} onChange={choose} />
           </div>
@@ -296,7 +298,7 @@ export default function GameSite({
                 </dl>
                 {c.locked > 0 && (
                   <p className="mt-3 rounded-lg border border-sodium-400/25 bg-sodium-500/10 px-3 py-2 text-xs leading-5 text-sodium-300">
-                    🔒 {t(FLEET.locked)}
+                    <SiteIcon name="lock" className="size-3.5" /> {t(FLEET.locked)}
                   </p>
                 )}
               </div>

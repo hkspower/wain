@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { SITE } from "@/lib/site";
 import { AR } from "@/lib/i18n";
+import SiteIcon from "@/components/SiteIcon";
 
 /** Pages that exist in both languages, by their Arabic address. */
 const BILINGUAL_AR = ["/", "/about", "/explore"];
@@ -37,7 +38,7 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
 
   const twin = twinOf(lang, pathname);
 
-  const links = ar
+  const links: { href: string; label: string; icon?: string }[] = ar
     ? [
         { href: "/explore", label: AR.nav.places },
         { href: "/game", label: AR.nav.game },
@@ -48,7 +49,7 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
     : [
         { href: "/en/explore", label: "Places" },
         { href: "/game", label: "The Game" },
-        { href: "/race", label: "Race 🏁" },
+        { href: "/race", label: "Race", icon: "flag" },
         { href: "/hub", label: "Online Hub" },
         { href: "/en/about", label: "About" },
       ];
@@ -77,9 +78,10 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-night-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white/85 transition hover:bg-night-700 hover:text-white"
             >
               {link.label}
+              {link.icon && <SiteIcon name={link.icon} className="size-4 text-accent-400" />}
             </Link>
           ))}
         </div>
@@ -103,6 +105,7 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
               {links.map((link) => (
                 <Link key={link.href} href={link.href} className="site-menu-link">
                   {link.label}
+                  {link.icon && <SiteIcon name={link.icon} className="ml-1.5 size-4 text-accent-400" />}
                 </Link>
               ))}
               {twin && (

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import PlaceCard from "@/components/PlaceCard";
 import { getPlace, getPlacesByCategory, places } from "@/lib/places";
+import SiteIcon from "@/components/SiteIcon";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -47,9 +48,10 @@ export default async function PlacePage({ params }: Props) {
       <div
         className={`relative flex h-64 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br ${place.gradient} shadow-lg`}
       >
-        <span className="text-8xl drop-shadow-lg">{place.emoji}</span>
-        <span className="absolute right-4 top-4 rounded-full bg-night-900/90 px-3 py-1.5 text-sm font-bold text-white backdrop-blur">
-          ⭐ {place.rating.toFixed(1)}
+        <span className="text-white drop-shadow-lg"><SiteIcon emoji={place.emoji} className="size-28" /></span>
+        <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-night-900/90 px-3 py-1.5 text-sm font-bold text-white backdrop-blur">
+          <SiteIcon name="star" className="size-4 text-accent-400" />
+          {place.rating.toFixed(1)}
         </span>
       </div>
 
@@ -73,27 +75,39 @@ export default async function PlacePage({ params }: Props) {
         </div>
       </div>
 
-      <p className="mt-2 flex items-center gap-1.5 text-white/75">📍 {place.area}, Kuwait</p>
+      <p className="mt-2 flex items-center gap-1.5 text-white/75">
+        <SiteIcon name="pin" className="size-4 text-accent-400" />
+        {place.area}, Kuwait
+      </p>
 
       <p className="mt-6 text-lg leading-relaxed text-white/85">{place.description}</p>
 
       {/* Info grid */}
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
-          <h2 className="site-h font-bold text-white">✨ Highlights</h2>
+          <h2 className="site-h flex items-center gap-2 font-bold text-white">
+            <SiteIcon name="sparkle" className="size-5 text-accent-400" />
+            Highlights
+          </h2>
           <ul className="mt-3 space-y-2">
             {place.highlights.map((h) => (
               <li key={h} className="flex items-start gap-2 text-sm text-white/85">
-                <span className="mt-0.5 text-accent-400">✓</span>
+                <SiteIcon name="check" className="mt-0.5 size-4 text-accent-400" />
                 {h}
               </li>
             ))}
           </ul>
         </div>
         <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
-          <h2 className="site-h font-bold text-white">🕐 Best time to visit</h2>
+          <h2 className="site-h flex items-center gap-2 font-bold text-white">
+            <SiteIcon name="clock" className="size-5 text-accent-400" />
+            Best time to visit
+          </h2>
           <p className="mt-3 site-card-text">{place.bestTime}</p>
-          <h2 className="site-h mt-6 font-bold text-white">💰 Price level</h2>
+          <h2 className="site-h mt-6 flex items-center gap-2 font-bold text-white">
+            <SiteIcon name="coins" className="size-5 text-accent-400" />
+            Price level
+          </h2>
           <p className="mt-3 site-card-text">
             {["Budget-friendly", "Moderate", "Treat yourself"][place.priceLevel - 1]}
           </p>

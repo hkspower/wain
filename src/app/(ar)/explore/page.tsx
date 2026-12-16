@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AR, AR_AREAS, AR_CATEGORIES } from "@/lib/i18n";
 import { PLACES_AR } from "@/lib/places.ar";
 import { places } from "@/lib/places";
+import SiteIcon from "@/components/SiteIcon";
 
 export const metadata: Metadata = {
   title: "الأماكن",
@@ -27,9 +28,10 @@ export default function ArabicExplore() {
               className="group overflow-hidden rounded-2xl border border-white/10 bg-night-900 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
               <div className={`relative flex h-40 items-center justify-center bg-gradient-to-br ${p.gradient}`}>
-                <span className="text-6xl drop-shadow-md transition group-hover:scale-110">{p.emoji}</span>
-                <span className="absolute start-3 top-3 rounded-full bg-night-900/90 px-2.5 py-1 text-xs font-semibold text-white/85">
-                  ⭐ {p.rating.toFixed(1)}
+                <span className="text-white drop-shadow-md transition group-hover:scale-110"><SiteIcon emoji={p.emoji} className="size-16" /></span>
+                <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-night-900/90 px-2.5 py-1 text-xs font-semibold text-white/85">
+                  <SiteIcon name="star" className="size-3.5 text-accent-400" />
+                  {p.rating.toFixed(1)}
                 </span>
               </div>
               <div className="p-4">

@@ -86,7 +86,7 @@ export default function AboutPage() {
         <div className="mt-12">
           <Link
             href="/race"
-            className="inline-block rounded-xl bg-accent-600 px-6 py-3 font-semibold text-white shadow-md shadow-accent-600/20 transition hover:bg-accent-700"
+            className="inline-block rounded-xl bg-accent-600 px-6 py-3 font-semibold text-accent-950 shadow-md shadow-accent-600/20 transition hover:bg-accent-500"
           >
             Play now →
           </Link>

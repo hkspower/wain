@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Place } from "@/lib/places";
+import SiteIcon from "@/components/SiteIcon";
 
 // Used on the English pages only, so it links to the English place page (the
 // Arabic one is at /places/<slug>). `heading` is the level of the place name:
@@ -15,11 +16,12 @@ export default function PlaceCard({ place, heading = "h3" }: { place: Place; hea
         className={`relative flex h-40 items-center justify-center bg-gradient-to-br ${place.gradient}`}
       >
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-night-950/55 via-night-950/10 to-transparent" />
-        <span className="relative text-6xl drop-shadow-md transition group-hover:scale-110">
-          {place.emoji}
+        <span className="relative text-white drop-shadow-md transition group-hover:scale-110">
+          <SiteIcon emoji={place.emoji} className="size-16" />
         </span>
-        <span className="absolute right-3 top-3 rounded-full bg-night-900/90 px-2.5 py-1 text-xs font-semibold text-white/85 backdrop-blur">
-          ⭐ {place.rating.toFixed(1)}
+        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-night-900/90 px-2.5 py-1 text-xs font-semibold text-white/85 backdrop-blur">
+          <SiteIcon name="star" className="size-3.5 text-accent-400" />
+          {place.rating.toFixed(1)}
         </span>
       </div>
 
@@ -45,7 +47,10 @@ export default function PlaceCard({ place, heading = "h3" }: { place: Place; hea
           <span className="rounded-full bg-night-800 px-2.5 py-1 font-medium text-accent-400">
             {place.category}
           </span>
-          <span>📍 {place.area}</span>
+          <span className="inline-flex items-center gap-1">
+            <SiteIcon name="pin" className="size-3.5 text-accent-400" />
+            {place.area}
+          </span>
         </div>
       </div>
     </Link>

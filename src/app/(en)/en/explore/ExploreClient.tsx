@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import PlaceCard from "@/components/PlaceCard";
 import { categories, places, type Category } from "@/lib/places";
+import SiteIcon from "@/components/SiteIcon";
 
 export default function ExploreClient() {
   const [query, setQuery] = useState("");
@@ -48,7 +49,7 @@ export default function ExploreClient() {
       {/* Search */}
       <div className="relative mb-6">
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/85">
-          🔎
+          <SiteIcon name="search" className="size-5" />
         </span>
         <input
           type="search"
@@ -66,7 +67,7 @@ export default function ExploreClient() {
           onClick={() => setCategory("All")}
           className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
             category === "All"
-              ? "bg-accent-600 text-white shadow-sm"
+              ? "bg-accent-600 text-accent-950 shadow-sm"
               : "border border-white/15 bg-night-900 text-white/85 hover:border-accent-800 hover:text-accent-400"
           }`}
         >
@@ -76,13 +77,14 @@ export default function ExploreClient() {
           <button
             key={cat.name}
             onClick={() => setCategory(cat.name)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition ${
               category === cat.name
-                ? "bg-accent-600 text-white shadow-sm"
+                ? "bg-accent-600 text-accent-950 shadow-sm"
                 : "border border-white/15 bg-night-900 text-white/85 hover:border-accent-800 hover:text-accent-400"
             }`}
           >
-            {cat.emoji} {cat.name}
+            <SiteIcon emoji={cat.emoji} className="size-4" />
+            {cat.name}
           </button>
         ))}
       </div>
@@ -96,7 +98,9 @@ export default function ExploreClient() {
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-white/15 py-20 text-center">
-          <p className="text-4xl">🤷</p>
+          <p className="flex justify-center text-accent-400">
+            <SiteIcon name="empty" className="size-12" />
+          </p>
           <h2 className="site-h mt-4 text-lg font-bold text-white">No places found</h2>
           <p className="mt-1 text-white/75 site-copy">
             Try a different search or category — Kuwait has more to offer!
@@ -106,7 +110,7 @@ export default function ExploreClient() {
               setQuery("");
               setCategory("All");
             }}
-            className="mt-6 rounded-xl bg-accent-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-700"
+            className="mt-6 rounded-xl bg-accent-600 px-5 py-2.5 text-sm font-semibold text-accent-950 transition hover:bg-accent-500"
           >
             Clear filters
           </button>

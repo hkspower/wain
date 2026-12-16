@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE, copyrightLine } from "@/lib/site";
 import { AR } from "@/lib/i18n";
+import SiteIcon from "@/components/SiteIcon";
 
 export default function Footer({ lang }: { lang: "en" | "ar" }) {
   const ar = lang === "ar";
@@ -38,10 +39,13 @@ export default function Footer({ lang }: { lang: "en" | "ar" }) {
         <p className="mt-8 text-center text-xs text-white/85">
           {ar ? (
             <span dir="rtl" lang="ar">
-              © {new Date().getFullYear()} {SITE.nameAr}. {AR.footer.rights}. {AR.footer.madeIn} 🇰🇼
+              © {new Date().getFullYear()} {SITE.nameAr}. {AR.footer.rights}. {AR.footer.madeIn} <SiteIcon name="flag-kw" className="size-4" />
             </span>
           ) : (
-            <>{copyrightLine()} Made with ❤️ in Kuwait 🇰🇼</>
+            <>
+              {copyrightLine()} Made with <SiteIcon name="heart" className="size-3.5 text-accent-400" label="love" /> in Kuwait{" "}
+              <SiteIcon name="flag-kw" className="size-4" label="Kuwait" />
+            </>
           )}
         </p>
       </div>

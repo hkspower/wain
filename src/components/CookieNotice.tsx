@@ -57,7 +57,7 @@ export default function CookieNotice({ lang }: { lang: "en" | "ar" }) {
         <button
           type="button"
           onClick={accept}
-          className="shrink-0 rounded-lg bg-accent-600 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-accent-700 sm:px-5 sm:py-2"
+          className="shrink-0 rounded-lg bg-accent-600 px-4 py-1.5 text-sm font-semibold text-accent-950 transition hover:bg-accent-500 sm:px-5 sm:py-2"
         >
           {ar ? "حسنا" : "OK"}
         </button>
