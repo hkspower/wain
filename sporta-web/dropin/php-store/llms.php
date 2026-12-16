@@ -103,7 +103,7 @@ function sporta_llms_document(array $products, ?array $rules, ?array $owner = nu
 - Website: {$o}
 - Shop: {$o}/shop
 - Catalogue (every current product, with a PDF): {$o}/catalogue
-- Instagram: https://www.instagram.com/sporta.kw
+- Instagram: https://www.instagram.com/sporta.sportwear
 - TikTok: https://www.tiktok.com/@sporta.kw
 - WhatsApp / Phone: +965 2209 1914 (https://wa.me/96522091914)
 - Email: cs@sporta.com.kw

@@ -29,7 +29,7 @@ const ASSISTANT_FAQ_OPERATOR_EN = 'Al-Muhallab Co. for Designing and Programming
 const ASSISTANT_FAQ_OPERATOR_AR = 'شركة المهلب لتصميم وبرمجة البرمجيات الخاصة';
 const ASSISTANT_FAQ_LICENCE = '30199/2023';
 // The storefront's own footer links; /backends -> Site content replaces them when the owner saves others.
-const ASSISTANT_FAQ_SOCIAL = ['instagram' => 'https://www.instagram.com/sporta.kw', 'tiktok' => 'https://www.tiktok.com/@sporta.kw',
+const ASSISTANT_FAQ_SOCIAL = ['instagram' => 'https://www.instagram.com/sporta.sportwear', 'tiktok' => 'https://www.tiktok.com/@sporta.kw',
                               'snapchat' => '', 'x' => ''];
 
 // THE SIZE GUIDE, as the product page prints it (one table, in centimetres, S to XL: the page has no row for 2XL and

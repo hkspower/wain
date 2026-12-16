@@ -22,7 +22,7 @@ export default function Footer() {
           <p className="max-w-md text-sm text-slate-400">{t.footer.tagline}</p>
           <div className="flex items-center gap-3">
             {[
-              { href: 'https://www.instagram.com/sporta.kw', key: 'instagram', label: t.a11y.instagram, Icon: IconInstagram },
+              { href: 'https://www.instagram.com/sporta.sportwear', key: 'instagram', label: t.a11y.instagram, Icon: IconInstagram },
               { href: 'https://www.tiktok.com/@sporta.kw', key: 'tiktok', label: t.a11y.tiktok, Icon: IconTikTok },
               { href: 'https://wa.me/96522091914', key: 'whatsapp', label: t.a11y.whatsapp, Icon: IconWhatsApp },
             ].map((s) => (
