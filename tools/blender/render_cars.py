@@ -116,6 +116,8 @@ ap.add_argument("--wheel", default="", help="close-up of the near front wheel: '
 ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
+ap.add_argument("--facade", default="35,6",
+                help="the windows shot's view, 'azimuth,elevation' in degrees (default 35,6); a negative azimuth looks from the other side")
 ap.add_argument("--lamp-boost", type=float, default=1.0,
                 help="multiplies the emission of the tail-lamp materials (taillamp-*)")
 ap.add_argument("--paints-file", default="", help="JSON from tools/shots/export-paints.mjs")
@@ -240,7 +242,8 @@ def studio(mn, mx, car_id=None):
         # the middle. Sized to the model, so a tall block and a car both fill the frame.
         L, H = float(mx.y - mn.y), float(mx.z - mn.z)
         aim = (float((mn.x + mx.x) / 2), float((mn.y + mx.y) / 2), float(mn.z + 0.55 * H))
-        v = studio_def.view_dir(35.0, 6.0)
+        fa, fe = (float(x) for x in args.facade.split(","))
+        v = studio_def.view_dir(fa, fe)
         dist = 1.1 * max(L, H, float(mx.x - mn.x))
         loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "door":
