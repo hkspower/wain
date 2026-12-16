@@ -6746,7 +6746,7 @@
         // The phone row is a grid of equal columns sized for the tabs there were (sporta-bag-touch.css [menu-3]: five; the CATALOGUE tab: six). One
         // column per tab, the label a little smaller and the padding a little less so the row still fits one line from 360 px; below that it scrolls
         // inside itself, without a scrollbar, as it already did.
-        addStyle('sporta-ai-nav-css', '.app-header .navbar-secondary ul [data-sporta-ai-tab] button{background:none;border:0;cursor:pointer;font-family:inherit;color:inherit}'
+        addStyle('sporta-ai-nav-css', '.app-header .navbar-secondary ul [data-sporta-ai-tab] button{background:none;border:0;cursor:pointer;font-family:inherit;color:inherit;padding-inline:.25rem}'
           // MONO-1112 (sporta-ui-colours.css rule 2) paints every text inside the header white with !important, so the orange has to be !important too
           // and more specific: the "AI", the open tab and a hovered tab (a pointer that can hover) are the logo orange, as the build's own tabs would be
           + '.storefront-root .app-header .navbar-secondary ul [data-sporta-ai-tab] .sporta-ai-tab__ai,.storefront-root .app-header .navbar-secondary ul [data-sporta-ai-tab] button[aria-expanded="true"]{color:var(--brand-bright,#ff7b17) !important}'
