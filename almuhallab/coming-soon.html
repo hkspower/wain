@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#6f3f1c" />
+  <meta name="robots" content="noindex" />
+  <title>قريباً — المهلب كود | Coming soon</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="canonical" href="https://www.almuhallab-code.com/coming-soon.html" />
+  <style>
+    /* Cairo (SIL OFL), bundled: the same faces as the rest of the site. */
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:400;
+      font-display:swap; src:url("fonts/cairo-400.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:500;
+      font-display:swap; src:url("fonts/cairo-500.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:600;
+      font-display:swap; src:url("fonts/cairo-500.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:700;
+      font-display:swap; src:url("fonts/cairo-700.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:800;
+      font-display:swap; src:url("fonts/cairo-800.woff2") format("woff2"); }
+    :root {
+      color-scheme: light;   /* the site is white on every device, dark preference included */
+      --bg: #ffffff;
+      --panel: #ffffff;
+      --panel-2: #f1f4f8;
+      --border: #959fab; --dot-js: #836407; --code-dim: #5e6979; --warn-bg: #ffffff; --info: #1964ce; --good: #02783d; --border-input: #7c858c; --panel-3: #e6ebf1;
+      --text: #1b2430;
+      --muted: #434d55;
+      --tint: #7a4418;
+      --tint-strong: #6f3f1c;
+      --ord-1: #c08552;
+      --ord-2: #a86f42;
+      --ord-3: #8f5a33;
+      --ord-4: #763f22;
+      --ord-5: #5e3218;
+      --viz-grid: #dee4ec;
+      --viz-neg: #ce1925;
+      --viz-pos: #02783d;
+      --viz-zero: #acb4bf;
+      /* THE BROWN BAR IS A SURFACE, and it needs its own ink set. Everything
+         on it used to be white at an alpha, and an alpha is not a colour: it
+         composites against whatever is underneath and the result is a value
+         nobody solved. Over #6f3f1c the .82 tagline resolved to #e5dcd6 — a
+         BEIGE at 6.47:1, under the 7:1 body floor and against this project's
+         own no-beige rule, invisible to the existing check because that check
+         reads declared surface tokens and this was a composited ink. And the
+         .4 control border resolved to #a98c77 at 2.79:1, under the 3:1 floor
+         for a boundary you have to see in order to click. */
+      --on-bar: #ffffff;        /* every visible label on the bar · 8.74:1 */
+      --on-bar-bd: #b6bbbe;     /* the only boundary for a control on it · 4.51:1 */
+      --on-bar-fill: #865e40;
+
+      /* FOUR RADII, AND EACH HAS A JOB. There were ten — 2, 7, 8, 9, 10, 11,
+         12, 14, 16 and 50% — over seventy-seven declarations, with 7px, 9px,
+         10px and 11px each appearing exactly once or twice. That is not a
+         system, it is the residue of seventy-seven separate decisions, and at
+         a glance it reads as a page whose corners never agree.
+           999px  pills and discs        12px  every card, panel and tile
+             8px  anything you touch      2px  the flow wires' hairline caps
+         50% is gone: every element carrying it was square, where 50% and
+         999px are the same curve — but on anything that later stops being
+         square they stop being the same, silently. */   /* hover/active fill and the bar's hairline · white on it 5.69:1 */
+      --sand: #9e5603; --sand-vivid: #e3a556;
+      --danger: #ce1925;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: var(--bg); color: var(--text); font-family: "Cairo", system-ui, sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column; line-height: 1.6; }
+    .bar { background: var(--tint-strong); color: #ffffff; padding: 16px; text-align: center; }
+    .bar .brand { color: #ffffff; text-decoration: none; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+    .bar .ar { font-weight: 800; font-size: 24px; line-height: 1.35; color: #ffffff; }
+    .bar .sub { font-size: 14px; color: #ffffff; }
+    .bar .en { font-size: 14px; color: #ffffff; letter-spacing: .02em; }
+    main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 40px 16px; }
+    h1 { font-size: 40px; line-height: 1.35; font-weight: 800; color: var(--tint-strong); margin: 0 0 8px; }
+    .en-title { display: block; font-size: 20px; font-weight: 500; color: var(--muted); }
+    p.lead { max-width: 34em; font-size: 18px; line-height: 1.7; color: var(--muted); margin: 16px 0 32px; }
+    .contact { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; list-style: none; padding: 0; margin: 0; }
+    .contact a { min-height: 44px; display: inline-flex; align-items: center; padding: 12px 16px;
+      border: 1px solid var(--border); border-radius: 999px; color: var(--text); text-decoration: none;
+      font-weight: 500; direction: ltr; }
+    .contact a:hover { border-color: var(--tint); color: var(--tint-strong); }
+    .contact a:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+    footer { padding: 16px; text-align: center; font-size: 14px; color: var(--muted);
+      background: var(--panel-2); border-top: 1px solid var(--panel-3); }
+    @media (max-width: 480px) { h1 { font-size: 32px; } p.lead { font-size: 16px; } }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="index.html">
+      <span class="ar">المهلب</span>
+      <span class="en">Almuhallab Code</span>
+      <span class="sub">شركة برمجة وأنظمة</span>
+    </a>
+  </header>
+  <main>
+    <h1>قريباً<span class="en-title">Coming soon</span></h1>
+    <p class="lead">نعمل على شيء جديد. ستجدوننا هنا قريباً.<br /><span dir="ltr">We are building something new. Back soon.</span></p>
+    <ul class="contact">
+      <li><a href="https://wa.me/96565894110">+965 6589 4110</a></li>
+      <li><a href="https://www.instagram.com/almuhallab.code/">@almuhallab.code</a></li>
+      <li><a href="mailto:hello@almuhallab-code.com">hello@almuhallab-code.com</a></li>
+    </ul>
+  </main>
+  <footer>المهلب كود — شركة برمجة وأنظمة · <span dir="ltr">Almuhallab Code</span></footer>
+</body>
+</html>
