@@ -1605,7 +1605,8 @@ html[data-cluster-theme="neon"] .tach-cluster {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 2.25rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
   white-space: nowrap;
   border-radius: 0.5rem;
   background: var(--color-accent-400);
@@ -1622,7 +1623,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 2.25rem;
+  height: 2.75rem;
   cursor: pointer;
   list-style: none;
   border: 1px solid rgb(255 255 255 / 0.2);
@@ -1661,7 +1662,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
   /* Phone touch targets: at least 44px tall. */
   .site-cta { min-height: 2.75rem; display: inline-flex; align-items: center; }
   .site-footer a { min-height: 2.75rem; }
-  .site-cta { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
+  .site-cta { padding: 0.4rem 0.7rem; font-size: 0.8rem; min-width: 2.75rem; }
 }
 
 /* ---------------------------------------------------------------

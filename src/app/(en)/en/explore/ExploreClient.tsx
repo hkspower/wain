@@ -65,7 +65,7 @@ export default function ExploreClient() {
       <div className="mb-10 flex flex-wrap gap-2">
         <button
           onClick={() => setCategory("All")}
-          className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+          className={`min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
             category === "All"
               ? "bg-accent-600 text-accent-950 shadow-sm"
               : "border border-white/15 bg-night-900 text-white/85 hover:border-accent-800 hover:text-accent-400"
@@ -77,7 +77,7 @@ export default function ExploreClient() {
           <button
             key={cat.name}
             onClick={() => setCategory(cat.name)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
               category === cat.name
                 ? "bg-accent-600 text-accent-950 shadow-sm"
                 : "border border-white/15 bg-night-900 text-white/85 hover:border-accent-800 hover:text-accent-400"

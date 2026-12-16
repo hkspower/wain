@@ -459,7 +459,7 @@ function Stat({ n, label, small }: { n: string; label: string; small?: boolean }
       >
         {n}
       </dt>
-      <dd className="grn-label mt-0.5 text-xs text-white/70">{label}</dd>
+      <dd className="grn-label mt-0.5 text-[0.75rem] text-white/70">{label}</dd>
     </div>
   );
 }
