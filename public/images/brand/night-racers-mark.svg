@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Night Racers">
+  <circle cx="60" cy="60" r="56" fill="#0d0d0f"/>
+  <circle cx="60" cy="60" r="55" fill="none" stroke="#ffbb33" stroke-width="2.5" opacity=".9"/>
+  <path d="M22 84 L52 36 L60 36 L36 84 Z" fill="#ffbb33"/>
+  <path d="M60 36 L72 36 L98 84 L84 84 Z" fill="#ffbb33" opacity=".85"/>
+  <path d="M30 96 H90" stroke="#ffbb33" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+</svg>

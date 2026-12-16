@@ -12,6 +12,8 @@ export default function Footer({ lang }: { lang: "en" | "ar" }) {
         <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/brand/night-racers-mark.svg" alt="" width={22} height={22} className="site-brand-mark site-brand-mark-sm" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/brand/night-racers-wordmark.webp"
               alt={SITE.name}

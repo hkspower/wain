@@ -1860,3 +1860,15 @@ html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-400,
 html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
   color: var(--color-sodium-400);
 }
+
+/* The new logo: the mark sits before the wordmark in the navbar and footer.
+ * It is a fixed-size image, so the wordmark keeps its own height. */
+.site-brand-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+}
+.site-brand-mark-sm {
+  width: 1.375rem;
+  height: 1.375rem;
+}
