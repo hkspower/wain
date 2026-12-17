@@ -302,7 +302,7 @@ public static class GRNData
             FactoryBuild = new string[] { },
         },
         new Car {
-            Id = "sahara-v12", Name = "Sahara V12", Price = 96000,
+            Id = "sahara-v12", Name = "Sahara V12", Price = 70500,
             Power = 1.62f, TopSpeedKmh = 385f, Grip = 16.4f, Brake = 42f,
             Paint = Hex(0xD8C9A0), Style = BodyStyle.ZX, AttackKit = true, Trike = false, Drive = Drivetrain.RWD,
             Engine = 4, TankLitres = 90f, LengthM = 4.6f,
@@ -311,7 +311,7 @@ public static class GRNData
             FactoryBuild = new string[] { },
         },
         new Car {
-            Id = "falcon-720", Name = "Falcon 720", Price = 71000,
+            Id = "falcon-720", Name = "Falcon 720", Price = 65000,
             Power = 1.5f, TopSpeedKmh = 360f, Grip = 15.8f, Brake = 40f,
             Paint = Hex(0x742D3A), Style = BodyStyle.ZX, AttackKit = true, Trike = false, Drive = Drivetrain.RWD,
             Engine = 4, TankLitres = 72f, LengthM = 4.5f,
@@ -338,7 +338,7 @@ public static class GRNData
             FactoryBuild = new string[] { },
         },
         new Car {
-            Id = "kaiju-r", Name = "Kaiju R", Price = 38000,
+            Id = "kaiju-r", Name = "Kaiju R", Price = 73500,
             Power = 1.34f, TopSpeedKmh = 310f, Grip = 16.2f, Brake = 38f,
             Paint = Hex(0x4A68A8), Style = BodyStyle.GTR, AttackKit = true, Trike = false, Drive = Drivetrain.AWD,
             Engine = 3, TankLitres = 74f, LengthM = 4.6f,
@@ -356,7 +356,7 @@ public static class GRNData
             FactoryBuild = new string[] { },
         },
         new Car {
-            Id = "zeta-300", Name = "Zeta 300", Price = 27000,
+            Id = "zeta-300", Name = "Zeta 300", Price = 27500,
             Power = 1.26f, TopSpeedKmh = 275f, Grip = 13.9f, Brake = 34f,
             Paint = Hex(0x1F4A3F), Style = BodyStyle.ZX, AttackKit = false, Trike = false, Drive = Drivetrain.AWD,
             Engine = 3, TankLitres = 70f, LengthM = 4.31f,
@@ -383,7 +383,7 @@ public static class GRNData
             FactoryBuild = new string[] { },
         },
         new Car {
-            Id = "hawally-2t", Name = "Hawally Sport 2T", Price = 16000,
+            Id = "hawally-2t", Name = "Hawally Sport 2T", Price = 22500,
             Power = 1.12f, TopSpeedKmh = 240f, Grip = 13.2f, Brake = 30f,
             Paint = Hex(0xA88C4A), Style = BodyStyle.Sedan, AttackKit = false, Trike = false, Drive = Drivetrain.FWD,
             Engine = 1, TankLitres = 55f, LengthM = 4.8f,
