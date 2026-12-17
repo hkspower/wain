@@ -59,7 +59,10 @@ const browser = await chromium.launch({
 // site's surface only exists in one direction, and an RTL-only crash would be
 // invisible to an English-only sweep.
 const seenLinks = new Set()
-const KNOWN = /^\/(shop|cart|checkout|about|contact|wishlist|track|returns|terms|privacy|backends|product\/[^/]+|payment\/result|invoice\/[A-Za-z0-9]{1,30})?$/
+// The routes a link may point at. `ai` is the assistant page (App.jsx); `catalogue` is served by the catalogue add-on, and production's
+// .htaccess sends it to seo-page.php, which this local router does not model. `support` is deliberately NOT here: production answers
+// /support with a 301 to /returns, so a link to it is a finding, not a page.
+const KNOWN = /^\/(shop|cart|checkout|about|contact|wishlist|track|returns|terms|privacy|backends|ai|catalogue|product\/[^/]+|payment\/result|invoice\/[A-Za-z0-9]{1,30})?$/
 
 for (const lang of ['en', 'ar']) {
   head(`routes — ${lang === 'ar' ? 'Arabic (RTL)' : 'English (LTR)'}`)
