@@ -29,6 +29,7 @@ import {
   onShelf,
 } from "@/game/mods";
 import { zeroTo100For } from "@/game/accel";
+import { handlingRating } from "@/game/handlingRating";
 import { getEngine, layoutTag } from "@/game/engines";
 import {
   DEFAULT_LOGO,
@@ -138,6 +139,8 @@ const SPECS = [
   { key: "top", label: "TOP SPEED", short: "TOP", min: 170, max: 460 },
   { key: "brakes", label: "BRAKES", short: "BRK", min: 20, max: 50 },
   { key: "grip", label: "GRIP", short: "GRIP", min: 8, max: 24 },
+  // 1-10, from grip, downforce, steering response and understeer.
+  { key: "handling", label: "HANDLING", short: "HDL", min: 1, max: 10 },
 ] as const;
 
 /**
@@ -179,6 +182,7 @@ function specsOf(fx: TuneEffects): Record<SpecKey, number> {
     top: topSpeedKmh(power, fx.topSpeedKmh),
     brakes: fx.brakeForce,
     grip: fx.gripAccel,
+    handling: handlingRating(fx),
   };
 }
 
@@ -188,6 +192,7 @@ const SPEC_FMT: Record<SpecKey, (v: number) => string> = {
   top: (v) => `${Math.round(v)} km/h`,
   brakes: (v) => String(Math.round(v)),
   grip: (v) => v.toFixed(1),
+  handling: (v) => v.toFixed(1),
 };
 const SPEC_DELTA: Record<SpecKey, (v: number) => string> = {
   power: (v) => v.toFixed(2),
@@ -195,6 +200,7 @@ const SPEC_DELTA: Record<SpecKey, (v: number) => string> = {
   top: (v) => String(Math.round(v)),
   brakes: (v) => String(Math.round(v)),
   grip: (v) => v.toFixed(1),
+  handling: (v) => v.toFixed(1),
 };
 
 const frac = (v: number, min: number, max: number) =>
@@ -933,7 +939,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                 )}
               </span>
             </div>
-            <div className="mt-1.5 grid grid-cols-5 gap-x-2 sm:mt-2 sm:gap-x-4">
+            <div className="mt-1.5 grid grid-cols-3 gap-x-2 gap-y-2 sm:mt-2 sm:grid-cols-6 sm:gap-x-3">
               {SPECS.map((sp) => (
                 <StatBar
                   key={sp.key}
@@ -1097,7 +1103,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                           <div className="mt-2 text-xs leading-5 text-white/55">
                             {c.desc}
                           </div>
-                          <div className="mt-2.5 grid grid-cols-5 gap-1 border-t border-white/10 pt-2 text-center">
+                          <div className="mt-2.5 grid grid-cols-3 gap-1 border-t border-white/10 pt-2 text-center sm:grid-cols-6">
                             {(
                               [
                                 // What is under the bonnet, on the card,
@@ -1111,6 +1117,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                                 ["LENGTH", c.lengthM.toFixed(2) + " m"],
                                 ["PWR", c.power.toFixed(2) + "×"],
                                 ["GRIP", c.grip.toFixed(1)],
+                                ["HDL", handlingRating(computeEffects(garage, c.id)).toFixed(1)],
                                 ["BRK", String(c.brake)],
                               ] as const
                             ).map(([k, v]) => (

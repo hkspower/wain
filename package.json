@@ -94,6 +94,7 @@
     "check:texels": "node tools/shots/texels.mjs",
     "check:type": "node tools/shots/type.mjs",
     "check:wheels": "node tools/shots/wheels.mjs",
+    "test:handlingrating": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/handlingrating.mjs",
     "test:traction": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/traction.mjs",
     "test:accel": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/accel.mjs",
     "test:launch": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/launch.mjs",
