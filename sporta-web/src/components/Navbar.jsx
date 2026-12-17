@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import CartDrawer from './CartDrawer'
-import { IconBag, IconGlobe, IconSparkle } from './icons'
+import { IconBag, IconGlobe, IconAssistant } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The bar across the top, when the admin has set one.
@@ -172,9 +172,12 @@ export default function Navbar() {
         {/* The icons on the end side: Sporta AI, the language switch and the bag. Sporta AI is the full-page assistant at /ai
             (the floating launcher was removed on 2026-12-12); the link is a real address, so it opens in a new tab on request too. */}
         <div className="flex items-center justify-end gap-3 sm:gap-5">
+          {/* On a laptop the name sits beside the icon (the header has the room, and "an icon with no word" is what made this
+              one hard to find); on a phone it is the icon alone, 44 px, and the accessible name is the same either way. */}
           <NavLink to="/ai" aria-label={t.a11y.openAssistant} title={t.a11y.openAssistant}
-            className="tap flex min-h-11 min-w-11 items-center justify-center text-white/90 hover:text-brand-bright">
-            <IconSparkle size={22} />
+            className="tap flex min-h-11 min-w-11 items-center justify-center gap-2 text-white/90 hover:text-brand-bright">
+            <IconAssistant size={22} />
+            <span className="hidden whitespace-nowrap text-sm font-bold lg:inline">{t.assistant.title}</span>
           </NavLink>
           <button
             onClick={toggle}

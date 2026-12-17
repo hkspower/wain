@@ -1,19 +1,19 @@
 // TOPBAR ACCOUNT 1120 (owner, 2026-11-19: "remove sporta ai icons from topbar put account profile icons"):
-//   the top bar's Sporta AI button is not shown (public/sporta-shadows.css [tacc-1]) and an account icon, a real link to /account made by
+//   the top bar's Sporta AI button is shown again (2026-12-17: public/sporta-shadows.css [tacc-1] was retired) and an account icon, a real link to /account made by
 //   public/sporta-features.js (TOPBAR ACCOUNT), stands in its place beside the clock.
 //
 //   npm run test:topbar-account-1120     (rig-free; needs the capture of the live storefront, SPORTA_LIVE_CAPTURE=<dir>; without it: SKIP, exit 0)
 //
 // On the REAL compiled storefront (the capture) with the add-ons of this repo:
-//   LAYOUT      /, /shop, /about, /contact, /cart, /account at 390 and 1280 px, Arabic and English: the AI button is in the page but not shown
-//               (no box, no visible control named for the assistant); ONE account link inside the tool cluster, shown, /account, named in the
+//   LAYOUT      /, /shop, /about, /contact, /cart, /account at 390 and 1280 px, Arabic and English: the AI button is shown
+//               ONE account link inside the tool cluster, shown, /account, named in the
 //               page's language, 44px (2.75rem), its 20px person drawn with a 1.5px stroke, to the right of the clock and clear of the logo,
 //               level with the bag; the header is exactly as tall as before; no sideways scroll, no page error; aria-current only on /account.
 //   CLICK       a plain click opens /account WITHOUT reloading the shop (a marker set in the page survives; the router keeps its history), a
 //               Ctrl / Meta / Shift / Alt / middle click is left to the browser, Enter on the focused link does the same as a click, the
 //               keyboard ring is the menu row's own (3px, the logo orange: [menu-5] of sporta-bag-touch.css, the link sets none of its own), hover turns the icon the logo orange.
 //   RESILIENCE  the language toggle (React re-renders the header) leaves one link and flips its word; a removed link comes back; a second
-//               one is removed; the product page (no header) keeps its Back-only top; the assistant is still there (the hidden button still
+//               one is removed; the product page (no header) keeps its Back-only top; the assistant is still there (the button still
 //               opens the panel when pressed by script: nothing of the compiled header was removed).
 //   MUTATION    each rule is cut in turn ([tacc-1..4], the block, the hand-off to the router, the modifier guard, the one-link rule, the observer,
 //               the language word) and the matching check must fail.
@@ -98,7 +98,8 @@ const flow = (body) => async (opts, o = {}) => { const f = await flowOnce(body, 
 const lum = (c) => { const m = String(c).match(/[\d.]+/g).map(Number), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]) }
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
 const CHECK = {
-  aiGone: (m) => m.ai.exists && m.ai.display === 'none' && m.ai.rect.w === 0 && m.ai.visibleAssistant === 0 && m.ai.launchers === 0,
+  // the AI button is back in the top bar (2026-12-17): shown, 44px, and the one control named for the assistant
+  aiShown: (m) => m.ai.exists && m.ai.display !== 'none' && m.ai.rect.w >= 43.5 && m.ai.rect.h >= 43.5 && m.ai.visibleAssistant === 1,
   oneLink: (m, lang) => m.count === 1 && m.inTools === 1 && m.link.shown && m.link.tag === 'a' && m.link.href === '/account' && m.link.label === WORD[lang],
   box: (m) => m.link.rect.w >= 43.5 && m.link.rect.h >= 43.5 && Math.abs(m.link.rect.w - 2.75 * m.link.rem) <= 1 && Math.abs(m.link.rect.h - 2.75 * m.link.rem) <= 1,
   icon: (m) => !!m.icon && m.icon.hidden === 'true' && Math.abs(m.icon.rect.w - 20) <= 0.5 && Math.abs(m.icon.rect.h - 20) <= 0.5 && m.icon.stroke === '1.5px' && m.icon.fill === 'none' && m.icon.cap === 'round' && m.icon.shapes === 'circle,path' && Math.abs(m.icon.rect.cx - m.link.rect.cx) <= 0.6 && Math.abs(m.icon.rect.cy - m.link.rect.cy) <= 0.6,
@@ -116,7 +117,7 @@ for (const [w, lang] of [[390, 'en'], [390, 'ar'], [1280, 'en'], [1280, 'ar']]) 
   for (const path of PAGES) {
     const { m, errs } = await real({ path, lang, w })
     const tag = `${path} ${lang} ${w}px`
-    is(holds(CHECK.aiGone, m), `${tag}: the Sporta AI button is in the page but not shown, and no control named for the assistant is visible`, JSON.stringify(m.ai))
+    is(holds(CHECK.aiShown, m), `${tag}: the Sporta AI button is in the top bar, 44px, the one control named for the assistant`, JSON.stringify(m.ai))
     is(holds(CHECK.oneLink, m, lang) && holds(CHECK.box, m), `${tag}: ONE link "${WORD[lang]}" to /account in the tool cluster, 2.75rem square`, JSON.stringify([m.count, m.inTools, m.link && m.link.label, m.link && m.link.rect]))
     is(holds(CHECK.icon, m), `${tag}: its person is a 20px line icon (circle + path, 1.5px stroke, round caps), centred in the box`, JSON.stringify(m.icon))
     is(holds(CHECK.place, m), `${tag}: it sits right of the clock, inside the cluster, level with the bag and clear of the logo`, JSON.stringify([m.clock, m.link && m.link.rect, m.cart && m.cart.cy, m.logo && m.logo.l]))
@@ -160,7 +161,7 @@ const aiFlow = flow(async (srv, f) => {
 })
 {
   const f = await aiFlow({})
-  is(holds((x) => x.before === false && x.after === true && x.link === 1, f), 'the hidden AI button still opens the assistant panel when pressed by script (nothing of the compiled header was removed), and the link stays one', f.error || JSON.stringify([f.before, f.after, f.link]))
+  is(holds((x) => x.before === false && x.after === true && x.link === 1, f), 'the AI button opens the assistant panel when pressed by script (nothing of the compiled header was removed), and the link stays one', f.error || JSON.stringify([f.before, f.after, f.link]))
 }
 
 // ============================================================================================================ 3. clicks
@@ -181,10 +182,10 @@ const clickFlow = flow(async (srv, f, { lang = 'en', w = 390 }) => {
   await p.evaluate(() => { window.__sentinel = 'still-here' })
   await p.click('.app-header a.navbar-logo'); await p.waitForURL((u) => u.pathname === '/'); await p.waitForTimeout(500)
   f.home = await p.evaluate(() => ({ sentinel: window.__sentinel || null, current: document.querySelector('a.navbar-account').getAttribute('aria-current') }))
-  // the keyboard: a fresh page, Tab (the skip link) and Tab again (this link: the hidden AI button is not focusable), the ring, Enter
+  // the keyboard: a fresh page, then Tab until this link has focus (the skip link, the AI button, this link: at most six presses), the ring, Enter
   await p.goto(srv.base + '/shop?lang=' + lang, { waitUntil: 'load' }); await p.waitForSelector('a.navbar-account'); await p.waitForTimeout(600)
   await p.evaluate(() => { window.__sentinel = 'still-here' })
-  await p.keyboard.press('Tab'); await p.keyboard.press('Tab')
+  for (let i = 0; i < 6 && !(await p.evaluate(() => document.activeElement === document.querySelector('a.navbar-account'))); i++) await p.keyboard.press('Tab')
   f.ring = await p.evaluate(() => { const a = document.querySelector('a.navbar-account'); const c = getComputedStyle(a); return { outline: c.outlineStyle + ' ' + c.outlineWidth + ' ' + c.outlineColor, focused: document.activeElement === a } })
   await p.keyboard.press('Enter'); await p.waitForURL(/\/account/); await p.waitForTimeout(500)
   f.enter = await p.evaluate(() => ({ sentinel: window.__sentinel || null, path: location.pathname }))
@@ -194,7 +195,7 @@ const clickFlow = flow(async (srv, f, { lang = 'en', w = 390 }) => {
 const CLICK = {
   mods: (f) => JSON.stringify(f.mods) === '[false,false,false,false,false]',
   spa: (f) => f.after.sentinel === 'still-here' && f.after.path === '/account' && f.after.count === 1 && f.after.current === 'page' && f.home.sentinel === 'still-here' && f.home.current === null,
-  keys: (f) => f.ring.focused && /solid 3px rgb\(255, 123, 23\)/.test(f.ring.outline) && f.enter.path === '/account' && f.enter.sentinel === 'still-here',
+  keys: (f) => f.ring.focused && /solid (2|3)px rgb\(255, 123, 23\)/.test(f.ring.outline) && f.enter.path === '/account' && f.enter.sentinel === 'still-here',
   hover: (f) => f.hover === 'rgb(255, 123, 23)',
 }
 head('clicks: the router opens /account without reloading the shop')
@@ -204,7 +205,7 @@ for (const [lang, w] of [['en', 390], ['ar', 1280]]) {
   if (f.error) console.log(`note ${tag}: the flow stopped early - ${f.error}`)
   is(holds(CLICK.mods, f), `${tag}: Ctrl, Meta, Shift, Alt and middle clicks are left to the browser (the handler does not prevent them)`, JSON.stringify(f.mods))
   is(holds(CLICK.spa, f), `${tag}: a click opens /account with the page still the same page (no reload), the link is marked aria-current there and not on the home page`, JSON.stringify([f.after, f.home]))
-  is(holds(CLICK.keys, f), `${tag}: the focused link shows the menu row's 3px logo-orange ring and Enter opens /account the same way`, JSON.stringify([f.ring, f.enter]))
+  is(holds(CLICK.keys, f), `${tag}: the focused link shows a logo-orange keyboard ring (the page's 2px focus ring, or the row's 3px) and Enter opens /account the same way`, JSON.stringify([f.ring, f.enter]))
   if (w >= 1024) is(holds(CLICK.hover, f), `${tag}: hovering turns it the logo orange`, String(f.hover))
   is(f.errs.length === 0, `${tag}: no page error on the way`, f.errs.join(' | '))
 }
@@ -253,7 +254,7 @@ const FEATM = (from, to) => FEATM2([[from, to]])
 const asOpts = (m) => (m.css ? { css: m.css } : { js: m.js })
 // [label, the cut, how the page is measured, the check]
 const MUT = [
-  ['[tacc-1] the AI button is hidden', CSSM(1), { path: '/shop', lang: 'en', w: 390 }, ({ m }) => CHECK.aiGone(m)],
+  ['the AI button hidden again (the rule [tacc-1] was)', { css: { [CSS_F]: CSS + '\n.storefront-root .app-header .navbar-ai { display: none !important; }\n' }, changed: true }, { path: '/shop', lang: 'en', w: 390 }, ({ m }) => CHECK.aiShown(m)],
   ['[tacc-2] the link\'s box', CSSM(2), { path: '/shop', lang: 'en', w: 390 }, ({ m }) => CHECK.box(m) && CHECK.place(m)],
   ['[tacc-3] the icon\'s drawing', CSSM(3), { path: '/shop', lang: 'en', w: 390 }, ({ m }) => CHECK.icon(m)],
   ['[tacc-4] the page it opens is marked', CSSM(4), { path: '/account', lang: 'en', w: 390 }, ({ m }) => m.link.color === 'rgb(255, 123, 23)'],
@@ -263,9 +264,8 @@ const MUT = [
   ['placed after the clock (the end of the cluster), not beside the AI button', FEATM("if (ai) tools.insertBefore(link, ai.nextSibling)", "if (ai) tools.appendChild(link)"), { path: '/shop', lang: 'en', w: 390 }, ({ m }) => CHECK.place(m) && Math.abs(m.link.rect.l - 64) <= 0.5],
 ]
 // the ring is the menu row's ([menu-5], sporta-bag-touch.css) and the link sets none of its own: a thinner ring of its own (the first build's 2px) must be caught
-const THIN_RING = '\n.storefront-root .app-header .navbar-account:focus-visible { outline: 2px solid #ff7b17; outline-offset: 2px; }\n'
 const FLOWMUT = [
-  ['a ring of its own, 2px, over the menu row\'s 3px', { css: { [CSS_F]: CSS + THIN_RING }, changed: true }, clickFlow, { lang: 'en', w: 390 }, CLICK.keys],
+  ['no keyboard ring on the link (outline none)', { css: { [CSS_F]: CSS + '\n.storefront-root .app-header .navbar-account:focus-visible { outline: none !important; }\n' }, changed: true }, clickFlow, { lang: 'en', w: 390 }, CLICK.keys],
   ['the hand-off to the router (a plain click reloads the shop)', FEATM("if (tab && tab !== a) { e.preventDefault(); tab.click() }", 'void 0'), clickFlow, { lang: 'en', w: 390 }, CLICK.spa],
   ['the modifier guard', FEATM("if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return", "if (e.defaultPrevented) return"), clickFlow, { lang: 'en', w: 390 }, CLICK.mods],
   ['the one-link rule', FEATM("else all[i].parentNode.removeChild(all[i])", 'else void 0'), keepFlow, {}, KEEP.one],

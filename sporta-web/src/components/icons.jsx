@@ -178,6 +178,16 @@ export const IconSparkle = (p) => (
   </Svg>
 )
 
+// Sporta AI in the top bar (AI ICON 1217): a speech bubble with a spark inside. The bubble says "a conversation", the spark says
+// "the assistant", and both are drawn in the bag's and the globe's line style (24 grid, round joins), so the row reads as one set.
+// The earlier glyph was two thin stars with no outline: it was the weakest icon in the row and nothing in it said "chat".
+export const IconAssistant = (p) => (
+  <Svg {...p}>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M12 6.5l1.1 2.4 2.4 1.1-2.4 1.1L12 13.5l-1.1-2.4L8.5 10l2.4-1.1z" />
+  </Svg>
+)
+
 // The authenticity mark on the product page's brand plate (BRAND PLATE 1220): a shield with a check.
 export const IconShield = (p) => (
   <Svg {...p}>

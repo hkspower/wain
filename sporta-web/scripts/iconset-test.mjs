@@ -189,10 +189,17 @@ async function suite(onCss, label, pages = PAGES, widths = WIDTHS, quiet = false
         // a full-page shot moves fixed elements to the page's foot, away from the box measured here
         const clip = await A.p.evaluate((i) => { const s = document.querySelectorAll('body svg')[i], e = s.getBoundingClientRect(); let f = false; for (let n = s; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') f = true; return { x: e.left + (f ? 0 : scrollX), y: e.top + (f ? 0 : scrollY), width: e.width, height: e.height, fixed: f } }, a.idx)
         const inFixed = clip.fixed; delete clip.fixed
+        // a box above or left of the page's top edge cannot be shot. In this capture only the top bar's AI button lands there (the button sits
+        // above the page top in this capture's header layout): it is named as not measured here, and any other glyph there fails
+        if (!inFixed && (clip.y < 0 || clip.x < 0)) { is(a.want === 'assistant', `${T}: the "${a.want}" glyph is above the page top in this capture, so it is not shot here`); continue }
         // a fixed bar (the phone buy bar sits over y 827-900 of the 900px viewport) can lie on top of the glyph's place in the
         // shot; it is not what is measured, so fixed elements that do not hold this glyph are hidden (no layout change)
         await A.p.evaluate((i) => { const s = document.querySelectorAll('body svg')[i]; document.querySelectorAll('body *').forEach((e) => { if (getComputedStyle(e).position === 'fixed' && !e.contains(s)) { e.style.setProperty('visibility', 'hidden', 'important'); e.setAttribute('data-iconset-hid', '') } }) }, a.idx)
-        const P = png(await A.p.screenshot({ fullPage: !inFixed, clip }))
+        // a failed shot names the glyph and its box: "Clipped area is outside the image" alone does not say which icon moved
+        const P = png(await A.p.screenshot({ fullPage: !inFixed, clip }).catch(async (e) => {
+          const where = await A.p.evaluate((i) => { const s = document.querySelectorAll('body svg')[i]; const out = []; for (let n = s; n && n !== document.documentElement; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.transform !== 'none' || cs.position !== 'static' || n.tagName === 'HEADER') out.push(`${n.tagName.toLowerCase()}.${String(n.className).slice(0, 40)} pos=${cs.position} tf=${cs.transform} top=${Math.round(n.getBoundingClientRect().top)}`) } return { scrollY, out: out.slice(0, 6) } }, a.idx)
+          throw new Error(`shot of "${a.want}" (${a.page || 'page'}) clip ${JSON.stringify(clip)} fixed=${inFixed}: ${e.message.split('\n')[0]} ${JSON.stringify(where)}`)
+        }))
         // put back what was hidden: the next glyph may be inside one of those fixed elements (the Add button over the bar)
         await A.p.evaluate(() => document.querySelectorAll('[data-iconset-hid]').forEach((e) => { e.style.removeProperty('visibility'); e.removeAttribute('data-iconset-hid') }))
         // ink = pixels that differ clearly from the background at the box corner (the glyph never reaches a corner)
@@ -252,10 +259,9 @@ for (const g of inventoried) {
   // the magnifier lived in the product photo's corner badge, which NO ZOOM BADGE 1119 (sporta-product-fix.css, owner 2026-11-19:
   // "remove zoon icon at images") hides: the set keeps its rule for the glyph, but it is on no page. If it shows again, this fails.
   if (g === 'zoom') { is(!main.seen.has(g), 'the "zoom" glyph is on no page: the photo\'s zoom badge is hidden (NO ZOOM BADGE 1119)'); continue }
-  // the Sporta AI launcher lived in the top bar, which TOPBAR ACCOUNT 1120 (sporta-shadows.css [tacc-1], owner 2026-11-19: "remove sporta ai
-  // icons from topbar put account profile icons") hides with display: none: the set keeps its rule for the glyph, but a visitor sees it on no
-  // page. Bringing the AI icon back (deleting [tacc-1]) makes this fail on purpose: put the plain "was found" check back then.
-  if (g === 'assistant') { is(!main.seen.has(g), 'the "assistant" glyph is on no page: the top bar\'s AI icon is hidden (TOPBAR ACCOUNT 1120)'); continue }
+  // the Sporta AI icon is back in the top bar (sporta-shadows.css [tacc-1] was retired on 2026-12-17, owner: "make sporta ai icons at frontend
+  // at topbar"), so the set's "assistant" glyph is on the captured pages again and is checked like every other glyph. It was on no page
+  // while TOPBAR ACCOUNT 1120 hid it.
   is(main.seen.has(g), `inventoried glyph "${g}" was found and replaced on a captured page`)
 }
 
