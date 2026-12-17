@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { assetUrl } from "./cdn";
-import { BODY_EULER_ORDER } from "./suspension";
+import { BODY_EULER_ORDER, WHEEL_EULER_ORDER } from "./suspension";
 
 /**
  * A car that is a finished model rather than a profile plus trim.
@@ -64,7 +64,33 @@ const ORDER = ["wheel-front-right", "wheel-front-left", "wheel-rear-right", "whe
 export function createWholeCar(colors: WholeCarColors): THREE.Group {
   const group = new THREE.Group();
   group.rotation.order = BODY_EULER_ORDER;
-  const wheels: THREE.Group[] = ORDER.map(() => new THREE.Group());
+  // Spin, steer and camber are three writes on each wheel node; the order they compose in keeps the spin on the axle.
+  const wheels: THREE.Group[] = ORDER.map(() => { const w = new THREE.Group(); w.rotation.order = WHEEL_EULER_ORDER; return w; });
+
+  // A contact shadow under the car, as every other car has. Without it a whole-model car floats:
+  // the wheels meet the road, but nothing darkens the tarmac where they touch it.
+  const len = colors.lengthM ?? 4.5;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 128;
+  const cx = cv.getContext("2d");
+  if (cx) {
+    const g = cx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, "rgba(0,0,0,0.85)");
+    g.addColorStop(0.6, "rgba(0,0,0,0.45)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    cx.fillStyle = g;
+    cx.fillRect(0, 0, 128, 128);
+  }
+  const shadowTex = new THREE.CanvasTexture(cv);
+  const contact = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.1, len * 1.12),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.9 })
+  );
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = 0.035;
+  contact.userData.noShadow = true;
+  group.add(contact);
+  group.userData.contact = contact;
 
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color: colors.body, metalness: 0.35, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06,

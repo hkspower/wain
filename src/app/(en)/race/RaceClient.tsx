@@ -988,6 +988,34 @@ function raceCut(): { w: number; h: number } | null {
       window.removeEventListener("pointercancel", up);
     };
   }, [mapPeek]);
+
+  // The corner minimap. On a touch screen it sits under the Kuwait clock, out of the
+  // control pad's way; on a keyboard it stays in the bottom-right stack.
+  const minimapButton = (
+            <button
+              onPointerDown={() => {
+                if (!roadMap) return;
+                mapHoldStart.current = Date.now();
+                setMapPeek(true);
+              }}
+              onClick={() => {
+                if (suppressMapClick.current) {
+                  suppressMapClick.current = false;
+                  return;
+                }
+                setMapOpen(true);
+              }}
+              disabled={!roadMap}
+              title="Open the full map"
+              aria-label="Open the full map"
+              className="pointer-events-auto grn-panel relative p-1 transition hover:border-white/35 disabled:opacity-60"
+            >
+              <canvas ref={mapRef} width={320} height={320} className="size-[116px]" />
+              <span className="grn-label absolute inset-x-0 bottom-1 text-center text-2xs text-white/85">
+                tap to open
+              </span>
+            </button>
+  );
   /** The per-frame half of the map, kept on a ref rather than in state:
    *  the full map redraws at the display's rate and a setState per frame
    *  would re-render the overlay with it. */
@@ -3093,8 +3121,9 @@ function raceCut(): { w: number; h: number } | null {
       >
         {/* Kuwait wall clock — the real hour on the corniche, which is
             not the game's own time of day. */}
-        <div className="hud-safe-t hud-safe-r absolute">
+        <div className="hud-safe-t hud-safe-r absolute flex flex-col items-end gap-2">
           <KuwaitClock />
+          {isTouch && minimapButton}
         </div>
 
         {/* Area + progress */}
@@ -3362,29 +3391,7 @@ function raceCut(): { w: number; h: number } | null {
               phone at all.
               Buffer outsized vs its CSS box so the HUD zoom can enlarge
               it on big screens without going soft. */}
-          <button
-            onPointerDown={() => {
-              if (!roadMap) return;
-              mapHoldStart.current = Date.now();
-              setMapPeek(true);
-            }}
-            onClick={() => {
-              if (suppressMapClick.current) {
-                suppressMapClick.current = false;
-                return;
-              }
-              setMapOpen(true);
-            }}
-            disabled={!roadMap}
-            title="Open the full map"
-            aria-label="Open the full map"
-            className="pointer-events-auto grn-panel relative p-1 transition hover:border-white/35 disabled:opacity-60"
-          >
-            <canvas ref={mapRef} width={320} height={320} className="size-[116px]" />
-            <span className="grn-label absolute inset-x-0 bottom-1 text-center text-2xs text-white/85">
-              tap to open
-            </span>
-          </button>
+          {!isTouch && minimapButton}
           <div
             className={`grn-info hud-hint px-3 py-2 text-right font-display text-xs leading-[1.35] ${
               isTouch ? "hidden" : ""

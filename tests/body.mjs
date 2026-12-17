@@ -129,8 +129,12 @@ console.log(
 );
 
 // --- 3. It leans OUT ------------------------------------------------
-const leftLock = await hold({ speed: 40, steer: -0.6 });
-const rightLock = await hold({ speed: 40, steer: 0.6 });
+// Read on turn-in, 25 frames after the wheel goes over, which is where the lean peaks.
+// Held longer, a steer on a straight stops changing the car's heading, so the lateral
+// force falls away and the body settles back level by design (engine.ts, the note on
+// the lane-relative model). The direction is only meaningful while the force is there.
+const leftLock = await hold({ speed: 40, steer: -0.6, frames: 25 });
+const rightLock = await hold({ speed: 40, steer: 0.6, frames: 25 });
 console.log(
   `direction ${check(
     Math.sign(leftLock.roll) !== Math.sign(rightLock.roll) &&
