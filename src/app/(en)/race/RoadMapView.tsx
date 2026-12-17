@@ -31,7 +31,7 @@ import { arabicUI, latinDisplay } from "@/game/fonts";
 /** How the marks are drawn, and what they mean. Order is draw order. */
 const STYLE = {
   start: { fill: "#f5f5f5", r: 5, label: true },
-  station: { fill: "#4ade80", r: 5.5, label: true },
+  station: { fill: "#fde047", r: 5.5, label: true },
   painter: { fill: "#f472b6", r: 5.5, label: true },
   plaza: { fill: "#c084fc", r: 5.5, label: true },
   landmark: { fill: "#7dd3fc", r: 4, label: true },
@@ -39,6 +39,26 @@ const STYLE = {
 } as const;
 
 const LEG_COLOR = ["#38c9ee", "#f5a524"];
+
+/** The box the loop and its marks fill, in the model's own units, with a
+ *  margin for the labels at the edges. */
+function mapFit(map: RoadMap): { x0: number; y0: number; w: number; h: number } {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const take = (x: number, y: number) => {
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  };
+  for (const p of map.path) take(p.x, p.y);
+  for (const mk of map.markers) take(mk.x, mk.y);
+  const pad = 0.05;
+  x0 -= pad;
+  y0 -= pad;
+  x1 += pad;
+  y1 += pad;
+  return { x0, y0, w: Math.max(1e-6, x1 - x0), h: Math.max(1e-6, y1 - y0) };
+}
 
 /** The whole unmoving map — road, ticks, marks, labels, scale bar —
  *  painted into `base` at the current buffer size. Called once per
@@ -51,14 +71,17 @@ function drawStatic(
   side: number,
   ox: number,
   oy: number,
-  u: number
+  u: number,
+  x0: number,
+  y0: number,
+  dpr: number
 ): void {
   base.width = W;
   base.height = H;
   const ctx = base.getContext("2d");
   if (!ctx) return;
-  const X = (x: number) => ox + x * side;
-  const Y = (y: number) => oy + y * side;
+  const X = (x: number) => ox + (x - x0) * side;
+  const Y = (y: number) => oy + (y - y0) * side;
 
   // --- The road: each named leg in its own colour, wide and dark
   // underneath so it reads as a road rather than a wire.
@@ -108,7 +131,9 @@ function drawStatic(
   // Labels get a dark plate behind them rather than a stroke: this map
   // is drawn over a night scene and an outlined glyph on a dark road is
   // still a glyph on a dark road.
-  const plate = (text: string, x: number, y: number, size: number, color: string, font: string) => {
+  const plate = (text: string, x: number, y: number, size0: number, color: string, font: string) => {
+    // A label never goes below 11 CSS px: on a phone the map's own scale put them at 5.
+    const size = Math.max(size0, 11 * dpr);
     ctx.font = `600 ${size}px ${font}`;
     const w = ctx.measureText(text).width;
     ctx.fillStyle = "rgba(4,7,10,0.78)";
@@ -163,7 +188,7 @@ function drawStatic(
     ctx.moveTo(bx + px, by - 5 * u);
     ctx.lineTo(bx + px, by + 5 * u);
     ctx.stroke();
-    ctx.font = `600 ${11 * u}px ${latinDisplay()}`;
+    ctx.font = `600 ${Math.max(11 * u, 11 * dpr)}px ${latinDisplay()}`;
     ctx.fillStyle = "rgba(255,255,255,0.8)";
     ctx.textAlign = "left";
     ctx.fillText(`${metres} m`, bx, by - 9 * u);
@@ -233,17 +258,22 @@ export default function RoadMapView({
       // non-square box gets the square centred in it rather than the
       // road stretched to fill it. That is the whole point of the
       // projection and it would be undone here by one careless multiply.
-      const side = Math.min(W, H);
-      const ox = (W - side) / 2;
-      const oy = (H - side) / 2;
-      const X = (x: number) => ox + x * side;
-      const Y = (y: number) => oy + y * side;
+      // Fit the loop, not the whole unit square it was modelled in: the road
+      // and its marks use roughly three quarters of that square, and the
+      // empty margin used to take the room a phone needed for the labels.
+      // One scale on both axes, so the road keeps its shape.
+      const fit = mapFit(map);
+      const side = Math.min(W / fit.w, H / fit.h) * 0.94;
+      const ox = (W - fit.w * side) / 2;
+      const oy = (H - fit.h * side) / 2;
+      const X = (x: number) => ox + (x - fit.x0) * side;
+      const Y = (y: number) => oy + (y - fit.y0) * side;
       /** One scale for text and marks, so the map reads the same at any size. */
       const u = side / 700;
 
       const key = `${W}x${H}`;
       if (key !== baseKey) {
-        drawStatic(base, map, W, H, side, ox, oy, u);
+        drawStatic(base, map, W, H, side, ox, oy, u, fit.x0, fit.y0, dpr);
         baseKey = key;
       }
       ctx.clearRect(0, 0, W, H);
@@ -385,16 +415,16 @@ function MapFooter({
   }, [liveRef, lapLength]);
 
   return (
-    <div className="safe-pad flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 px-4 py-3">
-      <div className="flex items-center gap-5">
+    <div className="safe-pad flex shrink-0 flex-col gap-2 border-t border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-6">
+      <div className="-mx-1 flex items-center gap-4 overflow-x-auto whitespace-nowrap px-1 pb-0.5 sm:gap-5 sm:overflow-visible">
         <Legend color="#4ade80" label="You" />
         <Legend color="#ff4d4d" label="Rival" />
-        <Legend color="#4ade80" label="Petrol" />
+        <Legend color="#fde047" label="Petrol" />
         <Legend color="#c084fc" label="Drift circle" />
         <Legend color="#7dd3fc" label="Landmark" />
       </div>
-      <div className="flex items-center gap-6">
-        <div className="text-right">
+      <div className="flex items-center justify-between gap-6 sm:justify-end">
+        <div className="text-left sm:text-right">
           <div className="grn-label text-2xs text-white/85">Round the lap</div>
           <span ref={sRef} className="grn-display tnum text-base leading-tight">
             —
@@ -402,7 +432,7 @@ function MapFooter({
         </div>
         <div className="text-right">
           <div className="grn-label text-2xs text-white/85">Next petrol</div>
-          <span ref={pumpRef} className="grn-display tnum text-base leading-tight text-emerald-300">
+          <span ref={pumpRef} className="grn-display tnum text-base leading-tight text-yellow-200">
             —
           </span>
         </div>
