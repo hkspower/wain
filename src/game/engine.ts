@@ -7250,12 +7250,13 @@ export class GameEngine {
       // Remote cruisers carry drivers too: steer dead-reckoned from the
       // lane blend, a steady cruise throttle, eyes on the road ahead.
       const rig = r.mesh.userData.driver as DriverRig | undefined;
+      // The wheel is the car's, so it turns on every remote cruiser, whole-model ones included
+      // (they have no driver figure). The lane they are moving to is the one the wire last named.
+      // This was `(snapLat - lat) * 0.6` — a gain of its own, a third answer to the same question,
+      // and no road in it at all.
+      const steerWant = this.aiSteerWant(r.s, r.lat, r.snapLat);
+      r.steerVis += (steerWant - r.steerVis) * Math.min(1, dt * RIG.rival.steerRate);
       if (rig) {
-        // The lane they are moving to is the one the wire last named.
-        // This was `(snapLat - lat) * 0.6` — a gain of its own, a third
-        // answer to the same question, and no road in it at all.
-        const steerWant = this.aiSteerWant(r.s, r.lat, r.snapLat);
-        r.steerVis += (steerWant - r.steerVis) * Math.min(1, dt * RIG.rival.steerRate);
         // The glance. The rival's driver turns to look at you when you
         // pull alongside, and remote drivers did not — a cruiser running
         // door-to-door with you, the exact situation the runs score as
@@ -8623,9 +8624,10 @@ export class GameEngine {
    * the look-over before the headlight flash is half the ritual.
    */
   private animateRivalDriver(r: Rival, accel: number, dt: number): void {
-    const rig = r.mesh.userData.driver as DriverRig | undefined;
-    if (!rig) return;
     const R = RIG.rival;
+    // The wheel and the pedals are the car's, not the driver's, so they run on every rival.
+    // Whole-model cars have no driver figure, and before this their wheels never turned.
+    // The figure itself is solved further down, and only if there is one.
     const steerWant = this.aiSteerWant(r.s, r.lat, r.targetLat);
     r.steerVis += (steerWant - r.steerVis) * lagK(R.steerRate, dt);
     const wantThrottle =
@@ -8637,6 +8639,9 @@ export class GameEngine {
     const wantBrake = accel < R.brakeAccel ? Math.min(1, -accel / R.brakeScale) : 0;
     r.throttleVis += (wantThrottle - r.throttleVis) * lagK(R.pedalRate, dt);
     r.brakeVis += (wantBrake - r.brakeVis) * lagK(R.pedalRate, dt);
+
+    const rig = r.mesh.userData.driver as DriverRig | undefined;
+    if (!rig) return;
 
     const gap = this.track.deltaAhead(r.s, this.player.s);
     if (Math.abs(gap) < R.glanceGapM && Math.abs(this.player.lat - r.lat) > R.glanceLatM) {

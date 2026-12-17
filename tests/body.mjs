@@ -337,14 +337,19 @@ const rivalCase = await page.evaluate(() => {
   e.setTouchInput({ throttle: 0, brake: 0, steer: 0 });
   r.state = "cruise";
   r.lat = 0; r.targetLat = 0;
-  let worstHub = 0, worstBlob = 0, peak = 0;
+  let worstHub = 0, worstBlob = 0, peak = 0, hubRest = null;
   for (let i = 0; i < 90; i++) {
     r.s = 3040 + i * 0.4; r.speed = 33; r.sp = 100;
     e.update(1 / 60);
     r.speed = 33;
     const t = tilt(r.mesh);
     peak = Math.max(peak, Math.abs(t.roll));
-    for (const h of hubs(r.mesh)) worstHub = Math.max(worstHub, Math.abs(h));
+    // Judged against each hub's own rest height, not one shared radius. A model's tyres need not
+    // match: the Hawally's front tyres are 10 mm smaller than its rears, so its front hubs sit that
+    // far below the rears before any lean. What must not happen is a hub moving through the lean.
+    const hs = hubs(r.mesh);
+    if (!hubRest) hubRest = hs;
+    hs.forEach((h, k) => { worstHub = Math.max(worstHub, Math.abs(h - hubRest[k])); });
     worstBlob = Math.max(worstBlob, Math.abs(1 - blobUp(r.mesh)));
   }
   const sweep = tilt(r.mesh);
@@ -357,12 +362,17 @@ const rivalCase = await page.evaluate(() => {
   const playerRoll = e.roll;
   // A lane change turns the road wheels the way the hands are turned.
   r.s = 2400; r.lat = 0; r.targetLat = 4;
-  let roadY = 0, handZ = 0;
+  // A whole-model car has no driver figure, so there is no hand wheel to read: handZ stays null
+  // and only the road wheel is judged.
+  let roadY = 0, handZ = null;
   for (let i = 0; i < 14; i++) {
     r.speed = 33;
     e.update(1 / 60);
     const w = r.mesh.userData.wheels[0].rotation.y;
-    if (Math.abs(w) > Math.abs(roadY)) { roadY = w; handZ = r.mesh.userData.driver.wheel.rotation.z; }
+    if (Math.abs(w) > Math.abs(roadY)) {
+      roadY = w;
+      handZ = r.mesh.userData.driver ? r.mesh.userData.driver.wheel.rotation.z : null;
+    }
   }
   const order = r.mesh.userData.wheels[0].rotation.order;
   // Traffic: one civilian on the same sweep, held there.
@@ -377,7 +387,7 @@ const rivalCase = await page.evaluate(() => {
   }
   t0.s = away;
   return {
-    roll: sweep.roll, pitch: sweep.pitch, bodyRoll, lat, playerRoll, peak, worstHub, worstBlob,
+    roll: sweep.roll, pitch: sweep.pitch, bodyRoll, lat, playerRoll, peak, worstHub, worstBlob, hubRest,
     rollMax: r.body.rollMax, car: r.def.carId, roadY, handZ, order, tPeak, tHub, tRollMax: t0.body.rollMax,
   };
 });
@@ -449,14 +459,15 @@ else {
       `shell and law agree; peak ${(c.peak * DEG).toFixed(2)} deg never past rollMax ${check(c.peak <= c.rollMax * 1.06, `overshot rollMax: ${c.peak} vs ${c.rollMax}`)}`
   );
   console.log(
-    `hubs      ${check(c.worstHub < 0.002, `a rival hub left the road by ${(c.worstHub * 1000).toFixed(1)} mm`)}  ` +
-      `worst ${(c.worstHub * 1000).toFixed(1)} mm off the road through the lean; ` +
+    `hubs      ${check(c.worstHub < 0.002, `a rival hub moved ${(c.worstHub * 1000).toFixed(1)} mm through the lean`)}  ` +
+      `worst ${(c.worstHub * 1000).toFixed(1)} mm of drift from each hub's rest height through the lean (rest offsets ${c.hubRest.map((h) => (h * 1000).toFixed(1)).join(", ")} mm); ` +
       `shadow ${check(c.worstBlob < 1e-4, `the contact blob tilted with the shell (${c.worstBlob})`)} stays flat`
   );
+  const handTxt = c.handZ === null ? "n/a (no driver figure)" : `${c.handZ.toFixed(3)} rad`;
   console.log(
-    `steer     ${check(Math.abs(c.roadY) > 0.02 && Math.sign(c.roadY) === Math.sign(c.handZ),
-      `road wheel ${c.roadY.toFixed(3)} rad vs hand wheel ${c.handZ.toFixed(3)} in a lane change`)}  ` +
-      `road wheel ${c.roadY.toFixed(3)} rad, hand wheel ${c.handZ.toFixed(3)} rad, order ${c.order} ${check(c.order === "YZX", `wheel order ${c.order}`)}`
+    `steer     ${check(Math.abs(c.roadY) > 0.02 && (c.handZ === null || Math.sign(c.roadY) === Math.sign(c.handZ)),
+      `road wheel ${c.roadY.toFixed(3)} rad vs hand wheel ${handTxt} in a lane change`)}  ` +
+      `road wheel ${c.roadY.toFixed(3)} rad, hand wheel ${handTxt}, order ${c.order} ${check(c.order === "YZX", `wheel order ${c.order}`)}`
   );
   console.log(
     `traffic   ${check(c.tPeak > 0.004 && c.tHub < 0.002, `a civilian leans ${(c.tPeak * DEG).toFixed(2)} deg, hubs ${(c.tHub * 1000).toFixed(1)} mm off`)}  ` +
