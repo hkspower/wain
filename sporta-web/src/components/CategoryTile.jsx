@@ -131,7 +131,7 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
           it. On mobile the art is full-bleed BEHIND the text, so the same cap
           only forces wrapping — it clipped the second line of «سبورتا أوتلت»
           straight out of the tile. */}
-      <div className="relative max-w-[76%] sm:max-w-[62%] md:max-w-[58%]">
+      <div className="relative max-w-[76%] sm:max-w-[62%] md:max-w-[76%] lg:max-w-[58%]">
         {badge ? (
           <span className="mb-2 inline-block rounded-full bg-brand-bright px-3 py-1 text-xs font-bold text-ink">
             {badge}
