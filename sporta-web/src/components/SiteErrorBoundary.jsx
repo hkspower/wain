@@ -22,7 +22,7 @@ export default class SiteErrorBoundary extends Component {
       <main role="alert" dir={ar ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', display: 'grid', placeContent: 'center', padding: '2rem', background: 'var(--canvas, #fff)', color: 'var(--text-primary, #171a1e)', textAlign: 'center' }}>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>{ar ? 'تعذّر تحميل الصفحة' : 'This page could not load'}</h1>
         <p style={{ marginBlock: '1rem', maxWidth: '32rem' }}>{ar ? 'حدّث الصفحة للمحاولة مرة أخرى.' : 'Reload the page to try again.'}</p>
-        <button type="button" onClick={() => window.location.reload()} style={{ borderRadius: '.75rem', padding: '.8rem 1.5rem', background: 'var(--brand-bright, #d28a69)', color: '#171a1e', fontWeight: 700 }}>
+        <button type="button" onClick={() => window.location.reload()} style={{ borderRadius: '.75rem', padding: '.8rem 1.5rem', background: 'var(--brand-bright, #ff7b17)', color: '#171a1e', fontWeight: 700 }}>
           {ar ? 'إعادة تحميل الصفحة' : 'Reload page'}
         </button>
         <a href="/" style={{ marginBlockStart: '1rem', textDecoration: 'underline' }}>{ar ? 'الصفحة الرئيسية' : 'Back to home'}</a>

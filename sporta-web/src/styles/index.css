@@ -262,7 +262,7 @@ p, li, dd, figcaption {
     box-shadow: 0 8px 20px -8px hsl(var(--primary) / 0.6);
   }
   .btn-primary:hover {
-    background: #b8430f;
+    background: #b34d00;
     box-shadow: 0 12px 26px -8px hsl(var(--primary) / 0.7);
   }
   .btn-light {
@@ -505,22 +505,22 @@ p, li, dd, figcaption {
    brand orange at the far edge, white text correct in every state. */
 .tile-acc {
   background:
-    radial-gradient(60% 130% at 88% 100%, rgba(224, 86, 28, 0.75) 0%, transparent 62%),
+    radial-gradient(60% 130% at 88% 100%, rgba(255, 123, 23, 0.75) 0%, transparent 62%),
     linear-gradient(118deg, #171a1e 0%, #201a17 55%, #3d1f0c 100%);
 }
 [dir='rtl'] .tile-acc {
   background:
-    radial-gradient(60% 130% at 12% 100%, rgba(224, 86, 28, 0.75) 0%, transparent 62%),
+    radial-gradient(60% 130% at 12% 100%, rgba(255, 123, 23, 0.75) 0%, transparent 62%),
     linear-gradient(-118deg, #171a1e 0%, #201a17 55%, #3d1f0c 100%);
 }
 .tile-outlet {
   background:
-    radial-gradient(60% 130% at 88% 0%, rgba(184, 67, 15, 0.5) 0%, transparent 60%),
+    radial-gradient(60% 130% at 88% 0%, rgba(179, 77, 0, 0.5) 0%, transparent 60%),
     linear-gradient(118deg, #171a1e 0%, #20252c 60%, #2b1a12 100%);
 }
 [dir='rtl'] .tile-outlet {
   background:
-    radial-gradient(60% 130% at 12% 0%, rgba(184, 67, 15, 0.5) 0%, transparent 60%),
+    radial-gradient(60% 130% at 12% 0%, rgba(179, 77, 0, 0.5) 0%, transparent 60%),
     linear-gradient(-118deg, #171a1e 0%, #20252c 60%, #2b1a12 100%);
 }
 
@@ -809,8 +809,8 @@ p, li, dd, figcaption {
         ink. The remaps are unlayered and `!important`, so each class the
         invoice uses is put back at higher specificity (the `html` + `.invoice`
         prefix), reading the same Tailwind variables the light theme does.
-        `--accent-text` is the one token the theme flips, and it flips to a
-        light orange that is 2.4:1 on white. */
+        `--accent-text` is the one token the theme flips, and it flips to the
+        dark step, #B34D00, which is 5.28:1 on white. */
   html {
     background: #fff !important;
     color-scheme: light !important;
@@ -823,7 +823,7 @@ p, li, dd, figcaption {
     color: #171a1e;
   }
   html[data-theme='dark'] {
-    --accent-text: 19 88% 34%; /* the light-theme value, #A33A0A */
+    --accent-text: 25.9 100% 35%; /* the light-theme value, #B34D00 */
   }
   html[data-theme='dark'] .invoice .bg-white {
     background-color: #fff !important;
@@ -957,7 +957,7 @@ p, li, dd, figcaption {
   [data-theme='dark'] & {
     background: #1b2026;
     border-color: rgba(255, 255, 255, 0.12);
-    border-inline-start-color: #e0561c;
+    border-inline-start-color: #ff7b17;
   }
 }
 

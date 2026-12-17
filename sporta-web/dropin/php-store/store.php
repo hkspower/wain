@@ -2333,6 +2333,23 @@ function store_setting_row(PDO $db, string $name, bool $invalidate = false): arr
     return $cache[$key];
 }
 
+// THE SHOP'S PALETTE (owner rule, CLAUDE.md "Brand identity": ONE orange and black, the logo's #FF7B17 exactly). These
+// constants are the only place the theme colours are written in PHP. Until the one-orange rule (2026-11-18) the defaults,
+// the Theme save's fallbacks and the e-mail buttons carried the retired terracotta and beige (#c76a42, #99452b, #ffffff),
+// and the Theme screen could save colours the shop never read: sporta-brand-theme.css fixes the tokens on every page. So the
+// palette is fixed here: a colour a save sends is not kept (store_theme_palette), and the public theme and the Theme screen
+// both answer with it, whatever an old row still holds. Change it together, in one commit: here, src/styles/theme.css,
+// public/sporta-brand-theme.css, tailwind.config.js, index.html (theme-colour) and DESIGN-SYSTEM.md. npm run test:colour-schema
+// checks that the values agree.
+const STORE_BRAND_ORANGE = '#ff7b17';   // the logo orange: every fill (buttons, the bar, badges, rings)
+const STORE_BRAND_DARK = '#b34d00';     // the one darker step: small text on a light ground, the hover fill, e-mail buttons (5.28:1 with white)
+const STORE_BRAND_CANVAS = '#171a1e';   // charcoal: the page (the shop is dark only)
+
+// The palette as the theme row carries it. Whatever a saved row holds, and whatever a save sends, these four are what is read and written.
+function store_theme_palette(): array {
+    return ['brand' => STORE_BRAND_ORANGE, 'accent' => STORE_BRAND_DARK, 'canvas' => STORE_BRAND_CANVAS, 'dark' => true];
+}
+
 // One setting, merged over its defaults.
 //
 // The defaults live in PHP as well as in the seed row, and that is deliberate:
@@ -2349,7 +2366,7 @@ const STORE_SETTING_DEFAULTS = [
     'inventory_finance' => ['delivery_expense' => 0, 'ads_expense' => 0,
                             'fixed_expense' => 0, 'variable_expense' => 0,
                             'returns_expense' => 0, 'damage_expense' => 0],
-    'theme' => ['brand' => '#c76a42', 'accent' => '#99452b', 'canvas' => '#ffffff', 'radius' => '16', 'dark' => false,
+    'theme' => ['brand' => STORE_BRAND_ORANGE, 'accent' => STORE_BRAND_DARK, 'canvas' => STORE_BRAND_CANVAS, 'radius' => '16', 'dark' => true,
                 'fonts' => ['body_en' => 'plex', 'display_en' => 'alexandria',
                             'body_ar' => 'plex', 'display_ar' => 'alexandria']],
     // How text looks beyond the four font choices (the theme's `fonts`), per language: the size of ALL text as a percent of
@@ -3168,7 +3185,8 @@ function store_font_in_use(array $choices, string $id): bool {
 }
 
 function store_theme_with_fonts(PDO $db): array {
-    $theme = store_setting($db, 'theme');
+    // The colours and the dark switch are the palette, whatever the saved row holds (store_theme_palette).
+    $theme = array_merge(store_setting($db, 'theme'), store_theme_palette());
     $library = store_font_library($db);
     $theme['fonts'] = store_font_choices($theme, $library);
     $assets = [];

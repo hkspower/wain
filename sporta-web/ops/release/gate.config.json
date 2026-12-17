@@ -510,6 +510,24 @@
       ]
     },
     {
+      "name": "colour-schema",
+      "needs": "none",
+      "parallelSafe": true,
+      "timeoutSec": 120,
+      "minOk": 21,
+      "note": "New 2026-12-17 (\"fix colors schema\"): the palette is one value in the tokens, the add-on, the PHP constants, tailwind and the page theme colour; the API answers it; no retired colour is painted in code (comments may name one); 11 mutation checks.",
+      "parse": "auto",
+      "quick": true,
+      "measuredSec": 2,
+      "triggers": [
+        "@storefront-css",
+        "@storefront-js",
+        "@storefront-src",
+        "@php-store",
+        "@admin-addon"
+      ]
+    },
+    {
       "name": "admin-seo-check",
       "needs": "browser",
       "parallelSafe": false,

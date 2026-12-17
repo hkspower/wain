@@ -15912,7 +15912,7 @@
   var OPEN = 'data-sporta-social-state'      // on <body>: "open"
   var NAV = '.admin-sidebar .admin-nav-item, .m-tabbar__item, .m-menu-item, .m-header__menu'
   var SOCIAL_KEYS = ['instagram', 'tiktok', 'snapchat', 'x', 'whatsapp']
-  var COLORS = { orange: '#E0561C', bright: '#FF7B17', ink: '#171A1E', beige: '#E2DBCE' }
+  var COLORS = { orange: '#FF7B17', dark: '#B34D00', bright: '#FF7B17', ink: '#171A1E', grey: '#F4F4F5', white: '#FFFFFF' }
 
   // The server's rules (store_content_social), one row per network.
   var NETS = [
@@ -16397,9 +16397,9 @@
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
   }
   var THEMES = {
-    light: { bg: COLORS.beige, ink: COLORS.ink, sub: '#5a5d63', panel: '#ffffff', accent: COLORS.orange, pill: COLORS.orange, pillInk: COLORS.ink, logo: '/logo.png', chip: null },
+    light: { bg: COLORS.grey, ink: COLORS.ink, sub: '#5a5d63', panel: '#ffffff', accent: COLORS.dark, pill: COLORS.orange, pillInk: COLORS.ink, logo: '/logo.png', chip: null },
     dark: { bg: COLORS.ink, ink: '#ffffff', sub: '#b9bec6', panel: '#262c33', accent: COLORS.bright, pill: COLORS.orange, pillInk: COLORS.ink, logo: '/logo-white.png', chip: null },
-    orange: { bg: COLORS.orange, ink: COLORS.ink, sub: '#2e1408', panel: COLORS.beige, accent: COLORS.ink, pill: COLORS.ink, pillInk: '#ffffff', logo: '/logo.png', chip: COLORS.beige }
+    orange: { bg: COLORS.orange, ink: COLORS.ink, sub: '#2e1408', panel: COLORS.white, accent: COLORS.ink, pill: COLORS.ink, pillInk: '#ffffff', logo: '/logo.png', chip: COLORS.white }
   }
   var FONT = '"IBM Plex Sans Arabic","Alexandria","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif'
   function wrapText(ctx, text, maxW, maxLines) {
@@ -19570,7 +19570,7 @@
     var on = enabled === true
     btn.setAttribute('aria-checked', on ? 'true' : 'false')
     btn.disabled = enabled === null || busy
-    btn.style.background = enabled === null ? '#d1d5db' : on ? '#E0561C' : '#9ca3af'
+    btn.style.background = enabled === null ? '#d1d5db' : on ? '#B34D00' : '#9ca3af'
     btn.firstChild.style.transform = on ? 'translateX(20px)' : 'translateX(0)'
     msg.textContent = busy ? BUSY : enabled === null ? READING : on ? ON : OFF
   }

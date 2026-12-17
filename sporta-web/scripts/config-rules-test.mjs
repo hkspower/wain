@@ -768,16 +768,19 @@ echo store_json(store_setting($d, 'hero'));`).out
   is(/in_array\(\$v\['size'\] \?\? '', \['short', 'tall', 'full'\], true\)/.test(save), 'settings_save hero: size is an enum')
   is(/store_internal_href\(\$v\['href'\]/.test(save) && /in_array\(\$tone, \['brand', 'ink', 'silver'\], true\)/.test(save) && /store_text\(\$v\['text_en'\][^)]*160\)/.test(save), 'settings_save promo_bar: same-origin href, tone enum, text capped at 160')
   is(/\(float\)\$fee > 100/.test(save) && /mb_substr\(trim\(\(string\)\(\$v\['notice_en'\] \?\? ''\)\), 0, 240\)/.test(save), 'settings_save checkout: fee 0..100 KWD, notices capped at 240')
-  is(/preg_match\('\/\^#\[0-9a-f\]\{6\}\$\/', \$v\)/.test(save), 'settings_save theme: colours must be #rrggbb')
+  is(/store_theme_palette\(\)/.test(save) && !/preg_match\('\/\^#\[0-9a-f\]\{6\}\$\/', \$v\)/.test(save), 'settings_save theme: the colours are the palette, not input (a #rrggbb check is no longer the rule)')
   is(/\$n > 100000000/.test(save), 'settings_save inventory_finance: amounts 0..100,000,000')
   is(/store_fail\('unknown_setting'\)/.test(save), 'settings_save: an unknown setting name is refused')
   // config-13 closed: hero.shuffle / hero.autoplay go through store_admin_switch() (a real boolean or 0 / 1, else refused) and theme.dark is read as
   // a boolean spelling: the string "false" no longer switches any of them ON.
-  is(/store_admin_switch\(\$v, 'shuffle'/.test(save) && /store_admin_switch\(\$v, 'autoplay'/.test(save) && /FILTER_VALIDATE_BOOLEAN/.test(save) && !/!empty\(\$v\['dark'\]\)/.test(save),
-    'settings_save: hero.shuffle / hero.autoplay / theme.dark read booleans, not truth (the string "false" is not ON)')
-  known('config-14', /'brand' => \$hex\(\$v\['brand'\] \?\? '', '#c76a42'\)/.test(save) && /'brand' => '#c76a42'/.test(readFileSync(join(DROPIN, 'php-store', 'store.php'), 'utf8')),
-    'the theme defaults and the invalid-colour fallback are #c76a42 / #99452b (terracotta), not the brand orange #E0561C / #FF7B17 in CLAUDE.md',
-    'store.php STORE_SETTING_DEFAULTS and admin.php settings_save; the owner decides whether the default theme should follow the brand')
+  // config-13 closed: hero.shuffle / hero.autoplay go through store_admin_switch() (a real boolean or 0 / 1, else refused). The theme's
+  // dark switch is no longer read from the save at all: the shop is dark only, so it is the palette (store_theme_palette).
+  is(/store_admin_switch\(\$v, 'shuffle'/.test(save) && /store_admin_switch\(\$v, 'autoplay'/.test(save) && !/\$v\['dark'\]/.test(save) && /store_theme_palette\(\)/.test(save),
+    'settings_save: hero.shuffle / hero.autoplay read booleans (store_admin_switch); the theme takes its palette, not the dark value sent')
+  // config-14 closed (2026-12-17, "fix colors schema"): the defaults and the save use the palette constants, not the terracotta.
+  const storeText = readFileSync(join(DROPIN, 'php-store', 'store.php'), 'utf8')
+  is(/'brand' => STORE_BRAND_ORANGE/.test(storeText) && !/'brand' => '#c76a42'/.test(storeText) && /\.\.\.store_theme_palette\(\)/.test(save) && !/\$hex\(/.test(save),
+    'the theme defaults and the theme save use the palette (STORE_BRAND_*, store_theme_palette), not the terracotta #c76a42 / #99452b')
 }
 
 // ============================================ H. public/config.js and its use

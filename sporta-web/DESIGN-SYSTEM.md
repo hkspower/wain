@@ -8,52 +8,68 @@ which.
 
 ---
 
-## 1. The two-orange rule
+## 1. The one-orange rule
 
 This is the whole colour scheme in one sentence:
 
-> **Orange as a *surface* is `#E0561C`, and the thing on top of it is near-black.
-> Orange as *text* is never `#E0561C`** — it is a deeper orange on light and a
-> lighter one on dark.
+> **One orange, the logo's `#FF7B17`, on every fill; one darker step, `#B34D00`,
+> for words on a light ground; charcoal `#171A1E` for the page.** Dark text sits
+> on the orange. White never does.
 
-Measured, not assumed:
+Measured, not assumed (the pairs the add-on's brand file measures):
 
 | pair | ratio | verdict |
 |---|---|---|
-| `#FFFFFF` on `#E0561C` | **3.81:1** | fails AA for text |
-| `#171A1E` on `#E0561C` | **4.59:1** | passes — buttons, chips, badges, the announcement bar |
-| `#E0561C` on `#E2DBCE` | **2.77:1** | fails badly — this was the product price |
-| `#B8430F` on `#E2DBCE` | **3.97:1** | still fails — this was every card price |
-| `#A33A0A` on `#E2DBCE` | **4.82:1** | passes — `--accent-text`, light |
-| `#A33A0A` on `#FFFFFF` | **6.63:1** | passes |
-| `#FF9A52` on `#1B2026` | **7.80:1** | passes — `--accent-text`, dark |
+| `#171A1E` on `#FF7B17` | **6.73:1** | passes — buttons, chips, the bar |
+| `#FFFFFF` on `#FF7B17` | **2.59:1** | fails for text — never white on the logo orange |
+| `#B34D00` on `#FFFFFF` | **5.28:1** | passes — the dark step: small text on a light ground |
+| `#FF7B17` on `#171A1E` | **6.73:1** | passes — the logo orange as text on the charcoal page |
+| `#B34D00` on `#171A1E` | **3.31:1** | fails for small text — the dark step is never used on charcoal |
 
-`#B8430F` keeps exactly one job: the **hover surface**. It was never a text
-colour, and using it as one is what put 3.97:1 prices on every product card.
+`#B34D00` is the same hue as the logo, one step darker. It is the text colour on
+light grounds (a price or a link on a white card), the hover fill of the orange
+buttons, and the e-mail buttons (white on `#B34D00` is 5.28:1).
 
 ### Tokens
 
-| token | light | dark | use |
+| token | value | use |
+|---|---|---|
+| `brand` (Tailwind) | `#FF7B17` | orange **surfaces**, icons, rules, the logo mark, gradients |
+| `brand.dark` (Tailwind) | `#B34D00` | orange **words** on light grounds, the hover fill |
+| `--accent-text` / `.text-accent` | `#B34D00` light, `#FF7B17` dark | orange **words**: prices, links, eyebrows |
+| `--on-brand` / `.on-brand` | `#171A1E` | anything sitting on brand orange |
+| `ink` | `#171A1E` | canvas of the header/footer; headline colour on light |
+| `sand` | `#171A1E` | the page canvas (charcoal: the shop is dark only) |
+| `--accent` | indigo in `theme.css` | the admin's accent token; the live add-on sets it to the dark orange on every page |
+
+### One definition, held in four places
+
+The palette is written where it is used. `npm run test:colour-schema` holds every
+place to the same value, and keeps the retired colours out of code (comments may
+still name them).
+
+| place | orange | dark step | charcoal |
 |---|---|---|---|
-| `brand` (Tailwind) | `#E0561C` | same | orange **surfaces**, icons, rules |
-| `brand.bright` | `#FF7B17` | same | the logo mark, gradients |
-| `brand.dark` | `#B8430F` | same | hover surface only |
-| `--accent-text` / `.text-accent` | `#A33A0A` | `#FF9A52` | orange **words**: prices, links, eyebrows |
-| `--on-brand` / `.on-brand` | `#171A1E` | same | anything sitting on brand orange |
-| `ink` | `#171A1E` | — | canvas of the header/footer; headline colour on light |
-| `sand` | `#E2DBCE` | remapped to `#171A1E` | the page canvas |
+| `src/styles/theme.css` (design tokens) | `--brand`, `--primary` | `--accent-text` (light) | `--on-brand` |
+| `public/sporta-brand-theme.css` (add-on, every page) | `--brand`, `--primary` | `--brand-deep`, `--accent-text-light` | |
+| `dropin/php-store/store.php` (API, Theme screen, e-mails) | `STORE_BRAND_ORANGE` | `STORE_BRAND_DARK` | `STORE_BRAND_CANVAS` |
+| `tailwind.config.js`, `index.html` | `brand` | `brand.dark` | `sand`, theme colour |
+
+The shop's colours are the palette, not a choice. The public theme and the Theme
+screen answer `store_theme_palette()` whatever a saved row holds, and a colour
+sent from the Theme screen is not kept. The owner's Theme choices are the fonts
+and the radius.
 
 ### The grey rule
 
-`text-slate-500` is a **card-interior** colour: 4.76:1 on white, but only
-**3.46:1 on the beige canvas**. Anything sitting directly on `bg-sand` — a
-product card's description, "Showing 12 of 46", "Your bag is empty", a
-breadcrumb — uses `text-slate-600` (5.51:1). Inside a white card, slate-500 is
-fine.
+`text-slate-500` is a **card-interior** colour: 4.76:1 on white. The beige canvas
+it was once measured against went with the light theme (2026-12-18). The page is
+charcoal now and its words are light; the grey rule is the rule for a word on a
+white card.
 
-On the charcoal header, orange flips the other way: the surface orange `#E0561C`
-is only **4.09:1** there, so the active nav link uses `brand.bright` `#FF7B17`
-(6.0:1) — the logo's own orange, which is what it is for.
+On the charcoal header the logo orange `#FF7B17` is **6.73:1**, so the active nav
+link and the words on the header use it (`brand.bright`, and `.text-accent` in
+the dark theme). The dark step is never used on charcoal: it is 3.31:1 there.
 
 Two utilities carry the roles so a component never repeats a hex:
 `.text-accent` (orange words) and `.on-brand` (near-black on orange). Reaching
@@ -63,7 +79,7 @@ canvases.
 
 ### Dark mode is one token flip
 
-`[data-theme='dark']` re-points `--accent-text` at `#FF9A52`, and every price,
+`[data-theme='dark']` re-points `--accent-text` at `#FF7B17`, and every price,
 link and eyebrow that used the **role** rather than the hex follows. That is why
 roles are worth the indirection: the alternative is a dark-mode override per
 component, and the one that gets forgotten is invisible until someone complains.

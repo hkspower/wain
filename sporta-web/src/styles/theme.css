@@ -1,14 +1,18 @@
 /* theme.css — single source of truth for design tokens.
  * HSL triplets so they work with hsl(var(--token)) and Tailwind color slots.
- * (In the real shadcn project these mirror --primary/--accent etc.) */
+ * (In the real shadcn project these mirror --primary/--accent etc.)
+ *
+ * THE PALETTE: one orange and black (owner rule, CLAUDE.md "Brand identity"). The logo's #FF7B17 is every fill, #B34D00 is
+ * the one darker step for text on a light ground, #171A1E is the charcoal page. The same values are the constants
+ * STORE_BRAND_ORANGE, STORE_BRAND_DARK and STORE_BRAND_CANVAS in dropin/php-store/store.php and the add-on
+ * public/sporta-brand-theme.css. npm run test:colour-schema checks that the three agree, so change them together. */
 :root {
-  /* Sporta live-site palette — burnt orange on charcoal + warm beige */
-  --brand: #ff7b17; /* the logo orange, every fill (COLOURS-1118); text on light grounds uses brand-dark */
+  /* Sporta palette: one orange (the logo's) on charcoal. */
+  --brand: #ff7b17; /* the logo orange, every fill (COLOURS-1118); text on light grounds uses the dark step below */
 
-  /* Primary — official Sporta orange (#FF7B17). Foreground is near-black:
-   * white fails contrast on this bright orange; black-on-orange also matches
-   * the logo's own identity. */
-  --primary: 18 78% 49%;
+  /* Primary — the logo orange (#FF7B17) in HSL. Foreground is near-black: white on this orange measures 2.59:1, near-black
+   * on it 6.73:1, and near-black also matches the logo's own identity. */
+  --primary: 25.9 100% 54.5%;
   --primary-foreground: 210 13% 10%;
 
   /* Accent — indigo (admin only). */
@@ -16,26 +20,17 @@
   --accent-foreground: 0 0% 100%;
 
   /* ---------------------------------------------------------------------
-   * THE TWO-ORANGE RULE, and it is the whole colour scheme in one sentence:
+   * ORANGE AS A SURFACE, ORANGE AS TEXT, measured (the same pairs the add-on's brand file measures):
    *
-   *   ORANGE AS A SURFACE is #E0561C, and the thing on top of it is near-black.
-   *   ORANGE AS TEXT is never #E0561C — it is a deeper orange on light, and a
-   *   lighter one on dark.
+   *   #171A1E on #FF7B17 ......... 6.73:1   passes  <- buttons, chips, the bar: dark text on the logo orange
+   *   #FFFFFF on #FF7B17 ......... 2.59:1   FAILS for text: never white on the logo orange
+   *   #B34D00 on #FFFFFF ......... 5.28:1   passes  <- the dark step: small text on a light ground, the hover fill
+   *   #FF7B17 on #171A1E ......... 6.73:1   passes  <- the logo orange as text on the charcoal page
    *
-   * Measured, not guessed (scripts/contrast-audit.mjs walks the real page):
-   *
-   *   #FFFFFF on #E0561C ......... 3.81:1   FAILS AA for text
-   *   #171A1E on #E0561C ......... 4.59:1   passes  <- buttons, chips, the bar
-   *   #E0561C on #E2DBCE ......... 2.77:1   FAILS badly — this was the price
-   *   #B8430F on #E2DBCE ......... 3.97:1   still fails — this was every card price
-   *   #A33A0A on #E2DBCE ......... 4.82:1   passes  <- --accent-text, light
-   *   #A33A0A on #FFFFFF ......... 6.63:1   passes
-   *   #FF7B17 on #1B2026 ......... 7.20:1   passes  <- --accent-text, dark (the logo orange)
-   *
-   * #B8430F keeps its job as the HOVER surface. It was never a text colour;
-   * using it as one is what put 3.97:1 prices on every product card.
+   * The orange is a surface or a fill; the dark step is the text on a light ground. It is the same hue as the logo, one
+   * step darker, and there is no second orange.
    * --------------------------------------------------------------------- */
-  --accent-text: 19 88% 34%; /* #A33A0A — orange text on beige or white */
+  --accent-text: 25.9 100% 35%; /* #B34D00 — orange text on white (the light theme) */
 
   /* Near-black, for anything sitting ON brand orange. Named so a component
    * does not have to remember the hex, and so the one exception (a surface so
@@ -43,16 +38,14 @@
   --on-brand: 210 13% 10%; /* #171A1E */
 }
 
-/* On charcoal the same role needs the opposite move: #A33A0A on #1B2026 is
- * 2.4:1 and effectively invisible. One token flip re-colours every price, link
- * and eyebrow that uses the role rather than the hex. */
+/* On charcoal the logo orange itself is the text colour (6.73:1). One token flip re-colours every price, link and eyebrow
+ * that uses the role rather than the hex. */
 [data-theme='dark'] {
-  --accent-text: 25.9 100% 54.5%; /* #FF7B17, the logo orange (was #FF9A52, a second orange) */
+  --accent-text: 25.9 100% 54.5%; /* #FF7B17, the logo orange */
 }
 
-/* The role, as a utility. `text-brand` is the SURFACE orange and stays correct
- * for icons and rules (non-text needs 3:1, and #E0561C clears it on both
- * canvases); this is for anything made of words. */
+/* The role, as a utility. `text-brand` is the SURFACE orange and stays correct for icons and rules on the charcoal page
+ * (non-text needs 3:1, and the logo orange is 6.73:1 there); this is for anything made of words. */
 .text-accent {
   color: hsl(var(--accent-text));
 }

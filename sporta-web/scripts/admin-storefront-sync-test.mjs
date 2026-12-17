@@ -302,10 +302,10 @@ await sql(`insert into product_variants (sku, slug, size, stock) values ('SYNCTE
   const fee = await save({ delivery_fee: 101 })
   is(fee.body?.error === 'invalid_delivery_fee', 'CHECKOUT a delivery fee over 100 is refused', fee.body?.error)
 
-  const th = await post('settings_save', { name: 'theme', value: { brand: '#112233', accent: '#445566', canvas: '#fafafa', radius: '24', dark: true } })
+  const th = await post('settings_save', { name: 'theme', value: { brand: '#112233', accent: '#445566', canvas: '#fafafa', radius: '24', dark: false } })
   const t = (await api('theme')).body
-  is(th.status === 200 && t.brand === '#112233' && t.accent === '#445566' && t.canvas === '#fafafa' && t.radius === '24' && t.dark === true && t.fonts?.body_en,
-     'THEME colours, radius, dark switch and the four font choices reach the public answer', JSON.stringify(t))
+  is(th.status === 200 && t.brand === '#ff7b17' && t.accent === '#b34d00' && t.canvas === '#171a1e' && t.dark === true && t.radius === '24' && t.fonts?.body_en,
+     'THEME the colours are the shop\'s palette whatever is sent (one orange: a colour sent is not kept); radius and the four font choices reach the public answer', JSON.stringify(t))
   await post('settings_save', { name: 'theme', value: { brand: '#c76a42', accent: '#99452b', canvas: '#ffffff', radius: '16', dark: false } })
 
   // TEXT STYLE (2026-11-18, "text style editor with fonts selector"): size and heading weight per language, beside the theme's fonts

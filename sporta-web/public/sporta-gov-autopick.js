@@ -315,7 +315,7 @@
     /* A visible ring for keyboard users only (:focus-visible cannot be written in an inline style). */
     n.addEventListener('focusin', function (e) {
       var t = e.target;
-      if (t && t.matches && t.matches(':focus-visible')) { t.style.outline = '3px solid var(--brand,#e0561c)'; t.style.outlineOffset = '2px'; }
+      if (t && t.matches && t.matches(':focus-visible')) { t.style.outline = '3px solid var(--brand,#ff7b17)'; t.style.outlineOffset = '2px'; }
     });
     n.addEventListener('focusout', function (e) {
       if (e.target && e.target.style) { e.target.style.outline = ''; e.target.style.outlineOffset = ''; }

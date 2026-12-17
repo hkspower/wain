@@ -67,7 +67,7 @@ export const PRODUCTS = [
     slug: "cagliari-calcio-sweatshirt-navy",
     name: {"en": "Cagliari Calcio Sweatshirt — Navy", "ar": "سويت شيرت كالياري كالتشو — كحلي"},
     desc: {"en": "Cagliari Calcio Sweatshirt in navy.", "ar": "سويت شيرت كالياري كالتشو، كحلي."},
-    price: 10.0, category: "outerwear", image: ph("Cagliari Calcio Sw", "#E0561C", "#B8430F"),
+    price: 10.0, category: "outerwear", image: ph("Cagliari Calcio Sw", "#FF7B17", "#B34D00"),
     badge: {"en": "Bestseller", "ar": "الأكثر مبيعًا"},
   },
   {
@@ -80,19 +80,19 @@ export const PRODUCTS = [
     slug: "cloudsoft-jacket-army-green",
     name: {"en": "Cloudsoft Jacket — Army Green", "ar": "جاكيت كلاودسوفت — أخضر عسكري"},
     desc: {"en": "Cloudsoft Jacket in army green.", "ar": "جاكيت كلاودسوفت، أخضر عسكري."},
-    price: 10.0, category: "outerwear", image: ph("Cloudsoft Jacket", "#E0561C", "#B8430F"),
+    price: 10.0, category: "outerwear", image: ph("Cloudsoft Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "cloudsoft-jacket-cherry-red",
     name: {"en": "Cloudsoft Jacket — Cherry Red", "ar": "جاكيت كلاودسوفت — أحمر كرزي"},
     desc: {"en": "Cloudsoft Jacket in cherry red.", "ar": "جاكيت كلاودسوفت، أحمر كرزي."},
-    price: 8.0, category: "outerwear", image: ph("Cloudsoft Jacket", "#E0561C", "#B8430F"),
+    price: 8.0, category: "outerwear", image: ph("Cloudsoft Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "cloudsoft-jacket-coffee-brown",
     name: {"en": "Cloudsoft Jacket — Coffee Brown", "ar": "جاكيت كلاودسوفت — بني قهوة"},
     desc: {"en": "Cloudsoft Jacket in coffee brown.", "ar": "جاكيت كلاودسوفت، بني قهوة."},
-    price: 10.0, category: "outerwear", image: ph("Cloudsoft Jacket", "#E0561C", "#B8430F"),
+    price: 10.0, category: "outerwear", image: ph("Cloudsoft Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "cloudsoft-leggings-army-green",
@@ -152,19 +152,19 @@ export const PRODUCTS = [
     slug: "define-jacket-iris-purple",
     name: {"en": "Define Jacket — Iris Purple", "ar": "جاكيت ديفاين — بنفسجي"},
     desc: {"en": "Define Jacket in iris purple.", "ar": "جاكيت ديفاين، بنفسجي."},
-    price: 10.0, category: "outerwear", image: ph("Define Jacket", "#E0561C", "#B8430F"),
+    price: 10.0, category: "outerwear", image: ph("Define Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "define-jacket-onyx-black",
     name: {"en": "Define Jacket — Onyx Black", "ar": "جاكيت ديفاين — أسود أونيكس"},
     desc: {"en": "Define Jacket in onyx black.", "ar": "جاكيت ديفاين، أسود أونيكس."},
-    price: 10.0, category: "outerwear", image: ph("Define Jacket", "#E0561C", "#B8430F"),
+    price: 10.0, category: "outerwear", image: ph("Define Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "define-jacket-steel-grey",
     name: {"en": "Define Jacket — Steel Grey", "ar": "جاكيت ديفاين — رمادي فولاذي"},
     desc: {"en": "Define Jacket in steel grey.", "ar": "جاكيت ديفاين، رمادي فولاذي."},
-    price: 10.0, category: "outerwear", image: ph("Define Jacket", "#E0561C", "#B8430F"),
+    price: 10.0, category: "outerwear", image: ph("Define Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "denver-nuggets-cap-navy",
@@ -213,25 +213,25 @@ export const PRODUCTS = [
     slug: "sculpt-jacket-black",
     name: {"en": "Sculpt Jacket — Black", "ar": "جاكيت سكالبت — أسود"},
     desc: {"en": "Sculpt Jacket in black.", "ar": "جاكيت سكالبت، أسود."},
-    price: 10.0, category: "outerwear", image: ph("Sculpt Jacket", "#E0561C", "#B8430F"),
+    price: 10.0, category: "outerwear", image: ph("Sculpt Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "sculpt-jacket-grey",
     name: {"en": "Sculpt Jacket — Grey", "ar": "جاكيت سكالبت — رمادي"},
     desc: {"en": "Sculpt Jacket in grey.", "ar": "جاكيت سكالبت، رمادي."},
-    price: 8.0, category: "outerwear", image: ph("Sculpt Jacket", "#E0561C", "#B8430F"),
+    price: 8.0, category: "outerwear", image: ph("Sculpt Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "sculpt-jacket-navy",
     name: {"en": "Sculpt Jacket — Navy", "ar": "جاكيت سكالبت — كحلي"},
     desc: {"en": "Sculpt Jacket in navy.", "ar": "جاكيت سكالبت، كحلي."},
-    price: 8.0, category: "outerwear", image: ph("Sculpt Jacket", "#E0561C", "#B8430F"),
+    price: 8.0, category: "outerwear", image: ph("Sculpt Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "sculpt-jacket-taupe-brown",
     name: {"en": "Sculpt Jacket — Taupe Brown", "ar": "جاكيت سكالبت — بني فاتح"},
     desc: {"en": "Sculpt Jacket in taupe brown.", "ar": "جاكيت سكالبت، بني فاتح."},
-    price: 6.0, category: "outerwear", image: ph("Sculpt Jacket", "#E0561C", "#B8430F"),
+    price: 6.0, category: "outerwear", image: ph("Sculpt Jacket", "#FF7B17", "#B34D00"),
   },
   {
     slug: "sculpt-leggings-black",
@@ -423,7 +423,7 @@ function fromApi(row) {
     //
     // The gradient is the same one the bundled catalogue uses, so a product
     // waiting for photography looks deliberate rather than damaged.
-    image: row.image || shipped?.image || ph(row.slug, '#E0561C', '#B8430F'),
+    image: row.image || shipped?.image || ph(row.slug, '#FF7B17', '#B34D00'),
     // Extra photographs, comma-separated in display order. productImages()
     // splits this and puts `image` first. Absent for the shipped catalogue,
     // which has one picture per product and always will.

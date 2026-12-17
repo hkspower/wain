@@ -100,9 +100,9 @@ function chunkFailureNet() {
           'if(!o||o.children.length||document.getElementById("sporta-cf"))return;' +
           'd.id="sporta-cf";d.setAttribute("role","alert");d.dir=a?"rtl":"ltr";' +
           // min(28rem, 100% - 2rem): below 28rem + gutters the card used to touch both screen edges (320 and 390 px).
-          'd.style.cssText="max-width:min(28rem,calc(100% - 2rem));margin:4rem auto;padding:1.5rem;text-align:center;background:#fff;color:#171a1e;border:1px solid #e2dbce;border-radius:1rem;font:16px/1.6 system-ui,sans-serif";' +
+          'd.style.cssText="max-width:min(28rem,calc(100% - 2rem));margin:4rem auto;padding:1.5rem;text-align:center;background:#fff;color:#171a1e;border:1px solid #e5e7eb;border-radius:1rem;font:16px/1.6 system-ui,sans-serif";' +
           'd.innerHTML="<p style=\'margin:0 0 1rem\'>"+(a?"تعذّر تحميل هذه الصفحة. تحقق من اتصالك ثم حاول مرة أخرى.":"This page could not load. Check your connection and try again.")+' +
-          '"</p><button type=button style=\'background:#e0561c;color:#171a1e;font:700 15px system-ui,sans-serif;border:0;border-radius:9999px;padding:0 1.5rem;height:3rem;cursor:pointer\'>"+(a?"إعادة المحاولة":"Try again")+"</button>";' +
+          '"</p><button type=button style=\'background:#ff7b17;color:#171a1e;font:700 15px system-ui,sans-serif;border:0;border-radius:9999px;padding:0 1.5rem;height:3rem;cursor:pointer\'>"+(a?"إعادة المحاولة":"Try again")+"</button>";' +
           'd.lastChild.onclick=function(){location.reload()};document.body.append(d);d.lastChild.focus()}' +
           'function bad(e){e=e&&(e.message||e.reason&&e.reason.message);' +
           '/dynamically imported module|importing a module script failed|unable to preload/i.test(e)&&setTimeout(show,300)}' +
