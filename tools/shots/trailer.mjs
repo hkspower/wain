@@ -482,7 +482,20 @@ if (!AUDIO_ONLY) {
     let done = 0;
     for (const i of todo) {
       const t = i / FPS;
-      const img = await page.evaluate(([t, dt]) => window.__trailerFrame(t, dt), [t, 1 / FPS]);
+      let img = await page.evaluate(([t, dt]) => window.__trailerFrame(t, dt), [t, 1 / FPS]);
+      // A car whose body is an imported model is filled in when its file arrives. If one was
+      // still on its way when the frame was drawn, wait for it and draw the same instant again.
+      for (let n = 0; n < 40; n++) {
+        const pending = await page.evaluate(() => {
+          let p = false;
+          window.__grnEngine.scene.traverse((o) => { if (o.userData.wholeCar && !o.userData.wholeCarVerdict) p = true; });
+          return p;
+        });
+        if (!pending && n === 0) break;
+        if (pending) { await page.waitForTimeout(250); continue; }
+        img = await page.evaluate(([t]) => window.__trailerFrame(t, 0), [t]);
+        break;
+      }
       writeFileSync(`${FRAMEDIR}/f${String(i).padStart(5, "0")}.${EXT}`, Buffer.from(img.split(",")[1], "base64"));
       done++;
       if (done % 12 === 0 || done === todo.length) {

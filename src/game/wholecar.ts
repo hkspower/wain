@@ -29,6 +29,9 @@ export interface WholeCarColors {
 }
 
 const files = new Map<string, Promise<THREE.Group | null>>();
+/** Models that have already arrived. A car built from one of these is complete the moment
+ *  createWholeCar returns, so a rival spawned mid-race does not spend a frame invisible. */
+const ready = new Map<string, THREE.Group | null>();
 
 function fetchModel(file: string): Promise<THREE.Group | null> {
   let p = files.get(file);
@@ -36,9 +39,9 @@ function fetchModel(file: string): Promise<THREE.Group | null> {
     p = new Promise((resolve) => {
       new GLTFLoader().load(
         assetUrl(`/models/${file}.glb`),
-        (gltf) => resolve(gltf.scene),
+        (gltf) => { ready.set(file, gltf.scene); resolve(gltf.scene); },
         undefined,
-        () => resolve(null)
+        () => { ready.set(file, null); resolve(null); }
       );
     });
     files.set(file, p);
@@ -80,7 +83,7 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
   group.userData.wholeCar = colors.whole;
   group.userData.wheelPlan = { front: 2, wheelbase: 2.5, track: 1.5 };
 
-  void fetchModel(colors.whole).then((src) => {
+  const build = (src: THREE.Group | null) => {
     if (!src) {
       group.userData.wholeCarVerdict = "file missing or unreadable";
       return;
@@ -156,6 +159,8 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
     });
     if (lamps.length >= 2) group.userData.lampPositions = lamps;
     group.userData.wholeCarVerdict = "loaded";
-  });
+  };
+  if (ready.has(colors.whole)) build(ready.get(colors.whole) ?? null);
+  else void fetchModel(colors.whole).then(build);
   return group;
 }
