@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAdminMeta } from './useAdminMeta'
 import ScreenHost from './ScreenHost'
 import { loadScreen, warmProps } from './screens'
@@ -33,6 +33,7 @@ const COPY = {
   signingIn: { ar: 'جارٍ تسجيل الدخول…', en: 'Signing in…' },
   lockNote: { ar: 'خمس كلمات مرور خاطئة تقفل الحساب لمدة خمس عشرة دقيقة.', en: 'Five wrong passwords lock the account for fifteen minutes.' },
   passcodeTitle: { ar: 'أدخل رمز المرور', en: 'Enter your passcode' },
+  passcodeInstead: { ar: 'الدخول برمز المرور', en: 'Sign in with your passcode' },
   passcodeLabel: { ar: 'رمز المرور المكوّن من ستة أرقام', en: 'Six-digit passcode' },
   unlock: { ar: 'فتح', en: 'Unlock' },
   unlocking: { ar: 'جارٍ الفتح…', en: 'Unlocking…' },
@@ -320,6 +321,9 @@ export default function AdminApp() {
   const [blocked, setBlocked] = useState(null) // a SETUP step, not a bad password
   // The email of a browser that has a passcode set (device passcode, quick unlock). Null = password sign-in.
   const [passcodeFor, setPasscodeFor] = useState(null)
+  // The address the password form has checked for a passcode on this browser (checkPasscodeOffer). Null = no offer.
+  const [passcodeOffer, setPasscodeOffer] = useState(null)
+  const offerFor = useRef('') // the address being checked, or answered; a late answer for any other address is dropped
   // The second sign-in step (an authenticator code): set when the password was right and the server asks for the code.
   const [codeStep, setCodeStep] = useState(false)
   // Whether the server has Google sign-in set up (the button shows only then).
@@ -342,6 +346,30 @@ export default function AdminApp() {
       .catch(() => {})
     return () => { alive = false }
   }, [session, blocked])
+
+  // The password form: once the address is typed (its field loses focus), ask whether this browser can unlock that account
+  // with a passcode. The answer is an offer, a button under the sign-in button; nothing moves by itself. The server says
+  // "enabled" only for a browser that has signed in to the account before, so any other browser gets the same "no" that an
+  // unknown address gets.
+  function checkPasscodeOffer(raw) {
+    const addr = String(raw || '').trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr) || addr === offerFor.current) return
+    offerFor.current = addr
+    phpAdmin(`passcode_status&email=${encodeURIComponent(addr)}`)
+      .then(({ status, data }) => { if (offerFor.current === addr) setPasscodeOffer(status === 200 && data?.enabled === true ? addr : null) })
+      .catch(() => {})
+  }
+  // The address was edited: the offer for the old one goes, and its answer, if still on its way, is dropped.
+  function clearPasscodeOffer() {
+    offerFor.current = ''
+    setPasscodeOffer(null)
+  }
+  // Back to the password form. The address the passcode step was for stays in the box (it used to come back empty).
+  function leavePasscode() {
+    setForm((f) => ({ ...f, email: f.email || passcodeFor || '', password: '' }))
+    setPasscodeFor(null)
+    setError(null)
+  }
 
   // Ask the server how it is BEFORE offering a password box.
   //
@@ -455,20 +483,25 @@ export default function AdminApp() {
         passcodeFor={passcodeFor}
         codeStep={codeStep} onCode={submitCode} onCodeBack={() => { setCodeStep(false); setError(null) }}
         googleAvailable={googleAvailable}
-        onUsePassword={() => { setPasscodeFor(null); setError(null) }}
+        onUsePassword={leavePasscode}
+        passcodeOffer={passcodeOffer}
+        onOfferPasscode={() => { setForm((f) => ({ ...f, password: '' })); setError(null); setPasscodeFor(passcodeOffer) }}
+        onEmailEdit={clearPasscodeOffer}
+        onEmailBlur={checkPasscodeOffer}
         onPasscode={async (passcode) => {
           setBusy(true)
           setError(null)
           const { status, data } = await phpAdmin('passcode_login', { method: 'POST', body: { email: passcodeFor, passcode } })
             .catch(() => ({ status: 0, data: null }))
-          if (status === 200) setSession(data)
+          // A right passcode remembers the address, as a password sign-in does: the next visit offers the passcode again.
+          if (status === 200) { rememberEmail(passcodeFor); setSession(data) }
           else if (status === 423 && data?.error === 'passcode_locked') {
-            setPasscodeFor(null)
+            leavePasscode()
             setError(MSG.passcodeLocked)
           } else if (status === 423 || data?.error === 'locked') {
             setError(MSG.locked)
           } else if (status === 403) {
-            setPasscodeFor(null)
+            leavePasscode()
             setError(MSG.usePassword)
           } else if (status === 401 || data?.error === 'wrong_passcode') {
             setError(MSG.passcodeWrong)
@@ -540,7 +573,7 @@ function LangToggle({ className = '' }) {
 // email field focused on arrival. Every label and message is in both languages,
 // and the direction follows the language the storefront chose. Email, password
 // and passcode fields stay left-to-right whatever the language.
-function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePassword, onPasscode, codeStep, onCode, onCodeBack, googleAvailable }) {
+function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePassword, onPasscode, passcodeOffer, onOfferPasscode, onEmailEdit, onEmailBlur, codeStep, onCode, onCodeBack, googleAvailable }) {
   const { lang } = useLang()
   const [showPassword, setShowPassword] = useState(false)
   const [passcode, setPasscode] = useState('')
@@ -641,7 +674,9 @@ function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePasswo
             id="admin-email" type="email" dir="ltr" required autoFocus autoComplete="username" inputMode="email"
             spellCheck={false} autoCapitalize="none"
             aria-invalid={credentialError || undefined}
-            value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+            value={form.email}
+            onChange={(e) => { setForm((f) => ({ ...f, email: e.target.value })); onEmailEdit() }}
+            onBlur={(e) => onEmailBlur(e.target.value)}
             className={field}
           />
         </div>
@@ -667,6 +702,12 @@ function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePasswo
           className="min-h-11 w-full rounded-xl bg-indigo-600 py-2.5 text-base font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60">
           {busy ? tx(COPY.signingIn, lang) : tx(COPY.signIn, lang)}
         </button>
+        {passcodeOffer && (
+          <button type="button" onClick={onOfferPasscode}
+            className="min-h-11 w-full rounded-lg text-sm font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900 focus-visible:outline-2 focus-visible:outline-indigo-600">
+            {tx(COPY.passcodeInstead, lang)}
+          </button>
+        )}
 
         {googleAvailable && (
           <>

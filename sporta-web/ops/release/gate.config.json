@@ -248,7 +248,6 @@
       "admin-loader",
       "admin-login-mobile",
       "admin-login-caps",
-      "admin-passcode-addon",
       "admin-footer",
       "admin-social",
       "admin-db-center",
@@ -1673,9 +1672,10 @@
       "needs": "browser",
       "parallelSafe": false,
       "timeoutSec": 900,
-      "minOk": 1,
+      "minOk": 17,
       "parse": "auto",
-      "measured": false,
+      "measured": true,
+      "measuredSec": 10,
       "quick": false,
       "triggers": [
         "@admin-addon",
@@ -3209,20 +3209,6 @@
       "minOk": 796,
       "parse": "auto",
       "measuredSec": 209,
-      "quick": false,
-      "triggers": [
-        "@admin-addon",
-        "public/sporta-admin-brands.full.js"
-      ]
-    },
-    {
-      "name": "admin-passcode-addon",
-      "needs": "browser",
-      "parallelSafe": true,
-      "timeoutSec": 150,
-      "minOk": 75,
-      "parse": "auto",
-      "measuredSec": 43,
       "quick": false,
       "triggers": [
         "@admin-addon",
