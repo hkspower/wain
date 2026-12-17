@@ -115,6 +115,7 @@
     "test:admin-passcode-ui": "node scripts/admin-passcode-ui-test.mjs",
     "test:admin-passcode-race": "node scripts/admin-passcode-race-test.mjs",
     "test:admin-app": "node scripts/admin-app-test.mjs",
+    "test:admin-install": "node scripts/admin-install-test.mjs",
     "test:xbrl": "node scripts/xbrl-test.mjs",
     "test:xbrl-ui": "node scripts/xbrl-ui-test.mjs",
     "test:photo-uploader": "node scripts/photo-uploader-test.mjs",

@@ -11,11 +11,16 @@
     // The app shell's manifest link has no id (index.html: <link rel="manifest" href="/site.webmanifest">), so the id alone
     // never matched and the admin kept the storefront's name and icon when installed. Either way is found now.
     var manifest = document.getElementById('sporta-webmanifest') || document.querySelector('link[rel="manifest"]')
-    if (manifest) manifest.href = '/backends.webmanifest'
+    // Each swapped value keeps the storefront's own in data-shop, so leaving the admin by the router puts it back (AdminApp's
+    // useAdminAppHead reads it; without it the admin's value would be taken for the storefront's).
+    if (manifest) { manifest.setAttribute('data-shop', manifest.getAttribute('href') || ''); manifest.href = '/backends.webmanifest' }
+    // the iPhone home-screen icon: the shop's apple-touch-icon.png is the storefront's, and iOS reads this link when the app is added
+    var appleIcon = document.querySelector('link[rel="apple-touch-icon"]')
+    if (appleIcon) { appleIcon.setAttribute('data-shop', appleIcon.getAttribute('href') || ''); appleIcon.href = '/backends-apple-touch-icon.png' }
     var appTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]')
-    if (appTitle) appTitle.content = 'Sporta Admin'
+    if (appTitle) { appTitle.setAttribute('data-shop', appTitle.getAttribute('content') || ''); appTitle.content = 'Sporta Admin' }
     var robots = document.querySelector('meta[name="robots"]')
-    if (robots) robots.content = 'noindex, nofollow, noarchive'
+    if (robots) { robots.setAttribute('data-shop', robots.getAttribute('content') || ''); robots.content = 'noindex, nofollow, noarchive' }
     var canonical = document.querySelector('link[rel="canonical"]')
     if (canonical) canonical.remove()
   }

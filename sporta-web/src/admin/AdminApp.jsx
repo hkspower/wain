@@ -289,13 +289,21 @@ function SetupNeeded({ title, lead, steps, note }) {
 // storefront values back when it closes. Nothing here changes what the shop serves.
 function useAdminAppHead() {
   useEffect(() => {
-    const restore = []
-    const link = document.querySelector('link[rel="manifest"]')
-    if (link) { restore.push(() => link.setAttribute('href', link.dataset.prev ?? '/site.webmanifest')); link.dataset.prev = link.getAttribute('href') ?? ''; link.setAttribute('href', '/backends.webmanifest') }
-    const title = document.querySelector('meta[name="apple-mobile-web-app-title"]')
-    if (title) { const prev = title.getAttribute('content'); restore.push(() => title.setAttribute('content', prev)); title.setAttribute('content', 'Sporta Admin') }
-    const robots = document.querySelector('meta[name="robots"]')
-    if (robots) { const prev = robots.getAttribute('content'); restore.push(() => robots.setAttribute('content', prev)); robots.setAttribute('content', 'noindex, nofollow, noarchive') }
+    // The storefront's own values: boot.js records each one as data-shop before it swaps it on a full load of /backends, so leaving
+    // the admin puts back the storefront's value and not the admin's. Without that record (the admin opened by the router) the value
+    // in the page is the storefront's already.
+    const swap = (el, attr, adminValue) => {
+      if (!el) return () => {}
+      const shop = el.getAttribute('data-shop') ?? el.getAttribute(attr) ?? ''
+      el.setAttribute(attr, adminValue)
+      return () => el.setAttribute(attr, shop)
+    }
+    const restore = [
+      swap(document.querySelector('link[rel="manifest"]'), 'href', '/backends.webmanifest'),
+      swap(document.querySelector('link[rel="apple-touch-icon"]'), 'href', '/backends-apple-touch-icon.png'),
+      swap(document.querySelector('meta[name="apple-mobile-web-app-title"]'), 'content', 'Sporta Admin'),
+      swap(document.querySelector('meta[name="robots"]'), 'content', 'noindex, nofollow, noarchive'),
+    ]
     return () => restore.forEach((fn) => fn())
   }, [])
 }

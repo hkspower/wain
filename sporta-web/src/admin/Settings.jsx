@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { phpAdmin, phpBase } from '../lib/backend'
 import { kuwaitDay } from '../lib/format'
 import { useLang } from '../i18n/LanguageContext'
+import { installState, isIos, promptInstall, subscribeInstall } from '../lib/installPrompt'
 
 // The Settings tab: the sign-in note, the device passcode, and the photo note. A screen of its own (and so its own
 // chunk, like the rest) rather than markup inside AdminApp, which is now only
@@ -659,12 +660,78 @@ function FinancialStatements() {
   )
 }
 
+// The home-screen app. On Chrome and Android the button is the browser's own install dialog, and it shows only when the browser
+// offers one. On an iPhone or iPad, Safari never offers one, so the card says what to tap (Share, then Add to Home Screen).
+// An app that is already installed gets one line instead.
+function InstallSettings() {
+  const { lang } = useLang()
+  const tx = (en, ar) => (lang === 'ar' ? ar : en)
+  const [state, setState] = useState(() => installState())
+  const [note, setNote] = useState('')
+  useEffect(() => subscribeInstall(() => setState(installState())), [])
+  const box = 'rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600'
+  const install = async () => {
+    const result = await promptInstall()
+    setState(installState())
+    setNote(
+      result === 'accepted'
+        ? tx('Installed. Open Sporta Admin from your home screen.', 'تم التثبيت. افتح Sporta Admin من الشاشة الرئيسية.')
+        : result === 'dismissed'
+          ? tx('Not installed.', 'لم يتم التثبيت.')
+          : tx('The browser did not show its install dialog. Use its menu instead.', 'لم يعرض المتصفح نافذة التثبيت. استخدم قائمته بدلاً من ذلك.'),
+    )
+  }
+  if (state.installed) {
+    return (
+      <section aria-labelledby="install-heading" className={box}>
+        <p id="install-heading" className="font-semibold text-slate-800">{tx('Sporta Admin on this phone', 'Sporta Admin على هذا الهاتف')}</p>
+        <p className="mt-2">
+          {tx('The app is installed. Open it from your home screen: it runs full screen, like an app.', 'التطبيق مثبّت. افتحه من الشاشة الرئيسية، ويعمل بملء الشاشة كأي تطبيق.')}
+        </p>
+      </section>
+    )
+  }
+  return (
+    <section aria-labelledby="install-heading" className={box}>
+      <p id="install-heading" className="font-semibold text-slate-800">{tx('Install on this phone', 'ثبّت التطبيق على هاتفك')}</p>
+      {state.canPrompt ? (
+        <>
+          <p className="mt-2">
+            {tx('Add Sporta Admin to your home screen. It opens full screen, like an app, and needs no app store.', 'أضف Sporta Admin إلى الشاشة الرئيسية. يفتح بملء الشاشة كأي تطبيق، ولا يحتاج إلى متجر تطبيقات.')}
+          </p>
+          <button
+            type="button"
+            onClick={install}
+            className="mt-4 min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600"
+          >
+            {tx('Install Sporta Admin', 'تثبيت Sporta Admin')}
+          </button>
+        </>
+      ) : isIos() ? (
+        <p className="mt-2">
+          {tx(
+            'On an iPhone or iPad, open this page in Safari, tap the Share button, then "Add to Home Screen". The app opens full screen, with its own icon.',
+            'على iPhone أو iPad، افتح هذه الصفحة في سفاري، ثم اضغط زر المشاركة، ثم "إضافة إلى الشاشة الرئيسية". يفتح التطبيق بملء الشاشة وبأيقونته الخاصة.',
+          )}
+        </p>
+      ) : (
+        <p className="mt-2">
+          {tx('Your browser adds it from its menu: "Install app" or "Add to Home screen".', 'يضيفه المتصفح من قائمته: "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".')}
+        </p>
+      )}
+      {note && <p role="status" className="mt-3 font-semibold text-slate-800">{note}</p>}
+    </section>
+  )
+}
+
 export default function Settings() {
   const { lang } = useLang()
   const tx = (en, ar) => (lang === 'ar' ? ar : en)
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
+
+      <InstallSettings />
 
       <TwoStepSettings />
 

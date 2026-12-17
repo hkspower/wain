@@ -7,6 +7,8 @@ import { CartProvider } from './lib/cart.jsx'
 import { WishlistProvider } from './lib/wishlist.jsx'
 import { ThemeProvider } from './lib/theme.jsx'
 import { captureAttribution } from './lib/attribution.js'
+// The home-screen install event is kept from startup, not from when the admin opens (see the module's own note).
+import './lib/installPrompt.js'
 import './styles/index.css'
 
 // Which ad brought this visit, read from the landing URL before the shopper

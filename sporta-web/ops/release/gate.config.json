@@ -1694,6 +1694,22 @@
       ]
     },
     {
+      "name": "admin-install",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "minOk": 22,
+      "note": "new 2026-12-17 (the admin as a home-screen app): the iPhone icon and its restore, the Settings install card in its four states; no mutation checks yet",
+      "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@admin-addon",
+        "@storefront-src",
+        "public/boot.js",
+        "public/backends-apple-touch-icon.png"
+      ]
+    },
+    {
       "name": "xbrl",
       "needs": "rig",
       "parallelSafe": false,
