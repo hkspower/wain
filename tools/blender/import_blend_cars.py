@@ -36,7 +36,7 @@ RENAME = {
 
 # What each role looks like once the pack's textures are gone: base colour, metallic, roughness.
 ROLE = {
-    "glass": ((0.02, 0.03, 0.04, 1.0), 0.0, 0.05),
+    "glass": ((0.003, 0.004, 0.006, 1.0), 0.0, 0.12),
     "tire": ((0.02, 0.02, 0.02, 1.0), 0.0, 0.85),
     "rim-dark": ((0.55, 0.55, 0.58, 1.0), 0.9, 0.3),
     "headlamp-lens": ((0.95, 0.9, 0.75, 1.0), 0.0, 0.1),
@@ -129,13 +129,15 @@ for spec in files:
         if key in RENAME:
             m.name = RENAME[key]
         if bsdf is not None:
-            # Anything not recognised (screens, stroke dots, brake parts) is dark trim.
+            # Anything not recognised is gloss-black: the pack's "Screens" material is its windows, bumpers and plastic in one.
             base = m.name.split(".")[0]   # "paint.001" is the same role as "paint"
-            col, metal, rough = (hex_rgb(paint_hex), 0.35, 0.25) if base == "paint" else ROLE.get(base, ((0.05, 0.05, 0.055, 1.0), 0.3, 0.5))
+            col, metal, rough = (hex_rgb(paint_hex), 0.35, 0.25) if base == "paint" else ROLE.get(base, ((0.012, 0.012, 0.014, 1.0), 0.0, 0.22))
             if col is not None:
                 bsdf.inputs["Base Color"].default_value = col
                 bsdf.inputs["Metallic"].default_value = metal
                 bsdf.inputs["Roughness"].default_value = rough
+            if base == "glass" and "Specular" in bsdf.inputs:
+                bsdf.inputs["Specular"].default_value = 0.08   # tinted glass over a cabin that is not modelled: dark with a faint sheen, not a grey mirror
             if base in ("headlamp-lens", "taillamp-lens", "indicator") and "Emission" in bsdf.inputs:
                 bsdf.inputs["Emission"].default_value = col
                 bsdf.inputs["Emission Strength"].default_value = 0.6
