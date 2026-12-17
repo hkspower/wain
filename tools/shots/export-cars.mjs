@@ -52,6 +52,12 @@ const arg = (name, fallback) => {
 };
 const ONLY = arg("only", "").split(",").filter(Boolean);
 const OUT = arg("out", "press/renders");
+// --set '{"spoiler":true}' fits aftermarket parts on top of the factory build, by
+// overriding fields of the colours createCar is given; --suffix names the file
+// (<id>-<suffix>.glb) and leaves cars.json alone, so the stock GLBs are never touched.
+const SET = JSON.parse(arg("set", "{}"));
+const SUFFIX = arg("suffix", "");
+const FILE = (id) => (SUFFIX ? `${id}-${SUFFIX}` : id);
 mkdirSync(`${OUT}/glb`, { recursive: true });
 // cars.json is merged by id, never replaced: a --only run must not turn
 // the 17-record file into a 2-record one and orphan the other GLBs.
@@ -206,7 +212,7 @@ for (const id of todo) {
   const t0 = Date.now();
   let r;
   try {
-  r = await page.evaluate(async (id) => {
+  r = await page.evaluate(async ({ id, set }) => {
     const THREE = window.__grnThree;
     const car = window.__grnCars.find((c) => c.id === id);
     const t = window.__grnShowroom.tuneFor(id);
@@ -227,6 +233,7 @@ for (const id of todo) {
       stickers: t.stickers, fullStripe: t.fullStripe, name: t.carName, nameAr: t.carNameAr,
       lengthM: t.lengthM, widthMul: t.widthMul, crew: t.crew ?? undefined, exhaust: t.exhaust, stickerNumber,
     };
+    Object.assign(colors, set);
     const group = window.__grnBuildCar(colors);
     // The authored parts arrive asynchronously. Wait for every shell
     // slot to have a verdict, and every authored wheel and driver part
@@ -308,7 +315,7 @@ for (const id of todo) {
         kit: t.kit, exhaust: t.exhaust ?? null, lengthM, stickerNumber,
       },
     };
-  }, id);
+  }, { id, set: SET });
   } catch (e) {
     failed.push(id);
     console.log(`  ${id.padEnd(16)} FAILED: ${String(e.message ?? e).split("\n")[0].slice(0, 200)}`);
@@ -316,13 +323,15 @@ for (const id of todo) {
   }
   // Written whole, to a temp name, then renamed: a kill mid-write must
   // not leave a short file that passes an exists() check downstream.
-  writeFileSync(`${OUT}/glb/${id}.glb.part`, Buffer.from(r.b64, "base64"));
+  writeFileSync(`${OUT}/glb/${FILE(id)}.glb.part`, Buffer.from(r.b64, "base64"));
   // Slimmed on the temp name (UVs nothing samples, blank images —
   // slim-glb.mjs says why), so the rename still publishes a whole file.
-  await slim(`${OUT}/glb/${id}.glb.part`);
-  renameSync(`${OUT}/glb/${id}.glb.part`, `${OUT}/glb/${id}.glb`);
-  records.set(id, r.record);
-  saveRecords();
+  await slim(`${OUT}/glb/${FILE(id)}.glb.part`);
+  renameSync(`${OUT}/glb/${FILE(id)}.glb.part`, `${OUT}/glb/${FILE(id)}.glb`);
+  if (!SUFFIX) {
+    records.set(id, r.record);
+    saveRecords();
+  }
   const shells = Object.entries(r.verdict).map(([k, v]) => `${k}:${v}`).join(" ");
   console.log(
     `  ${id.padEnd(16)} ${(r.bytes / 1e6).toFixed(1).padStart(5)} MB  ${String(r.meshes).padStart(3)} meshes  ${String(r.tris).padStart(7)} tris  ` +
