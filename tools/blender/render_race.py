@@ -29,6 +29,10 @@ ap.add_argument("--width", type=int, default=2560)
 ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=96)
 ap.add_argument("--preview", action="store_true")
+ap.add_argument("--pitch", type=float, default=0.0, help="body pitch in degrees, positive = nose down (the first car)")
+ap.add_argument("--roll", type=float, default=0.0, help="body roll in degrees (the first car); positive leans to the car's right")
+ap.add_argument("--yaw", type=float, default=0.0, help="body yaw in degrees off the road's axis, a drift angle (the first car)")
+ap.add_argument("--name", default="", help="suffix for the output files, e.g. brake")
 ap.add_argument("--exposure", type=float, default=0.6)
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 args = ap.parse_args(argv)
@@ -80,12 +84,37 @@ for k, cid in enumerate(ids):
     for o in roots:
         o.parent = pivot
     bpy.context.view_layer.update()
-    pivot.rotation_euler = (0, 0, math.pi)
+    pivot.rotation_euler = (0, 0, math.pi + (math.radians(args.yaw) if k == 0 else 0.0))
     bpy.context.view_layer.update()
+    WHEEL_MATS = {"tire", "rim-dark", "rim-bronze", "caliper-race"}
+    meshes = [o for o in objs if o.type == "MESH"]
+    wheel_meshes = [o for o in meshes if any(m and m.name in WHEEL_MATS for m in o.data.materials)]
+    if k == 0 and (args.pitch or args.roll):
+        # Pitch and roll move the BODY on its springs; the wheels stay planted on the
+        # road, as they do on a real car (the suspension takes up the difference), so the
+        # car does not lift off. The body turns about the middle of the axles.
+        wset = set(wheel_meshes)
+        wmn, wmx = bounds(wheel_meshes)
+        centre = Vector(((wmn.x + wmx.x) / 2, (wmn.y + wmx.y) / 2, (wmn.z + wmx.z) / 2))
+        body = bpy.data.objects.new(f"body-{cid}", None)
+        sc.collection.objects.link(body)
+        body.parent = pivot
+        body.location = pivot.matrix_world.inverted() @ centre
+        bpy.context.view_layer.update()
+        for o in meshes:
+            if o in wset:
+                continue
+            keep = o.matrix_world.copy()
+            o.parent = body
+            o.matrix_world = keep
+        bpy.context.view_layer.update()
+        body.rotation_euler = (math.radians(args.pitch), math.radians(args.roll), 0)
+        bpy.context.view_layer.update()
     mn, mx = bounds(objs)
+    wmn = bounds(wheel_meshes)[0] if (k == 0 and (args.pitch or args.roll) and wheel_meshes) else mn
     cx = (mn.x + mx.x) / 2
     cy_nose = mx.y  # after the half turn the nose is the +Y end
-    pivot.location = Vector((LANES[k] - cx, -cy_nose + STAGGER[k], road_z - mn.z + 0.0))
+    pivot.location = Vector((LANES[k] - cx, -cy_nose + STAGGER[k], road_z - wmn.z + 0.0))
     bpy.context.view_layer.update()
     mn, mx = bounds(objs)
     cars.append({"id": cid, "min": mn, "max": mx, "objs": objs})
@@ -146,6 +175,8 @@ VIEWS = {
     "rear": (Vector((0.4, mid_y - 10.0, 1.1)), Vector((0.0, mid_y + 0.5, 0.7)), 32.0),
     # A front three-quarter from the right, so both cars show.
     "side": (Vector((7.5, mid_y + 9.5, 1.15)), Vector((0.0, mid_y, 0.7)), 35.0),
+    # A flat profile from the right, so a pitch or a roll reads against the road.
+    "profile": (Vector((12.0, mid_y, 0.8)), Vector((0.0, mid_y, 0.7)), 55.0),
 }
 for name in [v for v in args.views.split(",") if v]:
     pos, aim, lens = VIEWS[name]
@@ -155,7 +186,7 @@ for name in [v for v in args.views.split(",") if v]:
     cam = bpy.data.objects.new("Cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
     cam.location = pos
     cam.rotation_euler = (aim - pos).to_track_quat("-Z", "Y").to_euler()
-    path = os.path.abspath(os.path.join(args.out, f"race-{name}.png"))
+    path = os.path.abspath(os.path.join(args.out, f"race-{name}{('-' + args.name) if args.name else ''}.png"))
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
     print(f"[race] {name} -> {path}")
