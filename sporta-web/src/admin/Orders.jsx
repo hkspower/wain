@@ -166,7 +166,7 @@ export default function Orders({ initialPayment = 'all' }) {
             key={s}
             onClick={() => setPayment(s)}
             aria-pressed={payment === s}
-            className={`min-h-[44px] rounded-full px-3 py-1.5 text-sm font-semibold capitalize ${
+            className={`min-h-[44px] min-w-[44px] rounded-full px-3 py-1.5 text-sm font-semibold capitalize ${
               payment === s ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
             }`}
           >

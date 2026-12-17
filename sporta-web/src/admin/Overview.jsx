@@ -205,7 +205,7 @@ function Chart({ series }) {
           native disclosure, so touch, keyboard and screen-reader users can read
           each day. Closed by default, so the chart keeps its height. */}
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-semibold text-slate-600">
+        <summary className="cursor-pointer py-3 font-semibold text-slate-600">
           الأرقام اليومية
         </summary>
         <div className="mt-2 overflow-x-auto">

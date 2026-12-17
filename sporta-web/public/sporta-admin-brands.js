@@ -452,7 +452,7 @@
       ;[ui.apply, ui.tag, ui.all].forEach(function (b) { b.disabled = on; b.style.opacity = on ? '.5' : ''; b.style.cursor = on ? 'wait' : '' })
     }
     function row(box, meta, metaCss) {
-      var l = el('label', '', null, 'display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 8px;border-radius:8px;cursor:pointer;font-size:14px;color:#1e293b')
+      var l = el('label', '', null, 'display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border-radius:8px;cursor:pointer;font-size:14px;color:#1e293b')
       var name = el('span', '', null, 'flex:1 1 auto;min-width:0;overflow-wrap:anywhere')
       l.appendChild(box)
       l.appendChild(name)

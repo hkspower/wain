@@ -225,7 +225,7 @@ export default function Inventory() {
         >
           Every sale of these loses money. Wholesale is converted at{' '}
           {ahed?.fx?.aedPerKwd ?? '…'} AED to the dinar. If the rate is wrong, it is set in{' '}
-          <code className="rounded bg-rose-100 px-1 font-mono text-[.85em]">data/ahed.json</code> and reaches this
+          <code className="rounded bg-rose-100 px-1 font-mono text-[.9em]">data/ahed.json</code> and reaches this
           screen only after <code>ahed-cost.php</code> is regenerated from it and deployed, so editing the JSON alone
           changes nothing here. The price itself can be raised in Catalogue: the database price is what customers
           are charged.
