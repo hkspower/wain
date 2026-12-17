@@ -447,7 +447,7 @@ html:not(.dark):not([data-theme="dark"]) .admin-login .admin-login__form-panel :
     height: min(48rem, calc(100dvh - 3rem)) !important;
     border-width: 1px !important;
     border-style: solid !important;
-    border-radius: 1.25rem !important;
+    border-radius: var(--sporta-shape-large, 1.25rem) !important;
     box-shadow: 0 1.5rem 4rem rgba(23, 26, 30, .28) !important;
   }
   [role="dialog"]:has(> header > img[src$="favicon-192.png"]) [class*="max-w-[85%]"] {

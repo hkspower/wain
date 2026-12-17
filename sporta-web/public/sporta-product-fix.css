@@ -146,7 +146,7 @@
     --sporta-ring: #ff7b17;
     padding-inline-start: var(--sporta-bar-s);
     padding-inline-end: var(--sporta-bar-e);
-    border-radius: 1rem 1rem 0 0;   /* PRODUCT SHAPE 1119: the card radius (was 1.25rem) */
+    border-radius: var(--sporta-shape-card, 1rem) var(--sporta-shape-card, 1rem) 0 0;   /* PRODUCT SHAPE 1119: the card radius (was 1.25rem) */
     box-shadow: 0 -12px 28px -14px rgba(23, 26, 30, .38);
   }
   html[data-theme="dark"] .storefront-root .catalog-product-page .action-bar {
@@ -171,7 +171,7 @@
     background: #171a1e;
     color: #ff7b17;
     border: 0;
-    border-radius: .75rem;   /* PRODUCT SHAPE 1119: the shop's control shape (was a 999px pill) */
+    border-radius: var(--sporta-shape-control, .75rem);   /* PRODUCT SHAPE 1119: the shop's control shape (was a 999px pill) */
     box-shadow: none;
   }
   /* sporta-ui-colours.css paints every text of the shop near-black with !important (white only on its own list of dark
@@ -453,7 +453,7 @@ html[data-theme="dark"] #product-size-options > p[role="alert"]::before {
   row-gap: .25rem;
   padding: .375rem .5rem .375rem 1rem;
   padding-inline: 1rem .5rem;
-  border-radius: .75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
   border: 1px solid rgba(255, 255, 255, .14);
   background: #171a1e;
   color: #fff;
@@ -506,7 +506,7 @@ body:has(.action-bar) .sporta-u3-toast {
   min-height: 44px;
   padding-inline: 1rem;
   border: 0;
-  border-radius: .5rem;
+  border-radius: var(--sporta-shape-chip, .5rem);
   background: #ff7b17;
   color: #171a1e;
   font: inherit;
@@ -778,7 +778,7 @@ body:has(.action-bar) .sporta-u3-toast {
   background: #171a1e;
   color: #ff7b17 !important;
   border: 0;
-  border-radius: .75rem;   /* PRODUCT SHAPE 1119 (was a 999px pill) */
+  border-radius: var(--sporta-shape-control, .75rem);   /* PRODUCT SHAPE 1119 (was a 999px pill) */
   font-weight: 800;
 }
 .catalog-product-page .action-bar > a[data-sporta-viewbag] { flex: 1 1 100%; width: 100%; }
@@ -826,11 +826,11 @@ body:has(.action-bar) .sporta-u3-toast {
 /* [ps-1] */
 :root .catalog-product-page :is(.catalog-product-summary > div > button[aria-pressed], .catalog-colour-swatch),
 :root .catalog-product-lightbox > button {
-  border-radius: .75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
 }
 /* [ps-2] */
 :root .catalog-product-page .catalog-colour-swatch__dot {
-  border-radius: .5rem;
+  border-radius: var(--sporta-shape-chip, .5rem);
 }
 :root .catalog-product-page .catalog-gallery > div > button > span {
   border-radius: 2px;
@@ -950,7 +950,7 @@ body:has(.action-bar) .sporta-u3-toast {
   min-height: 2.75rem;
   padding: .5rem 1rem;
   border: 1px solid rgba(23, 26, 30, .2);
-  border-radius: .75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
   background: transparent;
   color: #171a1e;
   font: inherit;
@@ -1247,7 +1247,7 @@ html[data-sporta-route="product"] .storefront-root main h1 { text-align: center;
     margin-top: .75rem;
     padding: .75rem 1rem;
     border: 1px solid var(--line, #171a1e21);
-    border-radius: 1rem;
+    border-radius: var(--sporta-shape-card, 1rem);
     background-color: var(--surface, #fff);
   }
 }
@@ -1448,7 +1448,7 @@ html[data-theme="dark"] #product-size-options [role="group"] > button:disabled {
   font-variant-numeric: tabular-nums;
 }
 :root .storefront-root .catalog-product-page .catalog-product-quantity > button {
-  border-radius: .5rem;
+  border-radius: var(--sporta-shape-chip, .5rem);
 }
 @media (hover: hover) and (pointer: fine) {
   :root .storefront-root .catalog-product-page .catalog-product-quantity > button:not(:disabled):hover {

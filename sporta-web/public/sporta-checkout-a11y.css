@@ -550,7 +550,7 @@ html[data-sporta-hop] .purchase-checkout-layout .purchase-stage-panel {
   height: 3rem;
   padding: .15rem;
   border: 1px solid var(--purchase-divider, #171a1e17);
-  border-radius: .5rem;
+  border-radius: var(--sporta-shape-chip, .5rem);
   background: var(--canvas-muted, #efe9de);
   object-fit: contain;
 }

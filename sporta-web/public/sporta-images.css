@@ -161,7 +161,7 @@ html:lang(en) .brand-bar__item > span:dir(rtl) {
     overflow-x: hidden;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    border-radius: 1rem;
+    border-radius: var(--sporta-shape-card, 1rem);
   }
   .catalog-gallery:has(.catalog-gallery-photo ~ .catalog-gallery-photo) .catalog-gallery-track {
     /* the build positions the track absolutely over a square stage; in the grid the track is in the flow, so the box is its height */
@@ -180,7 +180,7 @@ html:lang(en) .brand-bar__item > span:dir(rtl) {
     height: auto !important;
     width: 100%;
     aspect-ratio: 4 / 5;
-    border-radius: 1rem;
+    border-radius: var(--sporta-shape-card, 1rem);
     cursor: zoom-in;
   }
   .catalog-gallery:has(.catalog-gallery-photo ~ .catalog-gallery-photo) :is(.catalog-gallery-arrow, .catalog-gallery-zoom, .catalog-gallery-thumbs, .sporta-gallery-count),

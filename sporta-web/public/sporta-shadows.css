@@ -415,7 +415,7 @@
   margin-block-start: 0.625rem;
   padding-inline: 1.125rem;
   border: 1px solid currentColor;
-  border-radius: 0.75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
   background: transparent;
   color: var(--account-accent, #b34d00);
   font: inherit;
@@ -1131,7 +1131,7 @@ html[data-sporta-viewer-lock="gutter"] { scrollbar-gutter: stable; }
   overscroll-behavior: contain;
   touch-action: pan-x;
   scrollbar-width: none;
-  border-radius: 1rem;
+  border-radius: var(--sporta-shape-card, 1rem);
   background-color: rgb(255 255 255 / 0.12);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -1144,7 +1144,7 @@ html[data-sporta-viewer-lock="gutter"] { scrollbar-gutter: stable; }
   height: 3.5rem;
   padding: 0;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
   overflow: hidden;
   background-color: rgb(255 255 255 / 0.1);
   opacity: 0.6;
@@ -1643,7 +1643,7 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
   row-gap: 2px;
   align-items: center;
   border: 1px solid var(--opc-line);
-  border-radius: 12px;
+  border-radius: var(--sporta-shape-control, .75rem);
   background: var(--opc-card);
   padding: 12px 16px;
 }
@@ -1663,7 +1663,7 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
   min-height: 44px;
   padding: 10px 16px;
   border: 1px solid var(--opc-ink);
-  border-radius: 12px;
+  border-radius: var(--sporta-shape-control, .75rem);
   background: var(--opc-card);
   color: var(--opc-ink);
   font: inherit;
@@ -1681,7 +1681,7 @@ html[data-theme="dark"] :is(.storefront-root, .campaign-cart-drawer) .purchase-q
 /* [op-cash-4] the panels: the order summary and what happens next */
 .sprc-cash__panel {
   border: 1px solid var(--opc-line);
-  border-radius: 12px;
+  border-radius: var(--sporta-shape-control, .75rem);
   background: var(--opc-soft);
   padding: 14px 16px;
 }
@@ -2006,7 +2006,7 @@ form.sporta-track-form > input.flex-1:focus { outline: 3px solid #b34d00; outlin
   min-height: 2.75rem;
   height: auto;
   padding: .5rem .75rem;
-  border-radius: .75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -2300,7 +2300,7 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
   color: #ffffff;
   background: transparent;
   line-height: 1;
@@ -2386,14 +2386,14 @@ html[data-theme="dark"] .storefront-root .product-grid-card:has(.catalog-card-im
 :root .storefront-root .product-grid-card {
   padding: 0 !important;
   overflow: hidden;
-  border-radius: 1rem;   /* the shop's card corner (SHAPE-1111 scales it with the root size) */
+  border-radius: var(--sporta-shape-card, 1rem);   /* the shop's card corner (SHAPE-1111 scales it with the root size) */
   transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
 }
 :root .storefront-root .product-grid-card .catalog-card-image,
 :root .storefront-root .product-grid-card .catalog-card-image > a > .image-loading-skeleton {
   border: 0 !important;
   /* concentric with the card (SHAPE-1111: an inner box's corner is the outer one minus the padding between them, here none) */
-  border-radius: 1rem !important;
+  border-radius: var(--sporta-shape-card, 1rem) !important;
 }
 @media (hover: hover) and (pointer: fine) {
   :root .storefront-root .product-grid-card:hover {
@@ -2688,7 +2688,7 @@ img.h-18.w-18.rounded-xl.object-cover {
   margin: .25rem 0 0;
   padding: .5rem 1rem;
   border: 1px solid #788694;
-  border-radius: .75rem;
+  border-radius: var(--sporta-shape-control, .75rem);
   color: var(--text-primary, #171a1e);
   font-size: .9375rem;
   font-weight: 700;
@@ -2845,7 +2845,7 @@ html[lang="ar"] .invoice-table__row td > span.mt-0\.5::before { content: "الم
 .sporta-sale-empty { margin: 1.5rem auto 0; max-width: 40rem; padding: 0 1rem; text-align: center; color: #171a1e; }
 .sporta-sale-empty p { margin: 0 0 1rem; font-size: 1.0625rem; line-height: 1.6; }
 .sporta-sale-empty nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.sporta-sale-empty a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1.5px solid #171a1e; border-radius: 12px; color: #171a1e; font-weight: 600; text-decoration: none; background: #fff; }
+.sporta-sale-empty a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1.5px solid #171a1e; border-radius: var(--sporta-shape-control, .75rem); color: #171a1e; font-weight: 600; text-decoration: none; background: #fff; }
 .sporta-sale-empty a:hover { background: #171a1e; color: #fff; }
 .sporta-sale-empty a:focus-visible { outline: 3px solid #ff7b17; outline-offset: 2px; }
 /* ==== end SALE EMPTY 1213 */

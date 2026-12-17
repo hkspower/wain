@@ -702,7 +702,7 @@ p, li, dd, figcaption {
   inset-inline-start: 0.75rem;
   top: -4rem;
   z-index: 100;
-  border-radius: 0 0 0.75rem 0.75rem;
+  border-radius: 0 0 var(--sporta-shape-control, .75rem) var(--sporta-shape-control, .75rem);
   background: var(--brand, #FF7B17);
   padding: 0.6rem 1.1rem;
   font-weight: 700;

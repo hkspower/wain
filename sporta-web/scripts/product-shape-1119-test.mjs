@@ -137,7 +137,7 @@ const MUT = [
   ['ps-3 the "!" mark', block(CSS, 3), { w: 390, lang: 'en' }, CHECK.bang],
   ['ps-4 the centred name', block(CSS, 4), { w: 1280, lang: 'en' }, (m) => CHECK.centred(m) && CHECK.heartOut(m)],
   ['ps-4 the centred name (Arabic phone)', block(CSS, 4), { w: 390, lang: 'ar' }, (m) => CHECK.centred(m) && CHECK.heartOut(m)],
-  ['the sheet radius edited in place', CSS.replace('border-radius: 1rem 1rem 0 0;   /* PRODUCT SHAPE 1119', 'border-radius: 1.25rem 1.25rem 0 0;   /* PRODUCT SHAPE 1119'), { w: 390, lang: 'en' }, (m) => Math.abs(m.barTop - m.rem) <= 1],
+  ['the sheet radius edited in place', CSS.replace('border-radius: var(--sporta-shape-card, 1rem) var(--sporta-shape-card, 1rem) 0 0;   /* PRODUCT SHAPE 1119', 'border-radius: var(--sporta-shape-large, 1.25rem) var(--sporta-shape-large, 1.25rem) 0 0;   /* PRODUCT SHAPE 1119'), { w: 390, lang: 'en' }, (m) => Math.abs(m.barTop - m.rem) <= 1],
 ]
 for (const [label, css, o, check] of MUT) {
   if (css === CSS) { is(false, `mutant "${label}": the cut text was found`); continue }

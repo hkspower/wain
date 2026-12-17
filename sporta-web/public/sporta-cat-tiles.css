@@ -5,7 +5,7 @@
  * they get a matching soft orange glow on the side away from the copy.
  * External stylesheet: the live CSP forbids inline script. */
 
-.campaign-category { border-radius: 8px !important; }
+.campaign-category { border-radius: var(--sporta-shape-chip, .5rem) !important; }
 .campaign-category:focus-visible { outline: 2px solid #b34d00; outline-offset: 3px; }
 
 /* Scrim on the copy side: right in Arabic, left in English, bottom on phones. */
@@ -56,7 +56,7 @@
 /* Arrow chip becomes the orange button: black icon on orange, 44px target. */
 .campaign-category__arrow {
   background: #ff7b17 !important; color: #000 !important;
-  width: 44px !important; height: 44px !important; border-radius: 8px !important;
+  width: 44px !important; height: 44px !important; border-radius: var(--sporta-shape-chip, .5rem) !important;
 }
 .campaign-category__badge { border-radius: 4px !important; color: #000 !important; }
 
