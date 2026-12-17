@@ -20,7 +20,7 @@ export default function BrandStrip() {
   }, [])
   if (!brands || brands.length === 0) return null
   return (
-    <section aria-labelledby="brand-strip-title" className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
+    <section aria-labelledby="brand-strip-title" className="mx-auto max-w-7xl px-4 py-6 md:py-8">
       <h2 id="brand-strip-title" className="mb-4 text-center text-xl font-extrabold text-slate-900 md:text-2xl">{t.brandStrip.title}</h2>
       <ul className="flex flex-nowrap gap-3 overflow-x-auto pb-1 md:flex-wrap md:justify-center md:overflow-visible" style={{ scrollbarWidth: 'none' }}>
         {brands.map((b) => {

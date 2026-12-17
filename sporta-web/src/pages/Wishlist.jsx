@@ -13,7 +13,7 @@ export default function Wishlist() {
   const items = PRODUCTS.filter((p) => slugs.includes(p.slug))
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
+    <section className="mx-auto max-w-7xl px-4 py-12">
       <h1 className="mb-8 text-3xl font-extrabold text-slate-900">{t.wish.title}</h1>
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-4 py-20 text-center">

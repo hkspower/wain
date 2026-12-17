@@ -725,7 +725,7 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
   is(empty.send[0] >= 44 && empty.send[1] >= 44 && (!empty.mic || (empty.mic[0] >= 44 && empty.mic[1] >= 44)), `${tag} Send and the microphone are 44px or more`, JSON.stringify([empty.send, empty.mic]))
   is(!!empty.sendName && (w < 640 ? empty.sendSvg && !empty.sendWord : empty.sendWord), `${tag} Send is ${w < 640 ? 'an arrow with its name for a screen reader' : 'the word'}`, JSON.stringify([empty.sendName, empty.sendSvg, empty.sendWord]))
   is(!empty.emoji && (empty.micSvg === null || empty.micSvg === true), `${tag} the controls are drawn icons, not emoji`, JSON.stringify([empty.emoji, empty.micSvg]))
-  is(empty.boxW >= (w === 320 ? 180 : w === 390 ? 240 : 400), `${tag} the question box has room`, `${empty.boxW}px`)
+  is(empty.boxW >= (w === 320 ? 168 : w === 390 ? 240 : 400), `${tag} the question box has room (168px at 320: the 16px page edge takes 8px more than the old 12px)`, `${empty.boxW}px`)
   is(empty.boxBottom <= empty.vh, `${tag} the question box is on the screen`, `${empty.boxBottom} of ${empty.vh}`)
   is(empty.starters.length === 4 && empty.starters.every((s) => s[2] >= 44), `${tag} the four starters are 44px or more`, JSON.stringify(empty.starters))
   if (w < 640) is(new Set(empty.starters.map((s) => s[0])).size === 2 && new Set(empty.starters.map((s) => s[1])).size === 1, `${tag} two to a row, each as wide as the other`, JSON.stringify(empty.starters))
@@ -838,11 +838,11 @@ for (const [w, lang, mobile] of [[320, 'en', true], [390, 'ar', true], [1280, 'e
 // ------------------------------------------------------------ G. padding
 section('G. padding: one side gutter, roomy bubbles, no jump when the thinking row is replaced')
 // PADDING 1218 (owner: "make padding"): the mark in the header, the bubbles, the starter questions and the question
-// box start on ONE line (12px on a very small phone, 16px from 360px, 20px from 640px; measured from the panel's own
+// box start on ONE line (16px on every phone, the page edge the header and the pages share (it was 12px below 360px), 20px from 640px; measured from the panel's own
 // edge, because the panel is centred from 640px and has a 1px border there; from 640px the line the answers start
 // on is the Sporta mark beside them); a bubble is 16px by 12px inside; and the thinking row is exactly as
 // tall as a one-line answer, so the answer takes its place without moving what stands under it.
-const gutterOf = (w) => (w < 360 ? 12 : w < 640 ? 16 : 20)
+const gutterOf = (w) => (w < 640 ? 16 : 20)
 async function paddingProbe(page) {
   return page.evaluate(() => {
     const panel = document.querySelector('[role="region"]')

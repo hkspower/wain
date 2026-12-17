@@ -12,7 +12,7 @@ export default function Footer() {
           safe-area inset as its horizontal padding, which overrides px-6 and left
           the footer's copy and the club panel flush with the screen edges. */}
       <div className="mx-auto max-w-7xl">
-      <div className="px-6 py-12 md:py-16">
+      <div className="px-4 py-12 md:py-16">
         {/* Brand + tagline + socials */}
         <div className="flex flex-col items-center gap-5 text-center">
           <picture>

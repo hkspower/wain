@@ -412,7 +412,7 @@ function Slide({ item, copy, size, active, first, label }) {
           Arabic font swap changed the copy height a few pixels and shifted
           the whole page below the hero (CLS 0.0456, measured). Centred copy
           inside a constant box cannot move anything. */}
-      <div className={`relative mx-auto flex ${size} max-w-7xl items-center px-4 py-16 md:px-6`}>
+      <div className={`relative mx-auto flex ${size} max-w-7xl items-center px-4 py-16`}>
         <div className="max-w-xl text-start">
           <span className="flex items-center gap-3">
             {/* 36 CSS px, so the 192px file: enough for a DPR3 phone (108px) and
@@ -720,7 +720,7 @@ function PhotoSlide({ slide, size, active, first, label, lang, t }) {
         <span className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/40 to-transparent rtl:bg-gradient-to-l" />
       </div>
 
-      <div className={`relative mx-auto flex ${size} max-w-7xl items-center px-4 py-16 md:px-6`}>
+      <div className={`relative mx-auto flex ${size} max-w-7xl items-center px-4 py-16`}>
         <div className="max-w-xl text-start">
           {title && (
             <Title className="text-3xl font-black leading-none text-white drop-shadow md:text-5xl">

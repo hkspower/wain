@@ -57,7 +57,7 @@ export default function Home() {
       <HeroSlider />
 
       {/* Summer offers banner */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 pb-4 md:px-6 md:pt-14 md:pb-6">
+      <section className="mx-auto max-w-7xl px-4 pt-10 pb-4 md:pt-14 md:pb-6">
         <Link
           to="/shop"
           className="flex flex-col items-center justify-between gap-3 rounded-3xl bg-gradient-to-br from-brand-dark to-brand-dark p-8 text-white transition hover:shadow-2xl md:flex-row md:p-10"
@@ -80,7 +80,7 @@ export default function Home() {
           Each tile prefers a real photo from /cats/<id>.jpg and falls back to
           the silhouette-and-gradient treatment when the server has none — see
           components/CategoryTile.jsx. */}
-      <section className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-12">
+      <section className="mx-auto max-w-7xl px-4 py-8 md:py-12">
         <h2 className="mb-5 text-2xl font-extrabold text-slate-900 md:mb-7 md:text-3xl">
           {t.cats.title}
         </h2>
@@ -109,7 +109,7 @@ export default function Home() {
           them) under a dark wash. The gradient anchors dark at the start edge
           where the copy sits and flips under RTL; Tailwind gradient directions
           are physical, hence the explicit rtl: variant. */}
-      <section className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-10">
+      <section className="mx-auto max-w-7xl px-4 py-8 md:py-10">
         <div className="relative isolate overflow-hidden rounded-3xl bg-ink text-white">
           {/* mobile/ and desktop/ chosen by viewport, not by device pixels —
               see components/CategoryTile.jsx for why srcset was the wrong tool
@@ -150,7 +150,7 @@ export default function Home() {
       </section>
 
       {/* Essentials */}
-      <section className="mx-auto max-w-7xl px-4 py-10 md:px-6 md:py-14">
+      <section className="mx-auto max-w-7xl px-4 py-10 md:py-14">
         <div className="mb-8 text-center">
           <p className="eyebrow text-accent">{t.ess.kicker}</p>
           <h2 className="text-3xl font-extrabold text-slate-900">{t.ess.title}</h2>

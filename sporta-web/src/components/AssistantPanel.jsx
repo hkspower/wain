@@ -40,8 +40,8 @@ const MARK = '/favicon-192.png'   // the Sporta mark: the panel header and the a
 // on a very small phone (the box must keep room beside Mic and Send), 16px from 360px (the order sheet's own padding),
 // 20px from 640px. The header used to be 16px and the conversation 12px, so the two edges did not meet.
 // Whole class strings, not built ones: Tailwind only keeps a class it can read in the source.
-const GUTTER = 'px-3 min-[360px]:px-4 sm:px-5'
-const GUTTER_X = 'mx-3 min-[360px]:mx-4 sm:mx-5'
+const GUTTER = 'px-4 sm:px-5'
+const GUTTER_X = 'mx-4 sm:mx-5'
 
 // Is some of the text inside `el` selected right now? (A drag across an answer ends with a click on it: that click is
 // the end of a selection, not a tap to show the answer.)

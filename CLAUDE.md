@@ -2041,3 +2041,11 @@ Times UTC. Each release: plan (read-only) first, then apply by full SHA; undo = 
 - Add to cart: a sized item adds with its size and fit in both languages; with no size the page shows "Please choose a size" (English and Arabic). `add-to-cart-ux-test.mjs` still crashes on a fixture selector that no longer matches the product page (pre-existing, see the 2026-12-04 record). Not fixed here.
 - Price alignment: prices in the grid line up within each row (English and Arabic; Arabic sits 3 px lower). Sale cards could not be checked: the rig has no sale items. Not changed.
 - Not done: the 20 KD free-delivery threshold is a shipping value in `/backends` (`free_over_fils`, cap 10,000 KWD); not set live without an owner yes.
+
+## FULL ALIGNMENT 1220 (2026-12-17, owner: "make full alligment frontend") — built, NOT deployed
+
+- One page edge for the whole storefront: 1rem (16px phone, 17px at desktop widths with the rem scale). Measured on the rig at 320 to 1280 px in English: header, shop, product, cart, about, contact, returns, wishlist, AI page and footer now share their outer edges.
+- Changed: footer inner padding `px-6` → `px-4` (it was 8px inside the header); Home sections, Wishlist, brand strip and hero drop the tablet `md:px-6` (they were 8px inside from 768 px); AI page phone gutter 12px → 16px below 360 px (`GUTTER`, `GUTTER_X`).
+- Kept on purpose: the narrower centred reading columns on desktop (cart, checkout, about, contact, terms, returns, the product page), the centred AI card, and the full-bleed hero and brand image. They are centred, so they have no shared edge with the header to match.
+- Suites: `ai-page-mobile` 40, `shop-padding` 62, `home-features`, `home-brands` 149, `words-colours` 355, `center-text` 133, `shop-header` 1000, `cards-1118` 18, `colours-1118` 15 all 0 FAIL; `assistant-reply` 487/0 after two expectations moved to the 16px edge (padding 12 → 16 below 360 px; the 320 px question box 180 → 168 px, which the 8px cost explains).
+- Not seen on a real phone or Safari or Firefox. Release with the storefront build when the owner says "deploy".
