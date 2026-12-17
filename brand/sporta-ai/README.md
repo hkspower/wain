@@ -68,7 +68,7 @@ PWA icon) shown as a plain `<img alt="">`; there is no AI-specific artwork at al
 | Place | File : line | How |
 |---|---|---|
 | Floating launcher (20 px, charcoal pill) | `Assistant.jsx`: 45 | `<img src="/favicon-192.png" className="h-5 w-5">` inside `button[aria-label=T.open]` |
-| Panel header (28 px, charcoal bar) and, from 640 px, beside each of the assistant's lines | `AssistantPanel.jsx`: 36 | the path is the constant `MARK = '/favicon-192.png'`; it is drawn as `<img src={MARK} className="h-7 w-7">` in the header and in `Mark()` |
+| Panel header (28 px, charcoal bar) and, from 640 px, beside each of the assistant's lines | `AssistantPanel.jsx`, the `MARK` constant | the path is the constant `MARK = '/favicon-192.png'`; it is drawn as `<img src={MARK} className="h-7 w-7">` in the header and in `Mark()` |
 | Speaker, mic and Send buttons in the panel | `AssistantPanel.jsx` Speaker, Mic and the form | line icons from `icons.jsx` (`IconVolume`, `IconStop`, `IconMic`, `IconArrowUp`) since REPLY 1218; they were text glyphs and emoji before |
 
 (Both files are under `sporta-web/src/components/`; `npm run test:ai-icon` checks the line numbers.)
@@ -132,7 +132,7 @@ panel header), so use the **on-dark** artwork.
 
 2. `src/components/Assistant.jsx` line 45: replace the `<img src="/favicon-192.png" …>` with
    `<SportaAiIcon className="h-5 w-5" />`.
-3. `src/components/AssistantPanel.jsx` line 36 (`MARK`): the two `<img src={MARK} …>` (the header and `Mark()`) become `<SportaAiIcon className="h-7 w-7" />`.
+3. `src/components/AssistantPanel.jsx`, the `MARK` constant: the two `<img src={MARK} …>` (the header and `Mark()`) become `<SportaAiIcon className="h-7 w-7" />`.
 4. Do not touch `favicon*.png`: they are the brand mark and the PWA icon, which stay the S.
 
 ## Reviewing

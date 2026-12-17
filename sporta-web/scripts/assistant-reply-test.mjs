@@ -134,6 +134,7 @@ async function open({ w = 390, h = 844, lang = 'en', mobile = true, answers = [{
     const a = answers[Math.min(asked.length, answers.length - 1)]
     asked.push(JSON.parse(route.request().postData() || '{}'))
     if (a.hang) return
+    if (a.abort) { try { await route.abort('internetdisconnected') } catch { /* the page has gone */ } return }
     if (a.delay) await new Promise((r) => setTimeout(r, a.delay))
     try { await route.fulfill({ status: a.status ?? 200, contentType: 'application/json', body: JSON.stringify(a.body ?? {}) }) } catch { /* the page has gone */ }
   })
@@ -568,7 +569,7 @@ for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, tru
   await page.fill(BOX, 'x'.repeat(200))
   await page.waitForTimeout(200)
   const typed = await last(page)
-  is(Math.abs(typed.rowTop - l.rowTop) <= 110, `[${w} ${lang}] and it stays there while the next question is typed`, `${l.rowTop} -> ${typed.rowTop}`)
+  is(Math.abs(typed.rowTop - l.rowTop) <= 2, `[${w} ${lang}] and it stays there while the next question is typed`, `${l.rowTop} -> ${typed.rowTop}`)
   await ctx.close()
 }
 {
@@ -918,6 +919,8 @@ const withOrder = () => { try { sessionStorage.setItem('sporta.ai.order', JSON.s
   await page.evaluate(() => { const r = window.__recs[0]; r.onresult({ results: [[{ transcript: 'spoken question' }]] }) })
   await page.waitForTimeout(250)
   is(asked.length === 1, 'a spoken question that arrives while a typed one is with the shop is not sent beside it', JSON.stringify(asked.map((a) => a.message)))
+  const kept = await page.evaluate(() => ({ box: document.querySelector('form textarea').value, status: document.querySelector('[data-ai-status]').textContent }))
+  is(kept.box === 'spoken question' && /Still answering your last question/.test(kept.status), 'its words are kept in the box, and the sentence that says so is true', JSON.stringify(kept))
   await page.waitForTimeout(1500)
   is((await page.locator('[data-ai-thinking]').count()) === 0 && (await last(page)).text === 'First answer.', 'and the first answer lands normally, with nothing left thinking')
   await ask(page, 'third question')
@@ -1146,6 +1149,102 @@ for (const [w, h, init, what, minLog] of [[844, 390, BAG, 'a landscape phone wit
   await ctx.close()
 }
 
+// ------------------------------------------------------- K. voice, refusals
+section('K. the voice path, the throttle and offline sentences, the announcement key')
+// (the function bodies are sent to the page as text, so they cannot use anything from this file: two literal copies)
+const VOICE_PLAYS = () => {
+  window.__audio = 0
+  window.Audio = class { constructor() { window.__audio++ } play() { return Promise.resolve() } pause() {} }
+  window.__recs = []
+  window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
+}
+const VOICE_BLOCKED = () => {
+  window.__audio = 0
+  window.Audio = class { constructor() { window.__audio++ } play() { return Promise.reject(new Error('blocked')) } pause() {} }
+  window.__recs = []
+  window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
+}
+const speakIt = async (page, what = 'say it aloud') => {
+  await page.locator('form button[aria-pressed]').click()
+  await page.evaluate((t) => window.__recs[0].onresult({ results: [[{ transcript: t }]] }), what)
+}
+{
+  // K1. a voiced answer is read by its own voice, not also by the screen reader (two voices at once)
+  const { ctx, page } = await open({ init: VOICE_PLAYS, answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] })
+  await speakIt(page)
+  await page.waitForTimeout(1200)
+  const A = await rec(page)
+  is(heard(A).length === 1 && !heard(A).some((x) => x.includes('Spoken reply here')), 'an answer that its own voice reads is not also handed to the screen reader', JSON.stringify(heard(A)))
+  const th = at(A, 'think-') - at(A, 'think+')
+  is(th >= 220 && th <= 700, 'a spoken question\'s thinking row is shown for its short least time (250 ms), not skipped', `${Math.round(th)} ms`)
+  is(A.frames.length === 0 && (await last(page)).text === 'Spoken reply here.', 'and a spoken answer is not typed while it is read aloud', `${A.frames.length} frames`)
+  await ctx.close()
+}
+{
+  // K2. the voice cannot start (the browser refused): the answer goes to the screen reader after all
+  const { ctx, page } = await open({ init: VOICE_BLOCKED, answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] })
+  await speakIt(page)
+  await page.waitForTimeout(1200)
+  is(heard(await rec(page)).some((x) => x.includes('Spoken reply here')), 'when the voice is refused by the browser the answer is announced instead of being lost', JSON.stringify(heard(await rec(page))))
+  await ctx.close()
+}
+{
+  // K3. a typed question is announced and uncovered as usual after a spoken one (the hands-free state does not stick)
+  const { ctx, page } = await open({ init: VOICE_PLAYS, answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }, { body: { reply: EN } }] })
+  await speakIt(page)
+  await page.waitForTimeout(1300)
+  await ask(page, 'now a typed one')
+  await page.waitForTimeout(3000)
+  const A = await rec(page)
+  is(A.frames.length >= 8 && heard(A).includes(EN), 'a typed question after a spoken one is held, uncovered and announced like any other', `${A.frames.length} frames`)
+  await ctx.close()
+}
+for (const [what, opts, want] of [
+  ['the throttle (429)', { answers: [{ status: 429, body: { error: 'too_many_attempts', retry_after: 12 } }] }, 'That was a lot of questions at once'],
+  ['a server error (500)', { answers: [{ status: 500, body: {} }] }, 'The assistant is busy at the moment'],
+  ['a reply with no text', { answers: [{ body: {} }] }, 'I could not reach the shop just now'],
+]) {
+  const { ctx, page } = await open(opts)
+  await ask(page)
+  await page.waitForTimeout(1500)
+  const l = await last(page)
+  is(l.text.startsWith(want) && l.retry, `${what} gets its own sentence, with "Try again"`, JSON.stringify(l.text.slice(0, 50)))
+  await ctx.close()
+}
+{
+  const { ctx, page } = await open({ answers: [{ abort: true }], init: () => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }) } })
+  await ask(page)
+  await page.waitForTimeout(1500)
+  const l = await last(page)
+  is(l.text.startsWith('You seem to be offline') && l.retry, 'a device with no connection is told so ("check your connection"), with "Try again"', JSON.stringify(l.text.slice(0, 50)))
+  await ctx.close()
+}
+{
+  // K4. the same sentence twice in a row is two announcements (two refused taps on the microphone)
+  const denied = () => {
+    window.__recs = []
+    window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() { setTimeout(() => this.onerror && this.onerror({ error: 'not-allowed' }), 20) } stop() {} abort() {} }
+  }
+  const { ctx, page } = await open({ init: denied })
+  await page.evaluate(() => { window.__nodes = 0; new MutationObserver((recs) => { for (const r of recs) window.__nodes += r.addedNodes.length }).observe(document.querySelector('[data-ai-status]'), { childList: true }) })
+  await page.locator('form button[aria-pressed]').click()
+  await page.waitForTimeout(250)
+  await page.locator('form button[aria-pressed]').click()
+  await page.waitForTimeout(250)
+  const n = await page.evaluate(() => ({ nodes: window.__nodes, text: document.querySelector('[data-ai-status]').textContent }))
+  is(n.nodes === 2 && /microphone/i.test(n.text), 'the same sentence said twice in a row (a refused microphone, twice) is announced twice', JSON.stringify(n))
+  await ctx.close()
+}
+{
+  // K5. with product cards on screen the panel's live regions are the status line and the cards' own quantity counts
+  const { ctx, page } = await open({ answers: [{ body: CARDS }] })
+  await ask(page, 'hoodies')
+  await page.waitForTimeout(2000)
+  const lives = await page.evaluate(() => ({ outside: document.querySelectorAll('[role="region"] [aria-live]:not([data-ai-status])').length, inCards: document.querySelectorAll('[data-ai-log] article [aria-live]').length, log: document.querySelector('[data-ai-log]').getAttribute('aria-live'), rows: document.querySelectorAll('[data-ai-rows] [aria-live]:not(article [aria-live])').length }))
+  is(lives.log === null && lives.rows === 0 && lives.outside === lives.inCards && lives.inCards === 4, 'with four cards on screen the only other live things are the four quantity counts (the conversation and its rows are not live)', JSON.stringify(lives))
+  await ctx.close()
+}
+
 // ------------------------------------------------------------ mutations
 section('mutation checks: with each rule cut, its own check goes red')
 async function mutant(name, opts, probe) {
@@ -1295,6 +1394,24 @@ await mutant('forced colours: the ring is gone again',
 await mutant('the panel has only its old 16rem floor (a short screen clips the question box again)',
   { css: '[role="region"][aria-label]{min-height:16rem !important}', w: 844, h: 390, init: BAG },
   async ({ page }) => { const r = await shortProbe(page); return !(r.logH >= 130 && r.formClip <= 0 && r.sendClip <= 0) })
+await mutant('a voice that the browser refused is not handed to the screen reader',
+  { init: VOICE_BLOCKED, patchJs: (t) => t.replace(/(\w+)&&!(\w+)\.current&&\(\2\.current=!0,(\w+)\?\.\(\)\)/, '0'), answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] },
+  async ({ page }) => { await speakIt(page); await page.waitForTimeout(1200); return !heard(await rec(page)).some((x) => x.includes('Spoken reply here')) })
+await mutant('an answer that its own voice reads is announced as well (two voices at once)',
+  { init: VOICE_PLAYS, patchJs: (t) => t.replace(/(\w+)\.auto&&\1\.speak\|\|(\w+)\((\w+)\((\w+)\)\)/, '$2($3($4))'), answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] },
+  async ({ page }) => { await speakIt(page); await page.waitForTimeout(1200); return heard(await rec(page)).some((x) => x.includes('Spoken reply here')) })
+await mutant('the throttle gets the generic failure sentence',
+  { patchJs: (t) => t.replace(/(\w+)\.status===429\?\{text:(\w+)\.tooFast,retry:(\w+)\}:/, ''), answers: [{ status: 429, body: { error: 'x' } }] },
+  async ({ page }) => { await ask(page); await page.waitForTimeout(1500); return !(await last(page)).text.startsWith('That was a lot of questions at once') })
+await mutant('an announcement is one node whatever it says (the same sentence twice is heard once)',
+  { patchJs: (t) => t.replace(/children:(\w+)\.text\},\1\.n\)/, 'children:$1.text})'),
+    init: () => { window.__recs = []; window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() { setTimeout(() => this.onerror && this.onerror({ error: 'not-allowed' }), 20) } stop() {} abort() {} } } },
+  async ({ page }) => {
+    await page.evaluate(() => { window.__nodes = 0; new MutationObserver((recs) => { for (const r of recs) window.__nodes += r.addedNodes.length }).observe(document.querySelector('[data-ai-status]'), { childList: true }) })
+    await page.locator('form button[aria-pressed]').click(); await page.waitForTimeout(250)
+    await page.locator('form button[aria-pressed]').click(); await page.waitForTimeout(250)
+    return (await page.evaluate(() => window.__nodes)) !== 2
+  })
 await browser.close()
 console.log(`\n${ok} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

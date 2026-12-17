@@ -2212,7 +2212,7 @@
       "needs": "rig+browser",
       "parallelSafe": false,
       "timeoutSec": 1500,
-      "minOk": 467,
+      "minOk": 487,
       "parse": "auto",
       "measuredSec": 540,
       "quick": false,

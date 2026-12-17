@@ -395,9 +395,10 @@ is(tr.includes("open: 'Open the Sporta assistant'") && readme.includes('button[a
 is((tr.match(/title: 'سبورتا AI'/g) ?? []).length >= 2 && readme.includes('[role="dialog"][aria-label="سبورتا AI"] > header img'), 'panel selector matches translations.js (assistant.title, both languages)')
 const lineOf = (re) => Number((readme.match(re) ?? [])[1])
 const launcherLine = lineOf(/Assistant\.jsx`\s*:\s*(\d+)/)
-const panelLine = lineOf(/AssistantPanel\.jsx`\s*:\s*(\d+)/)
+// The panel's image is found by what it IS (the MARK constant), not by a line number that moves with every edit above it
+const panelLine = panel.findIndex((l) => l.includes("const MARK = '/favicon-192.png'")) + 1
 is(asst[launcherLine - 1]?.includes('/favicon-192.png'), `README line number for the launcher image is right (Assistant.jsx:${launcherLine})`)
-is(panel[panelLine - 1]?.includes('/favicon-192.png'), `README line number for the panel image is right (AssistantPanel.jsx:${panelLine})`)
+is(panelLine > 0 && readme.includes('`AssistantPanel.jsx`, the `MARK` constant'), `README names the panel image by its constant (AssistantPanel.jsx:${panelLine})`)
 const htaccess = readFileSync(path.join(WEB, 'public/.htaccess'), 'utf8')
 is(/img-src[^"\n]*'self'[^"\n]*data:/.test(htaccess), "the CSP lets a data: image through (img-src 'self' data:), so the live CSS rule needs no new file")
 is(/NOT measured|not measured/i.test(readme), 'README still says the live launcher markup was NOT measured (it was not)')

@@ -388,7 +388,13 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     if (!msg) return
     // One question at a time, and the shopper is told so: Enter and Send do nothing visible while the first one is
     // being answered, which is a key press that was received and refused with no word to say so. The draft stays.
-    if (flying.current) { say(T.stillAnswering); return }
+    if (flying.current) {
+      // A spoken question has no box to stay in: its words are put into the box (after what is there), so the sentence
+      // below is true for it too and the shopper can send them when the answer is in.
+      if (opts?.from === 'voice') setDraft((d) => (d ? `${d} ${msg}` : msg).slice(0, 500))
+      say(T.stillAnswering)
+      return
+    }
     flying.current = true
     nearEnd.current = true
     try { await ask(msg, opts) } finally { flying.current = false }
@@ -737,8 +743,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       </>
       )}
 
-      {/* WHAT A SCREEN READER HEARS, and nothing else is a live region in this panel: the thinking word when a
-          question goes out, then the complete answer, once each. `polite`, not `assertive`: it must not interrupt
+      {/* WHAT A SCREEN READER HEARS FROM THE CONVERSATION, and nothing in the conversation itself is a live region (the
+          dots, the words coming in and the rows are not): the thinking word when a question goes out, then the complete
+          answer, once each. The one other live thing in the panel is a product card's own quantity count, which says the
+          new number when the shopper presses - or +. `polite`, not `assertive`: it must not interrupt
           someone mid-sentence. The line is always in the page and only its text is replaced (a live region that is
           itself new is not announced reliably); the text's node is new every time (its key is the count), so an
           answer that is word for word the one before it is still announced. LAST in the panel and emptied after a
