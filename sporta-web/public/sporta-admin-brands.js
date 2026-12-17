@@ -1195,6 +1195,58 @@
 })()
 /* ===== ADMIN LOGIN KEYBOARD - end ======================================= */
 
+/* ===== ADMIN LOGIN CAPS - begin =========================================
+ * 4c. Caps Lock warning on the sign-in screens (2026-12-17, owner: "improve backend login").
+ * A password box with Caps Lock on is the commonest reason a correct password is "wrong", and every wrong password is
+ * logged, mailed to the owner (once per five minutes) and counts towards the five-failure lock. While a password field of a
+ * .admin-login form has focus and the key the person just pressed reports Caps Lock ON, ONE line is shown under the box
+ * ("Caps Lock is on") and told to a screen reader (role=status, polite). It goes when Caps Lock is released, on blur, on
+ * Escape and when the screen is replaced. Reads only the modifier state of the key events; nothing is stored, sent or logged,
+ * and the typed value is never read. Placed as the LAST child of the field (a sibling after the input wrap), so the box,
+ * its Show button and the layout above it do not move. Sets no attribute on any element React owns.
+ */
+;(function () {
+  try {
+  if (location.pathname.indexOf('/backends') !== 0) return
+  if (window.__sportaLoginCaps) return   // a second copy of this file must not add a second set of listeners
+  try { Object.defineProperty(window, '__sportaLoginCaps', { value: 1, enumerable: false, configurable: false }) } catch (e) { return }
+  var NODE = 'data-sporta-caps'
+  var SEL = '.admin-login input[type="password"], .admin-login input[autocomplete="current-password"], .admin-login input[autocomplete="new-password"]'
+  function ar(root) { var l = (root && (root.getAttribute('lang') || document.documentElement.lang)) || ''; return String(l).toLowerCase().indexOf('ar') === 0 }
+  function clear() { var o = document.querySelectorAll('[' + NODE + ']'); for (var i = 0; i < o.length; i++) o[i].remove() }
+  function show(input) {
+    var field = input.closest('.admin-login__field') || input.parentNode
+    if (!field) return
+    var root = input.closest('.admin-login')
+    var mine = field.querySelector('[' + NODE + ']')
+    if (mine) return
+    clear()
+    var p = document.createElement('p')
+    p.setAttribute(NODE, '1')
+    p.setAttribute('role', 'status')
+    p.setAttribute('aria-live', 'polite')
+    p.textContent = ar(root) ? 'مفتاح الأحرف الكبيرة (Caps Lock) مفعّل' : 'Caps Lock is on'
+    var s = p.style
+    s.margin = '.5rem 0 0'; s.fontSize = '.875rem'; s.lineHeight = '1.4'; s.fontWeight = '700'
+    s.color = '#b34d00'   // the brand's dark orange: 5.28:1 on white, the one step for small text on a light ground
+    field.appendChild(p)
+  }
+  function onKey(e) {
+    try {
+      var t = e.target
+      if (!t || !t.matches || !t.matches(SEL) || typeof e.getModifierState !== 'function') return
+      if (e.key === 'Escape') { clear(); return }
+      if (e.key === 'CapsLock') { /* the key's own event reports the state it is leaving: use the next key */ return }
+      if (e.getModifierState('CapsLock')) show(t); else clear()
+    } catch (x) { /* never a console error per key */ }
+  }
+  document.addEventListener('keydown', onKey, true)
+  document.addEventListener('keyup', onKey, true)
+  document.addEventListener('focusout', function (e) { try { if (e.target && e.target.matches && e.target.matches(SEL)) clear() } catch (x) { /* as above */ } }, true)
+  } catch (e) {}
+})()
+/* ===== ADMIN LOGIN CAPS - end ============================================ */
+
 /* ===== ADMIN SAVE BAR - begin ===========================================
  * 5. Save bar (owner request 2026-11-03: "add save buttons every page
  * backends").

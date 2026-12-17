@@ -247,6 +247,7 @@
       "admin-seo",
       "admin-loader",
       "admin-login-mobile",
+      "admin-login-caps",
       "admin-passcode-addon",
       "admin-footer",
       "admin-social",
@@ -3098,6 +3099,20 @@
       "minOk": 23,
       "parse": "auto",
       "measuredSec": 7,
+      "quick": true,
+      "triggers": [
+        "@admin-addon",
+        "public/sporta-admin-brands.full.js"
+      ]
+    },
+    {
+      "name": "admin-login-caps",
+      "needs": "browser",
+      "parallelSafe": true,
+      "timeoutSec": 120,
+      "minOk": 28,
+      "parse": "auto",
+      "measuredSec": 20,
       "quick": true,
       "triggers": [
         "@admin-addon",

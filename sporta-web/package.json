@@ -256,6 +256,7 @@
     "test:admin-fabric": "node scripts/admin-fabric-test.mjs",
     "test:fabric-storefront": "node scripts/fabric-storefront-test.mjs",
     "test:admin-login-mobile": "node scripts/admin-login-mobile-test.mjs",
+    "test:admin-login-caps": "node scripts/admin-login-caps-test.mjs",
     "test:admin-passcode-addon": "node scripts/admin-passcode-addon-test.mjs",
     "test:cat-tiles-crop": "node scripts/cat-tiles-crop-test.mjs",
     "test:cat-tiles-wip": "node scripts/cat-tiles-wip-test.mjs",
