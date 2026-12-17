@@ -26,7 +26,15 @@ export interface WholeCarColors {
   body: number;
   lengthM?: number;
   name?: string;
+  /** Builds one of the game's own wheels for a side (+1 / -1), to stand in for the model's
+   *  wheel. Left out, the model keeps the wheels it came with. */
+  makeWheel?: (side: number) => THREE.Group;
+  /** Called once the wheels are in place, with the car's group (for the authored-wheel upgrade). */
+  onWheels?: (group: THREE.Group) => void;
 }
+
+/** The game wheel's tyre radius before scaling (cars.ts TIRE_RADIUS). */
+const GAME_TIRE_RADIUS = 0.375;
 
 const files = new Map<string, Promise<THREE.Group | null>>();
 /** Models that have already arrived. A car built from one of these is complete the moment
@@ -66,7 +74,7 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0x0b1118, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.55,
   });
-  const tyreMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.9, metalness: 0 });
+  const tyreMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.65, metalness: 0 });
 
   group.userData.wheels = wheels;
   group.userData.bodyMat = bodyMat;
@@ -125,14 +133,26 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
       // would hold the wheel a radius under the road, so the true rest height is stated here.
       g.userData.restY = c.y;
       node.removeFromParent();
-      node.position.set(0, 0, 0);
-      node.rotation.set(0, 0, 0);
-      node.scale.set(1, 1, 1);
-      g.add(node);
+      if (colors.makeWheel) {
+        // One of the game's wheels in place of the model's, scaled to the same tyre size,
+        // so each car wears its own rim design and finish.
+        const side = c.x > 0 ? 1 : -1;
+        const gw = colors.makeWheel(side);
+        gw.scale.setScalar((box.max.y - box.min.y) / 2 / GAME_TIRE_RADIUS);
+        g.add(gw);
+        if (gw.userData.rotorMat) g.userData.rotorMat = gw.userData.rotorMat;
+        if (gw.userData.blur) g.userData.blur = gw.userData.blur;
+      } else {
+        node.position.set(0, 0, 0);
+        node.rotation.set(0, 0, 0);
+        node.scale.set(1, 1, 1);
+        g.add(node);
+      }
     });
     model.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(model);
     for (const g of wheels) group.add(g);
+    colors.onWheels?.(group);
     group.add(model);
     // Facts the engine reads about the car.
     if (wheelR > 0) group.userData.wheelR = wheelR;

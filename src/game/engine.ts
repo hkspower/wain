@@ -2394,6 +2394,7 @@ export class GameEngine {
       livery: this.tune.livery,
       trike: this.tune.trike,
       whole: this.tune.whole,
+      wholePackWheels: this.tune.wholePackWheels,
       face: this.tune.face,
         tyreSticker: this.tune.tyreSticker,
       engineCover: this.tune.engineCover ?? undefined,
@@ -4469,6 +4470,7 @@ export class GameEngine {
         widthMul: rivalCar?.widthMul,
         // A rival whose machine is an imported whole model wears that body too.
         whole: rivalCar?.whole,
+        wholePackWheels: rivalCar?.wholePackWheels,
       })
     );
     this.scene.add(mesh);
@@ -5131,6 +5133,7 @@ export class GameEngine {
         livery: this.tune.livery,
       trike: this.tune.trike,
       whole: this.tune.whole,
+      wholePackWheels: this.tune.wholePackWheels,
         face: this.tune.face,
         tyreSticker: this.tune.tyreSticker,
         engineCover: this.tune.engineCover ?? undefined,

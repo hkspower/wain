@@ -94,6 +94,8 @@ export interface CarColors {
   trike?: boolean;
   /** A finished imported model that is the whole car (public/models/<name>.glb), see wholecar.ts. */
   whole?: string;
+  /** A whole-model car keeps the wheels its model came with instead of the game's own. */
+  wholePackWheels?: boolean;
   /** Gold rims (garage mod). */
   goldRims?: boolean;
   /** The wheel the car was DELIVERED on, when it came with its own.
@@ -7341,7 +7343,21 @@ function buildWheel(
 
 export function createCar(colors: CarColors): THREE.Group {
   // A finished imported model is the whole car: it skips the profile-and-trim build.
-  if (colors.whole) return createWholeCar({ whole: colors.whole, body: colors.body ?? 0x808080, lengthM: colors.lengthM, name: colors.name });
+  if (colors.whole) {
+    return createWholeCar({
+      whole: colors.whole, body: colors.body ?? 0x808080, lengthM: colors.lengthM, name: colors.name,
+      // The game's own wheel, in the car's rim finish (5-spoke, 6-spoke or steel by finish and style).
+      makeWheel: colors.wholePackWheels
+        ? undefined
+        : (side) => buildWheel(colors.rims ?? "silver", side, {
+            detailed: !colors.simple, rimK: rimScaleFor(colors), style: colors.style, sticker: colors.tyreSticker,
+          }),
+      onWheels: (g) => {
+        g.userData.rimK = rimScaleFor(colors);
+        upgradeWheels(g);
+      },
+    });
+  }
   const group = new THREE.Group();
   // The engine yaws, pitches and rolls the shell on this node. Yaw has
   // to be the outermost of the three or the hub solve is wrong at every

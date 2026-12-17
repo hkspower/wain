@@ -894,6 +894,8 @@ export interface CarModel {
   trike?: boolean;
   /** A finished imported model (public/models/<name>.glb) that is the whole car: see wholecar.ts. */
   whole?: string;
+  /** A whole-model car keeps its model's own wheels (an off-road truck's) instead of the game's. */
+  wholePackWheels?: boolean;
   /**
    * This car's own face: the aperture, what is behind it, what frames
    * it, and whether it has ducts and a lower mouth.
@@ -1028,6 +1030,8 @@ export const CARS: CarModel[] = [
     // at any price until every legend on the roster has been beaten,
     // which is the only thing in this game that money cannot buy.
     id: "zeta-300-gtr",
+    rims: "gold",
+    rimInch: 20,
     // The whole body is an imported model, not the shared profile.
     whole: "whole-r35",
     // All four wheels driven and a factory launch: the quickest thing here off the line, which is the half of the argument the Demon loses.
@@ -1105,7 +1109,7 @@ export const CARS: CarModel[] = [
     // The whole body is an imported model, not the shared profile.
     whole: "whole-bugatti",
     // Design signature: its own wheel, lamps and details.
-    rims: "gold",
+    rims: "black",
     rimInch: 20,
     lamps: "round",
     glass: { tint: 35, film: "mirror" },
@@ -1136,7 +1140,7 @@ export const CARS: CarModel[] = [
     // The whole body is an imported model, not the shared profile.
     whole: "whole-porsche",
     // Design signature: its own wheel, lamps and details.
-    rims: "black",
+    rims: "silver",
     rimInch: 20,
     lamps: "laser",
     zeroTo100s: 3.4,
@@ -1285,7 +1289,7 @@ export const CARS: CarModel[] = [
     // The whole body is an imported model (the Supra shape), not the zx profile.
     whole: "whole-supra",
     // Design signature: its own wheel, lamps and details.
-    rims: "silver",
+    rims: "gold",
     rimInch: 17,
     lamps: "stock",
     zeroTo100s: 5.8,
@@ -1372,8 +1376,8 @@ export const CARS: CarModel[] = [
     // The whole body is an imported model, not the shared profile.
     whole: "whole-dodge",
     // Design signature: its own wheel, lamps and details.
-    rims: "steel",
-    rimInch: 15,
+    rims: "black",
+    rimInch: 18,
     lamps: "round",
     zeroTo100s: 8.2,
     // Two bars and a badge. A car from a rental fleet.
@@ -1425,6 +1429,8 @@ export const CARS: CarModel[] = [
     id: "jahra-pickup",
     // The whole body is an imported model, not the shared profile.
     whole: "whole-ford",
+    // The truck keeps the off-road wheels its model came with.
+    wholePackWheels: true,
     // Design signature: its own wheel, lamps and details.
     rims: "black",
     rimInch: 17,
@@ -2098,6 +2104,8 @@ export interface TuneEffects {
   trike?: boolean;
   /** A finished imported model (public/models/<name>.glb) that is the whole car: see wholecar.ts. */
   whole?: string;
+  /** A whole-model car keeps its model's own wheels (an off-road truck's) instead of the game's. */
+  wholePackWheels?: boolean;
   /** This car's own front face. */
   face?: FaceSpec;
   /** Factory second colour and which stripes it draws, or undefined. */
@@ -2457,6 +2465,7 @@ export function computeEffects(
     livery: car.livery,
     trike: car.trike,
     whole: car.whole,
+    wholePackWheels: car.wholePackWheels,
     face: eq.grille === "grille-mesh" ? meshGrille(car) : car.face,
     accent: car.accent,
     stripes: car.stripes,
