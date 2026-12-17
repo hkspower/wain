@@ -164,20 +164,40 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // own distance from the top of the page is measured instead (plus the padding under it, so the desktop card keeps
   // its margin), written into --ai-top before the first paint, and measured again when the window or the header
   // changes size.
+  //
+  // ON A PHONE THE CHAT IS THE WHOLE SCREEN (owner, 2026-12-18: "make sporta ai layout full mobile"). Its height is the
+  // part of the screen the shopper can see (--ai-h), which is the visual viewport: the on-screen keyboard takes the
+  // bottom of it, so the question box stays above the keyboard instead of under it. The page does not scroll behind it
+  // on a phone unless the floor needs the room (the footer is out of the way; see AI PAGE MOBILE 1218 in index.css).
   useLayoutEffect(() => {
     const el = panelRef.current
     if (!page || !el) return undefined
+    const vv = window.visualViewport
     const fit = () => {
       const under = parseFloat(getComputedStyle(el.parentElement).paddingBottom) || 0
-      const top = el.getBoundingClientRect().top + window.scrollY
-      el.style.setProperty('--ai-top', `${Math.round(top + under)}px`)
+      const box = el.getBoundingClientRect()
+      el.style.setProperty('--ai-top', `${Math.round(box.top + window.scrollY + under)}px`)
+      // Both edges in the layout viewport's coordinates (the visual viewport's offset is measured from its top).
+      const seenBottom = vv ? vv.offsetTop + vv.height : window.innerHeight
+      el.style.setProperty('--ai-h', `${Math.max(0, Math.round(seenBottom - under - box.top))}px`)
     }
+    // The visual viewport's own events only matter on a phone (the keyboard); on a desktop a page scroll fires them too,
+    // and measuring the layout on every scroll frame would be wasted work there.
+    const phone = window.matchMedia?.('(max-width: 639px)')
+    const onVisual = () => { if (phone?.matches) fit() }
     fit()
     window.addEventListener('resize', fit)
+    vv?.addEventListener('resize', onVisual)
+    vv?.addEventListener('scroll', onVisual)
     const head = document.querySelector('.app-header')
     const watch = head && typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
     watch?.observe(head)
-    return () => { window.removeEventListener('resize', fit); watch?.disconnect() }
+    return () => {
+      window.removeEventListener('resize', fit)
+      vv?.removeEventListener('resize', onVisual)
+      vv?.removeEventListener('scroll', onVisual)
+      watch?.disconnect()
+    }
   }, [page])
 
   // WHERE THE CONVERSATION IS HELD after it changes. The scroller's own scrollTop is written and nothing else: the
@@ -499,11 +519,12 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       aria-label={T.name}
       // On its own page the floor is low on purpose: with a tall one (28rem) the question box was pushed under the
       // fold of a 568px screen, and far under it on a phone held sideways.
+      data-ai-page={page ? '' : undefined}
       className={page
         ? 'mx-auto flex h-[calc(100dvh_-_var(--ai-top,10.5rem))] min-h-[max(16rem,var(--ai-floor,0px))] w-full max-w-4xl flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm dark:bg-slate-900 sm:dark:border-slate-700'
         : 'fixed bottom-24 z-50 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl end-4 dark:border-slate-700 dark:bg-slate-900'}
     >
-      <header className={`flex items-center gap-3 border-b border-slate-200 bg-ink py-3.5 dark:border-slate-700 ${GUTTER}`}>
+      <header className={`flex items-center gap-3 border-b border-slate-200 bg-ink dark:border-slate-700 ${page ? 'py-2.5 sm:py-3.5' : 'py-3.5'} ${GUTTER}`}>
         <img src={MARK} alt="" width="192" height="192" className="h-7 w-7" />
         <span className="min-w-0 flex-1">
           <span lang={ar ? undefined : 'ar'} className="block text-sm font-bold text-white">{T.title}</span>

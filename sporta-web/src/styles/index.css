@@ -1111,3 +1111,29 @@ p, li, dd, figcaption {
     outline: 1px solid CanvasText;
   }
 }
+
+/* ==== AI PAGE MOBILE 1218 (owner, 2026-12-18: "make sporta ai layout full mobile") ====
+ * On a phone /ai is one screen. The conversation fills the space under the shop's header down to the bottom of what the
+ * shopper can see (the on-screen keyboard included: AssistantPanel measures that into --ai-h), and the page does not
+ * scroll behind it unless the chat's floor needs the room (a short screen with the bag and the order tray). Before this the footer sat under the chat and the page scrolled, so the question box went off the
+ * bottom of the screen (measured on a 390x844 phone: the box at 767-844 before a 400px scroll, at 444-521 after it, with
+ * the header hidden and the footer under it).
+ * Phones only (under 640px, the width where the desktop card starts): the card, its margins and its footer on desktop are
+ * unchanged. On this page at phone width the footer is out of the way; its links (returns, terms, privacy) stay one tap
+ * away on every other page.
+ * Unlayered on purpose: the utility classes of the panel (h-[...]) are in Tailwind's layer, and these must beat them.
+ */
+@media (max-width: 639px) {
+  body:has([data-ai-page]) .app-footer {
+    display: none;
+  }
+  .min-h-screen:has([data-ai-page]) {
+    min-height: 0;
+  }
+  /* The chat is the visible height. The class's floor (min-height) still applies: a screen too short for the bar, the
+     bag, the order tray and a readable conversation is not a case the box can be squeezed into (the box was cut off
+     there, measured), so the page moves by what the floor needs and no more. */
+  [data-ai-page] {
+    height: var(--ai-h, calc(100dvh - var(--ai-top, 10.5rem))) !important;
+  }
+}

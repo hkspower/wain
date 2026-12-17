@@ -573,21 +573,24 @@ for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, tru
   await ctx.close()
 }
 {
-  // A short screen with the page scrolled: the top of the conversation is under the shop's header. The first line of
-  // a tall answer must be where it can be read, not under the header.
-  const { ctx, page } = await open({ w: 390, h: 500, scrollPage: 90, answers: [{ body: CARDS }] })
-  const before = await page.evaluate(() => {
-    const head = document.querySelector('.app-header').getBoundingClientRect()
-    return { y: Math.round(window.scrollY), headBottom: Math.round(head.bottom), logTop: Math.round(document.querySelector('[data-ai-log]').getBoundingClientRect().top) }
-  })
+  // A short phone (390x440) with the bag and the order tray, where the chat's floor is taller than the screen, so the PAGE
+  // moves (the footer is not on /ai at phone width: the page moves by the floor's excess and no more; measured 92px). A tall
+  // answer's first line must be on the screen and, while the shop's header is showing (the header hides only past 120px of
+  // scroll), not under that header. The bag and the tray are set up the way BAG_AND_TRAY does, inline because that constant
+  // is defined further down this file.
+  const bagAndTray = () => {
+    try {
+      localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }]))
+      sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }]))
+    } catch { /* private window */ }
+  }
+  const { ctx, page } = await open({ w: 390, h: 440, init: bagAndTray, scrollPage: 90, answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
   await page.waitForTimeout(2300)
   const l = await last(page)
-  if (before.y > 20 && before.logTop < before.headBottom) {
-    is(l.screenTop >= before.headBottom && l.screenTop <= before.headBottom + 40, 'on a short, scrolled screen a tall answer\'s first line is under the shop\'s header, where it can be read', `first line at ${l.screenTop}px, the header ends at ${before.headBottom}px`)
-  } else {
-    is(false, 'SKIP is not a pass: the page could not be scrolled far enough to put the conversation under the header', JSON.stringify(before))
-  }
+  const headBottom = await page.evaluate(() => Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom))
+  const under = headBottom > 0 && l.screenTop < headBottom - 1
+  is(l.screenTop >= 0 && l.screenTop <= 440 - 40 && !under, 'on a short phone a tall answer\'s first line is on the screen, not under the shop\'s header', `first line at ${l.screenTop}px, the header ends at ${headBottom}px`)
   await ctx.close()
 }
 {
@@ -1274,12 +1277,13 @@ await mutant('a tall answer is held by its end like a short one',
   { patchJs: (t) => t.replace(/\.offsetHeight>(\w+)-24/, '.offsetHeight>$1+1e9'), answers: [{ body: CARDS }] },
   async ({ page }) => { await ask(page, 'hoodies'); await page.waitForTimeout(2300); const l = await last(page); return !(l.rowTop >= 4 && l.rowTop <= 20) })
 await mutant('the shop\'s header is not counted on a short, scrolled screen',
-  { patchJs: (t) => t.replace(/>48\?Math\.max\(0,(\w+)-(\w+)\.top\):0/, '>48?0:0'), w: 390, h: 500, scrollPage: 90, answers: [{ body: CARDS }] },
+  { patchJs: (t) => t.replace(/>48\?Math\.max\(0,(\w+)-(\w+)\.top\):0/, '>48?0:0'), w: 390, h: 440, scrollPage: 90, init: () => { try { localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }])); sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }])) } catch { /* private window */ } }, answers: [{ body: CARDS }] },
   async ({ page }) => {
-    const headBottom = await page.evaluate(() => Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom))
+    // true = the bad thing happened (the first line is under the header while the header shows)
     await ask(page, 'hoodies'); await page.waitForTimeout(2300)
     const l = await last(page)
-    return !(l.screenTop >= headBottom && l.screenTop <= headBottom + 40)
+    const headBottom = await page.evaluate(() => Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom))
+    return headBottom > 0 && l.screenTop < headBottom - 1
   })
 await mutant('the twin is not compared (an answer that wraps differently in spans jumps at the end)',
   { patchJs: (t) => t.replace(/Math\.abs\(\w+\.offsetHeight-\w+\.offsetHeight\)<1&&Math\.abs\(\w+\.offsetWidth-\w+\.offsetWidth\)<1/, '!0'), css: '[data-ai-reveal] .ai-word{padding-inline-end:12px}' },

@@ -353,6 +353,7 @@
       "ai-icon",
       "ai-panel",
       "ai-layout-1211",
+      "ai-page-mobile",
       "tile-label-1211",
       "shop-settle-1211",
       "hero-slim-1211",
@@ -2230,6 +2231,21 @@
       "minOk": 91,
       "parse": "auto",
       "measuredSec": 150,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "ai-page-mobile",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 120,
+      "minOk": 40,
+      "parse": "auto",
+      "measuredSec": 22,
       "quick": false,
       "triggers": [
         "@storefront-js",
