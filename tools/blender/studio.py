@@ -58,6 +58,9 @@ CAR_EXPOSURE_EV = {
     "efreet-rx-kai": -1.5,
     "hawally-2t": -1.5,
     "sahara-v12": -1.0,
+    # matte maroon: with no clear coat every face catches the studio light, and at
+    # the default it rendered a pale salmon pink (2.8x the card's brightness).
+    "falcon-720": -0.8,
     "efreet-rx": -0.5,
     # black: its body and wing edge sank into the black stage at 0.737, so it is
     # shot brighter (and with a stronger rim, see RIM_BOOST).

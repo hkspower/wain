@@ -124,6 +124,7 @@ ap.add_argument("--lamp-boost", type=float, default=1.0,
                 help="multiplies the emission of the tail-lamp materials (taillamp-*)")
 ap.add_argument("--paints-file", default="", help="JSON from tools/shots/export-paints.mjs")
 ap.add_argument("--paint-id", default="", help="paint id from that file (e.g. paint-maroon): shoot the car in it")
+ap.add_argument("--pure-paint", action="store_true", help="with --layers: the paint mask covers the body paint material only, not carbon, stripes, decals, panel gaps or seams")
 ap.add_argument("--layers", action="store_true",
                 help="after the picture, write one mask per material group (paint, glass, lights, wheels, trim) "
                      "as <id>-mask-<group>.png, for tools/blender/layers.mjs to cut the picture into layers")
@@ -550,6 +551,8 @@ LAYER_GROUPS = {
 
 def layer_of(mat_name):
     m = mat_name.split(".")[0]
+    if args.pure_paint and m in ("carbon", "accent-stripe", "hot-stripe", "decal", "panel-gap", "seam"):
+        return "trim"
     for group, test in LAYER_GROUPS.items():
         if test(m):
             return group
