@@ -32,7 +32,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={s.label}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 transition hover:border-brand hover:text-brand"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 transition hover:border-brand-bright hover:text-brand-bright"
               >
                 <s.Icon size={18} />
               </a>
@@ -43,21 +43,21 @@ export default function Footer() {
         {/* Link columns */}
         <div className="mt-12 grid grid-cols-2 gap-8 text-center sm:text-start">
           <div>
-            <h2 className="mb-3 text-sm font-bold text-brand">{t.footer.infoTitle}</h2>
+            <h2 className="mb-3 text-sm font-bold text-brand-bright">{t.footer.infoTitle}</h2>
             <ul className="text-sm">
-              <li><Link to="/about" className="inline-flex min-h-11 items-center hover:text-brand">{L.about}</Link></li>
-              <li><Link to="/about#why" className="inline-flex min-h-11 items-center hover:text-brand">{L.why}</Link></li>
-              <li><Link to="/terms" className="inline-flex min-h-11 items-center hover:text-brand">{L.terms}</Link></li>
-              <li><Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-brand">{L.privacy}</Link></li>
+              <li><Link to="/about" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.about}</Link></li>
+              <li><Link to="/about#why" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.why}</Link></li>
+              <li><Link to="/terms" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.terms}</Link></li>
+              <li><Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.privacy}</Link></li>
             </ul>
           </div>
           <div>
-            <h2 className="mb-3 text-sm font-bold text-brand">{t.footer.navTitle}</h2>
+            <h2 className="mb-3 text-sm font-bold text-brand-bright">{t.footer.navTitle}</h2>
             <ul className="text-sm">
-              <li><Link to="/contact" className="inline-flex min-h-11 items-center hover:text-brand">{L.contact}</Link></li>
-              <li><Link to="/terms#delivery" className="inline-flex min-h-11 items-center hover:text-brand">{L.shipping}</Link></li>
-              <li><Link to="/returns" className="inline-flex min-h-11 items-center hover:text-brand">{L.returns}</Link></li>
-              <li><Link to="/track" className="inline-flex min-h-11 items-center hover:text-brand">{L.track}</Link></li>
+              <li><Link to="/contact" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.contact}</Link></li>
+              <li><Link to="/terms#delivery" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.shipping}</Link></li>
+              <li><Link to="/returns" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.returns}</Link></li>
+              <li><Link to="/track" className="inline-flex min-h-11 items-center hover:text-brand-bright">{L.track}</Link></li>
             </ul>
           </div>
         </div>

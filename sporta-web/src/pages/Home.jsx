@@ -60,7 +60,7 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-10 pb-4 md:px-6 md:pt-14 md:pb-6">
         <Link
           to="/shop"
-          className="flex flex-col items-center justify-between gap-3 rounded-3xl bg-gradient-to-br from-brand to-brand-dark p-8 text-white transition hover:shadow-2xl md:flex-row md:p-10"
+          className="flex flex-col items-center justify-between gap-3 rounded-3xl bg-gradient-to-br from-brand-dark to-brand-dark p-8 text-white transition hover:shadow-2xl md:flex-row md:p-10"
         >
           <div className="text-center md:text-start">
             <p className="eyebrow text-white/80">{t.offer.badge}</p>
@@ -136,7 +136,7 @@ export default function Home() {
           <div className="grid gap-6 p-6 sm:grid-cols-2 md:p-10">
             {[t.services.returns, t.services.delivery].map((s, i) => (
               <div key={i} className="flex items-center gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-ink">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-bright text-ink">
                   {i === 0 ? <IconReturn size={22} /> : <IconTruck size={22} />}
                 </span>
                 <div>

@@ -31,7 +31,7 @@ export default function BrandStrip() {
               <Link
                 to={`/shop?brand=${encodeURIComponent(b.slug)}`}
                 aria-label={t.brandStrip.label.replace('{name}', name)}
-                className="flex h-[68px] min-w-[7.5rem] items-center justify-center rounded-xl border border-black/10 bg-white px-5 text-sm font-bold text-slate-900 transition hover:border-brand"
+                className="flex h-[68px] min-w-[7.5rem] items-center justify-center rounded-xl border border-black/10 bg-white px-5 text-sm font-bold text-slate-900 transition hover:border-brand-dark"
               >
                 {hasLogo ? (
                   <img

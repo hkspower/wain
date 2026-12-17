@@ -45,7 +45,7 @@ export default function CheckoutSteps({ current, paying = false }) {
                 aria-hidden="true"
                 className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-sm font-bold ${
                   done
-                    ? 'bg-brand text-ink'
+                    ? 'bg-brand-bright text-ink'
                     : isNow
                       ? 'bg-brand-dark text-white'
                       : 'border border-black/15 text-slate-400'
@@ -85,7 +85,7 @@ export default function CheckoutSteps({ current, paying = false }) {
               {i < steps.length - 1 && (
                 <span
                   aria-hidden="true"
-                  className={`h-px w-4 shrink-0 sm:w-8 ${done ? 'bg-brand' : 'bg-black/10'}`}
+                  className={`h-px w-4 shrink-0 sm:w-8 ${done ? 'bg-brand-bright' : 'bg-black/10'}`}
                 />
               )}
             </li>

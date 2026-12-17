@@ -43,7 +43,7 @@ export default function PaymentMethods({ value, onChange, methods = null, classN
           <label
             key={id}
             className={`tap-row flex cursor-pointer gap-3 rounded-xl border p-3 transition ${
-              value === id ? 'border-brand bg-brand/5' : 'border-slate-200 hover:border-slate-300'
+              value === id ? 'border-brand-dark bg-brand-bright/5' : 'border-slate-200 hover:border-slate-300'
             }`}
           >
             <input

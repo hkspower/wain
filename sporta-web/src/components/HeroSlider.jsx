@@ -235,7 +235,7 @@ export default function HeroSlider() {
         type="button"
         onClick={() => goTo(index - 1)}
         aria-label={T.prev}
-        className="absolute start-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-brand hover:text-ink md:flex md:start-5"
+        className="absolute start-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-brand-bright hover:text-ink md:flex md:start-5"
       >
         <IconArrowRight size={18} className="rotate-180 rtl:rotate-0" />
       </button>
@@ -243,7 +243,7 @@ export default function HeroSlider() {
         type="button"
         onClick={() => goTo(index + 1)}
         aria-label={T.next}
-        className="absolute end-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-brand hover:text-ink md:flex md:end-5"
+        className="absolute end-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-brand-bright hover:text-ink md:flex md:end-5"
       >
         <IconArrowRight size={18} className="rtl:rotate-180" />
       </button>
@@ -276,7 +276,7 @@ export default function HeroSlider() {
             <span
               aria-hidden="true"
               className={`block h-2.5 rounded-full transition-all ${
-                i === index ? 'w-7 bg-brand' : 'w-2.5 bg-white/40 group-hover/dot:bg-white/70'
+                i === index ? 'w-7 bg-brand-bright' : 'w-2.5 bg-white/40 group-hover/dot:bg-white/70'
               }`}
             />
           </button>
@@ -418,7 +418,7 @@ function Slide({ item, copy, size, active, first, label }) {
             {/* 36 CSS px, so the 192px file: enough for a DPR3 phone (108px) and
                 a fifth of the 512px one's bytes. */}
             <img src="/favicon-192.png" alt="" width="192" height="192" decoding="async" className="h-9 w-9 select-none" />
-            <span className="on-brand rounded-full bg-brand px-4 py-1 text-xs font-bold uppercase tracking-wide">
+            <span className="on-brand rounded-full bg-brand-bright px-4 py-1 text-xs font-bold uppercase tracking-wide">
               {copy.kicker}
             </span>
           </span>

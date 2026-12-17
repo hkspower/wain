@@ -148,7 +148,7 @@ export default function Shop() {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
-            className="min-h-11 rounded-full border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+            className="min-h-11 rounded-full border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-brand-dark"
           >
             <option value="newest">{t.sort.newest}</option>
             <option value="priceAsc">{t.sort.priceAsc}</option>

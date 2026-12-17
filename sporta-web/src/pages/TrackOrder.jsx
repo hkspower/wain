@@ -47,7 +47,7 @@ function Progress({ row, lang, t }) {
             <li key={s} aria-current={i === current ? 'step' : undefined} className="min-w-0 text-center">
               <span
                 aria-hidden="true"
-                className={`mx-auto block h-2.5 w-full rounded-full ${reached ? 'bg-brand' : 'bg-slate-200'}`}
+                className={`mx-auto block h-2.5 w-full rounded-full ${reached ? 'bg-brand-bright' : 'bg-slate-200'}`}
               />
               <span className={`mt-2 block text-[11px] font-semibold leading-tight ${reached ? 'text-slate-900' : 'text-slate-500'}`}>
                 {t.steps[s]}
@@ -115,7 +115,7 @@ export default function TrackOrder() {
           onChange={(e) => setId(e.target.value)}
           placeholder={t.track.placeholder}
           aria-label={t.track.placeholder}
-          className="flex-1 rounded-full border border-black/15 bg-white px-5 py-3 outline-none focus:border-brand"
+          className="flex-1 rounded-full border border-black/15 bg-white px-5 py-3 outline-none focus:border-brand-dark"
         />
         <button className="btn btn-primary w-full sm:w-auto">{t.track.cta}</button>
       </form>

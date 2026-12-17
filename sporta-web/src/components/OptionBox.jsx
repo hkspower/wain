@@ -44,8 +44,8 @@ export function Chip({ children, selected, disabled, title, onClick }) {
             // grey fill and the strike are what say so.
             'cursor-not-allowed border-black/10 bg-slate-100 text-slate-600'
           : selected
-            ? 'border-brand bg-brand text-ink ring-2 ring-brand/30'
-            : 'border-black/15 bg-white text-slate-700 hover:border-brand hover:text-brand-dark'
+            ? 'border-brand-dark bg-brand-bright text-ink ring-2 ring-brand-dark/30'
+            : 'border-black/15 bg-white text-slate-700 hover:border-brand-dark hover:text-brand-dark'
       }`}
     >
       {/* A struck-through label says "this size exists and you cannot have it",
@@ -80,8 +80,8 @@ export function ColourSwatches({ colours, label }) {
             title={c.name[lang]}
             className={`tap flex items-center gap-2 rounded-full border py-1.5 pe-3.5 ps-1.5 text-xs font-semibold transition ${
               c.current
-                ? 'border-brand text-slate-900 ring-2 ring-brand/30'
-                : 'border-black/15 text-slate-700 hover:border-brand'
+                ? 'border-brand-dark text-slate-900 ring-2 ring-brand-dark/30'
+                : 'border-black/15 text-slate-700 hover:border-brand-dark'
             }`}
           >
             {/* ring-inset so a near-white colourway still has an edge, and a

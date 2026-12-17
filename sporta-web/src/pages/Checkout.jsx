@@ -640,7 +640,7 @@ const input = (bad) =>
   `w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 hover:border-slate-600 focus:ring-4 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${
     bad
       ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-200'
-      : 'border-slate-500 focus:border-brand focus:ring-brand/30'
+      : 'border-slate-500 focus:border-brand-dark focus:ring-brand-dark/30'
   }`
 
 // OPTIONAL delivery location.
@@ -747,7 +747,7 @@ function LocationNote({ value, update }) {
   const btn =
     'inline-flex min-h-[44px] max-w-full items-center justify-center rounded-xl border border-slate-400 bg-white px-4 ' +
     'text-center text-sm font-bold leading-snug text-slate-900 outline-none transition ' +
-    'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70'
+    'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-dark disabled:opacity-70'
   return (
     <div role="group" aria-label={c.locRegion} className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:col-span-2">
       <button

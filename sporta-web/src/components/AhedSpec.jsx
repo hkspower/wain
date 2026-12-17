@@ -82,7 +82,7 @@ function Tick() {
       viewBox="0 0 20 20"
       width="16"
       height="16"
-      className="mt-0.5 shrink-0 text-brand"
+      className="mt-0.5 shrink-0 text-brand-dark"
       aria-hidden
     >
       <path

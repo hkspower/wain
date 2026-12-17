@@ -283,7 +283,7 @@ export default function ProductDetail() {
         {/* An h1, not a p — this is the page's only heading. It is noindex, so
             SEO does not care; a screen reader does. */}
         <h1 className="text-lg font-normal text-slate-500">{t.shop.notFound}</h1>
-        <Link to="/shop" className="mt-4 inline-block font-semibold text-brand underline">
+        <Link to="/shop" className="mt-4 inline-block font-semibold text-brand-dark underline">
           {t.shop.backToShop}
         </Link>
       </div>
@@ -346,8 +346,8 @@ export default function ProductDetail() {
               title={wishlist.has(product.slug) ? t.a11y.savedWishlist : t.a11y.saveWishlist}
               className={`tap mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition ${
                 wishlist.has(product.slug)
-                  ? 'border-brand text-brand'
-                  : 'border-slate-300 text-slate-600 hover:border-brand hover:text-brand'
+                  ? 'border-brand-dark text-brand-dark'
+                  : 'border-slate-300 text-slate-600 hover:border-brand-dark hover:text-brand-dark'
               }`}
             >
               <IconHeart size={18} filled={wishlist.has(product.slug)} />
@@ -461,9 +461,9 @@ export default function ProductDetail() {
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <div className="flex items-center rounded-full border border-slate-300 bg-white">
-              <button className="tap flex items-center justify-center px-4 text-slate-700 hover:text-brand" aria-label={t.a11y.decrease} onClick={() => setQty((q) => Math.max(1, q - 1))}><IconMinus size={16} /></button>
+              <button className="tap flex items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty((q) => Math.max(1, q - 1))}><IconMinus size={16} /></button>
               <span className="w-10 text-center font-semibold" aria-live="polite">{qty}</span>
-              <button className="tap flex items-center justify-center px-4 text-slate-700 hover:text-brand" aria-label={t.a11y.increase} onClick={() => setQty((q) => q + 1)}><IconPlus size={16} /></button>
+              <button className="tap flex items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty((q) => q + 1)}><IconPlus size={16} /></button>
             </div>
             <button onClick={handleAdd} className="btn btn-primary">
               {t.shop.add}
@@ -478,9 +478,9 @@ export default function ProductDetail() {
 
           {/* Trust signals */}
           <ul className="mt-8 space-y-2 rounded-2xl bg-white p-5 text-sm text-slate-600">
-            <li className="flex items-center gap-3"><IconTruck size={18} className="text-brand" /> {t.trust.delivery}</li>
-            <li className="flex items-center gap-3"><IconLock size={18} className="text-brand" /> {t.trust.pay}</li>
-            <li className="flex items-center gap-3"><IconReturn size={18} className="text-brand" /> {t.trust.returns}</li>
+            <li className="flex items-center gap-3"><IconTruck size={18} className="text-brand-dark" /> {t.trust.delivery}</li>
+            <li className="flex items-center gap-3"><IconLock size={18} className="text-brand-dark" /> {t.trust.pay}</li>
+            <li className="flex items-center gap-3"><IconReturn size={18} className="text-brand-dark" /> {t.trust.returns}</li>
             {/* SAY IT BEFORE THE MONEY, NOT AFTER. Women's clothing cannot be
                 exchanged, and until now the only place that appeared was the
                 returns page — which a customer opens once they already have

@@ -108,7 +108,7 @@ export default function PullToRefresh() {
       style={{ transform: `translateY(${pull - 40}px)` }}
     >
       <span
-        className={`flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-xs font-bold text-ink shadow-lg transition-opacity ${
+        className={`flex items-center gap-2 rounded-full bg-brand-bright px-4 py-2 text-xs font-bold text-ink shadow-lg transition-opacity ${
           ready ? 'opacity-100' : 'opacity-80'
         }`}
       >

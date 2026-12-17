@@ -703,7 +703,7 @@ p, li, dd, figcaption {
   top: -4rem;
   z-index: 100;
   border-radius: 0 0 0.75rem 0.75rem;
-  background: var(--brand, #E0561C);
+  background: var(--brand, #FF7B17);
   padding: 0.6rem 1.1rem;
   font-weight: 700;
   color: #171A1E;
@@ -941,7 +941,7 @@ p, li, dd, figcaption {
 .policy-callout {
   padding: 1.25rem 1.5rem;
   border: 1px solid rgba(0, 0, 0, 0.1);
-  border-inline-start: 4px solid #e0561c;
+  border-inline-start: 4px solid #b34d00;
   border-radius: 1.5rem;
   background: #fff;
   [data-theme='dark'] & {
@@ -970,7 +970,7 @@ p, li, dd, figcaption {
   }
 }
 .contact-card:hover {
-  border-color: #e0561c;
+  border-color: #b34d00;
 }
 
 /* The icon tile: charcoal with the bright logo orange on it, which clears

@@ -571,7 +571,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                     number or a link inside the bubble, and dir="auto" lets an
                     English order number in an Arabic conversation (and the reverse)
                     align by its own text rather than by the page. The fill is the
-                    logo's own orange (bg-brand is the older, darker one). */}
+                    logo's own orange (bg-brand-bright is the older, darker one). */}
                 <div dir="auto" data-ai-mine className="inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-brand-bright px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-ink sm:max-w-[min(75%,36rem)]">
                   {m.text}
                 </div>

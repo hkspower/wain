@@ -161,14 +161,14 @@ export default function Navbar() {
           <button
             onClick={toggle}
             aria-label={t.a11y.switchLang}
-            className="tap flex items-center justify-center gap-1 rounded-full border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/90 hover:border-brand hover:text-brand-bright"
+            className="tap flex items-center justify-center gap-1 rounded-full border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/90 hover:border-brand-dark hover:text-brand-bright"
           >
             <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
           </button>
           <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
             <IconBag size={22} />
             {count > 0 && (
-              <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-ink">
+              <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-bright px-1 text-xs font-bold text-ink">
                 {count}
               </span>
             )}
@@ -228,7 +228,7 @@ function PromoBar({ bar, fallback, lang }) {
   // children, so px-4 on the strip itself did nothing and a two-line sentence
   // ran edge to edge at 390px.
   const className =
-    'on-brand flex h-7 items-center justify-center overflow-hidden bg-brand text-center text-xs font-semibold leading-none sm:text-xs'
+    'on-brand flex h-7 items-center justify-center overflow-hidden bg-brand-bright text-center text-xs font-semibold leading-none sm:text-xs'
   const copy = <span className="px-4">{shown}</span>
   return bar?.href ? (
     <Link to={bar.href} className={`${className} underline-offset-2 hover:underline`}>{copy}</Link>

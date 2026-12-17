@@ -94,7 +94,7 @@ export default function Review() {
         <p className="mt-2 text-slate-600 dark:text-slate-300">{T.thanksBody}</p>
 
         {code ? (
-          <div className="mt-6 rounded-2xl border-2 border-dashed border-brand bg-brand/5 p-5 text-center">
+          <div className="mt-6 rounded-2xl border-2 border-dashed border-brand-dark bg-brand-bright/5 p-5 text-center">
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {T.codeLabel.replace('{pct}', invite?.reward_pct ?? 20)}
             </p>
@@ -200,7 +200,7 @@ function Stars({ value, onChange, T }) {
           aria-label={T.starLabel.replace('{n}', n)}
           aria-pressed={value === n}
           className={`tap-target rounded-xl px-1 text-4xl transition ${
-            n <= value ? 'text-brand' : 'text-slate-300 hover:text-brand/50 dark:text-slate-600'
+            n <= value ? 'text-brand-dark' : 'text-slate-300 hover:text-brand-dark/50 dark:text-slate-600'
           }`}
         >
           ★

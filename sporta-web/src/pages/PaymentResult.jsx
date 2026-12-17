@@ -92,9 +92,9 @@ export default function PaymentResult() {
         </Link>
       )}
       <div className="mt-6 flex gap-3">
-        <Link to="/" className="rounded-full bg-brand px-6 py-2.5 font-semibold text-ink">{t.result.home}</Link>
+        <Link to="/" className="rounded-full bg-brand-bright px-6 py-2.5 font-semibold text-ink">{t.result.home}</Link>
         {effective !== 'success' && effective !== 'cod' && (
-          <Link to="/cart" className="rounded-full border border-brand px-6 py-2.5 font-semibold text-brand">
+          <Link to="/cart" className="rounded-full border border-brand-dark px-6 py-2.5 font-semibold text-brand-dark">
             {t.result.retry}
           </Link>
         )}

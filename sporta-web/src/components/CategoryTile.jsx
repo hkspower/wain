@@ -133,7 +133,7 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
           straight out of the tile. */}
       <div className="relative max-w-[76%] sm:max-w-[62%] md:max-w-[58%]">
         {badge ? (
-          <span className="mb-2 inline-block rounded-full bg-brand px-3 py-1 text-xs font-bold text-ink">
+          <span className="mb-2 inline-block rounded-full bg-brand-bright px-3 py-1 text-xs font-bold text-ink">
             {badge}
           </span>
         ) : (
@@ -157,7 +157,7 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
 
       {/* Bottom-END corner — the artwork keeps that corner free of critical
           detail by construction. */}
-      <span className="absolute bottom-5 end-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand shadow-lg shadow-black/30 transition group-hover:scale-110 rtl:-scale-x-100 md:bottom-6 md:end-6">
+      <span className="absolute bottom-5 end-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand-bright shadow-lg shadow-black/30 transition group-hover:scale-110 rtl:-scale-x-100 md:bottom-6 md:end-6">
         <IconArrowUpRight size={18} />
       </span>
     </Link>

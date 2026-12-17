@@ -131,7 +131,7 @@ export default function AreaSelect({
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         className={`w-full rounded-xl border bg-white px-3 pe-10 py-2.5 text-sm outline-none transition
-          ${invalid ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-brand'}`}
+          ${invalid ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-brand-dark'}`}
       />
       {/* The affordance the datalist never had: something to press that says
           "there is a list here". Not a tab stop — the input already opens it,
@@ -175,7 +175,7 @@ export default function AreaSelect({
               onPointerDown={(e) => { e.preventDefault(); choose(a) }}
               onPointerEnter={() => setActive(i)}
               className={`flex cursor-pointer items-baseline justify-between gap-2 px-3 py-2 text-sm
-                ${i === active ? 'bg-brand/10 text-brand-dark' : 'text-slate-700'}`}
+                ${i === active ? 'bg-brand-bright/10 text-brand-dark' : 'text-slate-700'}`}
             >
               <span>{a[lang]}</span>
               {a.gov && <span className="text-xs text-slate-500">{a.gov}</span>}

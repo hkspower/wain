@@ -7,9 +7,9 @@ export default {
         // Sporta live-site palette (sporta.com.kw): burnt orange on charcoal,
         // warm beige content sections.
         brand: {
-          DEFAULT: '#E0561C', // live-site UI orange (sporta.com.kw surfaces)
+          DEFAULT: '#FF7B17', // the logo orange, for every fill (COLOURS-1118)
           bright: '#FF7B17', // official logo orange (accents/gradients)
-          dark: '#B8430F',
+          dark: '#B34D00', // the dark step: small text and borders on light grounds (5.28:1)
           light: '#F7E9DF',
         },
         ink: {

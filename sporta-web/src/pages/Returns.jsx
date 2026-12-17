@@ -90,12 +90,12 @@ export default function Returns() {
 
   const seg = (active) =>
     `${SEG_BASE} ${
-      active ? 'bg-brand text-ink' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+      active ? 'bg-brand-bright text-ink' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
     }`
 
   return (
     <section className="policy-page mx-auto max-w-4xl px-4 py-12 sm:py-16">
-      <div className="mb-3 flex items-center gap-3 text-brand">
+      <div className="mb-3 flex items-center gap-3 text-brand-dark">
         <IconReturn size={28} className="shrink-0 rtl:-scale-x-100" />
         <h1 className="policy-title text-3xl font-extrabold">{c.title}</h1>
       </div>
@@ -110,7 +110,7 @@ export default function Returns() {
             value={order}
             onChange={(e) => setOrder(e.target.value)}
             placeholder={c.orderNoPh}
-            className="min-h-11 w-full rounded-xl border border-slate-500 bg-white px-4 py-2.5 text-slate-900 outline-none focus:border-brand"
+            className="min-h-11 w-full rounded-xl border border-slate-500 bg-white px-4 py-2.5 text-slate-900 outline-none focus:border-brand-dark"
           />
         </label>
         <label className="block">
@@ -121,7 +121,7 @@ export default function Returns() {
             placeholder={c.phonePh}
             inputMode="tel"
             dir="ltr"
-            className="min-h-11 w-full rounded-xl border border-slate-500 bg-white px-4 py-2.5 text-slate-900 outline-none focus:border-brand"
+            className="min-h-11 w-full rounded-xl border border-slate-500 bg-white px-4 py-2.5 text-slate-900 outline-none focus:border-brand-dark"
           />
         </label>
       </div>
@@ -134,7 +134,7 @@ export default function Returns() {
         placeholder={c.search}
         type="search"
         aria-label={c.search}
-        className="mb-4 min-h-11 w-full rounded-xl border border-slate-500 bg-white px-4 py-2.5 text-slate-900 outline-none focus:border-brand"
+        className="mb-4 min-h-11 w-full rounded-xl border border-slate-500 bg-white px-4 py-2.5 text-slate-900 outline-none focus:border-brand-dark"
       />
       <div className="mb-10 grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pe-1 sm:grid-cols-2">
         {results.map((p) => {
@@ -146,8 +146,8 @@ export default function Returns() {
               disabled={picked}
               className={`flex min-h-16 items-center gap-3 rounded-2xl border p-2 text-start transition-colors ${
                 picked
-                  ? 'border-brand/40 bg-brand/5'
-                  : 'border-black/10 bg-white hover:border-brand'
+                  ? 'border-brand-dark/40 bg-brand-bright/5'
+                  : 'border-black/10 bg-white hover:border-brand-dark'
               }`}
             >
               <img src={p.image} alt="" width="48" height="48" loading="lazy" decoding="async" className="h-12 w-12 rounded-lg object-cover" />
@@ -250,7 +250,7 @@ export default function Returns() {
                       <select
                         value={i.newSize ?? ''}
                         onChange={(e) => patch(i.slug, { newSize: e.target.value })}
-                        className="min-h-11 rounded-xl border border-brand bg-white px-3 text-slate-900"
+                        className="min-h-11 rounded-xl border border-brand-dark bg-white px-3 text-slate-900"
                       >
                         {sizes.map((s) => (
                           <option key={s}>{s}</option>
@@ -286,7 +286,7 @@ export default function Returns() {
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-8 py-3.5 font-bold text-ink transition-colors hover:bg-brand-dark sm:w-auto"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand-bright px-8 py-3.5 font-bold text-ink transition-colors hover:bg-brand-dark sm:w-auto"
           >
             {c.send}
           </a>

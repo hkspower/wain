@@ -53,7 +53,7 @@ export default function Cart() {
       <div className="mx-auto max-w-3xl px-4 py-20 text-center">
         <h1 className="mb-3 text-3xl font-extrabold text-brand-dark">{t.cart.title}</h1>
         <p className="text-lg text-slate-600">{t.cart.empty}</p>
-        <Link to="/shop" className="mt-4 inline-block rounded-full bg-brand px-6 py-2.5 font-semibold text-ink">
+        <Link to="/shop" className="mt-4 inline-block rounded-full bg-brand-bright px-6 py-2.5 font-semibold text-ink">
           {t.shop.backToShop}
         </Link>
       </div>
@@ -134,7 +134,7 @@ export default function Cart() {
               </div>
               <div className="col-span-2 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:col-span-1 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                 <div className="flex items-center rounded-full border border-slate-200">
-                  <button className="tap flex items-center justify-center px-3 text-slate-700 hover:text-brand" aria-label={t.a11y.decrease} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={15} /></button>
+                  <button className="tap flex items-center justify-center px-3 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={15} /></button>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -143,9 +143,9 @@ export default function Cart() {
                     value={i.qty}
                     onChange={(e) => typedQty(i, e.target.value)}
                     aria-label={`${t.invoice.qty} — ${i.name[lang]}`}
-                    className="w-14 bg-transparent text-center font-semibold tabular-nums [appearance:textfield] focus-visible:outline-2 focus-visible:outline-brand"
+                    className="w-14 bg-transparent text-center font-semibold tabular-nums [appearance:textfield] focus-visible:outline-2 focus-visible:outline-brand-dark"
                   />
-                  <button className="tap flex items-center justify-center px-3 text-slate-700 hover:text-brand" aria-label={t.a11y.increase} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={15} /></button>
+                  <button className="tap flex items-center justify-center px-3 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={15} /></button>
                 </div>
                 <div className="text-accent whitespace-nowrap font-bold tabular-nums">{formatKWD(i.price * i.qty, lang)}</div>
                 <button onClick={() => remove(i.key)} className="tap flex items-center justify-center text-slate-500 hover:text-rose-600" aria-label={t.a11y.remove}><IconClose size={16} /></button>

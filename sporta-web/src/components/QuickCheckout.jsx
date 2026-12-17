@@ -59,7 +59,7 @@ export default function QuickCheckout({
       <section className="rounded-2xl border border-slate-100 bg-white p-5">
         <div className="flex items-start justify-between gap-4">
           <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <IconTruck size={17} className="text-brand" />
+            <IconTruck size={17} className="text-brand-dark" />
             {t.quick.deliverTo}
           </h2>
           <button
@@ -182,7 +182,7 @@ export default function QuickCheckout({
         {busy ? t.checkout.redirecting : method === 'cod' ? t.checkout.placeOrder : t.checkout.payNow}
       </button>
       <p className="flex items-center justify-center gap-1.5 text-center text-sm text-slate-600">
-        <IconLock size={13} className="text-brand" />
+        <IconLock size={13} className="text-brand-dark" />
         {method === 'cod' ? t.checkout.codNote : t.checkout.securedBy}
       </p>
     </form>

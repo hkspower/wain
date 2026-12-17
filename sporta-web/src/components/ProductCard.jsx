@@ -155,7 +155,7 @@ export default function ProductCard({ product, priority = 0 }) {
               type="button"
               onClick={(e) => step(e, qty - 1)}
               aria-label={`${t.a11y.decrease} — ${product.name[lang]}`}
-              className="flex h-11 w-11 items-center justify-center rounded-full hover:text-brand"
+              className="flex h-11 w-11 items-center justify-center rounded-full hover:text-brand-dark"
             >
               <IconMinus size={16} />
             </button>
@@ -164,7 +164,7 @@ export default function ProductCard({ product, priority = 0 }) {
               type="button"
               onClick={(e) => step(e, qty + 1)}
               aria-label={`${t.a11y.increase} — ${product.name[lang]}`}
-              className="flex h-11 w-11 items-center justify-center rounded-full hover:text-brand"
+              className="flex h-11 w-11 items-center justify-center rounded-full hover:text-brand-dark"
             >
               <IconPlus size={16} />
             </button>
@@ -191,7 +191,7 @@ export default function ProductCard({ product, priority = 0 }) {
               ? 'hidden'
               : added
                 ? 'bg-emerald-500 text-white opacity-100'
-                : 'bg-white/95 text-ink backdrop-blur hover:bg-brand hover:text-ink lg:translate-y-1 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100'
+                : 'bg-white/95 text-ink backdrop-blur hover:bg-brand-bright hover:text-ink lg:translate-y-1 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100'
           }`}
         >
           {added ? <IconCheck size={18} /> : <IconPlus size={18} />}
@@ -223,7 +223,7 @@ export default function ProductCard({ product, priority = 0 }) {
                         setAdded(true)
                         setTimeout(() => setAdded(false), 1200)
                       }}
-                      className="min-h-11 min-w-11 rounded-full border border-slate-300 px-3 text-sm font-bold text-ink transition hover:border-brand hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:line-through"
+                      className="min-h-11 min-w-11 rounded-full border border-slate-300 px-3 text-sm font-bold text-ink transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:line-through"
                     >
                       {s}
                     </button>
