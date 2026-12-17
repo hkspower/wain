@@ -37,7 +37,7 @@ RENAME = {
 # What each role looks like once the pack's textures are gone: base colour, metallic, roughness.
 ROLE = {
     "glass": ((0.003, 0.004, 0.006, 1.0), 0.0, 0.12),
-    "tire": ((0.02, 0.02, 0.02, 1.0), 0.0, 0.85),
+    "tire": ((0.045, 0.045, 0.048, 1.0), 0.0, 0.62),   # rubber: dark grey with a soft sheen, so the tyre keeps its shape in light
     "rim-dark": ((0.55, 0.55, 0.58, 1.0), 0.9, 0.3),
     "headlamp-lens": ((0.95, 0.9, 0.75, 1.0), 0.0, 0.1),
     "taillamp-lens": ((0.7, 0.02, 0.02, 1.0), 0.0, 0.2),
