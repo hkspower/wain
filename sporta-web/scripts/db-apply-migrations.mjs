@@ -49,6 +49,8 @@ export const SETS = {
   'customers-refunds': { files: ['customers.mysql.sql', 'refunds.mysql.sql'], backedUp: ['orders', 'customer_accounts'] },
   'loyalty-fabric': { files: ['loyalty.mysql.sql', 'fabric.mysql.sql'], backedUp: ['products'] },
   'outbox-update': { files: ['outbox-kinds.mysql.sql'], backedUp: ['fulfilment_outbox'] },
+  // 2026-12-17 (owner: "yes" to the database change): the product cut (products.fit_cut), one new nullable column; products is backed up first.
+  'fit-cut': { files: ['fit.mysql.sql'], backedUp: ['products'] },
 }
 export const FILES = SETS['customers-refunds'].files
 // The only constraints this may drop (each is re-added by the next statement of the same file).
