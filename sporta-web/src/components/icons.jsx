@@ -181,10 +181,12 @@ export const IconSparkle = (p) => (
 // Sporta AI in the top bar (AI ICON 1217): a speech bubble with a spark inside. The bubble says "a conversation", the spark says
 // "the assistant", and both are drawn in the bag's and the globe's line style (24 grid, round joins), so the row reads as one set.
 // The earlier glyph was two thin stars with no outline: it was the weakest icon in the row and nothing in it said "chat".
+// The spark is FILLED and sized to the bubble's body (8 of the 24 units tall, centred on it): at 22 px the old outline star
+// was about 4 px across and disappeared next to the bag's stroke. A solid mark is what the eye reads at this size.
 export const IconAssistant = (p) => (
   <Svg {...p}>
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    <path d="M12 6.5l1.1 2.4 2.4 1.1-2.4 1.1L12 13.5l-1.1-2.4L8.5 10l2.4-1.1z" />
+    <path d="M12 6l1.2 2.8L16 10l-2.8 1.2L12 14l-1.2-2.8L8 10l2.8-1.2z" fill="currentColor" stroke="none" />
   </Svg>
 )
 
