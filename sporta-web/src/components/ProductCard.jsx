@@ -248,7 +248,7 @@ export default function ProductCard({ product, priority = 0 }) {
               row stay level. A long unbroken word (a model code) breaks instead of running out of the card. */}
           <h3 className="line-clamp-2 min-h-[2.75em] text-balance break-words text-sm font-semibold leading-[1.375] text-slate-900 [overflow-wrap:anywhere]">{product.name[lang]}</h3>
         </Link>
-        <p className="line-clamp-1 text-xs text-slate-600">{product.desc[lang]}</p>
+        <p className="line-clamp-1 h-5 text-xs leading-5 text-slate-600">{product.desc[lang]}</p>
         {/* `price` is always what the shop CHARGES — a live sale has already
             replaced it on the server. `list_price` is only ever the old,
             higher number to strike through, so a component that ignores both
