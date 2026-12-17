@@ -10,7 +10,7 @@
 // Run inside the Playwright image on the VPS (see ops/); needs no secrets. Output is JSON on stdout only.
 import { chromium } from 'playwright'
 
-const BASE = (process.env.BASE || 'https://www.sporta.com.kw').replace(/\/$/, '')
+const BASE = process.env.BASE || 'https://www.sporta.com.kw'
 const WIDTHS = (process.env.WIDTHS || '390,1280').split(',').map(Number)
 const LANGS = (process.env.LANGS || 'ar,en').split(',')
 const out = { base: BASE, captured: new Date(0).toISOString(), runs: [] }
