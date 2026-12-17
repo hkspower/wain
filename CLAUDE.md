@@ -2049,3 +2049,11 @@ Times UTC. Each release: plan (read-only) first, then apply by full SHA; undo = 
 - Kept on purpose: the narrower centred reading columns on desktop (cart, checkout, about, contact, terms, returns, the product page), the centred AI card, and the full-bleed hero and brand image. They are centred, so they have no shared edge with the header to match.
 - Suites: `ai-page-mobile` 40, `shop-padding` 62, `home-features`, `home-brands` 149, `words-colours` 355, `center-text` 133, `shop-header` 1000, `cards-1118` 18, `colours-1118` 15 all 0 FAIL; `assistant-reply` 487/0 after two expectations moved to the 16px edge (padding 12 → 16 below 360 px; the 320 px question box 180 → 168 px, which the 8px cost explains).
 - Not seen on a real phone or Safari or Firefox. Release with the storefront build when the owner says "deploy".
+
+## CHECKS 1220 (2026-12-17: check gloss css, backend ux ui, backend save buttons, accounting) — findings, one fix
+
+- Save buttons: admin-save 840/0, admin-save-smoke 6/0, admin-product-editor 147/0, admin-live-data 92/0. One fix: the Save language button (.sal-save) painted a .7rem corner because the admin's own button rule outranks it; a scoped override gives .75rem like the other boxed buttons. admin-buttons is 32 ok, 1 FAIL left: "SIZES is still the last section" (a file-order check that predates this work).
+- Admin dark theme: admin-light 43 ok, 6 FAIL (brand orange on KPI values, #9A452C). Owner decision of 2026-12-16; not changed.
+- Accounting: xbrl 49/0 (export logic). xbrl-ui cannot run: it waits for an admin "Sign in" button that the fixture no longer finds. The accounting screen was not exercised.
+- Gloss (SOG-1112): the rule groups are present in sporta-shadows.css ([sog-3], [sog-4]), sporta-brand-theme.css ([sog-6]) and the checkout add-on. The proof suite sog-1112 crashes on a missing [sog-1] section in sporta-product-fix.css, which never had one (pre-existing). Not re-measured on the current site.
+- Backend UX/UI: only the save button checked here. The existing admin-polish (681/0) and admin-style-scan are the starting point for a fuller pass.

@@ -22851,6 +22851,9 @@
       '.sal-row input[type=checkbox]{width:1.25rem;height:1.25rem}' +
       '.sal-save{min-height:2.75rem;padding:.5rem 1.1rem;border:0;border-radius:.5rem;background:#171a1e;color:#fff;font:inherit;font-weight:700;cursor:pointer}' +
       '.sal-save:disabled{opacity:.45;cursor:default}' +
+      // The admin's own button rule (.admin-shell .admin-page :where(button)) outranks the .5rem above and paints .7rem:
+      // one boxed button, one radius, .75rem like the other boxed buttons (admin-buttons check [5]).
+      '.admin-shell .admin-page .sal-save{border-radius:.75rem}' +
       '.sal-note{min-height:1.25rem;margin:.6rem 0 0;color:#4b5563}.sal-note[data-kind=err]{color:#b42318}.sal-note[data-kind=ok]{color:#067647}'
     document.head.appendChild(s)
   }
