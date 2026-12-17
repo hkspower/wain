@@ -130,12 +130,13 @@ for spec in files:
             m.name = RENAME[key]
         if bsdf is not None:
             # Anything not recognised (screens, stroke dots, brake parts) is dark trim.
-            col, metal, rough = (hex_rgb(paint_hex), 0.35, 0.25) if m.name == "paint" else ROLE.get(m.name, ((0.05, 0.05, 0.055, 1.0), 0.3, 0.5))
+            base = m.name.split(".")[0]   # "paint.001" is the same role as "paint"
+            col, metal, rough = (hex_rgb(paint_hex), 0.35, 0.25) if base == "paint" else ROLE.get(base, ((0.05, 0.05, 0.055, 1.0), 0.3, 0.5))
             if col is not None:
                 bsdf.inputs["Base Color"].default_value = col
                 bsdf.inputs["Metallic"].default_value = metal
                 bsdf.inputs["Roughness"].default_value = rough
-            if m.name in ("headlamp-lens", "taillamp-lens", "indicator") and "Emission" in bsdf.inputs:
+            if base in ("headlamp-lens", "taillamp-lens", "indicator") and "Emission" in bsdf.inputs:
                 bsdf.inputs["Emission"].default_value = col
                 bsdf.inputs["Emission Strength"].default_value = 0.6
     # Ground on the wheels, centre on X and Y, scale to the game length.
