@@ -376,6 +376,8 @@ function fromApi(row) {
     price: Number(row.price),
     list_price: row.list_price === undefined ? undefined : Number(row.list_price),
     on_sale: !!row.on_sale,
+    // Added in the last 30 days (the API decides; see api.php).
+    is_new: !!row.is_new,
     featured: !!row.featured,
     featured_sort: Number(row.featured_sort ?? 0),
     category: row.category,

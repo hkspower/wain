@@ -165,7 +165,7 @@ if ($r === 'products') {
         // URL for the one brand it is actually showing.
         'select p.slug, p.name_en, p.name_ar, p.desc_en, p.desc_ar, p.price, p.sale_price,
                 p.sale_starts_at, p.sale_ends_at, p.featured, p.featured_sort, p.category,
-                p.image, p.no_exchange, p.brand_slug, p.images,
+                p.image, p.no_exchange, p.brand_slug, p.images, p.created_at,
                 b.name_en as brand_name_en, b.name_ar as brand_name_ar,
                 case when b.logo is null or b.logo = \'\' then 0 else 1 end as brand_has_logo,
                 substr(sha2(coalesce(b.logo, \'\'), 256), 1, 12) as brand_logo_v
@@ -197,6 +197,9 @@ if ($r === 'products') {
         // Women's clothing cannot be exchanged. The storefront needs this to
         // say so on the product page and to refuse the item on /returns —
         // finding out at the pickup is the worst possible moment.
+        // NEW: a product added in the last 30 days (DB timestamps are UTC). The date itself is not sent.
+        $row['is_new'] = !empty($row['created_at']) && strtotime($row['created_at'] . ' UTC') >= time() - 30 * 86400;
+        unset($row['created_at']);
         $row['no_exchange'] = (bool)$row['no_exchange'];
         // The composition as a list: [{material, percent|null}], or null when the product states none.
         $row['fabric'] = store_fabric_decode($fabricBySlug[$row['slug']] ?? null);
