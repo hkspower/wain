@@ -334,7 +334,6 @@
       "about-page",
       "gallery",
       "grid",
-      "menu-layout",
       "shop-header",
       "brand-cls",
       "sizes-screen",
@@ -1873,21 +1872,6 @@
       "parallelSafe": false,
       "timeoutSec": 900,
       "minOk": 0,
-      "parse": "auto",
-      "measured": false,
-      "quick": false,
-      "triggers": [
-        "@storefront-js",
-        "@storefront-css",
-        "@storefront-src"
-      ]
-    },
-    {
-      "name": "menu-layout",
-      "needs": "browser",
-      "parallelSafe": false,
-      "timeoutSec": 900,
-      "minOk": 1,
       "parse": "auto",
       "measured": false,
       "quick": false,

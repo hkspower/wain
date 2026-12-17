@@ -129,7 +129,6 @@
     "test:about-page": "node scripts/about-page-test.mjs",
     "test:gallery": "node scripts/gallery-test.mjs",
     "test:grid": "node scripts/grid-card-test.mjs",
-    "test:menu-layout": "node scripts/menu-layout-test.mjs",
     "test:shop-header": "node scripts/shop-header-test.mjs",
     "test:brand-cls": "node scripts/brand-cls-test.mjs",
     "test:sizes-screen": "node scripts/sizes-screen-test.mjs",

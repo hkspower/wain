@@ -1,4 +1,4 @@
-// LIVE HEADER CAPTURE (read-only): the storefront header as the browser draws it, for re-baselining scripts/fixtures/menu-layout.mjs.
+// LIVE HEADER CAPTURE (read-only): the storefront header as the browser draws it (markup, stylesheets, matched rules, boxes). Kept for the next header check.
 //
 //   BASE=https://www.sporta.com.kw node scripts/live-header-capture.mjs > header-capture.json
 //
