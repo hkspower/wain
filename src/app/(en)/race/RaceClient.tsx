@@ -969,18 +969,19 @@ function raceCut(): { w: number; h: number } | null {
   /** The whole road, built once by the engine. Null until it starts. */
   const [roadMap, setRoadMap] = useState<RoadMap | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
-  // Hold the minimap to peek at the full map: it shows while the press is
-  // down and hides on release. A hold that ends in a release is not also a
-  // tap, so the click that follows it does not open the full map.
+  // Hold the minimap to peek at the full map: it shows once the press has lasted
+  // a quarter second, and hides on release. A tap never shows it, so the release
+  // reaches the minimap and its click opens the full map. (Put up on press, the
+  // full-screen peek took the release, and the click never fired.)
   const [mapPeek, setMapPeek] = useState(false);
-  const mapHoldStart = useRef(0);
-  const suppressMapClick = useRef(false);
+  const mapPeekTimer = useRef<number | null>(null);
+  const cancelMapPeek = () => {
+    if (mapPeekTimer.current !== null) window.clearTimeout(mapPeekTimer.current);
+    mapPeekTimer.current = null;
+  };
   useEffect(() => {
     if (!mapPeek) return;
-    const up = () => {
-      if (Date.now() - mapHoldStart.current >= 250) suppressMapClick.current = true;
-      setMapPeek(false);
-    };
+    const up = () => setMapPeek(false);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     return () => {
@@ -995,16 +996,16 @@ function raceCut(): { w: number; h: number } | null {
             <button
               onPointerDown={() => {
                 if (!roadMap) return;
-                mapHoldStart.current = Date.now();
-                setMapPeek(true);
+                cancelMapPeek();
+                mapPeekTimer.current = window.setTimeout(() => {
+                  mapPeekTimer.current = null;
+                  setMapPeek(true);
+                }, 250);
               }}
-              onClick={() => {
-                if (suppressMapClick.current) {
-                  suppressMapClick.current = false;
-                  return;
-                }
-                setMapOpen(true);
-              }}
+              onPointerUp={cancelMapPeek}
+              onPointerLeave={cancelMapPeek}
+              onPointerCancel={cancelMapPeek}
+              onClick={() => setMapOpen(true)}
               disabled={!roadMap}
               title="Open the full map"
               aria-label="Open the full map"
