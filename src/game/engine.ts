@@ -4467,6 +4467,8 @@ export class GameEngine {
         // answers to the same question.
         lengthM: rivalCar?.lengthM,
         widthMul: rivalCar?.widthMul,
+        // A rival whose machine is an imported whole model wears that body too.
+        whole: rivalCar?.whole,
       })
     );
     this.scene.add(mesh);

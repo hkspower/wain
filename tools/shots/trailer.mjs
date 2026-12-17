@@ -141,12 +141,14 @@ if (!AUDIO_ONLY) {
     const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
     page.setDefaultTimeout(600000);
     page.on("pageerror", (e) => console.log("PAGEERROR:", e.message));
-    await page.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
-    await page.evaluate(() => {
+    await page.goto(`${process.env.BASE ?? "http://localhost:3000"}/race`, { waitUntil: "networkidle" });
+    await page.evaluate((heroCar) => {
       localStorage.clear();
       localStorage.setItem("gulf-road-nights-onboarded", "2");
       localStorage.setItem("gulf-road-nights-coach", "3");
-    });
+      // The hero car: TRAILER_CAR picks it (default the Zeta 300 GTR), in its factory colour.
+      localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ car: heroCar, cars: [heroCar], owned: [], kd: 99999, equipped: { paint: "paint-white", glow: "glow-none" } }));
+    }, process.env.TRAILER_CAR ?? "zeta-300-gtr");
     await page.reload({ waitUntil: "networkidle" });
     await page.click("text=START ENGINE");
     await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 600000 });
