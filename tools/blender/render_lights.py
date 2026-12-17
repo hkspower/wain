@@ -27,6 +27,8 @@ ap.add_argument("--width", type=int, default=3840)
 ap.add_argument("--height", type=int, default=2160)
 ap.add_argument("--samples", type=int, default=128)
 ap.add_argument("--preview", action="store_true")
+ap.add_argument("--yellow", action="store_true", help="push the lamps from sodium amber to a clean yellow")
+ap.add_argument("--haze", type=float, default=0.0012, help="haze density (default 0.0012)")
 ap.add_argument("--exposure", type=float, default=0.0)
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 args = ap.parse_args(argv)
@@ -89,7 +91,7 @@ for y in pos:
 # The head's position (x towards the road, z at the lens) for the lights.
 head_off = abs(head_x) - 0.5
 head_z = lmx.z - 0.3
-SODIUM = studio_def.SODIUM
+SODIUM = (1.0, 0.70, 0.08) if args.yellow else studio_def.SODIUM
 
 
 def light(kind, name, loc, target, energy, size, color, size_y=None, spot=None):
@@ -119,9 +121,9 @@ w = bpy.data.worlds.new("Night"); sc.world = w; w.use_nodes = True
 nt = w.node_tree
 nt.nodes["Background"].inputs["Color"].default_value = (0.002, 0.003, 0.008, 1.0)
 vol = nt.nodes.new("ShaderNodeVolumeScatter")
-vol.inputs["Density"].default_value = 0.0012
+vol.inputs["Density"].default_value = args.haze
 vol.inputs["Anisotropy"].default_value = 0.35
-vol.inputs["Color"].default_value = (1.0, 0.85, 0.65, 1.0)
+vol.inputs["Color"].default_value = (1.0, 0.8, 0.3, 1.0) if args.yellow else (1.0, 0.85, 0.65, 1.0)
 nt.links.new(vol.outputs[0], nt.nodes["World Output"].inputs["Volume"])
 
 sc.render.engine = "CYCLES"
