@@ -12,7 +12,7 @@ No build step, no npm — upload the folder and it runs.
 - 46 products (`assets/products.js`, the source of truth for this site; `sporta-web/scripts/generate-seo.mjs` reads it)
 - Cart + wishlist in localStorage, size selection on apparel
 - KNET checkout → `/knet/pay.php` (same PHP endpoints as the React site)
-- Brand logo, orange/black palette, Changa + IBM Plex Arabic fonts
+- Brand logo, orange/black palette, Alexandria + IBM Plex Arabic fonts
 - SEO: per-page title/description/canonical/hreflang, Open Graph,
   OnlineStore structured data, robots.txt, sitemap.xml, llms.txt
 - Semantic landmarks, aria labels, visible focus, reduced-motion support
