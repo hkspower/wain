@@ -1622,13 +1622,16 @@ export function forSale(car: CarModel, owned: string[], beaten = rivalsBeaten())
 }
 
 /**
- * The cars the showroom shows and sells right now: a short ladder, free
- * starter to top car. Every other car stays in the catalogue — its
+ * The cars the showroom shows and sells right now: the free starter and the
+ * cars with the new bodies. Every other car stays in the catalogue — its
  * model, renders, rival entries and saved games all keep working — it is
  * just not on the floor. A garage that already owns one keeps seeing it
  * and keeps driving it. To put a car back on sale, add its id here.
  */
-export const SHOWROOM_ROSTER: ReadonlySet<string> = new Set(["wain-special", "zeta-300", "kaiju-r", "black-demon"]);
+export const SHOWROOM_ROSTER: ReadonlySet<string> = new Set([
+  // The free starter, then the eight cars that wear the new imported bodies (their records set whole:).
+  "wain-special", "sharq-hatch", "jahra-pickup", "hawally-2t", "zeta-300", "kaiju-r", "falcon-720", "sahara-v12", "zeta-300-gtr",
+]);
 
 export function onShowroom(car: { id: string }, owned: readonly string[]): boolean {
   return SHOWROOM_ROSTER.has(car.id) || owned.includes(car.id);
