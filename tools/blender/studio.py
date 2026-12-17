@@ -71,6 +71,16 @@ CAR_EXPOSURE_EV = {
 # wing edge read against the stage. Every other car keeps 1.0.
 RIM_BOOST = {"black-demon": 2.2}
 
+# Night (render_cars.py --night): the car lit by its own lamps on a dark street.
+# Each daylight light is kept at this fraction of its energy; a light not named
+# here is off. The Sodium light is the street's warm light, kept at full strength
+# so the bodywork still reads; the rim stays faint for a silhouette.
+NIGHT_LIGHT = {"Key": 0.0, "Fill": 0.0, "Rim": 0.05, "Sodium": 1.0, "Strip": 0.0}
+NIGHT_WORLD = (0.006, 0.008, 0.016)   # a dark sky: barely above black, cool
+NIGHT_LAMP_BOOST = 0.25                # headlamp lens emission at night: lit, with colour left in the lens
+NIGHT_TAIL_SCALE = 0.05                # tail lamps already emit 10; at night they are scaled down so the red survives the exposure
+NIGHT_EV = 2.0                         # view exposure for the night set, in stops
+
 
 def exposure_for(car_id):
     """The view exposure, in stops, a car is shot at."""

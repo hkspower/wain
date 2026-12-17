@@ -122,6 +122,9 @@ ap.add_argument("--facade", default="35,6",
                 help="the windows shot's view, 'azimuth,elevation' in degrees (default 35,6); a negative azimuth looks from the other side")
 ap.add_argument("--lamp-boost", type=float, default=1.0,
                 help="multiplies the emission of the tail-lamp materials (taillamp-*)")
+ap.add_argument("--night", action="store_true",
+                help="the car at night, lit by its own lamps: the daylight lights dimmed to the street's own (studio.NIGHT_LIGHT), "
+                     "a dark sky, the lamp lenses driven hard (studio.NIGHT_LAMP_BOOST), and a night exposure")
 ap.add_argument("--paints-file", default="", help="JSON from tools/shots/export-paints.mjs")
 ap.add_argument("--paint-id", default="", help="paint id from that file (e.g. paint-maroon): shoot the car in it")
 ap.add_argument("--pure-paint", action="store_true", help="with --layers: the paint mask covers the body paint material only, not carbon, stripes, decals, panel gaps or seams")
@@ -189,7 +192,10 @@ def studio(mn, mx, car_id=None):
     # The lights are hidden from camera rays (they still light, and still
     # appear in the paint's reflections).
     for L in studio_def.rig(tuple(mn), tuple(mx), car_id):
-        ob = add_area(L["name"], L["loc"], L["target"], energy=L["energy"], size=L["size"], size_y=L["size_y"],
+        energy = L["energy"]
+        if args.night:
+            energy = energy * studio_def.NIGHT_LIGHT.get(L["name"], 0.0)
+        ob = add_area(L["name"], L["loc"], L["target"], energy=energy, size=L["size"], size_y=L["size_y"],
                       spread_deg=L["spread_deg"], color=L["color"])
         if L.get("down"):
             ob.rotation_euler = (0, 0, 0)
@@ -211,7 +217,7 @@ def studio(mn, mx, car_id=None):
     wn.nodes.clear()
     out = wn.nodes.new("ShaderNodeOutputWorld")
     lit = wn.nodes.new("ShaderNodeBackground")
-    lit.inputs["Color"].default_value = (*studio_def.WORLD_GREY, 1)
+    lit.inputs["Color"].default_value = (*(studio_def.NIGHT_WORLD if args.night else studio_def.WORLD_GREY), 1)
     lit.inputs["Strength"].default_value = 1.0
     black = wn.nodes.new("ShaderNodeBackground")
     black.inputs["Color"].default_value = (0, 0, 0, 1)
@@ -655,6 +661,8 @@ def render_car(rec):
         suffix += "-edges"
     if args.tailbar:
         suffix += "-tailbar"
+    if args.night:
+        suffix += "-night"
     out_png = os.path.abspath(os.path.join(args.out, f"{cid}{suffix}.png"))
     if not args.force and os.path.exists(out_png) and os.path.getmtime(out_png) > os.path.getmtime(glb):
         log(f"{cid}: {os.path.relpath(out_png)} is newer than its GLB — skipped (--force to redo)")
@@ -675,6 +683,41 @@ def render_car(rec):
                 node = m.node_tree.nodes.get("Principled BSDF")
                 if node is not None and "Emission Strength" in node.inputs:
                     node.inputs["Emission Strength"].default_value *= args.lamp_boost
+    if args.night:
+        # The lenses carry their glow in the import (base colour as emission, strength 0.6), which
+        # reads as dark in a night set. Headlamps are set to a warm white at the night strength;
+        # tail lamps keep their red and are scaled by studio.NIGHT_TAIL_SCALE.
+        for m in bpy.data.materials:
+            if (m.name.startswith("taillamp") or m.name.startswith("headlamp")) and m.node_tree:
+                node = m.node_tree.nodes.get("Principled BSDF")
+                if node is None or "Emission Strength" not in node.inputs:
+                    continue
+                if m.name.startswith("headlamp") and "Emission Color" in node.inputs:
+                    node.inputs["Emission Color"].default_value = (1.0, 0.95, 0.8, 1.0)
+                    node.inputs["Emission Strength"].default_value = studio_def.NIGHT_LAMP_BOOST
+                elif m.name.startswith("taillamp"):
+                    node.inputs["Emission Strength"].default_value *= studio_def.NIGHT_TAIL_SCALE
+                # A glossy lens catches the big sodium light as a white sheen that hides its own colour.
+                if "Specular IOR Level" in node.inputs:
+                    node.inputs["Specular IOR Level"].default_value = 0.2
+                if "Roughness" in node.inputs:
+                    node.inputs["Roughness"].default_value = 0.5
+                col = tuple(round(c, 2) for c in node.inputs["Emission Color"].default_value[:3]) if "Emission Color" in node.inputs else None
+                log(f"night: {m.name} emission {col} x {node.inputs['Emission Strength'].default_value:.2f}")
+        # A lamp's glass cover is opaque in this pipeline and sits over its lens, which is what
+        # hides the glow. On a lamp object the cover takes that lamp's lens material instead.
+        for o in bpy.data.objects:
+            if o.type != "MESH":
+                continue
+            names = [sl.material.name.split(".")[0] if sl.material else "" for sl in o.material_slots]
+            lens = next((sl.material for sl in o.material_slots
+                         if sl.material and sl.material.name.split(".")[0] in ("headlamp-lens", "taillamp-lens")), None)
+            if lens is None:
+                continue
+            for sl in o.material_slots:
+                if sl.material and sl.material.name.split(".")[0] == "glass":
+                    sl.material = lens
+            log(f"night: {o.name} glass cover shows its {lens.name.split('.')[0]} ({names})")
     apply_paint(args.paints_file, args.paint_id)
     if args.soften > 0:
         soften_body(args.soften)
@@ -712,7 +755,7 @@ def render_car(rec):
     mats = len(bpy.data.materials)
     images = len(bpy.data.images)
     studio(mn, mx, cid)
-    exposure = studio_def.exposure_for(cid) if args.exposure is None else args.exposure
+    exposure = (studio_def.NIGHT_EV if args.night else studio_def.exposure_for(cid)) if args.exposure is None else args.exposure
     configure(sc, out_png, exposure)
     log(f"{cid}: {len(imported)} objects, {tris} polys, {mats} materials, {images} images, "
         f"{(mx - mn).x:.2f} x {(mx - mn).y:.2f} x {(mx - mn).z:.2f} m; {args.width}x{args.height} @ {args.samples} spp, "
