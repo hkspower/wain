@@ -178,6 +178,14 @@ export const IconSparkle = (p) => (
   </Svg>
 )
 
+// The authenticity mark on the product page's brand plate (BRAND PLATE 1220): a shield with a check.
+export const IconShield = (p) => (
+  <Svg {...p}>
+    <path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6l-7-3Z" />
+    <path d="m9 12 2 2 4-4" />
+  </Svg>
+)
+
 // The shop grid's layout switch (APP FEEL 1220): the grid (four small cards) and the large view (one big card with its text line).
 // Neither points sideways, so neither needs mirroring in Arabic.
 export const IconViewGrid = (p) => (

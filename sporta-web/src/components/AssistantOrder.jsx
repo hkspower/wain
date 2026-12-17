@@ -348,7 +348,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
             A click when the order is not ready says what is missing; a click when it is ready places it. */}
         <button type="button" onClick={() => (ready ? place() : explain())} aria-disabled={!ready || placing}
           className={`btn btn-primary min-h-[48px] w-full text-sm ${!ready || placing ? 'opacity-40' : ''}`}>
-          {total != null && hasGov ? T.place((total / 1000).toFixed(3)) : T.review}
+          {total != null && hasGov ? T.place(money(total)) : T.review}
         </button>
       </div>
     </section>

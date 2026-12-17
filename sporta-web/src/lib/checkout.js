@@ -108,7 +108,10 @@ export async function startCheckout({ items, lang = 'en', customer, paymentMetho
   // shopper goes straight to the result page — sending them to pay.php would
   // ask them to pay twice.
   if (paymentMethod === 'cod') {
-    window.location.href = `/payment/result?status=cod&trackid=${encodeURIComponent(data.track_id)}`
+    // The language travels with the shopper. A visitor who came in on ?lang=en without tapping the toggle has no saved choice,
+    // so the next full page load would fall back to Arabic: the confirmation came up in Arabic after an English checkout.
+    const page = lang === 'en' ? 'en' : 'ar'
+    window.location.href = `/payment/result?status=cod&trackid=${encodeURIComponent(data.track_id)}&lang=${page}`
     return data
   }
 

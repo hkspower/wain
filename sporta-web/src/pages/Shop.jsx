@@ -169,7 +169,7 @@ export default function Shop() {
         <div className={picked ? 'flex w-full items-center justify-center gap-2' : 'flex items-center gap-2'}>
           {/* The visible title is removed; the heading stays for screen readers and search engines. */}
           <h1 className="sr-only">{pageName || t.shop.h1}</h1>
-          <p className="text-sm text-slate-600">{sorted.length} · KWD</p>
+          <p className="text-sm text-slate-600">{t.shop.count(sorted.length)}</p>
           {/* The layout switch (APP FEEL 1220): one 44 px button that names the layout it will switch to and shows that layout's icon. */}
           <button
             type="button"

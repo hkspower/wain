@@ -27,6 +27,9 @@ export function arabicCount(n, forms) {
   return `${abs} ${many}`
 }
 
+// Latin digits to Arabic-Indic ones, for a number written inside an Arabic sentence (prices keep Latin digits: lib/format.js).
+const arabicDigits = (v) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+
 export const translations = {
   en: {
     dir: 'ltr',
@@ -57,12 +60,12 @@ export const translations = {
       tiktok: 'TikTok',
       whatsapp: 'WhatsApp',
     },
-    ann: 'Delivered in Kuwait within 24 hours for 1 KWD · KNET, cards & cash on delivery',
+    ann: 'Delivered in Kuwait within 24 hours for 1 KWD · payment options at checkout',
     search: { placeholder: 'Search products…', empty: 'No products found.', title: 'Search' },
     sort: { label: 'Sort', newest: 'Newest', priceAsc: 'Price: low → high', priceDesc: 'Price: high → low' },
     trust: {
       delivery: 'Delivered in Kuwait within 24 hours · 1 KWD flat',
-      pay: 'Secure checkout — KNET & cash on delivery',
+      pay: 'Secure checkout — choose how to pay at checkout',
       returns: 'Free 14-day returns',
       noExchange: 'This item cannot be exchanged',
     },
@@ -98,7 +101,9 @@ export const translations = {
       soldOut: 'Sold out', lastOne: 'Last one', onlyLeft: 'Only {n} left',
       newItem: 'New',
       sizesShipped: 'Stocked in these sizes only',
-      authentic: 'Authentic · sold by Sporta' },
+      authentic: 'Authentic · sold by Sporta',
+      // The brand plate under the product photo (BRAND PLATE 1220).
+      plate: 'Brand and seller', brand: 'Brand', soldBy: 'Sold by', moreFrom: 'More from {brand}' },
     fit: { label: 'Fit', pick: 'Please choose a fit',
       note: 'How the garment sits on the body.' },
     colour: { label: 'Colour', note: 'Choosing a colour opens that piece.' },
@@ -174,8 +179,8 @@ export const translations = {
       // The page's own title. usePageMeta adds " — Sporta" after it, as seo-page.php does for the server head.
       shopTitle: 'Shop sportswear in Kuwait',
       aboutTitle: 'About us — sportswear in Kuwait',
-      baseDesc: 'Sporta is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps and sports accessories from Gymshark, RHEO, Vanquish and more. Same-day delivery in Kuwait, 14-day returns, KNET and cash on delivery.',
-      home: 'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — same-day delivery for 1 KWD, KNET, cards and cash on delivery.',
+      baseDesc: 'Sporta is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps and sports accessories from Gymshark, RHEO, Vanquish and more. Delivery within 24 hours in Kuwait, 14-day returns, secure checkout.',
+      home: 'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — delivery within 24 hours for 1 KWD, secure checkout.',
       shop: 'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories.',
       about: 'Sporta is a Kuwaiti sportswear store carrying Gymshark, RHEO, Vanquish, AHED and our own SPORTA label.',
       contact: 'Contact Sporta Kuwait about an order, a size, delivery or a return. WhatsApp, phone and email.',
@@ -183,7 +188,7 @@ export const translations = {
       track: 'Track a Sporta order with your order number. Payment and delivery status in real time.',
       // Appended to a product's own name when its description is too short to
       // be a search snippet (see productMetaDescription in ProductDetail.jsx).
-      productFallback: 'Sporta sportswear in Kuwait. Same-day delivery, KNET and cash on delivery.',
+      productFallback: 'Sporta sportswear in Kuwait. Delivery within 24 hours, secure checkout.',
     },
     rate: {
       loading: 'One moment…',
@@ -319,7 +324,8 @@ export const translations = {
         pay: 'How will you pay?',
         cod: 'Cash on delivery',
         knet: 'KNET (debit card)',
-        place: (total) => `Place order · KWD ${total}`,
+        // `money` is already formatted by lib/format.js ("KWD 8.000"): the currency is not written twice and not by hand.
+        place: (money) => `Place order · ${money}`,
         placing: 'Placing your order…',
         sentence: 'Nothing is ordered until you tap Place order. The shop works out the total.',
         changed: 'The total has changed. Check the total below, then place the order again.',
@@ -392,7 +398,7 @@ export const translations = {
       title: 'Shop by category',
       // `d` is the one-line brief under each category title. Kept to what the
       // shop actually stocks and actually promises — the brands are the ones
-      // in the catalogue, and same-day delivery and the 14-day window are the
+      // in the catalogue, and 24-hour delivery and the 14-day window are the
       // same claims made on /about and /returns.
       men: {
         k: 'Performance gear',
@@ -432,6 +438,8 @@ export const translations = {
       add: 'Add',
       pickSize: 'Choose a size',
       closePick: 'Close',
+      // How many products the page lists (it used to read "46 · KWD": the currency had nothing to do with the number).
+      count: (n) => (n === 0 ? 'No products' : n === 1 ? '1 product' : `${n} products`),
       // The layout switch of the products grid (APP FEEL 1220). The button names the layout it will SWITCH TO; the status line
       // (read out once, after a change) names the layout now showing.
       layoutToLarge: 'Switch to large view',
@@ -700,12 +708,12 @@ export const translations = {
       tiktok: 'تيك توك',
       whatsapp: 'واتساب',
     },
-    ann: 'توصيل داخل الكويت خلال ٢٤ ساعة بـ ١ د.ك · كي نت والبطاقات والدفع عند الاستلام',
+    ann: 'توصيل داخل الكويت خلال ٢٤ ساعة بـ ١ د.ك · خيارات الدفع عند إتمام الطلب',
     search: { placeholder: 'ابحث عن المنتجات…', empty: 'لا توجد منتجات.', title: 'بحث' },
     sort: { label: 'ترتيب', newest: 'الأحدث', priceAsc: 'السعر: من الأقل إلى الأعلى', priceDesc: 'السعر: من الأعلى إلى الأقل' },
     trust: {
       delivery: 'توصيل داخل الكويت خلال ٢٤ ساعة · ١ د.ك فقط',
-      pay: 'دفع آمن — كي نت والدفع عند الاستلام',
+      pay: 'دفع آمن — اختر طريقة الدفع عند إتمام الطلب',
       returns: 'إرجاع مجاني خلال ١٤ يومًا',
       noExchange: 'هذا المنتج غير قابل للاستبدال',
     },
@@ -735,7 +743,8 @@ export const translations = {
       soldOut: 'نفذت الكمية', lastOne: 'آخر قطعة', onlyLeft: 'بقي {n} فقط',
       newItem: 'جديد',
       sizesShipped: 'متوفر بهذه المقاسات فقط',
-      authentic: 'أصلي · بيع سبورتا' },
+      authentic: 'أصلي · بيع سبورتا',
+      plate: 'العلامة التجارية والبائع', brand: 'العلامة التجارية', soldBy: 'البائع', moreFrom: 'المزيد من {brand}' },
     fit: { label: 'القَصّة', pick: 'الرجاء اختيار القَصّة',
       note: 'كيف تستقر القطعة على الجسم.' },
     colour: { label: 'اللون', note: 'اختيار لون يفتح صفحة تلك القطعة.' },
@@ -788,21 +797,22 @@ export const translations = {
     },
     seo: {
       // Written as Kuwaiti shoppers actually search: «ملابس رياضية الكويت»،
-      // «توصيل نفس اليوم»، «كي نت». Not a translation of the English — the two
+      // «توصيل خلال ٢٤ ساعة». It no longer promises «نفس اليوم» (same day) or «كي نت»: the shop delivers within 24
+      // hours and takes the payment methods it shows at checkout (2026-12-18). Not a translation of the English — the two
       // languages are searched with different words, and a rendered English
       // sentence would rank for nothing.
       baseTitle: 'سبورتا — متجر الملابس الرياضية في الكويت',
       // The page's own title. usePageMeta adds " — سبورتا" after it, as seo-page.php does for the server head.
       shopTitle: 'تسوق الملابس الرياضية في الكويت',
       aboutTitle: 'عنّا — ملابس رياضية في الكويت',
-      baseDesc: 'سبورتا متجر ملابس رياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات رياضية من جيمشارك وريو وفانكويش وغيرها. توصيل في نفس اليوم داخل الكويت، إرجاع خلال ١٤ يومًا، دفع بكي نت أو عند الاستلام.',
-      home: 'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل في نفس اليوم بدينار واحد، كي نت وبطاقات ودفع عند الاستلام.',
+      baseDesc: 'سبورتا متجر ملابس رياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات رياضية من جيمشارك وريو وفانكويش وغيرها. توصيل خلال ٢٤ ساعة داخل الكويت، إرجاع خلال ١٤ يومًا، ودفع آمن عند إتمام الطلب.',
+      home: 'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل خلال ٢٤ ساعة بدينار واحد ودفع آمن عند إتمام الطلب.',
       shop: 'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات.',
       about: 'سبورتا متجر كويتي للملابس الرياضية يقدّم جيمشارك وريو وفانكويش وAHED وعلامتنا الخاصة سبورتا.',
       contact: 'تواصل مع سبورتا الكويت بخصوص طلبك أو المقاس أو التوصيل أو الإرجاع. واتساب وهاتف وبريد إلكتروني.',
       returns: 'الإرجاع والاستبدال في سبورتا الكويت — خلال ١٤ يومًا من الاستلام، مع استلام مجاني.',
       track: 'تتبّع طلبك من سبورتا برقم الطلب. حالة الدفع والتوصيل لحظة بلحظة.',
-      productFallback: 'من سبورتا الكويت، توصيل في نفس اليوم، كي نت ودفع عند الاستلام.',
+      productFallback: 'من سبورتا الكويت، توصيل خلال ٢٤ ساعة ودفع آمن عند إتمام الطلب.',
     },
     rate: {
       loading: 'لحظة من فضلك…',
@@ -899,7 +909,7 @@ export const translations = {
         pay: 'طريقة الدفع',
         cod: 'الدفع نقدًا عند الاستلام',
         knet: 'كي نت (بطاقة الخصم)',
-        place: (total) => `تأكيد الطلب · ${total} د.ك`,
+        place: (money) => `تأكيد الطلب · ${money}`,
         placing: 'جارٍ تسجيل طلبك…',
         sentence: 'لا يُطلب شيء قبل أن تضغط «تأكيد الطلب». المتجر هو من يحسب المجموع.',
         changed: 'تغيّر المجموع. راجعه أسفل الشاشة، ثم أكد الطلب من جديد.',
@@ -1005,6 +1015,7 @@ export const translations = {
       add: 'أضف',
       pickSize: 'اختر المقاس',
       closePick: 'إغلاق',
+      count: (n) => (n === 0 ? 'لا توجد منتجات' : arabicDigits(arabicCount(n, ['منتج واحد', 'منتجان', 'منتجات', 'منتجًا']))),
       layoutToLarge: 'التبديل إلى العرض الكبير',
       layoutToGrid: 'التبديل إلى العرض الشبكي',
       layoutNowLarge: 'العرض الكبير',

@@ -357,6 +357,7 @@
       "shop-padding",
       "product-card-center",
       "app-feel-1220",
+      "brand-plate-1220",
       "tile-label-1211",
       "shop-settle-1211",
       "hero-slim-1211",
@@ -2234,6 +2235,21 @@
       "minOk": 40,
       "parse": "auto",
       "measuredSec": 22,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "brand-plate-1220",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "minOk": 154,
+      "parse": "auto",
+      "measuredSec": 40,
       "quick": false,
       "triggers": [
         "@storefront-js",

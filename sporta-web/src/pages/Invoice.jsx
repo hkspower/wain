@@ -161,7 +161,10 @@ export default function Invoice() {
             <p className="mt-1 font-bold text-slate-900">
               <span dir={dirFor(inv.customer_name)}>{inv.customer_name}</span>
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-slate-700">
+            {/* Not `leading-relaxed`: the add-on stylesheet sporta-product-fix.css centres every `main p.leading-relaxed` with !important
+                (written for the product description), which put this address in the middle of its column, under the start-aligned name.
+                leading-[1.625] is the same 1.625 line height under a class that rule does not name. */}
+            <p className="mt-1 text-sm leading-[1.625] text-slate-700">
               {addressParts.join(t.invoice.sep)}
               {addressParts.length > 0 && <br />}
               {/* "Salmiya" is Latin, "حولي" is Arabic, and they sit either

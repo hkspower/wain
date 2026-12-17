@@ -1,92 +1,91 @@
+import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useTheme } from '../lib/theme'
 import { brandLogoUrl } from '../lib/brands'
+import { IconArrowRight, IconShield } from './icons'
 
-// The brand plate that sits directly under the product photograph.
+// The brand plate that sits directly under the product photograph (BRAND PLATE 1220).
 //
-// Two brands are true of one garment and both belong here: SPORTA is who you
-// are buying from, AHED is who made it. The plate reads Sporta mark · AHED ·
-// Collection, which is the order a shopper needs them in.
+// Three things are true of one garment and a shopper checks them before the price, so the plate says each in its own place:
+//   BRAND    whose product it is (the maker: Vanquish, NBA ...). A link to that brand's page in the shop (?brand=<slug>), with an
+//            arrow that says it goes somewhere. A brand with no logo uploaded yet shows its NAME as the mark.
+//   SOLD BY  who you are buying from: the SPORTA mark.
+//   the line under them: "Authentic · sold by Sporta", or, for a garment from the AHED collection, "AHED · <collection>" (who
+//            supplied it). A shield marks it as a promise, not a caption.
+// The first version drew the two marks side by side with no label and no link: nothing said which was the maker and which the
+// shop, and the maker was a picture you could not tap. With no maker on the product (most of the live catalogue today) the plate
+// is the seller cell and the line, and nothing else.
 //
-// THE LOGO IS THEME-AWARE, and it has to be: logo.png is black-on-transparent
-// and vanishes on the charcoal canvas, logo-white.png is the opposite. Each is
-// declared at its REAL pixel size (logo.png 800x246, logo-white 600x184), so the
-// ratio the browser reserves is the file's own and the plate never resizes when
-// the file lands. The CSS sets the height (h-7 = 28px, about 91px wide). logo-white
-// has a WebP twin; the black one does not, so it is served as PNG rather than
-// pretending.
+// THE SELLER'S LOGO IS THEME-AWARE, and it has to be: logo.png is black-on-transparent and vanishes on the charcoal canvas,
+// logo-white is the opposite. Each is declared at its REAL pixel size (logo.png 800x246, logo-white 600x184), so the ratio the
+// browser reserves is the file's own and the plate never resizes when the file lands. The CSS sets the height (h-6 = 24px).
+// logo-white has a WebP twin; the black one does not, so it is served as PNG rather than pretending. The plate is bg-white, and
+// index.css turns every bg-white dark in the dark theme, so the white mark is the one that belongs on it there.
 //
-// The black mark is what a shopper sees on this plate in the light theme. The
-// plate is bg-white, and index.css turns every bg-white dark in the dark theme,
-// so the white mark is the one that belongs on it there.
+// THE MAKER'S MARK arrives WITH the product (joined into ?r=products), so this component fetches nothing. Its box is fixed
+// (96x24, object-contain): a brand logo has no fixed shape, and a box sized by the picture would move the row when it loads.
 export default function BrandPlate({ detail, brand }) {
   const { lang, t } = useLang()
   const { theme } = useTheme()
   const dark = theme === 'dark'
-  // THE MAKER'S OWN MARK. Three brands can be true of one garment and they are
-  // not the same claim: SPORTA is who you buy from, the maker's mark is whose
-  // product it is, AHED is who supplied it.
-  //
-  // It arrives WITH the product — joined into ?r=products — so this component
-  // fetches nothing. It used to call ?r=brands on mount, which was a second
-  // round trip on a page whose request budget has two to spare, for a slug, two
-  // names and a hash.
   const logo = brandLogoUrl(brand)
+  const moreFrom = brand ? t.spec.moreFrom.replace('{brand}', brand.name[lang]) : ''
 
-  // THE LAYOUT. One row on a tablet and a desktop: the mark, the maker, then the AHED line at the end. On a phone
-  // the row cannot hold all three, so it wraps: the mark and the maker keep the first row and the AHED line takes
-  // its own full-width row under a hairline. A name wraps rather than being cut with an ellipsis, so a long
-  // collection name (or a long maker name) is always read in full.
+  const seller = dark ? (
+    <picture>
+      <source type="image/webp" srcSet="/logo-white.webp" />
+      <img src="/logo-white.png" alt="Sporta Sports Wear" width="600" height="184" loading="lazy" decoding="async" className="h-6 w-auto shrink-0" />
+    </picture>
+  ) : (
+    <img src="/logo.png" alt="Sporta Sports Wear" width="800" height="246" loading="lazy" decoding="async" className="h-6 w-auto shrink-0" />
+  )
+
+  // The line under the marks. A name wraps rather than being cut with an ellipsis, so a long collection name is read in full.
+  const line = detail ? (
+    <>
+      <span className="eyebrow text-accent shrink-0">{detail.brand[lang]}</span>
+      <span className="text-black/20" aria-hidden>·</span>
+      <span className="min-w-0 break-words font-extrabold text-slate-900">{detail.collection[lang]}</span>
+    </>
+  ) : (
+    <span className="min-w-0 font-semibold text-slate-700">{t.spec.authentic}</span>
+  )
+
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-black/10 bg-white px-4 py-3">
-      {dark ? (
-        <picture>
-          <source type="image/webp" srcSet="/logo-white.webp" />
-          <img src="/logo-white.png" alt="Sporta Sports Wear" width="600" height="184" loading="lazy" decoding="async" className="h-7 w-auto shrink-0" />
-        </picture>
+    <section aria-label={t.spec.plate} data-brand-plate={brand ? 'brand' : 'seller'} className="mt-4 overflow-hidden rounded-2xl border border-black/10 bg-white">
+      {brand ? (
+        <div className="grid grid-cols-2">
+          {/* BRAND: the whole cell is the link, 44 px or more, with the arrow at its end (mirrored in Arabic). */}
+          <Link
+            to={`/shop?brand=${encodeURIComponent(brand.slug)}`}
+            aria-label={moreFrom}
+            title={moreFrom}
+            data-brand-link
+            className="group flex min-h-[4.25rem] min-w-0 flex-col justify-center gap-1.5 px-4 py-3 transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-dark"
+          >
+            <span className="eyebrow text-slate-600">{t.spec.brand}</span>
+            <span className="flex min-w-0 items-center justify-between gap-2">
+              {logo ? (
+                <img src={logo} alt={brand.name[lang]} width="96" height="24" loading="lazy" decoding="async" className="h-6 w-24 max-w-full shrink-0 object-contain object-left rtl:object-right" />
+              ) : (
+                <span className="min-w-0 break-words text-base font-extrabold leading-tight text-slate-900">{brand.name[lang]}</span>
+              )}
+              <IconArrowRight size={16} className="shrink-0 text-slate-500 transition group-hover:text-brand-dark rtl:-scale-x-100" />
+            </span>
+          </Link>
+          {/* SOLD BY */}
+          <div className="flex min-h-[4.25rem] min-w-0 flex-col justify-center gap-1.5 border-s border-black/10 px-4 py-3">
+            <span className="eyebrow text-slate-600">{t.spec.soldBy}</span>
+            {seller}
+          </div>
+        </div>
       ) : (
-        <img src="/logo.png" alt="Sporta Sports Wear" width="800" height="246" loading="lazy" decoding="async" className="h-7 w-auto shrink-0" />
+        <div className="flex min-h-12 items-center px-4 py-3">{seller}</div>
       )}
-
-      {/* The maker, between the shop's mark and the supplier line. A brand
-          with no logo uploaded yet shows its NAME rather than a gap — the row
-          exists in the database either way, and "Vanquish" is more use to a
-          shopper than an empty space where a picture was planned. */}
-      {brand && (
-        <span className="flex min-w-0 max-w-full items-center gap-2">
-          {logo ? (
-            <img
-              src={logo}
-              alt={brand.name[lang]}
-              // A brand logo has no fixed shape, and before it loads an <img>
-              // with only a height and width:auto has no width at all, so the
-              // row grew sideways when the logo arrived. The box is fixed here
-              // (96x24) and the logo is fitted inside it with object-contain,
-              // so nothing moves whatever the logo's proportions are.
-              width="96"
-              height="24"
-              loading="lazy"
-              decoding="async"
-              className="h-6 w-24 max-w-full shrink-0 object-contain"
-            />
-          ) : (
-            <span className="min-w-0 break-words text-sm font-extrabold text-slate-900">{brand.name[lang]}</span>
-          )}
-        </span>
-      )}
-
-      {detail && (
-        <p className="order-last flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-black/10 pt-2 text-start text-sm sm:order-none sm:w-auto sm:border-0 sm:pt-0 sm:text-end">
-          {/* .eyebrow handles the tracking per direction — Arabic is never
-              letter-spaced, it joins. */}
-          <span className="eyebrow text-accent shrink-0">{detail.brand[lang]}</span>
-          <span className="text-black/20" aria-hidden>·</span>
-          <span className="min-w-0 break-words text-sm font-extrabold text-slate-900">
-            {detail.collection[lang]}
-          </span>
-        </p>
-      )}
-      {!detail && <span className="order-last w-full border-t border-black/10 pt-2 text-start text-xs font-semibold text-slate-600 sm:order-none sm:w-auto sm:border-0 sm:pt-0 sm:text-end">{t.spec.authentic}</span>}
-    </div>
+      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-black/10 px-4 py-2.5 text-sm">
+        <IconShield size={16} className="shrink-0 text-brand-dark" />
+        {line}
+      </p>
+    </section>
   )
 }

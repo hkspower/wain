@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import { phpBase } from '../lib/backend'
+import { formatKWD } from '../lib/format'
 import { photoFit } from '../lib/productImage'
 import OrderSheet, { cleanLines } from './AssistantOrder'
 import { IconArrowUp, IconClose, IconMic, IconRetry, IconStop, IconVolume } from './icons'
@@ -1091,7 +1092,7 @@ function OrderCard({ d, T, ar }) {
     <div className="mt-3 rounded-xl border border-slate-200 p-3.5 text-xs dark:border-slate-700">
       <div className="font-mono font-bold">{d.track}</div>
       <dl className="mt-2 grid grid-cols-2 gap-1 text-slate-600 dark:text-slate-300">
-        <dt>{T.amount}</dt><dd className="text-end font-semibold">{d.amount} {ar ? 'د.ك' : 'KWD'}</dd>
+        <dt>{T.amount}</dt><dd className="text-end font-semibold tabular-nums">{formatKWD(Number(d.amount), ar ? 'ar' : 'en')}</dd>
         <dt>{T.payment}</dt><dd className="text-end font-semibold">{d.paid ? T.paid : T.unpaid}</dd>
         <dt>{T.stageLabel}</dt><dd className="text-end font-semibold">{stage}</dd>
       </dl>
@@ -1135,9 +1136,10 @@ function ProductCard({ p, T, ar, lines, onAdd }) {
           {p.name}
         </Link>
         <p className="text-slate-800 dark:text-slate-200">
-          <span className="font-bold">{p.price} {ar ? 'د.ك' : 'KWD'}</span>
+          {/* Money is written one way everywhere (lib/format.js): "KWD 8.000", or "8.000 د.ك." in Arabic. */}
+          <span className="font-bold tabular-nums">{formatKWD(price, ar ? 'ar' : 'en')}</span>
           {p.sale && p.list_price_kwd != null && (
-            <s className="ms-2 text-slate-500 dark:text-slate-400">{Number(p.list_price_kwd).toFixed(3)}</s>
+            <s className="ms-2 tabular-nums text-slate-500 dark:text-slate-400">{formatKWD(Number(p.list_price_kwd), ar ? 'ar' : 'en')}</s>
           )}
         </p>
         {p.brand && <p className="text-slate-600 dark:text-slate-300">{p.brand}</p>}
