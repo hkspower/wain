@@ -96,6 +96,7 @@
     "check:wheels": "node tools/shots/wheels.mjs",
     "test:handlingrating": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/handlingrating.mjs",
     "test:turbos": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/turbos.mjs",
+    "test:showroom": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/showroom.mjs",
     "test:traction": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/traction.mjs",
     "test:accel": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/accel.mjs",
     "test:launch": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/launch.mjs",

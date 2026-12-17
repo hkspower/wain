@@ -960,7 +960,7 @@ export const CARS: CarModel[] = [
     kit: "attack",
     style: "gtr",
     price: 420000,
-    locked: { rivals: 8, car: "zeta-300-gtr" },
+    locked: { rivals: 8, car: "kaiju-r" },
     engine: "v8-57",
     lengthM: 4.66,
     widthMul: 1.1,
@@ -1600,7 +1600,20 @@ export function lockedByCar(car: CarModel, owned: string[]): CarModel | null {
  *  place, so the button and the rule behind the button cannot disagree
  *  about what is for sale. */
 export function forSale(car: CarModel, owned: string[], beaten = rivalsBeaten()): boolean {
-  return lockedBy(car, beaten) === 0 && lockedByCar(car, owned) === null;
+  return onShowroom(car, owned) && lockedBy(car, beaten) === 0 && lockedByCar(car, owned) === null;
+}
+
+/**
+ * The cars the showroom shows and sells right now: a short ladder, free
+ * starter to top car. Every other car stays in the catalogue — its
+ * model, renders, rival entries and saved games all keep working — it is
+ * just not on the floor. A garage that already owns one keeps seeing it
+ * and keeps driving it. To put a car back on sale, add its id here.
+ */
+export const SHOWROOM_ROSTER: ReadonlySet<string> = new Set(["wain-special", "zeta-300", "kaiju-r", "black-demon"]);
+
+export function onShowroom(car: { id: string }, owned: readonly string[]): boolean {
+  return SHOWROOM_ROSTER.has(car.id) || owned.includes(car.id);
 }
 
 /** Stake tiers offered before a race; higher rivals allow bigger money. */

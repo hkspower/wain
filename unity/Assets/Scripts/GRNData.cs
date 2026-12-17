@@ -280,7 +280,7 @@ public static class GRNData
             Paint = Hex(0x0B0A0D), Style = BodyStyle.GTR, AttackKit = true, Trike = true, Drive = Drivetrain.RWD,
             Engine = 4, TankLitres = 82f, LengthM = 4.66f,
             ZeroTo100s = 2.6f,
-            LockedRivals = 8, LockedCar = "zeta-300-gtr",
+            LockedRivals = 8, LockedCar = "kaiju-r",
             FactoryBuild = new string[] { "twin-turbo", "intake", "ecu", "exhaust-ti", "brakes-carbon", "tires-slick", "lsd", "coilovers", "cage", "rack", "weight", "nos", },
         },
         new Car {

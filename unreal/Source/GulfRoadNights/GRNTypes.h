@@ -195,7 +195,7 @@ struct FGRNCarDef
 };
 
 static const FGRNCarDef GRNCars[] = {
-	{ TEXT("black-demon"), TEXT("Black Demon"), 420000, 1.85f, 415.0f, 17.2f, 44.0f, FColor(0x0B, 0x0A, 0x0D), EGRNBodyStyle::GTR, true, true, GRNSim::EDrivetrain::RWD, 4, 82.0f, 4.66f, 2.60f, 8, TEXT("zeta-300-gtr"), TEXT("twin-turbo,intake,ecu,exhaust-ti,brakes-carbon,tires-slick,lsd,coilovers,cage,rack,weight,nos") },
+	{ TEXT("black-demon"), TEXT("Black Demon"), 420000, 1.85f, 415.0f, 17.2f, 44.0f, FColor(0x0B, 0x0A, 0x0D), EGRNBodyStyle::GTR, true, true, GRNSim::EDrivetrain::RWD, 4, 82.0f, 4.66f, 2.60f, 8, TEXT("kaiju-r"), TEXT("twin-turbo,intake,ecu,exhaust-ti,brakes-carbon,tires-slick,lsd,coilovers,cage,rack,weight,nos") },
 	{ TEXT("zeta-300-gtr"), TEXT("Zeta 300 GTR"), 240000, 1.70f, 405.0f, 18.0f, 46.0f, FColor(0x3B, 0x2A, 0x5A), EGRNBodyStyle::ZX, true, false, GRNSim::EDrivetrain::AWD, 3, 70.0f, 4.53f, 2.40f, 8, TEXT(""), TEXT("twin-turbo,intake,ecu,exhaust-ti,brakes-carbon,tires-slick,lsd,coilovers,cage,rack,weight,nos") },
 	{ TEXT("efreet-rx-kai"), TEXT("Efreet RX Kai"), 120000, 1.66f, 400.0f, 17.5f, 44.0f, FColor(0x6E, 0x55, 0x30), EGRNBodyStyle::RX7, true, false, GRNSim::EDrivetrain::RWD, 3, 55.0f, 4.42f, 3.00f, 0, TEXT(""), TEXT("") },
 	{ TEXT("sahara-v12"), TEXT("Sahara V12"), 96000, 1.62f, 385.0f, 16.4f, 42.0f, FColor(0xD8, 0xC9, 0xA0), EGRNBodyStyle::ZX, true, false, GRNSim::EDrivetrain::RWD, 4, 90.0f, 4.62f, 3.20f, 0, TEXT(""), TEXT("") },
