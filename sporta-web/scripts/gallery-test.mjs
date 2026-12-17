@@ -7,8 +7,8 @@
 // almost entirely one photograph per product, and every product page must not pay for the layouts that serve almost none.
 //
 // Two, the MULTI-IMAGE layouts work where a shopper meets them. From md up: two columns, every photograph in view as the box
-// scrolls. Below md: a full-width track that snaps one photograph at a time, with an "n / total" counter that follows the
-// scroll. Arabic is right to left, so its track scrolls to NEGATIVE offsets, and the counter must read the same in both.
+// scrolls. Below md: a full-width track that snaps one photograph at a time, with no counter (removed 2026-12-17): the photograph shown is read from the
+// scroll. Arabic is right to left, so its track scrolls to NEGATIVE offsets, and the photograph shown must be the same one in both.
 //
 // Three, a photograph that is tapped opens full screen on that photograph, and the full-screen view closes and gives the
 // page back.
@@ -73,6 +73,8 @@ const track = (p) => p.evaluate(() => {
     dir: getComputedStyle(el).direction,
   }
 })
+// The photograph on screen, from the scroll position alone (the counter was removed on 2026-12-17). RTL scrolls to negative offsets.
+const shownAt = (t) => (t && t.clientWidth ? Math.round(Math.abs(t.scrollLeft) / t.clientWidth) + 1 : null)
 const grid = (p) => p.evaluate(() => {
   const el = [...document.querySelectorAll('[role=list]')].find((l) => l.querySelector(':scope > [role=listitem]'))
   if (!el) return null
@@ -148,18 +150,18 @@ try {
     is(t0 && t0.slides === 3, 'with all three photographs as snap points', t0 && `${t0.slides} slides`)
     is(t0 && Math.abs(t0.width - 390) <= 1, 'full width, edge to edge (no page gutter around it)', t0 && `${t0.width}px`)
     is(t0 && t0.snap.includes('mandatory'), 'the track snaps to each photograph', t0 && t0.snap)
-    is(t0 && t0.pill === '1 / 3', 'the counter starts at 1 / 3', t0 && t0.pill)
+    is(t0 && shownAt(t0) === 1, 'the first photograph is the one shown at the start', t0 && String(shownAt(t0)))
     const rtlWanted = lang === 'ar'
     is(t0 && (t0.dir === 'rtl') === rtlWanted, `the track runs ${rtlWanted ? 'right to left' : 'left to right'}`, t0 && t0.dir)
 
     await scrollTo(p, 1)
     await p.waitForTimeout(500)
     const t1 = await track(p)
-    is(t1 && t1.pill === '2 / 3', 'moving one photograph on reads 2 / 3 (in either direction)', t1 && `${t1.pill}, scrollLeft ${Math.round(t1.scrollLeft)}`)
+    is(t1 && shownAt(t1) === 2, 'moving one photograph on shows the second (in either direction)', t1 && `shows ${shownAt(t1)}, scrollLeft ${Math.round(t1.scrollLeft)}`)
 
     await scrollTo(p, 2)
     await p.waitForTimeout(500)
-    is((await track(p))?.pill === '3 / 3', 'and the last reads 3 / 3')
+    is(shownAt(await track(p)) === 3, 'and the last photograph is shown at the end')
 
     // A tap on the carousel opens the full-screen view on the photograph under the tap.
     await scrollTo(p, 0)
