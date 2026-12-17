@@ -1,5 +1,6 @@
 "use client";
 
+import { assetUrl } from "@/game/cdn";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { DriverCard, GameEngine, HudData, RaceResult } from "@/game/engine";
 import { playSfx, preloadSfx, setSfxVolume } from "@/game/sfx";
@@ -4174,6 +4175,9 @@ function raceCut(): { w: number; h: number } | null {
                   computes to white at 62% — it was carrying text-gulf-400
                   and has never once been cyan. The glow was the only cyan
                   on it, and the glow is what has gone. */}
+              {/* The game's mark, above its name. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={assetUrl("/images/brand/night-racers-mark.svg")} alt="" width={56} height={56} className="menu-mark mx-auto mb-3 block size-14" />
               <div ref={straplineRef} className="grn-label text-xs tracking-[0.45em]">
                 The road is yours after midnight
               </div>

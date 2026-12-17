@@ -89,6 +89,49 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, r: ShareResult): vo
   ctx.font = "bold 36px system-ui, sans-serif";
   ctx.fillStyle = "#f5a623";
   ctx.fillText(t.game, 100, 520, W - 200);
+  drawMark(ctx, W - 190, H - 190, 130);
+}
+
+/** The Night Racers mark (public/images/brand/night-racers-mark.svg), drawn from its own
+ *  shapes so the card stays synchronous: a dark disc with an amber ring and two slanted bars. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  const k = size / 120;
+  const P = (px: number, py: number): [number, number] => [x + px * k, y + py * k];
+  ctx.save();
+  ctx.fillStyle = "#0d0d0f";
+  ctx.beginPath();
+  ctx.arc(...P(60, 60), 56 * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#ffbb33";
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = 2.5 * k;
+  ctx.beginPath();
+  ctx.arc(...P(60, 60), 55 * k, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#ffbb33";
+  const poly = (pts: Array<[number, number]>, alpha: number) => {
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => {
+      const [qx, qy] = P(px, py);
+      if (i === 0) ctx.moveTo(qx, qy);
+      else ctx.lineTo(qx, qy);
+    });
+    ctx.closePath();
+    ctx.fill();
+  };
+  poly([[22, 84], [52, 36], [60, 36], [36, 84]], 1);
+  poly([[60, 36], [72, 36], [98, 84], [84, 84]], 0.85);
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = "#ffbb33";
+  ctx.lineWidth = 4 * k;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(...P(30, 96));
+  ctx.lineTo(...P(90, 96));
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** The card as a PNG data URL, for the Web Share API or a download. */

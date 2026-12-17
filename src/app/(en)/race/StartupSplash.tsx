@@ -31,6 +31,14 @@ export default function StartupSplash() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/images/brand/almuhallab-code-main-clean.svg" alt="Almuhallab Code" className="w-72 max-w-[70vw]" />
+      <div className="mt-10 flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/brand/night-racers-mark.svg" alt="" width={44} height={44} className="size-11" />
+        <div className="leading-tight">
+          <div className="text-xl font-bold italic tracking-wide">NIGHT <span className="text-[#ffbb33]">RACERS</span></div>
+          <div className="text-sm text-white/75" dir="rtl" lang="ar">متسابقو الليل</div>
+        </div>
+      </div>
       <p className="mt-8 text-xs tracking-wide text-white/75">© 2026 Almuhallab Code. All rights reserved.</p>
     </div>
   );
