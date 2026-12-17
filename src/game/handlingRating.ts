@@ -38,6 +38,9 @@ export function handlingRaw(fx: HandlingInput): number {
 /** 1.0 to 10.0, one decimal. */
 export function handlingRating(fx: HandlingInput): number {
   const t = (handlingRaw(fx) - RAW_MIN) / (RAW_MAX - RAW_MIN);
-  const r = 1 + 9 * Math.min(1, Math.max(0, t));
+  // Square root: the two supercars sit far above everyone else, so a
+  // straight line packed the other fifteen cars into 1 to 5. The root
+  // gives the ordinary cars the room and keeps the order.
+  const r = 1 + 9 * Math.sqrt(Math.min(1, Math.max(0, t)));
   return Math.round(r * 10) / 10;
 }
