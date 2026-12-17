@@ -2064,3 +2064,14 @@ Times UTC. Each release: plan (read-only) first, then apply by full SHA; undo = 
 - Changed `src/components/ProductCard.jsx`: the name is two lines (`line-clamp-2`), balanced, breaks a long unbroken word, with its box reserved at two lines (`min-h-[2.75em]`, leading 1.375), so a one-line name does not lift its price. Measured on the rig at 320, 390, 768, 1280 px in both languages: 0 names cut short, and the prices in every row sit level.
 - Suites: cards-1118 18, product-names 126, price-style 91, prices-1118 71, card-badge 4, card-size-picker 10, center-text 133, home-features 383, images-frames 48, words-colours 355, shop-padding 62 all 0 FAIL. cards-1119 (107) and product-card-1202 (130 / 3) show the same numbers they had at HEAD before this session.
 - The description line is still one line (secondary text).
+
+## ADMIN APP, IPHONE (2026-12-17, owner: "build full backend app ios", option 1: the admin app) — built, NOT released
+
+`sporta-admin-app/` is a Flutter app (iPhone and Android) for the shop's back office: Overview, Orders (filter, search, open, change status, call / WhatsApp the customer, mark cash collected),
+Products (show or hide), Stock (receive, return, write off, count, with the row version and a reason), More (Arabic / English, sign out). It uses the SAME admin API as `/backends`
+(`api/admin.php?r=...`, header `X-Sporta-Admin: 1`, the PHP session cookie kept in the iPhone keychain): **no new server code, no migration, no second backend.** Sign-in handles e-mail +
+password and the MFA code; an account with a temporary password must change it on the website first. Product editing (names, sizes, SKU, photos, shape), discounts, slides, payments and CRM
+stay on the website. Proof: `flutter analyze` (only the "material.dart is deprecated" notes of the Flutter version used here), `flutter test` 20 checks (API client with a fake server, whole app flows
+against a fake copy of the admin API, Arabic RTL), four mutants each fail the suite. **Not done and not possible on this machine: the iPhone build.** It needs a Mac with Xcode and an Apple
+developer account (`flutter build ipa`; README has the steps). The app was not run on a phone or the simulator, and not tried against the live API (a live sign-in is a POST; live probes stay read-only).
+The app icon is the S mark on charcoal in every iOS size. The Flutter SDK used here is at `/opt/flutter-sdk` (this container only; it is not in the repo).
