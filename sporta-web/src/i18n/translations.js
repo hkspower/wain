@@ -432,6 +432,12 @@ export const translations = {
       add: 'Add',
       pickSize: 'Choose a size',
       closePick: 'Close',
+      // The layout switch of the products grid (APP FEEL 1220). The button names the layout it will SWITCH TO; the status line
+      // (read out once, after a change) names the layout now showing.
+      layoutToLarge: 'Switch to large view',
+      layoutToGrid: 'Switch to grid view',
+      layoutNowLarge: 'Large view',
+      layoutNowGrid: 'Grid view',
       buyNow: 'Buy now',
       notFound: 'Product not found.',
       backToShop: 'Back to shop',
@@ -999,6 +1005,10 @@ export const translations = {
       add: 'أضف',
       pickSize: 'اختر المقاس',
       closePick: 'إغلاق',
+      layoutToLarge: 'التبديل إلى العرض الكبير',
+      layoutToGrid: 'التبديل إلى العرض الشبكي',
+      layoutNowLarge: 'العرض الكبير',
+      layoutNowGrid: 'العرض الشبكي',
       buyNow: 'اشترِ الآن',
       notFound: 'المنتج غير موجود.',
       backToShop: 'العودة للمتجر',

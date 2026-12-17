@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, Link } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import CartDrawer from './CartDrawer'
@@ -85,6 +85,24 @@ export default function Navbar() {
   // translate is confined to phone widths by CSS.
   const [hidden, setHidden] = useState(false)
   const lastY = useRef(0)
+  const headerRef = useRef(null)
+  // A new page starts at the top with the header showing (APP FEEL 1220). The scroll listener below would reveal it a frame after
+  // the page's scroll reset, which is too late for the page switch: the browser captures the new page right after the commit, so
+  // the header would be missing from the snapshot and pop in when the animation ended. So the reveal happens here, in a layout
+  // effect (flushed before the browser paints or captures), and without the 0.3 s slide for that one change.
+  const { pathname } = useLocation()
+  const firstPath = useRef(pathname)
+  useLayoutEffect(() => {
+    if (firstPath.current === pathname) return
+    firstPath.current = pathname
+    const el = headerRef.current
+    lastY.current = 0
+    if (!el) { setHidden(false); return }
+    el.style.transition = 'none'
+    setHidden(false)
+    // Two frames later the page has been drawn (or captured) with the header in place: the slide may come back.
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = '' }))
+  }, [pathname])
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY
@@ -109,7 +127,7 @@ export default function Navbar() {
   ]
 
   return (
-    <header className={`app-header ${hidden ? 'is-hidden' : ''} sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur`}>
+    <header ref={headerRef} className={`app-header ${hidden ? 'is-hidden' : ''} sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur`}>
       {/* Announcement bar, with its height reserved.
           The Arabic sentence is long enough to wrap to two lines in the fallback
           font and fit on one once IBM Plex Sans Arabic arrives. The bar

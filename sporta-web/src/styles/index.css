@@ -1147,3 +1147,31 @@ p, li, dd, figcaption {
     height: var(--ai-h, calc(100dvh - var(--ai-top, 10.5rem))) !important;
   }
 }
+
+/* ==== APP FEEL 1220 (2026-12-18, owner: "make dynamic switching layout and pages for app") ===============================
+   1. PAGE SWITCH. A route change cross-fades the old page into the new one (React's <ViewTransition> around the routes in
+      App.jsx; the browser draws the two snapshots, so these rules touch no live element and cannot move a fixed bar). The page
+      that leaves fades out fast, the page that arrives rises 10 px and fades in. The header and the footer stay where they are:
+      only the page is named. A browser back or swipe-back (popstate) is left to the browser, which animates it itself; a browser
+      without the View Transitions API changes page at once, as before. Reduced motion: no animation. */
+@keyframes sporta-page-out { to { opacity: 0 } }
+@keyframes sporta-page-rise { from { opacity: 0; transform: translateY(10px) } }
+::view-transition-old(.sporta-page-out) { animation: sporta-page-out 140ms ease-in both; }
+::view-transition-new(.sporta-page-in) { animation: sporta-page-rise 280ms cubic-bezier(.2, .8, .2, 1) 60ms both; }
+/* The rest of the document (header, footer, background) is the same on both sides: show the new one at once instead of
+   cross-fading two identical headers, which can only blur a footer whose position changed with the page's height. */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/*  2. LARGE VIEW. The grid's layout switch (Shop.jsx) puts data-card-layout="large" on the grid: one card per row on a phone, two
+      on a tablet, three on a laptop. The cards are wider, so their words grow with them (the compact sizes were made for a card of
+      136-171 px), and the name no longer reserves a second line: with one card to a row there is no neighbour whose price has to
+      stay level. */
+[data-card-layout="large"] article h3 { font-size: 1.0625rem; min-height: 0; }
+[data-card-layout="large"] article p.line-clamp-1 { font-size: .9375rem; line-height: 1.5rem; height: 1.5rem; }
+[data-card-layout="large"] article .price-card { font-size: 1.125rem; line-height: 1.75rem; }
+[data-card-layout="large"] article .new-chip { font-size: .7rem; }
+/* ==== end APP FEEL 1220 */

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { byCategory } from '../lib/products'
 import { useCategories } from '../lib/useCategories'
 import { useCatalogue } from '../lib/useCatalogue'
 import ProductCard from '../components/ProductCard'
+import { IconViewGrid, IconViewLarge } from '../components/icons'
+import { useGridLayout } from '../lib/useGridLayout'
+import { playFlip, readPositions } from '../lib/flip'
 import { usePageMeta, itemListJsonLd, breadcrumbJsonLd, graph } from '../lib/seo'
 
 // The description a category page gives a search result. A name alone ("Men", 3 characters) told a searcher nothing; these say
@@ -32,6 +35,31 @@ const CATEGORY_DESCRIPTIONS = {
 export default function Shop() {
   const { lang, t } = useLang()
   const [sort, setSort] = useState('newest')
+  // The grid layout the visitor chose (APP FEEL 1220), remembered on this device. 'compact' is the shop's own grid.
+  const [layout, chooseLayout] = useGridLayout()
+  const large = layout === 'large'
+  // Said once, politely, after the visitor switches (never on arrival): the button's own name is the layout it will switch TO.
+  const [announce, setAnnounce] = useState('')
+  // The grid, and the cards' positions read just BEFORE a change the visitor made (a layout switch or a new sort order). The layout
+  // effect below plays the glide from those positions once React has written the new DOM, then forgets them.
+  const gridRef = useRef(null)
+  const flipFrom = useRef(null)
+  const rememberPositions = () => { flipFrom.current = { at: performance.now(), map: readPositions(gridRef.current) } }
+  useLayoutEffect(() => {
+    const from = flipFrom.current
+    if (!from) return
+    flipFrom.current = null
+    // A reading older than a moment is not about this render (the change did not re-render, or it was a no-op).
+    if (performance.now() - from.at > 500) return
+    playFlip(gridRef.current, from.map)
+  })
+  const switchLayout = () => {
+    const next = large ? 'compact' : 'large'
+    rememberPositions()
+    chooseLayout(next)
+    setAnnounce(next === 'large' ? t.shop.layoutNowLarge : t.shop.layoutNowGrid)
+  }
+  const changeSort = (e) => { rememberPositions(); setSort(e.target.value) }
   // /shop?q=... — the search target advertised by the WebSite SearchAction
   // schema, so it must really filter.
   const [params] = useSearchParams()
@@ -137,17 +165,31 @@ export default function Shop() {
     // 1rem and the rows 2.5rem (were 0.75rem on a phone and 2rem); a wider column gap was rejected because it made the
     // cards narrower and cut more product names short. See PRODUCTS PADDING 1220 in CLAUDE.md.
     <section className="mx-auto max-w-7xl px-4 py-12 lg:py-16">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className={picked ? 'w-full text-center' : undefined}>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-2 gap-y-3">
+        <div className={picked ? 'flex w-full items-center justify-center gap-2' : 'flex items-center gap-2'}>
           {/* The visible title is removed; the heading stays for screen readers and search engines. */}
           <h1 className="sr-only">{pageName || t.shop.h1}</h1>
-          <p className="mt-1 text-sm text-slate-600">{sorted.length} · KWD</p>
+          <p className="text-sm text-slate-600">{sorted.length} · KWD</p>
+          {/* The layout switch (APP FEEL 1220): one 44 px button that names the layout it will switch to and shows that layout's icon. */}
+          <button
+            type="button"
+            onClick={switchLayout}
+            aria-label={large ? t.shop.layoutToGrid : t.shop.layoutToLarge}
+            title={large ? t.shop.layoutToGrid : t.shop.layoutToLarge}
+            data-layout-switch={layout}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white text-slate-700 transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark active:scale-95"
+          >
+            {large ? <IconViewGrid size={20} /> : <IconViewLarge size={20} />}
+          </button>
+          <span role="status" aria-live="polite" className="sr-only">{announce}</span>
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-          {t.sort.label}
+        <label className="ms-auto flex items-center gap-2 text-sm font-semibold text-slate-600">
+          {/* On the narrowest phones the word goes (the select says "Newest" and keeps its name for a screen reader), so the
+              count, the layout switch and the sort stay on one line. */}
+          <span className="max-[26rem]:sr-only">{t.sort.label}</span>
           <select
             value={sort}
-            onChange={(e) => setSort(e.target.value)}
+            onChange={changeSort}
             className="min-h-11 rounded-full border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-brand-dark"
           >
             <option value="newest">{t.sort.newest}</option>
@@ -158,7 +200,11 @@ export default function Shop() {
       </div>
 
       <h2 className="sr-only">{t.shop.gridHeading}</h2>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+      <div
+        ref={gridRef}
+        data-card-layout={layout}
+        className={`relative grid gap-x-4 gap-y-10 ${large ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}`}
+      >
         {/* Until the live list has answered, the grid holds empty cards of the card's own size instead of the bundled list: the bundled
             products differ from the live ones (order, how many, which have photos), so painting them first and swapping moved every card
             (measured on the live /shop: layout shift 0.26, on /shop?category=men 0.39). The swap is now box for box. */}
@@ -166,7 +212,17 @@ export default function Shop() {
           ? Array.from({ length: 8 }, (_, i) => (
               <div key={i} aria-hidden="true" className="flex flex-col">
                 <div className="aspect-[4/5] rounded-xl bg-sand-light" />
-                <div className="h-[74px]" />
+                {/* The card's own text block, box for box (it was a fixed 74 px, the height of the one-line name the card used to have:
+                    the swap to the real cards moved every row by 23 px): padding, the two-line name, the description, the price row. */}
+                {large ? (
+                  <div className="h-[5.7rem]" />
+                ) : (
+                  <div className="flex flex-col gap-0.5 pt-3">
+                    <div className="min-h-[2.75em] text-sm" />
+                    <div className="h-5" />
+                    <div className="h-[1.375rem]" />
+                  </div>
+                )}
               </div>
             ))
           : visible.map((p, i) => (

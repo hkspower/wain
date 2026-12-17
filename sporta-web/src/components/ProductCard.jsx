@@ -101,7 +101,7 @@ export default function ProductCard({ product, priority = 0 }) {
   }
 
   return (
-    <article className="group flex flex-col">
+    <article className="group flex flex-col" data-slug={product.slug}>
       <Link
         to={`/product/${product.slug}`}
         className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-sand-light"

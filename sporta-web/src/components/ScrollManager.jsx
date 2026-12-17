@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
 // React Router changes the URL without touching the scroll position, and it
@@ -27,11 +27,18 @@ const SETTLE_MS = 1200
 export default function ScrollManager() {
   const { pathname, hash } = useLocation()
 
+  // A new page starts at the top. Done in a LAYOUT effect: the page switch (a view transition, see App.jsx) takes its snapshot of the
+  // new page right after the layout effects and before the ordinary ones, so a scroll made in useEffect would show the new page
+  // at the old page's scroll position for the whole animation and then jump.
+  useLayoutEffect(() => {
+    // behavior 'instant', not the default: the page sets `scroll-behavior: smooth` on <html>, which turns a bare scrollTo into a glide
+    // that is still at the old position when the new page is captured (measured: scrollY 300 at the capture, the new page drawn
+    // 300 px up and over the header for the whole animation). A new page starts at the top, at once.
+    if (!hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, hash])
+
   useEffect(() => {
-    if (!hash) {
-      window.scrollTo(0, 0)
-      return
-    }
+    if (!hash) return
 
     let frame = 0
     let raf = 0

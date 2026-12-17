@@ -178,6 +178,24 @@ export const IconSparkle = (p) => (
   </Svg>
 )
 
+// The shop grid's layout switch (APP FEEL 1220): the grid (four small cards) and the large view (one big card with its text line).
+// Neither points sideways, so neither needs mirroring in Arabic.
+export const IconViewGrid = (p) => (
+  <Svg {...p}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+  </Svg>
+)
+
+export const IconViewLarge = (p) => (
+  <Svg {...p}>
+    <rect x="3.5" y="3.5" width="17" height="11" rx="2" />
+    <path d="M3.5 19h9M3.5 22h5" />
+  </Svg>
+)
+
 // Sporta AI composer and reply controls (REPLY 1218). The same 24-grid line style; none of them points sideways, so
 // none needs mirroring in Arabic.
 export const IconMic = (p) => (

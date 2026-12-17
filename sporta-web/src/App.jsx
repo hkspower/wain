@@ -1,6 +1,6 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { useLang } from './i18n/LanguageContext'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, ViewTransition } from 'react'
 import Navbar from './components/Navbar'
 import ScrollManager from './components/ScrollManager'
 import Footer from './components/Footer'
@@ -71,6 +71,12 @@ export default function App() {
 
 function PublicSite() {
   const { t } = useLang()
+  // The page switch (APP FEEL 1220, rules in styles/index.css). The router commits a navigation inside a React transition, so a
+  // <ViewTransition> keyed by the path animates the old page out and the new one in; the key is the path alone, so a filter or a
+  // sort on the same page (?category=, ?brand=, ?q=) is not a page change and never remounts the page. The first paint is not a
+  // transition and is never animated. A browser back or swipe-back (popstate) is not animated either: React leaves it to the
+  // browser, which already animates a swipe-back itself.
+  const { pathname } = useLocation()
   return (
     <div className="flex min-h-screen flex-col">
       <ScrollManager />
@@ -89,6 +95,8 @@ function PublicSite() {
 
       <Navbar />
       <main id="main" tabIndex={-1} className="flex-1">
+        <ViewTransition key={pathname} default="none" enter="sporta-page-in" exit="sporta-page-out">
+        <div className="page-root">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
@@ -110,6 +118,8 @@ function PublicSite() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </div>
+        </ViewTransition>
       </main>
       <Footer />
       {/* The floating Sporta AI button was removed (owner, 2026-12-12: "remove sticky sporta ai icon"). The launcher
