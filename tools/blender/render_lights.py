@@ -139,12 +139,22 @@ VIEWS = {
     "street": (Vector((-1.9, Y0 - 6.0, rmx.z + 1.3)), Vector((-1.0, Y1, rmx.z + 2.2)), 24.0),
     "head": (Vector((KERB_X + arm_dir * 5.0, pos[min(1, len(pos) - 1)] - 13.0, rmx.z + 1.2)),
              Vector((KERB_X + arm_dir * head_off * 0.7, pos[min(1, len(pos) - 1)], rmx.z + head_z - 1.8)), 40.0),
+    # A full 360 x 180 degree equirectangular panorama from the middle of the road,
+    # between two lamps, at head height. The centre of the frame looks down the road.
+    "pano": (Vector((0.0, (Y0 + Y1) / 2 + 15.0 * 0, rmx.z + 1.6)), Vector((0.0, (Y0 + Y1) / 2 + 10.0, rmx.z + 1.6)), 24.0),
 }
 for name in [v for v in args.views.split(",") if v]:
     pos_, aim, lens = VIEWS[name]
     if "Cam" in bpy.data.objects:
         bpy.data.objects.remove(bpy.data.objects["Cam"])
     cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = lens; cam_d.sensor_width = 36.0
+    if name == "pano":
+        cam_d.type = "PANO"; cam_d.panorama_type = "EQUIRECTANGULAR"
+        cam_d.latitude_min, cam_d.latitude_max = -math.pi / 2, math.pi / 2
+        cam_d.longitude_min, cam_d.longitude_max = -math.pi, math.pi
+        sc.render.resolution_x, sc.render.resolution_y = args.width, args.width // 2
+    else:
+        sc.render.resolution_x, sc.render.resolution_y = args.width, args.height
     cam = bpy.data.objects.new("Cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
     cam.location = pos_
     cam.rotation_euler = (aim - pos_).to_track_quat("-Z", "Y").to_euler()
