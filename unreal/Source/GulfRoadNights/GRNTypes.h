@@ -210,7 +210,7 @@ static const FGRNCarDef GRNCars[] = {
 	{ TEXT("hawally-2t"), TEXT("Hawally Sport 2T"), 16000, 1.12f, 240.0f, 13.2f, 30.0f, FColor(0xA8, 0x8C, 0x4A), EGRNBodyStyle::Sedan, false, false, GRNSim::EDrivetrain::FWD, 1, 55.0f, 4.80f, 8.20f, 0, TEXT(""), TEXT("") },
 	{ TEXT("deera-sedan"), TEXT("Deera Sedan"), 8500, 1.05f, 220.0f, 12.6f, 28.0f, FColor(0x34, 0x49, 0x5E), EGRNBodyStyle::Sedan, false, false, GRNSim::EDrivetrain::FWD, 1, 60.0f, 4.70f, 9.50f, 0, TEXT(""), TEXT("") },
 	{ TEXT("jahra-pickup"), TEXT("Jahra Pickup"), 6000, 1.00f, 195.0f, 12.0f, 27.0f, FColor(0x6E, 0x7F, 0x8D), EGRNBodyStyle::Pickup, false, false, GRNSim::EDrivetrain::RWD, 4, 80.0f, 5.00f, 8.00f, 0, TEXT(""), TEXT("") },
-	{ TEXT("sharq-hatch"), TEXT("Sharq Hatch"), 2200, 0.98f, 203.0f, 12.4f, 27.0f, FColor(0x6F, 0x8A, 0x6A), EGRNBodyStyle::Hatch, false, false, GRNSim::EDrivetrain::FWD, 0, 42.0f, 3.90f, 10.80f, 0, TEXT(""), TEXT("") },
+	{ TEXT("sharq-hatch"), TEXT("Sharq Hatch"), 0, 0.98f, 203.0f, 12.4f, 27.0f, FColor(0x6F, 0x8A, 0x6A), EGRNBodyStyle::Hatch, false, false, GRNSim::EDrivetrain::FWD, 0, 42.0f, 3.90f, 10.80f, 0, TEXT(""), TEXT("") },
 	{ TEXT("wain-special"), TEXT("Wain Special"), 0, 1.00f, 180.0f, 12.0f, 26.0f, FColor(0xF2, 0xF4, 0xF7), EGRNBodyStyle::Pickup, false, false, GRNSim::EDrivetrain::RWD, 0, 50.0f, 4.45f, 11.50f, 0, TEXT(""), TEXT("") },
 };
 static const int32 GRNCarCount = UE_ARRAY_COUNT(GRNCars);

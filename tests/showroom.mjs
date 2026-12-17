@@ -7,7 +7,7 @@ const check = (name, ok, extra = "") => { console.log(`${name}  ${ok ? "ok" : "F
 
 const none = [];
 const floor = CARS.filter((c) => onShowroom(c, none));
-check("a new garage sees exactly nine cars", floor.length === 9, `(${floor.map((c) => c.id).join(", ")})`);
+check("a new garage sees exactly eight cars", floor.length === 8, `(${floor.map((c) => c.id).join(", ")})`);
 check("the floor has the free starter and every new-body car", floor.some((c) => c.price === 0) && CARS.filter((c) => c.whole).every((c) => floor.some((f) => f.id === c.id)));
 check("all 17 cars are still in the catalogue", CARS.length === 17);
 const hidden = CARS.find((c) => !SHOWROOM_ROSTER.has(c.id));
@@ -20,4 +20,4 @@ check("with that car owned and 8 legends beaten the top car is for sale", forSal
 check("without that car it is not", need ? !forSale(demon, [], 8) : true);
 check("every showroom car still has a free path: the starter costs nothing", floor.some((c) => c.price === 0));
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
-console.log("\nthe floor is nine cars");
+console.log("\nthe floor is eight cars");

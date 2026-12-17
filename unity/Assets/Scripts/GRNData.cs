@@ -410,7 +410,7 @@ public static class GRNData
             FactoryBuild = new string[] { },
         },
         new Car {
-            Id = "sharq-hatch", Name = "Sharq Hatch", Price = 2200,
+            Id = "sharq-hatch", Name = "Sharq Hatch", Price = 0,
             Power = 0.98f, TopSpeedKmh = 203f, Grip = 12.4f, Brake = 27f,
             Paint = Hex(0x6F8A6A), Style = BodyStyle.Hatch, AttackKit = false, Trike = false, Drive = Drivetrain.FWD,
             Engine = 0, TankLitres = 42f, LengthM = 3.9f,

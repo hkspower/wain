@@ -1486,7 +1486,7 @@ export const CARS: CarModel[] = [
     ar: "شرق هاتش",
     cls: "normal",
     kit: "street",
-    price: 2200,
+    price: 0,
     engine: "i4-16",
     lengthM: 3.9,
     tankLitres: 42,
@@ -1629,8 +1629,8 @@ export function forSale(car: CarModel, owned: string[], beaten = rivalsBeaten())
  * and keeps driving it. To put a car back on sale, add its id here.
  */
 export const SHOWROOM_ROSTER: ReadonlySet<string> = new Set([
-  // The free starter, then the eight cars that wear the new imported bodies (their records set whole:).
-  "wain-special", "sharq-hatch", "jahra-pickup", "hawally-2t", "zeta-300", "kaiju-r", "falcon-720", "sahara-v12", "zeta-300-gtr",
+  // The eight cars that wear the new imported bodies (their records set whole:). Sharq Hatch is the free car.
+  "sharq-hatch", "jahra-pickup", "hawally-2t", "zeta-300", "kaiju-r", "falcon-720", "sahara-v12", "zeta-300-gtr",
 ]);
 
 export function onShowroom(car: { id: string }, owned: readonly string[]): boolean {
