@@ -188,9 +188,10 @@ function Frame({ images, at, total, alt, go, onZoom, t, rtl }) {
           style={{
             transform: `translateX(${offset + dragPct}%)`,
             // No easing WHILE dragging: the photo has to sit under the finger.
-            // A softer, longer ease than 380 ms: the slide reads as a glide, not a snap.
-            transition: drag ? 'none' : 'transform 460ms cubic-bezier(.33,.0,.2,1)',
+            // 340 ms, not 460: a finger that has let go expects the photo to arrive, not to drift.
+            transition: drag ? 'none' : 'transform 340ms cubic-bezier(.2,.8,.2,1)',
           }}
+          className="motion-reduce:!transition-none"
         >
           {images.map((src, n) => (
             <img
@@ -301,7 +302,10 @@ function Carousel({ images, at, setI, onOpen, t, rtl }) {
     const el = track.current
     if (!el || !el.clientWidth) return
     if (Math.round(Math.abs(el.scrollLeft) / el.clientWidth) !== at) {
-      el.scrollTo({ left: (rtl ? -1 : 1) * at * el.clientWidth })
+      // A change from a dot or a thumbnail GLIDES, like a swipe does; the jump is kept for
+    // a shopper who has asked the system for less motion.
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ left: (rtl ? -1 : 1) * at * el.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
     }
   }, [at, rtl])
 
@@ -324,7 +328,10 @@ function Carousel({ images, at, setI, onOpen, t, rtl }) {
             onClick={() => onOpen(n)}
             aria-roledescription="slide"
             aria-label={t.a11y.imageN.replace('{n}', n + 1).replace('{total}', total)}
-            className="relative aspect-[4/5] w-full shrink-0 snap-center bg-sand-light"
+            // snap-always: a fast flick moves ONE photograph, never skips two. Without it a
+            // hard swipe could land past the next photo, which is how a native gallery
+            // feels wrong and an app's does not.
+            className="relative aspect-[4/5] w-full shrink-0 snap-center snap-always bg-sand-light [-webkit-tap-highlight-color:transparent]"
           >
             {/* Decorative: the button's aria-label already names the photograph. */}
             <img
