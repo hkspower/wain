@@ -241,7 +241,10 @@ export default function ProductCard({ product, priority = 0 }) {
         )}
       </Link>
 
-      <div className="flex flex-col gap-0.5 pt-3">
+      {/* CENTRED (owner, 2026-12-18: "center price and name of products grids"): the name, the one-line description and the price
+          sit on the card's centre line, in both languages (text-align and justify-content are direction-neutral). The name link
+          keeps the card's full width as its tap target (a flex column stretches it); only the words are centred. */}
+      <div className="flex flex-col gap-0.5 pt-3 text-center">
         <Link to={`/product/${product.slug}`} className="-my-1.5 py-1.5 transition group-hover:text-accent">
           {/* Two lines, not one: a one-line clamp cut most names short on a phone ("Cagliari Calcio…"). The box always
               holds two lines (min-h 2.75em at leading 1.375), so a one-line name does not pull its price up and the prices in a
@@ -253,7 +256,12 @@ export default function ProductCard({ product, priority = 0 }) {
             replaced it on the server. `list_price` is only ever the old,
             higher number to strike through, so a component that ignores both
             of these still shows the right money. */}
-        <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex items-baseline gap-2 pt-0.5 text-sm font-bold tabular-nums`}>
+        {/* The row WRAPS (centred line by line). A new product on sale carries the New chip, the price and the struck list price, which
+            is wider than a phone's two-column card (186 px of content in 136-171 px): unwrapped, a start-aligned row ran out of the card
+            into the next one, and a centred row would run out of BOTH sides, where the start side is cut off by the screen edge. The
+            first line (chip and price) starts at the same height in every card of a row, so the prices stay level; only a card that
+            needs it grows one line below. */}
+        <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 pt-0.5 text-sm font-bold tabular-nums`}>
           {product.is_new && !soldOut && (
             // NEW: added in the last 30 days (the API decides). Orange fill with near-black text (6.7:1), the shop's button pairing.
             <span className="new-chip shrink-0 self-center rounded-sm bg-brand-bright px-1.5 py-0.5 text-[.65rem] font-extrabold uppercase leading-none tracking-wide text-ink">{t.spec.newItem}</span>
