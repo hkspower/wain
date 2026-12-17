@@ -2057,3 +2057,10 @@ Times UTC. Each release: plan (read-only) first, then apply by full SHA; undo = 
 - Accounting: xbrl 49/0 (export logic). xbrl-ui cannot run: it waits for an admin "Sign in" button that the fixture no longer finds. The accounting screen was not exercised.
 - Gloss (SOG-1112): the rule groups are present in sporta-shadows.css ([sog-3], [sog-4]), sporta-brand-theme.css ([sog-6]) and the checkout add-on. The proof suite sog-1112 crashes on a missing [sog-1] section in sporta-product-fix.css, which never had one (pre-existing). Not re-measured on the current site.
 - Backend UX/UI: only the save button checked here. The existing admin-polish (681/0) and admin-style-scan are the starting point for a fuller pass.
+
+## CSS TEXT 1220 (2026-12-17, owner: "check css text", option: text cut off by the CSS) — built, NOT deployed
+
+- Found: the shop card name was `line-clamp-1`, so most names were cut short on a phone (10 of 12 at 390 px, English; 8 of 12 Arabic). The NAMES-1111 add-on already allowed two lines, but only for the compiled markup (`.product-grid-card .catalog-card-name`), which this repo's shop does not render.
+- Changed `src/components/ProductCard.jsx`: the name is two lines (`line-clamp-2`), balanced, breaks a long unbroken word, with its box reserved at two lines (`min-h-[2.75em]`, leading 1.375), so a one-line name does not lift its price. Measured on the rig at 320, 390, 768, 1280 px in both languages: 0 names cut short, and the prices in every row sit level.
+- Suites: cards-1118 18, product-names 126, price-style 91, prices-1118 71, card-badge 4, card-size-picker 10, center-text 133, home-features 383, images-frames 48, words-colours 355, shop-padding 62 all 0 FAIL. cards-1119 (107) and product-card-1202 (130 / 3) show the same numbers they had at HEAD before this session.
+- The description line is still one line (secondary text).

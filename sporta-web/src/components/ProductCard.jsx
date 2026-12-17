@@ -243,7 +243,10 @@ export default function ProductCard({ product, priority = 0 }) {
 
       <div className="flex flex-col gap-0.5 pt-3">
         <Link to={`/product/${product.slug}`} className="-my-1.5 py-1.5 transition group-hover:text-accent">
-          <h3 className="line-clamp-1 text-sm font-semibold text-slate-900">{product.name[lang]}</h3>
+          {/* Two lines, not one: a one-line clamp cut most names short on a phone ("Cagliari Calcio…"). The box always
+              holds two lines (min-h 2.75em at leading 1.375), so a one-line name does not pull its price up and the prices in a
+              row stay level. A long unbroken word (a model code) breaks instead of running out of the card. */}
+          <h3 className="line-clamp-2 min-h-[2.75em] text-balance break-words text-sm font-semibold leading-[1.375] text-slate-900 [overflow-wrap:anywhere]">{product.name[lang]}</h3>
         </Link>
         <p className="line-clamp-1 text-xs text-slate-600">{product.desc[lang]}</p>
         {/* `price` is always what the shop CHARGES — a live sale has already
