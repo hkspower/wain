@@ -111,6 +111,14 @@ class Strings {
     'v_pick': 'Pick at least one size.',
     'pickSizes': 'Sizes to add',
     'pieces2': 'Pieces',
+    'fit': 'Shape (cut)',
+    'fitAuto': 'Automatic',
+    'normal': 'Normal',
+    'slim': 'Slim',
+    'loose': 'Loose',
+    'oversize': 'Oversize',
+    'boxy': 'Boxy',
+    'tank': 'Tank top',
   };
 
   static const _ar = <String, String>{
@@ -215,6 +223,14 @@ class Strings {
     'v_pick': 'اختر مقاسًا واحدًا على الأقل.',
     'pickSizes': 'المقاسات المراد إضافتها',
     'pieces2': 'القطع',
+    'fit': 'الشكل (القصة)',
+    'fitAuto': 'تلقائي',
+    'normal': 'عادي',
+    'slim': 'ضيق',
+    'loose': 'واسع',
+    'oversize': 'أوفرسايز',
+    'boxy': 'بوكسي',
+    'tank': 'تانك توب',
   };
 
   static const _enErr = <String, String>{
@@ -236,6 +252,8 @@ class Strings {
     'invalid_size': 'The shop sells S M L XL 2XL 3XL 4XL 5XL and ONE.',
     'product_not_found': 'The product was not found.',
     'slug_taken': 'That web name is taken.',
+    'invalid_fit_cut': 'That shape is not one the shop offers.',
+    'fit_not_migrated': 'The shop is not ready for shapes yet.',
   };
 
   static const _arErr = <String, String>{
@@ -257,5 +275,7 @@ class Strings {
     'invalid_size': 'المتجر يبيع S M L XL 2XL 3XL 4XL 5XL وONE.',
     'product_not_found': 'لم يتم العثور على المنتج.',
     'slug_taken': 'هذا الاسم المختصر مستخدم.',
+    'invalid_fit_cut': 'هذا الشكل غير متاح في المتجر.',
+    'fit_not_migrated': 'المتجر غير جاهز للأشكال بعد.',
   };
 }

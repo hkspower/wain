@@ -14,6 +14,8 @@ class FakeShop {
   final List<http.Request> log = [];
   String fulfilment = 'unfulfilled';
   int stockVersion = 4;
+  // The server knows product shapes only after the API release: then every products_all row carries a fit_cut key (null = automatic).
+  bool withFit = false;
 
   http.Response _json(Object? body, {int status = 200, Map<String, String> headers = const {}}) =>
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json', ...headers});
@@ -65,6 +67,7 @@ class FakeShop {
             'price': 8, 'sale_price': null, 'sale_starts_at': null, 'sale_ends_at': null, 'featured': 1, 'featured_sort': 3,
             'category': 'women', 'brand_slug': 'vanquish', 'image': '/images/products/cloudsoft-top.jpg', 'images': '/images/products/b.jpg',
             'active': 1, 'listed': true,
+            if (withFit) 'fit_cut': null,
           },
         ]);
       case 'product_save':
@@ -88,8 +91,9 @@ class FakeShop {
   }
 }
 
-Future<(AppState, FakeShop)> boot(WidgetTester tester, {bool signedIn = false}) async {
+Future<(AppState, FakeShop)> boot(WidgetTester tester, {bool signedIn = false, void Function(FakeShop)? configure}) async {
   final shop = FakeShop()..signedIn = signedIn;
+  configure?.call(shop);
   final store = MemoryCookieStore();
   if (signedIn) store.value = 'sporta_admin=sess1';
   final api = AdminApi(client: MockClient((r) => shop.handle(r)), store: store);
@@ -256,6 +260,40 @@ void main() {
     });
   });
 
+  testWidgets('shape: a server that does not know shapes shows no Shape choice and the save carries no fit_cut', (tester) async {
+    tall(tester);
+    final (_, shop) = await boot(tester, signedIn: true);
+    await settle(tester);
+    await tester.tap(find.text('Products').last);
+    await settle(tester);
+    await tester.tap(find.text('Cloudsoft Top'));
+    await settle(tester);
+    expect(find.text('Shape (cut)'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+    final call = shop.log.lastWhere((r) => r.url.queryParameters['r'] == 'product_save');
+    expect((jsonDecode(call.body) as Map).containsKey('fit_cut'), isFalse);
+  });
+  testWidgets('shape: a server that knows shapes offers them, and the chosen cut is saved as fit_cut', (tester) async {
+    tall(tester);
+    final (_, shop) = await boot(tester, signedIn: true, configure: (s) => s.withFit = true);
+    await settle(tester);
+    await tester.tap(find.text('Products').last);
+    await settle(tester);
+    await tester.tap(find.text('Cloudsoft Top'));
+    await settle(tester);
+    expect(find.text('Shape (cut)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Shape (cut)'));
+    await tester.pump();
+    await tester.tap(find.text('Shape (cut)'));
+    await settle(tester);
+    await tester.tap(find.text('Slim').last);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+    final call = shop.log.lastWhere((r) => r.url.queryParameters['r'] == 'product_save');
+    expect((jsonDecode(call.body) as Map)['fit_cut'], 'slim');
+  });
   testWidgets('edit a product: a sale price at or above the price, or no Arabic name, is refused on the phone and nothing is sent', (tester) async {
     tall(tester);
     final (_, shop) = await boot(tester, signedIn: true);

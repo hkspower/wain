@@ -43,6 +43,7 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
   late final _sale = TextEditingController(text: widget.product.salePrice == null ? '' : widget.product.salePrice!.toStringAsFixed(3));
   late final _category = TextEditingController(text: widget.product.category ?? '');
   late bool _active = widget.product.active;
+  late String? _fit = widget.product.fitCut;
   final Map<String, String> _errors = {};
   bool _busy = false, _saved = false;
   int _sizesKey = 0;
@@ -96,6 +97,8 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
       'image': '${raw['image'] ?? ''}',
       'images': '${raw['images'] ?? ''}',
       'active': _active,
+      // Only when the server knows shapes (the key is in the row): null is automatic. Otherwise the key is left out, as before.
+      if (p.hasFit) 'fit_cut': _fit,
     };
   }
 
@@ -156,6 +159,19 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
           _field('category', s.t('category'), _category, max: 40, dir: TextDirection.ltr),
           _field('descEn', s.t('descEn'), _descEn, lines: 3, dir: TextDirection.ltr),
           _field('descAr', s.t('descAr'), _descAr, lines: 3, dir: TextDirection.rtl),
+          if (widget.product.hasFit)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DropdownButtonFormField<String?>(
+                value: _fit,
+                decoration: InputDecoration(labelText: s.t('fit')),
+                items: [
+                  DropdownMenuItem<String?>(value: null, child: Text(s.t('fitAuto'))),
+                  for (final c in productCuts) DropdownMenuItem<String?>(value: c, child: Text(s.t(c))),
+                ],
+                onChanged: (v) => setState(() => _fit = v),
+              ),
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _active,

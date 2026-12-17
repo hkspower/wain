@@ -2074,3 +2074,5 @@ password and the MFA code; an account with a temporary password must change it o
 against a fake copy of the admin API, Arabic RTL), four mutants each fail the suite. **Not done and not possible on this machine: the iPhone build.** It needs a Mac with Xcode and an Apple
 developer account (`flutter build ipa`; README has the steps). The app was not run on a phone or the simulator, and not tried against the live API (a live sign-in is a POST; live probes stay read-only).
 The app icon is the S mark on charcoal in every iOS size. The Flutter SDK used here is at `/opt/flutter-sdk` (this container only; it is not in the repo).
+
+**Admin app: shape (cut)** (2026-12-17, owner: "yes"): the product editor shows a Shape select (Automatic, normal, slim, loose, oversize, boxy, tank) only when the server's `products_all` row carries the `fit_cut` key, and saves it as `fit_cut`. Today's live API has no such key (the column is live, the PHP is not deployed), so the control stays hidden until the API release ships behind the review gate. 25 tests; two mutants (always send the key, always show the select) fail the suite.

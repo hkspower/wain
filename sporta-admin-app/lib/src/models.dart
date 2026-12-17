@@ -50,6 +50,9 @@ class RevenueDay {
   factory RevenueDay.fromJson(Map<String, dynamic> j) => RevenueDay(_str(j['day']), _num(j['revenue']));
 }
 
+/// The cuts a product can be made in (the server accepts exactly these; null is automatic).
+const productCuts = ['normal', 'slim', 'loose', 'oversize', 'boxy', 'tank'];
+
 const fulfilmentStatuses = ['unfulfilled', 'packed', 'shipped', 'delivered', 'cancelled'];
 
 class Order {
@@ -168,6 +171,11 @@ class Product {
   final bool active, listed;
   final String? category;
   final List<String> hiddenReasons;
+
+  /// Whether this server knows the product shape (cut): the key is in the row (null = automatic) once the API release that carries
+  /// products.fit_cut is live. Before that the key is absent and the app does not offer the choice, so it never pretends to save one.
+  bool get hasFit => raw.containsKey('fit_cut');
+  String? get fitCut => raw['fit_cut'] is String && productCuts.contains(raw['fit_cut']) ? raw['fit_cut'] as String : null;
 
   /// The row exactly as the server sent it. product_save writes the WHOLE row, so every field the app does not edit (photos, brand,
   /// sale dates, featured order) must go back as it came, or saving a name would wipe them.
