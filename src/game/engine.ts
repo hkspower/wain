@@ -5899,7 +5899,7 @@ export class GameEngine {
     // mods raise the multiplier, ceiling, and brake force from there.
     // Turbo spool: pressure builds under throttle, dumps on lift.
     if (this.tune.boostMult > 0 && !this.cine) {
-      const spoolRate = this.tune.aspiration === "twin" ? 2.6 : 1.5;
+      const spoolRate = this.tune.spoolRate;
       const target = this.throttle > 0.5 && p.speed > 4 ? 1 : 0;
       // The valve opens ONCE per lift.
       //

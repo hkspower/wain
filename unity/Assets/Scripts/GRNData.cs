@@ -594,7 +594,7 @@ public static class GRNData
         public const float PowerCircleK = 0.45f;
         public const float LatDemandSpeed = 40f;
         public const float UndersteerK = 0.315f;
-        public const float CornerGripScale = 1.12f;
+        public const float CornerGripScale = 1.25f;
         public const float CornerScrubK = 0.3f;
         public const float CornerScrubSpeed = 40f;
         public const float PowerOverSpin = 1.2f;
@@ -766,7 +766,7 @@ public static class GRNData
         public const double PowerCircleK = 0.45;
         public const double LatDemandSpeed = 40;
         public const double UndersteerK = 0.315;
-        public const double CornerGripScale = 1.12;
+        public const double CornerGripScale = 1.25;
         public const double CornerScrubK = 0.3;
         public const double CornerScrubSpeed = 40;
         public const double PowerOverSpin = 1.2;
@@ -995,7 +995,9 @@ public static class GRNData
         new Part { Id = "engine-i6-30tt", Cat = "engine", Price = 5200 },
         new Part { Id = "engine-v8-57", Cat = "engine", Price = 5000 },
         new Part { Id = "engine-v8-40fp", Cat = "engine", Price = 34000 },
+        new Part { Id = "turbo-street", Cat = "aspiration", Price = 450 },
         new Part { Id = "turbo", Cat = "aspiration", Price = 900 },
+        new Part { Id = "turbo-big", Cat = "aspiration", Price = 1900 },
         new Part { Id = "supercharger", Cat = "aspiration", Price = 1500 },
         new Part { Id = "twin-turbo", Cat = "aspiration", Price = 2800 },
         new Part { Id = "ecu", Cat = "internals", Price = 550 },

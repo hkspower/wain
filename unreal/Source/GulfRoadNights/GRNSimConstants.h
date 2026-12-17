@@ -126,7 +126,7 @@ namespace GRNHandling
 	constexpr float PowerCircleK = 0.45f;
 	constexpr float LatDemandSpeed = 40.f;
 	constexpr float UndersteerK = 0.315f;
-	constexpr float CornerGripScale = 1.12f;
+	constexpr float CornerGripScale = 1.25f;
 	constexpr float CornerScrubK = 0.3f;
 	constexpr float CornerScrubSpeed = 40.f;
 	constexpr float PowerOverSpin = 1.2f;
@@ -299,7 +299,7 @@ namespace GRNExact
 	constexpr double PowerCircleK = 0.45;
 	constexpr double LatDemandSpeed = 40;
 	constexpr double UndersteerK = 0.315;
-	constexpr double CornerGripScale = 1.12;
+	constexpr double CornerGripScale = 1.25;
 	constexpr double CornerScrubK = 0.3;
 	constexpr double CornerScrubSpeed = 40;
 	constexpr double PowerOverSpin = 1.2;

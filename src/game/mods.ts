@@ -111,7 +111,9 @@ export const PARTS: Part[] = [
   // in, and nothing else in the catalogue is within five times of it.
   { id: "engine-v8-40fp", cat: "engine", name: "Saqr 4.0 FP · V8", ar: "صقر ٤٫٠", price: 34000, desc: "4.0 flat-plane V8 to 9,000. +30% power, +42 kg (−1% grip/braking). Nothing under 6,500, then it shrieks." },
   // Aspiration — exclusive; the heart of the build
+  { id: "turbo-street", cat: "aspiration", name: "Street Turbo", ar: "تيربو شارع", price: 450, desc: "A small turbo that spools almost at once: up to +12% power, +8 km/h on the governor. Little lag, little top end." },
   { id: "turbo", cat: "aspiration", name: "Turbo Kit", ar: "تيربو", price: 900, desc: "Up to +25% power once boost builds, +20 km/h on the governor. Pssh on every lift." },
+  { id: "turbo-big", cat: "aspiration", name: "Big Single Turbo", ar: "تيربو كبير", price: 1900, desc: "A big single: up to +35% power on full boost and +30 km/h on the governor, but it spools slowly (about 1.7× slower than the kit). Wait for it, then it goes." },
   { id: "supercharger", cat: "aspiration", name: "Supercharger", ar: "سوبرتشارجر", price: 1500, desc: "+30% power at every rev, no lag, +14 km/h on the governor. The whine comes free." },
   { id: "twin-turbo", cat: "aspiration", name: "Twin Turbo", ar: "تيربو مزدوج", price: 2800, desc: "Up to +45% on full boost, spools ~1.7× faster than the single, +40 km/h on the governor." },
   // Internals — additive, always active once owned
@@ -2029,6 +2031,8 @@ export interface TuneEffects {
   /** Body width multiple (see Car.widthMul). */
   widthMul: number;
   aspiration: Aspiration;
+  /** How fast turbo boost builds under throttle (1/s-ish): the engine's spool rate for this kit. */
+  spoolRate: number;
   boostMult: number; // extra accel fraction at full boost
   hasNos: boolean;
   spoiler: boolean;
@@ -2157,9 +2161,14 @@ export function computeEffects(
   let aspiration: Aspiration = "none";
   let boostMult = 0;
   let topSpeedKmh = car.topSpeedKmh;
-  if (eq.aspiration === "turbo") { aspiration = "turbo"; boostMult = 0.25; topSpeedKmh += 20; }
+  // How fast boost builds under throttle, per kit. The small turbo is quick and weak, the big
+  // single slow and strong; the twin spools fastest of the strong ones.
+  let spoolRate = 1.5;
+  if (eq.aspiration === "turbo-street") { aspiration = "turbo"; boostMult = 0.12; topSpeedKmh += 8; spoolRate = 2.4; }
+  else if (eq.aspiration === "turbo-big") { aspiration = "turbo"; boostMult = 0.35; topSpeedKmh += 30; spoolRate = 0.9; }
+  else if (eq.aspiration === "turbo") { aspiration = "turbo"; boostMult = 0.25; topSpeedKmh += 20; }
   else if (eq.aspiration === "supercharger") { aspiration = "super"; accelMult += 0.3; topSpeedKmh += 14; }
-  else if (eq.aspiration === "twin-turbo") { aspiration = "twin"; boostMult = 0.45; topSpeedKmh += 40; }
+  else if (eq.aspiration === "twin-turbo") { aspiration = "twin"; boostMult = 0.45; topSpeedKmh += 40; spoolRate = 2.6; }
 
   // Brakes buy three separate things, and the tiers spend differently on
   // each: how hard they bite, how much heat they take before they stop
@@ -2370,6 +2379,7 @@ export function computeEffects(
     lengthM: car.lengthM,
     widthMul: car.widthMul ?? 1,
     aspiration,
+    spoolRate,
     boostMult,
     hasNos: has("nos"),
     spoiler: has("spoiler"),
