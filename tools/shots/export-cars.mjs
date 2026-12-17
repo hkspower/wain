@@ -227,7 +227,7 @@ for (const id of todo) {
     const colors = {
       body: t.paint, accent: t.accent ?? 0x007a3d, stripes: t.stripes, style: t.bodyStyle,
       underglow: t.glow ?? undefined, spoiler: t.spoiler, goldRims: t.goldRims, rims: t.rims,
-      livery: t.livery, trike: t.trike, face: t.face, tyreSticker: t.tyreSticker,
+      livery: t.livery, trike: t.trike, whole: t.whole, face: t.face, tyreSticker: t.tyreSticker,
       engineCover: t.engineCover ?? undefined, carbon: t.carbon, raceKit: t.raceKit, kit: t.kit,
       headlamps: t.headlamps, tint: t.tint, tintFilm: t.tintFilm, finish: t.finish,
       stickers: t.stickers, fullStripe: t.fullStripe, name: t.carName, nameAr: t.carNameAr,

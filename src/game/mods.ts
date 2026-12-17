@@ -892,6 +892,8 @@ export interface CarModel {
   /** Three wheels: one steering on the centreline, two driving at the
    *  back and bigger than it. A fact about the machine, not a kit. */
   trike?: boolean;
+  /** A finished imported model (public/models/<name>.glb) that is the whole car: see wholecar.ts. */
+  whole?: string;
   /**
    * This car's own face: the aperture, what is behind it, what frames
    * it, and whether it has ducts and a lower mouth.
@@ -1272,6 +1274,8 @@ export const CARS: CarModel[] = [
   },
   {
     id: "zeta-300",
+    // The whole body is an imported model (the Supra shape), not the zx profile.
+    whole: "whole-supra",
     // Design signature: its own wheel, lamps and details.
     rims: "silver",
     rimInch: 17,
@@ -2075,6 +2079,8 @@ export interface TuneEffects {
   /** Three wheels — carried from the car record so createCar can build
    *  the layout the machine actually has. */
   trike?: boolean;
+  /** A finished imported model (public/models/<name>.glb) that is the whole car: see wholecar.ts. */
+  whole?: string;
   /** This car's own front face. */
   face?: FaceSpec;
   /** Factory second colour and which stripes it draws, or undefined. */
@@ -2433,6 +2439,7 @@ export function computeEffects(
     rimInch: car.rimInch,
     livery: car.livery,
     trike: car.trike,
+    whole: car.whole,
     face: eq.grille === "grille-mesh" ? meshGrille(car) : car.face,
     accent: car.accent,
     stripes: car.stripes,

@@ -9,6 +9,7 @@ simply stands — nothing waits and nothing breaks.
 | --- | --- | --- |
 | `car-{sedan,zx,gtr,rx7,hatch,pony,pickup,super,suv}.glb` | Body, Canopy, Roof | the bevel-extruded body shells — all nine silhouettes |
 | `wheel-{5,6}.glb` | Tire, Barrel, Alloy, Rotor, Lugs | the hero wheel (5-spoke cast / 6-spoke forged) |
+| `whole-<name>.glb` | the whole car: body, glass, lamps, and the four wheels as `wheel-{front,rear}-{left,right}` nodes | the entire profile-and-trim build, for a car whose record sets `whole` (`src/game/wholecar.ts`). Made by `tools/blender/import_blend_cars.py --whole` |
 | `driver.glb` | Helmet, Visor, Glove, Wheel, Pedal | the driver at the wheel. These hang off joints the IK solver moves every frame, so each part is modelled in its own joint's local frame and dimensioned from `src/game/rig.ts` (via the `rig` block in `profiles.json`) — an authored rim at the wrong radius leaves the solved hands gripping thin air |
 
 `build.json` records what the last build produced — quality preset,

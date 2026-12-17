@@ -18,6 +18,7 @@ from mathutils import Vector
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
+ap.add_argument("--whole", action="store_true", help="name and re-centre the four wheels (wheel-front-left, ...) so the game can spin and steer them")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 args, files = ap.parse_known_args(argv)
 
@@ -119,6 +120,10 @@ for spec in files:
                     src = lk.from_node
                     if src.type in ("TEX_IMAGE", "NORMAL_MAP", "TEX_ENVIRONMENT") or sock != "Base Color":
                         nt.links.remove(lk)
+        # No image survives: the pack's textures are mostly missing, and the one or two that
+        # are packed are 2K roughness maps that would add megabytes to a game download.
+        for node in [n for n in nt.nodes if n.type in ("TEX_IMAGE", "NORMAL_MAP")]:
+            nt.nodes.remove(node)
         key = m.name.lower()
         key = re.sub(r"\.\d+$", "", key) if key not in RENAME else key
         if key in RENAME:
@@ -151,6 +156,20 @@ for spec in files:
             o.scale *= scale
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     mn, mx = bounds(meshes)
+    if args.whole:
+        # Each wheel's origin goes to the middle of the wheel, so rotating the node spins it
+        # about its own axle. Named by corner: nose is -Y, the car's left is +X.
+        for o in [o for o in meshes if "wheel" in o.name.lower()]:
+            ps = [o.matrix_world @ Vector(c) for c in o.bound_box]
+            c = sum(ps, Vector()) / 8
+            o.name = "wheel-%s-%s" % ("front" if c.y < 0 else "rear", "left" if c.x > 0 else "right")
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in meshes:
+            o.select_set(True)
     glb = os.path.join(args.out, "glb", f"{cid}.glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_apply=True,
                               export_yup=True, export_materials="EXPORT")

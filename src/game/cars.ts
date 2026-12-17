@@ -4,6 +4,7 @@ import { TessellateModifier } from "three/examples/jsm/modifiers/TessellateModif
 import { EXHAUSTS, FINISHES, kitAtLeast, type ExhaustSpec, type KitLevel, type PaintFinish } from "./mods";
 import { PAINTS, currentPaintHex, type CarbonLevel } from "./paints";
 import { upgradeCarShells, upgradeWheels, upgradeDriver, upgradePoliceBar } from "./models";
+import { createWholeCar } from "./wholecar";
 import { arabicUI, arabicSign, latinDisplay, textTexture } from "./text";
 import { kuwaitiDriver } from "./characters";
 import { RIG } from "./rig";
@@ -91,6 +92,8 @@ export interface CarColors {
    * reads the plan now instead of the indices.
    */
   trike?: boolean;
+  /** A finished imported model that is the whole car (public/models/<name>.glb), see wholecar.ts. */
+  whole?: string;
   /** Gold rims (garage mod). */
   goldRims?: boolean;
   /** The wheel the car was DELIVERED on, when it came with its own.
@@ -7337,6 +7340,8 @@ function buildWheel(
 }
 
 export function createCar(colors: CarColors): THREE.Group {
+  // A finished imported model is the whole car: it skips the profile-and-trim build.
+  if (colors.whole) return createWholeCar({ whole: colors.whole, body: colors.body ?? 0x808080, lengthM: colors.lengthM, name: colors.name });
   const group = new THREE.Group();
   // The engine yaws, pitches and rolls the shell on this node. Yaw has
   // to be the outermost of the three or the hub solve is wrong at every

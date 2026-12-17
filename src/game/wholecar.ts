@@ -1,0 +1,161 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { assetUrl } from "./cdn";
+import { BODY_EULER_ORDER } from "./suspension";
+
+/**
+ * A car that is a finished model rather than a profile plus trim.
+ *
+ * Every other car here is a lofted shell with lamps, grille, mirrors and kit
+ * hung off per-style anchor numbers (cars.ts). A model that comes with its own
+ * lamps, bumpers and mirrors cannot be fitted to those, so it takes its own
+ * path: the file IS the car, its four wheels are separate nodes so the engine
+ * can spin and steer them, and the game still decides the colours (paint,
+ * glass, lamps) by the material names the file carries.
+ *
+ * It returns synchronously with the same contract createCar gives the engine
+ * (the wheels array, wheelPlan, wheelR, the lamp materials the engine drives),
+ * filled in as soon as the file arrives. Until then the car is an empty
+ * group of four empty wheels: it drives, it just is not drawn.
+ */
+
+export interface WholeCarColors {
+  /** File under public/models, without the extension: "whole-supra". */
+  whole: string;
+  /** Paint colour, 0xRRGGBB. */
+  body: number;
+  lengthM?: number;
+  name?: string;
+}
+
+const files = new Map<string, Promise<THREE.Group | null>>();
+
+function fetchModel(file: string): Promise<THREE.Group | null> {
+  let p = files.get(file);
+  if (!p) {
+    p = new Promise((resolve) => {
+      new GLTFLoader().load(
+        assetUrl(`/models/${file}.glb`),
+        (gltf) => resolve(gltf.scene),
+        undefined,
+        () => resolve(null)
+      );
+    });
+    files.set(file, p);
+  }
+  return p;
+}
+
+/** The wheels' places in the engine's order: the two steering wheels first (the
+ *  one on the -X side, then +X), then the two driven ones. */
+const ORDER = ["wheel-front-right", "wheel-front-left", "wheel-rear-right", "wheel-rear-left"];
+
+export function createWholeCar(colors: WholeCarColors): THREE.Group {
+  const group = new THREE.Group();
+  group.rotation.order = BODY_EULER_ORDER;
+  const wheels: THREE.Group[] = ORDER.map(() => new THREE.Group());
+
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: colors.body, metalness: 0.35, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06,
+  });
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xf2ead2, emissive: 0xfff2cc, emissiveIntensity: 0.25, roughness: 0.1 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x7a0606, emissive: 0xff1a10, emissiveIntensity: 0.35, roughness: 0.2 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0b1118, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.55,
+  });
+  const tyreMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.9, metalness: 0 });
+
+  group.userData.wheels = wheels;
+  group.userData.bodyMat = bodyMat;
+  group.userData.headMat = headMat;
+  group.userData.tailMat = tailMat;
+  group.userData.tailCoreMat = tailMat;
+  group.userData.headGlowMats = [] as THREE.SpriteMaterial[];
+  group.userData.tailGlowMats = [] as THREE.MeshBasicMaterial[];
+  group.userData.reflectMats = [] as THREE.Material[];
+  group.userData.lampPositions = [new THREE.Vector3(-0.62, 0.62, 1.9), new THREE.Vector3(0.62, 0.62, 1.9)];
+  group.userData.envScale = 1;
+  group.userData.wheelR = 0.33;
+  group.userData.lengthM = colors.lengthM ?? 4.5;
+  group.userData.wholeCar = colors.whole;
+  group.userData.wheelPlan = { front: 2, wheelbase: 2.5, track: 1.5 };
+
+  void fetchModel(colors.whole).then((src) => {
+    if (!src) {
+      group.userData.wholeCarVerdict = "file missing or unreadable";
+      return;
+    }
+    const model = src.clone(true);
+    model.updateMatrixWorld(true);
+    // Colours by name: the game decides what each surface looks like.
+    model.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const swap = (m: THREE.Material): THREE.Material => {
+        const n = m.name.split(".")[0];
+        if (n === "paint") return bodyMat;
+        if (n === "glass") return glassMat;
+        if (n === "tire") return tyreMat;
+        if (n === "headlamp-lens") return headMat;
+        if (n === "taillamp-lens") return tailMat;
+        return m;
+      };
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+    });
+    // The wheels: each node is moved onto a wheel group at its own centre, so the group's
+    // rotation.x is the spin and rotation.y the steer.
+    let wheelR = 0;
+    const centres: THREE.Vector3[] = [];
+    ORDER.forEach((name, i) => {
+      const node = model.getObjectByName(name) as THREE.Mesh | undefined;
+      if (!node) return;
+      const box = new THREE.Box3().setFromObject(node);
+      const c = box.getCenter(new THREE.Vector3());
+      wheelR = Math.max(wheelR, (box.max.y - box.min.y) / 2);
+      centres[i] = c;
+      const g = wheels[i];
+      g.position.copy(c);
+      node.removeFromParent();
+      node.position.set(0, 0, 0);
+      node.rotation.set(0, 0, 0);
+      node.scale.set(1, 1, 1);
+      g.add(node);
+    });
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    for (const g of wheels) group.add(g);
+    group.add(model);
+    // Facts the engine reads about the car.
+    if (wheelR > 0) group.userData.wheelR = wheelR;
+    const fl = centres[1], fr = centres[0], rl = centres[3], rr = centres[2];
+    if (fl && fr && rl && rr) {
+      group.userData.wheelPlan = {
+        front: 2,
+        wheelbase: (fl.z + fr.z) / 2 - (rl.z + rr.z) / 2,
+        track: Math.abs((rl.x - rr.x)),
+      };
+    }
+    const H = box.max.y - box.min.y;
+    group.userData.dims = {
+      nose: box.max.z, tail: box.min.z, roof: [(box.max.z + box.min.z) / 2 - 0.3, box.max.y],
+      noseTopY: 0.5 * H, grilleY: 0.32 * H, beltY: 0.68 * H, hoodY: 0.6 * H, tailY: 0.55 * H, deckY: 0.66 * H,
+      mirror: [0.03, 0.72 * H, 0.35], dashY: 0.72 * H, wiperZ: 0.45, bPillar: [0.8, 0.85 * H, -0.5], creaseY: 0.5 * H,
+    };
+    // The lamps: where the lens meshes actually are.
+    const lamps: THREE.Vector3[] = [];
+    model.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      if (mats.includes(headMat)) {
+        const b = new THREE.Box3().setFromObject(m);
+        lamps.push(new THREE.Vector3(b.min.x, (b.min.y + b.max.y) / 2, b.max.z), new THREE.Vector3(b.max.x, (b.min.y + b.max.y) / 2, b.max.z));
+      }
+    });
+    if (lamps.length >= 2) group.userData.lampPositions = lamps;
+    group.userData.wholeCarVerdict = "loaded";
+  });
+  return group;
+}

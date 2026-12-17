@@ -20,3 +20,5 @@
 !wheel-6.glb
 !police.glb
 !driver.glb
+# A finished imported car (wholecar.ts), made by tools/blender/import_blend_cars.py --whole.
+!whole-*.glb
