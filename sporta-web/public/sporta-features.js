@@ -312,12 +312,14 @@
   } catch (e) {}
 })()
 
-/* Brands on the storefront (2026-11-02): a brand header on /shop?brand=<slug>,
- * a link from the product page's maker mark to that page, and a fit guard for
- * the home strip's text-only tiles. One block because all three read the same
- * public list, fetched once per page load: /api/api.php?r=brands (slug,
- * name_en, name_ar, has_logo, logo_v, products = how many LISTED products
- * carry the brand). It is no-store and tiny — the logo bytes are never in it.
+/* Brands on the storefront (2026-11-02): a brand header on /shop?brand=<slug>
+ * and a link from the product page's maker mark to that page. One block
+ * because both read the same public list, fetched once per page load:
+ * /api/api.php?r=brands (slug, name_en, name_ar, has_logo, logo_v, products =
+ * how many LISTED products carry the brand). It is no-store and tiny — the logo
+ * bytes are never in it. The home strip's fit guard (fitStrip, 2026-11-02) was
+ * retired on 2026-12-17: the React home strip (src/components/BrandStrip.jsx)
+ * renders no .brand-bar__item, so it never ran on the live site.
  *
  * 1. /shop?brand=<slug> already filters the grid, but said nothing about WHICH
  *    brand, had no way back, and for a brand with nothing tagged showed only
@@ -333,9 +335,6 @@
  *    never moved (moving a node React owns is how a later re-render throws).
  *    Not added while the brand has no listed products: a link to an empty
  *    page is worse than no link.
- * 3. sporta-images.css sets the strip's text tiles in capitals in English; a
- *    long name ("EYESPORTWEAR") would then be wider than its 132px tile, so
- *    any tile that overflows gets a smaller font-size, measured, never guessed.
  *
  * DOM is built with createElement/textContent only: brand names come from the
  * database and are never parsed as HTML. Every step is wrapped so a failure
@@ -346,7 +345,6 @@
   try {
   var BANNER = 'sporta-brand-banner'
   var PLATE = 'data-sporta-plate-link'
-  var FIT = 'data-sporta-fit'
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩'
   var T = {
     en: { eyebrow: 'Brand', all: 'All brands', browse: 'Browse the full collection', site: 'Sporta', shop: 'Shop ' },
@@ -712,31 +710,7 @@
   }
   function mountMark() { dropMarks() }
 
-  // ---------------------------------------------- 3. home strip: fit the text
-  function fitStrip() {
-    var spans = document.querySelectorAll('.brand-bar__item > span')
-    var en = lang() === 'en'
-    for (var i = 0; i < spans.length; i++) {
-      var s = spans[i]
-      if (!en) { if (s.hasAttribute(FIT)) { s.style.fontSize = ''; s.removeAttribute(FIT) } continue }
-      var item = s.parentNode
-      var key = s.textContent + '|' + item.clientWidth
-      if (s.getAttribute(FIT) === key) continue
-      s.style.fontSize = ''
-      var cs = getComputedStyle(item)
-      var room = item.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 4
-      var r = document.createRange()
-      r.selectNodeContents(s)
-      var w = r.getBoundingClientRect().width
-      if (room > 0 && w > room) {
-        var fs = parseFloat(getComputedStyle(s).fontSize) || 15
-        s.style.fontSize = Math.max(10, Math.floor(fs * room / w * 2) / 2) + 'px'
-      }
-      s.setAttribute(FIT, key)
-    }
-  }
-
-  // ------------------------------------- 4. /about: the brand names are live
+  // ------------------------------------- 3. /about: the brand names are live
   /* The About page (a compiled React page, no source here) names the brands in
    * three sentences — the lead under the title, the "Brands worth training in"
    * card, and the answer to "Which brands do you carry?" — plus the same FAQ
@@ -929,7 +903,6 @@
     try { mountBanner() } catch (e) {}
     try { mountPlates() } catch (e) {}
     try { mountMark() } catch (e) {}                       // BRANDMARK-1118
-    try { fitStrip() } catch (e) {}
     try { mountAbout() } catch (e) {}
   }
   var queued = false
@@ -970,12 +943,8 @@
     window.addEventListener('popstate', schedule)
     window.addEventListener('resize', schedule)
     try {
-      // A web font arriving changes every width the fit guard measured.
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
-        var s = document.querySelectorAll('[' + FIT + ']')
-        for (var i = 0; i < s.length; i++) s[i].removeAttribute(FIT)
-        schedule()
-      })
+      // A web font arriving can change what the blocks above measured.
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { schedule() })
     } catch (e) {}
   }
   try {

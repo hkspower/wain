@@ -3,9 +3,7 @@
 // WHY THIS EXISTS. The live storefront and admin are a compiled build whose
 // source is not in this repo, so brand work reaches them only through the
 // add-on files the live index.html already loads:
-//   public/sporta-features.js     /shop?brand=<slug> banner, product plate link,
-//                                 home strip fit guard
-//   public/sporta-images.css      home strip text tiles as wordmarks (English)
+//   public/sporta-features.js     /shop?brand=<slug> banner, product plate link
 //   public/sporta-admin-brands.js /backends Brands: Remove (slug fix), counts,
 //                                 "Tag products with a brand" panel
 //   public/sporta-admin-knet.css  focus/hover for that panel
@@ -132,13 +130,6 @@ function adminProducts() {
 // ------------------------------------------------------- the fake compiled app
 const FIXTURE_CSS = `
 body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#0f172a}
-.brand-bar{background:rgb(23,26,30);padding:16px}
-.campaign-brand-bar__heading{display:flex;justify-content:space-between;color:#fff}
-.brand-bar__track{display:flex;gap:12px;list-style:none;margin:0;padding:0;overflow-x:auto}
-.brand-bar__item{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:132px;height:68px;padding:0 12px;
-  border:1px solid rgba(255,255,255,.18);border-radius:14px;color:#fff;font-size:15px;font-weight:800;letter-spacing:normal;
-  text-transform:none;text-decoration:none;overflow:hidden;flex:none}
-.brand-bar__logo{max-width:100%;max-height:100%;object-fit:contain;filter:grayscale(1) brightness(0) invert(1)}
 .catalog{padding:16px}
 .catalog-filters{display:flex;flex-wrap:wrap;gap:8px}
 .catalog-filter{min-height:44px;padding:0 16px;border:1px solid #cbd5e1;border-radius:999px;background:#fff}
@@ -166,16 +157,9 @@ const FIXTURE_JS = `
   var LOGO = ${JSON.stringify(DATA_URI)}
   function en() { return document.documentElement.lang === 'en' }
   function fx(name) { return new URLSearchParams(location.search).get('fx') === name }
+  // The home strip is the React build's own (BrandStrip.jsx); the add-ons draw nothing here.
   function home() {
-    var tiles = BRANDS.map(function (b) {
-      return b[3]
-        ? '<li><a class="brand-bar__item" aria-label="' + b[1] + '" href="/shop?brand=' + b[0] + '"><img class="brand-bar__logo" alt="" width="144" height="64" loading="lazy" decoding="async" src="/api/api.php?r=brand_logo&slug=' + b[0] + '&v=x"></a></li>'
-        : '<li><a class="brand-bar__item" aria-label="' + b[1] + '" href="/shop?brand=' + b[0] + '" data-discover="true"><span dir="auto">' + (en() ? b[1] : b[2]) + '</span></a></li>'
-    })
-    if (fx('arabictile')) tiles.push('<li><a class="brand-bar__item" aria-label="x" href="/shop?brand=sporta"><span dir="auto">سبورتا</span></a></li>')
-    return '<section class="brand-bar campaign-brand-bar campaign-brand-bar--sticky" aria-labelledby="brand-bar-title"><div class="campaign-brand-bar__heading">' +
-      '<h2 id="brand-bar-title">' + (en() ? 'Brands we trust' : 'ماركات نثق بها') + '</h2><a class="brand-bar__cta" href="/shop">' + (en() ? 'Explore brands' : 'استكشف الماركات') + '</a></div>' +
-      '<ul class="brand-bar__track">' + tiles.join('') + '</ul></section>'
+    return '<main class="home"><h1>Sporta</h1></main>'
   }
   function shop() {
     var brand = new URLSearchParams(location.search).get('brand')
@@ -668,36 +652,15 @@ head("no maker's mark on the product photo")
   await pg.close()
 }
 
-// ======================================================== 4. the home strip
-head('home strip text tiles')
+// ================================================== 4. the home page
+// The home strip's text-tile checks were retired on 2026-12-17 with fitStrip: the
+// React strip renders no .brand-bar__item. What stays: the add-ons never fetch brands on home.
+head('home page: the add-ons fetch no brands')
 {
   reset()
-  let pg = await open('/?lang=en&fx=arabictile')
-  const tiles = (p) => p.evaluate(() => [...document.querySelectorAll('.brand-bar__item')].map((a) => {
-    const s = a.querySelector(':scope > span'), img = a.querySelector('img')
-    if (img) return { logo: true, filter: getComputedStyle(img).filter, ls: getComputedStyle(a).letterSpacing }
-    const cs = getComputedStyle(s), ia = getComputedStyle(a)
-    const range = document.createRange(); range.selectNodeContents(s)
-    const room = a.clientWidth - parseFloat(ia.paddingLeft) - parseFloat(ia.paddingRight)
-    return { text: s.textContent, tt: cs.textTransform, ls: cs.letterSpacing, fs: parseFloat(cs.fontSize), fits: range.getBoundingClientRect().width <= room + 0.5 }
-  }))
-  let t = await tiles(pg)
-  await shot(pg, 'strip-en', '.brand-bar')
-  const latin = t.filter((x) => !x.logo && /^[A-Za-z]+$/.test(x.text))
-  is(latin.length === 5 && latin.every((x) => x.tt === 'uppercase'), 'English: every Latin text tile is in capitals', latin.map((x) => x.text).join(' '))
-  is(latin.every((x) => Math.abs(parseFloat(x.ls) - 0.06 * x.fs) < 0.05), 'tracked at 0.06em', latin.map((x) => x.ls).join(' '))
-  is(t.filter((x) => !x.logo).every((x) => x.fits), 'and every one still fits its 132px tile ("EYESPORTWEAR" shrinks)',
-    t.filter((x) => !x.logo).map((x) => `${x.text}:${x.fs}`).join(' '))
-  is(latin.find((x) => x.text === 'Gymshark').fs === 15, 'a name that fits keeps its 15px')
-  const arTile = t.find((x) => !x.logo && x.text === 'سبورتا')
-  is(arTile && arTile.tt === 'none' && arTile.ls === 'normal', 'an Arabic name on the English page is never letter-spaced', arTile && arTile.ls)
-  is(t.filter((x) => x.logo).length === 2 && t.filter((x) => x.logo).every((x) => x.filter === 'grayscale(1) brightness(0) invert(1)'),
-    'logo tiles untouched (still made white by their filter)')
+  let pg = await open('/?lang=en')
   await pg.evaluate(() => window.fxLang('ar'))
   await settle(pg)
-  t = await tiles(pg)
-  is(t.filter((x) => !x.logo).every((x) => x.tt === 'none' && x.ls === 'normal' && x.fs === 15), 'Arabic: no capitals, no tracking, no shrinking',
-    t.filter((x) => !x.logo).map((x) => `${x.ls}/${x.fs}`).join(' '))
   is(!state.hits['api:brands'], 'the home page does not fetch r=brands')
   await pg.close()
 }
