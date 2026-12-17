@@ -113,7 +113,7 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top", "fender", "frontbumper", "cabin"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top", "fender", "frontbumper", "cabin", "headlamp"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
 ap.add_argument("--cabin-y", type=float, default=0.47, help="cabin shot: camera position along the car from the nose (0-1)")
@@ -272,6 +272,22 @@ def studio(mn, mx, car_id=None):
         v = studio_def.view_dir(180.0 - 16.0, 6.0)
         dist = 3.0
         loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
+    if args.shot == "headlamp":
+        # Close on the near headlamp, a little from the flank and above: the lens and its
+        # glow, aimed at the centre of the headlamp-lens geometry (so the same shot works on
+        # any car, whatever its nose is shaped like).
+        pts = []
+        for o in bpy.data.objects:
+            if o.type != "MESH" or not o.material_slots:
+                continue
+            if any(sl.material and sl.material.name.split(".")[0] == "headlamp-lens" for sl in o.material_slots):
+                pts += [o.matrix_world @ Vector(c) for c in o.bound_box]
+        if pts:
+            lc = Vector((sum(p.x for p in pts) / len(pts), sum(p.y for p in pts) / len(pts), sum(p.z for p in pts) / len(pts)))
+            aim = (float(lc.x), float(lc.y), float(lc.z))
+            v = studio_def.view_dir(40.0, 10.0)
+            dist = 2.6
+            loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "frontbumper":
         # Close on the nose, low: the front bumper, its splitter and intakes,
         # under the lamps (nose = -Y). The mirror of the "bumper" shot.
