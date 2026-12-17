@@ -1028,6 +1028,8 @@ export const CARS: CarModel[] = [
     // at any price until every legend on the roster has been beaten,
     // which is the only thing in this game that money cannot buy.
     id: "zeta-300-gtr",
+    // The whole body is an imported model, not the shared profile.
+    whole: "whole-r35",
     // All four wheels driven and a factory launch: the quickest thing here off the line, which is the half of the argument the Demon loses.
     zeroTo100s: 2.4,
     // The Z32's grille-less nose kept, with the homologation car's ducts cut into it.
@@ -1042,7 +1044,7 @@ export const CARS: CarModel[] = [
     price: 240000,
     locked: { rivals: 8 },
     engine: "i6-30tt",
-    lengthM: 4.53,
+    lengthM: 4.7,
     tankLitres: 70,
     power: 1.7,
     topSpeedKmh: 405,
@@ -1100,6 +1102,8 @@ export const CARS: CarModel[] = [
   },
   {
     id: "sahara-v12",
+    // The whole body is an imported model, not the shared profile.
+    whole: "whole-bugatti",
     // Design signature: its own wheel, lamps and details.
     rims: "gold",
     rimInch: 20,
@@ -1118,7 +1122,7 @@ export const CARS: CarModel[] = [
     style: "zx",
     price: 96000,
     engine: "v8-57",
-    lengthM: 4.62,
+    lengthM: 4.6,
     tankLitres: 90,
     power: 1.62,
     topSpeedKmh: 385,
@@ -1129,6 +1133,8 @@ export const CARS: CarModel[] = [
   },
   {
     id: "falcon-720",
+    // The whole body is an imported model, not the shared profile.
+    whole: "whole-porsche",
     // Design signature: its own wheel, lamps and details.
     rims: "black",
     rimInch: 20,
@@ -1145,7 +1151,7 @@ export const CARS: CarModel[] = [
     style: "zx",
     price: 71000,
     engine: "v8-57",
-    lengthM: 4.54,
+    lengthM: 4.5,
     tankLitres: 72,
     power: 1.5,
     topSpeedKmh: 360,
@@ -1218,6 +1224,8 @@ export const CARS: CarModel[] = [
   },
   {
     id: "kaiju-r",
+    // The whole body is an imported model, not the shared profile.
+    whole: "whole-r34",
     // Design signature: its own wheel, lamps and details.
     rims: "bronze",
     rimInch: 18,
@@ -1361,6 +1369,8 @@ export const CARS: CarModel[] = [
   },
   {
     id: "hawally-2t",
+    // The whole body is an imported model, not the shared profile.
+    whole: "whole-dodge",
     // Design signature: its own wheel, lamps and details.
     rims: "steel",
     rimInch: 15,
@@ -1376,7 +1386,7 @@ export const CARS: CarModel[] = [
     kit: "street",
     price: 16000,
     engine: "i4-20t",
-    lengthM: 4.56,
+    lengthM: 4.8,
     tankLitres: 55,
     power: 1.12,
     topSpeedKmh: 240,
@@ -1413,6 +1423,8 @@ export const CARS: CarModel[] = [
   },
   {
     id: "jahra-pickup",
+    // The whole body is an imported model, not the shared profile.
+    whole: "whole-ford",
     // Design signature: its own wheel, lamps and details.
     rims: "black",
     rimInch: 17,
@@ -1442,7 +1454,7 @@ export const CARS: CarModel[] = [
     // The real fix is an authored pickup profile, longer and narrower
     // than the sedan it borrows; until then this is the best the shell
     // can be.
-    lengthM: 5.16,
+    lengthM: 5.0,
     tankLitres: 80,
     power: 1.0,
     topSpeedKmh: 195,
@@ -1453,6 +1465,8 @@ export const CARS: CarModel[] = [
   },
   {
     id: "sharq-hatch",
+    // The whole body is an imported model, not the shared profile.
+    whole: "whole-mini",
     // Design signature: its own wheel, lamps and details.
     rims: "silver",
     rimInch: 15,
@@ -1474,7 +1488,7 @@ export const CARS: CarModel[] = [
     kit: "street",
     price: 2200,
     engine: "i4-16",
-    lengthM: 3.95,
+    lengthM: 3.9,
     tankLitres: 42,
     power: 0.98,
     topSpeedKmh: 203,
