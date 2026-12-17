@@ -1701,6 +1701,13 @@ if ($r === 'products_all') {
         : [];
     foreach ($rows as &$fr) $fr['fabric'] = store_fabric_decode($fabricBySlug[$fr['slug']] ?? null);
     unset($fr);
+    // The cut a product is made in (fit.mysql.sql): null is automatic. Its own query, only once the column exists.
+    require_once __DIR__ . '/fit-cut.php';
+    $cutBySlug = store_column_exists($db, 'products', 'fit_cut')
+        ? $db->query('select slug, fit_cut from products where fit_cut is not null')->fetchAll(PDO::FETCH_KEY_PAIR)
+        : [];
+    foreach ($rows as &$fc) $fc['fit_cut'] = store_fit_cut_decode($cutBySlug[$fc['slug']] ?? null);
+    unset($fc);
     // Which products the shop LISTS, and what each hidden one lacks (product-listable.php: name, price, SKU, photo). Added to every row; the
     // admin's product editor ignores keys it does not know, and the Catalogue screen's "Hidden from the shop" list reads them.
     require_once __DIR__ . '/product-listable.php';
@@ -1830,6 +1837,11 @@ if ($r === 'product_save' && $method === 'POST') {
     // KWD has exactly three, and a price that arrives as 10.5 must be stored
     // as 10.500 or the fils quietly disappear.
     $price = store_product_money($b['price'] ?? null, 'price');
+    // The cut (fit.mysql.sql). Absent or null = automatic (the key is left as it is when the request does not name it).
+    require_once __DIR__ . '/fit-cut.php';
+    $fitSent = array_key_exists('fit_cut', $b);
+    [$fitCut, $fitErr] = store_fit_cut_input($b['fit_cut'] ?? null);
+    if ($fitErr !== null) store_fail($fitErr);
     $active = array_key_exists('active', $b) ? $b['active'] : true;
     if (!is_bool($active) && $active !== 0 && $active !== 1) store_fail('invalid_active');
     $active = (int)(bool)$active;
@@ -1929,6 +1941,9 @@ if ($r === 'product_save' && $method === 'POST') {
         $desc[$key] = $typed === '' ? null : $typed;
     }
 
+    // The cut needs the column (fit.mysql.sql). Asked for and missing: refused, never silently dropped.
+    $fitColumn = store_column_exists($db, 'products', 'fit_cut');
+    if ($fitSent && $fitCut !== null && !$fitColumn) store_fail('fit_not_migrated', 409);
     try {
         if ($id > 0) {
             $db->beginTransaction();
@@ -1941,6 +1956,7 @@ if ($r === 'product_save' && $method === 'POST') {
                         $desc['desc_ar'], $price, $salePrice, $saleFrom, $saleTo,
                         $featured, $featuredSort, $category, $brandSlug,
                         $mainImage, $extraImages, $active, $id]);
+            if ($fitSent && $fitColumn) $db->prepare('update products set fit_cut = ? where id = ?')->execute([$fitCut, $id]);
             // THE SIZES AND STOCK FOLLOW THE SLUG. product_variants is keyed on the
             // slug (no foreign key), so renaming a product left its sizes behind: the
             // public stock list lost them, the admin Stock screen lost them, and the
@@ -1961,6 +1977,7 @@ if ($r === 'product_save' && $method === 'POST') {
                         $featured, $featuredSort, $category, $brandSlug,
                         $mainImage, $extraImages, $active]);
             $id = (int)$db->lastInsertId();
+            if ($fitSent && $fitColumn) $db->prepare('update products set fit_cut = ? where id = ?')->execute([$fitCut, $id]);
         }
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
@@ -1976,6 +1993,13 @@ if ($r === 'product_save' && $method === 'POST') {
     // screen showed as saved. Say so instead.
     $row = $q->fetch();
     if (!$row) store_fail('product_not_found', 404);
+    // The cut, read back the same way products_all reads it (null when the column is not there yet).
+    $row['fit_cut'] = null;
+    if ($fitColumn) {
+        $fq = $db->prepare('select fit_cut from products where id = ?');
+        $fq->execute([$id]);
+        $row['fit_cut'] = store_fit_cut_decode($fq->fetchColumn() ?: null);
+    }
     store_out($row);
 }
 

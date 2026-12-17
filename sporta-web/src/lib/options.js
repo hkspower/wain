@@ -71,7 +71,11 @@ export function fitsFor(product) {
   if (!product || NO_FIT.has(product.category)) return null
   const garment = GARMENT_BY_SLUG[product.slug]
   const spec = FIT_BY_GARMENT[garment] ?? guessFromName(product) ?? FIT_DEFAULT
-  return { options: FITS.filter((f) => spec.fits.includes(f.id)), default: spec.default }
+  // THE OWNER'S CUT (products.fit_cut, set in the product editor) is the default, and it is always offered even when the
+  // garment's own list did not have it. null = automatic: the list and default above, unchanged.
+  const cut = product.fit_cut && FITS.some((f) => f.id === product.fit_cut) ? product.fit_cut : null
+  const ids = cut && !spec.fits.includes(cut) ? [...spec.fits, cut] : spec.fits
+  return { options: FITS.filter((f) => ids.includes(f.id)), default: cut ?? spec.default }
 }
 
 // Products outside the AHED range have no garment field, so the name is the

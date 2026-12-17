@@ -378,6 +378,8 @@ function fromApi(row) {
     on_sale: !!row.on_sale,
     // Added in the last 30 days (the API decides; see api.php).
     is_new: !!row.is_new,
+    // The cut the owner set (api.php): null is automatic.
+    fit_cut: row.fit_cut ?? null,
     featured: !!row.featured,
     featured_sort: Number(row.featured_sort ?? 0),
     category: row.category,

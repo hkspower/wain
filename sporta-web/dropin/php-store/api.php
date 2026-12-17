@@ -147,6 +147,11 @@ if ($r === 'products') {
     // The composition is read by its own query, and only once the migration (fabric.mysql.sql) has run: a database without the
     // column never sees a query that names it, so the products API cannot break on it. The main query below is unchanged.
     require_once __DIR__ . '/fabric.php';
+    require_once __DIR__ . '/fit-cut.php';
+    // The cut is read by its own query too, and only once fit.mysql.sql has run: no query names the column before it exists.
+    $cutBySlug = store_column_exists($db, 'products', 'fit_cut')
+        ? $db->query('select slug, fit_cut from products where fit_cut is not null')->fetchAll(PDO::FETCH_KEY_PAIR)
+        : [];
     $fabricBySlug = store_column_exists($db, 'products', 'fabric')
         ? $db->query('select slug, fabric from products where fabric is not null')->fetchAll(PDO::FETCH_KEY_PAIR)
         : [];
@@ -203,6 +208,7 @@ if ($r === 'products') {
         $row['no_exchange'] = (bool)$row['no_exchange'];
         // The composition as a list: [{material, percent|null}], or null when the product states none.
         $row['fabric'] = store_fabric_decode($fabricBySlug[$row['slug']] ?? null);
+        $row['fit_cut'] = store_fit_cut_decode($cutBySlug[$row['slug']] ?? null);
         unset($row['sale_price'], $row['sale_starts_at'], $row['sale_ends_at']);
     }
     unset($row);

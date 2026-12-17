@@ -29,6 +29,7 @@
 --   12. admin-passcode.mysql.sql the admin device passcode columns
 --   13. fabric.mysql.sql   the fabric a product is made of, with optional percentages
 --   14. loyalty.mysql.sql  loyalty points earned on paid orders (phase 1: earning only)
+--   15. fit.mysql.sql      the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic
 
 
 -- ========================================================================
@@ -1617,3 +1618,20 @@ create table if not exists loyalty_points (
   unique key uq_loyalty_order (order_id),
   key idx_loyalty_customer (customer_account_id, created_at)
 ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+
+
+-- ========================================================================
+-- fit.mysql.sql — the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic
+-- ========================================================================
+
+-- ===========================================================================
+-- Sporta — the cut a product is made in (normal, slim, loose, oversize, boxy, tank), set by the owner.
+--
+-- Additive. `if not exists`, so importing it twice changes nothing. NULL means "automatic": the shop keeps the cut it
+-- already derives from the garment (scripts/options: FIT_BY_GARMENT). The value is checked by the server (admin.php
+-- product_save and api.php), never by a database CHECK, so an unknown cut cannot reach a row.
+-- ===========================================================================
+
+-- No `after` clause, on purpose: the column is appended, so every database that runs this (or install.mysql.sql) ends up
+-- with the same column order, and the schema records (ops/db/expected-schema.json) do not shift the columns after it.
+alter table products add column if not exists fit_cut varchar(10) null;

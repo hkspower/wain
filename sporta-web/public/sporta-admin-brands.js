@@ -14176,6 +14176,7 @@
       none: 'No product matches.', loading: 'Loading…', readFail: 'Could not read the products. Try again.', close: 'Close', save: 'Save product', saving: 'Saving…',
       saved: 'Saved. Refresh the Inventory to see the change.', nameEn: 'Name (English)', nameAr: 'Name (Arabic)', price: 'Price (KWD)',
       sale: 'Sale price (KWD, optional)', category: 'Category', descEn: 'Description (English)', descAr: 'Description (Arabic)', active: 'In the shop',
+      fit: 'Shape (cut)', fitAuto: 'Automatic (as the garment is cut now)', fitNormal: 'Normal', fitSlim: 'Slim', fitLoose: 'Loose', fitOversize: 'Oversize', fitBoxy: 'Boxy', fitTank: 'Tank top',
       photo: 'Photo', noPhoto: 'No photo file for this product yet. Add one with the photo uploader in the Catalogue.', slug: 'Web name',
       reqName: 'Enter the English name.', nameLong: 'The name is over 160 characters.', badPrice: 'Enter a price above 0, with at most three decimals.',
       badSale: 'The sale price must be above 0 and below the price, or empty.', descLong: 'The description is over 280 characters.',
@@ -14188,6 +14189,7 @@
       none: 'لا يوجد منتج مطابق.', loading: 'جارٍ التحميل…', readFail: 'تعذّرت قراءة المنتجات. حاول مرة أخرى.', close: 'إغلاق', save: 'حفظ المنتج', saving: 'جارٍ الحفظ…',
       saved: 'تم الحفظ. حدّث صفحة المخزون لرؤية التغيير.', nameEn: 'الاسم (إنجليزي)', nameAr: 'الاسم (عربي)', price: 'السعر (دينار)',
       sale: 'سعر التخفيض (دينار، اختياري)', category: 'الفئة', descEn: 'الوصف (إنجليزي)', descAr: 'الوصف (عربي)', active: 'معروض في المتجر',
+      fit: 'الشكل (القصة)', fitAuto: 'تلقائي (كما يُقصّ الصنف الآن)', fitNormal: 'عادي', fitSlim: 'ضيق', fitLoose: 'واسع', fitOversize: 'أوفرسايز', fitBoxy: 'بوكسي', fitTank: 'تانك توب',
       photo: 'الصورة', noPhoto: 'لا يوجد ملف صورة لهذا المنتج بعد. أضف صورة من رافع الصور في الكتالوج.', slug: 'الرابط',
       reqName: 'أدخل الاسم الإنجليزي.', nameLong: 'الاسم أطول من 160 حرفًا.', badPrice: 'أدخل سعرًا أكبر من صفر، بثلاث خانات عشرية كحد أقصى.',
       badSale: 'سعر التخفيض يجب أن يكون أكبر من صفر وأقل من السعر، أو فارغًا.', descLong: 'الوصف أطول من 280 حرفًا.',
@@ -14380,6 +14382,13 @@
     var sale = text(row.sale_price ? String(row.sale_price) : ''); sale.inputMode = 'decimal'
     field('sale', t.sale, sale)
     field('category', t.category, text(row.category, 40))
+    // THE SHAPE (cut): automatic, or one of the six cuts the product page offers. The server refuses any other value.
+    var fitSel = el('select', 'spt-pe-input')
+    ;[['', t.fitAuto], ['normal', t.fitNormal], ['slim', t.fitSlim], ['loose', t.fitLoose], ['oversize', t.fitOversize], ['boxy', t.fitBoxy], ['tank', t.fitTank]].forEach(function (o) {
+      var opt = el('option', null, o[1]); opt.value = o[0]; fitSel.appendChild(opt)
+    })
+    fitSel.value = row.fit_cut || ''
+    field('fit', t.fit, fitSel)
     field('desc_en', t.descEn, area(row.desc_en), true)
     field('desc_ar', t.descAr, area(row.desc_ar), true)
     var cb = el('input'); cb.type = 'checkbox'; cb.checked = String(row.active) === '1' || row.active === true
@@ -14448,6 +14457,7 @@
         featured_sort: Number(row.featured_sort) || 0,
         brand_slug: row.brand_slug || '',
         category: clean(F.category.input.value),
+        fit_cut: F.fit.input.value || null,
         image: row.image || '',
         images: row.images || '',
         active: !!F.active.input.checked

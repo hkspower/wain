@@ -415,7 +415,8 @@
   "updated_at": {"pos":18,"type":"timestamp","null":false,"def":"current_timestamp()","cs":null,"coll":null,"extra":"on update current_timestamp()","gen":null},
   "featured": {"pos":19,"type":"tinyint(1)","null":false,"def":"0","cs":null,"coll":null,"extra":"","gen":null},
   "featured_sort": {"pos":20,"type":"int(11)","null":false,"def":"0","cs":null,"coll":null,"extra":"","gen":null},
-  "fabric": {"pos":21,"type":"varchar(160)","null":true,"def":null,"cs":"utf8mb4","coll":"utf8mb4_unicode_ci","extra":"","gen":null}
+  "fabric": {"pos":21,"type":"varchar(160)","null":true,"def":null,"cs":"utf8mb4","coll":"utf8mb4_unicode_ci","extra":"","gen":null},
+  "fit_cut": {"pos":22,"type":"varchar(10)","null":true,"def":null,"cs":"utf8mb4","coll":"utf8mb4_unicode_ci","extra":"","gen":null}
  },
  "indexes": {"idx_products_brand":{"unique":false,"type":"BTREE","cols":["brand_slug"]},"idx_products_featured":{"unique":false,"type":"BTREE","cols":["featured","featured_sort"]},"PRIMARY":{"unique":true,"type":"BTREE","cols":["id"]},"slug":{"unique":true,"type":"BTREE","cols":["slug"]}},
  "fks": {},

@@ -52,6 +52,7 @@ const PARTS = [
   ['admin-passcode.mysql.sql', 'the admin device passcode columns'],
   ['fabric.mysql.sql', 'the fabric a product is made of, with optional percentages'],
   ['loyalty.mysql.sql', 'loyalty points earned on paid orders (phase 1: earning only)'],
+  ['fit.mysql.sql', 'the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic'],
 ]
 
 const FORBIDDEN = [
