@@ -11,12 +11,17 @@ once, on the server.
 |---|---|
 | Overview | today, last 7 days, orders to pack, cash waiting to be collected, pending / review / failed payments, 14-day revenue bars |
 | Orders | filter (to pack, packed, shipped, delivered, cancelled; paid or not), search name / phone / order number, open an order: items, address, call and WhatsApp the customer, change the order status, mark cash collected |
-| Products | every product with its price and sale; the switch shows or hides it in the shop |
+| Products | every product with its price and sale; the switch shows or hides it in the shop; tap one to edit its names (English and Arabic), descriptions, price, sale price, category and "in the shop", and its sizes with their item codes (pieces, add sizes with their own code) |
 | Stock | every size with its pieces (sold out and low first); receive, return, write off or count pieces with a reason |
 | More | language, the signed-in account, sign out |
 
-Not in this app (still on the website, `/backends`): editing a product's names, price, photos, sizes and shape, discounts,
+Not in this app (still on the website, `/backends`): a product's photos, brand, featured order and **shape (cut)** (the shape needs the
+API release that carries `products.fit_cut`; the column is in the database, the server code is not deployed yet), discounts,
 slides, payments, the CRM and the accounts reports.
+
+An item code is fixed when its size is created (the server has no route to rename one): the app shows it, and lets you type one
+for a NEW size. Saving a product sends the whole row back as the server gave it, so photos, brand, sale dates and the featured
+order are never wiped by an edit.
 
 ## Sign-in
 
@@ -33,7 +38,7 @@ everything below the line was checked on Linux (`flutter analyze`, `flutter test
 ```bash
 cd sporta-admin-app
 flutter pub get
-flutter test                       # 20 checks, no device needed
+flutter test                       # 23 checks, no device needed
 cd ios && pod install && cd ..     # first time
 open ios/Runner.xcworkspace        # set the Team and Bundle Identifier (kw.com.sporta.sportaAdmin) in Signing
 flutter run                        # a plugged-in iPhone or the simulator

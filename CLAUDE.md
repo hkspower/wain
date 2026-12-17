@@ -2068,10 +2068,9 @@ Times UTC. Each release: plan (read-only) first, then apply by full SHA; undo = 
 ## ADMIN APP, IPHONE (2026-12-17, owner: "build full backend app ios", option 1: the admin app) — built, NOT released
 
 `sporta-admin-app/` is a Flutter app (iPhone and Android) for the shop's back office: Overview, Orders (filter, search, open, change status, call / WhatsApp the customer, mark cash collected),
-Products (show or hide), Stock (receive, return, write off, count, with the row version and a reason), More (Arabic / English, sign out). It uses the SAME admin API as `/backends`
+Products (show or hide; edit names, descriptions, price, sale price, category and sizes with item codes; add sizes), Stock (receive, return, write off, count, with the row version and a reason), More (Arabic / English, sign out). It uses the SAME admin API as `/backends`
 (`api/admin.php?r=...`, header `X-Sporta-Admin: 1`, the PHP session cookie kept in the iPhone keychain): **no new server code, no migration, no second backend.** Sign-in handles e-mail +
-password and the MFA code; an account with a temporary password must change it on the website first. Product editing (names, sizes, SKU, photos, shape), discounts, slides, payments and CRM
-stay on the website. Proof: `flutter analyze` (only the "material.dart is deprecated" notes of the Flutter version used here), `flutter test` 20 checks (API client with a fake server, whole app flows
+password and the MFA code; an account with a temporary password must change it on the website first. Photos, brand, featured order and the shape (cut; its server code is not deployed yet) stay on the website, with discounts, slides, payments and CRM. An existing item code cannot be renamed (no server route); product_save is sent the whole row as read. Proof: `flutter analyze` (only the "material.dart is deprecated" notes of the Flutter version used here), `flutter test` 23 checks (API client with a fake server, whole app flows
 against a fake copy of the admin API, Arabic RTL), four mutants each fail the suite. **Not done and not possible on this machine: the iPhone build.** It needs a Mac with Xcode and an Apple
 developer account (`flutter build ipa`; README has the steps). The app was not run on a phone or the simulator, and not tried against the live API (a live sign-in is a POST; live probes stay read-only).
 The app icon is the S mark on charcoal in every iOS size. The Flutter SDK used here is at `/opt/flutter-sdk` (this container only; it is not in the repo).

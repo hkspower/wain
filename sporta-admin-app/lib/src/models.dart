@@ -155,28 +155,38 @@ class Product {
     required this.listed,
     this.salePrice,
     this.category,
+    this.descEn = '',
+    this.descAr = '',
     this.hiddenReasons = const [],
+    this.raw = const {},
   });
 
   final int id;
-  final String slug, nameEn, nameAr;
+  final String slug, nameEn, nameAr, descEn, descAr;
   final double price;
   final double? salePrice;
   final bool active, listed;
   final String? category;
   final List<String> hiddenReasons;
 
+  /// The row exactly as the server sent it. product_save writes the WHOLE row, so every field the app does not edit (photos, brand,
+  /// sale dates, featured order) must go back as it came, or saving a name would wipe them.
+  final Map<String, dynamic> raw;
+
   Product copyWith({bool? active}) => Product(
         id: id,
         slug: slug,
         nameEn: nameEn,
         nameAr: nameAr,
+        descEn: descEn,
+        descAr: descAr,
         price: price,
         salePrice: salePrice,
         active: active ?? this.active,
         listed: listed,
         category: category,
         hiddenReasons: hiddenReasons,
+        raw: raw,
       );
 
   factory Product.fromJson(Map<String, dynamic> j) {
@@ -186,12 +196,15 @@ class Product {
       slug: _str(j['slug']),
       nameEn: _str(j['name_en']),
       nameAr: _str(j['name_ar']),
+      descEn: _str(j['desc_en']),
+      descAr: _str(j['desc_ar']),
       price: _num(j['price']),
       salePrice: sale == null ? null : _num(sale),
       active: _int(j['active']) == 1 || j['active'] == true,
       listed: j['listed'] == true || _int(j['listed']) == 1,
       category: _strOrNull(j['category']),
       hiddenReasons: j['hidden_reasons'] is List ? [for (final r in j['hidden_reasons'] as List) '$r'] : const [],
+      raw: Map<String, dynamic>.from(j),
     );
   }
 }

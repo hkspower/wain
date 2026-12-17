@@ -60,8 +60,17 @@ class FakeShop {
         return _json({'ok': true});
       case 'products_all':
         return _json([
-          {'id': 5, 'slug': 'cloudsoft-top', 'name_en': 'Cloudsoft Top', 'name_ar': 'توب', 'price': 8, 'active': 1, 'listed': true, 'sale_price': null},
+          {
+            'id': 5, 'slug': 'cloudsoft-top', 'name_en': 'Cloudsoft Top', 'name_ar': 'توب', 'desc_en': 'Soft top', 'desc_ar': 'توب ناعم',
+            'price': 8, 'sale_price': null, 'sale_starts_at': null, 'sale_ends_at': null, 'featured': 1, 'featured_sort': 3,
+            'category': 'women', 'brand_slug': 'vanquish', 'image': '/images/products/cloudsoft-top.jpg', 'images': '/images/products/b.jpg',
+            'active': 1, 'listed': true,
+          },
         ]);
+      case 'product_save':
+        return _json({'id': 5});
+      case 'variants_create':
+        return _json({'ok': true});
       case 'product_active':
         return _json({'id': 5, 'slug': 'cloudsoft-top', 'active': 0});
       case 'variants':
@@ -96,6 +105,13 @@ Future<void> settle(WidgetTester tester) async {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// A tall phone screen, so a long form is built whole (a ListView only builds what is on screen).
+void tall(WidgetTester t) {
+  t.view.physicalSize = const Size(800, 3000);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
 }
 
 void main() {
@@ -218,5 +234,67 @@ void main() {
     expect(find.text('الرئيسية'), findsWidgets);
     final dir = Directionality.of(tester.element(find.byType(Scaffold).first));
     expect(dir, TextDirection.rtl);
+  });
+  testWidgets('edit a product: the save sends the whole row, with only the edited fields changed (photos, brand, featured order kept)', (tester) async {
+    tall(tester);
+    final (_, shop) = await boot(tester, signedIn: true);
+    await settle(tester);
+    await tester.tap(find.text('Products').last);
+    await settle(tester);
+    await tester.tap(find.text('Cloudsoft Top'));
+    await settle(tester);
+    expect(find.text('Edit product'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Price (KWD)'), '9.5');
+    await tester.enterText(find.widgetWithText(TextField, 'Name (English)'), 'Cloudsoft Top Pro');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+    final call = shop.log.lastWhere((r) => r.url.queryParameters['r'] == 'product_save');
+    expect(jsonDecode(call.body), {
+      'id': 5, 'slug': 'cloudsoft-top', 'name_en': 'Cloudsoft Top Pro', 'name_ar': 'توب', 'desc_en': 'Soft top', 'desc_ar': 'توب ناعم',
+      'price': '9.500', 'sale_price': '', 'sale_starts_at': '', 'sale_ends_at': '', 'featured': true, 'featured_sort': 3,
+      'brand_slug': 'vanquish', 'category': 'women', 'image': '/images/products/cloudsoft-top.jpg', 'images': '/images/products/b.jpg', 'active': true,
+    });
+  });
+
+  testWidgets('edit a product: a sale price at or above the price, or no Arabic name, is refused on the phone and nothing is sent', (tester) async {
+    tall(tester);
+    final (_, shop) = await boot(tester, signedIn: true);
+    await settle(tester);
+    await tester.tap(find.text('Products').last);
+    await settle(tester);
+    await tester.tap(find.text('Cloudsoft Top'));
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Sale price (KWD, optional)'), '8');
+    await tester.enterText(find.widgetWithText(TextField, 'Name (Arabic)'), '');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle(tester);
+    expect(find.text('The sale price must be above zero and below the price, or empty.'), findsOneWidget);
+    expect(find.text('Type the Arabic name (160 letters at most).'), findsOneWidget);
+    expect(shop.log.where((r) => r.url.queryParameters['r'] == 'product_save'), isEmpty);
+  });
+
+  testWidgets('sizes: the product shows its sizes with their item codes; adding XL sends the size, pieces and the typed code upper-cased', (tester) async {
+    tall(tester);
+    final (_, shop) = await boot(tester, signedIn: true);
+    await settle(tester);
+    await tester.tap(find.text('Products').last);
+    await settle(tester);
+    await tester.tap(find.text('Cloudsoft Top'));
+    await settle(tester);
+    expect(find.text('A-CT-M'), findsOneWidget);
+    expect(find.text('A-CT-L'), findsOneWidget);
+    await tester.ensureVisible(find.text('Add sizes'));
+    await tester.pump();
+    await tester.tap(find.text('Add sizes'));
+    await settle(tester);
+    expect(find.widgetWithText(FilterChip, 'M'), findsNothing); // already exists
+    await tester.tap(find.widgetWithText(FilterChip, 'XL'));
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Pieces · XL'), '4');
+    await tester.enterText(find.widgetWithText(TextField, 'Item code · XL'), 'ct-xl');
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+    await settle(tester);
+    final call = shop.log.lastWhere((r) => r.url.queryParameters['r'] == 'variants_create');
+    expect(jsonDecode(call.body), {'slug': 'cloudsoft-top', 'sizes': [{'size': 'XL', 'stock': 4, 'sku': 'CT-XL'}]});
   });
 }

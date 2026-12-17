@@ -6,6 +6,7 @@ import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'product_edit_screen.dart';
 
 /// The catalogue: every product with its price and whether the shop shows it. The switch hides or shows a product
 /// (`product_active`); editing names, prices and photos stays on the website, where the full editor is.
@@ -101,9 +102,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   itemBuilder: (context, i) {
                     final p = shown[i];
                     return Card(
-                      child: SwitchListTile(
-                        value: p.active,
-                        onChanged: _busy.contains(p.id) ? null : (v) => _toggle(p, v),
+                      child: ListTile(
+                        onTap: () async {
+                          final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ProductEditScreen(product: p)));
+                          if (saved == true) _load();
+                        },
+                        trailing: Switch(value: p.active, onChanged: _busy.contains(p.id) ? null : (v) => _toggle(p, v)),
                         title: Text(s.ar && p.nameAr.isNotEmpty ? p.nameAr : p.nameEn, maxLines: 2, overflow: TextOverflow.ellipsis),
                         subtitle: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                           Text(p.salePrice != null ? '${kwd(p.salePrice!)}  (${kwd(p.price)})' : kwd(p.price)),
