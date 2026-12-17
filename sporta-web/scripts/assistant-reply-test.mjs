@@ -1086,6 +1086,66 @@ for (const lang of ['en', 'ar']) {
   await ctx.close()
 }
 
+// ------------------------------------------------------- J. short screens
+section('J. short and landscape screens: the conversation keeps room and the question box stays reachable')
+// Found by the layout lens of the independent review: the panel is as tall as the screen under the shop's header, and
+// a landscape phone, or a small phone with something in the bag, left the conversation 0-17px of text and cut the
+// question box off (the panel clips; a clipped box cannot be scrolled to). The panel now has a floor of its own chrome
+// plus a readable conversation, and the page scrolls to the box when the screen is that short.
+const BAG = () => { try { localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }])) } catch { /* private window */ } }
+const BAG_AND_TRAY = () => {
+  try {
+    localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }]))
+    sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }]))
+  } catch { /* private window */ }
+}
+async function shortProbe(page) {
+  // the shopper scrolls the page until the question box is at the foot of the screen
+  await page.evaluate(() => document.querySelector('[role="region"] form button[type="submit"]').scrollIntoView({ block: 'end' }))
+  await page.waitForTimeout(900) // the page scrolls smoothly and the shop header slides away while it does
+  return page.evaluate(() => {
+    const panel = document.querySelector('[role="region"]'), pr = panel.getBoundingClientRect()
+    const log = document.querySelector('[data-ai-log]'), lr = log.getBoundingClientRect()
+    const form = panel.querySelector('form'), fr = form.getBoundingClientRect()
+    const send = form.querySelector('button[type="submit"]').getBoundingClientRect()
+    const greeting = document.querySelector('[data-ai-bubble]').getBoundingClientRect()
+    return {
+      logH: Math.round(lr.height), formClip: Math.round(fr.bottom - pr.bottom), sendClip: Math.round(send.bottom - pr.bottom),
+      sendOnScreen: send.bottom <= window.innerHeight + 0.5 && send.top >= document.querySelector('.app-header').getBoundingClientRect().bottom - 0.5, greetCut: Math.round(lr.top - greeting.top), sideways: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+}
+for (const [w, h, init, what, minLog] of [[844, 390, BAG, 'a landscape phone with one item in the bag', 130], [740, 360, null, 'a short landscape phone', 120], [390, 500, BAG_AND_TRAY, 'a short phone with the bag and the order tray', 100], [320, 568, BAG_AND_TRAY, 'a small phone with the bag and the order tray', 100]]) {
+  const { ctx, page } = await open({ w, h, init, answers: [{ body: { reply: 'Yes.' } }] })
+  const r = await shortProbe(page)
+  const tag = `[${w}x${h}]`
+  is(r.logH >= minLog, `${tag} ${what}: the conversation keeps room to read (>= ${minLog}px)`, `${r.logH}px`)
+  is(r.formClip <= 0 && r.sendClip <= 0, `${tag} and the question box and Send are not clipped by the panel`, JSON.stringify([r.formClip, r.sendClip]))
+  is(r.sendOnScreen && !r.sideways, `${tag} and Send can be brought onto the screen, clear of the shop's header, by scrolling the page`, JSON.stringify(r))
+  await ctx.close()
+}
+{
+  // the greeting alone is read from its first line, however short the room
+  const { ctx, page } = await open({ w: 375, h: 553, init: BAG })
+  const r = await shortProbe(page)
+  is(r.greetCut <= 0.5, '[375x553] the greeting is shown from its first line (nothing of its top is cut), with the bag button above the composer', `${r.greetCut}px cut`)
+  await ctx.close()
+}
+{
+  // the cards and the order card under an answer keep the answer's 36rem line from 640px, and so does my own bubble
+  const { ctx, page } = await open({ w: 1280, h: 800, mobile: false, answers: [{ body: CARDS }] })
+  await ask(page, 'hoodies')
+  await page.waitForTimeout(2300)
+  const w = await page.evaluate(() => ({
+    rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    card: Math.round(document.querySelector('[data-ai-row="ai"] article').getBoundingClientRect().width),
+    bubble: Math.round([...document.querySelectorAll('[data-ai-bubble]')].pop().getBoundingClientRect().width),
+    mine: Math.round(document.querySelector('[data-ai-mine]').getBoundingClientRect().width),
+  }))
+  is(w.card <= 36 * w.rem + 1 && w.mine <= 36 * w.rem + 1, 'on a wide screen the product cards and my own bubble are no wider than the answer\'s 36rem line', JSON.stringify(w))
+  await ctx.close()
+}
+
 // ------------------------------------------------------------ mutations
 section('mutation checks: with each rule cut, its own check goes red')
 async function mutant(name, opts, probe) {
@@ -1232,6 +1292,9 @@ await mutant('forced colours: the ring is gone again',
   { forced: true, css: '@media (forced-colors: active){.ai-think{outline:none !important}}', answers: [{ body: { reply: EN }, delay: 1200 }] },
   async ({ page }) => { await ask(page); await page.waitForTimeout(500); return (await page.evaluate(() => getComputedStyle(document.querySelector('[data-ai-thinking]').lastElementChild).outlineStyle)) !== 'solid' })
 
+await mutant('the panel has only its old 16rem floor (a short screen clips the question box again)',
+  { css: '[role="region"][aria-label]{min-height:16rem !important}', w: 844, h: 390, init: BAG },
+  async ({ page }) => { const r = await shortProbe(page); return !(r.logH >= 130 && r.formClip <= 0 && r.sendClip <= 0) })
 await browser.close()
 console.log(`\n${ok} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

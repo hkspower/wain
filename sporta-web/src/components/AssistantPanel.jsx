@@ -238,6 +238,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // the row before stays in sight as context; the last term is how far the scroller's top is above the screen.
       const lift = seenFoot - seenTop > 48 ? Math.max(0, seenTop - r.top) : 0
       sc.scrollTop = Math.max(0, rows.offsetTop + last.offsetTop - 12 - lift)
+    } else if (all.length === 1) {
+      // only the greeting: read it from its first line (an 'end' hold cut its top when the room was short)
+      stick.current = 'top'
+      sc.scrollTop = 0
     } else {
       stick.current = 'end'
       sc.scrollTop = sc.scrollHeight
@@ -292,6 +296,37 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // `reviewing` too: the question box is a new element each time the order sheet closes, and its height was lost
   // (a three-line draft came back as one clipped line until the next keystroke).
   useLayoutEffect(fitBox, [draft, reviewing])
+
+  // THE PANEL'S FLOOR (page variant). The panel is as tall as the screen under the shop's header, and everything that is
+  // not the conversation (the panel's header, the bag and order buttons, the starter questions, the question box and its
+  // counter) is fixed in height, so on a short screen the conversation was what was squeezed: a landscape phone, or a
+  // small phone with something in the bag, left it 0-40px high and the panel (which clips) cut the question box off,
+  // where no scrolling can reach it. The panel now never gets shorter than that chrome plus a readable conversation
+  // (9rem): on a screen that is too short the PAGE scrolls instead. Measured from the elements, not guessed, because
+  // the chrome changes with the bag, the order tray, the starters and the counter.
+  const fitFloor = () => {
+    const panel = panelRef.current
+    const log = listRef.current
+    if (!page || !panel) return
+    if (!log) { panel.style.setProperty('--ai-floor', '0px'); return }
+    let chrome = 0
+    for (const el of panel.children) {
+      if (el === log) continue
+      const cs = getComputedStyle(el)
+      if (cs.display === 'none' || cs.position === 'absolute') continue
+      chrome += el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)
+    }
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    panel.style.setProperty('--ai-floor', `${Math.ceil(chrome + 9 * rem)}px`)
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(fitFloor, [log.length, busy, reviewing, lines.length, cart.count, draft.length >= 450])
+  useEffect(() => {
+    window.addEventListener('resize', fitFloor)
+    document.fonts?.ready?.then(fitFloor).catch(() => {})
+    return () => window.removeEventListener('resize', fitFloor)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // The first measurement is taken with whatever font is on screen at that
   // moment. The shop's Arabic and Latin faces arrive later, and the box kept
   // the old number: measured 64px at rest on a phone where one line is 48.
@@ -459,7 +494,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // On its own page the floor is low on purpose: with a tall one (28rem) the question box was pushed under the
       // fold of a 568px screen, and far under it on a phone held sideways.
       className={page
-        ? 'mx-auto flex h-[calc(100dvh_-_var(--ai-top,10.5rem))] min-h-64 w-full max-w-4xl flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm dark:bg-slate-900 sm:dark:border-slate-700'
+        ? 'mx-auto flex h-[calc(100dvh_-_var(--ai-top,10.5rem))] min-h-[max(16rem,var(--ai-floor,0px))] w-full max-w-4xl flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm dark:bg-slate-900 sm:dark:border-slate-700'
         : 'fixed bottom-24 z-50 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl end-4 dark:border-slate-700 dark:bg-slate-900'}
     >
       <header className={`flex items-center gap-3 border-b border-slate-200 bg-ink py-3.5 dark:border-slate-700 ${GUTTER}`}>
@@ -510,7 +545,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                     English order number in an Arabic conversation (and the reverse)
                     align by its own text rather than by the page. The fill is the
                     logo's own orange (bg-brand is the older, darker one). */}
-                <div dir="auto" data-ai-mine className="inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-brand-bright px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-ink sm:max-w-[75%]">
+                <div dir="auto" data-ai-mine className="inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-brand-bright px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-ink sm:max-w-[min(75%,36rem)]">
                   {m.text}
                 </div>
               </div>
@@ -533,7 +568,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                   </div>
                 </div>
               </div>
-              <div className="sm:ms-9">
+              <div className="sm:ms-9 sm:max-w-[min(100%,36rem)]">
                 {m.speak && <Speaker text={m.text} sig={m.speak} lang={lang} T={T} auto={m.auto} onSilent={() => say(heardOf(m))}
                   onAutoUsed={() => setLog((l) => l.map((x) => (x.id === m.id && x.auto ? { ...x, auto: false } : x)))} />}
                 {/* Only under the LAST line, and never while a question is on its way: an old failure is not something
