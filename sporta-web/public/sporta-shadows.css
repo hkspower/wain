@@ -2167,7 +2167,7 @@ form.sporta-track-form > input.flex-1:focus { outline: 3px solid #b34d00; outlin
 }
 /* [pc-7] */
 html[data-theme="dark"] .storefront-root .product-grid-card .price-card:has(> s) {
-  color: #ff9a52 !important;
+  color: #ff7b17 !important;
 }
 html[data-theme="dark"] .storefront-root .product-grid-card .price-card > s {
   color: #a8b3c0 !important;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { byCategory } from '../lib/products'
 import { useCategories } from '../lib/useCategories'
@@ -76,7 +76,6 @@ export default function Shop() {
   // so /shop?category=men and /shop?category=women are not the same page to a
   // searcher. "All" keeps the shop's own heading.
   const picked = categories.find((c) => c.id === cat && c.id !== 'all')
-  const pageName = picked ? picked.name[lang] : null
 
   // THE LIVE CATALOGUE, not the bundled one. byCategory() reads the bundled
   // list, so a product added in /backends never reached this grid at all —
@@ -84,6 +83,11 @@ export default function Shop() {
   // to. Filtering the live list here is the whole fix; the bundle is still what
   // paints first, inside the hook.
   const { products: catalogue, ready } = useCatalogue()
+
+  // A brand page names the brand. The name comes from the product list itself (each product carries its brand), so the page makes
+  // no extra request; a brand with no listed product yet shows its slug.
+  const brandName = brandSlug ? (catalogue.find((p) => p.brand?.slug === brandSlug)?.brand?.name?.[lang] || brandSlug) : null
+  const pageName = picked ? picked.name[lang] : brandName
 
   const jsonLd = useMemo(
     () =>
@@ -166,9 +170,10 @@ export default function Shop() {
     // cards narrower and cut more product names short. See PRODUCTS PADDING 1220 in CLAUDE.md.
     <section className="mx-auto max-w-7xl px-4 py-12 lg:py-16">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-2 gap-y-3">
-        <div className={picked ? 'flex w-full items-center justify-center gap-2' : 'flex items-center gap-2'}>
-          {/* The visible title is removed; the heading stays for screen readers and search engines. */}
-          <h1 className="sr-only">{pageName || t.shop.h1}</h1>
+        <div className={picked || brandName ? 'flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2' : 'flex items-center gap-2'}>
+          {/* The visible title is removed on the shop and category pages; the heading stays for screen readers and search engines.
+              A BRAND page shows its name: a shopper who opens a brand from the home strip must see which brand it is. */}
+          <h1 className={brandName ? 'w-full text-center text-2xl font-extrabold text-slate-900' : 'sr-only'}>{pageName || t.shop.h1}</h1>
           <p className="text-sm text-slate-600">{t.shop.count(sorted.length)}</p>
           {/* The layout switch (APP FEEL 1220): one 44 px button that names the layout it will switch to and shows that layout's icon. */}
           <button
@@ -181,6 +186,9 @@ export default function Shop() {
           >
             {large ? <IconViewGrid size={20} /> : <IconViewLarge size={20} />}
           </button>
+          {brandName && (
+            <Link to="/shop" className="text-sm font-semibold text-accent underline underline-offset-2">{t.shop.allProducts}</Link>
+          )}
           <span role="status" aria-live="polite" className="sr-only">{announce}</span>
         </div>
         <label className="ms-auto flex items-center gap-2 text-sm font-semibold text-slate-600">

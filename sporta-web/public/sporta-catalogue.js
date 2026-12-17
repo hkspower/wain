@@ -553,7 +553,7 @@
 
   // ------------------------------------------------------------------------------------------------- page painting
   var PW = 1240, PH = 1754, MG = 64
-  var C = { ink: '#171a1e', brand: '#ff7b17', dark: '#b34d00', sand: '#e2dbce', page: '#f6f3ec', white: '#ffffff', mute: '#5b6168', plate: '#efeae0', line: '#ddd5c6', soft: '#b9b2a3' }
+  var C = { ink: '#171a1e', brand: '#ff7b17', dark: '#b34d00', sand: '#e8eaed', page: '#f4f5f7', white: '#ffffff', mute: '#5b6168', plate: '#eef0f3', line: '#dadde2', soft: '#9aa3ad' }
   var REC = null   // the text runs of the page being drawn (the text layer seam); null outside a page
   function rr(g, x, y, w, h, r) {
     g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r)
@@ -1486,7 +1486,7 @@
     '@media (min-width:1100px){.scat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}',
     // The card, the chips and the boxes are drawn white in every theme, so their text is named here (inherited, it would be the page's
     // light text on white in the dark theme).
-    '.scat-card{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid #e2dbce;border-radius:1rem;background:#fff;color:#171a1e}',
+    '.scat-card{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid #dadde2;border-radius:1rem;background:#fff;color:#171a1e}',
     '.scat-badge{color:#171a1e}.scat-sold{color:#fff}',
     '.scat-link{display:flex;flex-direction:column;flex:1;color:inherit;text-decoration:none}',
     '.scat :focus-visible{outline:3px solid #b34d00;outline-offset:2px}',
@@ -1507,7 +1507,7 @@
     '.scat-sizes{margin:0;font-size:.8125rem;display:flex;flex-wrap:wrap;gap:.25rem .5rem;justify-content:center}',
     '.scat-sz-out{opacity:.6}',
     '.scat-empty{padding:3rem 0;text-align:center;font-weight:600;display:grid;gap:1rem;justify-items:center}',
-    '.scat-skel{border:1px solid #e2dbce;border-radius:1rem;background:#fff;overflow:hidden}',
+    '.scat-skel{border:1px solid #dadde2;border-radius:1rem;background:#fff;overflow:hidden}',
     '.scat-skel div{background:#efeae0}.scat-skel .a{aspect-ratio:4/5}.scat-skel .b{height:.875rem;margin:.75rem;border-radius:.5rem}',
     '@keyframes scat-pulse{0%,100%{opacity:1}50%{opacity:.55}}',
     '.scat-skel{animation:scat-pulse 1.4s ease-in-out infinite}',

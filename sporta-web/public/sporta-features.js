@@ -489,7 +489,7 @@
     h.appendChild(hn)
     copy.appendChild(h)
     if (n !== null) {
-      var p = el('p', 'margin:4px 0 0;font-size:14px;line-height:20px;color:#e2dbce')
+      var p = el('p', 'margin:4px 0 0;font-size:14px;line-height:20px;color:#e8eaed')
       p.setAttribute('data-sporta-brand-count', '')
       if (n === 0) {
         // About THIS PAGE, not the stock: a brand with nothing tagged yet may

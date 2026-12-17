@@ -29,7 +29,7 @@ export const LINE_ART =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">' +
-    '<rect width="80" height="80" fill="#E2DBCE"/></svg>',
+    '<rect width="80" height="80" fill="#232830"/></svg>',
   )
 
 // The Tailwind class that fits a product picture into its box. Takes the image

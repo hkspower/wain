@@ -45,7 +45,7 @@ html {
 }
 
 body {
-  /* Warm beige canvas like the live site; dark header/hero/footer sections. */
+  /* Charcoal canvas: the shop is dark only (the beige canvas of the light theme is gone). */
   @apply bg-sand text-slate-900 antialiased;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -401,7 +401,7 @@ p, li, dd, figcaption {
    the one number on a card that has to be legible, was the least legible thing
    on it. Now it is the --accent-text role, which flips with the theme on its
    own. */
-/* THE PRICE IS THE LOGO ORANGE, NOT A TINT. --accent-text on dark is #FF9A52, a paler orange than the logo; the owner asked for one
+/* THE PRICE IS THE LOGO ORANGE, NOT A TINT. --accent-text on dark is the logo orange #FF7B17 (it was a paler #FF9A52); the owner asked for one
    orange (COLOURS-1118). #FF7B17 on the charcoal card is over 7:1. A fixed line height keeps the price row level in Arabic and English:
    the two fonts have different line boxes and the Arabic one sat 2px lower. */
 .price-card {

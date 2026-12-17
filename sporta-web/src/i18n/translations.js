@@ -442,6 +442,7 @@ export const translations = {
       count: (n) => (n === 0 ? 'No products' : n === 1 ? '1 product' : `${n} products`),
       // The layout switch of the products grid (APP FEEL 1220). The button names the layout it will SWITCH TO; the status line
       // (read out once, after a change) names the layout now showing.
+      allProducts: 'All products',
       layoutToLarge: 'Switch to large view',
       layoutToGrid: 'Switch to grid view',
       layoutNowLarge: 'Large view',
@@ -1016,6 +1017,7 @@ export const translations = {
       pickSize: 'اختر المقاس',
       closePick: 'إغلاق',
       count: (n) => (n === 0 ? 'لا توجد منتجات' : arabicDigits(arabicCount(n, ['منتج واحد', 'منتجان', 'منتجات', 'منتجًا']))),
+      allProducts: 'كل المنتجات',
       layoutToLarge: 'التبديل إلى العرض الكبير',
       layoutToGrid: 'التبديل إلى العرض الشبكي',
       layoutNowLarge: 'العرض الكبير',

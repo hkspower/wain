@@ -56,10 +56,14 @@
     var footer = document.querySelector('footer')
     if (!footer) return
     var wa = footer.querySelector('a[href^="https://wa.me/"]')
-    if (!wa || !wa.parentNode) return
+    if (!wa || !wa.parentNode || !wa.parentNode.parentNode) return
+    // The row of round social icons, and the column that holds it (logo, tagline, row). The phone link goes UNDER the row as a
+    // pill of its own. As a sibling inside the row (the first version) it kept the icon's 44 px circle, and "Call us 22091914"
+    // ran over the icons on a phone.
+    var row = wa.parentNode, host = row.parentNode
     var l = lang(), want = labelFor(l)
     var existing = document.getElementById(ID)
-    if (existing && existing.getAttribute('data-lang') === l && existing.getAttribute('data-label') === want && existing.previousElementSibling === wa) return
+    if (existing && existing.getAttribute('data-lang') === l && existing.getAttribute('data-label') === want && existing.previousElementSibling === row && existing.parentNode === host) return
     if (existing) existing.remove()
     var a = wa.cloneNode(true)
     a.id = ID
@@ -69,10 +73,11 @@
     a.setAttribute('data-lang', l)
     a.setAttribute('data-label', want)
     a.removeAttribute('aria-label')            // its name is its text, which follows contact.phone (an attribute would keep the old number)
+    a.className = 'inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 px-5 text-sm font-semibold text-slate-100 transition hover:border-brand-bright hover:text-brand-bright'
     var svgs = a.querySelectorAll('svg, img')
     for (var i = 0; i < svgs.length; i++) svgs[i].remove()
     a.textContent = want
-    wa.parentNode.insertBefore(a, wa.nextSibling)
+    host.insertBefore(a, row.nextSibling)
   }
 
   var queued = false

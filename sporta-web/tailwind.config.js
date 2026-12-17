@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         // Sporta live-site palette (sporta.com.kw): burnt orange on charcoal,
-        // warm beige content sections.
+        // charcoal content sections (the shop is dark only; the beige canvas went with the light theme).
         brand: {
           DEFAULT: '#FF7B17', // the logo orange, for every fill (COLOURS-1118)
           bright: '#FF7B17', // official logo orange (accents/gradients)
@@ -18,8 +18,8 @@ export default {
           card: '#1B2026',
         },
         sand: {
-          DEFAULT: '#E2DBCE', // warm beige
-          light: '#ECE6DB',
+          DEFAULT: '#171A1E', // charcoal, the canvas (was warm beige #E2DBCE)
+          light: '#1B2026', // the card tone (was #ECE6DB)
         },
       },
       fontFamily: {

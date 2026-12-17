@@ -88,7 +88,8 @@ function xrefOk(buf) {
   return /^0000000000 65535 f $/.test(rows[0]) && rows.every((r) => r.length === 19)
 }
 const near = (c, r, g, b, d = 40) => Math.abs(c.r - r) + Math.abs(c.g - g) + Math.abs(c.b - b) <= d
-const PLATE = [239, 234, 224], ORANGE = [255, 123, 23]
+// The palette is charcoal and white now (the beige plate and warm page were removed, 2026-12-18): the plate is the neutral #eef0f3.
+const PLATE = [238, 240, 243], ORANGE = [255, 123, 23]
 
 // ---------------------------------------------------------------------------------------------------- one full analysis
 async function analyse(engine, label, full = true) {
@@ -191,7 +192,7 @@ for (const lang of ['ar', 'en']) {
   is(A.every((a) => a.w > 100 && a.h > 20 && a.x >= 0 && a.x + a.w <= 1241 && a.y >= 0 && a.y + a.h <= 1755), 'every link rectangle lies inside its page')
   const cover = o.rd.pages[0], c2 = o.rd.pages[1]
   is(cover.at(600, 700).r < 40 && near(cover.at(600, 6), ...ORANGE, 30), 'the cover is dark with the orange stripe')
-  is(c2.at(600, 40).r < 40 && near(c2.at(40, 700), 246, 243, 236, 12) && near(c2.at(600, 137), ...ORANGE, 30), 'a content page has the dark band, the orange rule and the warm page')
+  is(c2.at(600, 40).r < 40 && near(c2.at(40, 700), 244, 245, 247, 12) && near(c2.at(600, 137), ...ORANGE, 30), 'a content page has the dark band, the orange rule and the light grey page')
   is(base['photos-' + lang], 'a JPEG, a PNG and a WebP photo are drawn into their cards, and an uploaded photo from the API list')
   is(base['noPhoto-' + lang], 'a product with no photo shows the plain plate ("photo coming soon")', JSON.stringify(base['dbg-' + lang].plate))
   is(base['badge-' + lang], `the orange percent badge is on the product on sale, on the ${lang === 'ar' ? 'right' : 'left'} of its photo, and not on the one that is not`, JSON.stringify(base['dbg-' + lang].badge))

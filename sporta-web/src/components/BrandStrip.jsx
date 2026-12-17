@@ -22,7 +22,9 @@ export default function BrandStrip() {
   return (
     <section aria-labelledby="brand-strip-title" className="mx-auto max-w-7xl px-4 py-6 md:py-8">
       <h2 id="brand-strip-title" className="mb-4 text-center text-xl font-extrabold text-slate-900 md:text-2xl">{t.brandStrip.title}</h2>
-      <ul className="flex flex-nowrap gap-3 overflow-x-auto pb-1 md:flex-wrap md:justify-center md:overflow-visible" style={{ scrollbarWidth: 'none' }}>
+      {/* mx-auto with w-max: the row is centred when every tile fits, and when it does not, the row scrolls from its own start edge
+          (auto margins give way to the scroll; a plain justify-center would cut the first tiles off, unreachable). */}
+      <ul className="mx-auto flex w-max max-w-full flex-nowrap gap-3 overflow-x-auto pb-1 md:w-full md:flex-wrap md:justify-center md:overflow-visible" style={{ scrollbarWidth: 'none' }}>
         {brands.map((b) => {
           const name = (lang === 'ar' ? b.name_ar || b.name_en : b.name_en || b.name_ar) || ''
           const hasLogo = Number(b.has_logo) === 1
@@ -31,7 +33,7 @@ export default function BrandStrip() {
               <Link
                 to={`/shop?brand=${encodeURIComponent(b.slug)}`}
                 aria-label={t.brandStrip.label.replace('{name}', name)}
-                className="flex h-[68px] min-w-[7.5rem] items-center justify-center rounded-xl border border-black/10 bg-white px-5 text-sm font-bold text-slate-900 transition hover:border-brand-dark"
+                className="flex h-[68px] w-36 items-center justify-center rounded-xl border border-black/10 bg-white px-4 text-sm font-bold text-slate-900 transition hover:border-brand-dark md:w-44"
               >
                 {hasLogo ? (
                   <img
@@ -39,7 +41,7 @@ export default function BrandStrip() {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="h-11 w-auto max-w-[9rem] object-contain"
+                    className="h-9 w-auto max-w-[7.5rem] object-contain"
                   />
                 ) : (
                   <span className="whitespace-nowrap">{name}</span>
