@@ -236,6 +236,28 @@ if (!AUDIO_ONLY) {
         }
         ctx.textAlign = align;
         for (const l of lines) {
+          if (l.mark) {
+            // The Night Racers mark (public/images/brand/night-racers-mark.svg), drawn from its own
+            // shapes: a dark disc, an amber ring and two slanted bars over a short base line.
+            const d = H * l.size, k = d / 120, mx = W * (l.x ?? x0) - d / 2, my = H * l.y + rise - d / 2;
+            const P = (px, py) => [mx + px * k, my + py * k];
+            ctx.save();
+            ctx.shadowColor = "rgba(0,0,0,0.7)";
+            ctx.shadowBlur = H * 0.02;
+            ctx.fillStyle = "#0d0d0f";
+            ctx.beginPath(); ctx.arc(...P(60, 60), 56 * k, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowColor = "transparent";
+            ctx.strokeStyle = "#ffbb33"; ctx.globalAlpha *= 0.9; ctx.lineWidth = 2.5 * k;
+            ctx.beginPath(); ctx.arc(...P(60, 60), 55 * k, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = "#ffbb33";
+            const poly = (pts, al) => { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; ctx.beginPath(); pts.forEach(([x, y], i) => { const q = P(x, y); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath(); ctx.fill(); ctx.globalAlpha = g0; };
+            poly([[22, 84], [52, 36], [60, 36], [36, 84]], 1);
+            poly([[60, 36], [72, 36], [98, 84], [84, 84]], 0.85);
+            ctx.globalAlpha *= 0.5; ctx.strokeStyle = "#ffbb33"; ctx.lineWidth = 4 * k; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(...P(30, 96)); ctx.lineTo(...P(90, 96)); ctx.stroke();
+            ctx.restore();
+            continue;
+          }
           const px = Math.round(H * l.size);
           const face = l.poster ? ARABIC_POSTER : l.arabic ? ARABIC : DISPLAY;
           ctx.font = `${l.italic ? "italic " : ""}${l.weight ?? 700} ${px}px ${face}`;
@@ -416,9 +438,10 @@ if (!AUDIO_ONLY) {
           };
           const ta = Math.min(1, Math.max(0, (t - 34.2) / 0.8));
           cards.push({ a: ta, lines: [
-            { text: "متسابق الليل", y: 0.47, size: 0.13, arabic: true, poster: true, color: "#ffc45c", glow: "rgba(255,160,40,0.6)" },
-            { text: "NIGHT RACER", y: 0.595, size: 0.078, italic: true, track: 0.12, rule: 0.22 },
-            { text: "THE ROAD IS YOURS AFTER MIDNIGHT", y: 0.675, size: 0.022, weight: 600, track: 0.42, color: "rgba(255,255,255,0.75)" },
+            { mark: true, y: 0.255, size: 0.12 },
+            { text: "متسابقو الليل", y: 0.5, size: 0.13, arabic: true, poster: true, color: "#ffc45c", glow: "rgba(255,160,40,0.6)" },
+            { text: "NIGHT RACERS", y: 0.62, size: 0.078, italic: true, track: 0.12, rule: 0.22 },
+            { text: "THE ROAD IS YOURS AFTER MIDNIGHT", y: 0.70, size: 0.022, weight: 600, track: 0.42, color: "rgba(255,255,255,0.75)" },
           ] });
           fade = 1 - Math.max(0, (t - 37.6) / 1.4);
         }
