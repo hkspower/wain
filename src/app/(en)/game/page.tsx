@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CARS } from "@/game/mods";
+import { CARS, SHOWROOM_ROSTER } from "@/game/mods";
 import { RIVALS, rivalCar } from "@/game/rivals";
 import { RACE_DISTANCES, distanceById } from "@/game/distances";
 import { INTRO, NAME, TAGLINE } from "@/lib/gameSite";
@@ -34,7 +34,8 @@ export const metadata: Metadata = {
  * nothing the client would have to import src/game to understand.
  */
 export default function GamePage() {
-  const cars = CARS.map((c) => ({
+  // Only the cars the showroom sells: the page and the game must say the same thing.
+  const cars = CARS.filter((c) => SHOWROOM_ROSTER.has(c.id)).map((c) => ({
     id: c.id,
     name: c.name,
     ar: c.ar,
