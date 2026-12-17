@@ -113,9 +113,11 @@ ap.add_argument("--keep-blend", action="store_true", help="save <glb-dir>/<id>.b
 ap.add_argument("--force", action="store_true", help="re-render cars whose PNG is already newer than their GLB")
 ap.add_argument("--wheel", default="", help="close-up of the near front wheel: 'az,el,dist_m[,dx,dy,dz]' "
                 "(aim = near front wheel centre estimated from the box, plus the optional offsets); output name gets -wheel")
-ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top", "fender", "frontbumper"), default="hero",
+ap.add_argument("--shot", choices=("hero", "rear", "side", "tail", "hood", "glass", "front", "grille", "bumper", "rearflat", "door", "windows", "top", "fender", "frontbumper", "cabin"), default="hero",
                 help="hero (three-quarter front, the default), rear (three-quarter rear), side, or tail "
                      "(the tail-lamp band, head on from behind)")
+ap.add_argument("--cabin-y", type=float, default=0.47, help="cabin shot: camera position along the car from the nose (0-1)")
+ap.add_argument("--cabin-z", type=float, default=0.68, help="cabin shot: camera height as a fraction of the car height")
 ap.add_argument("--facade", default="35,6",
                 help="the windows shot's view, 'azimuth,elevation' in degrees (default 35,6); a negative azimuth looks from the other side")
 ap.add_argument("--lamp-boost", type=float, default=1.0,
@@ -318,6 +320,16 @@ def studio(mn, mx, car_id=None):
         aim = (mx.x - 0.2 + w[3], mn.y + 0.95 + w[4], mn.z + 0.34 + w[5])
         v = studio_def.view_dir(waz, wel)
         loc = (aim[0] + v[0] * wd, aim[1] + v[1] * wd, aim[2] + v[2] * wd)
+    if args.shot == "cabin":
+        # Inside the car, from the passenger side and a little behind the driver
+        # (he sits at x=+0.38, the car's left, helmet about 0.57 along from the
+        # nose and 0.68 of the height up), looking across at his helmet, hands and
+        # the wheel. A wide lens, because a cabin is a few metres of space.
+        L, H = float(mx.y - mn.y), float(mx.z - mn.z)
+        cx = float((mn.x + mx.x) / 2)
+        loc = (cx - 0.30, float(mn.y + args.cabin_y * L), float(mn.z + args.cabin_z * H))
+        aim = (cx + 0.38, float(mn.y + 0.57 * L), float(mn.z + 0.68 * H))
+        cam_d.lens = 24.0
     if args.shot == "rearflat":
         # Straight on from behind, level, at one fixed scale: an orthographic frame
         # 5.6 m wide, centred on the car's height, so no wing is cut off and every car
