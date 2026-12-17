@@ -354,6 +354,7 @@
       "ai-panel",
       "ai-layout-1211",
       "ai-page-mobile",
+      "shop-padding",
       "tile-label-1211",
       "shop-settle-1211",
       "hero-slim-1211",
@@ -2246,6 +2247,21 @@
       "minOk": 40,
       "parse": "auto",
       "measuredSec": 22,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "shop-padding",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 62,
+      "parse": "auto",
+      "measuredSec": 50,
       "quick": false,
       "triggers": [
         "@storefront-js",

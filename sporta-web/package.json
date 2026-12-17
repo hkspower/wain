@@ -217,6 +217,7 @@
     "test:arabic-spell": "node scripts/arabic-spell-test.mjs",
     "test:assistant-typing": "node scripts/assistant-typing-test.mjs",
     "test:ai-page-mobile": "node scripts/ai-page-mobile-test.mjs",
+    "test:shop-padding": "node scripts/shop-padding-test.mjs",
     "test:assistant-reply": "node scripts/assistant-reply-test.mjs",
     "test:assistant": "node scripts/assistant-test.mjs",
     "test:assistant-returns": "node scripts/assistant-returns-test.mjs",

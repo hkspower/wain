@@ -131,7 +131,12 @@ export default function Shop() {
   const remaining = sorted.length - visible.length
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12">
+    // The vertical rhythm steps up on a laptop: 64 px above and below the grid from 1024 px (48 px before). The side gutter
+    // stays 1rem at every width on purpose: it is the same edge as the header's logo and bag, and the grid has to stay on
+    // that line (a wider gutter from 1280 px was tried and pulled the grid 16 px inside the header). The column gap is
+    // 1rem and the rows 2.5rem (were 0.75rem on a phone and 2rem); a wider column gap was rejected because it made the
+    // cards narrower and cut more product names short. See PRODUCTS PADDING 1220 in CLAUDE.md.
+    <section className="mx-auto max-w-7xl px-4 py-12 lg:py-16">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className={picked ? 'w-full text-center' : undefined}>
           {/* The visible title is removed; the heading stays for screen readers and search engines. */}
@@ -153,7 +158,7 @@ export default function Shop() {
       </div>
 
       <h2 className="sr-only">{t.shop.gridHeading}</h2>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
         {/* Until the live list has answered, the grid holds empty cards of the card's own size instead of the bundled list: the bundled
             products differ from the live ones (order, how many, which have photos), so painting them first and swapping moved every card
             (measured on the live /shop: layout shift 0.26, on /shop?category=men 0.39). The swap is now box for box. */}
