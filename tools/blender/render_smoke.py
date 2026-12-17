@@ -80,7 +80,7 @@ rear_y -= (mn.y + mx.y) / 2 + 0  # already centred; tail sits at +L/2
 
 # Smoke: a box trailing from the rear axle, back along the road. Two plumes
 # (one per rear wheel) that widen and rise as they trail back.
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, rear_y + 2.6, 0.9))
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, rear_y + 0.25 + 2.6, 0.9))
 box = bpy.context.active_object
 box.scale = (W * 1.15, 5.2, 1.8)
 smoke = bpy.data.materials.new("smoke")
@@ -115,7 +115,7 @@ along = math("ADD", y, 0.5, True)          # 0 at the tyres, 1 at the far end
 height = math("ADD", z, 0.5, True)         # 0 on the road, 1 at the top
 # The plume thins with distance and with height, and starts soft at the tyre.
 fade_along = math("POWER", math("SUBTRACT", 1.0, along, True), 0.8)
-fade_start = math("MULTIPLY", math("MINIMUM", math("MULTIPLY", along, 8.0), 1.0), 1.0)
+fade_start = math("POWER", math("MINIMUM", math("MULTIPLY", along, 3.0), 1.0), 2.0)   # eases in over the first third
 fade_up = math("POWER", math("SUBTRACT", 1.0, height, True), 1.4)
 # Two plumes at the rear wheels, each widening with distance.
 width = math("ADD", 0.09, math("MULTIPLY", along, 0.12))
