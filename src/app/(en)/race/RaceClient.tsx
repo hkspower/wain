@@ -791,6 +791,35 @@ function Flag({ code }: { code?: string }) {
  *  and a full map that disagree about which road is which are two maps. */
 const MAP_LEG_COLOR = ["#38c9ee", "#f5a524"];
 
+/** The box the loop and its start and pump marks fill, in map units. Memoised
+ *  per path, because the minimap asks every frame and the path never changes. */
+const miniFitMemo = new WeakMap<object, { x0: number; y0: number; w: number; h: number }>();
+function miniFit(
+  path: Array<[number, number]>,
+  marks: Array<{ x: number; y: number }>
+): { x0: number; y0: number; w: number; h: number } {
+  const hit = miniFitMemo.get(path);
+  if (hit && hit.w > 0) return hit;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of path) {
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  for (const m of marks) {
+    if (m.x < x0) x0 = m.x;
+    if (m.y < y0) y0 = m.y;
+    if (m.x > x1) x1 = m.x;
+    if (m.y > y1) y1 = m.y;
+  }
+  if (!Number.isFinite(x0)) return { x0: 0, y0: 0, w: 1, h: 1 };
+  const pad = 0.03;
+  const out = { x0: x0 - pad, y0: y0 - pad, w: Math.max(1e-6, x1 - x0 + 2 * pad), h: Math.max(1e-6, y1 - y0 + 2 * pad) };
+  miniFitMemo.set(path, out);
+  return out;
+}
+
 /**
  * A distance on the HUD, in the unit a driver reads it in.
  *
@@ -1550,8 +1579,19 @@ function raceCut(): { w: number; h: number } | null {
     // gadget that looks made rather than dumped.
     const PAD = 0.1;
     const FOOT = 0.2; // room for "tap to open"
-    const X = (x: number) => (PAD + x * (1 - PAD * 2)) * w;
-    const Y = (y: number) => (PAD + y * (1 - PAD - FOOT)) * h;
+    // The loop is fitted into the panel by its own bounds and ONE scale on both
+    // axes. Mapping the unit square onto a box that is not square squashed the
+    // road: the loop read as an oval where it is a round lap.
+    const fit = miniFit(mapPathRef.current, mapMarksRef.current);
+    const left = PAD * w;
+    const right = (1 - PAD) * w;
+    const top = PAD * h;
+    const bottom = (1 - FOOT) * h - 0.02 * h;
+    const sc = Math.min((right - left) / fit.w, (bottom - top) / fit.h);
+    const ox = left + (right - left - fit.w * sc) / 2 - fit.x0 * sc;
+    const oy = top + (bottom - top - fit.h * sc) / 2 - fit.y0 * sc;
+    const X = (x: number) => ox + x * sc;
+    const Y = (y: number) => oy + y * sc;
     // The same two roads, in the same two colours the full map uses.
     //
     // This drew one closed stroke in one colour, which is the shape of
