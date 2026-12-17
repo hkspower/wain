@@ -60,7 +60,9 @@ const note = (kind, text, where) => {
 
 const list = await catalogue()
 const { sized, pages } = pagesFor(list)
-const bag = JSON.stringify([{ slug: sized.slug, size: 'M', fit: null, qty: 1 }])
+// The line has the shape the bag stores (src/lib/cart.jsx): the drawer and the cart read name[lang] and price, so a line without
+// them throws on every page (the first run of this scan did that, and its numbers were void).
+const bag = JSON.stringify([{ key: 'scan-seed', slug: sized.slug, size: 'M', fit: null, sku: null, name: { ar: sized.name_ar, en: sized.name_en }, price: sized.price, image: sized.image ?? null, qty: 1 }])
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
 const rows = []
 for (const lang of LANGS) {

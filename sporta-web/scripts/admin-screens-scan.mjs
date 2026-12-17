@@ -40,7 +40,7 @@ for (const [w, h] of WIDTHS) {
   page.on('pageerror', (e) => errors.push('page: ' + e.message.split('\n')[0]))
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().split('\n')[0]) })
   await page.goto(BASE + '/backends', { waitUntil: 'load', timeout: 30000 })
-  await page.waitForSelector('[data-tab], [data-mtab]', { timeout: 20000 })
+  await page.waitForSelector('[data-tab], [data-mtab]', { state: 'attached', timeout: 20000 })
   for (const id of SCREENS) {
     const where = `${id} ${w}px`
     errors.length = 0
