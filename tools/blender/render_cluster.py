@@ -86,7 +86,7 @@ def cyl(r, depth, loc, rot=(0, 0, 0), m=None, verts=96):
 
 # The dial faces the camera along -Y. Its centre is the origin.
 # Bezel: a torus ring round the face, then the face itself.
-bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.075, location=(0, 0, 0), rotation=(math.pi / 2, 0, 0))
+bpy.ops.mesh.primitive_torus_add(major_segments=256, minor_segments=48, major_radius=1.0, minor_radius=0.075, location=(0, 0, 0), rotation=(math.pi / 2, 0, 0))
 obj_mat(bpy.context.active_object, M["bezel"]).scale = (1, 1, 1)
 cyl(0.98, 0.04, (0, 0.01, 0), rot=(math.pi / 2, 0, 0), m=M["face"], verts=128)
 
