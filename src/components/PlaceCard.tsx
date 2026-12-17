@@ -35,9 +35,19 @@ export default function PlaceCard({ place, heading = "h3" }: { place: Place; hea
               {place.nameAr}
             </p>
           </div>
-          <span className="shrink-0 text-sm font-medium text-accent-400">
-            {"KD".padEnd(2)}
-            {"•".repeat(place.priceLevel)}
+          {/* Price as three dots, filled up to the level: "KD" alone read as a price with nothing after it,
+              and two dots read as a card missing its third. */}
+          <span
+            className="flex shrink-0 items-center gap-1 text-sm font-medium text-accent-400"
+            role="img"
+            aria-label={`Price level ${place.priceLevel} of 3`}
+          >
+            <span aria-hidden="true">KD</span>
+            <span aria-hidden="true" className="flex gap-0.5">
+              {[1, 2, 3].map((n) => (
+                <span key={n} className={n <= place.priceLevel ? "" : "opacity-30"}>•</span>
+              ))}
+            </span>
           </span>
         </div>
 

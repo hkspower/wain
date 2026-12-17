@@ -33,6 +33,12 @@ function shapes(name: string): ReactNode[] {
   return out;
 }
 
+/** True for the size-3 and size-4 icons (12 to 16 px). */
+function smallSize(className: string): boolean {
+  const m = /\bsize-(\d+(?:\.\d+)?)\b/.exec(className);
+  return !!m && Number(m[1]) <= 4;
+}
+
 export default function SiteIcon({
   name,
   emoji,
@@ -56,7 +62,9 @@ export default function SiteIcon({
       viewBox="0 0 24 24"
       fill={def.fill && !def.colour ? "currentColor" : "none"}
       stroke={def.colour ? undefined : "currentColor"}
-      strokeWidth={1.8}
+      // A 24-unit line at 1.8 is about a pixel on a 14 px icon and fades on a phone; the small
+      // sizes get a heavier stroke so they read at the size they are drawn.
+      strokeWidth={smallSize(className) ? 2.3 : 1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={`inline-block shrink-0 align-[-0.2em] ${className}`}
