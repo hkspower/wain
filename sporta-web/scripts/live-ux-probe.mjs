@@ -31,7 +31,7 @@ const measure = () => {
   const sections = {}
   const brand = document.querySelector('section[aria-labelledby="brand-strip-title"]')
   if (brand) sections.brands = { box: box(brand), h2: getComputedStyle(brand.querySelector('h2')).fontSize, links: [...brand.querySelectorAll('a')].map((a) => ({ t: txt(a), b: box(a), img: !!a.querySelector('img') })) }
-  const cats = [...scope.querySelectorAll('a[href*="category"]')].filter(vis)
+  const cats = [...scope.querySelectorAll('a[href="/shop"]')].filter((a) => a.querySelector('h2,h3') && vis(a))
   if (cats.length) sections.categories = cats.map((a) => ({ t: txt(a).slice(0, 28), b: box(a), h3: a.querySelector('h2,h3') ? getComputedStyle(a.querySelector('h2,h3')).fontSize : null }))
   if (fOt) sections.footer = { box: box(fOt), h2: [...fOt.querySelectorAll('h2')].map((h) => ({ t: txt(h), fs: getComputedStyle(h).fontSize })), cols: getComputedStyle(fOt.querySelector('div.grid') || fOt).gridTemplateColumns }
   const bagLines = [...scope.querySelectorAll('li')].filter((li) => li.querySelector('a[href*="/product/"]') && vis(li))
@@ -50,7 +50,7 @@ for (const lang of LANGS) for (const w of WIDTHS) for (const [path, name] of PAG
   await ctx.addInitScript(([l, p]) => {
     try { localStorage.setItem('lang', l) } catch (e) { /* none */ }
     if (location.pathname === '/cart') {
-      try { localStorage.setItem('sporta_cart', JSON.stringify([{ key: p + '__M__-', slug: p, size: 'M', fit: null, sku: null, name: 'Probe line', price: 0, image: null, qty: 1 }])) } catch (e) { /* none */ }
+      try { localStorage.setItem('sporta_cart', JSON.stringify([{ key: p + '__M__-', slug: p, size: 'M', fit: null, sku: null, name: { en: 'Sculpt Jacket - Black', ar: 'جاكيت سكلبت - أسود' }, price: 40, image: null, qty: 1 }])) } catch (e) { /* none */ }
     }
   }, [lang, PRODUCT])
   const page = await ctx.newPage()
