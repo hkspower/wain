@@ -32,6 +32,7 @@ ap.add_argument("--preview", action="store_true")
 ap.add_argument("--pitch", type=float, default=0.0, help="body pitch in degrees, positive = nose down (the first car)")
 ap.add_argument("--roll", type=float, default=0.0, help="body roll in degrees (the first car); positive leans to the car's right")
 ap.add_argument("--yaw", type=float, default=0.0, help="body yaw in degrees off the road's axis, a drift angle (the first car)")
+ap.add_argument("--zoom", type=float, default=1.0, help="multiplies every view's focal length: a single car fills the frame at about 1.6")
 ap.add_argument("--name", default="", help="suffix for the output files, e.g. brake")
 ap.add_argument("--exposure", type=float, default=0.6)
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -182,7 +183,7 @@ for name in [v for v in args.views.split(",") if v]:
     pos, aim, lens = VIEWS[name]
     if "Cam" in bpy.data.objects:
         bpy.data.objects.remove(bpy.data.objects["Cam"])
-    cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = lens; cam_d.sensor_width = 36
+    cam_d = bpy.data.cameras.new("Cam"); cam_d.lens = lens * args.zoom; cam_d.sensor_width = 36
     cam = bpy.data.objects.new("Cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
     cam.location = pos
     cam.rotation_euler = (aim - pos).to_track_quat("-Z", "Y").to_euler()
