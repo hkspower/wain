@@ -405,6 +405,12 @@ p, li, dd, figcaption {
   color: hsl(var(--accent-text));
 }
 
+/* A SOLD-OUT PRICE IS GREY, NOT THE ACCENT. The band over the photograph already says sold out; a warm price says buy. The selector
+   is two classes deep so it outranks the .price-card rule above it. #a8b3c0 is 7.7:1 on the dark card. */
+.price-card.price-card--sold {
+  color: #a8b3c0;
+}
+
 /* The cart drawer, in one place.
 
    height: `inset-y-0` now resolves against the viewport (the drawer is

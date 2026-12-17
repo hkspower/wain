@@ -253,7 +253,7 @@ export default function ProductCard({ product, priority = 0 }) {
             replaced it on the server. `list_price` is only ever the old,
             higher number to strike through, so a component that ignores both
             of these still shows the right money. */}
-        <span className="price-card flex items-baseline gap-2 pt-0.5 text-sm font-bold tabular-nums">
+        <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex items-baseline gap-2 pt-0.5 text-sm font-bold tabular-nums`}>
           {formatKWD(product.price, lang)}
           {product.on_sale && (
             <>
