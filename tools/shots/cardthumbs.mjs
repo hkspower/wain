@@ -21,7 +21,10 @@ import sharp from "sharp";
 import { readdirSync, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const SRC = "press/cars";
+// THUMB_SRC points it at another folder of hero PNGs (the Blender renders of a re-shaped car);
+// THUMB_ONLY is a comma list of car ids, so a few cards can be redone without touching the rest.
+const SRC = process.env.THUMB_SRC ?? "press/cars";
+const ONLY = (process.env.THUMB_ONLY ?? "").split(",").filter(Boolean);
 const OUT = "public/images/cars";
 // 1080 wide, not the 480 this shipped at. Measured live in a browser
 // (GameSite.tsx's fleet grid, capped by its max-w-6xl container): a
@@ -67,7 +70,7 @@ mkdirSync(OUT, { recursive: true });
 // car, not cars. The shop wants the three-quarter hero, which is the
 // bare id.
 const files = readdirSync(SRC).filter(
-  (f) => f.endsWith(".png") && !/-(front|rear|side)\.png$/.test(f)
+  (f) => f.endsWith(".png") && !/-(front|rear|side)\.png$/.test(f) && (!ONLY.length || ONLY.includes(f.replace(/\.png$/, "")))
 );
 
 let total = 0;
