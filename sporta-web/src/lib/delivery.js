@@ -25,7 +25,15 @@ export function loadDelivery() {
   }
 }
 
-export const remembering = () => localStorage.getItem(REMEMBER_KEY) !== '0'
+// Storage blocked or unreadable: the box starts UNTICKED, so the page never promises to remember what cannot be kept. (It is read while the
+// checkout renders: a throw here would take the whole checkout page down.)
+export const remembering = () => {
+  try {
+    return localStorage.getItem(REMEMBER_KEY) !== '0'
+  } catch {
+    return false
+  }
+}
 
 // The payment method the shopper last chose on this device, so a returning shopper who pays by cash (or by KNET)
 // starts on that choice. It holds a choice of method, not personal details, so it is kept whatever the
@@ -83,10 +91,16 @@ export function persistableDelivery(form) {
   return note === form.note ? form : { ...form, note }
 }
 
+// Called on every place-order press, before the order is sent. A write that fails (private mode, blocked or full storage) must not stop
+// the order: the details are simply not remembered.
 export function saveDelivery(form, remember) {
-  localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0')
-  if (remember) localStorage.setItem(STORE_KEY, JSON.stringify(persistableDelivery(form)))
-  else localStorage.removeItem(STORE_KEY)
+  try {
+    localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0')
+    if (remember) localStorage.setItem(STORE_KEY, JSON.stringify(persistableDelivery(form)))
+    else localStorage.removeItem(STORE_KEY)
+  } catch {
+    /* not remembered; the order still goes through */
+  }
 }
 
 // The same rules create_order enforces. Repeated in the browser only so the

@@ -85,7 +85,7 @@ function sporta_seo_route(string $uri): array {
     if (!is_string($path)) $path = '/';
     if ($path !== '/') $path = rtrim($path, '/');
     if ($path === '/exchange') $path = '/returns';
-    if (in_array($path, array_merge(['/', '/shop', '/about', '/contact', '/support', '/track', '/returns', '/terms', '/privacy', '/catalogue'], SPORTA_SEO_CATEGORY_PATHS), true)) {
+    if (in_array($path, ['/', '/shop', '/about', '/contact', '/support', '/track', '/returns', '/terms', '/privacy', '/catalogue', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories'], true)) {
         return ['kind' => 'page', 'path' => $path, 'slug' => null, 'status' => 200];
     }
     if (preg_match('~^/product/([A-Za-z0-9][A-Za-z0-9_-]{0,79})$~D', $path, $match)) {
@@ -283,7 +283,7 @@ function sporta_seo_render(string $html, array $meta, string $lang, ?array $payl
     // SEO brief (2026-12-18): the shell's static OnlineStore is the fallback for a page this renderer does not serve. When this renderer prints
     // its own organisation (the same condition as below), the static one goes, so a crawler finds ONE OnlineStore whichever way the page was built.
     if ($organization !== null && !empty($meta['indexable'])) {
-        $html = preg_replace('~<script\s+type="application/ld\+json"\s+data-sporta-static-org="true">.*?</script>\s*~is', '', $html, 1) ?? $html;
+        $html = preg_replace('~<!--\s*sporta-static-org:.*?-->\s*<script\s+type="application/ld\+json">.*?</script>\s*~is', '', $html, 1) ?? $html;
     }
     $html = preg_replace('~<title\b[^>]*>.*?</title\s*>~is', '', $html, 1) ?? $html;
     $html = preg_replace_callback('~<meta\b[^>]*>~is', static function (array $match): string {

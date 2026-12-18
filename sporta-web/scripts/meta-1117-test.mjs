@@ -25,8 +25,8 @@ const END = feat.indexOf('/* ===== META-1117 - end ===== */')
 is(START > 0 && END > START, 'the META-1117 block is in the add-on, between its markers')
 const BLOCK = feat.slice(START, END + '/* ===== META-1117 - end ===== */'.length)
 
-const EN_FALLBACK = 'Sporta sportswear in Kuwait. Same-day delivery, KNET and cash on delivery.'
-const AR_FALLBACK = 'من سبورتا الكويت، توصيل في نفس اليوم، كي نت ودفع عند الاستلام.'
+const EN_FALLBACK = 'Sporta sportswear in Kuwait. Delivery within 24 hours, secure checkout.'
+const AR_FALLBACK = 'من سبورتا الكويت، توصيل خلال ٢٤ ساعة ودفع آمن عند إتمام الطلب.'
 const EN_TRACK = 'Track a Sporta order with your order number. Payment and delivery status in real time.'
 const AR_TRACK = 'تتبّع طلبك من سبورتا برقم الطلب. حالة الدفع والتوصيل لحظة بلحظة.'
 const LONG = 'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories, same-day delivery, KNET and cash on delivery.'

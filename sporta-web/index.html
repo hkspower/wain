@@ -99,12 +99,10 @@
     <meta name="twitter:description" content="Kuwait's destination for sports and fitness gear. Arabic &amp; English, cash on delivery." />
     <meta name="twitter:image" content="https://www.sporta.com.kw/og-image.png" />
 
-    <!-- Structured data for search + AI engines.
-         The store block is marked data-sporta-static-org. On the server, api/seo-page.php takes it out and prints
-         the one organisation it builds from the owner's saved contact and social links (SEO 1212), so a crawler
-         reads ONE OnlineStore whichever way the page was rendered. This copy is the fallback for a page served
-         without that renderer. The WebSite block is always here. -->
-    <script type="application/ld+json" data-sporta-static-org="true">
+    <!-- sporta-static-org: the store block below is the fallback for a page served without api/seo-page.php. That renderer takes this
+         block out and prints its own store organisation, read from the owner's saved contact and social links (SEO 1212), so a crawler
+         reads one store whichever way the page was rendered. Structured data for search and AI engines; the WebSite block is always here. -->
+    <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [

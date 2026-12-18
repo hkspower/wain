@@ -446,7 +446,7 @@ const htRoutesLine = /RewriteRule \^\(([a-z|]+)\)\/\?\$ \/index\.html \[L\]/.exe
 const htRoutes = htRoutesLine ? htRoutesLine[1].split('|') : []
 
 // The routes the storefront has today. App.jsx is parsed; a route added there must be routable here.
-const SPA_FIXED = ['/shop', '/cart', '/checkout', '/about', '/contact', '/wishlist', '/track', '/returns', '/terms', '/privacy', '/review', '/payment/result']
+const SPA_FIXED = ['/shop', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories', '/cart', '/checkout', '/about', '/contact', '/wishlist', '/track', '/returns', '/terms', '/privacy', '/review', '/payment/result']
 const SPA_PARAM = ['/product/anything', '/product/%D8%AD%D8%B0%D8%A7%D8%A1', '/invoice/ABC123', '/invoice/a1B2c3']
 // In the .htaccess list, with no screen in this repo's App.jsx (the live storefront has them): still routed.
 const SPA_BACKLOG = ['/catalogue']
@@ -459,7 +459,7 @@ const SPA_ADMIN = ['/backends', '/backends/orders', '/backends/orders/', '/backe
 const NOT_ROUTES = ['/nope', '/nope/deep/path', '/Shop', '/SHOP', '/Cart', '/shop/x', '/shop.html', '/product/', '/product/a/b', '/invoice/', '/invoice/AB-1',
   '/invoice/' + 'A'.repeat(31), '/payment/result/x', '/payment', '/terms/x', '/backends/', '/backends//', '/Backends', '/BACKENDS/x', '/favicon.gif', '/apple-touch-icon-precomposed.png',
   '/wp-login', '/xmlrpc', '/admin', '/administrator', '/phpmyadmin/', '/shop%00', '/shop%20', '/shop.', '/index', '/home', '/en', '/ar', '/sitemap', '/sitemap.xml.gz',
-  '/sitemap-categories.xml', '/robots', '/api/nothing', '/api/nothing.json', '/knet/nothing', '/pay/nothing', '/images/products/missing.jpg', '/assets/missing-AbCdEf12.js', '/hero/missing.webp']
+  '/sitemap-categories-missing.xml', '/robots', '/api/nothing', '/api/nothing.json', '/knet/nothing', '/pay/nothing', '/images/products/missing.jpg', '/assets/missing-AbCdEf12.js', '/hero/missing.webp']
 
 // Files that must be reachable (legit). Every non-hidden file in public/ is added at run time.
 const ENTRYPOINTS = ['/api/api.php', '/api/admin.php', '/api/admin-google.php', '/api/customer.php', '/api/birthday.php', '/api/seo-page.php',
@@ -639,10 +639,10 @@ async function runChecks({ www, hashes, indexHtml }) {
     ['Arabic path survives', 'sporta.com.kw', 'http', '/product/%D8%AD%D8%B0%D8%A7%D8%A1', 1, 200, /^\/product\/%d8%ad%d8%b0%d8%a7%d8%a1$/i],
     ['home over http', W, 'http', '/', 1, 200, /^\/$/],
     ['home, bare, ?lang=en', 'sporta.com.kw', 'http', '/?lang=en', 1, 200, /^\/\?lang=en$/],
-    ['old /women', W, 'http', '/women', 1, 200, /^\/shop\?category=women$/],
-    ['old /women, bare, http', 'sporta.com.kw', 'http', '/women', 1, 200, /^\/shop\?category=women$/],
-    ['old /men/ + lang', W, 'https', '/men/?lang=en', 1, 200, /^\/shop\?category=men&lang=en$/],
-    ['old /accessories', W, 'https', '/accessories', 1, 200, /^\/shop\?category=accessories$/],
+    ['old /women', W, 'http', '/women', 1, 200, /^\/shop\/women$/],
+    ['old /women, bare, http', 'sporta.com.kw', 'http', '/women', 1, 200, /^\/shop\/women$/],
+    ['old /men/ + lang', W, 'https', '/men/?lang=en', 1, 200, /^\/shop\/men\?lang=en$/],
+    ['old /accessories', W, 'https', '/accessories', 1, 200, /^\/shop\/accessories$/],
     ['old /privacy-policy', 'sporta.com.kw', 'http', '/privacy-policy?lang=en', 1, 200, /^\/privacy\?lang=en$/],
     ['old /terms-and-conditions', W, 'https', '/terms-and-conditions', 1, 200, /^\/terms$/],
     ['old /return-policy', W, 'https', '/return-policy', 1, 200, /^\/returns$/],

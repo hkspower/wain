@@ -320,10 +320,10 @@ is(iPrd > 0 && /RewriteCond %\{DOCUMENT_ROOT\}\/api\/sitemap-products\.php -f\s*
 is(iIdx < iGuard && iPrd < iGuard, 'both sitemap rules come BEFORE the "real files always win" guard, so the PHP generator beats the static file')
 is(lineOf(/sitemap-pages\.xml/) === -1, '.htaccess has no rule for /sitemap-pages.xml: it is the static file in the web root (no PHP generator, no database)')
 const apiHt = read(join(STORE, '.htaccess'))
-is(/<FilesMatch "\^\(sitemap-\(index\|products\)\|llms\)\\\.php\$">\s*\n\s*Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" "expr=%\{REQUEST_STATUS\} == 200 \|\| %\{REQUEST_STATUS\} == 304"/.test(apiHt),
-  'api/.htaccess: the two PHP sitemaps (and llms.php, SEO-1202) get public max-age=3600 + swr=86400 on 200/304 only (errors stay no-store)')
+is(/<FilesMatch "\^\(sitemap-\(index\|products\|categories\)\|llms\)\\\.php\$">\s*\n\s*Header set Cache-Control "public, max-age=3600, stale-while-revalidate=86400" "expr=%\{REQUEST_STATUS\} == 200 \|\| %\{REQUEST_STATUS\} == 304"/.test(apiHt),
+  'api/.htaccess: the three PHP sitemaps (index, products, categories) and llms.php (SEO-1202) get public max-age=3600 + swr=86400 on 200/304 only (errors stay no-store)')
 is(/<FilesMatch "\^\(config\\\.php[^"]*seo-runtime\\\.php/.test(apiHt), 'api/.htaccess denies seo-runtime.php (the include) by name')
-is(!/sitemap-(index|products)\\?\.php/.test(apiHt.replace(/<FilesMatch "\^\(sitemap-\(index\|products\)\|llms\)\\\.php\$">[\s\S]*?<\/FilesMatch>/, '')),
+is(!/sitemap-(index|products)\\?\.php/.test(apiHt.replace(/<FilesMatch "\^\(sitemap-\(index\|products\|categories\)\|llms\)\\\.php\$">[\s\S]*?<\/FilesMatch>/, '')),
   'api/.htaccess: the sitemap scripts are not denied anywhere (they must be reachable through the rewrite)')
 is(/^\s*<FilesMatch "\\\.\(xml\|txt\|webmanifest\|json\)\$">\s*$/m.test(htaccess), 'root .htaccess: static *.xml gets the one-hour tier')
 
@@ -376,9 +376,11 @@ const genPaths = [...(/const reactPages = \[([\s\S]*?)\n\]/.exec(gen)?.[1] ?? ''
 const sortj = (a) => JSON.stringify([...a].sort())
 // /catalogue (2026-11-18) is an indexable page whose head is fixed in code (seo-page.php defaults, mirrored by sporta-features.js): it is deliberately NOT
 // one of the pages the admin can override (STORE_SEO_PAGE_PATHS). Any other difference between the two lists is a defect.
-const CODE_ONLY_PAGES = ['/catalogue']
+// The six category landing pages (SEO brief, 2026-12-18) are code-only too: their titles and descriptions are the copy in src/lib/categoryPages.js,
+// mirrored in seo-page.php defaults. The admin cannot override them (no STORE_SEO_PAGE_PATHS entry).
+const CODE_ONLY_PAGES = ['/catalogue', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories']
 is(sortj(seoPagePaths.filter((p) => !CODE_ONLY_PAGES.includes(p))) === sortj(seoCfgPaths) && CODE_ONLY_PAGES.every((p) => seoPagePaths.includes(p) && !seoCfgPaths.includes(p)),
-  'seo-page.php indexable pages == STORE_SEO_PAGE_PATHS + the code-only /catalogue', seoPagePaths.join(' '))
+  'seo-page.php indexable pages == STORE_SEO_PAGE_PATHS + the code-only pages (/catalogue and the six category pages)', seoPagePaths.join(' '))
 is(sortj(genPaths) === sortj(pagePaths), 'generator pages == committed sitemap-pages.xml', genPaths.join(' '))
 // SEO-1202: /catalogue is in the static pages file since 2026-11-19; the PHP products sitemap lists it (first, dated by the newest product) ONLY while
 // that file does not, so the index never names it twice (the live scan of 2026-12-02 found it in both children)
@@ -631,7 +633,7 @@ http_response_code(404); echo 'nf';
   is(/^application\/xml\b/i.test(ctype(pgR)), 'the static pages sitemap is application/xml', ctype(pgR))
   const idxI = inspectIndex(idxR.body)
   report('/sitemap.xml (PHP index) validates', idxI, idxI.children.map((c) => `${c.loc.split('/').pop()}${c.lastmod ? ` lastmod ${c.lastmod}` : ' (no lastmod)'}`).join(', '))
-  is(idxI.children.map((c) => c.loc).join() === `${ORIGIN}/sitemap-pages.xml,${ORIGIN}/sitemap-products.xml`, 'the index lists exactly the pages child and the products child')
+  is(idxI.children.map((c) => c.loc).join() === `${ORIGIN}/sitemap-pages.xml,${ORIGIN}/sitemap-products.xml,${ORIGIN}/sitemap-categories.xml`, 'the index lists exactly the pages, products and category children')
   report('/sitemap-pages.xml validates', inspectUrlset(pgR.body), `${inspectUrlset(pgR.body).urls.length} URLs`)
 
   // ---- what the products sitemap must and must not contain

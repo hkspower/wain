@@ -82,14 +82,14 @@ is(!('image' in list.itemListElement[0].item), 'the shop list names no placehold
 const phpRead = (f) => fs.readFileSync(path.join(ROOT, 'dropin/php-store', f), 'utf8')
 const seoPage = phpRead('seo-page.php')
 const seoRuntime = phpRead('seo-runtime.php')
-const sitemapPhp = phpRead('sitemap-products.php')
+const sitemapPhp = phpRead('sitemap-categories.php')
 const htaccess = fs.readFileSync(path.join(ROOT, 'public/.htaccess'), 'utf8')
 const constMatch = seoRuntime.match(/const SPORTA_SEO_CATEGORY_PATHS = \[([^\]]*)\];/)
 const constPaths = constMatch ? [...constMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : []
 is(JSON.stringify(constPaths) === JSON.stringify(CATEGORY_SLUGS.map((s) => `/shop/${s}`)), 'seo-runtime.php lists the same six paths as the module')
-is(seoPage.includes('SPORTA_SEO_CATEGORY_PATHS'), 'seo-page.php routes the six paths to the page head')
-is(/SPORTA_SEO_CATEGORY_PATHS as \$path\)/.test(sitemapPhp), 'sitemap-products.php lists the six paths')
-is(CATEGORY_SLUGS.every((s) => htaccess.includes(`shop(?:/(?:women|men|leggings|tops|jackets|accessories))?`)), '.htaccess admits the six paths to the page head and to the shell (the fixed-route rules)')
+is(seoPage.includes("'/catalogue', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories'], true)"), 'seo-page.php routes the six paths to the page head (its literal route list)')
+is(/SPORTA_SEO_CATEGORY_PATHS/.test(sitemapPhp), 'sitemap-categories.php lists the six paths (its own child sitemap)')
+is(htaccess.includes('RewriteRule ^shop/(women|men|leggings|tops|jackets|accessories)/?$ /api/seo-page.php [END]') && htaccess.includes('RewriteRule ^shop/(women|men|leggings|tops|jackets|accessories)/?$ /index.html [L]'), '.htaccess admits the six paths to the page head and to the shell (their own rules)')
 is(htaccess.includes('RewriteRule ^women/?$ https://www.sporta.com.kw/shop/women'), '.htaccess sends the old top-level /women to the landing page (not ?category=)')
 // the head copy of seo-page.php is the module's copy, string for string
 const phpStrings = (slug) => {
@@ -104,12 +104,12 @@ for (const p of CATEGORY_PAGES) {
   if (!got || got.some((g, i) => g !== want[i])) { headOk = false; console.log(`     head copy differs for ${p.slug}`) }
 }
 is(headOk, 'seo-page.php carries the same titles and descriptions for the six pages, in both languages')
-is(seoPage.includes('data-sporta-static-org') && seoPage.includes('$organization !== null && !empty($meta[\'indexable\'])'),
+is(seoPage.includes('sporta-static-org:') && seoPage.includes('$organization !== null && !empty($meta[\'indexable\'])'),
   'seo-page.php takes the static OnlineStore out only when it prints its own organisation')
 is(seoPage.includes("'@type' => 'OnlineStore'") && seoPage.includes("'@id' => SPORTA_SEO_ORIGIN . '/#store'"),
   'the server organisation is one OnlineStore with the store\'s @id (the WebSite publisher points at it)')
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')
-is((indexHtml.match(/data-sporta-static-org="true"/g) || []).length === 1, 'index.html carries the static OnlineStore once, marked for the server to replace')
+is((indexHtml.match(/<!--\s*sporta-static-org:/g) || []).length === 1, 'index.html carries the static store block once, marked for the server to replace')
 const headOnly = indexHtml.slice(0, indexHtml.indexOf('</head>'))
 is(!/KNET|free exchange|14-day|2-day|two-day/i.test(headOnly.replace(/sporta-admin-knet/g, '')), 'the home page head makes no KNET, free-exchange or return-window claim')
 is(!/KNET/.test(indexHtml.replace(/sporta-admin-knet/g, '')), 'index.html names no KNET anywhere (payment is cash on delivery)')

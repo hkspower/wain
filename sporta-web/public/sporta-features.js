@@ -4613,13 +4613,13 @@
     var MIN = 70
     var COPY = {
       en: {
-        fallback: 'Sporta sportswear in Kuwait. Same-day delivery, KNET and cash on delivery.',
+        fallback: 'Sporta sportswear in Kuwait. Delivery within 24 hours, secure checkout.',
         track: 'Track a Sporta order with your order number. Payment and delivery status in real time.',
         suffix: ' — Sporta',
         cats: { women: 'Women', men: 'Men', outerwear: 'Hoodies & Jackets', accessories: 'Accessories' }
       },
       ar: {
-        fallback: 'من سبورتا الكويت، توصيل في نفس اليوم، كي نت ودفع عند الاستلام.',
+        fallback: 'من سبورتا الكويت، توصيل خلال ٢٤ ساعة ودفع آمن عند إتمام الطلب.',
         track: 'تتبّع طلبك من سبورتا برقم الطلب. حالة الدفع والتوصيل لحظة بلحظة.',
         suffix: ' — سبورتا',
         cats: { women: 'نساء', men: 'رجال', outerwear: 'هوديز وجواكيت', accessories: 'إكسسوارات' }

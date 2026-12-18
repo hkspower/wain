@@ -55,10 +55,10 @@ function brandRun(rows, lang, style, plain = false) {
 // per Google's requirement that structured data match rendered content.
 const FAQ = [
   {
-    q: { en: 'Do you deliver same-day in Kuwait?', ar: 'هل توصلون في نفس اليوم داخل الكويت؟' },
+    q: { en: 'How fast do you deliver in Kuwait?', ar: 'كم يستغرق التوصيل داخل الكويت؟' },
     a: {
-      en: 'Yes — orders inside Kuwait are delivered the same day. Delivery updates are sent on WhatsApp.',
-      ar: 'نعم — الطلبات داخل الكويت تُوصَّل في نفس اليوم، وتصلك تحديثات التوصيل عبر واتساب.',
+      en: 'Orders inside Kuwait are delivered within 24 hours. Delivery updates are sent on WhatsApp.',
+      ar: 'تُوصَّل الطلبات داخل الكويت خلال ٢٤ ساعة، وتصلك تحديثات التوصيل عبر واتساب.',
     },
   },
   {

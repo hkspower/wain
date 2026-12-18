@@ -49,9 +49,6 @@ export default function ProductCard({ product, priority = 0 }) {
   const soldOut = hasSizes === true
     && Object.values(sizes).every((r) => !r?.inStock && !(Number(r?.stock) > 0))
 
-  // The discount badge: the cut as a percentage, shown only while the server
-  // says the sale is live (on_sale). Null when there is nothing honest to show.
-
   // WHY THIS BUTTON SOMETIMES NAVIGATES INSTEAD OF ADDING.
   //
   // It used to call add(product) with no size, always. The server refuses a
