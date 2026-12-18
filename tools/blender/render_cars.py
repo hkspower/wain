@@ -279,20 +279,27 @@ def studio(mn, mx, car_id=None):
         dist = 3.0
         loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "headlamp":
-        # Close on the near headlamp, a little from the flank and above: the lens and its
-        # glow, aimed at the centre of the headlamp-lens geometry (so the same shot works on
-        # any car, whatever its nose is shaped like).
+        # Close on the near headlamp: the lamp on the camera's side (+X, the same side as the
+        # taillamp shot), aimed at the centre of its own lens faces. The old aim took the
+        # boxes of both lamps, so it fell on the nose between them and pushed the near lamp
+        # to the frame's edge. Lens faces, not whole objects: a body can carry lens faces too.
         pts = []
         for o in bpy.data.objects:
             if o.type != "MESH" or not o.material_slots:
                 continue
-            if any(sl.material and sl.material.name.split(".")[0] == "headlamp-lens" for sl in o.material_slots):
-                pts += [o.matrix_world @ Vector(c) for c in o.bound_box]
+            lens_slots = {i for i, sl in enumerate(o.material_slots)
+                          if sl.material and sl.material.name.split(".")[0] == "headlamp-lens"}
+            if not lens_slots:
+                continue
+            pts += [o.matrix_world @ poly.center for poly in o.data.polygons if poly.material_index in lens_slots]
         if pts:
-            lc = Vector((sum(p.x for p in pts) / len(pts), sum(p.y for p in pts) / len(pts), sum(p.z for p in pts) / len(pts)))
+            mid_x = sum(p.x for p in pts) / len(pts)
+            near = [p for p in pts if p.x > mid_x] or pts
+            lc = Vector((sum(p.x for p in near) / len(near), sum(p.y for p in near) / len(near), sum(p.z for p in near) / len(near)))
             aim = (float(lc.x), float(lc.y), float(lc.z))
-            v = studio_def.view_dir(40.0, 10.0)
-            dist = 2.6
+            log(f"headlamp aim {tuple(round(c, 2) for c in aim)} from {len(near)} of {len(pts)} lens face(s)")
+            v = studio_def.view_dir(40.0, 12.0)
+            dist = 2.8
             loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
     if args.shot == "taillamp":
         # Close on the rear lamps, from behind and a little above, on the same side as the headlamp
