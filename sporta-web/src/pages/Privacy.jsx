@@ -4,7 +4,7 @@ import LegalPage from '../components/LegalPage'
 // actually store, not from a template. If a field is added to checkout, it
 // belongs in section 1 here — a privacy policy that under-declares is worse
 // than none, because it is a specific false statement rather than a silence.
-const UPDATED = '2026-11-04'
+const UPDATED = '2026-12-18'
 
 const INTRO = {
   en: 'This explains what Sporta collects when you shop with us, why, and what we never collect.',
@@ -31,8 +31,8 @@ const SECTIONS = [
       en: 'We never see or store your card number, KNET PIN, CVV or expiry date. Those are entered on the Commercial Bank of Kuwait’s own payment page. What comes back to us is a payment reference and whether the payment succeeded — nothing that could be used to charge your card again.',
       ar: 'لا نطّلع على رقم بطاقتك أو الرقم السري لكي نت أو رمز CVV أو تاريخ الانتهاء، ولا نخزّنها. فهذه تُدخل في صفحة الدفع لدى البنك التجاري الكويتي، وكل ما يصلنا هو رقم مرجعي ونتيجة العملية — ولا شيء يمكن استخدامه لخصم مبلغ آخر من بطاقتك.',
     }, {
-      en: 'We do not run advertising trackers or third-party analytics on this site, and we do not sell or rent your data to anyone.',
-      ar: 'لا نستخدم أدوات تتبّع إعلانية ولا تحليلات من أطراف خارجية على هذا الموقع، ولا نبيع بياناتك أو نؤجّرها لأي جهة.',
+      en: 'We do not sell or rent your data to anyone, and the site loads no third-party analytics. Advertising pixels from Meta (Facebook) and TikTok are loaded only if you accept them when the site asks you; if you decline, they are not loaded. Section 5 says what they set.',
+      ar: 'لا نبيع بياناتك ولا نؤجّرها لأي جهة، ولا يحمّل الموقع أدوات تحليلات من أطراف خارجية. وتُحمَّل بكسلات الإعلانات من ميتا (فيسبوك) وتيك توك فقط إذا وافقت عليها عندما يسألك الموقع؛ وإذا رفضتها فلن تُحمَّل. ويذكر القسم ٥ ما تضعه.',
     }],
   },
   {
@@ -58,15 +58,28 @@ const SECTIONS = [
   {
     h: { en: '5. Cookies, and what stays in your own browser', ar: '٥. الكوكيز وما يبقى داخل متصفحك أنت' },
     p: [{
-      // Stated because it is true and checkable, not as a reassurance: nothing
-      // in the site touches document.cookie, and there is no consent banner
-      // because there is nothing to consent to. If a cookie is ever added, this
-      // paragraph is wrong and has to change with it.
-      en: 'This site sets no cookies at all — none for advertising, none for analytics, and none to recognise you. That is why you are not asked to accept any.',
-      ar: 'لا يضع هذا الموقع أي كوكيز إطلاقًا — لا للإعلانات ولا للتحليلات ولا للتعرّف عليك. ولهذا لا نطلب منك الموافقة على شيء.',
+      // Checked against the code on 2026-12-18, not written from a template: the account session cookie
+      // (dropin/php-store/customer-auth.php: __Host-sporta_customer, HttpOnly, SameSite=Strict, a session cookie, idle
+      // 8 h and absolute 7 days); the staff session (dropin/php-store/store.php, admin only); the pixel cookies, which
+      // exist only after the shopper accepts the notice (public/sporta-features.js, PIXELS-1203); and the campaign tag
+      // (src/lib/attribution.js, sessionStorage). If a cookie or a stored key is added, this section must change with it.
+      en: 'The site sets cookies only in the cases below. Everything else stays in your own browser, as explained after them.',
+      ar: 'لا يضع الموقع كوكيز إلا في الحالات الموضحة أدناه. وما عدا ذلك يبقى داخل متصفحك، كما هو موضح بعدها.',
     }, {
-      en: 'What it does keep is kept by your own browser and never leaves it on its own: your shopping bag, your wishlist, your language and your light or dark theme. If you tick “remember my address” at checkout, that address is stored in your browser only — clearing your browser data removes it, and it is never uploaded until you place an order.',
-      ar: 'أما ما يُحفظ فيبقى في متصفحك ولا يخرج منه من تلقاء نفسه: حقيبة التسوق وقائمة الرغبات واللغة ووضع العرض الفاتح أو الداكن. وإذا اخترت «تذكّر عنواني» عند الدفع، فإن العنوان يُحفظ في متصفحك فقط — ويُحذف بمسح بيانات المتصفح، ولا يُرسل إلينا إلا عند تقديم طلب.',
+      en: 'Your account. If you sign in to a Sporta account, the shop sets one cookie that keeps you signed in. It is a session cookie, which browsers discard when the browsing session ends, and page scripts cannot read it. The account signs out after eight hours without activity, and in any case after seven days.',
+      ar: 'حسابك. إذا سجّلت الدخول إلى حساب في سبورتا، يضع المتجر كوكي واحدًا يُبقيك مسجّل الدخول. وهو كوكي جلسة تتخلّص منه المتصفحات عند انتهاء جلسة التصفح، ولا تستطيع نصوص الصفحة قراءته. ويُسجَّل خروج الحساب بعد ثماني ساعات بلا نشاط، وفي كل الأحوال بعد سبعة أيام.',
+    }, {
+      en: 'Shop staff. The people who run the shop use a sign-in cookie for the back office. Shoppers never receive it.',
+      ar: 'موظفو المتجر. يستخدم من يدير المتجر كوكي تسجيل دخول خاصًا بلوحة الإدارة. لا يحصل عليه المتسوقون أبدًا.',
+    }, {
+      en: 'Advertising pixels, only if you accept them. Meta and TikTok may then set their own cookies on this site, such as _fbp and _ttp. If you decline, neither sets anything.',
+      ar: 'بكسلات الإعلانات، فقط إذا وافقت عليها. عندئذٍ قد تضع ميتا وتيك توك كوكيز خاصة بهما على هذا الموقع، مثل _fbp و_ttp. وإذا رفضت، فلن تضع أي منهما شيئًا.',
+    }, {
+      en: 'Campaign tags, for this visit only. If you arrive from an advertising link, the campaign name is kept in your browser until you close the tab, and saved with your order so we know which campaign brought it. Your Sporta AI order draft is kept the same way. Nothing of this remains after the tab closes.',
+      ar: 'وسوم الحملات، لهذه الزيارة فقط. إذا وصلت من رابط إعلان، يُحفظ اسم الحملة في متصفحك حتى تغلق الصفحة، ويُحفظ مع طلبك لنعرف أي حملة جلبته. ومسودة طلبك في محادثة سبورتا AI تُحفظ بالطريقة نفسها. ولا يبقى شيء من ذلك بعد إغلاق الصفحة.',
+    }, {
+      en: 'Everything else stays in your own browser: your shopping bag, your wish list, your language, your light or dark setting, your checkout choices and your answer to the advertising question. A page sends to our server only what it needs to work, for example to price your bag or check stock, and your details reach us with your order. At checkout, “Remember these details on this device” is ticked by default: your name, phone number and address are then kept in your browser, so your next order is quicker. Untick it at any time; unticking removes what was kept. Clearing your browser data removes all of it.',
+      ar: 'وتبقى باقي البيانات داخل متصفحك: حقيبة التسوق وقائمة الرغبات واللغة وإعداد العرض الفاتح أو الداكن وخيارات الدفع وجوابك عن سؤال الإعلانات. ولا تُرسل صفحة إلينا إلا ما تحتاجه لتعمل، مثل حساب سعر حقيبتك أو التحقق من المخزون، وتصلنا بياناتك مع الطلب عند تأكيده. وفي الدفع يكون خيار «تذكّر هذه البيانات على هذا الجهاز» مفعّلًا افتراضيًا، فيُحفظ اسمك ورقم هاتفك وعنوانك في متصفحك لتكون طلبتك التالية أسرع. يمكنك إلغاء التحديد في أي وقت، وعندها تُحذف البيانات المحفوظة. ويزيل مسح بيانات المتصفح كل ذلك.',
     }],
   },
   {

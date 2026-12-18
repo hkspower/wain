@@ -1264,7 +1264,7 @@ await section('9  personal data in logs, and where it must not be', async () => 
     if (r.headers['set-cookie']) cookies.push(r.headers['set-cookie'])
   }
   is(cookies.length === 0, 'a guest\'s requests (order, status, invoice, returns) set no cookie at all', cookies.join() || 'none')
-  note('the Privacy page says the site sets no cookies; customer accounts (register/login) do set a session cookie, so that sentence is true for guests only')
+  note('the Privacy page cookie section names the account session cookie, the staff cookie, the pixel cookies (only after a yes) and the campaign tag; a guest request sets no cookie at all')
 })
 
 // ============================================================================
