@@ -228,6 +228,14 @@ const CINE_LEN = 14.0;
  *  settle shot frames the car at the speed the flag is about to give it,
  *  so one name for both. */
 const ROLLING_START = 14;
+/** The rolling start, after the film: both cars roll at ROLLING_START while three
+ *  horns sound, and the flag drops once the third has finished. Before the third
+ *  horn a throttle is a false start: the horns begin again, after a pause. */
+const HORN_FIRST_S = 0.6;
+const HORN_GAP_S = 0.9;
+const HORN_LEN_S = 0.45;
+const FALSE_START_PAUSE_S = 1.2;
+const FALSE_START_THROTTLE = 0.15;
 /** How fast an aim offset carried across a film hand-off decays, per
  *  second. */
 const HANDOFF_LOOK_RATE = 6;
@@ -1376,6 +1384,8 @@ export class GameEngine {
   private challengeTimers: ReturnType<typeof setTimeout>[] = [];
   private challengePace = 0;
   private challengeAccepted = false;
+  /** The rolling start in progress, or null. See stepRollingStart. */
+  private rollingStart: { t: number; horns: number; next: number; hornOffAt: number | null } | null = null;
   /** KD staked on the current race (each side puts it up). */
   private wager = 0;
   /**
@@ -4209,13 +4219,18 @@ export class GameEngine {
   };
 
   private get throttle(): number {
-    if (this.locked || this.cine) return 0;
+    if (this.locked || this.cine || this.rollingStart) return 0;
     // A dry tank is not a penalty on the car, it is an engine that has
     // stopped running: no thrust, no note above idle, and no fuel burned
     // either, since there is none to burn. Cutting it here rather than
     // at the thrust means every consumer agrees — the sim, the sound and
     // the tacho all see a driver whose right foot has stopped mattering.
     if (this.outOfFuel) return 0;
+    const key = this.keys.has("arrowup") || this.keys.has("w") ? 1 : 0;
+    return Math.max(key, this.touch.throttle, this.pad.throttle);
+  }
+  /** What the driver is asking for, before the rolling start holds it back. */
+  private get rawThrottle(): number {
     const key = this.keys.has("arrowup") || this.keys.has("w") ? 1 : 0;
     return Math.max(key, this.touch.throttle, this.pad.throttle);
   }
@@ -5320,10 +5335,10 @@ export class GameEngine {
     breakChain(this.ds);
     this.driftFlash = 0;
     if (fromCine) {
-      // The film already introduced them — just drop the green flag.
-      this.events.onMessage("GO — يلا!", `"${r.def.taunt}"`);
-      // The crew, over the radio, as the flag drops
-      this.voice.radioSpeak("يلا، خلّه وراك — روح!", { pitch: 1.05, rate: 1.2 });
+      // The film already introduced them. The flag is not dropped yet: the rolling
+      // start sounds three horns first, and the race starts on the third (GO).
+      this.rollingStart = { t: 0, horns: 0, next: HORN_FIRST_S, hornOffAt: null };
+      this.events.onMessage("ROLLING START — ثلاث أبواق", "Three horns. Do not jump the flag.");
     } else {
       this.voice.speak(r.def.lines.intro, r.def.voice, `${r.def.id}-intro`);
       if (this.events.onBattleStart) this.events.onBattleStart(r.def);
@@ -5810,6 +5825,7 @@ export class GameEngine {
     this.updatePlayer(dt);
     this.updateTraffic(dt);
     this.updateRival(dt);
+    this.stepRollingStart(dt);
     this.updateRemotes(dt);
     this.updateRuns(dt);
     if (this.inBattle) this.updateBattle(dt);
@@ -7008,6 +7024,56 @@ export class GameEngine {
         tLat,
         t.accel
       );
+    }
+  }
+
+  /** The rolling start (see HORN_FIRST_S). Both cars roll at the start speed
+   *  and no faster until the flag. Three horns sound a second apart; the flag
+   *  drops once the third has finished. A throttle before the third horn is a
+   *  false start: back to the line, and the horns begin again after a pause. */
+  private stepRollingStart(dt: number): void {
+    const rs = this.rollingStart;
+    if (!rs) return;
+    if (!this.inBattle) {
+      this.rollingStart = null;
+      this.sound?.hornOff();
+      return;
+    }
+    const p = this.player;
+    const r = this.rival;
+    rs.t += dt;
+    p.speed = ROLLING_START;
+    if (r) r.speed = ROLLING_START;
+    if (rs.hornOffAt !== null && rs.t >= rs.hornOffAt) {
+      this.sound?.hornOff();
+      rs.hornOffAt = null;
+      if (rs.horns >= 3) {
+        // The third horn has finished: the flag drops, and the race clock starts.
+        this.rollingStart = null;
+        this.bstat.startAt = performance.now();
+        if (r) {
+          this.events.onMessage("GO — يلا!", `"${r.def.taunt}"`);
+          // The crew, over the radio, as the flag drops
+          this.voice.radioSpeak("يلا، خلّه وراك — روح!", { pitch: 1.05, rate: 1.2 });
+        }
+        return;
+      }
+    }
+    if (rs.horns < 3 && this.rawThrottle > FALSE_START_THROTTLE) {
+      // Jumped the flag: back to the line, and the horns start again.
+      rs.horns = 0;
+      rs.next = rs.t + FALSE_START_PAUSE_S;
+      this.sound?.hornOff();
+      rs.hornOffAt = null;
+      this.events.onMessage("FALSE START — رجعة", "Back to the line. Three horns again.");
+      return;
+    }
+    if (rs.horns < 3 && rs.t >= rs.next) {
+      rs.horns++;
+      this.sound?.hornOn();
+      rs.hornOffAt = rs.t + HORN_LEN_S;
+      rs.next = rs.t + HORN_GAP_S;
+      if (rs.horns < 3) this.events.onMessage(`HORN ${rs.horns}/3`);
     }
   }
 
