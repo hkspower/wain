@@ -297,15 +297,21 @@ def studio(mn, mx, car_id=None):
     if args.shot == "taillamp":
         # Close on the rear lamps, from behind and a little above, on the same side as the headlamp
         # shot: the lens and its glow, aimed at the centre of the taillamp-lens geometry.
+        # The lens faces only, not whole objects: a car's body can carry lens faces of its own
+        # (the R35's does), and the box of the whole body puts the aim in the middle of the car.
         pts = []
         for o in bpy.data.objects:
             if o.type != "MESH" or not o.material_slots:
                 continue
-            if any(sl.material and sl.material.name.split(".")[0] == "taillamp-lens" for sl in o.material_slots):
-                pts += [o.matrix_world @ Vector(c) for c in o.bound_box]
+            lens_slots = {i for i, sl in enumerate(o.material_slots)
+                          if sl.material and sl.material.name.split(".")[0] == "taillamp-lens"}
+            if not lens_slots:
+                continue
+            pts += [o.matrix_world @ poly.center for poly in o.data.polygons if poly.material_index in lens_slots]
         if pts:
             lc = Vector((sum(p.x for p in pts) / len(pts), sum(p.y for p in pts) / len(pts), sum(p.z for p in pts) / len(pts)))
             aim = (float(lc.x), float(lc.y), float(lc.z))
+            log(f"taillamp aim {tuple(round(c, 2) for c in aim)} from {len(pts)} lens face(s)")
             v = studio_def.view_dir(140.0, 10.0)
             dist = 2.6
             loc = (aim[0] + v[0] * dist, aim[1] + v[1] * dist, aim[2] + v[2] * dist)
