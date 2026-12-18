@@ -150,6 +150,12 @@ function store_categories_match(PDO $db, string $typed): ?string {
     foreach ($list as $c) {
         if ($t === mb_strtolower($c['name_en'], 'UTF-8') || $t === mb_strtolower($c['name_ar'], 'UTF-8')) return $c['slug'];
     }
+    // The names an outerwear category was saved under before the owner renamed it. A typed old name still means that category (an old
+    // suggestion, a habit), and nothing shows these: the owner's own names above win, and the defaults shown are the current names.
+    $legacy = ['outerwear' => ['Sporta Outlet', 'سبورتا أوتلت']];
+    foreach ($legacy as $slug => $names) {
+        foreach ($names as $n) if ($t === mb_strtolower($n, 'UTF-8')) return $slug;
+    }
     return null;
 }
 

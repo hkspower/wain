@@ -90,7 +90,7 @@ const headings = (text) => [...String(text).matchAll(/^### (.+)$/gm)].map((m) =>
 const DEFAULTS = [
   { slug: 'women', name_en: 'Women', name_ar: 'نساء', hidden: false },
   { slug: 'men', name_en: 'Men', name_ar: 'رجال', hidden: false },
-  { slug: 'outerwear', name_en: 'Sporta Outlet', name_ar: 'سبورتا أوتلت', hidden: false },
+  { slug: 'outerwear', name_en: 'Hoodies & Jackets', name_ar: 'هوديز وجواكيت', hidden: false },
   { slug: 'accessories', name_en: 'Accessories', name_ar: 'إكسسوارات', hidden: false },
 ]
 const OWNER = [
@@ -304,7 +304,7 @@ const P = {
   async llmsNoRow() {
     await resetRow()
     const h = headings(await llms()); await putOwner()
-    return same(h.slice(0, 4), ['Men / رجالي', 'Women / نسائي', 'Sporta Outlet / سبورتا أوتلت', 'Accessories / إكسسوارات'])
+    return same(h.slice(0, 4), ['Men / رجالي', 'Women / نسائي', 'Hoodies & Jackets / هوديز وجواكيت', 'Accessories / إكسسوارات'])
   },
   async listedRule() {
     await putOwner()
@@ -389,7 +389,7 @@ try {
     is(await P.catalogueNoRow(), 'with no row the catalogue keeps its own order: men, women, outerwear, accessories, then the rest by slug')
     await resetRow()
     const c0 = await catalogue()
-    is(same(c0?.categories?.slice(0, 4).map((x) => [x.slug, x.name_en, x.name_ar]), [['men', 'Men', 'رجال'], ['women', 'Women', 'نساء'], ['outerwear', 'Sporta Outlet', 'سبورتا أوتلت'], ['accessories', 'Accessories', 'إكسسوارات']]),
+    is(same(c0?.categories?.slice(0, 4).map((x) => [x.slug, x.name_en, x.name_ar]), [['men', 'Men', 'رجال'], ['women', 'Women', 'نساء'], ['outerwear', 'Hoodies & Jackets', 'هوديز وجواكيت'], ['accessories', 'Accessories', 'إكسسوارات']]),
       'and its own names')
     is(await P.llmsNoRow(), 'with no row /llms.txt keeps its own headings (Men / رجالي, Women / نسائي, ...)')
   }
@@ -635,7 +635,7 @@ try {
   {
     const MUTANTS = [
       ['the categories include', 'store.php', "require_once __DIR__ . '/categories.php';", '', 'contentKey'],
-      ['?r=content carries the list', 'api.php', "'categories' => store_categories_public($db)]);", ']);', 'contentKey'],
+      ['?r=content carries the list', 'api.php', "'categories' => store_categories_public($db), 'language'", "'language'", 'contentKey'],
       ['a lost built-in comes back', 'categories.php', "        if (isset($seen[$d['slug']])) continue;\n        $seen[$d['slug']] = true;\n        $out[] = $d;", '        continue;', 'readReadd'],
       ['a stored entry\'s slug is checked', 'categories.php', "if (!is_string($slug) || preg_match(STORE_CATEGORIES_SLUG_RE, $slug) !== 1 || $slug === STORE_CATEGORIES_RESERVED) return null;", 'if (!is_string($slug)) return null;', 'readBadSlug'],
       ['a junk hidden reads as shown', 'categories.php', "'hidden' => $hidden === true || $hidden === 1];", "'hidden' => (bool)$hidden];", 'readHiddenJunk'],

@@ -2955,7 +2955,7 @@ function assistant_concept_words(): array
             // which no suffix rule and no prefix rule can reach. «جواكيت» is in
             // the shop's own category name («سبورتا أوتلت») and found nothing.
             // The outlet is the outerwear category (its storefront name, «سبورتا أوتلت» / Sporta Outlet): a search for the name finds its pieces.
-            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي', 'هوديز', 'hoodies & jackets', 'هوديز وجواكيت', 'sporta outlet', 'outlet', 'سبورتا أوتلت', 'أوتلت', 'اوتلت'],
+            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي', 'sporta outlet', 'outlet', 'سبورتا أوتلت', 'أوتلت', 'اوتلت'],
             'top'     => ['top', 'توب', 'بلوزة', 'بلايز', 'بلوزات'],
             'bra'     => ['bra', 'ستيان', 'برا', 'صدرية'],
             'bag'     => ['bag', 'backpack', 'حقيبة', 'شنطة', 'شنط', 'حقائب'],
