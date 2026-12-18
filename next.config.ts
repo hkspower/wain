@@ -61,6 +61,55 @@ const publicHeaders = [
   },
 ];
 
+/**
+ * Security headers for every page of the website. Production only: the dev
+ * server needs eval and its own socket, which this policy would block, and
+ * the static export has no server to send headers at all.
+ *
+ * The policy is what the game and the site actually load: their own origin
+ * (assets, fonts, the /api routes), the hub's WebSocket on www, and blob:
+ * for the audio and the canvas textures. 'unsafe-inline' stays for scripts
+ * and styles because Next's hydration and the game's inline styles are not
+ * nonce-tagged yet.
+ */
+// The game's assets come from the www host (cdn.ts), and the apex domain's
+// pages load them from there too, so that origin is named explicitly rather
+// than left to 'self'.
+const CDN = "https://www.nightracergame.com";
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${CDN}`,
+  `font-src 'self' data: ${CDN}`,
+  `media-src 'self' blob: ${CDN}`,
+  `connect-src 'self' ${CDN} wss://www.nightracergame.com`,
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const securityHeaders = [
+  {
+    source: "/:path*",
+    headers: [
+      { key: "Content-Security-Policy", value: CSP },
+      { key: "Strict-Transport-Security", value: "max-age=31536000" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+      },
+    ],
+  },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Do not advertise the framework in every response.
@@ -68,7 +117,10 @@ const nextConfig: NextConfig = {
   ...(isExport
     ? { output: "export" as const, images: { unoptimized: true } }
     : {
-        headers: async () => publicHeaders,
+        headers: async () =>
+          process.env.NODE_ENV === "production"
+            ? [...publicHeaders, ...securityHeaders]
+            : publicHeaders,
         // Arabic is the root now. The old /ar addresses and the old English
         // places addresses move to their new homes.
         redirects: async () => [
