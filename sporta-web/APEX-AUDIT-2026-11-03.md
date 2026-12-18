@@ -17,7 +17,7 @@ Check only. No live access (Hostinger connector not authenticated); nothing chan
 | `dropin/php-store/.htaccess` (api/) | no Rewrite directives at all, so api/ inherits the root rules (measured) | - |
 
 - Repo has no `R=308` anywhere; PHP redirects are 302/303. A 308 therefore comes from Traefik, not from here.
-- Host rule is a catch-all for ANY host that is not www. `wain`, `mawsoool`, `almuhallab` get no host-based rule; if a
+- Host rule is a catch-all for ANY host that is not www. `wain`, `mawsoool`, `another site` get no host-based rule; if a
   Traefik router ever sent one of them to this Apache it would be 301'd to Sporta (measured). Today they never arrive (K-5).
 - Applies to `/api`, `/knet`, `/pay`, `/backends` and `/.well-known/acme-challenge/` alike (measured: all 301 from the
   apex and from plain-HTTP www). Dotfile deny at `:13` exempts `.well-known`.

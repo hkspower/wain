@@ -155,7 +155,6 @@ const ALLOW = {
   'www.bing.com': { where: ['docs'], why: 'Bing Webmaster link in GO-LIVE.md' },
   // --- other sites on the same servers (NOT this shop)
   'wainkw.com': { where: ['docs', 'tooling'], why: 'another site on the old shared account / VPS, named in scan reports and host-header probes only' },
-  'almuhallab-code.com': { where: ['docs', 'tooling'], why: 'another site on the old shared account / VPS, named in scan reports only' },
   // --- fixtures that are not reserved-TLD
   '1.1.1.1': { where: ['docs', 'tooling'], why: 'Cloudflare public resolver (dns-check.mjs, cdn-edge-check.mjs)' },
   '8.8.8.8': { where: ['docs', 'tooling'], why: 'Google public resolver (dns-check.mjs, cdn-edge-check.mjs)' },

@@ -115,7 +115,7 @@ This repository holds **several unrelated projects**:
 ```
 main                                  ← an Expo/React Native app. NO sporta-web at all.
 claude/sporta-integration-tveo8b      ← the Sporta storefront (only here)
-claude/almuhalla-code-editor-...      ← different project
+claude/partner-editor-...      ← different project
 claude/tokyo-racer-kuwait-...         ← different project
 claude/wainkw-design-issues-...       ← different project
 ```

@@ -28,7 +28,7 @@ image), the VPS record from the Hostinger API, and a two-container test on this 
 | VPS | KVM 4: 4 CPU, 16 GB, 200 GB; Ubuntu 24.04 with Docker and Traefik; data centre Duesseldorf |
 | Load | 0.00 / 0.04 / 0.03; CPU pressure (PSI) 1.68 / 0.64 / 0.33 (the first boot minutes), memory pressure 0, I/O pressure 0.72 / 0.15 / 0.06 |
 | Memory | 15,987 MB total, 14,628 MB available, 2,631 MB cache, swap unused (0 of 2,048 MB) |
-| Containers | 22 groups. Five web sites share ONE compose project (`apache`: apache, wain, mawsoool, almuhallab, sporta) and one Traefik; MariaDB for the shop is its own project (`sporta-db`); also ollama, two nginx sites (Unity WebGL builds) and a stopped Unity render job, two node apps, an FTP server, Adminer, a second MariaDB (another app's) and backup and deploy jobs |
+| Containers | 22 groups. Five web sites share ONE compose project (`apache`: apache, wain, mawsoool, another site, sporta) and one Traefik; MariaDB for the shop is its own project (`sporta-db`); also ollama, two nginx sites (Unity WebGL builds) and a stopped Unity render job, two node apps, an FTP server, Adminer, a second MariaDB (another app's) and backup and deploy jobs |
 | The shop's container | `apache-sporta-1`, image `apache-sporta`, 11 processes, 236 MB resident, 0.0% CPU over 5 s, healthy |
 | Uptime | the host had rebooted 52 minutes before the probe (09:25 UTC): one VM is one failure domain, and a reboot is an outage of every site on it |
 | Shared project | `.build.log` ends with the whole project started together at 06:37 UTC; at 10:38 another site's container (`apache-wain-1`) had been recreated 8 minutes earlier while the shop stayed up |

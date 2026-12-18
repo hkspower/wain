@@ -88,7 +88,7 @@ PHP is byte-identical to commit `1eb487aa`.
 - **Evidence (n8n API, read-only):** `active: true`; the webhook node has no n8n authentication. The first node
   compares body field `secret` with the n8n variable `WAIN_TOOL_SECRET` (fails closed if the variable is empty;
   no longer a literal in the workflow). Modes `grep`, `patch`, `create`. The `project` field routes to
-  `domains/sporta.com.kw/public_html`, `wainkw.com` or `almuhallab-code.com` on the OLD shared account, through
+  `domains/sporta.com.kw/public_html`, `wainkw.com` or `another domain of the owner` on the OLD shared account, through
   one FTP credential. Writes are limited to html/js/css/json/txt/md/xml/svg/webmanifest and `.htaccess` (PHP
   handler directives refused). Reads of `config.php`, `.env`, `.htpasswd` and names containing "secret" or
   "credential" are blocked.
@@ -222,7 +222,7 @@ PHP is byte-identical to commit `1eb487aa`.
 
 - **Evidence:** `http://187.7.78.123/backends` (or `/shop`) -> 301 to `https://187.7.78.123/...` (certificate
   name mismatch, then Traefik's own 404 `404 page not found`). Same for `Host: localhost`, `wain`, `mawsoool`,
-  `almuhallab` and unknown hosts: they never reach this Apache. `http://sporta.com.kw/women` takes two hops
+  `another site` and unknown hosts: they never reach this Apache. `http://sporta.com.kw/women` takes two hops
   (Traefik 301 to `https://www.../women`, then Apache 301 to `/shop?category=women`). Every other spelling is one
   hop, `//evil.example` and CRLF probes stay on www.
 - **Impact:** CLAUDE.md promises a single hop to www for the IP; the VPS never does that. A browser sees a

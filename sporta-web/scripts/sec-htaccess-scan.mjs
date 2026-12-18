@@ -309,7 +309,7 @@ async function probe() {
   // 4. Host / SNI variants (SNI stays www so Traefik routes to the same entrypoint; only Host changes)
   say('\n== HOST HEADER VARIANTS (GET /)')
   const base = await request(`https://${HOST}/`)
-  for (const hv of [BARE, '187.7.78.123', 'localhost', 'srv2058651.hstgr.cloud', 'wain', 'mawsoool', 'almuhallab', `${HOST}.evil.example`, `${HOST}:8080`, 'WWW.SPORTA.COM.KW']) {
+  for (const hv of [BARE, '187.7.78.123', 'localhost', 'srv2058651.hstgr.cloud', 'wain', 'mawsoool', 'partner-co', `${HOST}.evil.example`, `${HOST}:8080`, 'WWW.SPORTA.COM.KW']) {
     const r = await request(`https://${HOST}/`, { headers: { Host: hv }, insecure: true })
     await sleep(120)
     const title = (r.buf.toString('utf8', 0, 4000).match(/<title>([^<]{0,60})/i) || [])[1] || ''

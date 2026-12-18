@@ -947,7 +947,7 @@ async function verifySection() {
   put(L + 's-sg.js', `// ${SG}\n`)
   put(L + 's-tg.js', `// ${TG}\n`)
   put(L + 's-do.js', `// ${DOK}\n`)
-  put(L + 's-placeholder.js', "var o = { headers: { 'x-lead-secret': 'the-value-of-ALMUHALLAB_LEAD_SECRET' } }\n")
+  put(L + 's-placeholder.js', "var o = { headers: { 'x-lead-secret': 'the-value-of-PARTNER_CO_LEAD_SECRET' } }\n")
   put(L + 's-random.js', `var o = { headers: { 'x-lead-secret': '${RANDOM35}' } }\n`)
   git(ROOT, 'add', '-A')
 
@@ -1003,7 +1003,7 @@ async function verifySection() {
   const RT = scanV(ROOT, { UFS_BLIND: 'J-TESTZONE' })
   check(RT.json && !hasV(RT, 'S-NAMED', S + 'zz5.mjs') && !hasV(RT, 'S-NAMED', 'sporta-web/ops/zz-job.json') && hasV(RT, 'S-NAMED', L + 's-random.js'), 'verify: mutation: without the test-zone rule a pasted 24-character password in scripts/ is a "test credential" again')
   const RJ = scanV(ROOT, { UFS_BLIND: 'J-VARNAME' })
-  check(RJ.json && hasV(RJ, 'S-NAMED', L + 's-placeholder.js'), 'verify: mutation: without the variable-name rule "the-value-of-ALMUHALLAB_LEAD_SECRET" is a "real" secret again (the history scan\'s one false alarm)')
+  check(RJ.json && hasV(RJ, 'S-NAMED', L + 's-placeholder.js'), 'verify: mutation: without the variable-name rule "the-value-of-PARTNER_CO_LEAD_SECRET" is a "real" secret again (the history scan\'s one false alarm)')
 }
 
 // ---------------------------------------------------------------- main

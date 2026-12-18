@@ -402,7 +402,7 @@ function judge(value, ctx) {
   const v = value.trim()
   if (PLACEHOLDERS.has(v)) return { verdict: 'placeholder', why: 'documented placeholder' }
   if (v.length < 8) return { verdict: 'placeholder', why: 'too short to be a secret' }
-  // A literal that embeds the NAME of a configuration variable ("the-value-of-ALMUHALLAB_LEAD_SECRET") says where the
+  // A literal that embeds the NAME of a configuration variable ("the-value-of-PARTNER_CO_LEAD_SECRET") says where the
   // secret lives; it is not the secret. This was the history scan's only "real" hit that could have been live, and it
   // was a sample payload. The rest of the literal must be lowercase words (a random mixed-case string is not excused).
   if (on('J-VARNAME')) {
