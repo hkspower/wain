@@ -38,7 +38,7 @@ const STYLE = {
   district: { fill: "", r: 0, label: true },
 } as const;
 
-const LEG_COLOR = ["#38c9ee", "#f5a524"];
+const LEG_COLOR = ["#f59e0b", "#f5f5f5"];
 
 /** The box the loop and its marks fill, in the model's own units, with a
  *  margin for the labels at the edges. */

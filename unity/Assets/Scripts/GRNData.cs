@@ -1175,7 +1175,7 @@ public static class GRNData
         new Paint { Id = "paint-diver", Color = Hex(0x07362d) },
         new Paint { Id = "paint-sage", Color = Hex(0x7f9376) },
         new Paint { Id = "paint-indigo", Color = Hex(0x695ce0) },
-        new Paint { Id = "paint-purple", Color = Hex(0x5b2a86) },
+        new Paint { Id = "paint-purple", Color = Hex(0x9b1c1c) },
         new Paint { Id = "paint-rose", Color = Hex(0xd9557f) },
         new Paint { Id = "paint-orange", Color = Hex(0xef7a0a) },
         new Paint { Id = "paint-coral", Color = Hex(0xffab95) },

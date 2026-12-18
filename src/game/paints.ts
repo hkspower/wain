@@ -245,7 +245,7 @@ export const PAINTS: Paint[] = [
   { id: "paint-indigo", hex: 0x695ce0, family: "cool" },
 
   // --- loud: bought to be seen
-  { id: "paint-purple", hex: 0x5b2a86, family: "loud", retired: true },
+  { id: "paint-purple", hex: 0x9b1c1c, family: "loud", retired: true },
   { id: "paint-rose", hex: 0xd9557f, family: "loud", retired: true },
   { id: "paint-orange", hex: 0xef7a0a, family: "loud", retired: true },
   { id: "paint-coral", hex: 0xffab95, family: "loud", retired: true, solid: true },
@@ -347,12 +347,12 @@ export interface Glow {
 }
 
 export const GLOWS: Glow[] = [
-  { id: "glow-cyan", hex: 0x38e8ff },
+  { id: "glow-cyan", hex: 0xfbbf24 },
   { id: "glow-green", hex: 0x2eff7a },
-  { id: "glow-purple", hex: 0xb84dd6 },
+  { id: "glow-purple", hex: 0xb91c1c },
   { id: "glow-red", hex: 0xff3b3b },
   { id: "glow-amber", hex: 0xffa62b },
-  { id: "glow-pink", hex: 0xff5fd0 },
+  { id: "glow-pink", hex: 0xf5f5f5 },
   { id: "glow-white", hex: 0xe8f4ff },
   // Derived from the paint wall: a neon of each paint's hue, kept 9 apart.
   { id: "glow-white-2", hex: 0x3385ff },
@@ -413,7 +413,7 @@ export const COVERS: Cover[] = [
   { id: "cover-teal", hex: 0x194f53 },
   { id: "cover-sage", hex: 0x4c5946 },
   { id: "cover-indigo", hex: 0x271c92 },
-  { id: "cover-purple", hex: 0x32174a },
+  { id: "cover-purple", hex: 0x3a0d0d },
   { id: "cover-rose", hex: 0x881e40 },
   { id: "cover-orange", hex: 0x834306 },
   { id: "cover-coral", hex: 0xde2e00 },

@@ -789,7 +789,7 @@ function Flag({ code }: { code?: string }) {
 
 /** The two roads' colours. The same pair RoadMapView uses — a corner map
  *  and a full map that disagree about which road is which are two maps. */
-const MAP_LEG_COLOR = ["#38c9ee", "#f5a524"];
+const MAP_LEG_COLOR = ["#f59e0b", "#f5f5f5"];
 
 /** The box the loop and its start and pump marks fill, in map units. Memoised
  *  per path, because the minimap asks every frame and the path never changes. */
