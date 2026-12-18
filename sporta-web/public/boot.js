@@ -23,6 +23,14 @@
     if (robots) { robots.setAttribute('data-shop', robots.getAttribute('content') || ''); robots.content = 'noindex, nofollow, noarchive' }
     var canonical = document.querySelector('link[rel="canonical"]')
     if (canonical) canonical.remove()
+    // The admin stylesheet is not linked by index.html, so a shopper never downloads it. /backends adds it here, in the place it
+    // always had in the cascade (before the returns-touch sheet), so the admin is drawn as it was.
+    var adminSheet = document.createElement('link')
+    adminSheet.rel = 'stylesheet'
+    adminSheet.href = '/sporta-admin-knet.css?v=1'
+    var beforeSheet = document.querySelector('link[href^="/sporta-returns-touch.css"]')
+    if (beforeSheet && beforeSheet.parentNode) beforeSheet.parentNode.insertBefore(adminSheet, beforeSheet)
+    else document.head.appendChild(adminSheet)
   }
 
   // Storage can be denied (private windows, blocked site data), and a denied

@@ -2278,6 +2278,38 @@
       ]
     },
     {
+      "name": "addon-css-minify",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 900,
+      "minOk": 34,
+      "parse": "auto",
+      "measuredSec": 225,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src",
+        "@admin-addon"
+      ]
+    },
+    {
+      "name": "admin-css-scope",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 35,
+      "parse": "auto",
+      "measuredSec": 83,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src",
+        "@admin-addon"
+      ]
+    },
+    {
       "name": "brand-plate-1220",
       "needs": "rig+browser",
       "parallelSafe": false,
