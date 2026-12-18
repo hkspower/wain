@@ -200,7 +200,7 @@ for (const [lang, w] of [['en', 390], ['ar', 390], ['en', 1280], ['ar', 768]]) {
 head('review fixes 2026-11-19: the head (C1), layout shift (UX-1), the price row (UX-2)')
 const ENGINE_SRC = readFileSync(join(PUB, 'sporta-catalogue.js'), 'utf8')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const CATN = { men: ['Men', 'رجال'], women: ['Women', 'نساء'], outerwear: ['Sporta Outlet', 'سبورتا أوتلت'], accessories: ['Accessories', 'إكسسوارات'] }
+const CATN = { men: ['Men', 'رجال'], women: ['Women', 'نساء'], outerwear: ['Hoodies & Jackets', 'هوديز وجواكيت'], accessories: ['Accessories', 'إكسسوارات'] }
 function v2api(settings = {}, tweak = null) {
   return () => {
     const prods = J('products.json').map((p) => ({ slug: p.slug, name_ar: p.name_ar, name_en: p.name_en, category: p.category, brand: '', price: p.price, list_price: p.price, pct_off: 0, on_sale: false, featured: false, pinned: false, in_stock: true, sizes: [{ size: 'M', in_stock: true }], image: '', image_small: '', images: [] }))

@@ -24910,7 +24910,7 @@
 
   var API = '/api/admin.php', BTN = 'data-sporta-cat-open', EVT = 'sporta:admin-categories'
   // the four the compiled shop filters by itself, with the names it ships with (the server's defaults)
-  var BUILTIN = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Sporta Outlet', 'سبورتا أوتلت'], accessories: ['Accessories', 'إكسسوارات'] }
+  var BUILTIN = { women: ['Women', 'نساء'], men: ['Men', 'رجال'], outerwear: ['Hoodies & Jackets', 'هوديز وجواكيت'], accessories: ['Accessories', 'إكسسوارات'] }
   var BUILTIN_ORDER = ['women', 'men', 'outerwear', 'accessories']
   var SLUG_RE = /^[a-z0-9][a-z0-9-]{0,39}$/, USED_RE = /^[a-z0-9_-]{1,80}$/, NAME_MAX = 40
   // control characters (C0, DEL, C1) and the Arabic letters, built from code points: no invisible character in this file

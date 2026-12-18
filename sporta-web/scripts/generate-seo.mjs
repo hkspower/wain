@@ -144,8 +144,8 @@ const kwd = (n) => `KWD ${Number(n).toFixed(3)}`
 const KNOWN_BRANDS = ['RHEO', 'Vanquish', 'AHED', 'Gymshark', 'Eyesportwear', 'NBA']
 const brandOf = (p) =>
   KNOWN_BRANDS.find((b) => p.name.en.toLowerCase().includes(b.toLowerCase())) ?? 'SPORTA'
-const catName = { women: 'Women', men: 'Men', outerwear: 'Sporta Outlet', accessories: 'Accessories' }
-const catNameAr = { women: 'نسائي', men: 'رجالي', outerwear: 'سبورتا أوتلت', accessories: 'إكسسوارات' }
+const catName = { women: 'Women', men: 'Men', outerwear: 'Hoodies & Jackets', accessories: 'Accessories' }
+const catNameAr = { women: 'نسائي', men: 'رجالي', outerwear: 'هوديز وجواكيت', accessories: 'إكسسوارات' }
 
 function llms(productUrl, shopUrl, products = PRODUCTS) {
   const catalog = CATEGORIES.map((c) => {
@@ -186,7 +186,7 @@ function llms(productUrl, shopUrl, products = PRODUCTS) {
 ## Categories
 - Women (نسائي): seamless sets, leggings, sports bras, crop tees, zip tops
 - Men (رجالي): compression tees, tanks, training shorts, joggers, long sleeves
-- Sporta Outlet (سبورتا أوتلت): hoodies, zip hoodies, smart jackets, windbreakers
+- Hoodies & Jackets (هوديز وجواكيت): hoodies, zip hoodies, smart jackets, windbreakers
 - Accessories (إكسسوارات): caps, gym bags, shakers, lifting straps, socks, phone straps
 
 ## Product catalog (${products.length} products, prices in KWD)
