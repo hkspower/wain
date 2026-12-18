@@ -850,11 +850,11 @@ function Dashboard({ email, onSignOut, signOutError }) {
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">S</span>
           <span className="font-bold text-slate-800">{tx(BRAND, lang)}</span>
         </div>
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-0.5">
           {ADMIN_TABS.map((tb, i) => (
             <Fragment key={tb.id}>
               {tb.group !== ADMIN_TABS[i - 1]?.group && (
-                <p className="mt-3 px-3 pb-0.5 text-xs font-bold text-slate-500 first:mt-0">{tx(GROUP_LABEL[tb.group], lang)}</p>
+                <p className="mb-1 mt-5 px-3 text-[11px] font-bold uppercase tracking-wide text-slate-400 first:mt-0">{tx(GROUP_LABEL[tb.group], lang)}</p>
               )}
               <button
                 data-tab={tb.id}
