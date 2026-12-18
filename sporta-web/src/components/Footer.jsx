@@ -78,18 +78,8 @@ export default function Footer() {
           </a>
         </div>
 
-        {/* Payment methods */}
-        <div className="mt-8 flex items-center justify-center gap-2">
-          {['KNET'].map((p) => (
-            <span
-              key={p}
-              className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-bold tracking-wide text-slate-300"
-            >
-              {p}
-            </span>
-          ))}
-        </div>
-
+        {/* No payment badge. Payment is cash on delivery only (SEO brief, 2026-12-18): a KNET badge on every page is a claim the
+            checkout does not back. Put a badge back only when the owner confirms the method is live. */}
         <p className="mt-8 text-center text-[13px] text-slate-400">
           © {new Date().getFullYear()} Sporta — {t.footer.rights} · 30199/2023
         </p>

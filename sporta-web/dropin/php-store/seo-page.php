@@ -53,6 +53,25 @@ function sporta_seo_defaults(string $path): array {
         '/privacy' => ['سياسة الخصوصية', 'Privacy policy',
             'توضّح هذه الصفحة البيانات التي تسجّلها سبورتا عند الشراء أو التواصل معنا، وكيف نستخدمها، وخياراتك بشأنها.',
             'This explains what Sporta records when you shop or contact us, how we use it, and the choices available to you.'],
+        // Category landing pages (SEO brief, 2026-12-18): the copy is src/lib/categoryPages.js, kept in step by test:category-pages.
+        '/shop/women' => ['ملابس رياضية نسائية في الكويت', 'Women\'s activewear in Kuwait',
+            'تسوّق الملابس الرياضية النسائية من سبورتا في الكويت: ليقنز وتوبات تمرين. الدفع نقدًا عند الاستلام، والتوصيل خلال ٢٤ ساعة بدينار واحد.',
+            'Shop women\'s activewear from Sporta in Kuwait: leggings and training tops. Cash on delivery, delivered within 24 hours for 1 KWD.'],
+        '/shop/men' => ['ملابس رياضية رجالية في الكويت', 'Men\'s sportswear in Kuwait',
+            'تسوّق ملابس التمرين الرجالية من سبورتا في الكويت. الدفع نقدًا عند الاستلام، والتوصيل خلال ٢٤ ساعة بدينار واحد.',
+            'Shop men\'s training wear from Sporta in Kuwait. Cash on delivery, delivered within 24 hours for 1 KWD.'],
+        '/shop/leggings' => ['ليقنز للتمرين في الكويت', 'Leggings for training in Kuwait',
+            'تسوّق ليقنز التمرين من سبورتا في الكويت بألوان متعددة. الدفع نقدًا عند الاستلام، والتوصيل خلال ٢٤ ساعة بدينار واحد.',
+            'Shop training leggings from Sporta in Kuwait, in several colours. Cash on delivery, delivered within 24 hours for 1 KWD.'],
+        '/shop/tops' => ['توبات تمرين في الكويت', 'Training tops in Kuwait',
+            'تسوّق توبات التمرين والتيشيرتات من سبورتا في الكويت. الدفع نقدًا عند الاستلام، والتوصيل خلال ٢٤ ساعة بدينار واحد.',
+            'Shop training tops and t-shirts from Sporta in Kuwait. Cash on delivery, delivered within 24 hours for 1 KWD.'],
+        '/shop/jackets' => ['جاكيتات للتمرين في الكويت', 'Jackets for training in Kuwait',
+            'تسوّق الجاكيتات من سبورتا في الكويت للتمرين والاستخدام اليومي. الدفع نقدًا عند الاستلام، والتوصيل خلال ٢٤ ساعة بدينار واحد.',
+            'Shop jackets from Sporta in Kuwait for training and everyday wear. Cash on delivery, delivered within 24 hours for 1 KWD.'],
+        '/shop/accessories' => ['إكسسوارات رياضية للتمرين في الكويت', 'Gym and sports accessories in Kuwait',
+            'تسوّق الحقائب وإكسسوارات الصالة من سبورتا في الكويت. الدفع نقدًا عند الاستلام، والتوصيل خلال ٢٤ ساعة بدينار واحد.',
+            'Shop bags and gym accessories from Sporta in Kuwait. Cash on delivery, delivered within 24 hours for 1 KWD.'],
         // CATALOGUE-1118: the live catalogue page (the page itself is drawn by sporta-catalogue.js; these are what a crawler reads first)
         '/catalogue' => ['كتالوج المنتجات', 'Product catalogue',
             'جميع منتجات سبورتا الحالية بأسعار اليوم والمقاسات المتوفرة، مع كتالوج PDF يُنشأ من المتجر مباشرةً عند كل تحميل.',
@@ -66,7 +85,7 @@ function sporta_seo_route(string $uri): array {
     if (!is_string($path)) $path = '/';
     if ($path !== '/') $path = rtrim($path, '/');
     if ($path === '/exchange') $path = '/returns';
-    if (in_array($path, ['/', '/shop', '/about', '/contact', '/support', '/track', '/returns', '/terms', '/privacy', '/catalogue'], true)) {
+    if (in_array($path, array_merge(['/', '/shop', '/about', '/contact', '/support', '/track', '/returns', '/terms', '/privacy', '/catalogue'], SPORTA_SEO_CATEGORY_PATHS), true)) {
         return ['kind' => 'page', 'path' => $path, 'slug' => null, 'status' => 200];
     }
     if (preg_match('~^/product/([A-Za-z0-9][A-Za-z0-9_-]{0,79})$~D', $path, $match)) {
@@ -229,16 +248,26 @@ function sporta_seo_organization(array $contact, ?array $icon): array {
         : SPORTA_SEO_ORIGIN . '/logo.png';
     $org = [
         '@context' => 'https://schema.org',
-        '@type' => 'Organization',
+        '@type' => 'OnlineStore',
+        '@id' => SPORTA_SEO_ORIGIN . '/#store',
         'name' => 'Sporta',
         'alternateName' => 'سبورتا',
         'url' => SPORTA_SEO_ORIGIN . '/',
         'logo' => $logo,
+        'image' => SPORTA_SEO_ORIGIN . '/og-image.png',
+        'description' => 'Sporta is a Kuwait sportswear store: activewear, gym clothing, hoodies, caps and sports accessories. Delivery within 24 hours for 1 KWD, cash on delivery, in Arabic and English.',
+        'currenciesAccepted' => 'KWD',
+        'areaServed' => ['@type' => 'Country', 'name' => 'Kuwait'],
+        'address' => ['@type' => 'PostalAddress', 'addressCountry' => 'KW', 'addressLocality' => 'Kuwait City'],
+        'knowsLanguage' => ['ar', 'en'],
     ];
+    $org['contactPoint'] = ['@type' => 'ContactPoint', 'contactType' => 'customer service', 'availableLanguage' => ['Arabic', 'English'], 'areaServed' => 'KW'];
     $phone = preg_replace('/[\s\-().]/', '', (string)($contact['phone'] ?? '')) ?? '';
     if (preg_match('/^\+?[0-9]{6,15}$/D', $phone)) $org['telephone'] = $phone;
     $email = trim((string)($contact['email'] ?? ''));
     if ($email !== '' && strlen($email) <= 120 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) $org['email'] = $email;
+    if (isset($org['telephone'])) $org['contactPoint']['telephone'] = $org['telephone'];
+    if (isset($org['email'])) $org['contactPoint']['email'] = $org['email'];
     $same = [];
     foreach (SPORTA_SEO_SOCIAL_RE as $network => $re) {
         $url = trim((string)($contact[$network] ?? ''));
@@ -251,6 +280,11 @@ function sporta_seo_organization(array $contact, ?array $icon): array {
 function sporta_seo_render(string $html, array $meta, string $lang, ?array $payload, ?array $product = null, ?array $icon = null, ?array $catalogue = null, ?array $organization = null): string {
     // The built shell still contains home metadata. Remove only SEO tags so
     // crawlers never have to guess which duplicate title/canonical wins.
+    // SEO brief (2026-12-18): the shell's static OnlineStore is the fallback for a page this renderer does not serve. When this renderer prints
+    // its own organisation (the same condition as below), the static one goes, so a crawler finds ONE OnlineStore whichever way the page was built.
+    if ($organization !== null && !empty($meta['indexable'])) {
+        $html = preg_replace('~<script\s+type="application/ld\+json"\s+data-sporta-static-org="true">.*?</script>\s*~is', '', $html, 1) ?? $html;
+    }
     $html = preg_replace('~<title\b[^>]*>.*?</title\s*>~is', '', $html, 1) ?? $html;
     $html = preg_replace_callback('~<meta\b[^>]*>~is', static function (array $match): string {
         if (preg_match('~\b(?:name|property)\s*=\s*["\'](description|robots|twitter:[^"\']+|og:[^"\']+)["\']~i', $match[0])) return '';

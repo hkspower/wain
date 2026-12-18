@@ -2323,6 +2323,25 @@
       ]
     },
     {
+      "name": "category-pages",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "measured": false,
+      "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src",
+        "dropin/php-store/seo-page.php",
+        "dropin/php-store/seo-runtime.php",
+        "dropin/php-store/sitemap-products.php",
+        "public/.htaccess",
+        "index.html"
+      ]
+    },
+    {
       "name": "shop-padding",
       "needs": "rig+browser",
       "parallelSafe": false,

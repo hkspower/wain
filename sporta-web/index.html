@@ -32,9 +32,9 @@
     <title>Sporta — Sports &amp; Fitness Store in Kuwait | سبورتا</title>
     <meta
       name="description"
-      content="Sporta (سبورتا) is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps, and sports accessories from brands like Gymshark, RHEO &amp; more. Delivery in 24 hours for 1 KWD, free exchange, KNET checkout. Arabic &amp; English."
+      content="Sporta (سبورتا) is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps, and sports accessories from brands like Gymshark, RHEO &amp; more. Delivery in 24 hours for 1 KWD, cash on delivery. Arabic &amp; English."
     />
-    <meta name="keywords" content="Sporta, سبورتا, sportswear Kuwait, activewear Kuwait, gym clothes Kuwait, fitness apparel, hoodies Kuwait, gym accessories, Gymshark Kuwait, RHEO, Vanquish, sportswear GCC, activewear Middle East, ملابس رياضية الكويت, ملابس جيم, ملابس رياضية نسائية, ملابس رياضية رجالية, هوديز, إكسسوارات رياضية, تسوق اونلاين الكويت, كي نت, ملابس رياضية الخليج, KNET, الكويت" />
+    <meta name="keywords" content="Sporta, سبورتا, sportswear Kuwait, activewear Kuwait, gym clothes Kuwait, fitness apparel, hoodies Kuwait, gym accessories, Gymshark Kuwait, RHEO, Vanquish, sportswear GCC, activewear Middle East, ملابس رياضية الكويت, ملابس جيم, ملابس رياضية نسائية, ملابس رياضية رجالية, هوديز, إكسسوارات رياضية, تسوق اونلاين الكويت, كي نت, ملابس رياضية الخليج, الكويت" />
     <meta name="author" content="Sporta" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <!-- Colours the phone's status/URL bar. It has to match the sticky header
@@ -80,7 +80,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Sporta" />
     <meta property="og:title" content="Sporta — Sports &amp; Fitness Store in Kuwait" />
-    <meta property="og:description" content="Kuwait's destination for sports and fitness gear. Shop online in Arabic &amp; English with KNET checkout." />
+    <meta property="og:description" content="Kuwait's destination for sports and fitness gear. Shop online in Arabic &amp; English, with cash on delivery in Kuwait." />
     <meta property="og:url" content="https://www.sporta.com.kw/" />
     <meta property="og:image" content="https://www.sporta.com.kw/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -96,11 +96,15 @@
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Sporta — Sports &amp; Fitness Store in Kuwait" />
-    <meta name="twitter:description" content="Kuwait's destination for sports and fitness gear. Arabic &amp; English, KNET checkout." />
+    <meta name="twitter:description" content="Kuwait's destination for sports and fitness gear. Arabic &amp; English, cash on delivery." />
     <meta name="twitter:image" content="https://www.sporta.com.kw/og-image.png" />
 
-    <!-- Structured data for search + AI engines -->
-    <script type="application/ld+json">
+    <!-- Structured data for search + AI engines.
+         The store block is marked data-sporta-static-org. On the server, api/seo-page.php takes it out and prints
+         the one organisation it builds from the owner's saved contact and social links (SEO 1212), so a crawler
+         reads ONE OnlineStore whichever way the page was rendered. This copy is the fallback for a page served
+         without that renderer. The WebSite block is always here. -->
+    <script type="application/ld+json" data-sporta-static-org="true">
     {
       "@context": "https://schema.org",
       "@graph": [
@@ -114,7 +118,7 @@
           "image": "https://www.sporta.com.kw/og-image.png",
           "email": "cs@sporta.com.kw",
           "telephone": "+965-22091914",
-          "description": "Sporta is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps, and sports accessories from brands like Gymshark, RHEO and its own SPORTA label. Delivery within 24 hours for 1 KWD, free exchange, bilingual Arabic/English with KNET payment.",
+          "description": "Sporta is a Kuwait sportswear store: activewear, gym clothing, hoodies, caps and sports accessories. Delivery within 24 hours for 1 KWD, cash on delivery, in Arabic and English.",
           "currenciesAccepted": "KWD",
           "areaServed": { "@type": "Country", "name": "Kuwait" },
           "address": { "@type": "PostalAddress", "addressCountry": "KW", "addressLocality": "Kuwait City" },
@@ -126,21 +130,19 @@
             "availableLanguage": ["Arabic", "English"],
             "areaServed": "KW"
           },
-          "brand": [
-            { "@type": "Brand", "name": "SPORTA" },
-            { "@type": "Brand", "name": "AHED" },
-            { "@type": "Brand", "name": "RHEO" },
-            { "@type": "Brand", "name": "Vanquish" },
-            { "@type": "Brand", "name": "Gymshark" },
-            { "@type": "Brand", "name": "Eyesportwear" },
-            { "@type": "Brand", "name": "NBA" }
-          ],
           "knowsLanguage": ["ar", "en"],
           "sameAs": [
             "https://www.instagram.com/sporta.kw",
             "https://www.tiktok.com/@sporta.kw"
           ]
-        },
+        }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
         {
           "@type": "WebSite",
           "@id": "https://www.sporta.com.kw/#website",

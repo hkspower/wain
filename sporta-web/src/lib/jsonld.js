@@ -26,6 +26,17 @@ const RETURN_POLICY = {
   returnFees: 'https://schema.org/FreeReturn',
 }
 
+// The product photo as a URL a crawler can fetch, or null. A same-origin path is made absolute. A data: URI is the shop's generated
+// artwork for a product with no photo, not a photograph, so it is NEVER written into a schema or a share card (SEO brief, 2026-12-18):
+// the field is left out instead of naming a placeholder. The shop's own brand card is only a share fallback (usePageMeta), not an image of
+// the product, so it is not used here.
+export function absolutePhotoUrl(image) {
+  if (typeof image !== 'string') return null
+  if (/^https?:\/\//.test(image)) return image
+  if (image.startsWith('/') && !image.startsWith('//') && !image.startsWith('/\\')) return SITE + image
+  return null
+}
+
 // `inStock` is optional: pass it when the page actually knows.
 //
 // It used to be hard-coded to InStock for everything, which is a claim the
@@ -45,9 +56,8 @@ export function productJsonLd(product, lang = 'en', { inStock = null } = {}) {
     name: product.name?.[lang] || product.name?.en,
     alternateName: lang === 'ar' ? product.name?.en : product.name?.ar,
     description: product.desc?.[lang] || product.desc?.en,
-    // Real product photos are still pending; fall back to the brand image so
-    // the required Product.image property is never missing.
-    image: product.image?.startsWith('http') ? product.image : OG_IMAGE,
+    // Only a real photograph. A product with none has no image property (see absolutePhotoUrl).
+    ...(absolutePhotoUrl(product.image) ? { image: absolutePhotoUrl(product.image) } : {}),
     // The slug IS the shop's product identifier — it is what order_items joins
     // on and what the packing slip prints.
     sku: product.slug,
@@ -116,7 +126,7 @@ export function itemListJsonLd(products, lang = 'en') {
         '@type': 'Product',
         name: p.name?.[lang] || p.name?.en,
         url: `${SITE}/product/${p.slug}`,
-        image: p.image?.startsWith('http') ? p.image : OG_IMAGE,
+        ...(absolutePhotoUrl(p.image) ? { image: absolutePhotoUrl(p.image) } : {}),
         brand: { '@type': 'Brand', name: brandOf(p) },
         offers: {
           '@type': 'Offer',
@@ -128,6 +138,12 @@ export function itemListJsonLd(products, lang = 'en') {
       },
     })),
   }
+}
+
+// CollectionPage for a category landing page (/shop/<slug>). `url` is the address of the language being rendered, so the
+// node agrees with the canonical the page advertises.
+export function collectionPageJsonLd({ name, description, url }) {
+  return { '@type': 'CollectionPage', name, description, url }
 }
 
 // FAQPage from [{q, a}] in the active language (content must be visible on

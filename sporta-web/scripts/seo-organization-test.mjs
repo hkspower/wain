@@ -86,14 +86,14 @@ try {
   is(!('email' in O.bademail), 'an e-mail that does not validate is left out', JSON.stringify(O.bademail))
 
   head('the fixed fields, and nothing saved')
-  is(O.full.name === 'Sporta' && O.full.alternateName === 'سبورتا' && O.full.url === 'https://www.sporta.com.kw/' && O.full['@type'] === 'Organization', 'name, Arabic alternate name, url and @type are the shop\'s', JSON.stringify(O.full))
+  is(O.full.name === 'Sporta' && O.full.alternateName === 'سبورتا' && O.full.url === 'https://www.sporta.com.kw/' && O.full['@type'] === 'OnlineStore', 'name, Arabic alternate name, url and @type are the shop\'s', JSON.stringify(O.full))
   is(!('sameAs' in O.empty) && !('telephone' in O.empty) && !('email' in O.empty) && O.empty.logo === 'https://www.sporta.com.kw/logo.png', 'nothing saved: name, url and logo only, and no sameAs key', JSON.stringify(O.empty))
 
   head('the head of the home page')
   is(R.home === 1, 'the home page carries the block once', String(R.home))
   is(R.hidden === 0, 'a noindex page carries no organization block', String(R.hidden))
   is(R.none === 0, 'with no organization the page carries none', String(R.none))
-  is(R.homeJson && R.homeJson['@type'] === 'Organization' && JSON.stringify(R.homeJson.sameAs) === JSON.stringify(O.full.sameAs), 'the block in the head parses and carries the same sameAs', JSON.stringify(R.homeJson))
+  is(R.homeJson && R.homeJson['@type'] === 'OnlineStore' && JSON.stringify(R.homeJson.sameAs) === JSON.stringify(O.full.sameAs), 'the block in the head parses and carries the same sameAs', JSON.stringify(R.homeJson))
 
   // ---------------------------------------------------------------------------------------------- mutants
   head('mutants: with one rule cut, its check fails')

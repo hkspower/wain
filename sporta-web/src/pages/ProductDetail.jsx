@@ -6,7 +6,7 @@ import { useCart } from '../lib/cart'
 import { useWishlist } from '../lib/wishlist'
 import { formatKWD } from '../lib/format'
 import { discountPercent } from '../lib/discount'
-import { usePageMeta, productJsonLd, breadcrumbJsonLd, graph } from '../lib/seo'
+import { usePageMeta, productJsonLd, breadcrumbJsonLd, graph, absolutePhotoUrl } from '../lib/seo'
 import ProductCard from '../components/ProductCard'
 import SizeGuide from '../components/SizeGuide'
 import AhedSpec from '../components/AhedSpec'
@@ -258,10 +258,9 @@ export default function ProductDetail() {
           path: `/product/${product.slug}`,
           jsonLd,
           type: 'product',
-          // Only a real URL. Most products still carry generated placeholder
-          // artwork as a data: URI, and a crawler cannot fetch one of those —
-          // usePageMeta falls back to the brand card.
-          image: product.image,
+          // Only a photograph a crawler can fetch. Generated placeholder artwork (a data: URI) is never named as the product's picture
+          // (SEO brief, 2026-12-18): with no photo this is undefined and usePageMeta falls back to the shop's own brand card.
+          image: absolutePhotoUrl(product.image) || undefined,
         }
       : { title: t.shop.notFound, path: '/shop', robots: 'noindex, follow' },
   )

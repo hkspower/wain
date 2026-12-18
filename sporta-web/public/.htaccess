@@ -50,7 +50,9 @@ Options -Indexes
   # address (never a path-only target: behind the TLS proxy that would expand to
   # http:// and add a hop). No "?" in the targets, so ?lang=en rides along;
   # QSA merges it with the category query.
-  RewriteRule ^(women|men|accessories)/?$ https://www.sporta.com.kw/shop?category=$1 [NC,R=301,L,QSA]
+  RewriteRule ^women/?$ https://www.sporta.com.kw/shop/women [NC,R=301,L]
+  RewriteRule ^men/?$ https://www.sporta.com.kw/shop/men [NC,R=301,L]
+  RewriteRule ^accessories/?$ https://www.sporta.com.kw/shop/accessories [NC,R=301,L]
   RewriteRule ^privacy-policy/?$ https://www.sporta.com.kw/privacy [NC,R=301,L]
   RewriteRule ^(terms-and-conditions|terms-conditions)/?$ https://www.sporta.com.kw/terms [NC,R=301,L]
   RewriteRule ^(return-policy|returns-policy)/?$ https://www.sporta.com.kw/returns [NC,R=301,L]
@@ -200,7 +202,7 @@ Options -Indexes
   RewriteRule ^(exchange|support)/?$ https://www.sporta.com.kw/returns [R=301,L]
 
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
-  RewriteRule ^(shop|cart|checkout|account|about|contact|wishlist|track|returns|terms|privacy|review|catalogue)/?$ /api/seo-page.php [END]
+  RewriteRule ^(shop(?:/(?:women|men|leggings|tops|jackets|accessories))?|cart|checkout|account|about|contact|wishlist|track|returns|terms|privacy|review|catalogue)/?$ /api/seo-page.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^product/[^/]+/?$ /api/seo-page.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
@@ -208,7 +210,7 @@ Options -Indexes
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^invoice/[A-Za-z0-9]{1,30}/?$ /api/seo-page.php [END]
 
-  RewriteRule ^(shop|cart|checkout|account|about|contact|support|wishlist|track|returns|exchange|terms|privacy|review|catalogue|ai)/?$ /index.html [L]
+  RewriteRule ^(shop(?:/(?:women|men|leggings|tops|jackets|accessories))?|cart|checkout|account|about|contact|support|wishlist|track|returns|exchange|terms|privacy|review|catalogue|ai)/?$ /index.html [L]
   RewriteRule ^product/[^/]+/?$        /index.html [L]
   RewriteRule ^payment/result/?$       /index.html [L]
   # /invoice/<order number>. A parameterised route, so it needs its own rule —

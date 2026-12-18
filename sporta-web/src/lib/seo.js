@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useLang } from '../i18n/LanguageContext'
 import { SITE, OG_IMAGE } from './jsonld'
 
-export { SITE, productJsonLd, itemListJsonLd, breadcrumbJsonLd, faqJsonLd, graph } from './jsonld'
+export { SITE, productJsonLd, itemListJsonLd, breadcrumbJsonLd, faqJsonLd, graph, collectionPageJsonLd, absolutePhotoUrl } from './jsonld'
 
 
 // THE TITLE AND THE DESCRIPTION ARE THE RESULT. They are the two lines a

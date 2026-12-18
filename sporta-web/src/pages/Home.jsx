@@ -43,9 +43,9 @@ export default function Home() {
   // the shipped artwork (/cats/art-<id>.jpg), then its gradient — see
   // CategoryTile for the full story.
   const cats = [
-    { id: 'men', to: '/shop', ...t.cats.men, tone: 'tile-men', tall: true, rtlArt: true },
-    { id: 'women', to: '/shop', ...t.cats.women, tone: 'tile-women', tall: true, rtlArt: true },
-    { id: 'accessories', to: '/shop', ...t.cats.acc, tone: 'tile-acc' },
+    { id: 'men', to: '/shop/men', ...t.cats.men, tone: 'tile-men', tall: true, rtlArt: true },
+    { id: 'women', to: '/shop/women', ...t.cats.women, tone: 'tile-women', tall: true, rtlArt: true },
+    { id: 'accessories', to: '/shop/accessories', ...t.cats.acc, tone: 'tile-acc' },
     { id: 'outlet', to: '/shop', ...t.cats.outlet, tone: 'tile-outlet', badge: t.cats.discount },
   ]
 

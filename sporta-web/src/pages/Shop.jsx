@@ -8,7 +8,8 @@ import ProductCard from '../components/ProductCard'
 import { IconViewGrid, IconViewLarge } from '../components/icons'
 import { useGridLayout } from '../lib/useGridLayout'
 import { playFlip, readPositions } from '../lib/flip'
-import { usePageMeta, itemListJsonLd, breadcrumbJsonLd, graph } from '../lib/seo'
+import { usePageMeta, itemListJsonLd, breadcrumbJsonLd, graph, collectionPageJsonLd, SITE } from '../lib/seo'
+import { CATEGORY_PAGES, CATEGORY_NAV_LABEL } from '../lib/categoryPages'
 
 // The description a category page gives a search result. A name alone ("Men", 3 characters) told a searcher nothing; these say
 // what is on the page and the delivery promise the shop makes elsewhere (within 24 hours in Kuwait). Keyed by the category id;
@@ -32,7 +33,8 @@ const CATEGORY_DESCRIPTIONS = {
   },
 }
 
-export default function Shop() {
+// `landing` is one of CATEGORY_PAGES (see src/lib/categoryPages.js) when this is /shop/<slug>; null on /shop itself.
+export default function Shop({ landing = null } = {}) {
   const { lang, t } = useLang()
   const [sort, setSort] = useState('newest')
   // The grid layout the visitor chose (APP FEEL 1220), remembered on this device. 'compact' is the shop's own grid.
@@ -75,7 +77,7 @@ export default function Shop() {
   // A category page names itself: its heading and its title are the category,
   // so /shop?category=men and /shop?category=women are not the same page to a
   // searcher. "All" keeps the shop's own heading.
-  const picked = categories.find((c) => c.id === cat && c.id !== 'all')
+  const picked = landing ? undefined : categories.find((c) => c.id === cat && c.id !== 'all')
 
   // THE LIVE CATALOGUE, not the bundled one. byCategory() reads the bundled
   // list, so a product added in /backends never reached this grid at all —
@@ -87,29 +89,50 @@ export default function Shop() {
   // A brand page names the brand. The name comes from the product list itself (each product carries its brand), so the page makes
   // no extra request; a brand with no listed product yet shows its slug.
   const brandName = brandSlug ? (catalogue.find((p) => p.brand?.slug === brandSlug)?.brand?.name?.[lang] || brandSlug) : null
-  const pageName = picked ? picked.name[lang] : brandName
+  const pageName = landing ? landing[lang].h1 : picked ? picked.name[lang] : brandName
 
-  const jsonLd = useMemo(
-    () =>
-      graph(
-        itemListJsonLd(catalogue, lang),
+  // The products a category landing page lists before the visitor's own filters (the live catalogue, through its rule).
+  const listed = useMemo(() => (landing ? catalogue.filter(landing.match) : catalogue), [landing, catalogue])
+  // A filtered address (?q=, ?brand=, ?category=, ?sale=) is a search or a view of the shop, not a page to rank. It says noindex and
+  // the canonical goes (usePageMeta drops both for a noindex page). The category landing pages are the pages that rank (SEO brief, 2026-12-18).
+  const filtered = Boolean(q || brandSlug || fromUrl || params.get('sale'))
+  const jsonLd = useMemo(() => {
+    if (landing) {
+      return graph(
+        collectionPageJsonLd({
+          name: landing[lang].h1,
+          description: landing[lang].description,
+          url: `${SITE}/shop/${landing.slug}${lang === 'en' ? '?lang=en' : ''}`,
+        }),
+        itemListJsonLd(listed, lang),
         breadcrumbJsonLd([
           [t.nav.home, '/'],
           [t.nav.shop, '/shop'],
+          [landing[lang].h1, `/shop/${landing.slug}`],
         ]),
-      ),
-    [lang, t, catalogue],
-  )
+      )
+    }
+    return graph(
+      itemListJsonLd(catalogue, lang),
+      breadcrumbJsonLd([
+        [t.nav.home, '/'],
+        [t.nav.shop, '/shop'],
+      ]),
+    )
+  }, [landing, listed, lang, t, catalogue])
   usePageMeta({
-    title: pageName || t.seo.shopTitle,
+    title: landing ? landing[lang].title : (pageName || t.seo.shopTitle),
     // Was one string with an Arabic sentence bolted on the end, which reads
     // as neither language to a searcher in either.
     // A category page says only what it is: its name (the shop's own description stays on the All page).
-    description: picked ? (CATEGORY_DESCRIPTIONS[picked.id]?.[lang] ?? picked.name[lang]) : t.seo.shop,
-    path: '/shop',
+    description: landing
+      ? landing[lang].description
+      : picked ? (CATEGORY_DESCRIPTIONS[picked.id]?.[lang] ?? picked.name[lang]) : t.seo.shop,
+    path: landing ? `/shop/${landing.slug}` : '/shop',
+    robots: filtered ? 'noindex, follow' : undefined,
     jsonLd,
   })
-  const products = (cat === 'all' ? catalogue : catalogue.filter((p) => p.category === cat)).filter((p) => !brandSlug || p.brand?.slug === brandSlug).filter(
+  const products = (landing ? listed : cat === 'all' ? catalogue : catalogue.filter((p) => p.category === cat)).filter((p) => !brandSlug || p.brand?.slug === brandSlug).filter(
     (p) =>
       !q ||
       p.name.en.toLowerCase().includes(q) ||
@@ -170,10 +193,11 @@ export default function Shop() {
     // cards narrower and cut more product names short. See PRODUCTS PADDING 1220 in CLAUDE.md.
     <section className="mx-auto max-w-7xl px-4 py-12 lg:py-16">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-2 gap-y-3">
-        <div className={picked || brandName ? 'flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2' : 'flex items-center gap-2'}>
+        <div className={landing || picked || brandName ? 'flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2' : 'flex items-center gap-2'}>
           {/* The visible title is removed on the shop and category pages; the heading stays for screen readers and search engines.
-              A BRAND page shows its name: a shopper who opens a brand from the home strip must see which brand it is. */}
-          <h1 className={brandName ? 'w-full text-center text-2xl font-extrabold text-slate-900' : 'sr-only'}>{pageName || t.shop.h1}</h1>
+              A BRAND page shows its name: a shopper who opens a brand from the home strip must see which brand it is. A CATEGORY LANDING
+              page shows its H1 too (SEO brief, 2026-12-18): it is the page a search for that category lands on. */}
+          <h1 className={landing || brandName ? 'w-full text-center text-2xl font-extrabold text-slate-900' : 'sr-only'}>{pageName || t.shop.h1}</h1>
           <p className="text-sm text-slate-600">{t.shop.count(sorted.length)}</p>
           {/* The layout switch (APP FEEL 1220): one 44 px button that names the layout it will switch to and shows that layout's icon. */}
           <button
@@ -207,6 +231,7 @@ export default function Shop() {
         </label>
       </div>
 
+      {landing && <p className="mx-auto -mt-2 mb-8 max-w-2xl text-center text-base leading-relaxed text-slate-600">{landing[lang].intro}</p>}
       <h2 className="sr-only">{t.shop.gridHeading}</h2>
       <div
         ref={gridRef}
@@ -255,6 +280,29 @@ export default function Shop() {
               .replace('{total}', numLocal(sorted.length, lang))}
           </p>
         </div>
+      )}
+      {/* Internal links between the six category pages, and back to the whole shop (SEO brief, 2026-12-18). */}
+      {landing && (
+        <nav aria-label={CATEGORY_NAV_LABEL[lang]} className="mt-14 border-t border-black/10 pt-8">
+          <p className="mb-4 text-center text-sm font-semibold text-slate-600">{CATEGORY_NAV_LABEL[lang]}</p>
+          <ul className="flex flex-wrap items-center justify-center gap-2">
+            {CATEGORY_PAGES.filter((p) => p.slug !== landing.slug).map((p) => (
+              <li key={p.slug}>
+                <Link
+                  to={`/shop/${p.slug}`}
+                  className="inline-flex min-h-11 items-center rounded-full border border-black/10 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:border-brand-dark hover:text-brand-dark"
+                >
+                  {p[lang].h1}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link to="/shop" className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-accent underline underline-offset-2">
+                {t.shop.allProducts}
+              </Link>
+            </li>
+          </ul>
+        </nav>
       )}
     </section>
   )

@@ -10,6 +10,7 @@ import { watchForIntent } from './lib/prefetchRoute'
 
 // Route-level code splitting: the public site ships only Home + chrome up front.
 const Shop = lazy(() => import('./pages/Shop'))
+const ShopCategory = lazy(() => import('./pages/ShopCategory'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Cart = lazy(() => import('./pages/Cart'))
 const Checkout = lazy(() => import('./pages/Checkout'))
@@ -100,6 +101,7 @@ function PublicSite() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/shop/:category" element={<ShopCategory />} />
           <Route path="/product/:slug" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />

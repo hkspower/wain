@@ -69,7 +69,8 @@ export default function TrackOrder() {
   const [state, setState] = useState({ status: 'idle' })
   // The search snippet is the full sentence written for it (t.seo.track). The
   // on-page line (t.track.sub) is a 32-character instruction and makes a poor result.
-  usePageMeta({ title: t.track.title, description: t.seo.track, path: '/track' })
+  // An order lookup is a private page, not a landing page: noindex (SEO brief, 2026-12-18).
+  usePageMeta({ title: t.track.title, description: t.seo.track, path: '/track', robots: 'noindex, follow' })
 
   // ONE ANSWER COUNTS: THE LAST QUESTION ASKED.
   //

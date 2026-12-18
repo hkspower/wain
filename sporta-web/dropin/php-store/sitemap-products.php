@@ -101,6 +101,12 @@ function sporta_sitemap_product_xml(array $rows, bool $hasUpdatedAt, array $imag
     }
     // The catalogue page shows exactly these products, so it changes when they do: it is dated by the newest of them. A sitemap with no product has
     // no catalogue to list either (the caller answers that case with a 503 before it gets here).
+    // The six category landing pages (SEO brief, 2026-12-18) show these same products, so they are dated like the catalogue.
+    if ($body !== '') {
+        $landing = '';
+        foreach (SPORTA_SEO_CATEGORY_PATHS as $path) $landing .= sporta_sitemap_url_pair(SPORTA_SITEMAP_ORIGIN . $path, $newest, [], $esc);
+        $body = $landing . $body;
+    }
     if ($withCatalogue && $body !== '') $body = sporta_sitemap_url_pair(SPORTA_SITEMAP_ORIGIN . '/catalogue', $newest, [], $esc) . $body;
     return $out . $body . "</urlset>\n";
 }

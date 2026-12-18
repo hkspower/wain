@@ -64,8 +64,8 @@ const FAQ = [
   {
     q: { en: 'What payment methods do you accept?', ar: 'ما طرق الدفع المتوفرة؟' },
     a: {
-      en: 'KNET (Kuwait debit card), CBK T-Pay, or cash to the driver on delivery. All prices are in Kuwaiti Dinar (KWD).',
-      ar: 'كي نت وتي-باي من البنك التجاري، أو نقدًا للمندوب عند الاستلام. وجميع الأسعار بالدينار الكويتي.',
+      en: 'Cash to the driver when your order arrives. All prices are in Kuwaiti Dinar (KWD).',
+      ar: 'نقدًا للمندوب عند استلام طلبك. وجميع الأسعار بالدينار الكويتي.',
     },
   },
   {
@@ -95,7 +95,7 @@ const FAQ = [
 // "Why Sporta?" in the footer used to point at /about with nothing to land on.
 // These four are the promises the site already makes elsewhere — same-day
 // delivery and the brand list here in the FAQ, free 14-day exchange on
-// /returns, KNET on the checkout — gathered into one place rather than newly
+// /returns, cash on delivery at checkout — gathered into one place rather than newly
 // claimed.
 const WHY = [
   {
@@ -109,9 +109,9 @@ const WHY = [
          ar: 'أربعة عشر يومًا لتغيير رأيك دون أي تكلفة، فالمقاسات صعبة التقدير عبر الإنترنت.' },
   },
   {
-    t: { en: 'Pay the way Kuwait pays', ar: 'ادفع بالطريقة المعتادة في الكويت' },
-    d: { en: 'KNET, in Kuwaiti Dinar. Card details go to the bank, never to us.',
-         ar: 'كي نت بالدينار الكويتي، وبيانات البطاقة تذهب للبنك لا إلينا.' },
+    t: { en: 'Pay cash on delivery', ar: 'ادفع نقدًا عند الاستلام' },
+    d: { en: 'Pay the driver in Kuwaiti Dinar when your order arrives.',
+         ar: 'ادفع للمندوب بالدينار الكويتي عند وصول طلبك.' },
   },
   {
     t: { en: 'Brands worth training in', ar: 'ماركات تستحق التمرين بها' },
@@ -157,8 +157,8 @@ export default function About() {
     title: t.seo.aboutTitle,
     description:
       lang === 'ar'
-        ? 'سبورتا — متجر ملابس رياضية كويتي: توصيل في نفس اليوم، دفع كي نت، استبدال مجاني.'
-        : 'Sporta is a Kuwaiti sportswear store — delivery within 24 hours for 1 KWD, KNET payment, free exchange.',
+        ? 'سبورتا — متجر ملابس رياضية كويتي: توصيل خلال ٢٤ ساعة بدينار واحد، والدفع نقدًا عند الاستلام.'
+        : 'Sporta is a Kuwaiti sportswear store — delivery within 24 hours for 1 KWD, cash on delivery.',
     path: '/about',
     jsonLd,
   })
@@ -166,7 +166,7 @@ export default function About() {
   const GLANCE = [
     { big: lang === 'ar' ? '٢٤ ساعة' : '24 h', small: lang === 'ar' ? 'توصيل داخل الكويت' : 'Delivery inside Kuwait' },
     { big: lang === 'ar' ? '١ د.ك' : '1 KWD', small: lang === 'ar' ? 'رسوم التوصيل' : 'Delivery fee' },
-    { big: 'KNET', small: lang === 'ar' ? 'أو نقدًا عند الاستلام' : 'or cash on delivery' },
+    { big: lang === 'ar' ? 'نقدًا' : 'Cash', small: lang === 'ar' ? 'عند الاستلام' : 'on delivery' },
     { big: lang === 'ar' ? '١٤ يومًا' : '14 days', small: lang === 'ar' ? 'استبدال وإرجاع مجانًا' : 'Free exchange and return' },
   ]
   const WA = 'https://wa.me/96522091914'
