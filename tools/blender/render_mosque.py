@@ -188,6 +188,10 @@ for i, (x, y) in enumerate(FLOODS):
 cam_d = bpy.data.cameras.new("Cam")
 cam_d.lens = 35.0
 cam_d.sensor_width = 36.0
+# Fit the width, whatever the frame's shape. The default fits the longer side, which in a
+# portrait frame is the height, so the same lens would crop the building's sides. In a
+# landscape frame the width is the longer side already, so the picture does not change.
+cam_d.sensor_fit = "HORIZONTAL"
 cam = bpy.data.objects.new("Cam", cam_d)
 bpy.context.collection.objects.link(cam)
 cam.location = Vector((-150.0, -230.0, 26.0))
