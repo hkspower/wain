@@ -21904,7 +21904,7 @@
   }
 
   var CSS = '.shp-root{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(23,26,30,.55)}'
-    + '.shp-dlg{width:min(100%,42rem);max-height:92vh;overflow:auto;background:#fff;color:#171a1e;border-radius:1rem;padding:1.25rem;box-shadow:0 20px 50px rgba(0,0,0,.25)}'
+    + '.shp-dlg{box-sizing:border-box;width:min(100%,42rem);max-width:100%;max-height:92vh;overflow:auto;overflow-wrap:anywhere;background:#fff;color:#171a1e;border-radius:1rem;padding:1.25rem;box-shadow:0 20px 50px rgba(0,0,0,.25)}'
     + '.shp-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}.shp-title{margin:0;font-size:1.125rem;font-weight:800}'
     + '.shp-x,.shp-btn{min-height:2.75rem;padding:.5rem 1rem;border:1px solid #9ca3af;border-radius:.75rem;background:#fff;color:#171a1e;font:inherit;font-weight:700;cursor:pointer}'
     + '.shp-intro,.shp-how{margin:.75rem 0;color:#4b5563;font-size:.875rem}.shp-how{font-size:.8125rem}.shp-sum{margin:.5rem 0;font-size:.9375rem;font-weight:800}'
@@ -21920,9 +21920,10 @@
     if (!root) return
     document.removeEventListener('keydown', onKey, true)
     if (root.parentNode) root.parentNode.removeChild(root)
-    var back = S.opener && S.opener.isConnected ? S.opener : null
+    // The band is rebuilt when the screen redraws, so the button that opened the dialog can be gone: focus the band's current button.
+    var back = S.opener && S.opener.isConnected ? S.opener : document.querySelector('[' + BTN + ']')
     root = null; onKey = null
-    if (back) back.focus()
+    if (back) { try { back.focus() } catch (e) { /* gone */ } }
   }
   function draw() {
     if (!root) return
