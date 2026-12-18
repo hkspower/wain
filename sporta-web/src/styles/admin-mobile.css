@@ -215,3 +215,9 @@
   .m-row[data-profile-id] { min-height: 44px; }
 }
 /* ===== PROFILES - end ===== */
+
+/* ===== SIGN-IN FOCUS 1218 =====
+   The sign-in screen's focus ring is the admin's indigo, not the shop's orange. The shop's global :focus-visible rule (index.css) is
+   unlayered, so a Tailwind utility cannot beat it; a more specific selector can. Scoped to the sign-in screen only. */
+.admin-signin :focus-visible { outline-color: #4f46e5; }
+/* ===== SIGN-IN FOCUS 1218 - end ===== */

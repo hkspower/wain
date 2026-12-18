@@ -2169,6 +2169,9 @@ body > [data-sporta-savebar][data-tone="dark"] button:focus-visible { outline-co
      reached it, so on a phone it sat over the tab bar and hid the focused Orders / Stock / Home (scan 2026-12-09). The bare selector is
      the one that matches; the scoped one stays for any chip mounted inside the shell. */
   .sal-chip, .admin-shell .sal-chip { bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* On a phone the live chip's words ("Live · checked 14:05") lay over the tiles at the bottom of every list screen (scan 2026-12-18).
+     The dot and the Pause button stay: the chip is the one place to pause the refresh. Paused, offline and new-data states keep their words. */
+  .sal-chip[data-state="live"] .sal-txt { display: none; }
   .admin-shell main.admin-content { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 1rem); }
   .admin-shell .admin-content :is(input, select, textarea, button) { scroll-margin-bottom: 9rem; }
   .admin-shell .admin-content .admin-returns__cards > * { min-width: 0; max-width: 100%; }

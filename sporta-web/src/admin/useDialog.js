@@ -67,6 +67,15 @@ export function useDialog(panelRef, { onClose, confirmClose, initialFocus } = {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // While a dialog is open the page behind it must not move: a swipe or a wheel over the backdrop used to scroll the screen under
+  // the dialog, which is exactly what aria-modal="true" promises cannot happen. The previous value is put back when it closes.
+  useEffect(() => {
+    const body = document.body
+    const before = body.style.overflow
+    body.style.overflow = 'hidden'
+    return () => { body.style.overflow = before }
+  }, [])
+
   return { requestClose: () => closeRef.current() }
 }
 

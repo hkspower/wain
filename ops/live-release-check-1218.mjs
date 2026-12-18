@@ -3,7 +3,10 @@
 // fresh folder, then this file with CHECK_BASE, EXPECT_ENTRY and EXPECT_INDEX_SHA set). GET only: every other method is
 // aborted, nothing signs in, no form is submitted, no order is made.
 //
-//   1  the served /index.html is the build of this commit: its entry bundle is EXPECT_ENTRY and its sha256 is EXPECT_INDEX_SHA;
+//   1  the served /index.html is the build of this commit: its entry bundle is EXPECT_ENTRY and its build marker is there. The
+//      body's sha256 is printed, not compared: the live server renders the head of "/" per request (api/seo-page.php: title,
+//      description, canonical, hreflang, JSON-LD, an SSR <h1> in #root), so it never equals the static file. The byte check of
+//      the build is on the server's disk (sha256sum of /docker/sporta/site/index.html in a read-only job), not over HTTP;
 //   2  /privacy in Arabic and English, at 390 and 1280 px: the new cookie and tracker wording is on the page, no page error,
 //      no sideways scroll;
 //   3  before anyone accepts anything, the home page loads no Meta or TikTok script (no request to connect.facebook.net or
@@ -46,7 +49,8 @@ const PAGES = ['/', '/shop', '/cart', '/checkout', '/about', '/contact', '/retur
   const sha = createHash('sha256').update(html).digest('hex')
   ok('served index.html answers 200', r.status === 200, String(r.status))
   if (EXPECT_ENTRY) ok('served entry bundle is this build', entry === EXPECT_ENTRY, entry)
-  if (EXPECT_INDEX_SHA) ok('served index.html is byte-equal to this build', sha === EXPECT_INDEX_SHA, sha.slice(0, 16))
+  ok('served index.html carries the build marker', html.includes('<meta name="sporta-build" content="sporta-web"'))
+  console.log('info served index.html body sha256 ' + sha.slice(0, 16) + ' (the build on disk: ' + EXPECT_INDEX_SHA.slice(0, 16) + ')')
 }
 
 const browser = await chromium.launch()

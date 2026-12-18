@@ -582,7 +582,7 @@ function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePasswo
     // The second step: the password was right and this account has two-step sign-in. Six digits from the authenticator app,
     // or a recovery code (the server takes either at login_code).
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-5 py-10">
+      <div className="admin-signin flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-5 py-10">
         <div className="flex w-full max-w-sm justify-end"><LangToggle /></div>
         <form onSubmit={(e) => { e.preventDefault(); if (code.trim()) onCode(code.trim()) }} aria-labelledby="code-title" aria-busy={busy}
           className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-300 bg-white p-7 shadow-sm sm:p-8">
@@ -618,7 +618,7 @@ function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePasswo
   if (passcodeFor) {
     // The quick unlock: the browser already knows this account, so it asks for the six-digit passcode only.
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-5 py-10">
+      <div className="admin-signin flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-5 py-10">
         <div className="flex w-full max-w-sm justify-end"><LangToggle /></div>
         <form onSubmit={(e) => { e.preventDefault(); if (/^\d{6}$/.test(passcode)) onPasscode(passcode) }} aria-labelledby="passcode-title" aria-busy={busy}
           className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-300 bg-white p-7 shadow-sm sm:p-8">
@@ -654,7 +654,7 @@ function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePasswo
   const credentialError = error === MSG.wrong || error === MSG.locked
   const field = 'mt-1.5 w-full rounded-xl border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 aria-[invalid=true]:border-rose-600'
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-5 py-10">
+    <div className="admin-signin flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-5 py-10">
       <div className="flex w-full max-w-sm justify-end"><LangToggle /></div>
       <form onSubmit={onSubmit} aria-labelledby="sign-in-title" aria-busy={busy}
         className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-300 bg-white p-7 shadow-sm sm:p-8">
