@@ -8,7 +8,9 @@
 //     only to that browser;
 //   * setting or clearing it needs the signed-in session AND the current password;
 //   * five wrong passcodes lock the passcode for fifteen minutes, and a correct one during the lock is refused;
-//   * a correct passcode from a known browser opens a real session, and an invalid shape is refused.
+//   * a correct passcode from a known browser opens a real session, and an invalid shape is refused;
+//   * an account with an authenticator code may use it too, from the browser that holds the device cookie (owner decision,
+//     2026-12-18), and that session survives the next request; from any other browser it signs in to nothing.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -119,16 +121,24 @@ is(clearOk.status === 200 && clearOk.json?.set === false, 'the password clears i
 const after = await call('passcode_login', { method: 'POST', body: { email: EMAIL, passcode: PASSCODE }, cookies: deviceC })
 is(after.status === 403 && after.json?.error === 'passcode_unavailable', 'a cleared passcode no longer signs in', `${after.status} ${after.json?.error}`)
 
-// an account with phone-code (MFA) sign-in on never gets the shortcut: it would sidestep the second factor
+// an account with phone-code (MFA) sign-in may use the passcode too (owner decision, 2026-12-18), from the browser that holds the
+// device cookie: that cookie is issued at a full sign-in, which for these accounts includes the code
 head('MFA accounts')
 const mfaBefore = sql(`select totp_enabled, coalesce(totp_secret,'') from admin_users where email = '${EMAIL}'`).split('\t')
 await call('passcode_set', { method: 'POST', body: { password: PASSWORD, passcode: PASSCODE }, cookies: sessionC })
 sql(`update admin_users set totp_enabled = 1, totp_secret = 'JBSWY3DPEHPK3PXP' where email = '${EMAIL}'`)
 const mfaStatus = await call('passcode_status&email=' + encodeURIComponent(EMAIL), { cookies: deviceC })
-is(mfaStatus.json?.enabled === false, 'the sign-in screen does not offer a passcode to an MFA account', JSON.stringify(mfaStatus.json))
+is(mfaStatus.json?.enabled === true, 'the sign-in screen offers the passcode to an MFA account on a browser that holds the device cookie', JSON.stringify(mfaStatus.json))
+const mfaNewStatus = await call('passcode_status&email=' + encodeURIComponent(EMAIL))
+is(mfaNewStatus.json?.enabled === false, 'and offers it to no other browser', JSON.stringify(mfaNewStatus.json))
+const mfaNewLogin = await call('passcode_login', { method: 'POST', body: { email: EMAIL, passcode: PASSCODE } })
+is(mfaNewLogin.status === 403 && mfaNewLogin.json?.error === 'passcode_unavailable' && !pick(mfaNewLogin.setCookies, 'sporta_admin'),
+  'the right passcode from a browser without the device cookie signs an MFA account in to nothing', `${mfaNewLogin.status} ${mfaNewLogin.json?.error}`)
 const mfaLogin = await call('passcode_login', { method: 'POST', body: { email: EMAIL, passcode: PASSCODE }, cookies: deviceC })
-is(mfaLogin.status === 403 && mfaLogin.json?.error === 'passcode_unavailable' && !pick(mfaLogin.setCookies, 'sporta_admin'),
-  'and the passcode cannot sign an MFA account in (no session is issued)', `${mfaLogin.status} ${mfaLogin.json?.error}`)
+const mfaSession = pick(mfaLogin.setCookies, 'sporta_admin')
+is(mfaLogin.status === 200 && !!mfaSession, 'the passcode signs an MFA account in from the browser that holds the device cookie', `${mfaLogin.status} ${mfaLogin.json?.error}`)
+const mfaMe = await call('me', { cookies: mfaSession ? [mfaSession] : [] })
+is(mfaMe.status === 200 && mfaMe.json?.email === EMAIL, 'and that session is still valid on the next request (the fingerprint covers the second factor)', `${mfaMe.status} ${JSON.stringify(mfaMe.json)}`)
 sql(`update admin_users set totp_enabled = ${Number(mfaBefore[0])}, totp_secret = ${mfaBefore[1] ? `'${mfaBefore[1]}'` : 'null'} where email = '${EMAIL}'`)
 
 // leave the account as the other suites expect it

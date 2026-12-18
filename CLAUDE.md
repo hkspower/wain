@@ -882,7 +882,10 @@
   `previous_order_pending`); `npm run test:order-cooldown`. The device-passcode
   quick-unlock went with Supabase. Owner decision 2026-11-05: a device passcode is back for the admin sign-in
   (admin.php passcode_*; works only from a browser that holds the admin device cookie; five wrong tries lock it 15 min;
-  a password change clears it; `npm run test:admin-passcode` and `test:admin-passcode-ui`).
+  a password change clears it; `npm run test:admin-passcode` and `test:admin-passcode-ui`). **Two-step accounts may use it too**
+  (owner decision, 2026-12-18): the device cookie is issued only after a full sign-in, which for those accounts includes the
+  authenticator code, so the passcode stands in for the code on a browser that has passed it, and on no other. Its session
+  carries the same fingerprint as a password sign-in. Not live until the API release (`store.php`) is deployed.
 - **Language:** site is bilingual Arabic/English (RTL/LTR). **ARABIC IS THE
   DEFAULT** (saved by user request — apply always). The rule is short on
   purpose: an explicit saved choice → `?lang=` → **Arabic**. The device's

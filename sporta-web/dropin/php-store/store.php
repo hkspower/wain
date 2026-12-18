@@ -4762,15 +4762,15 @@ function store_passcode_public_status(PDO $db, string $email): array {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !store_passcode_device_ok($email)) {
         return ['enabled' => false];
     }
-    // An account with phone-code (TOTP) sign-in on never gets the passcode shortcut: a device cookie plus six digits
-    // would be a way around the second factor, and the session it made did not carry the second-factor fingerprint
-    // anyway (it was ended on the next request). Fail closed; the owner can decide on a deliberate bypass later.
-    $q = $db->prepare('select passcode_hash, totp_enabled, (passcode_locked_until is not null and passcode_locked_until > now()) as is_locked
+    // An account with phone-code (TOTP) sign-in may use it too (owner decision, 2026-12-18). The device cookie is issued only at a
+    // full sign-in, and for those accounts a full sign-in includes the code (store_admin_grant), so the passcode stands in for the
+    // code on a browser that has passed it, and on no other. The session it makes carries the same fingerprint as a password
+    // sign-in (store_admin_fingerprint covers the TOTP secret), so it is still valid on the next request.
+    $q = $db->prepare('select passcode_hash, (passcode_locked_until is not null and passcode_locked_until > now()) as is_locked
                          from admin_users where email = ?');
     $q->execute([$email]);
     $row = $q->fetch();
-    return ['enabled' => (bool)$row && $row['passcode_hash'] !== null && (int)$row['is_locked'] === 0
-        && (int)$row['totp_enabled'] !== 1];
+    return ['enabled' => (bool)$row && $row['passcode_hash'] !== null && (int)$row['is_locked'] === 0];
 }
 
 function store_passcode_login(string $email, string $passcode): array {
@@ -4780,14 +4780,14 @@ function store_passcode_login(string $email, string $passcode): array {
         && store_admin_passcode_valid($passcode);
     if (!$validShape || !store_passcode_device_ok($email)) store_fail('passcode_unavailable', 403);
 
-    // totp_secret too: store_admin_grant() builds the session fingerprint from it, as the password path does.
+    // totp_enabled and totp_secret: store_admin_grant() builds the session fingerprint from both, as the password path does.
     $q = $db->prepare('select id, email, password_hash, must_change_password, passcode_hash, passcode_failed, totp_enabled, totp_secret,
                               (passcode_locked_until is not null and passcode_locked_until > now()) as passcode_locked,
                               (locked_until is not null and locked_until > now()) as is_locked
                          from admin_users where email = ?');
     $q->execute([$email]);
     $u = $q->fetch();
-    if (!$u || $u['passcode_hash'] === null || (int)$u['totp_enabled'] === 1) store_fail('passcode_unavailable', 403);
+    if (!$u || $u['passcode_hash'] === null) store_fail('passcode_unavailable', 403);
     if ((int)$u['is_locked'] === 1) store_fail('locked', 423);
     if ((int)$u['passcode_locked'] === 1) store_fail('passcode_locked', 423);
 

@@ -1657,9 +1657,10 @@
       "needs": "rig",
       "parallelSafe": false,
       "timeoutSec": 600,
-      "minOk": 1,
+      "minOk": 26,
       "parse": "auto",
-      "measured": false,
+      "measured": true,
+      "measuredSec": 1,
       "quick": false,
       "triggers": [
         "@admin-addon",
