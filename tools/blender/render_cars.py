@@ -89,6 +89,8 @@ version.require()
 ap = argparse.ArgumentParser()
 ap.add_argument("--glb-dir", default="press/renders/glb")
 ap.add_argument("--cars", default="press/renders/cars.json")
+ap.add_argument("--all", action="store_true",
+                help="render every car in --cars, not only the current ones (CURRENT_CARS)")
 ap.add_argument("--out", default="press/renders")
 ap.add_argument("--width", type=int, default=2560)
 ap.add_argument("--height", type=int, default=1440)
@@ -803,13 +805,17 @@ def render_car(rec):
             "filter": args.filter, "finish": args.finish, "setup_s": round(t1 - t0, 1)}
 
 
+# The renders show the current cars only. The older cars stay in the catalogue, and in
+# the game, but are not rendered unless named with --only or --all.
+CURRENT_CARS = ("black-demon", "zeta-300-gtr")
+
 records = json.load(open(args.cars))
 only = [s for s in args.only.split(",") if s]
 unknown = [s for s in only if s not in {r["id"] for r in records}]
 if unknown:
     log(f"not in {args.cars}: {', '.join(unknown)}")
     sys.exit(2)
-todo = [r for r in records if not only or r["id"] in only]
+todo = [r for r in records if (r["id"] in only if only else (args.all or r["id"] in CURRENT_CARS))]
 os.makedirs(args.out, exist_ok=True)
 stray = sorted(f[:-4] for f in os.listdir(args.glb_dir) if f.endswith(".glb") and f[:-4] not in {r["id"] for r in records}) if os.path.isdir(args.glb_dir) else []
 if stray:

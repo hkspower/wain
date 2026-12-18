@@ -1530,6 +1530,20 @@ export const CARS: CarModel[] = [
 ];
 
 /**
+ * Cars designed but not in the game yet. Kept out of CARS on purpose: the
+ * garage, the showroom, the rivals and the API read CARS, so nothing here
+ * can be bought, raced or shown until it is moved into CARS with a model
+ * and its stats.
+ */
+export const UPCOMING_CARS: { id: string; name: string; status: string }[] = [
+  {
+    id: "demon-hunter",
+    name: "Demon Hunter",
+    status: "hidden: no model and no stats yet",
+  },
+];
+
+/**
  * The three bands, in the words the showroom uses for them.
  *
  * Read from the cheap end, the fleet now runs five basic, four high
