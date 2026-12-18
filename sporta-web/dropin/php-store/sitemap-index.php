@@ -7,7 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/seo-runtime.php';
 
 function sporta_sitemap_index_dates(): array {
-    $dates = ['sitemap-pages.xml' => '', 'sitemap-products.xml' => ''];
+    $dates = ['sitemap-pages.xml' => '', 'sitemap-products.xml' => '', 'sitemap-categories.xml' => ''];
     $pages = sporta_seo_public_path('sitemap-pages.xml');
     if ($pages !== null && preg_match_all('#<lastmod>(\d{4}-\d{2}-\d{2})#', (string)file_get_contents($pages), $m)) {
         $dates['sitemap-pages.xml'] = max($m[1]);
@@ -20,6 +20,8 @@ function sporta_sitemap_index_dates(): array {
                 // never a day that has not happened yet (a row with a clock that ran ahead must not publish a future date)
                 $day = sporta_seo_lastmod_day(is_string($max) ? $max : null);
                 if ($day !== '') $dates['sitemap-products.xml'] = $day;
+                // The category pages show the same products, so their child is dated the same way (sitemap-categories.php computes it too).
+                if ($day !== '') $dates['sitemap-categories.xml'] = $day;
             }
         } catch (Throwable $e) {
             error_log('Sporta sitemap index database unavailable: ' . get_class($e));
