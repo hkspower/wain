@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useAdminMeta } from './useAdminMeta'
 import ScreenHost from './ScreenHost'
 import { loadScreen, warmProps } from './screens'
-import { IconUsers } from './icons'
-import { IconBag, IconTruck, IconStar, IconLock, IconBox, IconImage, IconHeart, IconPlus } from '../components/icons'
+import { IconGrid, IconHome, IconMegaphone, IconPercent, IconSliders, IconTag, IconUsers } from './icons'
+import { IconBag, IconBox, IconImage } from '../components/icons'
 import { phpAdmin, phpBase } from '../lib/backend'
 import { useLang } from '../i18n/LanguageContext'
 // Admin-only styles. Imported here so they ship with the /backends chunk and
@@ -730,20 +730,29 @@ function SignIn({ form, setForm, error, busy, onSubmit, passcodeFor, onUsePasswo
 // Responsive admin: desktop sidebar (hidden < 768px) + mobile sticky header and
 // bottom tab bar (.m-header / .m-tabbar from admin-mobile.css). Data tables show
 // as .admin-table on desktop and .m-list/.m-row card rows on mobile.
-// Emoji were replaced with the site's own SVG set: they render differently on
-// every OS and cannot take the accent colour.
+// Every screen has its own icon from the set (Emoji were replaced with SVG: they
+// render differently on every OS and cannot take the accent colour). The menu is
+// grouped the way the shop is run, so related screens sit together: sales, then
+// what is sold, then what the shopper sees, then the shop itself.
 const ADMIN_TABS = [
-  { id: 'overview', label: { ar: 'نظرة عامة', en: 'Overview' }, Icon: IconStar },
-  { id: 'orders',   label: { ar: 'الطلبات', en: 'Orders' }, Icon: IconBag },
-  { id: 'profiles', label: { ar: 'العملاء', en: 'Profiles' }, Icon: IconUsers },
-  { id: 'catalog',  label: { ar: 'الكتالوج', en: 'Catalogue' }, Icon: IconTruck },
-  { id: 'brands',   label: { ar: 'العلامات التجارية', en: 'Brands' }, Icon: IconStar },
-  { id: 'slides',   label: { ar: 'الشرائح', en: 'Slides' }, Icon: IconImage },
-  { id: 'promos',   label: { ar: 'العروض', en: 'Promotions' }, Icon: IconHeart },
-  { id: 'discounts', label: { ar: 'الخصومات', en: 'Discounts' }, Icon: IconPlus },
-  { id: 'stock',    label: { ar: 'المخزون', en: 'Inventory' }, Icon: IconBox },
-  { id: 'settings', label: { ar: 'الإعدادات', en: 'Settings' }, Icon: IconLock },
+  { id: 'overview', group: 'sales', label: { ar: 'نظرة عامة', en: 'Overview' }, Icon: IconHome },
+  { id: 'orders', group: 'sales', label: { ar: 'الطلبات', en: 'Orders' }, Icon: IconBag },
+  { id: 'profiles', group: 'sales', label: { ar: 'العملاء', en: 'Profiles' }, Icon: IconUsers },
+  { id: 'catalog', group: 'products', label: { ar: 'الكتالوج', en: 'Catalogue' }, Icon: IconGrid },
+  { id: 'stock', group: 'products', label: { ar: 'المخزون', en: 'Inventory' }, Icon: IconBox },
+  { id: 'brands', group: 'products', label: { ar: 'العلامات التجارية', en: 'Brands' }, Icon: IconTag },
+  { id: 'slides', group: 'marketing', label: { ar: 'الشرائح', en: 'Slides' }, Icon: IconImage },
+  { id: 'promos', group: 'marketing', label: { ar: 'العروض', en: 'Promotions' }, Icon: IconMegaphone },
+  { id: 'discounts', group: 'marketing', label: { ar: 'الخصومات', en: 'Discounts' }, Icon: IconPercent },
+  { id: 'settings', group: 'store', label: { ar: 'الإعدادات', en: 'Settings' }, Icon: IconSliders },
 ]
+// The menu's group headings, in Arabic and English like every other string.
+const GROUP_LABEL = {
+  sales: { ar: 'المبيعات', en: 'Sales' },
+  products: { ar: 'المنتجات', en: 'Products' },
+  marketing: { ar: 'التسويق', en: 'Marketing' },
+  store: { ar: 'المتجر', en: 'Store' },
+}
 
 const FIRST_TAB = 'overview'
 
@@ -842,22 +851,26 @@ function Dashboard({ email, onSignOut, signOutError }) {
           <span className="font-bold text-slate-800">{tx(BRAND, lang)}</span>
         </div>
         <nav className="flex flex-col gap-1">
-          {ADMIN_TABS.map((tb) => (
-            <button
-              key={tb.id}
-              data-tab={tb.id}
-              onClick={() => { setDrawerOpen(false); goto(tb.id) }}
-              {...warmProps(tb.id)}
-              aria-current={tab === tb.id ? 'page' : undefined}
-              className={`flex min-h-11 items-center rounded-lg px-3 py-2 text-start text-sm font-semibold ${
-                tab === tb.id ? 'bg-indigo-50 text-indigo-600' : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <tb.Icon size={17} />
-                {tx(tb.label, lang)}
-              </span>
-            </button>
+          {ADMIN_TABS.map((tb, i) => (
+            <Fragment key={tb.id}>
+              {tb.group !== ADMIN_TABS[i - 1]?.group && (
+                <p className="mt-3 px-3 pb-0.5 text-xs font-bold text-slate-500 first:mt-0">{tx(GROUP_LABEL[tb.group], lang)}</p>
+              )}
+              <button
+                data-tab={tb.id}
+                onClick={() => { setDrawerOpen(false); goto(tb.id) }}
+                {...warmProps(tb.id)}
+                aria-current={tab === tb.id ? 'page' : undefined}
+                className={`flex min-h-11 items-center rounded-lg px-3 py-2 text-start text-sm font-semibold ${
+                  tab === tb.id ? 'bg-indigo-50 text-indigo-600' : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <tb.Icon size={17} />
+                  {tx(tb.label, lang)}
+                </span>
+              </button>
+            </Fragment>
           ))}
         </nav>
         <div className="mt-6 border-t border-slate-100 pt-4">

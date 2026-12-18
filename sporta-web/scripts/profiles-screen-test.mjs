@@ -170,8 +170,9 @@ function staticChecks(chunks, tag = '') {
   const app = byName(chunks, 'AdminApp')[0]
   is(!!app, t('an AdminApp chunk exists'))
   if (app) {
-    // 20% -> 35% -> 37%: the shell gained the phone bottom bar and pull to refresh (APP FEEL 1217), before that the sign-in steps (two-step code, Google sign-in) and the phone drawer; it is still the shell only (no screen code in it: the next check).
-    is(app.raw <= BEFORE_ADMINAPP_RAW * 0.37, t(`AdminApp is the shell only: ${kb(app.raw)} raw, at most 37% of the ${kb(BEFORE_ADMINAPP_RAW)} it was`), `${app.raw} bytes`)
+    // 20% -> 35% -> 37% -> 38%: the admin menu gained section headings and its own icons (2026-12-18: the shell 40.5 -> 41.8 kB raw,
+    // the icons drawn as single paths so each one costs the least it can), and the shell gained the phone bottom bar and pull to refresh (APP FEEL 1217), before that the sign-in steps (two-step code, Google sign-in) and the phone drawer; it is still the shell only (no screen code in it: the next check).
+    is(app.raw <= BEFORE_ADMINAPP_RAW * 0.38, t(`AdminApp is the shell only: ${kb(app.raw)} raw, at most 38% of the ${kb(BEFORE_ADMINAPP_RAW)} it was`), `${app.raw} bytes`)
     is(!app.src.includes('Name, email or phone'), t('the Profiles screen\'s code is not in the AdminApp chunk'))
   }
   const holders = Object.values(chunks).filter((c) => c.src.includes('Name, email or phone'))

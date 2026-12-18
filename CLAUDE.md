@@ -2274,3 +2274,10 @@ React storefront build only (no add-on file, no API, no migration).
 - **Job files:** the platform reads a raw GitHub URL given as the job content as a Git repository and answers "No Docker compose files found"; send the compose text itself. `sporta-web/ops/release/deploy-admin-ux-1218.plan.compose.json` and `...apply.compose.json` (commit `8c3bb2b5`) are the exact plan and apply jobs that ran. Do not run them again.
 - `sporta-web/ops/release/live-baseline.json` now names this release for `sporta-admin-knet.css` and for the storefront files.
 - Scratch projects `sporta-deploy`, `sporta-verify-1218` and `sporta-probe-1218` are deleted (`vps_docker_list` shows none).
+
+## Session record (2026-12-18: admin menu) — built, NOT deployed
+
+- The admin menu (`sporta-web/src/admin/AdminApp.jsx`, `sporta-web/src/admin/icons.jsx`): four groups on the desktop sidebar and the phone drawer (Sales, Products, Marketing, Store), Inventory beside Catalogue and Brands, and a distinct icon for every screen (Brands and Overview no longer share a star). Labels, `data-tab` ids and the phone bottom bar are unchanged.
+- The admin shell budget (`sporta-web/scripts/profiles-screen-test.mjs`) is 38% of the old monolith, up from 37% (shell 40.5 -> 41.8 kB raw), the same kind of documented raise as the two before it.
+- Checks: `test:admin-app`, `test:admin-install`, `test:admin-live-data`, `test:admin-polish`, `test:admin-js-audit` and the profiles shell budget pass. Known and not from this change: `test:admin-buttons` 32/1 ("SIZES is still the last section"); `test:admin-iconset` 7112/1 (its expected section list has no "NOTICE DARK 1217"); the `sw-clones-in-time` mutant of `test:profiles-split` (the service worker is untouched).
+- Release when the owner says "deploy": the storefront build (`--only index.html,assets,sw.js`, plan first; the admin is in that build).
