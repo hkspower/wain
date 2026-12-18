@@ -349,6 +349,11 @@
   border-radius: .625rem !important;
 }
 
+.admin-shell .admin-page-layout section:has(> table.admin-table) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .admin-shell .admin-page-header:has([data-sporta-np-open]) button {
   border-radius: .75rem;
 }
