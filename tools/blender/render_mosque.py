@@ -82,7 +82,7 @@ def cylinder(name, center, r0, r1, depth, mat, verts=32):
 
 def dome(name, center, radius, mat, cut_below=True):
     """A hemisphere: a UV sphere with everything below its equator removed."""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=radius, location=center)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=radius, location=center)
     o = bpy.context.active_object
     o.name = name
     o.data.materials.append(mat)
@@ -93,6 +93,9 @@ def dome(name, center, radius, mat, cut_below=True):
         bmesh.ops.delete(bm, geom=cutoff, context="VERTS")
         bm.to_mesh(o.data)
         bm.free()
+    # Smooth shading, so the dome reads as one curved surface rather than facets.
+    for poly in o.data.polygons:
+        poly.use_smooth = True
     return o
 
 
@@ -167,7 +170,8 @@ key.data.size = 160.0
 key.rotation_euler = (math.radians(55), 0, math.radians(-15))
 key.data.color = (0.55, 0.65, 1.0)
 
-FLOODS = [(-90, -110), (90, -110), (-120, 20), (120, 20), (0, -150), (-40, -150), (40, -150)]
+FLOODS = [(-90, -110), (90, -110), (-120, 20), (120, 20), (0, -150), (-40, -150), (40, -150),
+          (-70, -150), (70, -150), (-150, -60), (150, -60)]
 for i, (x, y) in enumerate(FLOODS):
     bpy.ops.object.light_add(type="SPOT", location=(x, y, 2.0))
     spot = bpy.context.active_object
@@ -175,10 +179,10 @@ for i, (x, y) in enumerate(FLOODS):
     target = Vector((x * 0.25, y * 0.25, 40.0))
     direction = (target - spot.location).normalized()
     spot.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-    spot.data.energy = 90000.0
-    spot.data.spot_size = math.radians(55)
-    spot.data.spot_blend = 0.6
-    spot.data.color = (1.0, 0.82, 0.55)
+    spot.data.energy = 140000.0
+    spot.data.spot_size = math.radians(60)
+    spot.data.spot_blend = 0.7
+    spot.data.color = (1.0, 0.84, 0.6)
 
 # --- Camera: a low three-quarter view from the forecourt ------------------
 cam_d = bpy.data.cameras.new("Cam")
