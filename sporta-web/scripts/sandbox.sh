@@ -59,6 +59,13 @@ for f in "$SQL"/*.mysql.sql; do
   case "$(basename "$f")" in install.mysql.sql|schema.mysql.sql|seed.mysql.sql|brands.mysql.sql|promo.mysql.sql) continue;; esac
   mariadb sporta < "$f" || say "!! $(basename "$f") failed"
 done
+# The owner's additive migrations that live OUTSIDE dropin/ (sporta-live/*/*.mysql.sql: the birthday columns that customer
+# code reads, the admin's Google sign-in column). A rig built without them fails every customer request (found 2026-12-18:
+# the schema check of the rig read "customer_accounts.birthday" as missing). Same rule as above: additive, re-runnable.
+for f in "$ROOT"/../sporta-live/*/*.mysql.sql; do
+  [ -f "$f" ] || continue
+  mariadb sporta < "$f" || say "!! $(basename "$f") failed"
+done
 # Test stock. The live store claims garments inside the order transaction and
 # refuses a size that has none (out_of_stock_<slug>_<size>_<left>), and the
 # seed carries the shop's real counts — the army-green jacket the suites order
