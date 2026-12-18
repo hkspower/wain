@@ -38,7 +38,7 @@ h2{font-size:1.15rem}
 .field{margin:0 0 1rem}
 label,.label{display:block;font-weight:600;margin:0 0 .35rem;font-size:.95rem}
 input{width:100%;font:inherit;font-size:1rem;padding:.75rem .85rem;border:1px solid #bdb7ae;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
-input:focus{outline:3px solid rgba(255,123,23,.35);outline-offset:1px;border-color:var(--orange)}
+input:focus{outline:2px solid var(--orange-dark);outline-offset:2px;border-color:var(--orange)}
 input[aria-invalid=true]{border-color:var(--err)}
 .pw{display:flex;gap:.5rem}
 .pw input{flex:1}
@@ -96,6 +96,10 @@ footer.foot{background:var(--ink);color:#c9cbcf;font-size:.88rem}
 .foot-in a{color:#fff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .noscript{max-width:480px;margin:2rem auto;padding:1rem;background:#fff;border-radius:12px}
+/* FOCUS 1220: the header and footer are charcoal, where the browser's own ring is near-black (1.09:1 there), so their
+   keyboard and tap focus ring is the logo orange (6.73:1 on charcoal). The fields are white: the orange ring was 35% and
+   read 1.4:1 there; it is the dark orange step now (5.28:1 on white). Measured with the focus audit, 390 px, ar. */
+header.top :focus-visible,footer.foot :focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 </style>
 </head>
 <body>
