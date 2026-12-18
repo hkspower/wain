@@ -14,6 +14,7 @@ import {
   placeVariant,
   places,
 } from "@/lib/places";
+import { getCategory } from "@/lib/place-kit";
 import { photoOf } from "@/lib/photos";
 import { LANDMARKS, PLACE_SLOTS } from "@/lib/landmarks.g";
 import { shown } from "@/lib/landmark-gate";
@@ -32,14 +33,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const place = getPlace(slug);
   if (!place) return { title: "المكان مو موجود" };
+  // The tab and the search result say WHERE as well as what, from fields every
+  // record has. Not when the name already carries the area («شاطئ الشعب» in
+  // الشعب): the same word twice reads as a typo, and the hangout message had
+  // that fault until it was fixed.
+  const where = place.nameAr.includes(place.areaAr) ? "" : ` — ${place.areaAr}`;
+  const title = `${place.nameAr}${where}`;
+  const category = getCategory(place.category)?.ar;
+  const description = `${place.taglineAr} المنطقة: ${place.areaAr}${category ? ` · ${category}` : ""}.`;
   return {
-    title: place.nameAr,
-    description: place.taglineAr,
+    title,
+    description,
     alternates: { canonical: `/places/${place.slug}/` },
     openGraph: {
       ...OG_BASE,
-      title: `${place.nameAr} | وين؟`,
-      description: place.taglineAr,
+      title: `${title} | وين؟`,
+      description,
       url: `/places/${place.slug}/`,
       type: "article",
       // Each place has its own card (scripts/gen-og.mjs). Sharing seventeen
@@ -51,8 +60,8 @@ export async function generateMetadata({
     // WhatsApp showed the right one.
     twitter: {
       card: "summary_large_image",
-      title: `${place.nameAr} | وين؟`,
-      description: place.taglineAr,
+      title: `${title} | وين؟`,
+      description,
       images: [`/og/${place.slug}.jpg`],
     },
   };

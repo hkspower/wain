@@ -301,6 +301,15 @@ RedirectMatch 404 ^/storage(/|$)
     Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
   </FilesMatch>
 
+  # 2b-1. The home picture's file names carry the hash of the master they were
+  # cut from (scripts/gen-home-hero.mjs), so like rule 1 a changed picture is a
+  # different URL and this one can be kept for a year. It is the first image on
+  # the first page, and a week meant a revalidation round trip after every
+  # seventh day. Placed after 2b so it wins. Everything else stays at a week.
+  <If "%{REQUEST_URI} =~ m#^/home/hero-[0-9a-f]{10}-#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+
   # 2c. Crawler and install metadata — short, so changes propagate quickly.
   <FilesMatch "\.(xml|webmanifest|json)$">
     Header set Cache-Control "public, max-age=3600"

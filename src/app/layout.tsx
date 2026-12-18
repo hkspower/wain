@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import AppShell from "@/components/AppShell";
+import SiteFooter from "@/components/SiteFooter";
 import AppTabBar from "@/components/AppTabBar";
 import { LiveTray } from "@/components/OrdersLink";
 import RouteTransitions from "@/components/RouteTransitions";
@@ -173,6 +174,7 @@ export default function RootLayout({
         <main id="main-content" className="flex-1">
           {children}
         </main>
+        <SiteFooter />
         {/* Renders nothing at all unless this device has a live order or
             today's ticket, which is why it is not the top bar coming back —
             see LiveTray. */}

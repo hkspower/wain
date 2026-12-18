@@ -156,6 +156,13 @@ html:has([data-dark-end]) {
   overscroll-behavior-y: none;
 }
 
+/* The footer is for pages that scroll through to an end. /find ends on a dark
+   half and /salem is a fixed full-screen chat, so a light strip would sit under
+   one and behind the other. */
+body:has([data-dark-end], [data-salem-frame]) .site-footer {
+  display: none;
+}
+
 /* The live map's tiles, smooth in Safari as they are everywhere else. Leaflet
    gives its tiles `image-rendering: -webkit-optimize-contrast` in Safari alone
    (`.leaflet-safari`, set from the user agent — for an old Safari that blurred
@@ -180,6 +187,13 @@ html[data-call-open] {
    row for the bar, or that row sits under it with no way to scroll past. */
 html[data-call-bar] main {
   padding-bottom: 5rem;
+}
+
+/* The footer is outside <main>, so the room above does not reach it: its links
+   sat under the bar and Tab landed on them. It goes while the bar is up — the
+   bar is the page's last word then, and the footer is back with it gone. */
+html[data-call-bar] .site-footer {
+  display: none;
 }
 
 /* سالم's chat is a fixed frame, not flow in <main>, so the rule above moved
