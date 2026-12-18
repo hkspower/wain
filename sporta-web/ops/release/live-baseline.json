@@ -35,10 +35,10 @@
         "deploy": "deploy-20261210T201544Z-e003175"
       },
       "dropin/php-store/assistant-faq.php": {
-        "ref": "17c240128f4b6dcdc04ae184a0f2a8cb94983e1b",
-        "deploy": "deploy-20261211T044401Z-ec80a94",
-        "date": "2026-12-11",
-        "note": "Deployed 2026-12-11 04:44 UTC (DEPLOY_OK, 1 replaced, 339875 -> 340182 bytes, from the release snapshot ec80a947 that was reverted on the branch). The identity question (\"is the assistant a real person\") is answered as what it is. Undo: compose --rollback deploy-20261211T044401Z-ec80a94."
+        "ref": "46485d649d8df1d4370ecaedfc729f358b4bd4d4",
+        "deploy": "deploy-20261218T062825Z-8f7b556",
+        "date": "2026-12-18",
+        "note": "Outerwear rename live (owner: deploy, 2026-12-18 06:28 UTC, DEPLOY_OK, 4 replaced). Live now = the bytes of 46485d649 for this file: the rename lines only; the three bucket lines (2631, 2632, 3317) keep their live text until the owner decides the bucket wording. Undo: compose --rollback deploy-20261218T062825Z-8f7b556."
       },
       "dropin/php-store/.htaccess": {
         "ref": "f347877a4ca7d01074c867c96727b5948532c583",
@@ -51,8 +51,10 @@
         "note": "deploy-20261211T083854Z-709232c"
       },
       "dropin/php-store/catalogue.php": {
-        "ref": "709232c0",
-        "note": "deploy-20261211T083854Z-709232c"
+        "ref": "46485d649d8df1d4370ecaedfc729f358b4bd4d4",
+        "deploy": "deploy-20261218T062825Z-8f7b556",
+        "date": "2026-12-18",
+        "note": "Outerwear rename live (owner: deploy, 2026-12-18 06:28 UTC, DEPLOY_OK, 4 replaced). Live now = the bytes of 46485d649 for this file. Undo: compose --rollback deploy-20261218T062825Z-8f7b556."
       },
       "dropin/php-store/api.php": {
         "ref": "709232c0",
@@ -79,8 +81,10 @@
         "deploy": "deploy-20261210T201544Z-e003175"
       },
       "dropin/php-store/categories.php": {
-        "ref": "709232c0",
-        "note": "deploy-20261211T083854Z-709232c"
+        "ref": "46485d649d8df1d4370ecaedfc729f358b4bd4d4",
+        "deploy": "deploy-20261218T062825Z-8f7b556",
+        "date": "2026-12-18",
+        "note": "Outerwear rename live (owner: deploy, 2026-12-18 06:28 UTC, DEPLOY_OK, 4 replaced). Live now = the bytes of 46485d649 for this file (the old names are match-only aliases). Undo: compose --rollback deploy-20261218T062825Z-8f7b556."
       },
       "dropin/php-store/config.example.php": {
         "ref": "709232c0",
@@ -91,8 +95,10 @@
         "note": "deploy-20261211T083854Z-709232c"
       },
       "dropin/php-store/llms.php": {
-        "ref": "709232c0",
-        "note": "deploy-20261211T083854Z-709232c"
+        "ref": "46485d649d8df1d4370ecaedfc729f358b4bd4d4",
+        "deploy": "deploy-20261218T062825Z-8f7b556",
+        "date": "2026-12-18",
+        "note": "Outerwear rename live (owner: deploy, 2026-12-18 06:28 UTC, DEPLOY_OK, 4 replaced). Live now = the bytes of 46485d649 for this file. Undo: compose --rollback deploy-20261218T062825Z-8f7b556."
       },
       "dropin/php-store/loyalty.php": {
         "ref": "709232c0",

@@ -2184,3 +2184,15 @@ React storefront build only (no add-on file, no API, no migration).
 - **Still NOT live:** the API and the add-ons. The admin add-on (`sporta-admin-brands.js` and `.full.js`) still carries its old `ADMIN PASSCODE` block; it does nothing on the React admin, and the branch has removed it. It reaches the live site only with an add-on release cut from a trimmed snapshot.
 - Read-only check afterwards (fetch job on the VPS, deleted): the release entry and the passcode copy are served; 12 pages at 390 and 1280 px with no page error and no sideways scroll; the AI link 44 px or more; home tiles at 768 px not cut; an unknown address gets no passcode offer. The four 404s on the home page are the designed category fallbacks. NOT seen on a real phone, Safari or Firefox.
 - Known, not changed: `/support` is linked from the app, and production answers it with a 301 to `/returns` (`scripts/site-scan.mjs` reports the link). The category photos under `/cats/` return 404 by design: the drawn art is the fallback.
+
+## Session record (2026-12-18: outerwear rename live) — DEPLOYED 2026-12-18 06:28 UTC
+
+**DEPLOYED (owner: "2", then "deploy"): `deploy-20261218T062825Z-8f7b556`, DEPLOY_OK** (undo `compose --rollback deploy-20261218T062825Z-8f7b556`; `--only api`, 4 replaced, 0 added; plan `PLAN_OK` on snapshot `8f7b556f7` first; the live files are now the bytes of commit `46485d649` for these four).
+
+- Files: `api/categories.php`, `api/catalogue.php`, `api/llms.php`, `api/assistant-faq.php`. The shop's outerwear name is now "Hoodies & Jackets" / "هوديز وجواكيت". The live database had no saved category row (checked 05:48 UTC), so the code defaults apply.
+- The old names are match-only aliases (`store_categories_match`): a typed old name still stores the outerwear slug. Confirm the owner wants this when a saved row renames the category.
+- Left at the live text on purpose: the three bucket replies in `assistant-faq.php` (lines 2631, 2632, 3317). The "none" bucket (every product that is not men or women) is wrong under both names, so changing its wording is an owner decision.
+- Not in this release: `assistant.php` (its synonym change was reverted), `public/llms.txt` (static fallback), and the storefront home tile label "Sporta Outlet" (`src/i18n/translations.js`, needs a storefront deploy).
+- Read-only check afterwards (one-shot fetch jobs, deleted): `?r=content` lists outerwear as "Hoodies & Jackets" / "هوديز وجواكيت", not hidden; `/llms.txt` and `?r=catalogue` show the new names and no old names; products API 31; health identical.
+- Review: an independent review was NOT READY twice, then SHIP on `8f7b556f7` (fixes: the aliases, the reverted synonym, the three bucket lines).
+- Database tool: `scripts/categories-rename-live.mjs` (commit `a12503b36`) renames a saved category row with a backup first; it refuses when no row exists, which is the live state.
