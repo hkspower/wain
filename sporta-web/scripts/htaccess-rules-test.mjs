@@ -447,6 +447,9 @@ const htRoutes = htRoutesLine ? htRoutesLine[1].split('|') : []
 
 // The routes the storefront has today. App.jsx is parsed; a route added there must be routable here.
 const SPA_FIXED = ['/shop', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories', '/cart', '/checkout', '/about', '/contact', '/wishlist', '/track', '/returns', '/terms', '/privacy', '/review', '/payment/result']
+// The category landing pages are the app shell (index.html), not api/seo-page.php: public/.htaccess sends them to /index.html, and the
+// live seo-page.php (kept by the owner, 2026-12-18) does not answer them. Owner decision 2026-12-18. Revisit when seo-page.php ships.
+const SHOP_CATEGORY_SHELL = ['/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories']
 const SPA_PARAM = ['/product/anything', '/product/%D8%AD%D8%B0%D8%A7%D8%A1', '/invoice/ABC123', '/invoice/a1B2c3']
 // In the .htaccess list, with no screen in this repo's App.jsx (the live storefront has them): still routed.
 const SPA_BACKLOG = ['/catalogue']
@@ -601,7 +604,9 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('home', '/', okRoute)
   await run('home + query', '/?lang=en', okRoute)
   await run('home + query', '/?x=1&y=%D8%B3', okRoute)
-  for (const p of [...SPA_FIXED, ...SPA_BACKLOG]) { await run('route', p, okRoute); await run('route, trailing slash', `${p}/`, okRoute) }
+  const shellOk = { s: 200, body: /id="root"/, nobody: /SEO-PAGE-STUB/, h: { 'cache-control': /^no-cache, stale-while-revalidate=60$/ } }
+  for (const p of SHOP_CATEGORY_SHELL) { await run('category route (app shell)', p, shellOk); await run('category route (app shell), trailing slash', `${p}/`, shellOk) }
+  for (const p of [...SPA_FIXED.filter((x) => !SHOP_CATEGORY_SHELL.includes(x)), ...SPA_BACKLOG]) { await run('route', p, okRoute); await run('route, trailing slash', `${p}/`, okRoute) }
   for (const p of ACCOUNT_PAGE) { const acc = { s: 200, body: /id="acc-root"/, nobody: /SEO-PAGE-STUB|id="root"/, h: { 'content-type': /^text\/html/ } }; await run('account page (static file)', p, acc); await run('account page, trailing slash', `${p}/`, acc); await run('account page + query', `${p}?lang=en`, acc) }
   for (const p of REDIRECTED_TO_RETURNS) { await run('retired page: one 301 to /returns', p, { s: 301, h: { location: /^https:\/\/www\.sporta\.com\.kw\/returns$/ } }); await run('retired page, trailing slash', `${p}/`, { s: 301, h: { location: /^https:\/\/www\.sporta\.com\.kw\/returns$/ } }) }
   for (const p of SPA_PARAM) await run('parameterised route', p, okRoute)

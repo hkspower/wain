@@ -206,8 +206,6 @@ Options -Indexes
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^(shop|cart|checkout|account|about|contact|wishlist|track|returns|terms|privacy|review|catalogue)/?$ /api/seo-page.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
-  RewriteRule ^shop/(women|men|leggings|tops|jackets|accessories)/?$ /api/seo-page.php [END]
-  RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^product/[^/]+/?$ /api/seo-page.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^payment/result/?$ /api/seo-page.php [END]
