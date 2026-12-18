@@ -77,19 +77,29 @@ part = mat("part", (0.8, 0.2, 0.1), rough=0.35, metal=0.3)
 sign = mat("sign", (0.06, 0.06, 0.07), rough=0.4)
 signlit = mat("signlit", (0.9, 0.6, 0.2), rough=0.3, emit=(1.0, 0.7, 0.2), strength=1.5)
 letters = mat("letters", (1.0, 0.85, 0.45), rough=0.3, emit=(1.0, 0.8, 0.4), strength=3.0)
+# The front is glass: a clear, transmitting pane with a dark frame.
+glass = mat("glass", (0.85, 0.9, 0.95), rough=0.02)
+gb = glass.node_tree.nodes["Principled BSDF"]
+gb.inputs["Transmission Weight"].default_value = 1.0
+gb.inputs["IOR"].default_value = 1.45
+frame = mat("frame", (0.05, 0.05, 0.06), rough=0.4, metal=0.5)
 
 box("ground", (0, 0, -0.05), (40, 40, 0.1), asphalt)
-box("body", (0, 0, 1.8), (9.0, 6.0, 3.6), wall)
+# The walls: back, two sides and the roof. The front (-Y) face is all glass.
+box("wall-back", (0, 2.9, 1.8), (9.0, 0.2, 3.6), wall)
+box("wall-left", (-4.4, 0, 1.8), (0.2, 6.0, 3.6), wall)
+box("wall-right", (4.4, 0, 1.8), (0.2, 6.0, 3.6), wall)
 box("roof", (0, 0, 3.75), (9.3, 6.3, 0.3), roofm)
-# The front (-Y) face: a window bay and two roller doors.
-box("window-bay", (-2.2, -3.02, 1.5), (3.6, 0.06, 2.0), glowwin)
-for i, x in enumerate((1.5, 3.4)):
-    box(f"roller-{i}", (x, -3.04, 1.2), (1.5, 0.08, 2.4), door)
-# Shelves of parts seen through the window.
+# One full-width glass pane from the kerb up to the fascia, with a dark frame.
+box("glass-front", (0, -3.0, 1.85), (8.6, 0.03, 3.5), glass)
+for i, x in enumerate((-3.0, -1.0, 1.0, 3.0)):
+    box(f"mullion-{i}", (x, -3.02, 1.85), (0.08, 0.08, 3.5), frame)
+box("sill", (0, -3.02, 0.12), (8.8, 0.14, 0.12), frame)
+# Shelves of parts inside, against the back wall, seen through the glass.
 for z in (0.9, 1.5, 2.1):
-    box(f"shelf-{z}", (-2.2, -3.12, z), (3.2, 0.4, 0.05), shelf)
-for i in range(7):
-    box(f"part-{i}", (-3.4 + i * 0.4, -3.2, 1.12 + (i % 3) * 0.6), (0.22, 0.12, 0.12), part)
+    box(f"shelf-{z}", (0, 2.5, z), (7.6, 0.6, 0.05), shelf)
+    for i in range(6):
+        box(f"part-{z}-{i}", (-3.0 + i * 1.2, 2.45, z + 0.12), (0.3, 0.12, 0.2), part)
 # Fascia sign, English and Arabic on one board.
 box("fascia", (0, -3.06, 3.2), (6.0, 0.12, 0.7), sign)
 box("fascia-lit", (0, -3.12, 3.2), (5.6, 0.04, 0.4), signlit)
@@ -111,7 +121,9 @@ box("pole", (4.6, -4.6, 2.2), (0.12, 0.12, 4.4), pole)
 area("lamp", (4.6, -4.4, 4.6), (4.6, -4.4, 0.0), 900, 2.0, (1.0, 0.66, 0.22))
 # The city: a soft fill and a cool sky light.
 area("sky", (0, 0, 14), (0, 0, 0), 120, 20, (0.45, 0.55, 0.9))
-area("window-glow", (-2.2, -6.0, 1.5), (-2.2, -3.0, 1.5), 120, 3.0, (1.0, 0.8, 0.5))
+area("window-glow", (0.0, -6.0, 1.5), (0.0, -3.0, 1.5), 120, 6.0, (1.0, 0.8, 0.5))
+# The inside of the shop, lit from the ceiling, so the shelves read through the glass.
+area("interior", (0.0, 0.5, 3.3), (0.0, 0.5, 0.0), 260, 4.0, (1.0, 0.8, 0.5))
 
 world = bpy.data.worlds.new("Night")
 sc.world = world
