@@ -299,13 +299,14 @@ export default function ProductDetail() {
           the shop. aria-current marks the page itself, which is why the last
           crumb is not a link. */}
       <nav aria-label={t.a11y.breadcrumb} className="mb-6 text-sm text-slate-600">
-        <ol className="flex flex-wrap items-center gap-1.5">
-          {/* -my-2.5 py-2.5 grows the tap target past 40px without moving the
-              text or changing the line height — a 21px-tall link is a miss on a
-              phone. */}
-          <li><Link to="/" className="-my-2.5 inline-block py-2.5 hover:text-accent">{t.nav.home}</Link></li>
+        <ol className="flex flex-wrap items-center gap-2.5">
+          {/* -m-3 p-3 makes each link a 44px target (a 21px-tall link is a miss on a
+              phone) without moving the text: the negative margin gives back what the
+              padding takes. The wider gap keeps the two targets from overlapping
+              across the separator. */}
+          <li><Link to="/" className="-m-3 inline-block p-3 hover:text-accent">{t.nav.home}</Link></li>
           <li aria-hidden className="text-slate-300">/</li>
-          <li><Link to="/shop" className="-my-2.5 inline-block py-2.5 hover:text-accent">{t.nav.shop}</Link></li>
+          <li><Link to="/shop" className="-m-3 inline-block p-3 hover:text-accent">{t.nav.shop}</Link></li>
           <li aria-hidden className="text-slate-300">/</li>
           <li aria-current="page" className="truncate font-semibold text-slate-700">
             {product.name[lang]}
@@ -461,9 +462,9 @@ export default function ProductDetail() {
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <div className="flex items-center rounded-full border border-slate-300 bg-white">
-              <button className="tap flex items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty((q) => Math.max(1, q - 1))}><IconMinus size={16} /></button>
+              <button className="tap flex min-h-11 min-w-11 items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty((q) => Math.max(1, q - 1))}><IconMinus size={16} /></button>
               <span className="w-10 text-center font-semibold" aria-live="polite">{qty}</span>
-              <button className="tap flex items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty((q) => q + 1)}><IconPlus size={16} /></button>
+              <button className="tap flex min-h-11 min-w-11 items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty((q) => q + 1)}><IconPlus size={16} /></button>
             </div>
             <button onClick={handleAdd} className="btn btn-primary">
               {t.shop.add}

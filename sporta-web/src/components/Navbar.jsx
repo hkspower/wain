@@ -182,11 +182,11 @@ export default function Navbar() {
           <button
             onClick={toggle}
             aria-label={t.a11y.switchLang}
-            className="tap flex items-center justify-center gap-1 rounded-full border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/90 hover:border-brand-dark hover:text-brand-bright"
+            className="tap flex min-h-11 items-center justify-center gap-1 rounded-full border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/90 hover:border-brand-dark hover:text-brand-bright"
           >
             <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
           </button>
-          <button onClick={() => setCartOpen(true)} className="tap relative flex items-center justify-center" aria-label={t.nav.cart}>
+          <button onClick={() => setCartOpen(true)} className="tap relative flex min-h-11 min-w-11 items-center justify-center" aria-label={t.nav.cart}>
             <IconBag size={22} />
             {count > 0 && (
               <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-bright px-1 text-xs font-bold text-ink">

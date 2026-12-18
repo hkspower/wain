@@ -286,7 +286,7 @@ export default function HeroSlider() {
             type="button"
             onClick={() => setStopped((s) => !s)}
             aria-label={stopped ? T.play : T.pause}
-            className="ms-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-white/25"
+            className="ms-2 flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-white/25"
           >
             {stopped ? (
               <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">

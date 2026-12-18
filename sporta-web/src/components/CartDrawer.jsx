@@ -92,9 +92,9 @@ export default function CartDrawer({ open, onClose }) {
                     {i.sku && <p className="mt-0.5 font-mono text-xs text-slate-500" data-item-code>{i.sku}</p>}
                     <div className="mt-2 flex items-center gap-3">
                       <div className="flex items-center rounded-full border border-black/15 text-slate-900">
-                        <button className="px-3 py-1 text-base font-bold leading-none text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={15} /></button>
+                        <button className="min-h-11 min-w-11 px-3 py-1 text-base font-bold leading-none text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={15} /></button>
                         <span className="w-7 text-center text-sm font-bold tabular-nums text-slate-900">{i.qty}</span>
-                        <button className="px-3 py-1 text-base font-bold leading-none text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={15} /></button>
+                        <button className="min-h-11 min-w-11 px-3 py-1 text-base font-bold leading-none text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={15} /></button>
                       </div>
                       <button onClick={() => remove(i.key)} aria-label={t.a11y.remove} className="text-slate-400 hover:text-rose-600">
                         <IconClose size={15} />

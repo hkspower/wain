@@ -264,7 +264,7 @@ export default function ProductCard({ product, priority = 0 }) {
         <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 pt-0.5 text-sm font-bold tabular-nums`}>
           {product.is_new && !soldOut && (
             // NEW: added in the last 30 days (the API decides). Orange fill with near-black text (6.7:1), the shop's button pairing.
-            <span className="new-chip shrink-0 self-center rounded-sm bg-brand-bright px-1.5 py-0.5 text-[.65rem] font-extrabold uppercase leading-none tracking-wide text-ink">{t.spec.newItem}</span>
+            <span className="new-chip shrink-0 self-center rounded-sm bg-brand-bright px-1.5 py-0.5 text-xs font-extrabold uppercase leading-none tracking-wide text-ink">{t.spec.newItem}</span>
           )}
           {formatKWD(product.price, lang)}
           {product.on_sale && (
