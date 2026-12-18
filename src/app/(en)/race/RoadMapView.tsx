@@ -144,15 +144,33 @@ function drawStatic(
     ctx.fillText(text, x, y + size * 0.1);
   };
 
+  // Labels are placed, not just drawn: each takes the first of a few spots that is
+  // clear of every label already down. Districts go first (large, few), then the
+  // stops, then the landmarks. A label with no clear spot is left off; its dot shows.
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const placed: Box[] = [];
+  const clear = (b: Box) => placed.every((p) => b.x1 < p.x0 || b.x0 > p.x1 || b.y1 < p.y0 || b.y0 > p.y1);
+  const boxOf = (text: string, x: number, y: number, size0: number, font: string): Box => {
+    const size = Math.max(size0, 11 * dpr);
+    ctx.font = `600 ${size}px ${font}`;
+    const w = ctx.measureText(text).width;
+    return { x0: x - w / 2 - 5 * u, y0: y - size * 0.86, x1: x + w / 2 + 5 * u, y1: y - size * 0.86 + size * 1.24 };
+  };
   for (const mk of map.markers) {
+    if (mk.kind !== "district") continue;
+    const x = X(mk.x);
+    const y = Y(mk.y);
+    const name = mk.name.toUpperCase();
+    placed.push(boxOf(name, x, y - 15 * u, 13 * u, latinDisplay()), boxOf(mk.arabic, x, y + 4 * u, 14 * u, arabicUI()));
+    plate(name, x, y - 15 * u, 13 * u, "rgba(255,255,255,0.92)", latinDisplay());
+    plate(mk.arabic, x, y + 4 * u, 14 * u, "rgba(255,255,255,0.66)", arabicUI());
+  }
+  // The dots, under their labels.
+  for (const mk of map.markers) {
+    if (mk.kind === "district") continue;
     const st = STYLE[mk.kind];
     const x = X(mk.x);
     const y = Y(mk.y);
-    if (mk.kind === "district") {
-      plate(mk.name.toUpperCase(), x, y - 15 * u, 13 * u, "rgba(255,255,255,0.92)", latinDisplay());
-      plate(mk.arabic, x, y + 4 * u, 14 * u, "rgba(255,255,255,0.66)", arabicUI());
-      continue;
-    }
     ctx.beginPath();
     ctx.arc(x, y, st.r * u, 0, Math.PI * 2);
     ctx.fillStyle = st.fill;
@@ -160,15 +178,34 @@ function drawStatic(
     ctx.lineWidth = 1.6 * u;
     ctx.strokeStyle = "rgba(4,7,10,0.9)";
     ctx.stroke();
-    if (st.label) {
-      plate(mk.name, x, y - 12 * u, 11 * u, st.fill || "#fff", latinDisplay());
-      // The Arabic too. roadmap.ts computes it for every marker — the
-      // landmarks, the stations, the start line and the plaza — and only
-      // the district branch above was drawing it, so ten of them were
-      // built on every map open and thrown away. A bilingual map that is
-      // bilingual for one kind of label is a map that looks like it
-      // forgot the rest.
-      plate(mk.arabic, x, y + 2 * u, 10 * u, st.fill || "#fff", arabicUI());
+  }
+
+  // The scale bar is laid down before the labels, so no label takes its place.
+  {
+    const barPx = 500 * map.unitsPerMetre * side;
+    placed.push({ x0: ox + 8 * u, y0: oy + side - 42 * u, x1: ox + 24 * u + barPx, y1: oy + side - 10 * u });
+  }
+
+  // The stops and landmarks, labelled in English and Arabic. Each label tries the
+  // spots in order and takes the first one clear of everything already placed.
+  // roadmap.ts computes the Arabic for every marker, so every label carries it.
+  const spots: Array<[number, number]> = [[-12, 2], [-28, -14], [20, 34], [36, 50]];
+  const priority = (k: string) => (k === "landmark" ? 2 : 1);
+  const labelled = map.markers
+    .filter((m) => m.kind !== "district" && STYLE[m.kind].label)
+    .sort((a, b) => priority(a.kind) - priority(b.kind));
+  for (const mk of labelled) {
+    const x = X(mk.x);
+    const y = Y(mk.y);
+    const color = STYLE[mk.kind].fill || "#fff";
+    for (const [dn, da] of spots) {
+      const bn = boxOf(mk.name, x, y + dn * u, 11 * u, latinDisplay());
+      const ba = boxOf(mk.arabic, x, y + da * u, 10 * u, arabicUI());
+      if (!clear(bn) || !clear(ba)) continue;
+      placed.push(bn, ba);
+      plate(mk.name, x, y + dn * u, 11 * u, color, latinDisplay());
+      plate(mk.arabic, x, y + da * u, 10 * u, color, arabicUI());
+      break;
     }
   }
 
@@ -416,7 +453,7 @@ function MapFooter({
 
   return (
     <div className="safe-pad flex shrink-0 flex-col gap-2 border-t border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-6">
-      <div className="-mx-1 flex items-center gap-4 overflow-x-auto whitespace-nowrap px-1 pb-0.5 sm:gap-5 sm:overflow-visible">
+      <div className="-mx-1 flex items-center gap-4 overflow-x-auto whitespace-nowrap pb-0.5 pl-20 pr-1 sm:gap-5 sm:overflow-visible sm:pl-24">
         <Legend color="#4ade80" label="You" />
         <Legend color="#ff4d4d" label="Rival" />
         <Legend color="#fde047" label="Petrol" />
