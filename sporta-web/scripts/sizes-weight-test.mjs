@@ -242,6 +242,15 @@ else {
   const MISS = 'sporta.variants.v1.miss'   // when the page last found out that the server has no list
   const HOUR = 3600 * 1000
 
+  // The block's switch (SERVER_HAS_COPIES) ships false: the list is not asked for until the maker has run on the server. The
+  // checks in sections A to E need the block to work, so they run on a COPY of the shipped file with the switch on (the file
+  // itself is never changed here). Section G runs the shipped file.
+  const SWITCH_OFF = 'var SERVER_HAS_COPIES = false'
+  const shipped = readFileSync(FEATURES, 'utf8')
+  is(shipped.split(SWITCH_OFF).length === 2, 'sporta-features.js ships with its copies switch OFF (exactly one line says so)')
+  const FEATURES_ON = join(WORK, 'features-copies-on.js')
+  writeFileSync(FEATURES_ON, shipped.replace(SWITCH_OFF, 'var SERVER_HAS_COPIES = true'))
+
   // The compiled app's <img>s, as React makes them: every attribute first, `src` LAST, a listener on the element, then into the page.
   const FIXTURE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>fixture</title></head>
 <body><div id="drawer"></div><div id="cart"></div><div style="height:6000px"></div><div id="grid"></div><div id="gallery"></div><div id="summary"></div><div id="lightbox"></div>
@@ -281,7 +290,7 @@ document.addEventListener('DOMContentLoaded', function () { if (!window.__manual
     state.log.push(p)
     const send = (code, type, body, wait = 0) => { const go = () => { s.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); s.end(body) }; if (wait) setTimeout(go, wait); else go() }
     if (p === '/shop' || p === '/backends/products' || p === '/') return send(200, 'text/html; charset=utf-8', FIXTURE)
-    if (p === '/sporta-features.js') return send(200, 'text/javascript; charset=utf-8', readFileSync(state.featuresFile || FEATURES))
+    if (p === '/sporta-features.js') return send(200, 'text/javascript; charset=utf-8', readFileSync(state.featuresFile || FEATURES_ON))
     if (p.startsWith('/api/')) return send(200, 'application/json', '[]')
     if (p === '/product-photo-unavailable.svg') return send(200, 'image/svg+xml', PLACEHOLDER)
     if (p === '/images/products/responsive/variants.txt') {
@@ -540,9 +549,27 @@ document.addEventListener('DOMContentLoaded', function () { if (!window.__manual
     await ctx.close()
   }
 
+  // ---- G  the switch is OFF (the shipped file): the list is never asked for, not even with one remembered, and no copy goes on a page
+  {
+    const { ctx, page } = await open({ dpr: 3, width: 390, features: FEATURES, remembered: true })
+    const d = await info(page, 'drawer-a'), c = await info(page, 'cart-b'), sm = await info(page, 'sum-c'), gt = await info(page, 'gal-thumb'), k = await info(page, 'card-up')
+    const listAsks = asked(/\/responsive\/variants\.txt$/).length
+    is(listAsks === 0, 'switch off: the page never asks for responsive/variants.txt, even with a list remembered from an earlier visit (asked ' + listAsks + ')')
+    is([d, c, sm, gt, k].every((x) => x.srcset === null) && c.cur === O('up-bbbbbbbbbb') && d.cur === O('up-aaaaaaaaaa') && k.cur === O('up-dddddddddd'), 'switch off: no copy goes on any photograph; each shows its own file', JSON.stringify([d.cur, c.cur, k.cur]))
+    is(origs('up-aaaaaaaaaa', 'up-bbbbbbbbbb', 'up-cccccccccc', 'up-dddddddddd', 'up-eeeeeeeeee').length === 5, 'switch off: the five originals are downloaded in full, as the shop did before the block')
+    await ctx.close()
+    // MUTATION: the switch guard cut out of the shipped file: the same page asks for the list, so the checks above can fail
+    const GUARD = 'if (!SERVER_HAS_COPIES) return'
+    is(shipped.includes(GUARD), 'the switch guard is in the shipped block (so the mutation below cuts something)')
+    const noSwitch = join(WORK, 'features-without-switch.js'); writeFileSync(noSwitch, shipped.replace(GUARD, ''))
+    const ms = await open({ dpr: 3, width: 390, features: noSwitch, remembered: true })
+    is(asked(/\/responsive\/variants\.txt$/).length >= 1, 'MUTATION: without the guard the page asks for the list (so the switch-off checks above can fail)', 'asked ' + asked(/\/responsive\/variants\.txt$/).length)
+    await ms.ctx.close()
+  }
+
   // ---- F  MUTATION: cut the block out; the "it works" checks must fail
   {
-    const full = readFileSync(FEATURES, 'utf8')
+    const full = readFileSync(FEATURES_ON, 'utf8')
     const at = full.indexOf('/* Small copies of the product photographs')
     is(at > 0, 'the block is in sporta-features.js, after the earlier ones')
     const mutant = join(WORK, 'features-without-block.js'); writeFileSync(mutant, at > 0 ? full.slice(0, at) : full)

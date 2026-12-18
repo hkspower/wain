@@ -382,9 +382,13 @@
     brands = brands.filter(function (b) { return !/^(sporta|sporta sports wear)$/i.test(b.slug) })
     return buildResult(products, cats, brands, settingsOf(j.settings), j.revision || etag || hash12(JSON.stringify(j.products)), 'catalogue')
   }
+  // THE SWITCH (2026-12-18): the same one as in sporta-features.js (its comment, WHETHER IT ASKS AT ALL, says when to turn it on).
+  // false = this page asks the server for no list of small copies; the photographs are used at their own size, as they are today.
+  var SERVER_HAS_COPIES = false
   var variantsP = null
-  /** The small WebP copies the server made, by stem (a 404 is the normal state until the variants job has run). */
+  /** The small WebP copies the server made, by stem (empty until the maker has run on the server; see SERVER_HAS_COPIES). */
   function variants() {
+    if (!SERVER_HAS_COPIES) return Promise.resolve({})
     if (!variantsP) variantsP = fetch(IMG + 'responsive/variants.txt', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : '' }, function () { return '' }).then(function (t) {
       var m = {}
       String(t).split(/\r?\n/).forEach(function (l) { var x = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s+([\d,]+)\s*$/.exec(l); if (x && /\b640\b/.test(x[2])) m[x[1]] = true })

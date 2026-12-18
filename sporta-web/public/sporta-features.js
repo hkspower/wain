@@ -992,6 +992,12 @@
  * the app's first render is its own task); the eager thumbnails of that first
  * render are then fetched as before, and every later screen is hooked.
  *
+ * WHETHER IT ASKS AT ALL (2026-12-18). The server has no copies yet: the maker has not been run on the live media folder, so the list
+ * answers 404 for every visitor. SERVER_HAS_COPIES, at the top of the block, is false until the maker has run on the server. While it
+ * is false the block makes no request for the list and sets up nothing (no hook, no observer, no remembered list read), so a visitor's
+ * browser never asks for a file that is not there. Turn it on in the SAME release as the maker's run (the list must exist first) and
+ * sporta-catalogue.js's switch with it; nothing else changes.
+ *
  * WHY IT CANNOT SHOW A BROKEN OR WRONG PICTURE
  *  - No list (404, not our header line, network error, nothing remembered) = this
  *    block changes nothing on the page: it is exactly what it was. A copy that the
@@ -1027,6 +1033,9 @@
 ;(function () {
   'use strict'
   try {
+    // THE SWITCH (2026-12-18): see WHETHER IT ASKS AT ALL above. false = this block makes no request and changes nothing.
+    var SERVER_HAS_COPIES = false
+    if (!SERVER_HAS_COPIES) return
     if (!window.MutationObserver || !window.WeakMap || !window.fetch || !document.querySelectorAll) return
     if (location.pathname.indexOf('/backends') === 0) return
     var DIR = '/images/products/'
