@@ -2196,3 +2196,12 @@ React storefront build only (no add-on file, no API, no migration).
 - Read-only check afterwards (one-shot fetch jobs, deleted): `?r=content` lists outerwear as "Hoodies & Jackets" / "هوديز وجواكيت", not hidden; `/llms.txt` and `?r=catalogue` show the new names and no old names; products API 31; health identical.
 - Review: an independent review was NOT READY twice, then SHIP on `8f7b556f7` (fixes: the aliases, the reverted synonym, the three bucket lines).
 - Database tool: `scripts/categories-rename-live.mjs` (commit `a12503b36`) renames a saved category row with a backup first; it refuses when no row exists, which is the live state.
+
+## Session record (2026-12-18: account page deploy) — DEPLOYED 2026-12-18 08:22 UTC
+
+**DEPLOYED (owner: "deploy"): `deploy-20261218T082246Z-bcd28f6`, DEPLOY_OK** (undo `compose --rollback deploy-20261218T082246Z-bcd28f6`; `--only sporta-account.html`; 1 replaced, 0 added, 8736 -> 9226 bytes; `PLAN_OK` first on the same commit `bcd28f6da`).
+- Contents: the 2026-12-17 colour schema for this page (one orange: `--orange #ff7b17`, `--orange-dark` and `--err #b34d00`) and FOCUS 1220 (the header and footer ring is the logo orange; the fields a 2px dark orange ring).
+- Live check, read-only (fetch and Playwright on the VPS, no sign-in, nothing submitted): the served bytes equal the release (sha256 `40b9518e…`); `/account` renders its h1, title and `lang=ar`, no sideways scroll, no page error; the first keyboard stop has a solid 2px `rgb(255, 123, 23)` ring.
+- `ops/release/live-baseline.json` moved for this file.
+- Tool note: the `hostinger-vps` connector returned 401 this session; `rosa` reached the same VM 2058651. Scratch projects `sporta-deploy` and `sporta-livecheck` were deleted.
+- Still NOT live: the rest of the branch (the storefront build, add-ons and API committed after the last recorded deploys). Each needs its own plan.

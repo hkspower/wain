@@ -208,6 +208,12 @@
         "date": "2026-12-11",
         "note": "CSS-04 gallery fix (owner: deploy, 2026-12-11 18:00 UTC, DEPLOY_OK, 2 replaced, 0 added). Undo: compose --rollback deploy-20261211T180058Z-10b3cfb. Live bytes images 15699 -> 15894, shadows 207879 -> 207712 (dead carousel rules removed). Health unchanged."
       },
+      "public/sporta-account.html": {
+        "ref": "bcd28f6dab6ff2193388fe10175ee8f15f73db30",
+        "deploy": "deploy-20261218T082246Z-bcd28f6",
+        "date": "2026-12-18",
+        "note": "Deployed 2026-12-18 08:22 UTC (owner: deploy), DEPLOY_OK, 1 replaced, 0 added, 8736 -> 9226 bytes: the 2026-12-17 colour schema (one orange: --orange #ff7b17, --orange-dark and --err #b34d00) and the FOCUS 1220 rule (header and footer ring logo orange, fields 2px dark orange). Live check on the VPS (fetch and Playwright, no sign-in): served sha256 = the release, /account renders the h1, title and lang ar, no sideways scroll, first keyboard stop has a solid 2px rgb(255, 123, 23) ring, no page error. Undo: compose --rollback deploy-20261218T082246Z-bcd28f6."
+      },
       "public/llms.txt": {
         "ref": "5a20aa4fcb4fb93d035cb64897b9dbea10355c83",
         "deploy": "deploy-20261209T115323Z-5a20aa4",
