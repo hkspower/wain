@@ -349,6 +349,10 @@
   border-radius: .625rem !important;
 }
 
+.admin-shell .admin-page-header:has([data-sporta-np-open]) button {
+  border-radius: .75rem;
+}
+
 .admin-shell .admin-content :is(div.rounded-lg.border.border-slate-200.bg-white, .theme-editor__color-control):not([class*="__preview"] *) {
   border-radius: .5rem !important;
 }

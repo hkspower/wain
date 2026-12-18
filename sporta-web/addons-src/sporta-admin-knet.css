@@ -563,6 +563,11 @@
 .admin-shell .admin-content :is(li.admin-brand-card, section.rounded-xl.border, .admin-product-section, .payment-gateway-editor div.rounded-2xl.border, .seo-editor__panel fieldset, .crm-tile, .admin-kpi, .inventory-tile, .admin-notice, div.rounded-xl.border.p-3.text-sm.font-semibold, div.rounded-xl.border.border-dashed.p-10, .admin-table-surface, .admin-returns__table-wrap, .support-admin__table, .profiles-admin__table, .inventory-table-wrap, div.overflow-x-auto.rounded-2xl.border):not([class*="__preview"] *) {
   border-radius: .625rem !important;
 }
+/* Catalogue header buttons (New product, Add sizes, Prices, Fabric): .75rem like the other boxed buttons. The admin's own
+   button rule (.admin-shell .admin-page :where(button, .btn)) gave them .7rem; this selector is heavier than it. */
+.admin-shell .admin-page-header:has([data-sporta-np-open]) button {
+  border-radius: .75rem;
+}
 /* Radius .5rem: chips and controls (Overview's stat chips already were;
    Theme's colour control was 14.8px around a 47px field). */
 .admin-shell .admin-content :is(div.rounded-lg.border.border-slate-200.bg-white, .theme-editor__color-control):not([class*="__preview"] *) {
