@@ -1,5 +1,6 @@
 import Link from "next/link";
 import FeatureIcon from "@/components/FeatureIcon";
+import StreetHero from "@/components/StreetHero";
 import type { Metadata } from "next";
 import { assetUrl } from "@/game/cdn";
 import { AR } from "@/lib/i18n";
@@ -18,44 +19,8 @@ const shot800 = (file: string) => assetUrl(`/images/shots/${file.replace(".webp"
 export default function ArabicHome() {
   return (
     <div dir="rtl" lang="ar" className="grn-ar">
-      {/* Hero */}
-      <section className="relative flex min-h-[80svh] items-center overflow-hidden bg-night-950">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={shot("night.webp")}
-          srcSet={`${shot800("night.webp")} 800w, ${shot("night.webp")} 1920w`}
-          sizes="100vw"
-          alt={GALLERY[0].alt.ar}
-          className="absolute inset-0 size-full object-cover opacity-45"
-          fetchPriority="high"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night-950/40 via-night-950/60 to-night-950" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-36">
-          <p className="mb-4 inline-flex items-center rounded-full border border-accent-900 bg-night-900/80 px-4 py-1.5 text-sm font-medium text-accent-400">
-            {AR.home.kicker}
-          </p>
-          <h1 className="site-h mx-auto max-w-3xl text-4xl font-bold text-white sm:text-6xl">
-            {AR.home.title}{" "}
-            <span className="whitespace-nowrap bg-gradient-to-l from-accent-600 to-accent-400 bg-clip-text text-transparent">
-              {AR.home.titleAccent}
-            </span>
-          </h1>
-          <p className="site-intro mx-auto mt-6 max-w-xl text-base font-medium leading-relaxed text-white/85 sm:text-xl">{INTRO.ar}</p>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/race" className="site-btn site-btn-primary rounded-xl px-6 py-3">
-              {AR.home.play} ←
-            </Link>
-            <Link href="/about" className="site-btn site-btn-ghost rounded-xl px-6 py-3">
-              {AR.home.about}
-            </Link>
-          </div>
-          <div className="mx-auto mt-14 grid max-w-2xl grid-cols-1 gap-3 text-base text-white/85 sm:text-sm sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-white/15">
-            {AR.home.facts.map((f) => (
-              <span key={f} className="sm:px-6">{f}</span>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Hero: white, the street in black, the game's mark large in the middle. */}
+      <StreetHero name={SITE.nameAr} />
 
       {/* Pillars */}
       <section className="site-section">

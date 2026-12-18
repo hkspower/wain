@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import FeatureIcon from "@/components/FeatureIcon";
+import StreetHero from "@/components/StreetHero";
 import { assetUrl } from "@/game/cdn";
-import { CTA, GALLERY, HOWTO, INTRO, PILLARS, TAGLINE } from "@/lib/gameSite";
+import { CTA, GALLERY, HOWTO, INTRO, PILLARS } from "@/lib/gameSite";
 import { SITE } from "@/lib/site";
 
 const shot = (file: string) => assetUrl(`/images/shots/${file}`);
@@ -15,49 +16,8 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
-      {/* Hero — a real frame from the game behind the name. */}
-      <section className="relative overflow-hidden bg-night-950">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={shot("night.webp")}
-          srcSet={`${shot800("night.webp")} 800w, ${shot("night.webp")} 1920w`}
-          sizes="100vw"
-          alt="The corniche at half past two in the morning"
-          className="absolute inset-0 size-full object-cover opacity-45"
-          fetchPriority="high"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night-950/40 via-night-950/60 to-night-950" />
-        <div className="relative mx-auto max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-36">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent-900 bg-night-900/80 px-4 py-1.5 text-sm font-medium text-accent-400">
-            🇰🇼 Kuwait · Midnight to 05:50
-          </p>
-          <h1 className="site-h mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-            {SITE.name}.{" "}
-            <span className="bg-gradient-to-r from-accent-600 to-accent-400 bg-clip-text text-transparent">
-              Own the road.
-            </span>
-          </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-white/85">
-            <span dir="rtl" lang="ar" className="font-semibold text-white/90">
-              {SITE.nameAr}
-            </span>{" "}
-            — {TAGLINE.en}
-          </p>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/race" className="site-btn site-btn-primary rounded-xl px-6 py-3">
-              Play now →
-            </Link>
-            <Link href="/game" className="site-btn site-btn-ghost rounded-xl px-6 py-3">
-              About the game
-            </Link>
-          </div>
-          <div className="mt-14 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-sm text-white/85">
-            <span><strong className="text-white/90">8.5 km</strong> Gulf Road lap</span>
-            <span><strong className="text-white/90">Browser</strong> nothing to install</span>
-            <span><strong className="text-white/90">Online</strong> hub and crews</span>
-          </div>
-        </div>
-      </section>
+      {/* Hero: white, the street in black, the game's mark large in the middle. */}
+      <StreetHero name={SITE.name} />
 
       {/* What it is */}
       <section className="site-section">
