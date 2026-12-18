@@ -2628,8 +2628,8 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                     $unisex = $L('وما فيه شي في الموقع يقول إن القطعة للجنسين. ', 'Nothing on the site calls a piece unisex. ');
                     if ($n['women'] === 0 && $n['none'] === 0) $lead = $L('هذي القطع عندنا في قسم الرجال. ', 'We list these under Men. ') . $unisex;
                     elseif ($n['men'] === 0 && $n['none'] === 0) $lead = $L('هذي القطع عندنا في قسم النساء. ', 'We list these under Women. ') . $unisex;
-                    elseif ($n['men'] === 0 && $n['women'] === 0) $lead = $L('هذي القطع عندنا في قسم هوديز وجواكيت، والموقع ما يذكر إذا كانت للرجال أو للنساء أو للجنسين. ', 'We list these under Hoodies & Jackets, and the site does not say whether a piece is for men, for women or for both. ');
-                    else $lead = $L('هذي القطع موجودة عندنا في أكثر من قسم (رجال، نساء، هوديز وجواكيت)، وصفحة كل قطعة تبيّن قسمها. ', 'We list these in more than one section (Men, Women, Hoodies & Jackets), and each piece\'s page shows its section. ') . $unisex;
+                    elseif ($n['men'] === 0 && $n['women'] === 0) $lead = $L('هذي القطع عندنا في قسم سبورتا أوتلت، والموقع ما يذكر إذا كانت للرجال أو للنساء أو للجنسين. ', 'We list these under Sporta Outlet, and the site does not say whether a piece is for men, for women or for both. ');
+                    else $lead = $L('هذي القطع موجودة عندنا في أكثر من قسم (رجال، نساء، سبورتا أوتلت)، وصفحة كل قطعة تبيّن قسمها. ', 'We list these in more than one section (Men, Women, Sporta Outlet), and each piece\'s page shows its section. ') . $unisex;
                 }
             }
             if ($lead !== '') {
@@ -3314,7 +3314,7 @@ function assistant_faq_other_section(PDO $db, array $cfg, string $message, bool 
         $in = [];
         foreach ($rows as $p) $in[$p['_gender'] === 'men' || $p['_gender'] === 'women' ? $p['_gender'] : 'none'] = true;
         if (isset($in[$asked])) return null;                 // it IS listed there: the search had another reason
-        $names = ['men' => ['الرجال', 'Men'], 'women' => ['النساء', 'Women'], 'none' => ['هوديز وجواكيت', 'Hoodies & Jackets']];
+        $names = ['men' => ['الرجال', 'Men'], 'women' => ['النساء', 'Women'], 'none' => ['سبورتا أوتلت', 'Sporta Outlet']];
         $where = assistant_faq_list(array_map(fn ($k) => $names[$k][$ar ? 0 : 1], array_keys($in)), $ar);
         $reply = $ar
             ? 'ما عندنا هالقطعة في قسم ' . $names[$asked][0] . '، وهي موجودة عندنا في قسم ' . $where . '. هذي هي:'
