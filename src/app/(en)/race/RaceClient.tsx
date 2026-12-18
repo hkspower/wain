@@ -1676,9 +1676,9 @@ function raceCut(): { w: number; h: number } | null {
     // The start line and every pump, which the tank makes the one piece
     // of routing this game needs.
     for (const mk of mapMarksRef.current) {
-      mark(mk.x, mk.y, mk.kind === "station" ? "#4ade80" : "#f5f5f5", 0.02);
+      mark(mk.x, mk.y, mk.kind === "station" ? "#f59e0b" : "#f5f5f5", 0.02);
     }
-    if (d.map.rx >= 0) mark(d.map.rx, d.map.ry, "#ff4d4d", 0.028);
+    if (d.map.rx >= 0) mark(d.map.rx, d.map.ry, "#ef4444", 0.028);
     // You: an arrow, pointing the way the car is pointing.
     //
     // The engine has computed `facing` in map space every frame since
@@ -3364,7 +3364,7 @@ function raceCut(): { w: number; h: number } | null {
           </div>
           <div
             ref={pumpRef}
-            className="grn-label mt-1 text-2xs tracking-wide text-cyan-300 transition-opacity"
+            className="grn-label mt-1 text-2xs tracking-wide text-amber-300 transition-opacity"
             style={{ opacity: 0 }}
           />
           </div>
@@ -4046,7 +4046,7 @@ function raceCut(): { w: number; h: number } | null {
               <span />
               <button
                 onPointerDown={() => engineRef.current?.touchFlash()}
-                className="tap grn-panel grn-label grid size-12 place-items-center text-base text-fuchsia-300 active:bg-fuchsia-500/25"
+                className="tap grn-panel grn-label grid size-12 place-items-center text-base text-red-300 active:bg-red-500/25"
                 aria-label="flash to challenge, square"
               >
                 □

@@ -31,10 +31,10 @@ import { arabicUI, latinDisplay } from "@/game/fonts";
 /** How the marks are drawn, and what they mean. Order is draw order. */
 const STYLE = {
   start: { fill: "#f5f5f5", r: 5, label: true },
-  station: { fill: "#fde047", r: 5.5, label: true },
-  painter: { fill: "#f472b6", r: 5.5, label: true },
-  plaza: { fill: "#c084fc", r: 5.5, label: true },
-  landmark: { fill: "#7dd3fc", r: 4, label: true },
+  station: { fill: "#f59e0b", r: 5.5, label: true },
+  painter: { fill: "#e5e5e5", r: 5.5, label: true },
+  plaza: { fill: "#fca5a5", r: 5.5, label: true },
+  landmark: { fill: "#a3a3a3", r: 4, label: true },
   district: { fill: "", r: 0, label: true },
 } as const;
 
@@ -342,7 +342,7 @@ export default function RoadMapView({
         if (live.rx >= 0) {
           ctx.beginPath();
           ctx.arc(X(live.rx), Y(live.ry), 7 * u, 0, Math.PI * 2);
-          ctx.fillStyle = "#ff4d4d";
+          ctx.fillStyle = "#ef4444";
           ctx.fill();
           ctx.lineWidth = 2 * u;
           ctx.strokeStyle = "rgba(4,7,10,0.9)";
@@ -362,7 +362,7 @@ export default function RoadMapView({
         ctx.lineTo(-4 * u, 0);
         ctx.lineTo(-8 * u, -8 * u);
         ctx.closePath();
-        ctx.fillStyle = "#4ade80";
+        ctx.fillStyle = "#ffffff";
         ctx.fill();
         ctx.lineWidth = 2 * u;
         ctx.strokeStyle = "rgba(4,7,10,0.95)";
@@ -454,11 +454,11 @@ function MapFooter({
   return (
     <div className="safe-pad flex shrink-0 flex-col gap-2 border-t border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-6">
       <div className="-mx-1 flex items-center gap-4 overflow-x-auto whitespace-nowrap pb-0.5 pl-20 pr-1 sm:gap-5 sm:overflow-visible sm:pl-24">
-        <Legend color="#4ade80" label="You" />
-        <Legend color="#ff4d4d" label="Rival" />
-        <Legend color="#fde047" label="Petrol" />
-        <Legend color="#c084fc" label="Drift circle" />
-        <Legend color="#7dd3fc" label="Landmark" />
+        <Legend color="#ffffff" label="You" />
+        <Legend color="#ef4444" label="Rival" />
+        <Legend color="#f59e0b" label="Petrol" />
+        <Legend color="#fca5a5" label="Drift circle" />
+        <Legend color="#a3a3a3" label="Landmark" />
       </div>
       <div className="flex items-center justify-between gap-6 sm:justify-end">
         <div className="text-left sm:text-right">
