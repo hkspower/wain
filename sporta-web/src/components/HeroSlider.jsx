@@ -413,20 +413,20 @@ function Slide({ item, copy, size, active, first, label }) {
           the whole page below the hero (CLS 0.0456, measured). Centred copy
           inside a constant box cannot move anything. */}
       <div className={`relative mx-auto flex ${size} max-w-7xl items-center px-4 py-16`}>
-        <div className="max-w-xl text-start">
+        <div className="max-w-xl text-start md:max-w-2xl">
           <span className="flex items-center gap-3">
             {/* 36 CSS px, so the 192px file: enough for a DPR3 phone (108px) and
                 a fifth of the 512px one's bytes. */}
             <img src="/favicon-192.png" alt="" width="192" height="192" decoding="async" className="h-9 w-9 select-none" />
-            <span className="on-brand rounded-full bg-brand-bright px-4 py-1 text-xs font-bold uppercase tracking-wide">
+            <span className="on-brand rounded-full bg-brand-bright px-5 py-1.5 text-sm font-black uppercase tracking-wider">
               {copy.kicker}
             </span>
           </span>
-          <Title className="mt-5 text-3xl font-black leading-none drop-shadow md:text-5xl">
+          <Title className="mt-5 text-5xl font-black uppercase leading-[0.9] tracking-tight drop-shadow-lg md:text-7xl lg:text-8xl">
             {copy.title}
           </Title>
-          <p className="mt-3 max-w-md text-base text-white/85">{copy.sub}</p>
-          <Link to="/shop" className="btn btn-light mt-7 inline-flex" tabIndex={active ? undefined : -1}>
+          <p className="mt-4 max-w-md text-lg font-semibold text-white/90 md:text-xl">{copy.sub}</p>
+          <Link to="/shop" className="btn btn-light mt-8 inline-flex px-8 py-4 text-base font-black" tabIndex={active ? undefined : -1}>
             {copy.cta} <IconArrowRight size={16} className="rtl:rotate-180" />
           </Link>
         </div>
@@ -723,11 +723,11 @@ function PhotoSlide({ slide, size, active, first, label, lang, t }) {
       <div className={`relative mx-auto flex ${size} max-w-7xl items-center px-4 py-16`}>
         <div className="max-w-xl text-start">
           {title && (
-            <Title className="text-3xl font-black leading-none text-white drop-shadow md:text-5xl">
+            <Title className="text-5xl font-black uppercase leading-[0.9] tracking-tight text-white drop-shadow-lg md:text-7xl lg:text-8xl">
               {title}
             </Title>
           )}
-          {sub && <p className="mt-3 max-w-md text-base text-white/85">{sub}</p>}
+          {sub && <p className="mt-4 max-w-md text-lg font-semibold text-white/90 md:text-xl">{sub}</p>}
           {slide.cta_href && (
             <Link
               to={slide.cta_href}
