@@ -856,7 +856,7 @@ function Dashboard({ email, onSignOut, signOutError }) {
           {ADMIN_TABS.map((tb, i) => (
             <Fragment key={tb.id}>
               {tb.group !== ADMIN_TABS[i - 1]?.group && (
-                <p className="mb-1 mt-5 px-3 text-[11px] font-bold uppercase tracking-wide text-slate-400 first:mt-0">{tx(GROUP_LABEL[tb.group], lang)}</p>
+                <p className="mb-1 mt-5 px-3 text-xs font-bold uppercase tracking-wide text-slate-500 first:mt-0">{tx(GROUP_LABEL[tb.group], lang)}</p>
               )}
               <button
                 data-tab={tb.id}
