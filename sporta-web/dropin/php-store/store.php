@@ -200,7 +200,9 @@ function store_fail(string $token, int $code = 400): void {
     store_out(['error' => $token], $code);
 }
 
-function store_body(int $maxBytes = 16 * 1024 * 1024): array {
+// Default 1 MiB (was 16 MiB, review 2026-12-19): every normal JSON call names its own, smaller or larger, limit above; a call that
+// relies on this default gets 1 MiB, which covers every admin save that carries no photo file.
+function store_body(int $maxBytes = 1024 * 1024): array {
     // Most admin writes are tiny, but the lossless product-photo endpoint can
     // carry up to 14 MiB of encoded image. Bound the default read above that
     // ceiling; callers with smaller payloads pass a tighter explicit limit.
