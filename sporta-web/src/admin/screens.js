@@ -137,6 +137,28 @@ export function warmScreen(id) {
   loadScreen(id).catch(() => {})
 }
 
+// After the admin has opened, fetch the remaining screens one at a time while the
+// browser is idle, so the first click on any tab draws at once instead of waiting
+// for its chunk. Same device rule as warmScreen; a failure is ignored (the click
+// that follows still shows the retry). Returns a stop function.
+export function warmAllScreens(skip) {
+  if (!mayWarm()) return () => {}
+  const todo = SCREEN_IDS.filter((id) => id !== skip)
+  let stopped = false
+  let handle = null
+  const idle = typeof window !== 'undefined' && window.requestIdleCallback
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
+    : (fn) => window.setTimeout(fn, 300)
+  const next = () => {
+    if (stopped || !todo.length) return
+    const id = todo.shift()
+    warmScreen(id)
+    handle = idle(next)
+  }
+  handle = idle(next)
+  return () => { stopped = true }
+}
+
 // Spread onto a tab button. Hover on a desktop, touch on a phone (about 100 ms
 // ahead of the click) and keyboard focus are all the same intent.
 export const warmProps = (id) => ({

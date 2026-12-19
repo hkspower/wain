@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useAdminMeta } from './useAdminMeta'
 import ScreenHost from './ScreenHost'
-import { loadScreen, warmProps } from './screens'
+import { loadScreen, warmAllScreens, warmProps } from './screens'
 import { IconGrid, IconHome, IconMegaphone, IconPercent, IconSliders, IconTag, IconUsers } from './icons'
 import { IconBag, IconBox, IconImage } from '../components/icons'
 import { phpAdmin, phpBase } from '../lib/backend'
@@ -769,6 +769,8 @@ function Dashboard({ email, onSignOut, signOutError }) {
   const [tab, setTab] = useState(FIRST_TAB)
   // Phone: the desktop sidebar opens as a drawer from the header (DRAWER 1213). Desktop ignores this state.
   const [drawerOpen, setDrawerOpen] = useState(false)
+  // Fast tab switching: once the shell is on screen, fetch the other screens in the background while idle.
+  useEffect(() => warmAllScreens(FIRST_TAB), [])
   // Escape closes the drawer.
   useEffect(() => {
     if (!drawerOpen) return undefined
