@@ -251,6 +251,115 @@ function TwoStepSettings() {
   )
 }
 
+// Delivery (DELIVERY 1220): the flat fee, the free-delivery amount and, per governorate, whether it is served, its fee and
+// its time text in both languages. Reads and saves the shipping document (admin.php `shipping`, `shipping_save`); the
+// server refuses a stale copy (409 shipping_changed) and a price typed into a time text. Money is typed in KWD and sent in
+// fils. A governorate's fee left blank follows the flat fee.
+function DeliverySettings() {
+  const [doc, setDoc] = useState(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState({ text: '', ok: false })
+  const field = 'mt-1 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100'
+
+  function load() {
+    phpAdmin('shipping').then(({ status, data }) => {
+      if (status === 200 && data) { setDoc(data); setErr('') } else setErr('Could not read delivery settings.')
+    }).catch(() => setErr('Could not read delivery settings.'))
+  }
+  useEffect(load, [])
+
+  if (err && !doc) return (
+    <section aria-labelledby="delivery-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm text-slate-600">
+      <h2 id="delivery-heading" className="font-semibold text-slate-800">Delivery</h2>
+      <p className="mt-2 text-rose-800">{err}</p>
+    </section>
+  )
+  if (!doc) return null
+
+  const toKwd = (fils) => (fils == null ? '' : (Number(fils) / 1000).toFixed(3))
+  const setZone = (gov, k, v) => setDoc((d) => ({ ...d, zones: { ...d.zones, [gov]: { ...d.zones[gov], [k]: v } } }))
+
+  async function save(e) {
+    e.preventDefault()
+    setMsg({ text: '', ok: false })
+    const flat = Math.round(Number(doc.flatKwd ?? toKwd(doc.flat_fee_fils)) * 1000)
+    const free = Math.round(Number(doc.freeKwd ?? toKwd(doc.free_over_fils)) * 1000)
+    if (!Number.isFinite(flat) || flat < 0 || flat > (doc.limits?.fee_fils ?? 0)) { setMsg({ text: 'Enter a delivery fee within the shop limit.', ok: false }); return }
+    if (!Number.isFinite(free) || free < 0 || free > (doc.limits?.free_over_fils ?? 0)) { setMsg({ text: 'Enter a free-delivery amount within the shop limit.', ok: false }); return }
+    const zones = {}
+    for (const gov of doc.governorates || []) {
+      const z = doc.zones?.[gov] || {}
+      const feeText = z.feeKwd ?? (z.fee_fils == null ? '' : toKwd(z.fee_fils))
+      zones[gov] = {
+        enabled: z.enabled !== false,
+        fee_fils: feeText === '' ? null : Math.round(Number(feeText) * 1000),
+        time_en: z.time_en ?? '',
+        time_ar: z.time_ar ?? '',
+      }
+    }
+    setBusy(true)
+    const { status, data } = await phpAdmin('shipping_save', { method: 'POST', body: { v: doc.v, flat_fee_fils: flat, free_over_fils: free, zones } })
+      .catch(() => ({ status: 0, data: null }))
+    setBusy(false)
+    if (status === 200 && data) {
+      setDoc(data)
+      setMsg({ text: 'Delivery settings saved.', ok: true })
+    } else if (status === 409) {
+      setMsg({ text: 'Someone else saved delivery settings meanwhile. The page has reloaded; check your changes and save again.', ok: false })
+      load()
+    } else {
+      setMsg({ text: `Could not save delivery settings (${data?.error || status || 'no connection'}).`, ok: false })
+    }
+  }
+
+  return (
+    <section aria-labelledby="delivery-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
+      <h2 id="delivery-heading" className="font-semibold text-slate-800">Delivery</h2>
+      <p className="mt-2">The fee customers pay per order, the amount that makes delivery free, and which governorates are served and how long they take.</p>
+      <form onSubmit={save} className="mt-4 space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block font-semibold text-slate-800">Delivery fee (KWD)
+            <input className={field} inputMode="decimal" value={doc.flatKwd ?? toKwd(doc.flat_fee_fils)} onChange={(e) => setDoc({ ...doc, flatKwd: e.target.value })} />
+          </label>
+          <label className="block font-semibold text-slate-800">Free delivery from (KWD, 0 = never)
+            <input className={field} inputMode="decimal" value={doc.freeKwd ?? toKwd(doc.free_over_fils)} onChange={(e) => setDoc({ ...doc, freeKwd: e.target.value })} />
+          </label>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-start text-sm">
+            <caption className="sr-only">Governorates: served, fee and time</caption>
+            <thead><tr className="text-start text-xs font-bold text-slate-500">
+              <th scope="col" className="p-2">Governorate</th><th scope="col" className="p-2">Served</th>
+              <th scope="col" className="p-2">Fee (KWD, blank = flat fee)</th><th scope="col" className="p-2">Time (English)</th><th scope="col" className="p-2">Time (Arabic)</th>
+            </tr></thead>
+            <tbody>
+              {(doc.governorates || []).map((gov) => {
+                const z = doc.zones?.[gov] || {}
+                return (
+                  <tr key={gov} className="border-t border-slate-200">
+                    <th scope="row" className="p-2 font-semibold text-slate-800">{gov}</th>
+                    <td className="p-2"><input type="checkbox" className="h-5 w-5" aria-label={`${gov} served`} checked={z.enabled !== false} onChange={(e) => setZone(gov, 'enabled', e.target.checked)} /></td>
+                    <td className="p-2"><input className={field} inputMode="decimal" aria-label={`${gov} fee`} value={z.feeKwd ?? (z.fee_fils == null ? '' : toKwd(z.fee_fils))} onChange={(e) => setZone(gov, 'feeKwd', e.target.value)} /></td>
+                    <td className="p-2"><input className={field} aria-label={`${gov} time in English`} value={z.time_en ?? ''} onChange={(e) => setZone(gov, 'time_en', e.target.value)} /></td>
+                    <td className="p-2"><input className={field} dir="rtl" aria-label={`${gov} time in Arabic`} value={z.time_ar ?? ''} onChange={(e) => setZone(gov, 'time_ar', e.target.value)} /></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={busy} className="min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60">
+            {busy ? 'Saving…' : 'Save delivery settings'}
+          </button>
+          {msg.text && <p role="status" className={msg.ok ? 'text-emerald-800' : 'text-rose-800'}>{msg.text}</p>}
+        </div>
+      </form>
+    </section>
+  )
+}
+
 // KNET payments (PAYMENTS 1213): the card gateway's settings, in the admin. The server reports only whether each value is
 // saved (never the value); a blank field keeps the saved value (payment_config POST). The resource key must be exactly 16
 // characters, which is checked here before anything is sent. The checkout switch saves the same checkout settings the
@@ -736,6 +845,7 @@ export default function Settings() {
       <TwoStepSettings />
 
       <PaymentsSettings />
+      <DeliverySettings />
 
       <TpaySettings />
 
