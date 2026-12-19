@@ -863,8 +863,8 @@ function Dashboard({ email, onSignOut, signOutError }) {
                 onClick={() => { setDrawerOpen(false); goto(tb.id) }}
                 {...warmProps(tb.id)}
                 aria-current={tab === tb.id ? 'page' : undefined}
-                className={`flex min-h-11 items-center rounded-lg px-3 py-2 text-start text-sm font-semibold ${
-                  tab === tb.id ? 'bg-indigo-50 text-indigo-600' : 'text-slate-600 hover:bg-slate-50'
+                className={`flex min-h-11 items-center rounded-lg border-s-[3px] px-3 py-2 text-start text-sm font-semibold ${
+                  tab === tb.id ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-transparent text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 <span className="flex items-center gap-2.5">
