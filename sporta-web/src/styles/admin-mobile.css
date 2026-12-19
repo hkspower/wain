@@ -221,3 +221,11 @@
    unlayered, so a Tailwind utility cannot beat it; a more specific selector can. Scoped to the sign-in screen only. */
 .admin-signin :focus-visible { outline-color: #4f46e5; }
 /* ===== SIGN-IN FOCUS 1218 - end ===== */
+
+/* The phone menu drawer (the sidebar opened from the header): its last items and the sign-out row sit above the
+   home indicator, not under it. Only the drawer, only on a phone; a desktop sidebar is not a drawer. */
+@media (max-width: 767px) {
+  .admin-sidebar.drawer-open {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+}
