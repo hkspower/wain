@@ -3038,6 +3038,8 @@ function store_shipping_save(PDO $db, array $body): array {
         if (!is_int($body['v']) || $body['v'] < 0) store_fail('invalid_shipping_version');
         $sentV = $body['v'];
     }
+    // The version is required on a save: without it the write could replace a newer document unseen (review 2026-12-19).
+    if ($sentV === null) store_fail('shipping_version_required', 400);
     [$value, $base] = store_shipping_validate($body);
 
     $stale = false;

@@ -283,17 +283,32 @@ function DeliverySettings() {
   async function save(e) {
     e.preventDefault()
     setMsg({ text: '', ok: false })
-    const flat = Math.round(Number(doc.flatKwd ?? toKwd(doc.flat_fee_fils)) * 1000)
-    const free = Math.round(Number(doc.freeKwd ?? toKwd(doc.free_over_fils)) * 1000)
-    if (!Number.isFinite(flat) || flat < 0 || flat > (doc.limits?.fee_fils ?? 0)) { setMsg({ text: 'Enter a delivery fee within the shop limit.', ok: false }); return }
-    if (!Number.isFinite(free) || free < 0 || free > (doc.limits?.free_over_fils ?? 0)) { setMsg({ text: 'Enter a free-delivery amount within the shop limit.', ok: false }); return }
+    // Money: a KWD box is read strictly. A blank delivery fee is REFUSED (Number('') is 0, which would make every order
+    // ship free); at most three decimals; never negative; never above the shop's limit. The free-delivery box may be blank,
+    // which means "never free" and is shown as such before saving.
+    const kwd = (text) => {
+      const s = String(text ?? '').trim()
+      if (!/^\d{1,6}(\.\d{1,3})?$/.test(s)) return null
+      return Math.round(Number(s) * 1000)
+    }
+    const flatText = doc.flatKwd ?? toKwd(doc.flat_fee_fils)
+    const flat = kwd(flatText)
+    if (flat === null || flat > (doc.limits?.fee_fils ?? 0)) { setMsg({ text: 'Enter the delivery fee in KWD: a number with up to three decimals, within the shop limit. It cannot be blank.', ok: false }); return }
+    const freeText = doc.freeKwd ?? toKwd(doc.free_over_fils)
+    const free = String(freeText ?? '').trim() === '' ? 0 : kwd(freeText)
+    if (free === null || free > (doc.limits?.free_over_fils ?? 0)) { setMsg({ text: 'Enter the free-delivery amount in KWD (0 or blank = never free), within the shop limit.', ok: false }); return }
     const zones = {}
     for (const gov of doc.governorates || []) {
       const z = doc.zones?.[gov] || {}
       const feeText = z.feeKwd ?? (z.fee_fils == null ? '' : toKwd(z.fee_fils))
+      const blank = String(feeText ?? '').trim() === ''
+      const zoneFee = blank ? null : kwd(feeText)
+      if (!blank && (zoneFee === null || zoneFee > (doc.limits?.fee_fils ?? 0))) {
+        setMsg({ text: `The fee for ${gov} must be a number in KWD with up to three decimals, or blank for the flat fee.`, ok: false }); return
+      }
       zones[gov] = {
         enabled: z.enabled !== false,
-        fee_fils: feeText === '' ? null : Math.round(Number(feeText) * 1000),
+        fee_fils: zoneFee,
         time_en: z.time_en ?? '',
         time_ar: z.time_ar ?? '',
       }
