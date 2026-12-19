@@ -126,6 +126,24 @@ export default function Navbar() {
     { to: '/ai', label: t.assistant.title },
   ]
 
+  // PRODUCT PAGE UX 1213: on a product page the announcement bar, the logo row and the menu are hidden. The page keeps one
+  // slim bar: a way back to the shop, and the bag (the buy controls stay on the page itself).
+  if (pathname.startsWith('/product/')) {
+    return (
+      <header className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
+          <Link to="/shop" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:text-brand-bright">
+            <span aria-hidden="true">{document.documentElement.dir === 'rtl' ? '→' : '←'}</span>
+            {t.nav.shop}
+          </Link>
+          <button onClick={() => setCartOpen(true)} className="tap relative flex min-h-11 min-w-11 items-center justify-center" aria-label={t.nav.cart}>
+            <IconBag size={22} />
+          </button>
+        </div>
+      </header>
+    )
+  }
+
   return (
     <header ref={headerRef} className={`app-header ${hidden ? 'is-hidden' : ''} sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur`}>
       {/* Announcement bar, with its height reserved.

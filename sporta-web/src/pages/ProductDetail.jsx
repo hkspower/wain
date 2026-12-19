@@ -290,7 +290,7 @@ export default function ProductDetail() {
   }
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-12">
+    <section className="mx-auto max-w-5xl px-4 py-8 md:py-16">
       {/* Visible breadcrumb, matching breadcrumbJsonLd above trail for trail.
           The structured data claimed a trail the page did not actually show,
           which is both the wrong signal to a search engine and a missing way
