@@ -2540,7 +2540,7 @@
       "needs": "browser",
       "parallelSafe": true,
       "timeoutSec": 900,
-      "minOk": 284,
+      "minOk": 233,
       "parse": "auto",
       "measuredSec": 291,
       "quick": false,
@@ -4501,10 +4501,6 @@
     {
       "name": "db-pool",
       "reason": "private database connections; run by hand when connection code changes"
-    },
-    {
-      "name": "cat-tiles-wip",
-      "reason": "unreviewed WIP of sporta-cat-tiles.css (CLAUDE.md: do not deploy that file without a review)"
     },
     {
       "name": "db-center",

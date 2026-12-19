@@ -1,6 +1,5 @@
-// The GRIDSTYLE sections of public/sporta-grid.css ([gs-1]..[gs-8]) and of addons-src/wip/sporta-cat-tiles-wip.css ([gs-t1]..[gs-t3]),
-// proven on the LIVE markup under the LIVE rules (owner: "improve grids style", 2026-11-11). The cat-tiles section is unreviewed and
-// NOT in public/ (moved 2026-11-14; scripts/cat-tiles-wip-test.mjs keeps it out of the shipped file).
+// The GRIDSTYLE sections of public/sporta-grid.css ([gs-1]..[gs-8]), proven on the LIVE markup under the LIVE rules
+// (owner: "improve grids style", 2026-11-11). The unshipped home-tile work was retired 2026-12-19 with its checks.
 //
 //   npm run test:grid-style      (no sandbox needed)
 //
@@ -28,11 +27,8 @@ const MARK = '/* ==== GRIDSTYLE:'
 const SIZES = '/* ==== SIZES: HOME PAGE'
 const GRID_FILE = readFileSync(join(ROOT, 'public/sporta-grid.css'), 'utf8')
 const TILE_FILE = readFileSync(join(ROOT, 'public/sporta-cat-tiles.css'), 'utf8')
-const TILE_WIP = readFileSync(join(ROOT, 'addons-src/wip/sporta-cat-tiles-wip.css'), 'utf8')
-// the cat-tiles WIP goes in front of the SIZES section (the file's last section), the place it had in the file before it was moved out
-const withTilesWip = (css) => { const i = css.indexOf(SIZES); if (i < 0) throw new Error('sporta-cat-tiles.css: no SIZES section to put the WIP in front of'); return css.slice(0, i) + TILE_WIP + css.slice(i) }
 const GRID_ON = process.env.ADDON_FILE ? readFileSync(process.env.ADDON_FILE, 'utf8') : GRID_FILE
-const TILE_ON = process.env.ADDON_TILES_FILE ? readFileSync(process.env.ADDON_TILES_FILE, 'utf8') : withTilesWip(TILE_FILE)
+const TILE_ON = process.env.ADDON_TILES_FILE ? readFileSync(process.env.ADDON_TILES_FILE, 'utf8') : TILE_FILE
 // off = the file without its GRIDSTYLE block (the block runs to the next "/* ==== " marker or the end)
 const stripSection = (css) => { const i = css.indexOf(MARK); if (i < 0) return css; const j = css.indexOf('/* ==== ', i + MARK.length); return css.slice(0, i) + (j < 0 ? '' : css.slice(j)) }
 const GRID_OFF = stripSection(GRID_FILE), TILE_OFF = TILE_FILE
@@ -42,9 +38,8 @@ const is = (ok, msg, detail = '') => { if (ok) { pass++; console.log('ok   ' + m
 const note = (m) => console.log('note ' + m)
 const head = (t) => console.log(`\n=== ${t} ${'='.repeat(Math.max(0, 60 - t.length))}`)
 const f1 = (n) => (Math.round(n * 10) / 10).toFixed(1)
-// the shipped cat-tiles file has no WIP, and the WIP file holds it (scripts/cat-tiles-wip-test.mjs checks the rest of the guard)
-is(!/\/\* ==== GRIDSTYLE|\[gs-t[0-9]\]/.test(TILE_FILE), 'public/sporta-cat-tiles.css carries no GRIDSTYLE section (its WIP is in addons-src/wip)')
-is(TILE_WIP.includes(MARK) && TILE_WIP.includes('[gs-t1]') && TILE_WIP.includes('[gs-t2]') && TILE_WIP.includes('[gs-t3]'), 'addons-src/wip/sporta-cat-tiles-wip.css holds the GRIDSTYLE section ([gs-t1]..[gs-t3])')
+// the shipped cat-tiles file carries no GRIDSTYLE markers
+is(!/\/\* ==== GRIDSTYLE|\[gs-t[0-9]\]/.test(TILE_FILE), 'public/sporta-cat-tiles.css carries no GRIDSTYLE section (the unshipped tile work was retired)')
 
 // ---- pages ------------------------------------------------------------------------------------------------------------
 const LIVECSS = { shop: read('shop-live.css'), ess: read('essentials-live.css'), tiles: read('tiles-live.css') }
@@ -399,91 +394,6 @@ head('text zoom (root font size 1.25x-2x): the columns follow the card width in 
     }
     is(worse.length === 0, `${kind} ${lang} ${w}px: at 1x-2x text the file clips no more than the live page (columns ${cols.join(' ')})`, worse.join('; '))
   }
-}
-
-// ---- [gs-t1..t3] tiles --------------------------------------------------------------------------------------------------------
-const tileMetrics = (p) => p.evaluate(() => {
-  const g = document.querySelector('.home-category-grid'), ts = [...g.querySelectorAll(':scope > .campaign-category')]
-  return { over: document.documentElement.scrollWidth - innerWidth, h: ts.map((t) => t.getBoundingClientRect().height), w: ts.map((t) => t.getBoundingClientRect().width), gridH: g.getBoundingClientRect().height,
-    inside: ts.every((t) => { const tb = t.getBoundingClientRect(), c = t.querySelector('.campaign-category__content').getBoundingClientRect(); return c.bottom <= tb.bottom + 0.5 && c.top >= tb.top - 0.5 }) }
-})
-const spread = (a) => Math.max(...a) - Math.min(...a)
-head('[gs-t1] equal tile heights')
-const TW = [280, 320, 360, 375, 390, 414, 600, 768, 1024, 1280]
-const T = {}
-for (const lang of ['ar', 'en']) for (const w of TW) for (const state of ['off', 'on']) { const x = await open('tiles', lang, w, state); T[`${lang}${w}${state}`] = await tileMetrics(x.p); await x.ctx.close() }
-for (const lang of ['ar', 'en']) {
-  for (const w of TW) {
-    const off = T[`${lang}${w}off`], on = T[`${lang}${w}on`]
-    is(spread(on.h) <= 0.5 && on.over <= 0 && on.inside, `${lang} ${w}px: the 4 tiles are equal (spread ${f1(spread(off.h))} -> ${f1(spread(on.h))}px, grid ${f1(off.gridH)} -> ${f1(on.gridH)}), nothing overflows`)
-    if (w >= 390) is(on.h.every((v, i) => Math.abs(v - off.h[i]) <= 0.5), `${lang} ${w}px: heights identical to before (${on.h.map(Math.round).join('/')})`)
-  }
-  is(spread(T[`${lang}320off`].h) > 3 && spread(T[`${lang}360off`].h) > 3, `${lang}: before, the phone tiles differed by ${f1(spread(T[`${lang}320off`].h))}px at 320 and ${f1(spread(T[`${lang}360off`].h))}px at 360`)
-}
-
-head('[gs-t2] English scrim, [gs-t3] motion and forced colours')
-const tileScrims = async (lang, w, state) => { const { ctx, p } = await open('tiles', lang, w, state); const r = await p.evaluate(() => [...document.querySelectorAll('.home-category-grid > .campaign-category .cat-scrim')].map((e) => getComputedStyle(e).backgroundImage)); await ctx.close(); return r }
-const tileText = async (lang, w, state) => {
-  const { ctx, p } = await open('tiles', lang, w, state)
-  await p.addStyleTag({ content: 'html{scroll-behavior:auto!important}' }) // the live sheet has smooth scrolling: a screenshot taken mid-scroll made the contrast flaky
-  const out = await p.evaluate(() => { const tiles = [...document.querySelectorAll('.home-category-grid > .campaign-category')]; return tiles.map((t) => ({ scrim: getComputedStyle(t.querySelector('.cat-scrim')).backgroundImage })) })
-  const res = []
-  const n = out.length
-  for (let i = 0; i < n; i++) {
-    const r = await p.evaluate((i) => {
-      const t = document.querySelectorAll('.home-category-grid > .campaign-category')[i]; t.scrollIntoView({ block: 'center', behavior: 'instant' })
-      const R = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom } }
-      const out = { col: {} }; for (const k of ['brief', 'kicker', 'title']) { const e = t.querySelector('.campaign-category__' + k); out[k] = R(e); if (e) out.col[k] = getComputedStyle(e).color }
-      const st = document.createElement('style'); st.id = 'hide'; st.textContent = '.campaign-category__content *{color:transparent!important}.campaign-category__arrow{visibility:hidden!important}'; document.head.appendChild(st)
-      return out
-    }, i)
-    await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
-    await p.waitForTimeout(150)
-    // the colours were read before the override; the screenshot has the copy hidden so only the background is measured
-    const buf = await p.screenshot()
-    await p.evaluate(() => document.getElementById('hide').remove())
-    const c = {}
-    for (const k of ['brief', 'kicker', 'title']) { if (!r[k]) { c[k] = 99; continue } const L = await pixels(buf, 'p95', { rect: r[k] }); c[k] = ratioL(lum(rgb(r.col[k])), L) }
-    res.push({ ...c, scrim: out[i].scrim })
-  }
-  await ctx.close(); return res
-}
-for (const [lang, w, tiles] of [['en', 390, [0, 1, 2, 3]]]) { // phones only: from 768px the scrim is untouched (checked below)
-  const off = await tileText(lang, w, 'off'), on = await tileText(lang, w, 'on')
-  const brief = tiles.map((i) => `${f1(off[i].brief)} -> ${f1(on[i].brief)}`).join(' / ')
-  is(tiles.every((i) => on[i].brief >= 4.5 && on[i].brief >= off[i].brief) && tiles.some((i) => off[i].brief < 4.5), `${lang} ${w}px: the brief reads >= 4.5:1 over a mid-tone photo (p95 ${brief})`)
-  is(tiles.every((i) => on[i].kicker >= off[i].kicker - 0.01 && on[i].title >= off[i].title - 0.01), `${lang} ${w}px: kicker and title contrast not lower than before`)
-}
-{
-  const off = await tileText('ar', 390, 'off'), on = await tileText('ar', 390, 'on')
-  is(off.every((x, i) => x.scrim === on[i].scrim && x.scrim !== 'none'), 'ar 390px: the Arabic scrim is byte-identical to before')
-  // [gs-t2] is phones only: from 768px English keeps the side-only scrim, the same as before and Arabic's mirror image
-  for (const w of [768, 1280]) {
-    const o = await tileScrims('en', w, 'off'), n = await tileScrims('en', w, 'on'), ar = await tileScrims('ar', w, 'on')
-    is(o.every((x, i) => x === n[i]) && n.every((x) => !/linear-gradient\(to top/.test(x)), `en ${w}px: the scrim is unchanged, side only (${n[0].slice(0, 50)})`)
-    is(ar.every((x) => !/to top/.test(x)), `ar ${w}px: side-only scrim as well`)
-  }
-  const lt = await tileText('en', 390, 'on')
-  is(/linear-gradient\(to top/.test(lt[0].scrim), 'en 390px: the English scrim has the bottom gradient', lt[0].scrim.slice(0, 60))
-}
-for (const lang of ['ar', 'en']) {
-  const res = {}
-  for (const state of ['off', 'on']) {
-    const { ctx, p } = await open('tiles', lang, 1280, state, { motion: 'reduce' })
-    await p.hover('.home-category-grid > .campaign-category'); await p.waitForTimeout(900)
-    res[state] = await p.evaluate(() => { const t = document.querySelector('.home-category-grid > .campaign-category'); const i = t.querySelector('picture > img'); return { tr: getComputedStyle(t).transform, scale: getComputedStyle(i).scale, itr: getComputedStyle(i).transform } })
-    await ctx.close()
-    const c2 = await open('tiles', lang, 390, state, { forced: true })
-    res[state].forced = await c2.p.evaluate(() => { const t = document.querySelector('.home-category-grid > .campaign-category'), c = t.querySelector('.campaign-category__content'), cs = getComputedStyle(c); return { pad: cs.paddingTop, bg: cs.backgroundColor, fg: getComputedStyle(t.querySelector('.campaign-category__brief')).color, h: t.getBoundingClientRect().height, over: document.documentElement.scrollWidth - innerWidth } })
-    await c2.ctx.close()
-    const c3 = await open('tiles', lang, 390, state, {})
-    res[state].normal = await c3.p.evaluate(() => { const c = document.querySelector('.campaign-category__content'), cs = getComputedStyle(c); return { pad: cs.padding, bg: cs.backgroundColor, h: document.querySelector('.campaign-category').getBoundingClientRect().height } })
-    await c3.ctx.close()
-  }
-  is(res.off.tr !== 'none' && res.on.tr === 'none', `${lang}: reduced motion + hover, the tile does not lift (${res.off.tr} -> ${res.on.tr})`)
-  is((res.off.scale !== 'none') && res.on.scale === 'none', `${lang}: reduced motion + hover, the tile photo does not zoom (${res.off.scale} -> ${res.on.scale})`)
-  is(parseFloat(res.off.forced.pad) < parseFloat(res.on.forced.pad) && res.on.forced.over <= 0 && ratio(rgb(res.on.forced.bg), rgb(res.on.forced.fg)) >= 7, `${lang}: forced colours, the copy is backed (padding ${res.off.forced.pad} -> ${res.on.forced.pad}, ${f1(ratio(rgb(res.on.forced.bg), rgb(res.on.forced.fg)))}:1, tile ${f1(res.off.forced.h)} -> ${f1(res.on.forced.h)}px)`)
-  is(res.off.normal.pad === res.on.normal.pad && res.off.normal.bg === res.on.normal.bg && Math.abs(res.off.normal.h - res.on.normal.h) < 0.5, `${lang}: normal colours, the copy block is unchanged`)
 }
 
 // ---- global: the product page's related row (4 cards) -------------------------------------------------------------------------
