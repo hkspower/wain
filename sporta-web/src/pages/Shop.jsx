@@ -215,7 +215,7 @@ export default function Shop({ landing = null } = {}) {
           )}
           <span role="status" aria-live="polite" className="sr-only">{announce}</span>
         </div>
-        <label className="ms-auto flex items-center gap-2 text-sm font-semibold text-slate-600">
+        <label className={`${landing || picked || brandName ? 'mx-auto w-max' : 'ms-auto'} flex items-center gap-2 text-sm font-semibold text-slate-600`}>
           {/* On the narrowest phones the word goes (the select says "Newest" and keeps its name for a screen reader), so the
               count, the layout switch and the sort stay on one line. */}
           <span className="max-[26rem]:sr-only">{t.sort.label}</span>
