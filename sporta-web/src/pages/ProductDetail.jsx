@@ -386,7 +386,7 @@ export default function ProductDetail() {
                   <button
                     type="button"
                     onClick={() => setGuideOpen(true)}
-                    className="text-accent -my-3 py-3 text-xs font-semibold underline underline-offset-2"
+                    className="text-accent -mx-3 -my-3 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-2"
                   >
                     {t.size.guide}
                   </button>
@@ -468,9 +468,10 @@ export default function ProductDetail() {
             <button onClick={handleAdd} className="btn btn-primary">
               {t.shop.add}
             </button>
+            {/* On a phone the sticky Buy now bar below is the one buy button; a second one beside Add only competes with it. Desktop has no bar. */}
             <button
               onClick={() => handleAdd() && navigate('/checkout')}
-              className="btn btn-ghost text-accent"
+              className="btn btn-ghost hidden text-accent md:inline-flex"
             >
               {t.shop.buyNow}
             </button>
