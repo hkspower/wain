@@ -130,6 +130,12 @@ export default function Checkout() {
   const [quick, setQuick] = useState(() => canQuickCheckout(loadDelivery()))
   const [errors, setErrors] = useState({})
   const [submitted, setSubmitted] = useState(false)
+  // "Please check the highlighted fields." was kept after every field was fixed, until the next press of Place order.
+  // Once no field is flagged, the message goes too.
+  useEffect(() => {
+    if (!submitted || Object.values(errors).some(Boolean)) return
+    setFormError((cur) => (cur === t.checkout.fixErrors ? '' : cur))
+  }, [errors, submitted, t])
   // Easy register: the checkbox and the email it needs. Sent with the order only when ticked.
   const [account, setAccount] = useState({ on: false, email: '' })
   const accountEmailBad = account.on && !ACCOUNT_EMAIL.test(account.email.trim())
