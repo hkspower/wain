@@ -389,7 +389,7 @@ function assistant_faq_facts(PDO $db, array $cfg, string $topic = ''): array
     $f = [
         'phone' => (string) ($cfg['shop_phone'] ?? ASSISTANT_DEFAULT_PHONE),
         'email' => (string) ($cfg['shop_email'] ?? ASSISTANT_DEFAULT_EMAIL),
-        'days' => 14, 'ret' => true, 'exch' => true,
+        'days' => 2, 'ret' => true, 'exch' => true,
         'checkout' => null, 'ship' => null,
         'social' => ASSISTANT_FAQ_SOCIAL,
         'brands' => [], 'count' => 0, 'cats' => [],
@@ -401,10 +401,10 @@ function assistant_faq_facts(PDO $db, array $cfg, string $topic = ''): array
     try {
         $r = is_array($cfg['_returns'] ?? null) ? $cfg['_returns'] : (function_exists('store_returns_rules') ? store_returns_rules($db) : null);
         if (is_array($r)) {
-            $f['days'] = (int) ($r['window_days'] ?? 14);
+            $f['days'] = (int) ($r['window_days'] ?? 2);
             $f['ret'] = (bool) ($r['allow_return'] ?? true);
             $f['exch'] = (bool) ($r['allow_exchange'] ?? true);
-            if ($f['days'] < 1 || $f['days'] > 60) $f['days'] = 14;
+            if ($f['days'] < 1 || $f['days'] > 60) $f['days'] = 2;
             if (!$f['ret'] && !$f['exch']) { $f['ret'] = true; $f['exch'] = true; }
         }
     } catch (Throwable $e) {}

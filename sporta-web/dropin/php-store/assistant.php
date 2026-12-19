@@ -3355,8 +3355,8 @@ function assistant_order(PDO $db, array $cfg, ?string $track, bool $ar, bool $et
             // stamp existed has none; it is judged by the date it was PLACED, with a week's grace for the delivery itself (the
             // window is surely over for an order placed three weeks ago, and not surely over for one placed 20 days ago).
             // The window is the owner's (settings.returns_policy), read into $cfg['_returns'] by assistant_answer.
-            $winDays = (int) ($cfg['_returns']['window_days'] ?? 14);
-            if ($winDays < 1 || $winDays > 60) $winDays = 14;
+            $winDays = (int) ($cfg['_returns']['window_days'] ?? 2);
+            if ($winDays < 1 || $winDays > 60) $winDays = 2;
             $windowOver = $o['delivered_hours'] !== null
                 ? (int) $o['delivered_hours'] >= $winDays * 24
                 : (int) ($o['age_hours'] ?? 0) >= ($winDays + 7) * 24;
@@ -4128,8 +4128,8 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
     // 2026-11-26 the live shop's window was 2 days and delivery was free from 20 KWD. Read by assistant_answer and by
     // the warmer into $cfg['_returns'] / $cfg['_shipping']; with no row every sentence is byte for byte what it was.
     $rp = is_array($cfg['_returns'] ?? null) ? $cfg['_returns'] : [];
-    $win = (int) ($rp['window_days'] ?? 14);
-    if ($win < 1 || $win > 60) $win = 14;
+    $win = (int) ($rp['window_days'] ?? 2);
+    if ($win < 1 || $win > 60) $win = 2;
     $canReturn = ($rp['allow_return'] ?? true) !== false;
     $canExchange = ($rp['allow_exchange'] ?? true) !== false;
     if (!$canReturn && !$canExchange) { $canReturn = true; $canExchange = true; }

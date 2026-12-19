@@ -564,7 +564,7 @@ head('the layer broken on purpose: each mutant turns a check red')
     ['a question about another country is no longer re-read',
      (s) => cut(s, "if ($place !== null && $place['kind'] === 'abroad') return ['delivery', 'ship_abroad'];")],
     ['the returns window is the literal 14 again in the layer\'s facts',
-     (s) => cut(s, "$f['days'] = (int) ($r['window_days'] ?? 14);", "$f['days'] = 14;")],
+     (s) => cut(s, "$f['days'] = (int) ($r['window_days'] ?? 2);", "$f['days'] = 14;")],
     ['the Arabic phone number loses its left-to-right mark',
      (s) => cut(s, '$ph = $ar ? "\\u{200E}" . $phone : $phone;', '$ph = $phone;')],
     ['a person\'s job (money taken, a complaint, the courier, an opt-out) is re-read like any other message',

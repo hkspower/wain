@@ -71,7 +71,10 @@ const intents = (msgs) => php(`require ${JSON.stringify(AP)};
 // assistant_answer for each [message, lang], with `sql` applied first and
 // rolled back after. One process per call: the catalogue and the settings
 // are read once per request, exactly as on the server.
-const answersIn = (sql, msgs, cfg = {}) => php(`require ${JSON.stringify(SP)}; require ${JSON.stringify(AP)};
+// The owner's return window (2 days since 2026-12-19). This suite's expectations were written for 14; it pins 14 here so
+// they keep testing the engine's window logic, and the default (2) is asserted by assistant-faq-test.mjs.
+const WIN14 = { _returns: { window_days: 14, allow_return: true, allow_exchange: true } }
+const answersIn = (sql, msgs, cfg = WIN14) => php(`require ${JSON.stringify(SP)}; require ${JSON.stringify(AP)};
   $in = json_decode($argv[1], true); $db = store_db(); $cfg = array_merge(store_config(), $in['cfg']);
   $db->beginTransaction();
   try { foreach ($in['sql'] as $s) $db->exec($s);
@@ -79,7 +82,7 @@ const answersIn = (sql, msgs, cfg = {}) => php(`require ${JSON.stringify(SP)}; r
   finally { $db->rollBack(); }
   echo json_encode($out, JSON_UNESCAPED_UNICODE);`, { sql, msgs, cfg })
 const slugs = (a) => (a?.data?.items ?? []).map((p) => p.slug)
-const canned = (key, ar, cfg = {}) => php(`require ${JSON.stringify(AP)}; $in = json_decode($argv[1], true);
+const canned = (key, ar, cfg = WIN14) => php(`require ${JSON.stringify(AP)}; $in = json_decode($argv[1], true);
   echo json_encode(assistant_canned($in['cfg'], $in['key'], $in['ar']), JSON_UNESCAPED_UNICODE);`, { key, ar, cfg })
 // How many fixed sentences the warmer buys per language. Read from the PHP,
 // asserted against the number written here, so adding a line is a decision
@@ -2129,7 +2132,7 @@ head('the answer keeps the shape the live widget reads')
      'with the same types')
   for (const [q, lang, want, re] of [
     ['sportswear for women', 'en', 'search', /found/],
-    ['I want to return my order', 'en', 'returns', /14 days/],
+    ['I want to return my order', 'en', 'returns', /2 days/],
     ['phone strap', 'en', 'search', /found/],
     ['صباح الخير، عندكم ليقنز؟', 'ar', 'search', /لقيت لك/],
     ['عندكم مقاسات أطفال ولا بس للبالغين؟', 'ar', 'sizes', /ما عندنا ملابس أطفال ولا مقاسات أطفال/],
