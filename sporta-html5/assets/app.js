@@ -8,7 +8,7 @@
   // ---------- i18n ----------
 const T = {
     en: {
-      dir: 'ltr', ann: 'Delivery within 24 hours in Kuwait · KNET & cards accepted',
+      dir: 'ltr', ann: 'Delivery within 24 hours in Kuwait · Cash on delivery',
       nav: { home: 'Home', shop: 'Shop', about: 'About', contact: 'Contact' },
       hero: { kicker: 'Pro performance', l1: 'Lift.', l2: 'Ignite.',
         sub: 'Built for those who accept nothing less than the best.', cta: 'Shop the collection' },
@@ -26,14 +26,14 @@ const T = {
         instagram: 'Instagram', tiktok: 'TikTok', whatsapp: 'WhatsApp',
       },
       shopH1: 'Shop sportswear in Kuwait',
-      shopIntro: 'Women\u2019s and men\u2019s activewear, hoodies and gym accessories \u2014 delivered within 24 hours across Kuwait, with KNET checkout in Kuwaiti Dinar.',
+      shopIntro: 'Women\u2019s and men\u2019s activewear, hoodies and gym accessories \u2014 delivered within 24 hours across Kuwait, with cash on delivery in Kuwaiti Dinar.',
       aboutH1: 'About Sporta \u2014 sportswear in Kuwait',
       contactH1: 'Contact Sporta Kuwait',
       contactIntro: 'Questions about sizes, delivery in Kuwait or an order? Message us on WhatsApp \u2014 we answer in Arabic and English.',
       payError: 'We could not start the payment. Please try again, or message us on WhatsApp.',
       add: 'Add', cart: 'Your bag', empty: 'Your bag is empty.', total: 'Total',
       checkout: 'Checkout', back: 'Back to shop', shop: 'Shop', size: 'Size',
-      trust: { d: 'Delivery within 24 hours in Kuwait', p: 'Secure checkout — KNET, Visa, Mastercard', r: 'Free 14-day returns' },
+      trust: { d: 'Delivery within 24 hours in Kuwait', p: 'Cash on delivery, paid to the driver', r: 'Free 14-day returns' },
       tagline: 'The home of premium sport in Kuwait. Performance gear from the world’s leading sports brands.',
       info: 'Information', navT: 'Navigate', rights: 'All rights reserved.',
       links: { about: 'About us', why: 'Why Sporta?', terms: 'Terms', privacy: 'Privacy',
