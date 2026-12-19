@@ -57,7 +57,7 @@ export default function CartDrawer({ open, onClose }) {
       >
         <header className="flex items-center justify-between border-b border-black/10 px-6 py-5 pt-[calc(1.25rem+var(--sa-top))]">
           <h2 className="text-xl font-extrabold text-slate-900">{t.cart.title}</h2>
-          <button onClick={onClose} aria-label={t.a11y.close} className="tap flex items-center justify-center text-slate-400 hover:text-slate-700">
+          <button onClick={onClose} aria-label={t.a11y.close} className="tap grid h-11 w-11 place-items-center text-slate-400 hover:text-slate-700">
             <IconClose size={22} />
           </button>
         </header>

@@ -263,7 +263,7 @@ export default function HeroSlider() {
           a tap in the overlap silently goes to whichever button paints last.
           The gap tightens to 2px instead, so the visible dots sit at nearly the
           spacing they did. */}
-      <div className={`absolute bottom-5 start-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rtl:translate-x-1/2 ${count > 1 ? '' : 'hidden'}`}>
+      <div className={`absolute bottom-5 start-1/2 z-10 flex -translate-x-1/2 items-center gap-0 rtl:translate-x-1/2 ${count > 1 ? '' : 'hidden'}`}>
         {items.map((item, i) => (
           <button
             key={item.kind === 'photo' ? `p${item.id}` : item.id}
@@ -271,7 +271,7 @@ export default function HeroSlider() {
             onClick={() => goTo(i)}
             aria-label={`${T.goTo} ${i + 1}`}
             aria-current={i === index || undefined}
-            className="group/dot grid h-6 min-w-6 place-items-center"
+            className="group/dot grid h-11 w-11 place-items-center"
           >
             <span
               aria-hidden="true"
