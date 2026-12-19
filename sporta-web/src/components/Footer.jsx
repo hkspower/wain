@@ -13,8 +13,10 @@ export default function Footer() {
           the footer's copy and the club panel flush with the screen edges. */}
       <div className="mx-auto max-w-7xl">
       <div className="px-4 py-12 md:py-16">
+        {/* From 768 px the brand block and the link columns share one row (brand left, links right); on a phone they stack. */}
+        <div className="md:grid md:grid-cols-[1.4fr_1fr_1fr] md:items-start md:gap-10">
         {/* Brand + tagline + socials */}
-        <div className="flex flex-col items-center gap-5 text-center">
+        <div className="flex flex-col items-center gap-5 text-center md:items-start md:text-start">
           <picture>
             <source type="image/webp" srcSet="/logo-white.webp" />
             <img src="/logo-white.png" alt="Sporta Sports Wear" width="600" height="184" loading="lazy" decoding="async" className="h-12 w-auto" />
@@ -41,7 +43,7 @@ export default function Footer() {
         </div>
 
         {/* Link columns */}
-        <div className="mt-12 grid grid-cols-2 gap-8 text-center sm:text-start">
+        <div className="mt-12 grid grid-cols-2 gap-8 text-center sm:text-start md:mt-0">
           <div>
             <h2 className="mb-3 text-sm font-bold text-brand-bright">{t.footer.infoTitle}</h2>
             <ul className="text-sm">
@@ -60,6 +62,8 @@ export default function Footer() {
               <li><Link to="/track" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-brand-bright sm:justify-start">{L.track}</Link></li>
             </ul>
           </div>
+        </div>
+
         </div>
 
         {/* Club / newsletter CTA */}
