@@ -21,6 +21,8 @@ export default function BrandStrip() {
   if (!brands || brands.length === 0) return null
   return (
     <section aria-labelledby="brand-strip-title" className="mx-auto max-w-7xl px-4 py-6 md:py-8">
+      {/* Light panel: the strip keeps its white tiles on a light ground, with dark type, whatever the page theme. */}
+      <div className="rounded-2xl bg-slate-100 px-3 py-6 md:px-6 md:py-8">
       <h2 id="brand-strip-title" className="mb-4 text-center text-xl font-extrabold text-slate-900 md:text-2xl">{t.brandStrip.title}</h2>
       {/* mx-auto with w-max: the row is centred when every tile fits, and when it does not, the row scrolls from its own start edge
           (auto margins give way to the scroll; a plain justify-center would cut the first tiles off, unreachable). */}
@@ -51,6 +53,7 @@ export default function BrandStrip() {
           )
         })}
       </ul>
+      </div>
     </section>
   )
 }
