@@ -150,7 +150,7 @@ export default function Navbar() {
           as its horizontal padding, and that rule outranks px-3 on the nav
           itself: at 390px the language toggle sat flush against the left edge
           and the search icon against the right, with no 16px gutter at all. */}
-      <nav className="mx-auto flex max-w-7xl items-center py-2 sm:py-3">
+      <nav className="mx-auto flex max-w-7xl items-center py-3 sm:py-4">
       <div className="flex w-full flex-row items-center justify-between gap-4 px-4">
         {/* One row, three parts: the Kuwait clock on the start edge, the logo centred, the language switch and the bag on the end edge. */}
         <div className="flex shrink-0 items-center">
@@ -165,7 +165,7 @@ export default function Navbar() {
         <NavLink to="/" aria-label={t.a11y.homeLink} className="flex min-h-11 flex-1 items-center justify-center">
           <picture>
             <source type="image/webp" srcSet="/logo-white.webp" />
-            <img src="/logo-white.png" alt="" width="600" height="184" decoding="async" className="h-8 w-auto md:h-9" />
+            <img src="/logo-white.png" alt="" width="600" height="184" decoding="async" className="h-9 w-auto md:h-10" />
           </picture>
         </NavLink>
 
@@ -177,12 +177,12 @@ export default function Navbar() {
           <NavLink to="/ai" aria-label={t.a11y.openAssistant} title={t.a11y.openAssistant}
             className="tap flex min-h-11 min-w-11 items-center justify-center gap-2 text-white/90 hover:text-brand-bright">
             <IconAssistant size={22} />
-            <span className="hidden whitespace-nowrap text-sm font-bold lg:inline">{t.assistant.title}</span>
+            <span className="hidden whitespace-nowrap text-sm font-extrabold tracking-wide lg:inline">{t.assistant.title}</span>
           </NavLink>
           <button
             onClick={toggle}
             aria-label={t.a11y.switchLang}
-            className="tap flex min-h-11 items-center justify-center gap-1 rounded-full border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/90 hover:border-brand-dark hover:text-brand-bright"
+            className="tap flex min-h-11 items-center justify-center gap-1 rounded-full border border-white/20 px-3 py-1 text-sm font-bold tracking-wide text-white/90 hover:border-brand-dark hover:text-brand-bright"
           >
             <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
           </button>
