@@ -561,24 +561,18 @@ article p.card-desc { display: none; }
    far edge. Mirrored for RTL so the dark end always follows the text. */
 /* Lightened once the banners started engineering their own dark zone under
    the copy — the heavy wash read as a shadow cast over the photography. */
+/* A LIGHT SCRIM (owner, 2026-12-22: "fix high shadow at images"). It was .80 at the text edge and .55 a third of the way in, on top
+   of art that is already dark, so the photographs sat in heavy shadow. The copy side stays dark enough for the white text; the
+   photograph side is left as it is. */
 .cat-scrim {
-  background: linear-gradient(
-    100deg,
-    rgba(10, 11, 13, 0.80) 0%,
-    rgba(10, 11, 13, 0.55) 34%,
-    rgba(10, 11, 13, 0.12) 62%,
-    rgba(10, 11, 13, 0.0) 100%
-  );
+  background: linear-gradient(100deg, rgba(10, 11, 13, 0.6) 0%, rgba(10, 11, 13, 0.45) 40%, rgba(10, 11, 13, 0) 68%);
 }
 [dir='rtl'] .cat-scrim {
-  background: linear-gradient(
-    -100deg,
-    rgba(10, 11, 13, 0.80) 0%,
-    rgba(10, 11, 13, 0.55) 34%,
-    rgba(10, 11, 13, 0.12) 62%,
-    rgba(10, 11, 13, 0.0) 100%
-  );
+  background: linear-gradient(-100deg, rgba(10, 11, 13, 0.6) 0%, rgba(10, 11, 13, 0.45) 40%, rgba(10, 11, 13, 0) 68%);
 }
+/* The orange screen layer sporta-cat-tiles.css puts over Accessories and Outlet was made for two grey photographs; the new art
+   carries its own orange light, and the layer only hazed it. */
+a.tile-acc::before, a.tile-outlet::before { content: none; }
 
 /* ==========================================================================
    Modern phones
