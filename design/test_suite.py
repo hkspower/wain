@@ -686,6 +686,7 @@ def browser_checks():
         layout_checks(br)
         totals_alignment_checks(br)
         mobile_checks(br)
+        app_checks(br)
         font_checks(pg)
 
         check("runtime", "no uncaught JavaScript errors anywhere", not errs, " | ".join(errs[:3]))
@@ -1827,7 +1828,9 @@ def xbrl_checks(pg):
         check(S, f"computed {name} matches the hand total", got == want, f"{got} vs {want}")
 
     pg.click("#xbrl-validate"); pg.wait_for_timeout(250)
-    check(S, "the hand-balanced sheet passes", "✔" in pg.inner_text("#xbrl-check"))
+    check(S, "the hand-balanced sheet passes",
+          "ok" in (pg.get_attribute("#xbrl-check", "class") or "").split()
+          and "القائمة متوازنة" in pg.inner_text("#xbrl-check"))
     check(S, "a balanced WLL below the reserve cap gets the 10% suggestion",
           "الاحتياطي القانوني" in pg.inner_text("#xbrl-audit")
           and "313.500" in pg.inner_text("#xbrl-audit"))     # 10% of 3135.000
@@ -2793,6 +2796,68 @@ def mobile_checks(br):
     check(S, "a row tapped shut does not stay lit",
           after[0] is False and after[1] == "rgb(0, 0, 0)" and after[2] != "rgb(138, 87, 0)", str(after))
 
+    c.close()
+
+def app_checks(br):
+    """The النوخذة screens wear the company page's look (owner's request,
+    2026-12-22): drawn icons instead of emoji, and on a phone every column of a
+    table on screen instead of clipped off its side."""
+    S = "app"
+    emoji = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA]")
+    for page in ("nokhatha.html", "nizam.html", "admin.html"):
+        found = sorted(set(emoji.findall((ROOT / page).read_text())))
+        check(S, f"{page}: no emoji, in the markup or in any message", not found, " ".join(found))
+
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                       has_touch=True, locale="ar-KW")
+    p = c.new_page()
+    p.goto(f"{BASE}/nizam.html#/safi", wait_until="networkidle")
+    for t, n, q, co, pr in (("NBK", "بنك الكويت الوطني", 12000, 850, 921), ("ZAIN", "زين", 8500, 452, 438)):
+        for name, v in (("ticker", t), ("name", n), ("qty", q), ("cost", co), ("price", pr)):
+            p.fill(f'#safi-form [name="{name}"]', str(v))
+        p.click('#safi-form button[type=submit]'); p.wait_for_timeout(250)
+    out = p.evaluate("""() => [...document.querySelectorAll('#safi-rows td')].filter(td => {
+        const r = td.getBoundingClientRect();
+        return !r.width || r.left < 0 || r.right > document.documentElement.clientWidth; }).length""")
+    cells = p.eval_on_selector_all("#safi-rows td", "n=>n.length")
+    check(S, "on a phone every column of a holding is on screen", cells == 18 and out == 0,
+          f"{out} of {cells} cells off screen")
+    sign = p.evaluate("""() => {
+      const td = [...document.querySelectorAll('#safi-rows td')].find(e => e.textContent === '-119.000');
+      if (!td) return null;
+      const x = i => { const r = document.createRange(); r.setStart(td.firstChild, i);
+                       r.setEnd(td.firstChild, i + 1); return r.getBoundingClientRect().left; };
+      return { minus: x(0), digit: x(1) };
+    }""")
+    check(S, "a loss shows its minus sign before the figure",
+          bool(sign) and sign["minus"] < sign["digit"], str(sign))
+
+    broken = []
+    def icons_missing(where):
+        for h in p.evaluate("""() => [...document.querySelectorAll('use')].map(u => u.getAttribute('href'))
+                             .filter(h => !document.querySelector(h))"""):
+            broken.append(f"{where}: {h}")
+    for url in ("nokhatha.html", "nizam.html#/position", "nizam.html#/safi", "nizam.html#/xbrl",
+                "nizam.html#/delivery", "nizam.html#/social"):
+        p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200)
+        icons_missing(url)
+
+    # the console behind its password: its tables and charts, not only the gate
+    p.goto(f"{BASE}/admin.html", wait_until="networkidle")
+    p.fill('input[name="pass"]', "suite-pass-12345"); p.fill('input[name="confirm"]', "suite-pass-12345")
+    p.click("#gate-btn"); p.wait_for_selector("#tabs", state="visible", timeout=15000)
+    wide = []
+    for tab in ("overview", "customers", "ops", "finance", "settings"):
+        # a DOM click: a page that has gone wide must fail the check, not hang it
+        p.eval_on_selector(f'#tabs button[data-tab="{tab}"]', "e=>e.click()"); p.wait_for_timeout(250)
+        over = p.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        if over > 0: wide.append(f"{tab} +{over}px")
+        icons_missing(f"admin {tab}")
+    check(S, "the console never scrolls sideways on a phone", not wide, ", ".join(wide))
+    check(S, "the console's tabs are a bottom bar on a phone",
+          p.eval_on_selector("#tabs", "e=>[getComputedStyle(e).position, Math.round(e.getBoundingClientRect().bottom)]")
+          == ["fixed", 844])
+    check(S, "every icon on the النوخذة screens draws", not broken, " | ".join(broken[:4]))
     c.close()
 
 def font_checks(pg):

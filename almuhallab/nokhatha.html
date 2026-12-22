@@ -114,175 +114,167 @@
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
 
+    /* ═══════ the shell: the same on every النوخذة screen ═══════
+       The company page's look on the product's screens (owner's request,
+       2026-12-22): black masthead, a sadu band under it, large titles, figures
+       ruled rather than boxed, pill buttons, and icons drawn like the logo. */
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body {
-      margin: 0; min-height: 100vh;
-      background: var(--bg); color: var(--text);
-      font-family: var(--sans);
-    }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--tint); text-decoration: none; }
+    button { font-family: var(--sans); cursor: pointer; }
+    h1, h2, h3 { line-height: 1.4; }
 
-    /* The masthead is black on every page (the logo's black) — one
-       shell across the site. It is the only dark *surface*; everything below
-       stays white. White on --tint-strong measures 21:1. These app screens
-       keep their row layout so the nav and tabs stay within reach; the company
-       page centres its mark. */
-    header {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 12px 20px; background: var(--tint-strong);
-      border-bottom: 1px solid var(--on-bar-fill);
-      position: sticky; top: 0; z-index: 50;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: #fff; }
-    .brand .logo {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: var(--on-bar-fill);
-      display: grid; place-items: center; font-size: 17px; color: #fff;
-    }
-    .brand small { display: block; font-weight: 500; color: var(--on-bar); font-size: 11px; }
-    nav { display: flex; gap: 4px; margin-inline-start: auto; flex-wrap: wrap; }
-    nav a, .btn {
-      font-size: 13.5px; font-weight: 600; color: var(--text);
-      padding: 12px 16px; border-radius: 9px; border: 1px solid transparent;
-      cursor: pointer; background: transparent; font-family: var(--sans);
-    }
-    /* on the brown bar the nav inverts: white links, a white pill for the one
-       call to action, and an outlined logout — the brand red measures 1.6:1
-       against this brown and is unreadable, so it stays for in-page use only */
-    nav a { color: #fff; }
+    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
+      stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.25em; }
+    .ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+      background: var(--tint-strong); color: var(--sand-vivid); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+    .ico .ic { width: 28px; height: 28px; }
+
+    header { display: flex; align-items: center; gap: 8px; min-height: 64px;
+      padding: 8px max(16px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); }
+    .brand .logo { display: grid; place-items: center; flex: none; }
+    .brand .logo .ic { width: 32px; height: 32px; }
+    .brand h1, .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
+    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
+    nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
+    nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
+      font-size: 14px; font-weight: 700; border-radius: 999px; border: 1px solid transparent;
+      color: var(--on-bar); background: transparent; }
+    header .btn { border-color: var(--on-bar-bd); }
+    header .btn.primary { background: var(--sand-vivid); border-color: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    header .btn.danger { color: var(--on-bar); }   /* the red is unreadable on black; the word carries it */
+    nav.site a.active { background: var(--on-bar-fill); }
     @media (hover: hover) {
-      nav a:hover { background: var(--on-bar-fill); }
+      nav.site a:hover { background: var(--on-bar-fill); }
     }
-    nav a.active { background: var(--on-bar-fill); border-color: var(--on-bar-bd); color: #fff; }
-    nav .btn.primary { background: #fff; color: var(--tint-strong); border-color: #fff; }
-    nav .btn.outline { background: transparent; color: #fff; border-color: var(--on-bar-bd); }
-    nav .btn.danger { background: transparent; color: #fff; border-color: var(--on-bar-bd); }
-    @media (hover: hover) {
-      nav .btn.outline:hover, nav .btn.danger:hover { background: var(--on-bar-fill); }
-    }
-    header a:focus-visible, header button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    .btn.primary { background: var(--tint-strong); color: #fff; }
-    .btn.outline { border-color: var(--border); background: var(--panel-2); }
+    header a:focus-visible, header button:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+
+    /* the sadu band: under the masthead and at the head of the footer */
+    .sadu { display: block; flex: none; width: 100%; height: 14px; }
+    .sadu .bg { fill: var(--tint-strong); }
+    .sadu .am { fill: var(--sand-vivid); }
+    .sadu .wh { fill: var(--on-bar); }
+
+    main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 24px 20px 56px; flex: 1; }
+    .eyebrow { margin: 0; color: var(--tint); font-size: 14px; font-weight: 800; direction: ltr; text-align: right; unicode-bidi: isolate; }
+    h2.title { font-size: clamp(32px, 7vw, 48px); font-weight: 800; margin: 0 0 16px; }
+    h2 { font-size: 22px; font-weight: 800; margin: 32px 0 12px; }
+    .sub { color: var(--muted); margin: 0 0 16px; font-size: 16px; line-height: 1.8; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+      font-family: var(--sans); font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
+      border-radius: 999px; border: 1px solid var(--border-input); background: var(--bg); color: var(--text); cursor: pointer; }
+    .btn.primary { background: var(--sand-vivid); border-color: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.danger { color: var(--danger); }
+    .btn .ic { width: 16px; height: 16px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
     }
-    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 
-    main { max-width: 1060px; margin: 0 auto; padding: 32px 20px 56px; }
+    label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    input, select { width: 100%; min-height: 44px; background: var(--panel-2); border: 1px solid var(--border-input);
+      border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); outline: none; }
+    input:focus, select:focus { border-color: var(--tint); }
+    input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; accent-color: var(--tint); }
+
+    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.9; background: var(--panel-2); }
+    footer .foot { padding: 16px 20px 24px; }
+    /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
+    footer a { display: inline-block; padding: 6px 4px; }
+
+    .toast { position: fixed; bottom: 16px; left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 32px);
+      transform: translateX(-50%) translateY(16px); background: var(--tint-strong); color: var(--on-bar);
+      padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 640px) {
+      header { padding: 8px 12px; min-height: 60px; }
+      .brand small { display: none; }            /* the name carries the header */
+      nav.site .wide { display: none; }          /* also in the footer */
+      nav.site a, header .btn { padding: 8px 16px; }
+      main { padding: 16px 12px 56px; }
+      input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
+    }
+
+    header { position: sticky; top: 0; z-index: 50; }
     .page { display: none; }
     .page.visible { display: block; }
 
-    /* Hero */
-    .hero { text-align: center; padding: 40px 0 8px; }
-    .hero .kicker {
-      display: inline-block; background: var(--panel-2); border: 1px solid var(--border);
-      color: var(--sand); border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 700;
-    }
-    .hero h1 { font-size: clamp(30px, 6vw, 52px); margin: 16px 0 8px; line-height: 1.4; text-wrap: balance; }
-    .hero h1 .en { color: var(--tint); direction: ltr; display: block; unicode-bidi: isolate;
-      /* the English reads longer than the Arabic at the same size, so it wrapped
-         to two lines and outweighed the line it translates */
-      font-size: .68em; margin-top: 2px; text-wrap: balance; }
-    .hero p { color: var(--muted); max-width: 620px; margin: 0 auto 24px; font-size: 16px; line-height: 1.8; }
-    .hero .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    /* the landing opens as the company page does: the claim on black */
+    body:not(:has(#page-home.visible)) .hero { display: none; }
+    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 24px max(20px, calc((100% - 1020px) / 2)) 40px; }
+    .hero .kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--sand-vivid); font-size: 14px; font-weight: 800; }
+    .hero .kicker .ic { width: 20px; height: 20px; }
+    .hero h1 { margin: 8px 0 0; font-size: clamp(40px, 9vw, 80px); font-weight: 800; line-height: 1.4; text-wrap: balance; }
+    .hero h1 .amber { color: var(--sand-vivid); }
+    .hero h1 .en { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; margin-top: 8px;
+      font-size: clamp(18px, 2.6vw, 24px); color: var(--sand-vivid); text-wrap: balance; }
+    .hero p { color: var(--on-bar-bd); max-width: 620px; margin: 12px 0 24px; font-size: 16px; line-height: 1.8; }
+    .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero .btn.outline { background: transparent; border-color: var(--on-bar); color: var(--on-bar); }
+    .hero a:focus-visible { outline-color: var(--sand-vivid); }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 24px; }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .card h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-    .card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
-    .chip {
-      font-size: 11px; font-weight: 700; border-radius: 999px; padding: 4px 8px;
-      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
-      align-self: flex-start;
-    }
-    /* The status chip is the card's footer, so it sits on the card's floor and
-       not directly under a title that happened to wrap. Measured before this:
-       XBRL's title takes two lines, and the four «متاحة» chips landed on three
-       different baselines — 700, 678 and 746 — inside cards that all end at
-       the same height. */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 12px; margin-top: 16px; }
+    .card { position: relative; background: var(--panel); border-top: 2px solid var(--text); padding: 16px 0 0;
+      display: flex; flex-direction: column; gap: 8px; }
+    .card .head { display: flex; align-items: center; gap: 12px; }
+    .card h3 { margin: 0; font-size: 18px; font-weight: 800; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; border-radius: 999px;
+      padding: 4px 12px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); align-self: flex-start; }
+    .chip .ic { width: 12px; height: 12px; }
+    /* the status chip is the card's footer: it sits on the card's floor and not
+       under a title that happened to wrap */
     .grid .card > .chip { margin-top: auto; }
-    .chip.on { color: var(--tint); border-color: var(--tint-strong); }
+    .chip.on { color: var(--tint); border-color: var(--tint); }
+    /* on the dashboard the whole card opens its unit */
+    .card .go::after { content: ""; position: absolute; inset: 0; }
 
+    .plans { display: grid; grid-template-columns: minmax(0, 420px); gap: 16px; margin-top: 24px; }   /* one free plan */
+    .plan { background: var(--panel); border: 1px solid var(--border); border-top: 4px solid var(--sand-vivid);
+      border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+    .plan .name { font-weight: 800; font-size: 18px; }
+    .plan .price { font-size: 40px; font-weight: 800; line-height: 1.4; }
+    .plan .price small { font-size: 14px; color: var(--muted); font-weight: 600; }
+    .plan ul { margin: 0; padding: 0 20px 0 0; color: var(--muted); font-size: 14px; line-height: 2; }
 
-    /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
-       collides with the line above. Measured: 18 headings sat at 1.2 — the
-       browser default — including a 52px h1 that wraps to two lines. */
-    h1, h2, h3, h2.section, .card h3 {
-      line-height: 1.4;
-    }
-    h2.section { font-size: 24px; margin: 8px 0 4px; }
-    .sub { color: var(--muted); margin: 0 0 16px; line-height: 1.8; }
-
-    /* Pricing */
-    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 24px;
-      max-width: 420px; margin-inline: auto; }   /* one free plan — a single centred card */
-    .plan { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
-    .plan.featured { border-color: var(--tint-strong); box-shadow: 0 0 0 1px var(--tint-strong); }
-    .plan .name { font-weight: 800; font-size: 17px; }
-    .plan .price { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .plan .price small { font-size: 13px; color: var(--muted); font-weight: 600; }
-    .plan ul { margin: 0; padding: 0 16px 0 0; color: var(--muted); font-size: 13.5px; line-height: 2; }
-    html[dir="rtl"] .plan ul { padding: 0 16px 0 0; }
-    .plan .btn { margin-top: auto; text-align: center; }
-
-    /* Forms */
-    form.auth { max-width: 420px; margin: 24px auto 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
-    label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-    input, select {
-      background: var(--panel-2); border: 1px solid var(--border-input); border-radius: 9px;
-      color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); outline: none;
-    }
-    input:focus, select:focus { border-color: var(--tint); }
-    .form-note { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin: 0; }
+    form.auth { max-width: 420px; margin: 0 auto; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+    #page-register .head, #page-login .head { max-width: 420px; margin: 0 auto; }
+    .form-note { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0; }
     .error { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; margin: 0; }
 
-    /* Dashboard */
     .dash-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-    .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--tint), var(--sand-vivid)); display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 18px; }
-    .plan-badge { background: var(--panel-2); border: 1px solid var(--tint-strong); color: var(--tint); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; }
-    .plan-badge.free { border-color: var(--border); color: var(--muted); }
-    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
-    .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
-    .stat .n { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .stat .l { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .demo-banner {
-      background: var(--warn-bg); border: 1px solid var(--sand); color: var(--sand);
-      border-radius: 12px; padding: 12px 16px; font-size: 13.5px; line-height: 1.8; margin-bottom: 20px;
-    }
-    .toast {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
-      background: var(--tint-strong); color: #fff; padding: 8px 16px; border-radius: 999px;
-      font-size: 13.5px; font-weight: 700; opacity: 0; pointer-events: none; transition: .2s; z-index: 99;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .offline-banner {
-      background: var(--warn-bg); border-bottom: 1px solid var(--sand); color: var(--sand);
-      padding: 8px 20px; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.7;
-    }
-    /* ═══════ mobile ═══════ */
-    @media (max-width: 640px) {
-      header { padding: 8px 12px; }
-      .brand small { display: none; }            /* the wordmark carries the header */
-      nav { gap: 4px; }
-      nav a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; }
-      main { padding: 20px 12px 56px; }
-      .hero { padding: 24px 0 6px; }
-      .hero p { font-size: 15px; }
-      form.auth { padding: 20px 16px; }
-      input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
-      .plans { grid-template-columns: 1fr; }
-      .stat-row { grid-template-columns: repeat(3, 1fr); }
-      .stat .n { font-size: 20px; }
-    }
+    .avatar { width: 52px; height: 52px; display: grid; place-items: center; background: var(--sand-vivid);
+      color: var(--tint-strong); font-weight: 800; font-size: 22px; clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+    .dash-name { font-size: 20px; font-weight: 800; }
+    .dash-email { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+    .plan-badge { background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; }
+    .dash-head .btn { margin-inline-start: auto; }
+    .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      border-bottom: 1px solid var(--border); margin: 16px 0 32px; }
+    .stat { padding: 12px 0; text-align: center; }
+    .stat .n { font-size: clamp(28px, 8vw, 40px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .stat .l { font-size: 12px; color: var(--muted); font-weight: 700; }
 
-    footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 24px; border-top: 1px solid var(--border); line-height: 1.9; }
-    /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
-    footer a { display: inline-block; padding: 6px 4px; }
+    .demo-banner, .offline-banner { display: flex; gap: 8px; align-items: flex-start; color: var(--sand);
+      background: var(--warn-bg); font-size: 13px; line-height: 1.8; }
+    .demo-banner { border: 1px solid var(--sand); border-radius: 12px; padding: 12px 16px; margin-top: 24px; }
+    .offline-banner { border-bottom: 1px solid var(--sand); padding: 8px 20px; font-weight: 600; justify-content: center; }
+    .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; margin-top: 4px; }
+
+    @media (max-width: 640px) {
+      .hero { padding: 16px 20px 32px; }
+      .hero .actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 12px; }
+      form.auth { padding: 20px 16px; }
+    }
   </style>
 <script>
   /* Clickjacking. `frame-ancestors` is ignored in a <meta> CSP and
@@ -315,62 +307,78 @@
 </script>
 </head>
 <body>
+  <!-- icons:start (design/icons.py) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-anchor" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 0L13.5 0L15.5 2L15.5 3L8.5 3L8.5 2ZM15.5 4L15.5 6L14.5 7L9.5 7L8.5 6L8.5 4ZM11 4L13 4L13 5L11 5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 11L10.5 8L13.5 8L13.5 11ZM10.5 15L10.5 12L13.5 12L13.5 15ZM10.5 19L10.5 16L13.5 16L13.5 19ZM10.5 20L13.5 20L13.5 23L10.5 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 9L19 9L19 11L5 11Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0.3 15L0 12L6 12L4 14L4.5 15L19.5 15L20 14L18 12L24 12L23.7 15ZM0.4 16L5 16L5.5 17L10.5 19L13.5 19L18.5 17L19 16L23.6 16L23.5 17L21.75 19L2.25 19L0.5 17ZM20.88 20L20 21L14 23L10 23L4 21L3.12 20Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 19L0 16L6 16L6 19ZM0 20L6 20L6 23L0 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 11L9 9L15 9L15 11ZM9 15L9 12L15 12L15 15ZM9 19L9 16L15 16L15 19ZM9 20L15 20L15 23L9 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M18 3L18 0L24 0L24 3ZM18 7L18 4L24 4L24 7ZM18 11L18 8L24 8L24 11ZM18 15L18 12L24 12L24 15ZM18 19L18 16L24 16L24 19ZM18 20L24 20L24 23L18 23Z"/></symbol>
+    <symbol id="i-delivery" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 7L0 4L14 4L14 7ZM0 11L0 8L14 8L14 11ZM0 15L0 12L14 12L14 15ZM0 16L14 16L14 17L0 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M15.5 11L15.5 9L20 9L22 11ZM15.5 15L15.5 12L23 12L24 13L24 15ZM17 12L20 12L22 14L17 14ZM15.5 16L24 16L24 17L15.5 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 16L8 16L9 17L9 19L2 19L2 17ZM4.5 19L4.5 18L6.5 18L6.5 19ZM9 20L9 21L7 23L4 23L2 21L2 20Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 16L21 16L22 17L22 19L15 19L15 17ZM17.5 19L17.5 18L19.5 18L19.5 19ZM22 20L22 21L20 23L17 23L15 21L15 20Z"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 3L3 0L15 0L18 3ZM13 3L13 0L15 0L15 3ZM3 7L3 4L19 4L21 6L21 7ZM13 7L13 4L15 4L15 6L21 6L21 7ZM3 11L3 8L21 8L21 11ZM3 15L3 12L21 12L21 15ZM11 15L11 12L13 12L13 15ZM15 15L15 12L17 12L17 15ZM3 19L3 16L21 16L21 19ZM7 19L7 16L9 16L9 19ZM11 19L11 16L13 16L13 19ZM15 19L15 16L17 16L17 19ZM3 20L21 20L21 23L3 23Z"/></symbol>
+    <symbol id="i-check-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 12L5 8L9 12L19 2L23 6L9 20Z"/></symbol>
+    <symbol id="i-warning-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 0L24 23L0 23ZM10.5 8L13.5 8L13.5 15L10.5 15ZM10.5 17L13.5 17L13.5 19L10.5 19Z"/></symbol>
+    <symbol id="i-download-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 0L14 0L14 12L10 12Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 8L20 8L12 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 16L4 16L4 23L1 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 16L23 16L23 23L20 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 20L23 20L23 23L1 23Z"/></symbol>
+  </svg>
+  <!-- icons:end -->
+
   <header>
-    <div class="brand">
-      <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke-width=".8" d="M5.5 12.3 4.3 15.4l2.8-.5z"/><path fill="currentColor" stroke-width=".8" d="M18.5 12.3l1.2 3.1-2.8-.5z"/></svg></span>
-      <div>النوخذة <small>نظام موحد من المهلب كود — Almuhallab Code</small></div>
-    </div>
-    <nav id="nav">
-      <a href="index.html">← المهلب كود</a>
-      <a href="#/" data-route="/">الرئيسية</a>
-      <a href="#/pricing" data-route="/pricing">الاشتراك</a>
+    <a class="brand" href="#/">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
+      <div><b>النوخذة</b> <small>نظام موحد من المهلب كود — Almuhallab Code</small></div>
+    </a>
+    <nav class="site" id="nav">
+      <a href="index.html" class="wide">← المهلب كود</a>
+      <a href="#/" data-route="/" class="wide">الرئيسية</a>
+      <a href="#/pricing" data-route="/pricing" class="wide">الاشتراك</a>
       <a href="#/dashboard" data-route="/dashboard" id="nav-dash" hidden>لوحة التحكم</a>
       <a href="#/login" data-route="/login" id="nav-login">تسجيل الدخول</a>
       <a href="#/register" data-route="/register" id="nav-register" class="btn primary">سجّل الآن</a>
-      <button class="btn outline" id="install" hidden>⬇ تثبيت التطبيق</button>
+      <button class="btn" id="install" hidden><svg class="ic" aria-hidden="true"><use href="#i-download-s"/></svg> تثبيت التطبيق</button>
       <button class="btn danger" id="nav-logout" hidden>خروج</button>
     </nav>
   </header>
 
   <div class="offline-banner" id="offline" hidden>
-    ⚠️ أنت غير متصل بالإنترنت — النوخذة يعمل بالكامل بدون اتصال، وبياناتك محفوظة على جهازك.
+    <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span>أنت غير متصل بالإنترنت — النوخذة يعمل بالكامل بدون اتصال، وبياناتك محفوظة على جهازك.</span>
   </div>
+
+  <div class="hero">
+    <span class="kicker"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg> نظام واحد… كل الأدوات</span>
+    <h1>النوخذة يقود<br /><span class="amber">كل خدماتك.</span> <span class="en">One captain. Every service. One system.</span></h1>
+    <p>
+      نظام النوخذة من المهلب يجمع خدماتك في وحدة واحدة — صافي (SAFI) لمتابعة المحافظ،
+      تقارير XBRL المالية، ونظام التوصيل — بنظام واحد ومجاناً بالكامل.
+      سجّل حسابك وابدأ.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="#/register">أنشئ حسابك مجاناً</a>
+      <a class="btn outline" href="#/pricing">ما يشمله النظام</a>
+    </div>
+  </div>
+  <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-top" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-top)"/></svg>
 
   <main>
     <!-- Home -->
     <section class="page" id="page-home">
-      <div class="hero">
-        <span class="kicker">⚓ نظام واحد… كل الأدوات</span>
-        <h1>النوخذة يقود كل خدماتك<br /><span class="en">One captain. Every service. One system.</span></h1>
-        <p>
-          نظام النوخذة من المهلب يجمع خدماتك في وحدة واحدة — صافي (SAFI) لمتابعة المحافظ،
-          تقارير XBRL المالية، ونظام التوصيل — بنظام واحد ومجاناً بالكامل.
-          سجّل حسابك وابدأ.
-        </p>
-        <div class="actions">
-          <a class="btn primary" href="#/register">أنشئ حسابك مجاناً</a>
-          <a class="btn outline" href="#/pricing">ما يشمله النظام</a>
-        </div>
-      </div>
-
-      <h2 class="section">الخدمات المتصلة — Service Fleet</h2>
+      <p class="eyebrow">Service fleet</p>
+      <h2 class="title">الخدمات المتصلة</h2>
       <p class="sub">كل خدمة تظهر كوحدة واحدة داخل النظام، وكلها مفتوحة لكل حساب.</p>
       <div class="grid" id="mcp-grid-home"></div>
     </section>
 
     <!-- Pricing -->
     <section class="page" id="page-pricing">
-      <h2 class="section">الاشتراك مجاني</h2>
+      <p class="eyebrow">Free plan</p>
+      <h2 class="title">الاشتراك مجاني</h2>
       <p class="sub">النوخذة مجاني بالكامل — كل الوحدات مفتوحة لكل حساب، بلا رسوم ولا حدود ولا باقات.</p>
       <div class="plans" id="plans"></div>
-      <p class="form-note" style="margin-top:18px">
+      <p class="form-note" style="margin-top:16px">
         لا تحتاج بطاقة ولا اشتراك: سجّل حسابك وابدأ فوراً.
       </p>
     </section>
 
     <!-- Register -->
     <section class="page" id="page-register">
-      <h2 class="section" style="text-align:center">إنشاء حساب جديد</h2>
+      <div class="head"><p class="eyebrow">Create account</p>
+      <h2 class="title">إنشاء حساب جديد</h2></div>
       <form class="auth" id="form-register">
         <label>الاسم الكامل <input name="name" required maxlength="80" autocomplete="name" placeholder="مثال: محمد العلي" /></label>
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" /></label>
@@ -383,7 +391,8 @@
 
     <!-- Login -->
     <section class="page" id="page-login">
-      <h2 class="section" style="text-align:center">تسجيل الدخول</h2>
+      <div class="head"><p class="eyebrow">Sign in</p>
+      <h2 class="title">تسجيل الدخول</h2></div>
       <form class="auth" id="form-login">
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" /></label>
         <label>كلمة المرور <input name="password" type="password" required maxlength="128" autocomplete="current-password" /></label>
@@ -395,35 +404,39 @@
 
     <!-- Dashboard -->
     <section class="page" id="page-dashboard">
-      <div class="demo-banner">
-        ⚠️ <b>نسخة تجريبية:</b> الحسابات والبيانات محفوظة في متصفحك فقط. للتشغيل الفعلي
-        (حسابات مشتركة بين الأجهزة وربط الخدمات) يلزم خادم خلفي — التفاصيل في README.
-      </div>
       <div class="dash-head">
         <div class="avatar" id="dash-avatar">؟</div>
         <div>
-          <div style="font-weight:800" id="dash-name">—</div>
-          <div style="font-size:12.5px;color:var(--muted)" id="dash-email">—</div>
+          <div class="dash-name" id="dash-name">—</div>
+          <div class="dash-email" id="dash-email">—</div>
         </div>
         <span class="plan-badge" id="dash-plan">—</span>
-        <a class="btn outline" href="#/pricing" style="margin-inline-start:auto">ماذا تشمل الخطة المجانية</a>
+        <a class="btn" href="#/pricing">ماذا تشمل الخطة المجانية</a>
       </div>
       <div class="stat-row">
         <div class="stat"><div class="n" id="stat-total">0</div><div class="l">وحدات النظام</div></div>
         <div class="stat"><div class="n" id="stat-open">0</div><div class="l">مفتوحة لك</div></div>
         <div class="stat"><div class="n" id="stat-cost">0 د.ك</div><div class="l">التكلفة</div></div>
       </div>
-      <h2 class="section">وحدات النوخذة — Service Units</h2>
+      <p class="eyebrow">Service units</p>
+      <h2 class="title">وحدات النوخذة</h2>
       <p class="sub">كل الوحدات مفتوحة لحسابك — النوخذة مجاني بالكامل.</p>
       <div class="grid" id="mcp-grid-dash"></div>
+      <div class="demo-banner">
+        <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span><b>نسخة تجريبية:</b> الحسابات والبيانات محفوظة في متصفحك فقط. للتشغيل الفعلي
+        (حسابات مشتركة بين الأجهزة وربط الخدمات) يلزم خادم خلفي — التفاصيل في README.</span>
+      </div>
     </section>
   </main>
 
   <div class="toast" id="toast"></div>
 
   <footer>
-    النوخذة — النظام الموحد · أحد أنظمة <a href="index.html">المهلب كود — Almuhallab Code</a><br />
-    صُنع في الكويت · <a href="admin.html" style="color:var(--muted)">لوحة الإدارة</a>
+    <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-foot" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-foot)"/></svg>
+    <div class="foot">
+      النوخذة — النظام الموحد · أحد أنظمة <a href="index.html">المهلب كود — Almuhallab Code</a><br />
+      <a href="#/">الرئيسية</a> · <a href="#/pricing">الاشتراك</a> · صُنع في الكويت · <a href="admin.html" style="color:var(--muted)">لوحة الإدارة</a>
+    </div>
   </footer>
 
   <script>
@@ -436,10 +449,10 @@
       // The service fleet — one unified system. minPlan gates access per subscription tier.
       // All units unlocked while the system is being built — pricing gates come later.
       var UNITS = [
-        { id: "position", icon: "⚓", name: "المركز المالي",           desc: "الصورة الموحدة: قيمة المحفظة وربحها، إيراد التوصيل والطلبات الجارية، وإجمالي الموارد.", minPlan: 0, url: "nizam.html#/position" },
-        { id: "safi",     icon: "📊", name: "صافي — SAFI",          desc: "متابعة المحافظ والأرصدة وكشوفات المساهمين — ربح/خسارة وتصدير الكشوفات.", minPlan: 0, url: "nizam.html#/safi" },
-        { id: "delivery", icon: "🛵", name: "التوصيل — Delivery",    desc: "نظام توصيل متكامل: إنشاء الطلبات، تتبّع الحالة، وإدارة المناديب.", minPlan: 0, url: "nizam.html#/delivery" },
-        { id: "xbrl",     icon: "🧾", name: "XBRL — الميزانية السنوية", desc: "إعداد الميزانية السنوية لشركات الكويت وفق إطار وزارة التجارة (IFRS): حساب تلقائي، كشف أخطاء باقتراحات، وملف XBRL جاهز.", minPlan: 0, url: "nizam.html#/xbrl" }
+        { id: "position", icon: "anchor", name: "المركز المالي",           desc: "الصورة الموحدة: قيمة المحفظة وربحها، إيراد التوصيل والطلبات الجارية، وإجمالي الموارد.", minPlan: 0, url: "nizam.html#/position" },
+        { id: "safi",     icon: "chart", name: "صافي — SAFI",          desc: "متابعة المحافظ والأرصدة وكشوفات المساهمين — ربح/خسارة وتصدير الكشوفات.", minPlan: 0, url: "nizam.html#/safi" },
+        { id: "delivery", icon: "delivery", name: "التوصيل — Delivery",    desc: "نظام توصيل متكامل: إنشاء الطلبات، تتبّع الحالة، وإدارة المناديب.", minPlan: 0, url: "nizam.html#/delivery" },
+        { id: "xbrl",     icon: "report", name: "XBRL — الميزانية السنوية", desc: "إعداد الميزانية السنوية لشركات الكويت وفق إطار وزارة التجارة (IFRS): حساب تلقائي، كشف أخطاء باقتراحات، وملف XBRL جاهز.", minPlan: 0, url: "nizam.html#/xbrl" }
       ];
 
       /* النوخذة is free. One plan, everything open — no tiers, no payment,
@@ -577,6 +590,10 @@
       var EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
       /* ---------- ui helpers ---------- */
+      /* an icon from the page's own sprite (design/icons.py); "-s" is the small solid form */
+      function ic(name, cls) {
+        return '<svg class="ic' + (cls ? " " + cls : "") + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+      }
       var toastEl = document.getElementById("toast"), toastTimer;
       function toast(msg) {
         toastEl.textContent = msg; toastEl.classList.add("show");
@@ -586,13 +603,11 @@
 
       function unitCard(mcp, userPlan, showLock) {
         var open = userPlan >= mcp.minPlan;
-        var chip = showLock
-          ? (open ? '<span class="chip on">✔ مفعّلة</span>'
-                  : '<span class="chip on">✔ مفعّلة</span>')
-          : '<span class="chip on">✔ متاحة</span>';
+        var chip = '<span class="chip on">' + ic("check-s") + (showLock ? "مفعّلة" : "متاحة") + '</span>';
         var openBtn = (showLock && open && mcp.url)
-          ? '<a class="btn primary" style="text-align:center;margin-top:4px" href="' + mcp.url + '">فتح الخدمة ↗</a>' : '';
-        return '<div class="card"><h3>' + mcp.icon + ' ' + mcp.name + '</h3><p>' + mcp.desc + '</p>' + chip + openBtn + '</div>';
+          ? '<a class="btn primary go" href="' + mcp.url + '">فتح الخدمة ←</a>' : '';
+        return '<div class="card"><div class="head"><span class="ico">' + ic(mcp.icon) + '</span><h3>' + mcp.name +
+          '</h3></div><p>' + mcp.desc + '</p>' + chip + openBtn + '</div>';
       }
 
       function renderGrids() {
@@ -691,7 +706,7 @@
           writeUsers(users);
           if (!setSession(email)) { err.textContent = STORAGE_FULL; return; }
           f.reset(); err.textContent = "";
-          toast("أهلاً بك في النوخذة ⚓");
+          toast("أهلاً بك في النوخذة");
           location.hash = "#/dashboard";
         }).catch(function () {
           err.textContent = "تعذّر إنشاء الحساب — المتصفح لا يدعم التشفير المطلوب.";
@@ -760,7 +775,7 @@
         var users = readUsers();
         users[user.email].plan = planId;
         writeUsers(users);
-        toast("حسابك مفعّل — كل الوحدات مفتوحة ✔");
+        toast("حسابك مفعّل — كل الوحدات مفتوحة");
         location.hash = "#/dashboard"; route();
       });
 

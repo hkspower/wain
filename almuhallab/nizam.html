@@ -103,101 +103,174 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
 
+    /* ═══════ the shell: the same on every النوخذة screen ═══════
+       The company page's look on the product's screens (owner's request,
+       2026-12-22): black masthead, a sadu band under it, large titles, figures
+       ruled rather than boxed, pill buttons, and icons drawn like the logo. */
     * { box-sizing: border-box; }
-    body { margin: 0; min-height:100vh; background:var(--bg); color:var(--text); font-family:var(--sans);
-      display:flex; flex-direction:column; }   /* keeps the footer at the bottom on short tabs */
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--tint); text-decoration: none; }
     button { font-family: var(--sans); cursor: pointer; }
+    h1, h2, h3 { line-height: 1.4; }
 
-    /* One shell for the whole site — header, nav and footer are identical on
-       every page; only what sits between them changes. */
-    /* The masthead is black on every page (the logo's black) — one
-       shell across the site. It is the only dark *surface*; everything below
-       stays white. White on --tint-strong measures 21:1. These app screens
-       keep their row layout so the nav and tabs stay within reach; the company
-       page centres its mark. */
-    header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px;
-      background: var(--tint-strong); border-bottom: 1px solid var(--on-bar-fill); }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: #fff; }
-    .brand .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-      font-size: 17px; background: var(--on-bar-fill); color: #fff; }
-    .brand h1 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.35; color: #fff; }
-    .brand small { display: block; font-weight: 500; font-size: 11px; color: var(--on-bar); }
-    nav.site { display: flex; gap: 4px; margin-inline-start: auto; flex-wrap: wrap; align-items: center; }
-    nav.site a { font-size: 13.5px; font-weight: 600; padding: 12px 16px;
-      border-radius: 9px; border: 1px solid transparent; }
-    nav.site a { color: #fff; }
+    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
+      stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.25em; }
+    .ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+      background: var(--tint-strong); color: var(--sand-vivid); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+    .ico .ic { width: 28px; height: 28px; }
+
+    header { display: flex; align-items: center; gap: 8px; min-height: 64px;
+      padding: 8px max(16px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); }
+    .brand .logo { display: grid; place-items: center; flex: none; }
+    .brand .logo .ic { width: 32px; height: 32px; }
+    .brand h1, .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
+    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
+    nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
+    nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
+      font-size: 14px; font-weight: 700; border-radius: 999px; border: 1px solid transparent;
+      color: var(--on-bar); background: transparent; }
+    header .btn { border-color: var(--on-bar-bd); }
+    header .btn.primary { background: var(--sand-vivid); border-color: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    header .btn.danger { color: var(--on-bar); }   /* the red is unreadable on black; the word carries it */
+    nav.site a.active { background: var(--on-bar-fill); }
     @media (hover: hover) {
       nav.site a:hover { background: var(--on-bar-fill); }
     }
-    nav.site .btn { color: #fff; border-color: var(--on-bar-bd); background: transparent; }
-    nav.site .btn.primary { background: #fff; color: var(--tint-strong); border-color: #fff; }
-    header a:focus-visible, header button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    /* header and tabs travel together, so the tab strip needs no magic offset */
-    .topbar { position: sticky; top: 0; z-index: 20; }
-    /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
-    footer.site a { display: inline-block; padding: 6px 4px; }
-    footer.site { text-align: center; color: var(--muted); font-size: 12.5px; padding: 24px;
-      border-top: 1px solid var(--border); line-height: 1.9; }
+    header a:focus-visible, header button:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
-    nav.tabs { display:flex; gap: 4px; padding: 0 20px; background:var(--panel);
-      border-bottom:1px solid var(--border); overflow-x:auto; }
-    nav.tabs button { background:transparent; border:0; border-bottom:2px solid transparent;
-      color:var(--muted); font-size:14px; font-weight:700; padding: 12px 12px; white-space:nowrap; }
-    nav.tabs button.on { color:var(--tint); border-bottom-color:var(--tint); }
+    /* the sadu band: under the masthead and at the head of the footer */
+    .sadu { display: block; flex: none; width: 100%; height: 14px; }
+    .sadu .bg { fill: var(--tint-strong); }
+    .sadu .am { fill: var(--sand-vivid); }
+    .sadu .wh { fill: var(--on-bar); }
 
-    main { max-width:1060px; width:100%; margin: 0 auto; padding: 20px 20px 56px; flex:1; }
-    .tab { display: none; } .tab.on { display: block; }
-    h2 { font-size:18px; margin: 24px 0 12px; } h2:first-child { margin-top: 4px; }
+    main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 24px 20px 56px; flex: 1; }
+    .eyebrow { margin: 0; color: var(--tint); font-size: 14px; font-weight: 800; direction: ltr; text-align: right; unicode-bidi: isolate; }
+    h2.title { font-size: clamp(32px, 7vw, 48px); font-weight: 800; margin: 0 0 16px; }
+    h2 { font-size: 22px; font-weight: 800; margin: 32px 0 12px; }
+    .sub { color: var(--muted); margin: 0 0 16px; font-size: 16px; line-height: 1.8; }
+    .note { font-size: 14px; color: var(--muted); line-height: 1.8; margin: 8px 0 0; }
 
-    .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(186px,1fr)); gap: 12px; }
-    .tile { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding: 12px 16px; }
-    .tile .n { font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.3; white-space:nowrap; }
-    .tile .l { font-size:12px; color:var(--muted); font-weight:600; margin-top: 4px; }
-    .tile .sub { font-size:11.5px; color:var(--muted); margin-top: 6px; }
-
-    /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in a
-       .tile .n paints as «0.000+» — the leading + is a bidi-neutral character,
-       so in an RTL paragraph it resolves to the paragraph's direction and
-       jumps to the other end of the number. The value is right, the sign is
-       on the wrong side of it, and nothing about the markup says so. The
-       phone numbers in the footer were already isolated this way; the
-       financial figures were not. */
-    .tile .n { direction: ltr; unicode-bidi: isolate; }
-    .pos { color: var(--good); } .neg { color: var(--danger); }
-
-    form { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding: 16px;
-      display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap: 12px; align-items:end; }
-    label { font-size:12px; font-weight:700; color:var(--muted); display:flex; flex-direction:column; gap: 4px; }
-    input, select { background:var(--panel-2); border:1px solid var(--border-input); border-radius:8px;
-      color:var(--text); padding: 8px 12px; font-size:14px; font-family:var(--sans); outline:none; width:100%; }
-    input:focus, select:focus { border-color: var(--tint); }
-    input[readonly] { opacity: .75; }
-    input.derived { border-color: var(--tint); background: var(--panel-3); }
-
-    .btn { font-size:13.5px; font-weight:700; border-radius:9px; padding: 12px 16px;
-      border:1px solid var(--border); background:var(--panel-2); color:var(--text); }
-    .btn.primary { background:var(--tint-strong); border-color:transparent; color:#fff; }
-    .btn.sm { padding: 6px 12px; font-size:12px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+      font-family: var(--sans); font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
+      border-radius: 999px; border: 1px solid var(--border-input); background: var(--bg); color: var(--text); cursor: pointer; }
+    .btn.primary { background: var(--sand-vivid); border-color: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.danger { color: var(--danger); }
+    .btn.sm { min-height: 36px; padding: 4px 16px; font-size: 12px; }
+    .btn .ic { width: 16px; height: 16px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
     }
-    .btn:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid var(--tint); outline-offset:2px; }
-    .row { display:flex; gap: 8px; flex-wrap:wrap; margin: 12px 0; }
+    .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 
-    .table-wrap { overflow-x:auto; background:var(--panel); border:1px solid var(--border); border-radius:14px; }
-    table { width:100%; border-collapse:collapse; font-size:13.5px; min-width:640px; }
-    th, td { padding: 12px 16px; text-align:right; border-bottom:1px solid var(--border); font-variant-numeric:tabular-nums; }
-    th { color:var(--muted); font-size:12px; background:var(--panel-2); }
+    label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    input, select { width: 100%; min-height: 44px; background: var(--panel-2); border: 1px solid var(--border-input);
+      border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); outline: none; }
+    input:focus, select:focus { border-color: var(--tint); }
+    input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; accent-color: var(--tint); }
+
+    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.9; background: var(--panel-2); }
+    footer .foot { padding: 16px 20px 24px; }
+    /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
+    footer a { display: inline-block; padding: 6px 4px; }
+
+    #toast { position: fixed; bottom: 16px; left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 32px);
+      transform: translateX(-50%) translateY(16px); background: var(--tint-strong); color: var(--on-bar);
+      padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s; }
+    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 640px) {
+      header { padding: 8px 12px; min-height: 60px; }
+      .brand small { display: none; }            /* the name carries the header */
+      nav.site .wide { display: none; }          /* also in the footer */
+      nav.site a, header .btn { padding: 8px 16px; }
+      main { padding: 16px 12px 56px; }
+      input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
+    }
+
+    /* figures: ruled, big, and aligned with their labels */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); gap: 20px 12px; }
+    .tile { min-width: 0; background: var(--panel); border-top: 2px solid var(--text); padding: 12px 0 0; }
+    /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in an
+       RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
+       character and jumps to the other end of the number. */
+    .tile .n { font-size: clamp(20px, 5.6vw, 32px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums;
+      white-space: nowrap; direction: ltr; unicode-bidi: isolate; text-align: right; }
+    .tile .l { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .tile .sub { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.8; }
+    .pos { color: var(--good); } .neg { color: var(--danger); }
+
+    .table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+    th, td { padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    /* a figure has no direction of its own: without this «-119.000» paints as «119.000-» */
+    td { unicode-bidi: plaintext; }
+    th { color: var(--muted); font-size: 12px; background: var(--panel-2); white-space: nowrap; }
     tr:last-child td { border-bottom: 0; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+
+    /* the tabs: each with its icon; the open one wears the black tile */
+    nav.tabs { display: flex; gap: 4px; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 0 max(16px, calc((100% - 1020px) / 2)); }
+    nav.tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px;
+      background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--muted);
+      font-size: 14px; font-weight: 700; white-space: nowrap; }
+    nav.tabs .ico { width: 32px; height: 32px; background: var(--panel-2); color: var(--muted); }
+    nav.tabs .ico .ic { width: 22px; height: 22px; }
+    nav.tabs button.on { color: var(--text); border-bottom-color: var(--sand-vivid); }
+    nav.tabs button.on .ico { background: var(--tint-strong); color: var(--sand-vivid); }
+    .tab { display: none; } .tab.on { display: block; }
+
+    /* on a phone a table row becomes a card: every column stays on screen */
+    @media screen and (max-width: 640px) {
+      .table-wrap.cards { overflow: visible; border: 0; border-radius: 0; }
+      .cards table, .cards tbody { display: block; min-width: 0; }
+      .cards thead { display: none; }
+      .cards tbody { display: flex; flex-direction: column; gap: 12px; }
+      .cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px;
+        border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+      .cards td { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
+      .cards td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--muted); }
+      .cards td:not([data-label])::before { content: none; }
+      .cards td:has(code), .cards td[data-label="أين يُستخدم"] { grid-column: 1 / -1; }
+    }
+
+    /* the tab strip moves to the bottom of a phone, within thumb reach */
+    @media (max-width: 640px) {
+      .topbar { position: static; }              /* only the bottom bar is fixed */
+      nav.tabs { position: fixed; bottom: 0; inset-inline: 0; z-index: 30; gap: 0; overflow: visible; padding: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--border); }
+      nav.tabs button { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; min-height: 60px;
+        padding: 4px 0 8px; font-size: 12px; border-bottom: 0; border-top: 3px solid transparent; }
+      nav.tabs button.on { border-top-color: var(--sand-vivid); }
+      main { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+      footer { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+      #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* header and tabs travel together, so the tab strip needs no magic offset */
+    .topbar { position: sticky; top: 0; z-index: 20; }
+    /* the position tab leads with the total, set the way the site sets a claim */
+    .tile:has(#p-net) { grid-column: 1 / -1; order: -1; border-top: 4px solid var(--sand-vivid); }
+    .tile:has(#p-net) .n { font-size: clamp(40px, 12vw, 64px); }
+
+    form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+    input[readonly] { opacity: .75; }
+    input.derived { border-color: var(--tint); background: var(--panel-3); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
     td.up { color: var(--good); } td.down { color: var(--danger); }
-    .empty { padding: 24px; text-align:center; color:var(--muted); font-size:13.5px; }
 
     fieldset label.total {
       grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between;
       gap: 16px; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;
-      font-size: 13px; color: var(--text);
+      font-size: 14px; color: var(--text);
     }
     fieldset label.total input { max-width: 220px; font-weight: 800; background: var(--panel-3); }
     fieldset label.total.grand { border-top-width: 2px; border-top-color: var(--tint); }
@@ -205,96 +278,69 @@
       fieldset label.total { flex-direction: column; align-items: stretch; gap: 4px; }
       fieldset label.total input { max-width: none; }
     }
-    fieldset { border:1px solid var(--border); border-radius:14px; background:var(--panel); padding: 16px;
-      margin: 0 0 12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap: 12px; }
-    legend { font-size:13px; font-weight:800; color:var(--sand); padding: 0 8px; }
+    fieldset { min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 16px;
+      margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    legend { font-size: 16px; font-weight: 800; color: var(--text); padding: 0 8px; }
 
-    .check { border:1px solid var(--border); border-radius:12px; padding: 12px 16px; font-size:13.5px;
-      line-height:1.85; margin: 12px 0; background:var(--panel); }
+    .check { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; font-size: 14px;
+      line-height: 1.85; margin: 12px 0; background: var(--panel); }
     .check.ok { border-color: var(--good); color: var(--good); }
     .check.bad { border-color: var(--danger); color: var(--danger); }
-    pre { background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding: 12px;
-      overflow-x:auto; font-family:var(--mono); font-size:12px; line-height:1.7; direction:ltr;
-      text-align:left; max-height:400px; }
+    .check .ic { width: 16px; height: 16px; margin-inline-end: 8px; }
+    pre { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.7; direction: ltr;
+      text-align: left; max-height: 400px; }
 
-    .status { font-size:12px; font-weight:800; border-radius:999px; padding: 4px 12px; border:1px solid; }
+    .status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800;
+      border-radius: 999px; padding: 4px 12px; border: 1px solid; }
     .st-0{color:var(--sand);border-color:var(--sand)} .st-1{color:var(--info);border-color:var(--info)}
     .st-2{color:var(--tint);border-color:var(--tint)} .st-3{color:var(--good);border-color:var(--good)}
     .st-4{color:var(--danger);border-color:var(--danger)}
-    .order { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding: 16px;
-      display:flex; flex-wrap:wrap; gap: 12px; align-items:center; }
-    .order .who { flex:1; min-width:180px; }
-    .order .who b { display:block; font-size:15px; }
-    .order .who span { font-size:12.5px; color:var(--muted); display:block; }
-    .order .amount { font-weight:800; font-variant-numeric:tabular-nums; }
-    .orders { display:flex; flex-direction:column; gap: 12px; }
+    .btn.sm.on { background: var(--tint-strong); border-color: var(--tint-strong); color: var(--sand-vivid); }
+    .orders { display: flex; flex-direction: column; gap: 12px; }
+    .order { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .order .who { flex: 1; min-width: 180px; }
+    .order .who b { display: block; font-size: 16px; }
+    .order .who > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+    .order .who .ic { width: 14px; height: 14px; color: var(--tint); }
+    .order .amount { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
     /* social centre: a card that carries a block of copyable text. Only a
        handle or a path is set LTR-isolated — Arabic copy keeps the page's own
        direction, and a bidi-neutral character at the edge of a Latin run
        otherwise resolves against it. */
-    .soc { background:var(--panel); border:1px solid var(--border); border-radius:14px;
-      padding: 16px; display:flex; flex-direction:column; gap: 8px; }
-    .soc .head { display:flex; align-items:center; gap: 8px; flex-wrap:wrap; }
-    .soc .head b { font-size:15px; }
-    .soc .head .btn { margin-inline-start:auto; }
-    .soc .val { font-weight:700; color:var(--tint); direction:ltr; unicode-bidi:isolate; }
-    .soc p { margin:0; font-size:13.5px; line-height:1.85; white-space:pre-line; }
-    .soc .tags { font-size:13px; color:var(--muted); line-height:1.9; }
+    .soc { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .soc .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .soc .head b { font-size: 16px; }
+    .soc .head .btn { margin-inline-start: auto; }
+    .soc .val { font-weight: 700; color: var(--tint); direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
+    .soc p { margin: 0; font-size: 14px; line-height: 1.85; white-space: pre-line; }
+    .soc .tags { font-size: 13px; color: var(--muted); line-height: 1.9; }
     /* Only a Latin run gets the mono, LTR treatment. Arabic hashtags set that
-       way came out stretched with the # on the wrong side — the neutral #
-       resolves by what follows it, the same defect that printed «ce1925#». */
-    .soc .tags.ltr { direction:ltr; unicode-bidi:isolate; text-align:start;
-      font-family:var(--mono); }
+       way came out stretched with the # on the wrong side. */
+    .soc .tags.ltr { direction: ltr; unicode-bidi: isolate; text-align: start; font-family: var(--mono); }
     /* A Latin measurement inside an Arabic sentence or cell: without an
-       isolate, «1200×630» is two LTR runs laid out right-to-left and reads
-       back as «630×1200» — a different size. */
-    .ltr { direction:ltr; unicode-bidi:isolate; }
-    code { font-family:var(--mono); font-size:12.5px; direction:ltr; unicode-bidi:isolate;
-      background:var(--panel-2); border:1px solid var(--border); border-radius:6px; padding: 1px 4px; }
+       isolate, «1200×630» reads back as «630×1200» — a different size. */
+    .ltr { direction: ltr; unicode-bidi: isolate; }
+    code { font-family: var(--mono); font-size: 12px; direction: ltr; unicode-bidi: isolate;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 1px 4px; overflow-wrap: anywhere; }
 
     /* the link between modules, stated rather than implied */
-    .flow { background:var(--panel); border:1px solid var(--border); border-radius:14px;
-      padding: 16px 16px; margin-top: 12px; }
-    .flow h3 { margin: 0 0 8px; font-size:14.5px; }
-    .flow .line { display:flex; align-items:center; gap: 8px; flex-wrap:wrap;
-      padding: 8px 0; border-bottom:1px solid var(--border); font-size:13px; }
-    .flow .line:last-child { border-bottom: 0; }
-    .flow .src { font-weight:700; color:var(--tint); }
-    .flow .arrow { color: var(--muted); }
-    .flow .dst { color: var(--muted); }
-    .flow .val { margin-inline-start:auto; font-weight:800; font-variant-numeric:tabular-nums; }
-    .note { font-size:12.5px; color:var(--muted); line-height:1.75; margin: 8px 0 0; }
+    .flow { border-top: 2px solid var(--text); padding-top: 12px; margin-top: 32px; }
+    .flow h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+    .flow .line { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap;
+      padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .flow .line .ico { width: 36px; height: 36px; }
+    .flow .line .ico .ic { width: 24px; height: 24px; }
+    .flow .src { font-weight: 800; }
+    .flow .arrow, .flow .dst { color: var(--muted); }
+    .flow .val { margin-inline-start: auto; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--tint); }
 
-    #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(16px);
-      background:var(--tint-strong); color:#fff; padding: 8px 16px; border-radius:999px;
-      font-size:13.5px; font-weight:700; opacity:0; pointer-events:none; transition:.2s; z-index:80; }
-    #toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
-
-    /* ═══════ mobile: the unified system behaves like an installed app ═══════
-       The tab strip moves to a fixed bottom bar within thumb reach, inputs hold
-       16px so iOS does not zoom the page on focus, controls grow to a 44px
-       touch target, and the bar respects the home-indicator safe area. */
     @media (max-width: 640px) {
-      .topbar { position: static; }              /* only the bottom bar is fixed */
-      nav.tabs { position: fixed; bottom: 0; inset-inline: 0; z-index: 30;
-        border-bottom: 0; border-top: 1px solid var(--border); padding: 0;
-        background: var(--panel);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-        box-shadow: 0 -1px 8px rgba(11, 18, 32, .06); }
-      nav.tabs button { flex: 1; border-bottom: 0; border-top: 2px solid transparent;
-        font-size: 12px; padding: 8px 4px 12px; min-height: 52px; }
-      nav.tabs button.on { border-top-color: var(--tint); }
-      main { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-      footer.site { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-      input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
-      .btn { min-height: 44px; }
-      .btn.sm { min-height: 36px; }              /* inline row actions stay compact */
-      .tile .n { font-size: 21px; }
-      main { padding-top: 12px; }
-      h2 { margin-top: 20px; }
-      /* when the flow line wraps, the amount takes its own full row at the
-         reading start instead of hanging at the line-box's far edge */
+      h2 { margin-top: 24px; }
+      /* when the flow line wraps, the amount takes its own full row */
       .flow .val { margin-inline-start: 0; flex-basis: 100%; }
     }
 
@@ -302,8 +348,8 @@
        the application: chrome, forms, filters and row actions come off the page,
        and the tables lose their scroll box so nothing is clipped. */
     @media print {
-      .topbar, nav.tabs, footer.site, #toast, .row, form,
-      button, .btn, .empty { display: none !important; }
+      .topbar, nav.tabs, .sadu, footer, #toast, .row, form,
+      button, .btn, .empty, .eyebrow { display: none !important; }
       main { max-width: none; padding: 0; }
       .tab { display: block !important; }          /* print what is on screen */
       .tab:not(.on) { display: none !important; }
@@ -313,7 +359,8 @@
       td:last-child, th:last-child { display: none; }   /* the actions column */
       .tile { break-inside: avoid; }
       h2 { margin: 8px 0 6px; }
-      body { background: #fff; }
+      h2.title { font-size: 22px; }
+      body { background: var(--bg); }
     }
   </style>
 <script>
@@ -347,31 +394,57 @@
 </script>
 </head>
 <body>
+  <!-- icons:start (design/icons.py) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-anchor" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 0L13.5 0L15.5 2L15.5 3L8.5 3L8.5 2ZM15.5 4L15.5 6L14.5 7L9.5 7L8.5 6L8.5 4ZM11 4L13 4L13 5L11 5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 11L10.5 8L13.5 8L13.5 11ZM10.5 15L10.5 12L13.5 12L13.5 15ZM10.5 19L10.5 16L13.5 16L13.5 19ZM10.5 20L13.5 20L13.5 23L10.5 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 9L19 9L19 11L5 11Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0.3 15L0 12L6 12L4 14L4.5 15L19.5 15L20 14L18 12L24 12L23.7 15ZM0.4 16L5 16L5.5 17L10.5 19L13.5 19L18.5 17L19 16L23.6 16L23.5 17L21.75 19L2.25 19L0.5 17ZM20.88 20L20 21L14 23L10 23L4 21L3.12 20Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 19L0 16L6 16L6 19ZM0 20L6 20L6 23L0 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 11L9 9L15 9L15 11ZM9 15L9 12L15 12L15 15ZM9 19L9 16L15 16L15 19ZM9 20L15 20L15 23L9 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M18 3L18 0L24 0L24 3ZM18 7L18 4L24 4L24 7ZM18 11L18 8L24 8L24 11ZM18 15L18 12L24 12L24 15ZM18 19L18 16L24 16L24 19ZM18 20L24 20L24 23L18 23Z"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 3L3 0L15 0L18 3ZM13 3L13 0L15 0L15 3ZM3 7L3 4L19 4L21 6L21 7ZM13 7L13 4L15 4L15 6L21 6L21 7ZM3 11L3 8L21 8L21 11ZM3 15L3 12L21 12L21 15ZM11 15L11 12L13 12L13 15ZM15 15L15 12L17 12L17 15ZM3 19L3 16L21 16L21 19ZM7 19L7 16L9 16L9 19ZM11 19L11 16L13 16L13 19ZM15 19L15 16L17 16L17 19ZM3 20L21 20L21 23L3 23Z"/></symbol>
+    <symbol id="i-delivery" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 7L0 4L14 4L14 7ZM0 11L0 8L14 8L14 11ZM0 15L0 12L14 12L14 15ZM0 16L14 16L14 17L0 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M15.5 11L15.5 9L20 9L22 11ZM15.5 15L15.5 12L23 12L24 13L24 15ZM17 12L20 12L22 14L17 14ZM15.5 16L24 16L24 17L15.5 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 16L8 16L9 17L9 19L2 19L2 17ZM4.5 19L4.5 18L6.5 18L6.5 19ZM9 20L9 21L7 23L4 23L2 21L2 20Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 16L21 16L22 17L22 19L15 19L15 17ZM17.5 19L17.5 18L19.5 18L19.5 19ZM22 20L22 21L20 23L17 23L15 21L15 20Z"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14.14 3L17 1L21 1L21 3ZM8.43 7L12.71 4L21 4L21 7ZM2 11L2 8L7 8L7 8L21 8L21 11ZM2 12L21 12L21 15L7 15L7 15L2 15ZM21 16L21 19L12.71 19L8.43 16ZM21 20L21 22L17 22L14.14 20Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 19L6.25 16L11.12 16L11.5 19ZM7.25 20L11.62 20L12 23L8 23Z"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 3L7 0L17 0L20 3ZM3 4L21 4L23 6L23 7L1 7L1 6ZM7 7L7 5L10 5L10.5 7ZM23 8L23 11L1 11L1 8ZM7 8L10.75 8L11 9L9.5 10.5L10 11L8 11L8 11L7 8ZM23 12L23 15L23 15L1 15L1 15L1 12ZM11 12L13.5 14.5L15 13L18 14L18 15L12 15L9 12ZM22 16L19 19L5 19L2 16ZM18 16L18 17L16 17L13 16L13 16ZM18 20L17 21L7 21L6 20Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1.5 19L2.62 16L4 16L7 19ZM1.12 20L8 20L8 20L0 23Z"/></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 3L5 0L19 0L22 3ZM1 4L23 4L24 5L24 7L0 7L0 5ZM5 4L19 4L21 6L21 7L3 7L3 6ZM24 8L24 11L0 11L0 8ZM21 8L21 11L3 11L3 8ZM24 12L24 15L0 15L0 12ZM21 12L21 15L3 15L3 12ZM24 16L24 18L23 19L1 19L0 18L0 16ZM21 16L21 17L19 19L5 19L3 17L3 16ZM22 20L19 23L5 23L2 20Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 7L10 6L14 6L15 7ZM8 8L16 8L17 9L17 11L7 11L7 9ZM11 9L13 9L14 10L14 11L10 11L10 10ZM17 12L17 14L16 15L8 15L7 14L7 12ZM14 12L14 13L13 14L11 14L10 13L10 12ZM15 16L14 17L10 17L9 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 4L19 4L19 5L16 5Z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 4L23 4L24 5L24 7L0 7L0 5ZM6.44 7L3.11 4L6.17 4L9.67 7L14.33 7L17.83 4L20.89 4L17.56 7ZM24 8L24 11L0 11L0 8ZM10.89 11L7.56 8L10.83 8L12 9L13.17 8L16.44 8L13.11 11ZM24 12L24 15L0 15L0 12ZM24 16L24 18L23 19L1 19L0 18L0 16Z"/></symbol>
+    <symbol id="i-download-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 0L14 0L14 12L10 12Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 8L20 8L12 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 16L4 16L4 23L1 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 16L23 16L23 23L20 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 20L23 20L23 23L1 23Z"/></symbol>
+    <symbol id="i-print-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 0L18 0L18 7L6 7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 8L22 8L24 10L24 17L22 19L2 19L0 17L0 10ZM18 12L21 12L21 15L18 15ZM5 16L19 16L19 19L5 19Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 16L18 16L18 23L6 23Z"/></symbol>
+    <symbol id="i-refresh-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M13 2L8 2L2 8L2 15L8 21L16 21L22 15L22 12L18 12L18 14L14 17L10 17L6 13L6 10L10 6L13 6Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 0L22 4L12 9Z"/></symbol>
+    <symbol id="i-search-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 0L12 0L17 5L17 11L12 16L6 16L1 11L1 5ZM7 4L11 4L13.5 6.5L13.5 9.5L11 12L7 12L4.5 9.5L4.5 6.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 15L16 11L23 19L20 23Z"/></symbol>
+    <symbol id="i-eye-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 11.5L7 4L17 4L24 11.5L17 19L7 19ZM11 6L13 6L16 9L16 14L13 17L11 17L8 14L8 9Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 8L14 8L14 15L10 15Z"/></symbol>
+    <symbol id="i-check-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 12L5 8L9 12L19 2L23 6L9 20Z"/></symbol>
+    <symbol id="i-warning-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 0L24 23L0 23ZM10.5 8L13.5 8L13.5 15L10.5 15ZM10.5 17L13.5 17L13.5 19L10.5 19Z"/></symbol>
+    <symbol id="i-handset-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 1L8 1L10 8L7 11L13 17L16 14L23 16L23 22L19 23L12 21L3 12L1 5Z"/></symbol>
+    <symbol id="i-pin-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 23L4 12L4 6L9 0L15 0L20 6L20 12ZM11 4L13 4L15 6L15 10L13 12L11 12L9 10L9 6Z"/></symbol>
+    <symbol id="i-box-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 4L24 4L24 8L0 8Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 8L22 8L22 23L2 23ZM9 12L15 12L15 15L9 15Z"/></symbol>
+    <symbol id="i-delivery-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 3L14 3L14 17L0 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M15.5 9L20 9L24 13L24 17L15.5 17ZM17 12L20 12L22 14L17 14Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 15L7 15L9 17L9 21L7 23L4 23L2 21L2 17ZM4.5 18L6.5 18L6.5 20L4.5 20Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M17 15L20 15L22 17L22 21L20 23L17 23L15 21L15 17ZM17.5 18L19.5 18L19.5 20L17.5 20Z"/></symbol>
+  </svg>
+  <!-- icons:end -->
+
   <div class="topbar">
     <header>
       <div class="brand">
-        <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke-width=".8" d="M5.5 12.3 4.3 15.4l2.8-.5z"/><path fill="currentColor" stroke-width=".8" d="M18.5 12.3l1.2 3.1-2.8-.5z"/></svg></span>
+        <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
         <div><h1>النظام الموحد</h1><small>النوخذة — صافي · XBRL · التوصيل</small></div>
       </div>
       <nav class="site">
-        <a href="index.html">← المهلب كود</a>
-        <a href="nokhatha.html" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke-width=".8" d="M5.5 12.3 4.3 15.4l2.8-.5z"/><path fill="currentColor" stroke-width=".8" d="M18.5 12.3l1.2 3.1-2.8-.5z"/></svg> النوخذة</a>
+        <a href="index.html" class="wide">← المهلب كود</a>
+        <a href="nokhatha.html" class="btn">النوخذة</a>
       </nav>
     </header>
+    <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-top" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-top)"/></svg>
 
     <nav class="tabs" id="tabs">
-    <button data-tab="position" class="on">⚓ المركز المالي</button>
-    <button data-tab="safi">📊 صافي</button>
-    <button data-tab="xbrl">🧾 XBRL</button>
-    <button data-tab="delivery">🛵 التوصيل</button>
-    <button data-tab="social">📣 التواصل</button>
+    <button data-tab="position" class="on"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>المركز المالي</button>
+    <button data-tab="safi"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>صافي</button>
+    <button data-tab="xbrl"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg></span>XBRL</button>
+    <button data-tab="delivery"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span>التوصيل</button>
+    <button data-tab="social"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg></span>التواصل</button>
     </nav>
   </div>
 
   <main>
     <!-- ═══════════ combined position ═══════════ -->
     <section class="tab on" id="tab-position">
-      <h2>المركز المالي الموحد</h2>
+      <p class="eyebrow">Financial position</p>
+      <h2 class="title">المركز المالي</h2>
       <div class="tiles" id="pos-tiles"></div>
 
       <div class="flow" id="flow">
@@ -386,7 +459,8 @@
 
     <!-- ═══════════ SAFI ═══════════ -->
     <section class="tab" id="tab-safi">
-      <h2>المحفظة</h2>
+      <p class="eyebrow">Portfolio · SAFI</p>
+      <h2 class="title">المحفظة</h2>
       <div class="tiles" id="safi-tiles"></div>
 
       <h2>إضافة / تحديث سهم</h2>
@@ -401,10 +475,10 @@
       </form>
 
       <div class="row">
-        <button class="btn" id="safi-export">⬇ تصدير كشف CSV</button>
-        <button class="btn" id="safi-print">🖨 طباعة</button>
+        <button class="btn" id="safi-export"><svg class="ic" aria-hidden="true"><use href="#i-download-s"/></svg> تصدير كشف CSV</button>
+        <button class="btn" id="safi-print"><svg class="ic" aria-hidden="true"><use href="#i-print-s"/></svg> طباعة</button>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap cards">
         <table>
           <thead><tr>
             <th>الرمز</th><th>الشركة</th><th>الكمية</th><th>التكلفة (فلس)</th><th>السعر (فلس)</th>
@@ -418,7 +492,8 @@
 
     <!-- ═══════════ XBRL — الميزانية السنوية ═══════════ -->
     <section class="tab" id="tab-xbrl">
-      <h2>الميزانية السنوية — الإيداع الإلكتروني</h2>
+      <p class="eyebrow">Annual filing · XBRL</p>
+      <h2 class="title">الميزانية السنوية</h2>
       <p class="note" style="margin:0 0 12px">
         إعداد الميزانية السنوية للشركات في دولة الكويت وفق الإطار المعتمد لدى
         وزارة التجارة والصناعة (معايير IFRS): تُدخل البنود التفصيلية، والمجاميع
@@ -426,7 +501,7 @@
         XBRL. الاعتماد النهائي يتم عبر بوابة الوزارة.
       </p>
       <div class="row">
-        <button class="btn primary" id="xbrl-derive">⟳ احسب من النظام</button>
+        <button class="btn primary" id="xbrl-derive"><svg class="ic" aria-hidden="true"><use href="#i-refresh-s"/></svg> احسب من النظام</button>
         <span class="note" style="align-self:center">
           يملأ الاستثمارات المالية من صافي، والإيرادات من الطلبات المسلّمة.
         </span>
@@ -510,15 +585,15 @@
         <div class="check" id="xbrl-check">أدخل البنود ثم اضغط «افحص الميزانية».</div>
         <div id="xbrl-audit"></div>
         <div class="row">
-          <button class="btn" type="button" id="xbrl-validate">🔎 افحص الميزانية</button>
-          <button class="btn primary" type="submit">⬇ توليد وتنزيل XBRL</button>
-          <button class="btn" type="button" id="xbrl-preview">👁 معاينة</button>
+          <button class="btn" type="button" id="xbrl-validate"><svg class="ic" aria-hidden="true"><use href="#i-search-s"/></svg> افحص الميزانية</button>
+          <button class="btn primary" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-download-s"/></svg> توليد وتنزيل XBRL</button>
+          <button class="btn" type="button" id="xbrl-preview"><svg class="ic" aria-hidden="true"><use href="#i-eye-s"/></svg> معاينة</button>
         </div>
       </form>
       <pre id="xbrl-out" hidden></pre>
 
       <h2>التقارير المحفوظة</h2>
-      <div class="table-wrap">
+      <div class="table-wrap cards">
         <table>
           <thead><tr><th>المنشأة</th><th>السجل</th><th>النهاية</th><th>الأصول</th><th>الإيرادات</th><th>صافي الربح</th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
@@ -529,7 +604,8 @@
 
     <!-- ═══════════ Delivery ═══════════ -->
     <section class="tab" id="tab-delivery">
-      <h2>الطلبات</h2>
+      <p class="eyebrow">Delivery</p>
+      <h2 class="title">الطلبات</h2>
       <div class="tiles" id="del-tiles"></div>
 
       <h2>طلب جديد</h2>
@@ -544,7 +620,7 @@
       </form>
 
       <h2>المناديب</h2>
-      <form id="del-courier-form" style="grid-template-columns:2fr 1fr auto">
+      <form id="del-courier-form">
         <label>الاسم <input name="cname" required maxlength="80" placeholder="سالم" /></label>
         <label>الهاتف <input name="cphone" required maxlength="15" pattern="[0-9+ ]{7,15}" inputmode="tel" placeholder="9XXXXXXX" /></label>
         <button class="btn" type="submit">إضافة</button>
@@ -566,7 +642,8 @@
          follower counts and no engagement figures: this page cannot measure
          either without inventing it. -->
     <section class="tab" id="tab-social">
-      <h2>القنوات</h2>
+      <p class="eyebrow">Social</p>
+      <h2 class="title">القنوات</h2>
       <p class="note">
         هذه قنوات الشركة الحقيقية، وهي المصدر الوحيد. لا تُنشر قناة غيرها ولا
         يُستبدل رقم بآخر «مؤقت» — الأرقام هنا هي نفسها الظاهرة في الموقع وفي
@@ -580,7 +657,7 @@
         <code>design/</code>، فلا يمكن أن تنحرف عن الهوية. أعد تشغيل المولّد بعد
         أي تغيير في الشعار.
       </p>
-      <div class="table-wrap">
+      <div class="table-wrap cards">
         <table>
           <thead><tr><th>الأصل</th><th>المقاس</th><th>أين يُستخدم</th><th>المولّد</th></tr></thead>
           <tbody id="soc-assets"></tbody>
@@ -600,8 +677,11 @@
   </main>
 
   <footer class="site">
-    المهلب كود — Almuhallab Code · شركة برمجة وأنظمة · صُنع في الكويت<br />
-    <a href="index.html">الموقع</a> · <a href="nokhatha.html">نظام النوخذة</a>
+    <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-foot" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-foot)"/></svg>
+    <div class="foot">
+      المهلب كود — Almuhallab Code · شركة برمجة وأنظمة · صُنع في الكويت<br />
+      <a href="index.html">الموقع</a> · <a href="nokhatha.html">نظام النوخذة</a>
+    </div>
   </footer>
 
   <div id="toast"></div>
@@ -676,6 +756,10 @@
   function cleanTicker(s) { return String(s).toUpperCase().replace(/[^A-Z0-9.]/g, "").slice(0, 12); }
   function kwd(n) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
   function el(id) { return document.getElementById(id); }
+  /* an icon from the page's own sprite (design/icons.py); "-s" is the small solid form */
+  function ic(name, cls) {
+    return '<svg class="ic' + (cls ? " " + cls : "") + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  }
   var tT; function toast(m) { var t = el("toast"); t.textContent = m; t.classList.add("on");
     clearTimeout(tT); tT = setTimeout(function () { t.classList.remove("on"); }, 1800); }
 
@@ -757,10 +841,10 @@
       ["إجمالي الموارد (د.ك)", kwd(p.netWorth), "المحفظة + الإيراد", "", "p-net"]
     ]);
     el("flow-lines").innerHTML = [
-      ["صافي — القيمة السوقية", "الأصول غير المتداولة", kwd(p.nonCurrentAssets)],
-      ["التوصيل — الطلبات المسلّمة", "الإيرادات", kwd(p.revenue)]
+      ["صافي — القيمة السوقية", "الأصول غير المتداولة", kwd(p.nonCurrentAssets), "chart"],
+      ["التوصيل — الطلبات المسلّمة", "الإيرادات", kwd(p.revenue), "delivery"]
     ].map(function (r) {
-      return '<div class="line"><span class="src">' + esc(r[0]) + '</span>' +
+      return '<div class="line"><span class="ico">' + ic(r[3]) + '</span><span class="src">' + esc(r[0]) + '</span>' +
         '<span class="arrow">←</span><span class="dst">' + esc(r[1]) + ' في XBRL</span>' +
         '<span class="val">' + esc(r[2]) + ' د.ك</span></div>';
     }).join("");
@@ -780,10 +864,12 @@
       var cost = x.qty * x.cost / 1000, value = x.qty * x.price / 1000, pl = value - cost;
       var cls = pl > 0 ? "up" : (pl < 0 ? "down" : "");
       return "<tr>" +
-        '<td style="font-family:var(--mono)">' + esc(x.ticker) + "</td><td>" + esc(x.name) + "</td>" +
-        "<td>" + x.qty.toLocaleString("en-US") + "</td><td>" + x.cost + "</td><td>" + x.price + "</td>" +
-        "<td>" + kwd(value) + '</td><td class="' + cls + '">' + kwd(pl) + "</td>" +
-        '<td class="' + cls + '">' + (cost > 0 ? (pl / cost * 100).toFixed(1) : "0.0") + "%</td>" +
+        '<td data-label="الرمز" style="font-family:var(--mono);font-weight:800">' + esc(x.ticker) + "</td>" +
+        '<td data-label="الشركة">' + esc(x.name) + "</td>" +
+        '<td data-label="الكمية">' + x.qty.toLocaleString("en-US") + "</td>" +
+        '<td data-label="التكلفة (فلس)">' + x.cost + '</td><td data-label="السعر (فلس)">' + x.price + "</td>" +
+        '<td data-label="القيمة (د.ك)">' + kwd(value) + '</td><td data-label="الربح/الخسارة (د.ك)" class="' + cls + '">' + kwd(pl) + "</td>" +
+        '<td data-label="%" class="' + cls + '">' + (cost > 0 ? (pl / cost * 100).toFixed(1) : "0.0") + "%</td>" +
         '<td><button class="btn sm danger" data-del-safi="' + i + '">حذف</button></td></tr>';
     }).join("");
     el("safi-empty").style.display = h.length ? "none" : "block";
@@ -931,10 +1017,10 @@
     var diff = t.assets - (t.liab + t.eq), ok = Math.abs(diff) < 0.0005;
     var c = el("xbrl-check");
     c.className = "check " + (ok ? "ok" : "bad");
-    c.textContent = ok
-      ? "✔ القائمة متوازنة: الأصول (" + kwd(t.assets) + " د.ك) = الالتزامات + حقوق الملكية (" + kwd(t.liab + t.eq) + " د.ك)"
-      : "✘ غير متوازنة: الأصول " + kwd(t.assets) + " د.ك مقابل " + kwd(t.liab + t.eq) +
-        " د.ك — الفرق " + kwd(diff) + " د.ك";
+    c.innerHTML = ic(ok ? "check-s" : "warning-s") + (ok
+      ? "القائمة متوازنة: الأصول (" + kwd(t.assets) + " د.ك) = الالتزامات + حقوق الملكية (" + kwd(t.liab + t.eq) + " د.ك)"
+      : "غير متوازنة: الأصول " + kwd(t.assets) + " د.ك مقابل " + kwd(t.liab + t.eq) +
+        " د.ك — الفرق " + kwd(diff) + " د.ك");
 
     var TITLES = { err: "خطأ", warn: "تنبيه", sug: "اقتراح" };
     var COLORS = { err: "var(--danger)", warn: "var(--sand)", sug: "var(--tint)" };
@@ -945,7 +1031,7 @@
             '<br /><span class="note">↳ ' + esc(f.fix) + "</span></div>";
         }).join("")
       : (announce ? '<div class="check ok" style="margin:8px 0">لا ملاحظات — الميزانية جاهزة للتوليد والإيداع.</div>' : "");
-    if (ok && announce && !r.findings.length) toast("الميزانية سليمة ✔");
+    if (ok && announce && !r.findings.length) toast("الميزانية سليمة");
     return { ok: ok, errs: r.findings.filter(function (f) { return f.lvl === "err"; }).length };
   }
   el("xbrl-validate").addEventListener("click", function () { xvalidate(true); });
@@ -1045,15 +1131,15 @@
                  "-" + xf.period.value + "-" + xf.periodEnd.value + ".xml";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
-    renderXbrlHistory(); toast("تم توليد الملف وحفظ التقرير ✔");
+    renderXbrlHistory(); toast("تم توليد الملف وحفظ التقرير");
   });
   function renderXbrlHistory() {
     var reps = rd(K.reports, []); if (!Array.isArray(reps)) reps = [];
     el("xbrl-rows").innerHTML = reps.slice().reverse().map(function (r) {
       var profit = Number(r && r.profit) || 0;
-      return "<tr><td>" + esc((r && r.entity) || "—") + "</td><td>" + esc((r && r.crn) || (r && r.period) || "—") +
-        "</td><td>" + esc((r && r.periodEnd) || "—") + "</td><td>" + kwd(clamp(r && r.assets, 1e12)) +
-        "</td><td>" + kwd(clamp(r && r.revenue, 1e12)) + '</td><td class="' + (profit >= 0 ? "up" : "down") +
+      return '<tr><td data-label="المنشأة">' + esc((r && r.entity) || "—") + '</td><td data-label="السجل">' + esc((r && r.crn) || (r && r.period) || "—") +
+        '</td><td data-label="النهاية">' + esc((r && r.periodEnd) || "—") + '</td><td data-label="الأصول">' + kwd(clamp(r && r.assets, 1e12)) +
+        '</td><td data-label="الإيرادات">' + kwd(clamp(r && r.revenue, 1e12)) + '</td><td data-label="صافي الربح" class="' + (profit >= 0 ? "up" : "down") +
         '">' + (profit >= 0 ? "+" : "−") + kwd(Math.abs(profit)) + "</td></tr>";
     }).join("");
     el("xbrl-empty").style.display = reps.length ? "none" : "block";
@@ -1082,15 +1168,14 @@
     sel.value = keep;
     el("del-couriers").innerHTML = cs.length
       ? cs.map(function (c, i) {
-          return '<span class="status st-2">🛵 ' + esc(c.name) + " · " + esc(c.phone) +
+          return '<span class="status st-2">' + ic("delivery-s") + " " + esc(c.name) + " · " + esc(c.phone) +
                  ' <button class="btn sm danger" data-del-courier="' + i + '">×</button></span>';
         }).join("")
       : '<span class="note">لا توجد مناديب.</span>';
 
     el("del-filters").innerHTML = [-1].concat(STATUSES.map(function (_, i) { return i; }))
       .map(function (i) {
-        return '<button class="btn sm" data-filter="' + i + '"' +
-          (delFilter === i ? ' style="border-color:var(--tint);color:var(--tint)"' : "") + ">" +
+        return '<button class="btn sm' + (delFilter === i ? " on" : "") + '" data-filter="' + i + '">' +
           (i < 0 ? "الكل" : STATUSES[i]) + "</button>";
       }).join("");
 
@@ -1103,8 +1188,8 @@
         ? '<button class="btn sm danger" data-cancel="' + idx + '">إلغاء</button>' : "";
       return '<div class="order"><div class="who"><b>' + esc(o.customer) +
         ' <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">' + esc(o.id) + "</span></b>" +
-        "<span>📞 " + esc(o.phone) + " · 📍 " + esc(o.address) + "</span>" +
-        "<span>🍽 " + esc(o.items) + (o.courier ? " · 🛵 " + esc(o.courier) : "") + "</span></div>" +
+        "<span>" + ic("handset-s") + '<bdi dir="ltr">' + esc(o.phone) + "</bdi> · " + ic("pin-s") + esc(o.address) + "</span>" +
+        "<span>" + ic("box-s") + esc(o.items) + (o.courier ? " · " + ic("delivery-s") + esc(o.courier) : "") + "</span></div>" +
         '<div class="amount">' + kwd(o.amount) + ' د.ك</div><span class="status st-' + o.status + '">' +
         STATUSES[o.status] + "</span>" + adv + can + "</div>";
     }).join("");
@@ -1119,7 +1204,7 @@
                 amount: clamp(f.amount.value, 1e6), courier: f.courier.value, status: 0,
                 createdAt: new Date().toISOString() });
     if (!wr(K.orders, list)) { toast(STORAGE_FULL); return; }
-    f.reset(); renderAll(); toast("تمت إضافة الطلب ✔");
+    f.reset(); renderAll(); toast("تمت إضافة الطلب");
   });
   el("del-courier-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -1172,9 +1257,9 @@
   }
 
   var CHANNELS = [
-    ["واتساب", "+965 6589 4110", "https://wa.me/96565894110", "القناة الأولى — كل نموذج في الموقع ينتهي هنا"],
-    ["انستغرام", "@almuhallab.code", "https://www.instagram.com/almuhallab.code/", "صورة الحساب والأغلفة البارزة من مجلد الأصول"],
-    ["البريد", "hello@almuhallab-code.com", "mailto:hello@almuhallab-code.com", "للعروض والملفات الرسمية"]
+    ["واتساب", "+965 6589 4110", "https://wa.me/96565894110", "القناة الأولى — كل نموذج في الموقع ينتهي هنا", "whatsapp"],
+    ["انستغرام", "@almuhallab.code", "https://www.instagram.com/almuhallab.code/", "صورة الحساب والأغلفة البارزة من مجلد الأصول", "instagram"],
+    ["البريد", "hello@almuhallab-code.com", "mailto:hello@almuhallab-code.com", "للعروض والملفات الرسمية", "mail"]
   ];
 
   var ASSETS = [
@@ -1229,15 +1314,15 @@
   function renderSocial() {
     CLIP = [];
     el("soc-channels").innerHTML = CHANNELS.map(function (c) {
-      return '<div class="soc"><div class="head"><b>' + esc(c[0]) + '</b>' +
+      return '<div class="soc"><div class="head"><span class="ico">' + ic(c[4]) + '</span><b>' + esc(c[0]) + '</b>' +
         '<span class="val">' + esc(c[1]) + "</span>" + clipBtn(c[1]) + "</div>" +
         '<p class="note" style="margin:0">' + esc(c[3]) + "</p>" +
         '<div><a class="btn sm" href="' + esc(c[2]) + '" target="_blank" rel="noopener noreferrer">فتح القناة</a></div></div>';
     }).join("");
 
     el("soc-assets").innerHTML = ASSETS.map(function (a) {
-      return "<tr><td>" + esc(a[0]) + '</td><td><span class="ltr">' + esc(a[1]) + "</span></td><td>" +
-        esc(a[2]) + '</td><td><code>' + esc(a[3]) + "</code></td></tr>";
+      return '<tr><td data-label="الأصل">' + esc(a[0]) + '</td><td data-label="المقاس"><span class="ltr">' + esc(a[1]) + '</span></td><td data-label="أين يُستخدم">' +
+        esc(a[2]) + '</td><td data-label="المولّد"><code>' + esc(a[3]) + "</code></td></tr>";
     }).join("");
 
     el("soc-copy").innerHTML = COPY.map(function (c) {
@@ -1257,7 +1342,7 @@
      claims success when the copy actually happened. */
   function copyText(s) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(s).then(function () { toast("تم النسخ ✔"); },
+      navigator.clipboard.writeText(s).then(function () { toast("تم النسخ"); },
         function () { legacyCopy(s); });
       return;
     }
@@ -1271,7 +1356,7 @@
     var ok = false;
     try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
     document.body.removeChild(t);
-    toast(ok ? "تم النسخ ✔" : "تعذّر النسخ — حدّد النص وانسخه يدوياً");
+    toast(ok ? "تم النسخ" : "تعذّر النسخ — حدّد النص وانسخه يدوياً");
   }
   el("tab-social").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-clip]"); if (!b) return;

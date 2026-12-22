@@ -79,8 +79,49 @@ ICONS = {
               (21, 14), (16, 19), (8, 19), (3, 14)]],
             [rect(10.5, 18, 13.5, 23)],
             [rect(6, 21, 18, 23)]],
+    # ── the النوخذة screens ──
+    "download": [[rect(10, 0, 14, 12)], [[(4, 8), (20, 8), (12, 16)]],
+                 [rect(1, 16, 4, 23)], [rect(20, 16, 23, 23)], [rect(1, 20, 23, 23)]],
+    "upload": [[[(12, 0), (20, 8), (4, 8)]], [rect(10, 7, 14, 16)],
+               [rect(1, 16, 4, 23)], [rect(20, 16, 23, 23)], [rect(1, 20, 23, 23)]],
+    "print": [[rect(6, 0, 18, 7)], [oct_(0, 8, 24, 19, 2), rect(18, 12, 21, 15), rect(5, 16, 19, 19)],
+              [rect(6, 16, 18, 23)]],
+    "refresh": [[[(13, 2), (8, 2), (2, 8), (2, 15), (8, 21), (16, 21), (22, 15), (22, 12), (18, 12),
+                  (18, 14), (14, 17), (10, 17), (6, 13), (6, 10), (10, 6), (13, 6)]],
+                [[(12, 0), (22, 4), (12, 9)]]],
+    "search": [[oct_(1, 0, 17, 16, 5), oct_(4.5, 4, 13.5, 12, 2.5)],
+               [[(12, 15), (16, 11), (23, 19), (20, 23)]]],
+    "eye": [[[(0, 11.5), (7, 4), (17, 4), (24, 11.5), (17, 19), (7, 19)], oct_(8, 6, 16, 17, 3)],
+            [rect(10, 8, 14, 15)]],
+    "handset": [[[(2, 1), (8, 1), (10, 8), (7, 11), (13, 17), (16, 14), (23, 16), (23, 22), (19, 23),
+                  (12, 21), (3, 12), (1, 5)]]],
+    "pin": [[[(12, 23), (4, 12), (4, 6), (9, 0), (15, 0), (20, 6), (20, 12)], oct_(9, 4, 15, 12, 2)]],
+    "box": [[rect(0, 4, 24, 8)], [rect(2, 8, 22, 23), rect(9, 12, 15, 15)]],
+    "megaphone": [[[(2, 8), (7, 8), (17, 1), (21, 1), (21, 22), (17, 22), (7, 15), (2, 15)]],
+                  [[(6, 15), (11, 15), (12, 23), (8, 23)]]],
+    "warning": [[[(12, 0), (24, 23), (0, 23)], rect(10.5, 8, 13.5, 15), rect(10.5, 17, 13.5, 19)]],
+    "check": [[[(1, 12), (5, 8), (9, 12), (19, 2), (23, 6), (9, 20)]]],
+    "user": [[oct_(7, 0, 17, 11, 4)], [[(2, 23), (2, 17), (7, 12), (17, 12), (22, 17), (22, 23)]]],
+    "gear": [[oct_(4, 3.5, 20, 19.5, 5), oct_(9, 8, 15, 15, 2)], [rect(10, 0, 14, 4)],
+             [rect(10, 19, 14, 23)], [rect(0, 8, 4, 15)], [rect(20, 8, 24, 15)]],
 }
+
+# The company page's symbols, and which of them it also needs unsliced.
+HOME = ("globe", "phone", "cloud", "delivery", "chart", "report", "anchor", "lock", "mail",
+        "whatsapp", "instagram", "shield", "bolt", "send", "mic")
 SOLID = ("mail", "send", "whatsapp", "instagram")
+
+# The app screens carry their own sprite (each page stands alone), written
+# between the two markers. "-s" is the unsliced form, for 14-18px.
+APP = {
+    "nokhatha.html": ("anchor", "chart", "delivery", "report", "check-s", "warning-s", "download-s"),
+    "nizam.html": ("anchor", "chart", "report", "delivery", "megaphone", "whatsapp", "instagram",
+                   "mail", "download-s", "print-s", "refresh-s", "search-s", "eye-s", "check-s",
+                   "warning-s", "handset-s", "pin-s", "box-s", "delivery-s"),
+    "admin.html": ("anchor", "chart", "user", "delivery", "report", "gear", "refresh-s",
+                   "download-s", "upload-s", "warning-s"),
+}
+START, END = "<!-- icons:start (design/icons.py) -->", "<!-- icons:end -->"
 
 # The four service icons with a moving part are drawn inline in the page (a
 # `<use>` clone cannot be animated part by part): a still body and one part
@@ -158,15 +199,20 @@ def inline_body(name):
     return s
 
 
+def symbol(sid):
+    name, solid = (sid[:-2], True) if sid.endswith("-s") else (sid, False)
+    return f'<symbol id="i-{sid}" viewBox="0 0 24 24">{paths(ICONS[name], not solid)}</symbol>'
+
+
 def render(html):
-    """The page with every icon redrawn from the tables above."""
-    for name, layers in ICONS.items():
+    """The company page with every icon redrawn from the tables above."""
+    for name in HOME:
         pat = re.compile(rf'<symbol id="i-{name}" viewBox="[^"]*">.*?</symbol>', re.S)
         assert len(pat.findall(html)) == 1, f"symbol i-{name}"
-        new = f'<symbol id="i-{name}" viewBox="0 0 24 24">{paths(layers)}</symbol>'
+        new = symbol(name)
         if name in SOLID:
             html = re.sub(rf'\s*<symbol id="i-{name}-s" viewBox="[^"]*">.*?</symbol>', "", html, flags=re.S)
-            new += f'\n    <symbol id="i-{name}-s" viewBox="0 0 24 24">{paths(layers, False)}</symbol>'
+            new += "\n    " + symbol(name + "-s")
         html = pat.sub(lambda _: new, html)
     for name in INLINE:
         pat = re.compile(rf'(<svg class="ic" data-icon="{name}"[^>]*>).*?(</svg>)', re.S)
@@ -175,11 +221,26 @@ def render(html):
     return html
 
 
+def render_app(html, ids):
+    """An app page with its sprite rewritten between the markers."""
+    assert html.count(START) == 1 and html.count(END) == 1, "sprite markers"
+    sprite = ('\n  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">\n    '
+              + "\n    ".join(symbol(i) for i in ids) + "\n  </svg>\n  ")
+    return html[:html.index(START) + len(START)] + sprite + html[html.index(END):]
+
+
 if __name__ == "__main__":
-    now = PAGE.read_text(encoding="utf-8")
-    want = render(now)
+    pages = {PAGE: render}
+    pages.update({PAGE.parent / f: (lambda h, i=ids: render_app(h, i)) for f, ids in APP.items()})
+    stale = []
+    for path, draw in pages.items():
+        now = path.read_text(encoding="utf-8")
+        want = draw(now)
+        if now != want:
+            stale.append(path.name)
+            if "--check" not in sys.argv:
+                path.write_text(want, encoding="utf-8")
     if "--check" in sys.argv:
-        print("the icons are current" if now == want else "index.html's icons differ from design/icons.py")
-        sys.exit(0 if now == want else 1)
-    PAGE.write_text(want, encoding="utf-8")
-    print(f"{len(ICONS)} symbols and {len(INLINE)} inline icons written")
+        print("differs from design/icons.py: " + ", ".join(stale) if stale else "the icons are current")
+        sys.exit(1 if stale else 0)
+    print("icons written" + (f" to {', '.join(stale)}" if stale else " — nothing changed"))

@@ -64,188 +64,221 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
 
+    /* ═══════ the shell: the same on every النوخذة screen ═══════
+       The company page's look on the product's screens (owner's request,
+       2026-12-22): black masthead, a sadu band under it, large titles, figures
+       ruled rather than boxed, pill buttons, and icons drawn like the logo. */
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--tint); text-decoration: none; }
     button { font-family: var(--sans); cursor: pointer; }
+    h1, h2, h3 { line-height: 1.4; }
 
-    /* ---------- gate ---------- */
-    .gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-    .gate form {
-      width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px;
-    }
-    .gate .mark { color: #fff; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
-      background: linear-gradient(135deg, var(--sand-vivid), var(--tint-strong)); font-size: 22px; }
+    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
+      stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.25em; }
+    .ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+      background: var(--tint-strong); color: var(--sand-vivid); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+    .ico .ic { width: 28px; height: 28px; }
 
-    label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-    input, select {
-      background: var(--panel-2); border: 1px solid var(--border-input); border-radius: 9px;
-      color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); outline: none; width: 100%;
-    }
-    input:focus, select:focus { border-color: var(--tint); }
-    .err { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; margin: 0; }
-    .note { font-size: 12.5px; color: var(--muted); line-height: 1.75; margin: 0; }
-
-    .btn {
-      font-size: 13.5px; font-weight: 700; border-radius: 9px; padding: 12px 16px;
-      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-    }
-    .btn.primary { background: var(--tint-strong); border-color: transparent; color: #fff; }
-    .btn.danger { color: var(--danger); }
-    .btn.sm { padding: 6px 12px; font-size: 12px; }
-    @media (hover: hover) {
-      .btn:hover { opacity: .88; }
-    }
-    .btn:disabled { opacity: .45; cursor: not-allowed; }
-    .btn:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-
-    /* ---------- shell ---------- */
-    .shell { display: none; }
-    .shell.on { display: block; }
-    /* One shell for the whole site — header, nav and footer are identical on
-       every page; only what sits between them changes. */
-    /* The masthead is black on every page (the logo's black) — one
-       shell across the site. It is the only dark *surface*; everything below
-       stays white. White on --tint-strong measures 21:1. These app screens
-       keep their row layout so the nav and tabs stay within reach; the company
-       page centres its mark. */
-    header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px;
-      background: var(--tint-strong); border-bottom: 1px solid var(--on-bar-fill);
-      position: sticky; top: 0; z-index: 50; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: #fff; }
-    .brand .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-      font-size: 17px; background: var(--on-bar-fill); color: #fff; }
-    .brand h1 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.35; color: #fff; }
-    .brand small { display: block; font-weight: 500; font-size: 11px; color: var(--on-bar); }
-    nav.site { display: flex; gap: 4px; margin-inline-start: auto; flex-wrap: wrap; align-items: center; }
-    nav.site a { font-size: 13.5px; font-weight: 600; padding: 12px 16px;
-      border-radius: 9px; border: 1px solid transparent; }
-    nav.site a { color: #fff; }
+    header { display: flex; align-items: center; gap: 8px; min-height: 64px;
+      padding: 8px max(16px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); }
+    .brand .logo { display: grid; place-items: center; flex: none; }
+    .brand .logo .ic { width: 32px; height: 32px; }
+    .brand h1, .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
+    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
+    nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
+    nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
+      font-size: 14px; font-weight: 700; border-radius: 999px; border: 1px solid transparent;
+      color: var(--on-bar); background: transparent; }
+    header .btn { border-color: var(--on-bar-bd); }
+    header .btn.primary { background: var(--sand-vivid); border-color: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    header .btn.danger { color: var(--on-bar); }   /* the red is unreadable on black; the word carries it */
+    nav.site a.active { background: var(--on-bar-fill); }
     @media (hover: hover) {
       nav.site a:hover { background: var(--on-bar-fill); }
     }
-    nav.site .btn { color: #fff; border-color: var(--on-bar-bd); background: transparent; }
-    nav.site .btn.primary { background: #fff; color: var(--tint-strong); border-color: #fff; }
-    /* the brand red measures 1.6:1 on the black bar — unreadable. On this
-       surface the logout control is white like its neighbours; the word
-       خروج carries the meaning, and the danger red stays for in-page use. */
-    /* the refresh and logout controls sit directly in the header, outside
-       nav.site: on the black bar they invert too. The brand red measures
-       1.6:1 against this black, so خروج is outlined white here and the
-       danger red stays for in-page use. */
-    header > .btn, header > .btn.danger, nav.site .btn, nav.site .btn.danger {
-      background: transparent; color: #fff; border-color: var(--on-bar-bd); }
+    header a:focus-visible, header button:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+
+    /* the sadu band: under the masthead and at the head of the footer */
+    .sadu { display: block; flex: none; width: 100%; height: 14px; }
+    .sadu .bg { fill: var(--tint-strong); }
+    .sadu .am { fill: var(--sand-vivid); }
+    .sadu .wh { fill: var(--on-bar); }
+
+    main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 24px 20px 56px; flex: 1; }
+    h2.title { font-size: clamp(32px, 7vw, 48px); font-weight: 800; margin: 0 0 16px; }
+    h2 { font-size: 22px; font-weight: 800; margin: 32px 0 12px; }
+    .sub { color: var(--muted); margin: 0 0 16px; font-size: 16px; line-height: 1.8; }
+    .note { font-size: 14px; color: var(--muted); line-height: 1.8; margin: 8px 0 0; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+      font-family: var(--sans); font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
+      border-radius: 999px; border: 1px solid var(--border-input); background: var(--bg); color: var(--text); cursor: pointer; }
+    .btn.primary { background: var(--sand-vivid); border-color: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    .btn.danger { color: var(--danger); }
+    .btn.sm { min-height: 36px; padding: 4px 16px; font-size: 12px; }
+    .btn .ic { width: 16px; height: 16px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
     @media (hover: hover) {
-      header > .btn:hover, nav.site .btn:hover { background: var(--on-bar-fill); }
+      .btn:hover { opacity: .88; }
     }
-    header a:focus-visible, header button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    /* header and tabs travel together, so the tab strip needs no magic offset */
-    .topbar { position: sticky; top: 0; z-index: 20; }
+    .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+    label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    input, select { width: 100%; min-height: 44px; background: var(--panel-2); border: 1px solid var(--border-input);
+      border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); outline: none; }
+    input:focus, select:focus { border-color: var(--tint); }
+    input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; accent-color: var(--tint); }
+
+    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.9; background: var(--panel-2); }
+    footer .foot { padding: 16px 20px 24px; }
     /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
-    footer.site a { display: inline-block; padding: 6px 4px; }
-    footer.site { text-align: center; color: var(--muted); font-size: 12.5px; padding: 24px;
-      border-top: 1px solid var(--border); line-height: 1.9; }
+    footer a { display: inline-block; padding: 6px 4px; }
 
-    nav.tabs { display: flex; gap: 4px; padding: 0 20px; background: var(--panel);
-      border-bottom: 1px solid var(--border); overflow-x: auto; }
-    nav.tabs button {
-      background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
-      font-size: 14px; font-weight: 700; padding: 12px 12px; white-space: nowrap;
+    #toast { position: fixed; bottom: 16px; left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 32px);
+      transform: translateX(-50%) translateY(16px); background: var(--tint-strong); color: var(--on-bar);
+      padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s; }
+    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 640px) {
+      header { padding: 8px 12px; min-height: 60px; }
+      .brand small { display: none; }            /* the name carries the header */
+      nav.site .wide { display: none; }          /* also in the footer */
+      nav.site a, header .btn { padding: 8px 16px; }
+      main { padding: 16px 12px 56px; }
+      input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
     }
-    nav.tabs button.on { color: var(--tint); border-bottom-color: var(--tint); }
 
-    main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 56px; }
+    /* figures: ruled, big, and aligned with their labels */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); gap: 20px 12px; }
+    .tile { min-width: 0; background: var(--panel); border-top: 2px solid var(--text); padding: 12px 0 0; }
+    /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in an
+       RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
+       character and jumps to the other end of the number. */
+    .tile .n { font-size: clamp(20px, 5.6vw, 32px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums;
+      white-space: nowrap; direction: ltr; unicode-bidi: isolate; text-align: right; }
+    .tile .l { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .tile .sub { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.8; }
+    .pos { color: var(--good); } .neg { color: var(--danger); }
+
+    .table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
+    th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    /* a figure has no direction of its own: without this «-119.000» paints as «119.000-» */
+    td { unicode-bidi: plaintext; }
+    th { color: var(--muted); font-size: 12px; background: var(--panel-2); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+
+    /* the tabs: each with its icon; the open one wears the black tile */
+    nav.tabs { display: flex; gap: 4px; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 0 max(16px, calc((100% - 1020px) / 2)); }
+    nav.tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px;
+      background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--muted);
+      font-size: 14px; font-weight: 700; white-space: nowrap; }
+    nav.tabs .ico { width: 32px; height: 32px; background: var(--panel-2); color: var(--muted); }
+    nav.tabs .ico .ic { width: 22px; height: 22px; }
+    nav.tabs button.on { color: var(--text); border-bottom-color: var(--sand-vivid); }
+    nav.tabs button.on .ico { background: var(--tint-strong); color: var(--sand-vivid); }
     .tab { display: none; } .tab.on { display: block; }
-    h2 { font-size: 18px; margin: 24px 0 12px; }
-    h2:first-child { margin-top: 4px; }
 
-    .banner { background: var(--warn-bg); border: 1px solid var(--sand); color: var(--sand);
-      border-radius: 12px; padding: 12px 16px; font-size: 13px; line-height: 1.75; margin-bottom: 16px; }
+    /* on a phone a table row becomes a card: every column stays on screen */
+    @media screen and (max-width: 640px) {
+      .table-wrap.cards { overflow: visible; border: 0; border-radius: 0; }
+      .cards table, .cards tbody { display: block; min-width: 0; }
+      .cards thead { display: none; }
+      .cards tbody { display: flex; flex-direction: column; gap: 12px; }
+      .cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px;
+        border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+      .cards td { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
+      .cards td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--muted); }
+      .cards td:not([data-label])::before { content: none; }
+      .cards td:has(code), .cards td[data-label="أين يُستخدم"] { grid-column: 1 / -1; }
+    }
 
-    /* ---------- tiles ---------- */
-    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); gap: 12px; }
-    .tile { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; }
-    .tile .n { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
-    .tile .n small { font-size: 13px; font-weight: 700; color: var(--muted); margin-inline-start: 3px; }
+    /* the tab strip moves to the bottom of a phone, within thumb reach */
+    @media (max-width: 640px) {
+      .topbar { position: static; }              /* only the bottom bar is fixed */
+      nav.tabs { position: fixed; bottom: 0; inset-inline: 0; z-index: 30; gap: 0; overflow: visible; padding: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--border); }
+      nav.tabs button { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; min-height: 60px;
+        padding: 4px 0 8px; font-size: 12px; border-bottom: 0; border-top: 3px solid transparent; }
+      nav.tabs button.on { border-top-color: var(--sand-vivid); }
+      main { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+      footer { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+      #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
 
-    /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in a
-       .tile .n paints as «0.000+» — the leading + is a bidi-neutral character,
-       so in an RTL paragraph it resolves to the paragraph's direction and
-       jumps to the other end of the number. The value is right, the sign is
-       on the wrong side of it, and nothing about the markup says so. The
-       phone numbers in the footer were already isolated this way; the
-       financial figures were not. */
-    .tile .n { direction: ltr; unicode-bidi: isolate; }
-    .tile .l { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
-    .tile .sub { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+    .gate { flex: 1; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+    .gate form { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--border);
+      border-top: 4px solid var(--sand-vivid); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+    .gate .ico { width: 56px; height: 56px; }
+    .gate .ico .ic { width: 36px; height: 36px; }
+    .err { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; margin: 0; }
+    .gate .note { margin: 0; font-size: 13px; }
+    .gate .note .ic { width: 14px; height: 14px; margin-inline-end: 4px; color: var(--sand); }
+
+    .shell { display: none; }
+    .shell.on { display: flex; flex-direction: column; flex: 1; }
+    .topbar { position: sticky; top: 0; z-index: 20; }
+    h2:first-child { margin-top: 0; }
+
+    .banner { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-bg); border: 1px solid var(--sand);
+      color: var(--sand); border-radius: 12px; padding: 12px 16px; font-size: 13px; line-height: 1.8; margin-bottom: 20px; }
+    .banner .ic { width: 16px; height: 16px; margin-top: 4px; }
 
     /* ---------- charts ---------- */
-    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 12px; }
-    .fig { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 12px; }
-    .fig h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+    /* min(…, 100%): a bare 430px minimum pushed the page sideways on a phone */
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(430px, 100%), 1fr)); gap: 12px; }
+    .fig { min-width: 0; margin: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 12px; }
+    .fig h3 { margin: 0; font-size: 16px; font-weight: 800; }
     .fig .cap { margin: 4px 0 12px; font-size: 12px; color: var(--muted); }
     .fig .plot { direction: ltr; }
     .fig svg { width: 100%; height: auto; display: block; overflow: visible; }
     .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); }
-    .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-inline-end: 6px; vertical-align: -1px; }
+    .legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; margin-inline-end: 6px; vertical-align: -1px; }
     .empty-fig { padding: 24px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
     #tip {
       position: fixed; pointer-events: none; opacity: 0; transition: opacity .12s;
-      background: var(--panel); border: 1px solid var(--border-input); border-radius: 9px;
-      padding: 6px 12px; font-size: 12.5px; font-weight: 600; z-index: 60;
+      background: var(--panel); border: 1px solid var(--border-input); border-radius: 8px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; z-index: 60;
       box-shadow: 0 6px 20px rgba(0,0,0,.18); white-space: nowrap;
     }
     #tip.on { opacity: 1; }
     #tip b { font-variant-numeric: tabular-nums; }
 
-    /* ---------- tables ---------- */
+    .tile .n small { font-size: 13px; font-weight: 700; color: var(--muted); margin-inline-start: 3px; }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
     .toolbar input, .toolbar select { width: auto; min-width: 150px; }
-    .table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
-    th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--border); }
-    th { background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
     th.sortable { cursor: pointer; user-select: none; }
     @media (hover: hover) {
       th.sortable:hover { color: var(--tint); }
-    }
-    @media (hover: hover) {
       tbody tr:hover { background: var(--panel-3); }
     }
-    tr:last-child td { border-bottom: 0; }
     td.num { font-variant-numeric: tabular-nums; }
-    .pill { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 999px;
+    .pill { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 999px;
       padding: 4px 8px; border: 1px solid currentColor; }
-    .pos { color: var(--good); } .neg { color: var(--danger); } .dim { color: var(--muted); }
-    .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13.5px; }
-    .rowacts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dim { color: var(--muted); }
+    .rowacts { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px; }
-    .card h3 { margin: 0 0 8px; font-size: 14.5px; }
+    .check { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.85; }
+    .check.ok { border-color: var(--good); color: var(--good); }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; }
+    .card { min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+    .audit { max-height: 340px; overflow-y: auto; font-size: 13px; }
+    .audit div { padding: 6px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+    .audit time { color: var(--muted); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
 
-    .audit { max-height: 340px; overflow-y: auto; font-size: 12.5px; }
-    .audit div { padding: 6px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
-    .audit time { color: var(--muted); font-family: var(--mono); font-size: 11.5px; white-space: nowrap; }
-
-    #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(16px);
-      background: var(--tint-strong); color: #fff; padding: 8px 16px; border-radius: 999px;
-      font-size: 13.5px; font-weight: 700; opacity: 0; pointer-events: none; transition: .2s; z-index: 80; }
-    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* ═══════ mobile ═══════ */
     @media (max-width: 640px) {
-      header { padding: 8px 12px; }
-      .brand small { display: none; }
-      nav.site a { min-height: 44px; display: inline-flex; align-items: center; }
-      nav.tabs { padding: 0 8px; }
-      nav.tabs button { padding: 12px 8px; }
-      main { padding: 12px 12px 56px; }
-      input, select { font-size: 16px; }
-      .btn { min-height: 44px; }
-      .btn.sm { min-height: 34px; }
+      header .btn { padding: 8px 12px; }
+      .toolbar input, .toolbar select { flex: 1; min-width: 0; }
     }
   </style>
 <script>
@@ -280,13 +313,28 @@
 </head>
 <body>
 
+<!-- icons:start (design/icons.py) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-anchor" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 0L13.5 0L15.5 2L15.5 3L8.5 3L8.5 2ZM15.5 4L15.5 6L14.5 7L9.5 7L8.5 6L8.5 4ZM11 4L13 4L13 5L11 5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 11L10.5 8L13.5 8L13.5 11ZM10.5 15L10.5 12L13.5 12L13.5 15ZM10.5 19L10.5 16L13.5 16L13.5 19ZM10.5 20L13.5 20L13.5 23L10.5 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 9L19 9L19 11L5 11Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0.3 15L0 12L6 12L4 14L4.5 15L19.5 15L20 14L18 12L24 12L23.7 15ZM0.4 16L5 16L5.5 17L10.5 19L13.5 19L18.5 17L19 16L23.6 16L23.5 17L21.75 19L2.25 19L0.5 17ZM20.88 20L20 21L14 23L10 23L4 21L3.12 20Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 19L0 16L6 16L6 19ZM0 20L6 20L6 23L0 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 11L9 9L15 9L15 11ZM9 15L9 12L15 12L15 15ZM9 19L9 16L15 16L15 19ZM9 20L15 20L15 23L9 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M18 3L18 0L24 0L24 3ZM18 7L18 4L24 4L24 7ZM18 11L18 8L24 8L24 11ZM18 15L18 12L24 12L24 15ZM18 19L18 16L24 16L24 19ZM18 20L24 20L24 23L18 23Z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 3L11 0L13 0L16 3ZM7 4L17 4L17 4L17 7L17 7L7 7L7 7L7 4ZM16 8L13 11L11 11L8 8Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 15L7 12L17 12L20 15ZM2 19L2 17L3 16L21 16L22 17L22 19ZM2 23L2 20L22 20L22 23Z"/></symbol>
+    <symbol id="i-delivery" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 7L0 4L14 4L14 7ZM0 11L0 8L14 8L14 11ZM0 15L0 12L14 12L14 15ZM0 16L14 16L14 17L0 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M15.5 11L15.5 9L20 9L22 11ZM15.5 15L15.5 12L23 12L24 13L24 15ZM17 12L20 12L22 14L17 14ZM15.5 16L24 16L24 17L15.5 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 16L8 16L9 17L9 19L2 19L2 17ZM4.5 19L4.5 18L6.5 18L6.5 19ZM9 20L9 21L7 23L4 23L2 21L2 20Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 16L21 16L22 17L22 19L15 19L15 17ZM17.5 19L17.5 18L19.5 18L19.5 19ZM22 20L22 21L20 23L17 23L15 21L15 20Z"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 3L3 0L15 0L18 3ZM13 3L13 0L15 0L15 3ZM3 7L3 4L19 4L21 6L21 7ZM13 7L13 4L15 4L15 6L21 6L21 7ZM3 11L3 8L21 8L21 11ZM3 15L3 12L21 12L21 15ZM11 15L11 12L13 12L13 15ZM15 15L15 12L17 12L17 15ZM3 19L3 16L21 16L21 19ZM7 19L7 16L9 16L9 19ZM11 19L11 16L13 16L13 19ZM15 19L15 16L17 16L17 19ZM3 20L21 20L21 23L3 23Z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.5 7L8.5 4L15.5 4L18.5 7ZM4.5 8L19.5 8L20 8.5L20 11L4 11L4 8.5ZM11 8L13 8L15 10L15 11L9 11L9 10ZM20 12L20 14.5L19.5 15L4.5 15L4 14.5L4 12ZM15 12L15 13L13 15L11 15L9 13L9 12ZM18.5 16L15.5 19L8.5 19L5.5 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 3L10 0L14 0L14 3Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 20L14 20L14 23L10 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 11L0 8L4 8L4 11ZM0 12L4 12L4 15L0 15Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 11L20 8L24 8L24 11ZM20 12L24 12L24 15L20 15Z"/></symbol>
+    <symbol id="i-refresh-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M13 2L8 2L2 8L2 15L8 21L16 21L22 15L22 12L18 12L18 14L14 17L10 17L6 13L6 10L10 6L13 6Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 0L22 4L12 9Z"/></symbol>
+    <symbol id="i-download-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 0L14 0L14 12L10 12Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 8L20 8L12 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 16L4 16L4 23L1 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 16L23 16L23 23L20 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 20L23 20L23 23L1 23Z"/></symbol>
+    <symbol id="i-upload-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 0L20 8L4 8Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 7L14 7L14 16L10 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 16L4 16L4 23L1 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 16L23 16L23 23L20 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 20L23 20L23 23L1 23Z"/></symbol>
+    <symbol id="i-warning-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 0L24 23L0 23ZM10.5 8L13.5 8L13.5 15L10.5 15ZM10.5 17L13.5 17L13.5 19L10.5 19Z"/></symbol>
+  </svg>
+  <!-- icons:end -->
+
 <!-- ============================ GATE ============================ -->
 <section class="gate" id="gate">
   <form id="gate-form" autocomplete="off">
     <div style="display:flex;align-items:center;gap:12px">
-      <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:22px;height:22px"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke-width=".8" d="M5.5 12.3 4.3 15.4l2.8-.5z"/><path fill="currentColor" stroke-width=".8" d="M18.5 12.3l1.2 3.1-2.8-.5z"/></svg></span>
+      <span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
       <div>
-        <div style="font-weight:800;font-size:17px">لوحة الإدارة</div>
+        <div style="font-weight:800;font-size:20px">لوحة الإدارة</div>
         <div style="font-size:12px;color:var(--muted)">إدارة النوخذة Console</div>
       </div>
     </div>
@@ -300,7 +348,7 @@
     <p class="err" id="gate-err"></p>
     <button class="btn primary" type="submit" id="gate-btn">دخول</button>
     <p class="note">
-      ⚠️ هذه اللوحة تدير البيانات المحفوظة على <b>هذا الجهاز</b> فقط. الحماية هنا
+      <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> هذه اللوحة تدير البيانات المحفوظة على <b>هذا الجهاز</b> فقط. الحماية هنا
       محلية وليست تحققاً من خادم — راجع SECURITY.md.
     </p>
     <p class="note"><a href="nokhatha.html" style="display:inline-block;padding:6px 4px">← العودة إلى النوخذة</a></p>
@@ -312,30 +360,32 @@
   <div class="topbar">
     <header>
       <div class="brand">
-        <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke-width=".8" d="M5.5 12.3 4.3 15.4l2.8-.5z"/><path fill="currentColor" stroke-width=".8" d="M18.5 12.3l1.2 3.1-2.8-.5z"/></svg></span>
+        <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
         <div><h1>لوحة الإدارة</h1><small>إدارة النوخذة — المهلب كود</small></div>
       </div>
       <nav class="site">
-        <a href="index.html">← المهلب كود</a>
-        <a href="nokhatha.html" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke-width=".8" d="M5.5 12.3 4.3 15.4l2.8-.5z"/><path fill="currentColor" stroke-width=".8" d="M18.5 12.3l1.2 3.1-2.8-.5z"/></svg> النوخذة</a>
+        <a href="index.html" class="wide">← المهلب كود</a>
+        <a href="nokhatha.html" class="wide">النوخذة</a>
       </nav>
-      <button class="btn" id="btn-refresh">↻ تحديث</button>
+      <button class="btn" id="btn-refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh-s"/></svg> تحديث</button>
       <button class="btn danger" id="btn-logout">خروج</button>
     </header>
+    <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-top" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-top)"/></svg>
 
     <nav class="tabs" id="tabs">
-    <button data-tab="overview" class="on">نظرة عامة</button>
-    <button data-tab="customers">العملاء</button>
-    <button data-tab="ops">العمليات</button>
-    <button data-tab="finance">المالية</button>
-      <button data-tab="settings">الإعدادات</button>
+    <button data-tab="overview" class="on"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>نظرة عامة</button>
+    <button data-tab="customers"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>العملاء</button>
+    <button data-tab="ops"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span>العمليات</button>
+    <button data-tab="finance"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg></span>المالية</button>
+      <button data-tab="settings"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></span>الإعدادات</button>
     </nav>
   </div>
 
   <main>
     <div class="banner">
-      البيانات أدناه مقروءة من تخزين هذا المتصفح. حسابات العملاء مشتركة عبر صفحات
-      الموقع، أما بيانات الخدمات (المحفظة، الطلبات، التقارير) فهي بيانات هذا الجهاز.
+      <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg>
+      <span>البيانات أدناه مقروءة من تخزين هذا المتصفح. حسابات العملاء مشتركة عبر صفحات
+      الموقع، أما بيانات الخدمات (المحفظة، الطلبات، التقارير) فهي بيانات هذا الجهاز.</span>
     </div>
 
     <!-- ---------------- OVERVIEW ---------------- -->
@@ -360,7 +410,7 @@
         <button class="btn" id="bulk-activate" disabled>تفعيل المحدد</button>
         <button class="btn danger" id="bulk-delete" disabled>حذف المحدد</button>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap cards">
         <table>
           <thead><tr>
             <th style="width:34px"><input type="checkbox" id="cust-all" style="width:auto" / aria-label="تحديد كل العملاء"></th>
@@ -384,7 +434,7 @@
         <input id="ops-q" aria-label="بحث في الطلبات" placeholder="بحث بالعميل أو رقم الطلب…" maxlength="80" />
         <select id="ops-status" aria-label="تصفية الطلبات حسب الحالة"><option value="">كل الحالات</option></select>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap cards">
         <table>
           <thead><tr>
             <th class="sortable" data-sort="id">الرقم</th>
@@ -400,7 +450,7 @@
         <div class="empty" id="ops-empty" hidden>لا توجد طلبات.</div>
       </div>
       <h2>أداء المناديب</h2>
-      <div class="table-wrap">
+      <div class="table-wrap cards">
         <table>
           <thead><tr><th>المندوب</th><th>الطلبات</th><th>تم التسليم</th><th>قيد التنفيذ</th><th>الإيراد (د.ك)</th></tr></thead>
           <tbody id="courier-rows"></tbody>
@@ -413,9 +463,9 @@
     <section class="tab" id="tab-finance">
       <h2>المحفظة — صافي</h2>
       <div class="tiles" id="safi-kpis"></div>
-      <div class="charts" style="margin-top:14px" id="safi-charts"></div>
+      <div class="charts" style="margin-top:12px" id="safi-charts"></div>
       <h2>تقارير XBRL</h2>
-      <div class="table-wrap">
+      <div class="table-wrap cards">
         <table>
           <thead><tr><th>المنشأة</th><th>الفترة</th><th>نهاية الفترة</th><th>الأصول</th><th>حقوق الملكية</th><th>الإيرادات</th><th>صافي الربح</th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
@@ -429,19 +479,19 @@
       <h2>الاشتراك</h2>
       <div class="check ok">النوخذة مجاني بالكامل — كل الوحدات مفتوحة لكل حساب مسجّل، بلا باقات ولا رسوم.</div>
 
-      <div class="grid2" style="margin-top:22px">
+      <div class="grid2" style="margin-top:24px">
         <div class="card">
           <h3>البيانات</h3>
           <p class="note" style="margin-bottom:12px">نسخة احتياطية كاملة لكل بيانات النوخذة على هذا الجهاز.</p>
           <div class="rowacts">
-            <button class="btn" id="btn-export">⬇ تصدير نسخة احتياطية</button>
-            <button class="btn" id="btn-import">⬆ استيراد</button>
+            <button class="btn" id="btn-export"><svg class="ic" aria-hidden="true"><use href="#i-download-s"/></svg> تصدير نسخة احتياطية</button>
+            <button class="btn" id="btn-import"><svg class="ic" aria-hidden="true"><use href="#i-upload-s"/></svg> استيراد</button>
             <button class="btn danger" id="btn-wipe">مسح كل البيانات</button>
           </div>
         </div>
         <div class="card">
           <h3>كلمة مرور المشرف</h3>
-          <form id="pw-form" autocomplete="off" style="display:flex;flex-direction:column;gap:10px">
+          <form id="pw-form" autocomplete="off" style="display:flex;flex-direction:column;gap:12px">
             <label>الحالية <input name="cur" type="password" required maxlength="128" /></label>
             <label>الجديدة (10 أحرف على الأقل) <input name="nw" type="password" required minlength="10" maxlength="128" /></label>
             <p class="err" id="pw-err"></p>
@@ -456,8 +506,11 @@
   </main>
 
   <footer class="site">
-    المهلب كود — Almuhallab Code · شركة برمجة وأنظمة · صُنع في الكويت<br />
-    <a href="index.html">الموقع</a> · <a href="nokhatha.html">نظام النوخذة</a>
+    <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-foot" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-foot)"/></svg>
+    <div class="foot">
+      المهلب كود — Almuhallab Code · شركة برمجة وأنظمة · صُنع في الكويت<br />
+      <a href="index.html">الموقع</a> · <a href="nokhatha.html">نظام النوخذة</a>
+    </div>
   </footer>
 </div>
 
@@ -804,10 +857,10 @@
       var badge = u.status === "active"
         ? '<span class="pill pos">نشط</span>' : '<span class="pill neg">موقوف</span>';
       return '<tr>' +
-        '<td><input type="checkbox" class="sel" data-email="' + esc(u.email) + '" style="width:auto"' + (selected[u.email] ? " checked" : "") + '/></td>' +
-        '<td>' + esc(u.name) + '</td><td>' + esc(u.email) + '</td>' +
-        '<td>' + badge + '</td>' +
-        '<td class="num">' + esc(d2(u.createdAt)) + '</td>' +
+        '<td data-label="تحديد"><input type="checkbox" class="sel" data-email="' + esc(u.email) + '" style="width:auto"' + (selected[u.email] ? " checked" : "") + '/></td>' +
+        '<td data-label="الاسم">' + esc(u.name) + '</td><td data-label="البريد">' + esc(u.email) + '</td>' +
+        '<td data-label="الحالة">' + badge + '</td>' +
+        '<td data-label="التسجيل" class="num">' + esc(d2(u.createdAt)) + '</td>' +
         '<td><div class="rowacts">' +
             '<button class="btn sm" data-act="toggle" data-email="' + esc(u.email) + '">' + (u.status === "active" ? "إيقاف" : "تفعيل") + '</button>' +
           '<button class="btn sm danger" data-act="del" data-email="' + esc(u.email) + '">حذف</button>' +
@@ -840,10 +893,10 @@
     });
     el("ops-rows").innerHTML = list.map(function (o) {
       var cls = o.status === 3 ? "pos" : (o.status === 4 ? "neg" : "dim");
-      return '<tr><td class="num">' + esc(o.id) + '</td><td>' + esc(o.customer) + '</td>' +
-        '<td>' + esc(o.address) + '</td><td>' + esc(o.items) + '</td><td>' + esc(o.courier || "—") + '</td>' +
-        '<td class="num">' + esc(kwd(o.amount)) + '</td>' +
-        '<td><span class="pill ' + cls + '">' + esc(STATUSES[o.status]) + '</span></td></tr>';
+      return '<tr><td data-label="الرقم" class="num">' + esc(o.id) + '</td><td data-label="العميل">' + esc(o.customer) + '</td>' +
+        '<td data-label="العنوان">' + esc(o.address) + '</td><td data-label="الطلب">' + esc(o.items) + '</td><td data-label="المندوب">' + esc(o.courier || "—") + '</td>' +
+        '<td data-label="المبلغ (د.ك)" class="num">' + esc(kwd(o.amount)) + '</td>' +
+        '<td data-label="الحالة"><span class="pill ' + cls + '">' + esc(STATUSES[o.status]) + '</span></td></tr>';
     }).join("");
     el("ops-empty").hidden = list.length > 0;
 
@@ -858,8 +911,8 @@
     var keys = Object.keys(byC);
     el("courier-rows").innerHTML = keys.map(function (c) {
       var v = byC[c];
-      return '<tr><td>' + esc(c) + '</td><td class="num">' + v.n + '</td><td class="num">' + v.done +
-             '</td><td class="num">' + v.live + '</td><td class="num">' + esc(kwd(v.rev)) + '</td></tr>';
+      return '<tr><td data-label="المندوب">' + esc(c) + '</td><td data-label="الطلبات" class="num">' + v.n + '</td><td data-label="تم التسليم" class="num">' + v.done +
+             '</td><td data-label="قيد التنفيذ" class="num">' + v.live + '</td><td data-label="الإيراد (د.ك)" class="num">' + esc(kwd(v.rev)) + '</td></tr>';
     }).join("");
     el("courier-empty").hidden = keys.length > 0;
   }
@@ -889,9 +942,9 @@
 
     var reps = rd(K.xbrl, []);
     el("xbrl-rows").innerHTML = reps.slice().reverse().map(function (r) {
-      return '<tr><td>' + esc(r.entity) + '</td><td>' + esc(r.period) + '</td><td class="num">' + esc(r.periodEnd) +
-        '</td><td class="num">' + esc(kwd(num(r.assets, 1e12))) + '</td><td class="num">' + esc(kwd(num(r.equity, 1e12))) +
-        '</td><td class="num">' + esc(kwd(num(r.revenue, 1e12))) + '</td><td class="num ' + (Number(r.profit) >= 0 ? "pos" : "neg") +
+      return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="الفترة">' + esc(r.period) + '</td><td data-label="نهاية الفترة" class="num">' + esc(r.periodEnd) +
+        '</td><td data-label="الأصول" class="num">' + esc(kwd(num(r.assets, 1e12))) + '</td><td data-label="حقوق الملكية" class="num">' + esc(kwd(num(r.equity, 1e12))) +
+        '</td><td data-label="الإيرادات" class="num">' + esc(kwd(num(r.revenue, 1e12))) + '</td><td data-label="صافي الربح" class="num ' + (Number(r.profit) >= 0 ? "pos" : "neg") +
         '">' + esc((Number(r.profit) >= 0 ? "+" : "−") + kwd(Math.abs(Number(r.profit) || 0))) + '</td></tr>';
     }).join("");
     el("xbrl-empty").hidden = reps.length > 0;
