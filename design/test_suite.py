@@ -1114,6 +1114,22 @@ def home_checks(pg):
             const w = r.querySelector('.wire').getBoundingClientRect();
             return Math.abs((n.top + n.height/2) - (w.top + w.height/2)) < 2;
           })"""))
+    pc = pg.context.browser.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW")
+    pp = pc.new_page()
+    pp.goto(f"{BASE}/index.html", wait_until="networkidle"); pp.wait_for_timeout(2000)
+    tops = pp.eval_on_selector_all(".fcol.sources .fnode",
+           "n=>n.map(e=>Math.round(e.getBoundingClientRect().top))")
+    check(S, "on a phone the two sources stand side by side, not in a chain",
+          len(tops) == 2 and tops[0] == tops[1], str(tops))
+    off = pp.evaluate("""[...document.querySelectorAll('.flowmap .wire')].map(w => {
+      const n = w.previousElementSibling
+             || w.parentElement.querySelector('.fnode');
+      const a = n.getBoundingClientRect(), b = w.getBoundingClientRect();
+      return Math.round(Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)));
+    })""")
+    check(S, "and every wire runs down from the middle of its box",
+          len(off) == 4 and max(off) <= 2, str(off))
+    pc.close()
     rm2 = pg.context.browser.new_context(reduced_motion="reduce", locale="ar-KW")
     rp3 = rm2.new_page()
     rp3.goto(f"{BASE}/index.html", wait_until="networkidle"); rp3.wait_for_timeout(400)

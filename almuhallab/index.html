@@ -372,11 +372,15 @@
     @media (max-width: 900px) {
       .flowmap { flex-direction: column; align-items: stretch; }
       .frow { flex-direction: column; align-items: stretch; }
-      .fcol.sources { display: flex; flex-direction: column; }
+      /* the two sources stay side by side: stacked, they read as a chain in
+         which صافي feeds التوصيل, and it does not — both feed the core */
+      .fcol.sources { flex-direction: row; }
+      .fcol.sources .frow { flex: 1 1 0; min-width: 0; }
+      .fcol.sources .fnode { flex: 1 0 auto; }
       .fnode b, .fnode span { white-space: normal; }
       /* a 20px dash in a 22px run showed one mark and read as a stray dot —
          the vertical wire needs a tighter pattern to read as a line at all */
-      .wire { min-height: 28px; height: 28px; width: 2px; align-self: center;
+      .wire, .frow .wire { flex: none; min-width: 0; min-height: 28px; height: 28px; width: 2px; align-self: center;
         background-image: linear-gradient(180deg, var(--tint) 0 50%, transparent 50% 100%);
         background-size: 2px 9px; background-repeat: repeat-y; opacity: .7; }
       html.motion .wire { animation: flowv .9s linear infinite; }
@@ -1053,7 +1057,7 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="649">649</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="651">651</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
