@@ -46,8 +46,8 @@ export default function Home() {
   const cats = [
     { id: 'men', to: '/shop/men', ...t.cats.men, tone: 'tile-men', tall: true, rtlArt: true },
     { id: 'women', to: '/shop/women', ...t.cats.women, tone: 'tile-women', tall: true, rtlArt: true },
-    { id: 'accessories', to: '/shop/accessories', ...t.cats.acc, tone: 'tile-acc' },
-    { id: 'outlet', to: '/shop', ...t.cats.outlet, tone: 'tile-outlet', badge: t.cats.discount },
+    { id: 'accessories', to: '/shop/accessories', ...t.cats.acc, tone: 'tile-acc', rtlArt: true },
+    { id: 'outlet', to: '/shop', ...t.cats.outlet, tone: 'tile-outlet', badge: t.cats.discount, rtlArt: true },
   ]
 
   return (
