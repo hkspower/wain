@@ -170,6 +170,7 @@
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
     a, button, summary { touch-action: manipulation; }
     p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
@@ -182,10 +183,10 @@
     .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
     .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px; inset-inline-start: calc(var(--x) - 4px); }
     .leg::before { margin-top: 1px; background: var(--viz-grid); }
-    .leg::after { background: var(--sand-vivid); clip-path: inset(0 0 calc(100% - var(--go, 1) * 100%) 0); transition: clip-path .35s ease-out; }
+    .leg::after { --go: inherit; background: var(--sand-vivid); transform: scaleY(var(--go, 1)); transform-origin: top; }
     .leg.last::before, .leg.last::after { bottom: 36px; }
     @media print {
-      .leg::after { clip-path: none; }
+      .leg::after { transform: none; }
     }
     .stop { position: relative; }
     .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background .18s ease, border-color .3s ease; }
@@ -286,10 +287,6 @@
     @media (hover: hover) {
       .fcols nav a:hover { color: var(--text); }
     }
-    @media (pointer: coarse) {
-      .fcols nav a { padding: 12px 0; }
-      .fcontact a { padding: 8px 0; min-height: 44px; }
-    }
     .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 16px 20px; background: var(--tint-strong); }
     .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 16px; }
     .fbrand p { margin: 8px 0 0; max-width: 34ch; }
@@ -301,6 +298,10 @@
       .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
+    @media (pointer: coarse) {
+      .fcols nav a { padding: 12px 0; }
+      .fcontact a { min-height: 44px; }
+    }
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
@@ -325,9 +326,7 @@
       .fcols { gap: 32px 16px; padding-block: 40px 32px; }
       .fcols > div { flex: 1 1 calc(50% - 16px); }
       .fcols .fbrand { flex: 1 1 100%; }
-      .fcontact a { min-height: 44px; }
-      .base { flex-direction: column; gap: 12px; text-align: center; }
-      .base > span:first-child { text-wrap: balance; }
+      .base { flex-direction: column; gap: 4px; text-align: center; }
       :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 900px) {
@@ -363,12 +362,23 @@
     .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
     .hero h1 { font-size: clamp(32px, 9vw, 80px); }
     .leg > .scene { margin: 16px 0 8px; }
+    @media (max-width: 640px) {
+      .dash { display: block; height: 0; overflow: hidden; }
+    }
     .stops { margin: 16px 0 0; padding: 0; list-style: none; }
     .stops li { padding: 12px 0; }
     .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
     .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: 1.75; }
     .stops li::before { top: 26px; }
     .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
+    @media (min-width: 900px) {
+      .what { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-auto-flow: dense; column-gap: 56px; align-items: start; }
+      .what > .section, .what > .sub { grid-column: 1 / -1; }
+      .what > .stops { grid-column: 1; }
+      .what > .scene { grid-column: 2; position: sticky; top: 96px; margin: 24px 0 0; }
+      .what > .scene { height: 300px; }
+      .what .bar { stroke-width: 3.6px; }
+    }
     .rows .row h3 { font-size: 18px; }
     .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 4px 24px; margin-top: 16px; }
     .other a { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 8px; }
@@ -450,14 +460,14 @@
         <li aria-current="page"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></li>
       </ol>
       <h1><span class="ar-only">تطبيقات<br />آيفون وأندرويد.</span><span class="en-only" lang="en">iPhone &amp;<br />Android apps.</span></h1>
-      <p class="lead"><span class="ar-only">من الفكرة على الورق إلى تطبيق منشور في المتجر باسمك. نتكفل بالتصميم والبرمجة والاختبار والنشر، ونبقى معك بعد الإطلاق للتحديثات.</span><span class="en-only" lang="en">From an idea on paper to a published app under your own name. We handle design, development, testing and store submission — and stay on for updates after launch.</span></p>
+      <p class="lead"><span class="ar-only">من الفكرة على الورق إلى تطبيق منشور في المتجر باسمك. نتكفل بالتصميم والبرمجة والاختبار والنشر، ونبقى معك بعد الإطلاق للتحديثات.</span><span class="en-only" lang="en">From an idea on paper to a published app under your own name. We handle design, development, testing and store submission — and stay on for updates after launch.</span></p>
       <ul class="marks"><li><span class="ar-only">آيفون وأندرويد</span><span class="en-only" lang="en">iPhone and Android</span></li><li><span class="ar-only">دفع كي نت</span><span class="en-only" lang="en">KNET payments</span></li><li><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></li></ul>
       <div class="leg first start"><b class="stop"><span class="ar-only">فكرتك</span><span class="en-only" lang="en">Your idea</span></b></div>
     </div>
   </section>
   <main id="main">
-    <section class="leg block">
-      <h2 class="section"><span class="ar-only">تطبيق كامل جاهز للنشر، مو نموذج أولي</span><span class="en-only" lang="en">A complete, store-ready app — not a prototype</span></h2>
+    <section class="leg what">
+      <h2 class="section"><span class="ar-only">تطبيق كامل جاهز للنشر، مو نموذج أولي</span><span class="en-only" lang="en">A complete, store-ready app<span class="dash"> — </span>not a prototype</span></h2>
       <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
               <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
               <path class="soft" d="M110 18h20"/>
@@ -471,7 +481,7 @@
       <ul class="stops">
         <li class="stop"><h3><span class="ar-only">iOS و Android</span><span class="en-only" lang="en">iOS and Android</span></h3><p><span class="ar-only">تطبيق واحد يشتغل على المنصتين بأداء أصلي، بدل ما تدفع مرتين على نسختين منفصلتين.</span><span class="en-only" lang="en">One app running natively on both platforms, instead of paying twice for two separate builds.</span></p></li>
         <li class="stop"><h3><span class="ar-only">واجهة عربية</span><span class="en-only" lang="en">Arabic interface</span></h3><p><span class="ar-only">التطبيق مصمم بالعربي من البداية مع دعم كامل للاتجاه RTL وخطوط عربية واضحة.</span><span class="en-only" lang="en">Designed in Arabic from the start, with full RTL support and clear Arabic typography.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">إشعارات</span><span class="en-only" lang="en">Push notifications</span></h3><p><span class="ar-only">إشعارات فورية للعروض والطلبات والتحديثات — أقوى قناة تواصل مع عميلك.</span><span class="en-only" lang="en">Instant notifications for offers, orders and updates — the strongest channel you have to reach a customer.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">إشعارات</span><span class="en-only" lang="en">Push notifications</span></h3><p><span class="ar-only">إشعارات فورية للعروض والطلبات والتحديثات — أقوى قناة تواصل مع عميلك.</span><span class="en-only" lang="en">Instant notifications for offers, orders and updates — the strongest channel you have to reach a customer.</span></p></li>
         <li class="stop"><h3><span class="ar-only">دفع إلكتروني</span><span class="en-only" lang="en">Payments</span></h3><p><span class="ar-only">ربط كي نت وبطاقات الدفع بشكل آمن، مع تتبع الطلبات والفواتير.</span><span class="en-only" lang="en">Secure KNET and card payment integration, with order tracking and invoices.</span></p></li>
         <li class="stop"><h3><span class="ar-only">لوحة تحكم</span><span class="en-only" lang="en">Admin dashboard</span></h3><p><span class="ar-only">لوحة عربية تدير منها المحتوى والمستخدمين والطلبات والإشعارات.</span><span class="en-only" lang="en">An Arabic dashboard to manage content, users, orders and notifications.</span></p></li>
         <li class="stop"><h3><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></h3><p><span class="ar-only">نجهّز الحسابات والأيقونات والصور والوصف، ونمشي معك خطوة بخطوة حتى القبول.</span><span class="en-only" lang="en">We prepare the accounts, icons, screenshots and copy, and walk the submission through to approval.</span></p></li>
@@ -498,7 +508,7 @@
         </details>
         <details class="card row" name="faq">
           <summary class="stop"><h3><span class="ar-only">التطبيق باسمي في المتجر؟</span><span class="en-only" lang="en">Is the app published under my name?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">نعم — التطبيق ينشر تحت حساب شركتك، والملكية الكاملة لك.</span><span class="en-only" lang="en">Yes — the app is published under your own developer account and you own it outright.</span></p></div>
+          <div class="body"><p><span class="ar-only">نعم — التطبيق ينشر تحت حساب شركتك، والملكية الكاملة لك.</span><span class="en-only" lang="en">Yes — the app is published under your own developer account and you own it outright.</span></p></div>
         </details>
         <details class="card row" name="faq">
           <summary class="stop"><h3><span class="ar-only">هل التطبيق يدعم كي نت؟</span><span class="en-only" lang="en">Does it support KNET?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -564,7 +574,7 @@
         </div>
       </div>
     </div>
-    <div class="base"><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود — جميع الحقوق محفوظة</span><span class="en-only" lang="en">Almuhallab Code — All rights reserved</span></span></div>
+    <div class="base"><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود — جميع الحقوق محفوظة</span><span class="en-only" lang="en">Almuhallab Code — All rights reserved</span></span></div>
   </footer>
   <script>
   (function () {

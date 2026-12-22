@@ -144,6 +144,7 @@
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
     a, button, label { touch-action: manipulation; }
     p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
       background: var(--bg); color: var(--text); font-family: var(--sans); }
@@ -244,6 +245,7 @@
     footer .foot { padding: 24px var(--side) calc(32px + env(safe-area-inset-bottom, 0px)); }
     /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
     footer a { display: inline-block; padding: 6px 4px; }
+    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }   /* a piece wraps whole */
 
     .toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
       transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar);
@@ -321,6 +323,10 @@
     .demo-banner { --line: 2px; --edge: var(--sand-vivid); padding: 12px 16px; margin-top: 32px; }
     .offline-banner { background: var(--sand-vivid); padding: 8px var(--side); font-weight: 600; justify-content: center; }
     .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; margin-top: 4px; }
+    /* a visitor who asks the device for less motion gets none of it */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 <script>
   /* Clickjacking. `frame-ancestors` is ignored in a <meta> CSP and
@@ -460,8 +466,8 @@
 
   <footer>
     <div class="foot">
-      النوخذة — النظام الموحد · أحد أنظمة <a href="index.html">المهلب كود — Almuhallab Code</a><br />
-      <a href="#/">الرئيسية</a> · <a href="#/pricing">الاشتراك</a> · صُنع في الكويت · <a href="admin.html" style="color:var(--muted)">لوحة الإدارة</a>
+      <p><span>النوخذة — النظام الموحد</span> <span>أحد أنظمة <a href="index.html">المهلب كود — Almuhallab Code</a></span></p>
+      <p><a href="#/">الرئيسية</a> <a href="#/pricing">الاشتراك</a> <span>صُنع في الكويت</span> <a href="admin.html" style="color:var(--muted)">لوحة الإدارة</a></p>
     </div>
   </footer>
 

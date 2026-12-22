@@ -43,6 +43,7 @@ OWN = """
     .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
     .hero h1 { font-size: clamp(32px, 9vw, 80px); }
     .leg > .scene { margin: 16px 0 8px; }
+    @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     /* what the service covers, and its steps: a stop each, the words beside it.
        Steps come in an order, so their stations carry the number. */
     .stops { margin: 16px 0 0; padding: 0; list-style: none; }
@@ -52,6 +53,16 @@ OWN = """
     .stops li::before { top: 26px; }
     .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px;
       border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
+    /* on a wide screen the drawing stands beside the stations it is about, and stays
+       in sight as they go by */
+    @media (min-width: 900px) {
+      .what { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-auto-flow: dense; column-gap: 56px; align-items: start; }
+      .what > .section, .what > .sub { grid-column: 1 / -1; }
+      .what > .stops { grid-column: 1; }
+      .what > .scene, .what > .chat { grid-column: 2; position: sticky; top: 96px; margin: 24px 0 0; }
+      .what > .scene { height: 300px; }
+      .what .bar { stroke-width: 3.6px; }
+    }
     .rows .row h3 { font-size: 18px; }
     .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 4px 24px; margin-top: 16px; }
     .other a { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 8px; }
@@ -75,14 +86,25 @@ def esc(s):
     return html.escape(s, quote=True).replace("&lt;br&gt;", "<br />")
 
 
-def two(p):
-    return f'<span class="ar-only">{esc(p[0])}</span><span class="en-only" lang="en">{esc(p[1])}</span>'
+def words(s):
+    """The words as the page shows them. A dash belongs to the line it ends: with a
+    plain space before it, it opened the next one, in a heading as in a sentence."""
+    return esc(s).replace(" — ", "\u00a0— ")
+
+
+def two(p, say=words):
+    return f'<span class="ar-only">{say(p[0])}</span><span class="en-only" lang="en">{say(p[1])}</span>'
+
+
+def title(s):
+    """A heading breaks at its dash on a phone, and there the break stands for it."""
+    return words(s).replace("\u00a0— ", '<span class="dash">\u00a0— </span>')
 
 
 def h1(p):
     def one(t):
         a, b = t.split("<br>")
-        return f'{esc(a)}<br />{esc(b)}'
+        return f'{words(a)}<br />{words(b)}'
     return f'<span class="ar-only">{one(p[0])}</span><span class="en-only" lang="en">{one(p[1])}</span>'
 
 
@@ -95,10 +117,10 @@ def drawing(key):
     return re.search(r'<svg class="scene".*?</svg>', row, re.S)[0]
 
 
-def section(head, inner, sid="", cls="leg "):
+def section(head, inner, sid="", cls="leg block"):
     lead = f'\n      <p class="sub">{two(head["lead"])}</p>' if "lead" in head else ""
-    return (f'    <section class="{cls}block"{f" id={chr(34)}{sid}{chr(34)}" if sid else ""}>\n      '
-            f'<h2 class="section">{two(head["title"])}</h2>{lead}\n{inner}\n    </section>\n')
+    return (f'    <section class="{cls}"{f" id={chr(34)}{sid}{chr(34)}" if sid else ""}>\n      '
+            f'<h2 class="section">{two(head["title"], title)}</h2>{lead}\n{inner}\n    </section>\n')
 
 
 def body(p):
@@ -169,16 +191,16 @@ def body(p):
     </div>
   </section>
   <main id="main">
-{section(p["what"], shown + chr(10) + f'      <ul class="stops">{chr(10)}{feats}{chr(10)}      </ul>', cls="leg ")}
+{section(p["what"], shown + chr(10) + f'      <ul class="stops">{chr(10)}{feats}{chr(10)}      </ul>', cls="leg what")}
 {section(p["how"], f'      <ol class="stops">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
 {section(p["faq"], f'      <div class="rows">{chr(10)}{faq}{chr(10)}      </div>')}
-{section(p["cta"], last, "contact", "leg last ")}
+{section(p["cta"], last, "contact", "leg last block")}
     <div class="channels">
 {channel(ask, "whatsapp", ["واتساب", "WhatsApp"], "+965 6589 4110")}
 {channel("https://instagram.com/almuhallab.code", "instagram", ["انستغرام", "Instagram"], "@almuhallab.code")}
 {channel("mailto:hello@almuhallab-code.com", "mail", ["البريد", "Email"], "hello@almuhallab-code.com")}
     </div>
-{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>', cls="")}  </main>
+{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>', cls="block")}  </main>
   <footer>
     <div class="fcols">
       <div class="fbrand">

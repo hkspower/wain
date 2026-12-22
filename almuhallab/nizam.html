@@ -135,6 +135,7 @@
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
     a, button, summary, label, select { touch-action: manipulation; }
     p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
       background: var(--bg); color: var(--text); font-family: var(--sans); }
@@ -237,6 +238,7 @@
     footer .foot { padding: 24px var(--side) 32px; }
     /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
     footer a { display: inline-block; padding: 6px 4px; }
+    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }   /* a piece wraps whole */
 
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
       transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar);
@@ -281,20 +283,28 @@
     /* ═══════ the tabs are the line itself ═══════
        Five stations in a row, the one you are at filled. Each button draws its own
        piece of the line behind its ring, so a tab can be added without a count. */
-    nav.tabs { display: flex; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--viz-grid);
-      padding: 0 max(var(--side), calc((100% - 1020px) / 2)); }
+    nav.tabs { --y: 24px; --pad: max(var(--side), calc((100% - 1020px) / 2)); position: relative; display: flex; overflow-x: auto;
+      padding: 0 var(--pad); background: var(--panel); border-bottom: 1px solid var(--viz-grid); }
     nav.tabs button { position: relative; isolation: isolate; flex: 1; min-width: 0; min-height: 72px; padding: 42px 4px 8px;
       background: transparent; border: 0; color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
-    nav.tabs button::before { content: ""; position: absolute; top: 24px; left: 50%; box-sizing: border-box; width: 18px; height: 18px;
+    nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px;
       transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    nav.tabs button::after { content: ""; position: absolute; z-index: -1; top: 21px; height: 6px; inset-inline: 0; background: var(--sand-vivid); }
+    nav.tabs button::after { content: ""; position: absolute; z-index: -1; top: calc(var(--y) - 3px); height: 6px; inset-inline: 0; background: var(--sand-vivid); }
     nav.tabs button:first-child::after { inset-inline-start: 50%; }
     nav.tabs button:last-child::after { inset-inline-end: 50%; }
     nav.tabs button.on { color: var(--text); font-weight: 800; }
-    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); }
+    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s .3s; }
+    /* the black station rides the line to the tab that was pressed; that tab's own
+       ring turns black only once it has arrived */
+    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, .1)); width: 24px; height: 24px;
+      margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start .32s cubic-bezier(.3, .7, .2, 1); }
     nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
     @media (hover: hover) { nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); } }
+    /* no tab is open until the script has drawn it: marked open in the markup, the
+       first one showed for half a second on a slow phone before the tab asked for,
+       and then jumped as its figures arrived. The footer waits with it. */
     .tab { display: none; } .tab.on { display: block; }
+    main:not(:has(.tab.on)) + footer { visibility: hidden; }
 
     /* ═══════ two lines become one: the money's own route ═══════
        صافي brings the portfolio, التوصيل brings the income, and they meet in the
@@ -359,13 +369,12 @@
     html { interpolate-size: allow-keywords; }
     .adder::details-content { height: 0; overflow: clip; transition: height .28s cubic-bezier(.2, .7, .3, 1), content-visibility .28s allow-discrete; }
     .adder[open]::details-content { height: auto; overflow: visible; }
-    @media (prefers-reduced-motion: reduce) { .adder::details-content { transition: none; } }
     .adder .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .adder[open] .chev { transform: rotate(90deg); }
     .adder[open] .ico { background: var(--sand-vivid); color: var(--tint-strong); }
     .adder .entry { margin: 20px 0 16px; }
     .adder, #del-log, #safi-list { scroll-margin-top: 168px; }
-    @media (max-width: 640px) { .adder, #del-log, #safi-list { scroll-margin-top: 88px; } }
+    @media (max-width: 640px) { .adder, #del-log, #safi-list { scroll-margin-top: calc(16px + var(--top)); } }
 
     /* a field that is wrong says so under itself, in Arabic */
     [aria-invalid="true"]:is(input, select) { --edge: var(--danger); --ring: var(--danger); }
@@ -408,12 +417,9 @@
 
     /* the line moves to the bottom of a phone, within thumb reach */
     @media (max-width: 640px) {
-      .topbar { position: static; }              /* only the bottom bar is fixed */
-      nav.tabs { position: fixed; bottom: 0; inset-inline: 0; z-index: 30; overflow: visible; padding: 0;
+      nav.tabs { --y: 20px; --pad: clamp(8px, 12.5vw - 32px, 16px); position: fixed; bottom: 0; inset-inline: 0; z-index: 30; overflow: visible;
         padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--viz-grid); }
       nav.tabs button { min-height: 64px; padding: 36px 0 8px; font-size: 12px; }
-      nav.tabs button::before { top: 20px; }
-      nav.tabs button::after { top: 17px; }
       main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
       footer { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
       #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
@@ -421,10 +427,19 @@
 
     /* header and tabs travel together, so the tab strip needs no magic offset */
     .topbar { position: sticky; top: 0; z-index: 20; }
+    /* on a phone only the bottom bar is fixed: the header leaves with the page and
+       its height goes to the records */
+    @media (max-width: 640px) { .topbar { position: static; } }
+    /* a phone on its side is 390px tall: the header leaves and the tabs stay */
+    @media (min-width: 641px) and (max-height: 500px) { .topbar { top: calc(-64px - var(--top)); } }
 
     form.entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: start; }
     .entry > .btn { grid-column: 1 / -1; justify-self: start; min-width: 200px; min-height: 48px; }
     @media (max-width: 640px) { .entry > .btn { justify-self: stretch; } }
+    /* a company's name is longer than a figure, and six tracks then fill the row */
+    @media (min-width: 641px) { label.long { grid-column: span 2; } }
+    /* two to a row on a phone, and the one left over takes a row of its own */
+    @media (max-width: 500px) { .entry > label:nth-of-type(odd):last-of-type { grid-column: 1 / -1; } }
     input[readonly] { opacity: .75; }
     input.derived { --fill: var(--panel-3); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
@@ -523,6 +538,11 @@
       h2 { margin: 8px 0 6px; }
       h2.title { font-size: 22px; }
     }
+    /* a visitor who asks the device for less motion gets none of it */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .adder::details-content { transition: none; }   /* on its own: a browser that does not know it drops the whole rule it is in */
+    }
   </style>
 <script>
   /* Clickjacking. `frame-ancestors` is ignored in a <meta> CSP and
@@ -592,7 +612,7 @@
     </header>
 
     <nav class="tabs" id="tabs">
-    <button data-tab="position" class="on">المركز المالي</button>
+    <button data-tab="position">المركز المالي</button>
     <button data-tab="safi">صافي</button>
     <button data-tab="xbrl">XBRL</button>
     <button data-tab="delivery">التوصيل</button>
@@ -602,7 +622,7 @@
 
   <main>
     <!-- ═══════════ combined position ═══════════ -->
-    <section class="tab on" id="tab-position">
+    <section class="tab" id="tab-position">
       <h2 class="title">المركز المالي <small>Financial position</small></h2>
       <div class="start" id="pos-start" hidden>
         <h3>ابدأ من هنا</h3>
@@ -646,9 +666,9 @@
       <details class="adder" id="safi-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="safi-add-title">إضافة سهم</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <form class="entry" id="safi-form">
-        <label>رمز السهم <input name="ticker" required maxlength="12" placeholder="مثال: NBK"
+        <label>رمز السهم <input name="ticker" required maxlength="12" placeholder="NBK"
           style="font-family:var(--mono);text-transform:uppercase" /></label>
-        <label>اسم الشركة <input name="name" required maxlength="80" placeholder="بنك الكويت الوطني" /></label>
+        <label class="long">اسم الشركة <input name="name" required maxlength="80" placeholder="البنك الوطني" /></label>
         <label>الكمية <input name="qty" type="number" min="1" step="1" required placeholder="1000" /></label>
         <label>متوسط التكلفة (فلس) <input name="cost" type="number" min="0" step="0.1" required placeholder="850" /></label>
         <label>السعر الحالي (فلس) <input name="price" type="number" min="0" step="0.1" required placeholder="900" /></label>
@@ -699,7 +719,7 @@
           <label>اسم الشركة كما في السجل <input name="entity" required maxlength="120" placeholder="شركة المهلب القابضة" /></label>
           <label>رقم السجل التجاري <input name="crn" required maxlength="10" pattern="[0-9]{3,10}" data-say="أرقام فقط، من 3 إلى 10"
             inputmode="numeric" placeholder="123456" style="font-family:var(--mono)" /></label>
-          <label>الكيان القانوني
+          <label class="long">الكيان القانوني
             <select name="legal">
               <option value="wll">ذات مسؤولية محدودة (ذ.م.م)</option>
               <option value="spc">شركة الشخص الواحد</option>
@@ -798,8 +818,8 @@
       <form class="entry" id="del-form">
         <label>اسم العميل <input name="customer" required maxlength="80" placeholder="أم محمد" /></label>
         <label>الهاتف <input name="phone" required maxlength="15" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
-        <label>العنوان <input name="address" required maxlength="160" placeholder="السالمية، قطعة 2" /></label>
-        <label>الطلب <input name="items" required maxlength="160" placeholder="مجبوس دجاج ×2" /></label>
+        <label>العنوان <input name="address" required maxlength="160" placeholder="السالمية، ق 2" /></label>
+        <label>الطلب <input name="items" required maxlength="160" placeholder="مجبوس ×2" /></label>
         <label>المبلغ (د.ك) <input name="amount" type="number" min="0" step="0.001" required placeholder="5.500" /></label>
         <label>المندوب <select name="courier" id="del-courier"><option value="">— بدون —</option></select></label>
         <button class="btn primary" type="submit">إضافة الطلب</button>
@@ -866,8 +886,8 @@
 
   <footer class="site">
     <div class="foot">
-      المهلب كود — Almuhallab Code · شركة برمجة وأنظمة · صُنع في الكويت<br />
-      <a href="index.html">الموقع</a> · <a href="nokhatha.html">نظام النوخذة</a>
+      <p><span>المهلب كود — Almuhallab Code</span> <span>شركة برمجة وأنظمة</span> <span>صُنع في الكويت</span></p>
+      <p><a href="index.html">الموقع</a> <a href="nokhatha.html">نظام النوخذة</a></p>
     </div>
   </footer>
 
@@ -1778,10 +1798,15 @@
     if (TABS.indexOf(t) < 0) t = "position";
     /* another tab is another page: it opens at its top, not at the depth the
        last one was left at */
-    if (!el("tab-" + t).classList.contains("on")) window.scrollTo(0, 0);
+    var was = document.querySelector(".tab.on");
+    if (was && was.id !== "tab-" + t) window.scrollTo(0, 0);
     TABS.forEach(function (x) { el("tab-" + x).classList.toggle("on", x === t); });
-    [].forEach.call(el("tabs").children, function (b) {
-      b.classList.toggle("on", b.getAttribute("data-tab") === t);
+    var tabs = el("tabs").children;
+    [].forEach.call(tabs, function (b, i) {
+      var on = b.getAttribute("data-tab") === t;
+      b.classList.toggle("on", on);
+      if (on) { b.setAttribute("aria-current", "page"); el("tabs").style.setProperty("--at", (i + .5) / tabs.length); }
+      else b.removeAttribute("aria-current");
     });
   }
   el("tabs").addEventListener("click", function (e) {

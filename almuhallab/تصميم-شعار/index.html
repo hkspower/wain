@@ -170,6 +170,7 @@
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
     a, button, summary { touch-action: manipulation; }
     p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
@@ -182,10 +183,10 @@
     .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
     .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px; inset-inline-start: calc(var(--x) - 4px); }
     .leg::before { margin-top: 1px; background: var(--viz-grid); }
-    .leg::after { background: var(--sand-vivid); clip-path: inset(0 0 calc(100% - var(--go, 1) * 100%) 0); transition: clip-path .35s ease-out; }
+    .leg::after { --go: inherit; background: var(--sand-vivid); transform: scaleY(var(--go, 1)); transform-origin: top; }
     .leg.last::before, .leg.last::after { bottom: 36px; }
     @media print {
-      .leg::after { clip-path: none; }
+      .leg::after { transform: none; }
     }
     .stop { position: relative; }
     .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background .18s ease, border-color .3s ease; }
@@ -284,10 +285,6 @@
     @media (hover: hover) {
       .fcols nav a:hover { color: var(--text); }
     }
-    @media (pointer: coarse) {
-      .fcols nav a { padding: 12px 0; }
-      .fcontact a { padding: 8px 0; min-height: 44px; }
-    }
     .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 16px 20px; background: var(--tint-strong); }
     .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 16px; }
     .fbrand p { margin: 8px 0 0; max-width: 34ch; }
@@ -299,6 +296,10 @@
       .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
+    @media (pointer: coarse) {
+      .fcols nav a { padding: 12px 0; }
+      .fcontact a { min-height: 44px; }
+    }
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
@@ -323,9 +324,7 @@
       .fcols { gap: 32px 16px; padding-block: 40px 32px; }
       .fcols > div { flex: 1 1 calc(50% - 16px); }
       .fcols .fbrand { flex: 1 1 100%; }
-      .fcontact a { min-height: 44px; }
-      .base { flex-direction: column; gap: 12px; text-align: center; }
-      .base > span:first-child { text-wrap: balance; }
+      .base { flex-direction: column; gap: 4px; text-align: center; }
       :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 900px) {
@@ -367,6 +366,13 @@
     .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: 1.75; }
     .stops li::before { top: 26px; }
     .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
+    @media (min-width: 900px) {
+      .what { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-auto-flow: dense; column-gap: 56px; align-items: start; }
+      .what > .section, .what > .sub { grid-column: 1 / -1; }
+      .what > .stops { grid-column: 1; }
+      .what > .scene { grid-column: 2; position: sticky; top: 96px; margin: 24px 0 0; }
+      .what > .scene { height: 300px; }
+    }
     .rows .row h3 { font-size: 18px; }
     .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 4px 24px; margin-top: 16px; }
     .other a { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 8px; }
@@ -448,13 +454,13 @@
         <li aria-current="page"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></li>
       </ol>
       <h1><span class="ar-only">شعار وهوية<br />تُتذكَّر.</span><span class="en-only" lang="en">A brand people<br />remember.</span></h1>
-      <p class="lead"><span class="ar-only">الشعار مو صورة تتعلق وخلاص — هو أول انطباع يأخذه عميلك عنك. نصمم لك شعاراً أصلياً وهوية كاملة تمشي معه على كل شي: الموقع، التطبيق، الفاتورة، والكيس.</span><span class="en-only" lang="en">A logo is not decoration — it is the first impression your customer forms of you. We design an original mark and a full identity that carries it across everything: site, app, invoice and packaging.</span></p>
+      <p class="lead"><span class="ar-only">الشعار مو صورة تتعلق وخلاص — هو أول انطباع يأخذه عميلك عنك. نصمم لك شعاراً أصلياً وهوية كاملة تمشي معه على كل شي: الموقع، التطبيق، الفاتورة، والكيس.</span><span class="en-only" lang="en">A logo is not decoration — it is the first impression your customer forms of you. We design an original mark and a full identity that carries it across everything: site, app, invoice and packaging.</span></p>
       <ul class="marks"><li><span class="ar-only">شعار أصلي</span><span class="en-only" lang="en">Original mark</span></li><li><span class="ar-only">دليل استخدام</span><span class="en-only" lang="en">Usage guide</span></li><li><span class="ar-only">ملفات مفتوحة</span><span class="en-only" lang="en">Open source files</span></li></ul>
       <div class="leg first start"><b class="stop"><span class="ar-only">فكرتك</span><span class="en-only" lang="en">Your idea</span></b></div>
     </div>
   </section>
   <main id="main">
-    <section class="leg block">
+    <section class="leg what">
       <h2 class="section"><span class="ar-only">ملفات جاهزة لكل استخدام، بدون ما ترجع لنا كل مرة</span><span class="en-only" lang="en">Files ready for every use, so you never have to come back for a re-export</span></h2>
       <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
               <rect class="soft" x="30" y="14" width="180" height="88" rx="2"/>
@@ -463,10 +469,10 @@
               <g class="rise"><path d="M184 40l14-14 8 8-14 14z"/><path d="M184 40l-4 12 12-4"/></g>
             </svg>
       <ul class="stops">
-        <li class="stop"><h3><span class="ar-only">شعار أصلي</span><span class="en-only" lang="en">Original mark</span></h3><p><span class="ar-only">شعار مرسوم خصيصاً لك — مو من بنك أشكال جاهزة ولا مولّد تلقائي.</span><span class="en-only" lang="en">A mark drawn specifically for you — not pulled from a stock library or spun out of a generator.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">شعار أصلي</span><span class="en-only" lang="en">Original mark</span></h3><p><span class="ar-only">شعار مرسوم خصيصاً لك — مو من بنك أشكال جاهزة ولا مولّد تلقائي.</span><span class="en-only" lang="en">A mark drawn specifically for you — not pulled from a stock library or spun out of a generator.</span></p></li>
         <li class="stop"><h3><span class="ar-only">نسخ متعددة</span><span class="en-only" lang="en">Multiple lockups</span></h3><p><span class="ar-only">نسخة أفقية وعمودية وأيقونة مربعة، بالعربي والإنجليزي، فاتح وغامق.</span><span class="en-only" lang="en">Horizontal, vertical and square icon versions, in Arabic and English, light and dark.</span></p></li>
         <li class="stop"><h3><span class="ar-only">ألوان وخطوط</span><span class="en-only" lang="en">Colour &amp; type</span></h3><p><span class="ar-only">لوحة ألوان بأكوادها وخطوط عربية وإنجليزية محددة لكل استخدام.</span><span class="en-only" lang="en">A colour palette with exact codes, plus defined Arabic and English typefaces for each use.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">ملفات مفتوحة</span><span class="en-only" lang="en">Source files</span></h3><p><span class="ar-only">SVG و PDF و PNG بجودات مختلفة — تفتح عند أي مطبعة أو مصمم.</span><span class="en-only" lang="en">SVG, PDF and PNG at multiple sizes — openable by any printer or designer.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">ملفات مفتوحة</span><span class="en-only" lang="en">Source files</span></h3><p><span class="ar-only">SVG و PDF و PNG بجودات مختلفة — تفتح عند أي مطبعة أو مصمم.</span><span class="en-only" lang="en">SVG, PDF and PNG at multiple sizes — openable by any printer or designer.</span></p></li>
         <li class="stop"><h3><span class="ar-only">دليل الاستخدام</span><span class="en-only" lang="en">Brand guide</span></h3><p><span class="ar-only">ملف يشرح المسافات والاستخدامات الممنوعة عشان الهوية تبقى ثابتة مع الوقت.</span><span class="en-only" lang="en">A short guide covering clear space and misuse rules so the identity stays consistent over time.</span></p></li>
         <li class="stop"><h3><span class="ar-only">مطبوعات</span><span class="en-only" lang="en">Collateral</span></h3><p><span class="ar-only">كرت شخصي، ترويسة، توقيع إيميل، وقوالب سوشيال ميديا جاهزة.</span><span class="en-only" lang="en">Business card, letterhead, email signature and ready social templates.</span></p></li>
       </ul>
@@ -479,7 +485,7 @@
         <li class="stop"><span class="no">1</span><h3><span class="ar-only">بحث</span><span class="en-only" lang="en">Research</span></h3><p><span class="ar-only">نفهم نشاطك وجمهورك ومنافسينك قبل ما نرسم أي خط.</span><span class="en-only" lang="en">We study your business, audience and competitors before drawing a single line.</span></p></li>
         <li class="stop"><span class="no">2</span><h3><span class="ar-only">اتجاهات</span><span class="en-only" lang="en">Directions</span></h3><p><span class="ar-only">نقدم لك اتجاهات تصميم مختلفة، وتختار الاتجاه الأقرب لك.</span><span class="en-only" lang="en">We present distinct design directions and you choose the one closest to you.</span></p></li>
         <li class="stop"><span class="no">3</span><h3><span class="ar-only">تنفيذ</span><span class="en-only" lang="en">Refine</span></h3><p><span class="ar-only">نطوّر الاتجاه المختار ونضبط تفاصيله حتى يوصل للشكل النهائي.</span><span class="en-only" lang="en">We develop the chosen direction and refine the details until it is right.</span></p></li>
-        <li class="stop"><span class="no">4</span><h3><span class="ar-only">تسليم</span><span class="en-only" lang="en">Deliver</span></h3><p><span class="ar-only">نسلّمك كل الملفات ودليل الاستخدام، وتصير الهوية ملكك بالكامل.</span><span class="en-only" lang="en">We hand over every file plus the brand guide — the identity is fully yours.</span></p></li>
+        <li class="stop"><span class="no">4</span><h3><span class="ar-only">تسليم</span><span class="en-only" lang="en">Deliver</span></h3><p><span class="ar-only">نسلّمك كل الملفات ودليل الاستخدام، وتصير الهوية ملكك بالكامل.</span><span class="en-only" lang="en">We hand over every file plus the brand guide — the identity is fully yours.</span></p></li>
       </ol>
     </section>
 
@@ -496,11 +502,11 @@
         </details>
         <details class="card row" name="faq">
           <summary class="stop"><h3><span class="ar-only">الملكية لي؟</span><span class="en-only" lang="en">Do I own the design?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">نعم — بعد التسليم الشعار والهوية ملكك بالكامل بكل ملفاتها المفتوحة.</span><span class="en-only" lang="en">Yes — after handover the logo and identity are entirely yours, with all source files.</span></p></div>
+          <div class="body"><p><span class="ar-only">نعم — بعد التسليم الشعار والهوية ملكك بالكامل بكل ملفاتها المفتوحة.</span><span class="en-only" lang="en">Yes — after handover the logo and identity are entirely yours, with all source files.</span></p></div>
         </details>
         <details class="card row" name="faq">
           <summary class="stop"><h3><span class="ar-only">تصممون الهوية بالعربي والإنجليزي؟</span><span class="en-only" lang="en">Do you design in both Arabic and English?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">نعم، نصمم النسختين بحيث تكونان متوازنتين بصرياً وليست ترجمة مقلوبة.</span><span class="en-only" lang="en">Yes, both versions are designed to sit in visual balance — not one flipped translation of the other.</span></p></div>
+          <div class="body"><p><span class="ar-only">نعم، نصمم النسختين بحيث تكونان متوازنتين بصرياً وليست ترجمة مقلوبة.</span><span class="en-only" lang="en">Yes, both versions are designed to sit in visual balance — not one flipped translation of the other.</span></p></div>
         </details>
       </div>
     </section>
@@ -558,7 +564,7 @@
         </div>
       </div>
     </div>
-    <div class="base"><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود — جميع الحقوق محفوظة</span><span class="en-only" lang="en">Almuhallab Code — All rights reserved</span></span></div>
+    <div class="base"><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود — جميع الحقوق محفوظة</span><span class="en-only" lang="en">Almuhallab Code — All rights reserved</span></span></div>
   </footer>
   <script>
   (function () {

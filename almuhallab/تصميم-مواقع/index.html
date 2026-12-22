@@ -170,6 +170,7 @@
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
     a, button, summary { touch-action: manipulation; }
     p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
@@ -182,10 +183,10 @@
     .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
     .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px; inset-inline-start: calc(var(--x) - 4px); }
     .leg::before { margin-top: 1px; background: var(--viz-grid); }
-    .leg::after { background: var(--sand-vivid); clip-path: inset(0 0 calc(100% - var(--go, 1) * 100%) 0); transition: clip-path .35s ease-out; }
+    .leg::after { --go: inherit; background: var(--sand-vivid); transform: scaleY(var(--go, 1)); transform-origin: top; }
     .leg.last::before, .leg.last::after { bottom: 36px; }
     @media print {
-      .leg::after { clip-path: none; }
+      .leg::after { transform: none; }
     }
     .stop { position: relative; }
     .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background .18s ease, border-color .3s ease; }
@@ -286,10 +287,6 @@
     @media (hover: hover) {
       .fcols nav a:hover { color: var(--text); }
     }
-    @media (pointer: coarse) {
-      .fcols nav a { padding: 12px 0; }
-      .fcontact a { padding: 8px 0; min-height: 44px; }
-    }
     .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 16px 20px; background: var(--tint-strong); }
     .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 16px; }
     .fbrand p { margin: 8px 0 0; max-width: 34ch; }
@@ -301,6 +298,10 @@
       .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
+    @media (pointer: coarse) {
+      .fcols nav a { padding: 12px 0; }
+      .fcontact a { min-height: 44px; }
+    }
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
@@ -325,9 +326,7 @@
       .fcols { gap: 32px 16px; padding-block: 40px 32px; }
       .fcols > div { flex: 1 1 calc(50% - 16px); }
       .fcols .fbrand { flex: 1 1 100%; }
-      .fcontact a { min-height: 44px; }
-      .base { flex-direction: column; gap: 12px; text-align: center; }
-      .base > span:first-child { text-wrap: balance; }
+      .base { flex-direction: column; gap: 4px; text-align: center; }
       :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 900px) {
@@ -363,12 +362,23 @@
     .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
     .hero h1 { font-size: clamp(32px, 9vw, 80px); }
     .leg > .scene { margin: 16px 0 8px; }
+    @media (max-width: 640px) {
+      .dash { display: block; height: 0; overflow: hidden; }
+    }
     .stops { margin: 16px 0 0; padding: 0; list-style: none; }
     .stops li { padding: 12px 0; }
     .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
     .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: 1.75; }
     .stops li::before { top: 26px; }
     .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
+    @media (min-width: 900px) {
+      .what { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-auto-flow: dense; column-gap: 56px; align-items: start; }
+      .what > .section, .what > .sub { grid-column: 1 / -1; }
+      .what > .stops { grid-column: 1; }
+      .what > .scene { grid-column: 2; position: sticky; top: 96px; margin: 24px 0 0; }
+      .what > .scene { height: 300px; }
+      .what .bar { stroke-width: 3.6px; }
+    }
     .rows .row h3 { font-size: 18px; }
     .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 4px 24px; margin-top: 16px; }
     .other a { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 8px; }
@@ -450,14 +460,14 @@
         <li aria-current="page"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></li>
       </ol>
       <h1><span class="ar-only">تصميم مواقع<br />بدون قوالب.</span><span class="en-only" lang="en">Websites built<br />from scratch.</span></h1>
-      <p class="lead"><span class="ar-only">كل موقع نبنيه يبدأ من ورقة بيضاء — لا قوالب ووردبريس جاهزة، ولا صفحات مكررة. تصميم يعكس علامتك وحدها، وكود نظيف يفتح بسرعة على أي جهاز، ويظهر في قوقل بالعربي والإنجليزي.</span><span class="en-only" lang="en">Every site starts from a blank page — no recycled WordPress themes, no template look. A design that belongs to your brand only, on clean code that loads fast on any device and ranks in both Arabic and English.</span></p>
+      <p class="lead"><span class="ar-only">كل موقع نبنيه يبدأ من ورقة بيضاء — لا قوالب ووردبريس جاهزة، ولا صفحات مكررة. تصميم يعكس علامتك وحدها، وكود نظيف يفتح بسرعة على أي جهاز، ويظهر في قوقل بالعربي والإنجليزي.</span><span class="en-only" lang="en">Every site starts from a blank page — no recycled WordPress themes, no template look. A design that belongs to your brand only, on clean code that loads fast on any device and ranks in both Arabic and English.</span></p>
       <ul class="marks"><li><span class="ar-only">بدون قوالب</span><span class="en-only" lang="en">No templates</span></li><li><span class="ar-only">عربي RTL كامل</span><span class="en-only" lang="en">Full Arabic RTL</span></li><li><span class="ar-only">جاهز لقوقل</span><span class="en-only" lang="en">Ready for Google</span></li></ul>
       <div class="leg first start"><b class="stop"><span class="ar-only">فكرتك</span><span class="en-only" lang="en">Your idea</span></b></div>
     </div>
   </section>
   <main id="main">
-    <section class="leg block">
-      <h2 class="section"><span class="ar-only">كل موقع يخرج كامل — مو تصميم فقط</span><span class="en-only" lang="en">Every site ships complete — not just a design file</span></h2>
+    <section class="leg what">
+      <h2 class="section"><span class="ar-only">كل موقع يخرج كامل<span class="dash"> — </span>مو تصميم فقط</span><span class="en-only" lang="en">Every site ships complete<span class="dash"> — </span>not just a design file</span></h2>
       <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
               <rect class="soft" x="22" y="12" width="196" height="92" rx="2"/>
               <path class="soft" d="M22 36h196"/>
@@ -467,12 +477,12 @@
               <rect class="bar" x="118" y="84" width="82" height="9" rx="1"/>
             </svg>
       <ul class="stops">
-        <li class="stop"><h3><span class="ar-only">تصميم أصلي 100%</span><span class="en-only" lang="en">Original design, 100%</span></h3><p><span class="ar-only">هوية بصرية للموقع مبنية على علامتك — ألوان وخطوط وتوزيع خاص فيك، مو قالب مشترك مع مئة موقع ثاني.</span><span class="en-only" lang="en">A visual system built around your brand — colours, type and layout that are yours, not shared with a hundred other sites.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">تصميم أصلي 100%</span><span class="en-only" lang="en">Original design, 100%</span></h3><p><span class="ar-only">هوية بصرية للموقع مبنية على علامتك — ألوان وخطوط وتوزيع خاص فيك، مو قالب مشترك مع مئة موقع ثاني.</span><span class="en-only" lang="en">A visual system built around your brand — colours, type and layout that are yours, not shared with a hundred other sites.</span></p></li>
         <li class="stop"><h3><span class="ar-only">عربي RTL كامل</span><span class="en-only" lang="en">Full Arabic RTL</span></h3><p><span class="ar-only">الموقع مصمم من البداية للاتجاه من اليمين لليسار، مو نسخة إنجليزية مقلوبة. خطوط عربية واضحة وتباعد صحيح.</span><span class="en-only" lang="en">Designed right-to-left from the start, not a flipped English layout. Proper Arabic type and correct spacing throughout.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">سرعة عالية</span><span class="en-only" lang="en">Performance</span></h3><p><span class="ar-only">صور محسّنة، كود مضغوط، وكاش صحيح — الموقع يفتح بسرعة حتى على شبكة الجوال.</span><span class="en-only" lang="en">Optimised images, compressed code and correct caching — the site opens fast even on mobile data.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">تهيئة محركات البحث</span><span class="en-only" lang="en">SEO foundations</span></h3><p><span class="ar-only">عناوين ووصف لكل صفحة، sitemap، بيانات منظمة، وروابط نظيفة — جاهز لقوقل من أول يوم.</span><span class="en-only" lang="en">Per-page titles and descriptions, sitemap, structured data and clean URLs — ready for Google on day one.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">سرعة عالية</span><span class="en-only" lang="en">Performance</span></h3><p><span class="ar-only">صور محسّنة، كود مضغوط، وكاش صحيح — الموقع يفتح بسرعة حتى على شبكة الجوال.</span><span class="en-only" lang="en">Optimised images, compressed code and correct caching — the site opens fast even on mobile data.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">تهيئة محركات البحث</span><span class="en-only" lang="en">SEO foundations</span></h3><p><span class="ar-only">عناوين ووصف لكل صفحة، sitemap، بيانات منظمة، وروابط نظيفة — جاهز لقوقل من أول يوم.</span><span class="en-only" lang="en">Per-page titles and descriptions, sitemap, structured data and clean URLs — ready for Google on day one.</span></p></li>
         <li class="stop"><h3><span class="ar-only">لوحة تحكم</span><span class="en-only" lang="en">Admin panel</span></h3><p><span class="ar-only">إذا يحتاج مشروعك تحديث محتوى مستمر، نبني لك لوحة عربية بسيطة تعدّل منها بدون مبرمج.</span><span class="en-only" lang="en">If your project needs ongoing content updates, we build a simple Arabic admin panel so you never need a developer.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">استضافة وإطلاق</span><span class="en-only" lang="en">Hosting &amp; launch</span></h3><p><span class="ar-only">نربط الدومين، نركّب شهادة SSL، ونطلق الموقع — وتبقى معك متابعة بعد الإطلاق.</span><span class="en-only" lang="en">We connect the domain, install SSL and launch — with follow-up support after go-live.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">استضافة وإطلاق</span><span class="en-only" lang="en">Hosting &amp; launch</span></h3><p><span class="ar-only">نربط الدومين، نركّب شهادة SSL، ونطلق الموقع — وتبقى معك متابعة بعد الإطلاق.</span><span class="en-only" lang="en">We connect the domain, install SSL and launch — with follow-up support after go-live.</span></p></li>
       </ul>
     </section>
 
@@ -496,7 +506,7 @@
         </details>
         <details class="card row" name="faq">
           <summary class="stop"><h3><span class="ar-only">هل الموقع يشتغل على الجوال؟</span><span class="en-only" lang="en">Is the site mobile-friendly?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">نعم — نصمم الجوال أولاً، لأن أغلب زوار المواقع يدخلون من الجوال.</span><span class="en-only" lang="en">Yes — we design mobile-first, because most visitors arrive on a phone.</span></p></div>
+          <div class="body"><p><span class="ar-only">نعم — نصمم الجوال أولاً، لأن أغلب زوار المواقع يدخلون من الجوال.</span><span class="en-only" lang="en">Yes — we design mobile-first, because most visitors arrive on a phone.</span></p></div>
         </details>
         <details class="card row" name="faq">
           <summary class="stop"><h3><span class="ar-only">أقدر أعدّل المحتوى بنفسي؟</span><span class="en-only" lang="en">Can I edit the content myself?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -562,7 +572,7 @@
         </div>
       </div>
     </div>
-    <div class="base"><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود — جميع الحقوق محفوظة</span><span class="en-only" lang="en">Almuhallab Code — All rights reserved</span></span></div>
+    <div class="base"><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود — جميع الحقوق محفوظة</span><span class="en-only" lang="en">Almuhallab Code — All rights reserved</span></span></div>
   </footer>
   <script>
   (function () {
