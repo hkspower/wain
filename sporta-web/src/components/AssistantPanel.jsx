@@ -509,6 +509,16 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   const tell = (text) => { const m = line({ from: 'ai', text }); setLog((l) => [...l, m]); say(text) }
   const finish = () => setRevealing(null)
   const idle = !draft.trim()
+  // LAYOUT 1222 (owner, 2026-12-22: "improve sporta ai layout"). Before the first question the panel is a welcome: the
+  // mark, one line and the greeting in the middle of the room, the starter questions and the box under them. The same row
+  // of the conversation, drawn differently; it becomes an ordinary answer bubble when a question goes out.
+  const fresh = log.length < 2 && !busy
+  // A tap on "Add to order" changes only the words on the button and the tray: it is said as well.
+  const add = (p, size, qty) => {
+    const had = lines.filter((l) => l.slug === p.slug).reduce((n, l) => n + l.qty, 0)
+    addLine(p, size, qty)
+    say(`${p.name}. ${T.order.inOrder(had + qty)}`)
+  }
 
   return (
     <div
@@ -522,10 +532,12 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // fold of a 568px screen, and far under it on a phone held sideways.
       data-ai-page={page ? '' : undefined}
       className={page
-        ? 'mx-auto flex h-[calc(100dvh_-_var(--ai-top,10.5rem))] min-h-[max(16rem,var(--ai-floor,0px))] w-full max-w-4xl flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm dark:bg-slate-900 sm:dark:border-slate-700'
+        ? 'mx-auto flex h-[calc(100dvh_-_var(--ai-top,10.5rem))] min-h-[max(16rem,var(--ai-floor,0px))] w-full max-w-4xl flex-col overflow-hidden bg-white sm:rounded-3xl sm:border sm:border-white/10 dark:bg-slate-900'
         : 'fixed bottom-24 z-50 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl end-4 dark:border-slate-700 dark:bg-slate-900'}
     >
-      <header className={`flex items-center gap-3 border-b border-slate-200 bg-ink dark:border-slate-700 ${page ? 'py-2.5 sm:py-3.5' : 'py-3.5'} ${GUTTER}`}>
+      {/* On its own page on a phone there is no title bar: the shop's header and the lit menu tab above it already say
+          where the shopper is, and its 58px are worth more to the conversation. */}
+      <header className={`items-center gap-3 border-b border-slate-200 bg-ink py-3.5 dark:border-slate-700 ${page ? 'hidden sm:flex' : 'flex'} ${GUTTER}`}>
         <img src={MARK} alt="" width="192" height="192" className="h-7 w-7" />
         <span className="min-w-0 flex-1">
           <span lang={ar ? undefined : 'ar'} className="block text-sm font-bold text-white">{T.title}</span>
@@ -557,7 +569,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       <div ref={listRef} data-ai-log role="group" aria-label={T.conversation} onScroll={watchEnd}
         className={`relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none] ${GUTTER}`}>
         {/* The rows have a box of their own: it is what the glide moves (the scroller itself is never transformed). */}
-        <div ref={rowsRef} data-ai-rows className="relative space-y-4">
+        <div ref={rowsRef} data-ai-rows className={fresh ? 'relative flex min-h-full flex-col justify-center' : 'relative space-y-4'}>
         {log.map((m, i) => {
           const typing = m.id === revealing
           if (m.from === 'me') {
@@ -574,6 +586,21 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                     align by its own text rather than by the page. The fill is the
                     logo's own orange (bg-brand-bright is the older, darker one). */}
                 <div dir="auto" data-ai-mine className="inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-brand-bright px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-ink sm:max-w-[min(75%,36rem)]">
+                  {m.text}
+                </div>
+              </div>
+            )
+          }
+          if (fresh) {
+            return (
+              <div key={m.id} data-ai-row="ai" data-ai-welcome className="flex flex-col items-center text-center">
+                {/* The mark goes first when the room is short: the words are what must be read. */}
+                <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink ring-1 ring-white/10 [@media(max-height:640px)]:hidden">
+                  <img src={MARK} alt="" width="192" height="192" className="h-10 w-10" />
+                </span>
+                <p className="text-2xl font-black leading-tight text-slate-900 sm:text-3xl dark:text-white">{T.welcome}</p>
+                <span className="sr-only">{T.name}: </span>
+                <div dir={ar ? 'rtl' : 'ltr'} data-ai-bubble className="mt-2 max-w-[26rem] text-[0.9375rem] leading-relaxed text-slate-600 dark:text-slate-300">
                   {m.text}
                 </div>
               </div>
@@ -596,7 +623,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                   </div>
                 </div>
               </div>
-              <div className="sm:ms-9 sm:max-w-[min(100%,36rem)]">
+              {/* Text and the order card keep the answer's 36rem line; product cards take the width, two to a row. */}
+              <div className={m.data?.kind === 'products' ? 'sm:ms-9' : 'sm:ms-9 sm:max-w-[min(100%,36rem)]'}>
                 {m.speak && <Speaker text={m.text} sig={m.speak} lang={lang} T={T} auto={m.auto} onSilent={() => say(heardOf(m))}
                   onAutoUsed={() => setLog((l) => l.map((x) => (x.id === m.id && x.auto ? { ...x, auto: false } : x)))} />}
                 {/* Only under the LAST line, and never while a question is on its way: an old failure is not something
@@ -611,7 +639,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                   </div>
                 )}
                 {m.data?.kind === 'order' && <OrderCard d={m.data} T={T} ar={ar} />}
-                {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} ar={ar} lines={lines} onAdd={addLine} />}
+                {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} ar={ar} lines={lines} onAdd={add} />}
               </div>
             </div>
           )
@@ -667,28 +695,27 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           four questions the shop is actually asked. Two to a row on a phone, each
           as wide as its half and 44px tall, so the four read as one block and none
           is a sliver beside a long one. */}
-      {log.length < 2 && !busy && (
-        <div className={`grid grid-cols-2 gap-2.5 pb-3 sm:flex sm:flex-wrap ${GUTTER}`}>
+      {fresh && (
+        <div className={`grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-4 ${GUTTER}`}>
           {T.starters.map((s) => (
             <button key={s} type="button" onClick={() => send(s, { from: 'chip' })}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3.5 py-2.5 text-center text-[0.8125rem] font-medium leading-snug text-slate-600 hover:border-brand-bright hover:text-brand-bright dark:border-slate-600 dark:text-slate-300">
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-slate-100 px-3 py-2.5 text-center text-[0.8125rem] font-semibold leading-snug text-slate-800 transition-colors hover:border-brand-bright hover:text-brand-bright dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
               {s}
             </button>
           ))}
         </div>
       )}
 
-      {/* The row is its own flex box and the character count sits UNDER it, not
+      {/* ONE box: the question, the microphone and Send share a single frame, and the frame is what lights up when the
+          caret is in it (index.css, AI COMPOSER 1222). It was three boxes side by side.
+          The row is its own flex box and the character count sits UNDER it, not
           inside the box's flex child: while the count was in that child it made
           the child taller than the box, and `items-end` then dropped the Mic and
           Send buttons ~20px below the box they belong to, exactly when the
           shopper was at 450 characters and most likely to reach for Send. */}
       <form onSubmit={(e) => { e.preventDefault(); send(undefined, { from: 'button' }) }}
-        className={`border-t border-slate-200 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5 dark:border-slate-700 ${GUTTER}`}>
-        <div className="flex items-end gap-2.5">
-        <Mic lang={lang} T={T} disabled={busy}
-             onHeard={(heard) => sendNow.current(heard, { spoken: true, from: 'voice' })}
-             onDenied={() => tell(T.micDenied)} />
+        className={`pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 ${fresh ? '' : 'border-t border-slate-200 dark:border-slate-700/60'} ${GUTTER}`}>
+        <div data-ai-box className="flex items-end gap-1 rounded-2xl border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-800">
           <textarea
             ref={inputRef}
             rows={1}
@@ -740,17 +767,19 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             // exactly; the page's rem scales with the viewport, so 7.5rem
             // would not. The placeholder is the panel's own muted grey: the
             // browser's half-transparent one read 4.4:1 here.
-            className="block min-w-0 max-h-[120px] w-full flex-1 resize-none overflow-y-auto rounded-xl border border-slate-300 px-3 py-3 text-base leading-snug placeholder:text-[#9aa3ae] placeholder:opacity-100 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+            className="block min-w-0 max-h-[120px] w-full flex-1 resize-none overflow-y-auto rounded-xl border-0 bg-white px-3 py-3 text-base leading-snug placeholder:text-[#9aa3ae] placeholder:opacity-100 dark:bg-slate-800 dark:text-white"
           />
-        {/* On a phone Send is a square with an arrow, not the word: the word took 65px of a 320px row and left the
-            question box 175px. The word is still its name, and it is written out from 640px.
+        <Mic lang={lang} T={T} disabled={busy}
+             onHeard={(heard) => sendNow.current(heard, { spoken: true, from: 'voice' })}
+             onDenied={() => tell(T.micDenied)} />
+        {/* Send is a square with an arrow at every width, inside the frame; the word is its name. With nothing to send it
+            is grey, not a half-faded orange.
             `aria-disabled`, never the `disabled` attribute: a button that is switched off while it has the focus
             drops the focus on the page's body (measured after a tap on Send), and that is where a screen reader's
             cursor is lost. It still looks off and still does nothing: send() returns early. */}
         <button type="submit" aria-disabled={busy || idle} aria-label={T.send}
-          className="btn btn-primary h-12 w-12 shrink-0 rounded-xl p-0 text-sm aria-disabled:cursor-default aria-disabled:opacity-40 sm:w-auto sm:px-5">
-          <IconArrowUp size={20} stroke={2.25} className="sm:hidden" />
-          <span className="hidden sm:inline">{T.send}</span>
+          className="flex h-[2.875rem] w-[2.875rem] shrink-0 items-center justify-center rounded-xl bg-brand-bright text-ink transition-colors aria-disabled:cursor-default aria-disabled:bg-white/10 aria-disabled:text-slate-300">
+          <IconArrowUp size={20} stroke={2.25} />
         </button>
         </div>
         {/* The cap was silent: at 500 characters the keyboard simply stopped
@@ -782,7 +811,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
 
 // The Sporta mark beside the assistant's lines. From 640px only: on a phone 36px of every row is worth more as text.
 function Mark() {
-  return <img src={MARK} alt="" width="192" height="192" className="hidden h-7 w-7 shrink-0 sm:block" />
+  return <img src={MARK} alt="" width="192" height="192" className="hidden h-7 w-7 shrink-0 rounded-lg sm:block" />
 }
 
 // "....": four dots beside the word in the thinking row. They light one after another and STAY lit, the way a line
@@ -1074,10 +1103,10 @@ function Mic({ lang, T, disabled, onHeard, onDenied }) {
       aria-disabled={disabled && !listening}
       aria-label={listening ? T.listening : T.speak}
       aria-pressed={listening}
-      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border aria-disabled:cursor-default aria-disabled:opacity-40 ${
+      className={`flex h-[2.875rem] w-[2.875rem] shrink-0 items-center justify-center rounded-xl aria-disabled:cursor-default aria-disabled:opacity-40 ${
         listening
-          ? 'border-brand-bright bg-brand-bright text-ink motion-safe:animate-pulse'
-          : 'border-slate-300 text-slate-600 hover:border-brand-bright hover:text-brand-bright dark:border-slate-600 dark:text-slate-300'}`}
+          ? 'bg-brand-bright text-ink motion-safe:animate-pulse'
+          : 'text-slate-600 hover:text-brand-bright dark:text-slate-300'}`}
     >
       <IconMic size={20} />
     </button>
@@ -1106,7 +1135,7 @@ function OrderCard({ d, T, ar }) {
 // the sizes that have stock. "Order" puts the piece in the order being taken (AssistantOrder.jsx); nothing is ordered here.
 function ProductRow({ items, T, ar, lines, onAdd }) {
   return (
-    <div className="mt-3 space-y-2.5">
+    <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
       {items.map((p) => <ProductCard key={p.slug} p={p} T={T} ar={ar} lines={lines} onAdd={onAdd} />)}
     </div>
   )
@@ -1115,7 +1144,6 @@ function ProductRow({ items, T, ar, lines, onAdd }) {
 function ProductCard({ p, T, ar, lines, onAdd }) {
   const O = T.order
   const [size, setSize] = useState(null)
-  const [qty, setQty] = useState(1)
   const [image, setImage] = useState(p.image || null)
   const sizes = Array.isArray(p.sizes) ? p.sizes : []
   const inOrder = lines.filter((l) => l.slug === p.slug).reduce((n, l) => n + l.qty, 0)
@@ -1124,66 +1152,65 @@ function ProductCard({ p, T, ar, lines, onAdd }) {
   const canAdd = !soldOut && (!needsSize || !!size)
   const price = Number(p.price_kwd ?? p.price)
 
+  const to = p.url || `/product/${p.slug}`
+  const meta = [p.brand, p.fabric && `${ar ? 'القماش: ' : 'Fabric: '}${p.fabric}`].filter(Boolean).join(' · ')
+
+  // COMPACT (LAYOUT 1222): photograph, then name, price, one line of each thing the owner wrote, sizes, one button. It was
+  // 270-318px tall on a phone, so an answer of four pieces showed one and a half. The quantity is set in the order sheet
+  // (and a second tap adds one more); the "View" link is gone because the photograph and the name are that link.
   return (
-    <article aria-label={p.name} className="flex gap-3 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700">
+    <article aria-label={p.name} className="flex gap-3 rounded-2xl border border-slate-200 p-2.5 text-xs dark:border-slate-700">
       {image ? (
         // The photo box is the shop's own 4:5 frame, so a shop photo fills it with no band; a square photo sits whole in the
-        // grey frame (contain, never cropped: the product is what the shopper is choosing).
-        <img src={image} alt="" loading="lazy" decoding="async" width="90" height="112"
-          className={`aspect-[4/5] h-auto w-[90px] shrink-0 self-start rounded-lg bg-slate-100 ${photoFit(image)} dark:bg-slate-800`}
-          onError={() => setImage(null)} />
-      ) : null}
-      <div className="min-w-0 flex-1 space-y-1">
-        <Link to={p.url || `/product/${p.slug}`} className="flex min-h-[44px] items-center truncate text-sm font-semibold text-slate-900 hover:text-brand-bright dark:text-slate-100">
-          {p.name}
+        // grey frame (contain, never cropped: the product is what the shopper is choosing). The name beside it is the same
+        // link in words, so this one is left out of the Tab order and of what a screen reader reads.
+        <Link to={to} tabIndex={-1} aria-hidden="true" className="w-[6.5rem] shrink-0 self-start">
+          <img src={image} alt="" loading="lazy" decoding="async" width="104" height="130"
+            className={`aspect-[4/5] h-auto w-full rounded-xl bg-slate-100 ${photoFit(image)} dark:bg-slate-800`}
+            onError={() => setImage(null)} />
         </Link>
-        <p className="text-slate-800 dark:text-slate-200">
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Link to={to} className="flex min-h-[44px] items-center text-sm font-semibold leading-snug text-slate-900 hover:text-brand-bright dark:text-slate-100">
+          <span className="line-clamp-3">{p.name}</span>
+        </Link>
+        <p className="text-sm text-slate-800 dark:text-slate-200">
           {/* Money is written one way everywhere (lib/format.js): "KWD 8.000", or "8.000 د.ك." in Arabic. */}
           <span className="font-bold tabular-nums">{formatKWD(price, ar ? 'ar' : 'en')}</span>
           {p.sale && p.list_price_kwd != null && (
-            <s className="ms-2 tabular-nums text-slate-500 dark:text-slate-400">{formatKWD(Number(p.list_price_kwd), ar ? 'ar' : 'en')}</s>
+            <s className="ms-2 text-xs tabular-nums text-slate-500 dark:text-slate-400">{formatKWD(Number(p.list_price_kwd), ar ? 'ar' : 'en')}</s>
           )}
         </p>
-        {p.brand && <p className="text-slate-600 dark:text-slate-300">{p.brand}</p>}
-        {p.desc && <p className="line-clamp-2 text-slate-700 dark:text-slate-300">{p.desc}</p>}
-        {p.fabric && <p className="text-slate-600 dark:text-slate-300">{ar ? 'القماش: ' : 'Fabric: '}{p.fabric}</p>}
+        {p.desc && <p className="mt-0.5 line-clamp-1 text-slate-600 dark:text-slate-300">{p.desc}</p>}
+        {meta && <p className="mt-0.5 line-clamp-2 text-slate-600 dark:text-slate-300">{meta}</p>}
 
-        {needsSize && !soldOut && (
-          sizes.length ? (
-            <div role="group" aria-label={O.chooseSize} className="flex flex-wrap gap-1 pt-1">
+        {/* The controls stand at the foot of the card, so two cards side by side have their buttons on one line. */}
+        <div className="mt-auto space-y-2 pt-2">
+          {needsSize && !soldOut && sizes.length > 0 && (
+            <div role="group" aria-label={O.chooseSize} className="flex flex-wrap gap-1.5">
               {sizes.map((z) => (
                 <button key={z} type="button" aria-pressed={size === z} onClick={() => setSize(z)}
-                  className={`min-h-[44px] min-w-[44px] rounded-lg border px-2 text-xs font-bold ${size === z
+                  className={`h-11 min-w-[44px] rounded-lg border px-2 text-xs font-bold ${size === z
                     ? 'border-brand-bright bg-brand-bright text-ink'
                     : 'border-slate-300 text-slate-800 dark:border-slate-600 dark:text-slate-100'}`}>
                   {z}
                 </button>
               ))}
             </div>
-          ) : <p className="text-slate-600 dark:text-slate-300">{O.soldOut}</p>
-        )}
-
-        {soldOut ? (
-          <span className="inline-block rounded-lg bg-slate-100 px-2 py-1 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{O.soldOut}</span>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <div className="flex items-center gap-1">
-              <button type="button" aria-label={`${O.qty}: ${p.name} −`} disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="h-11 w-11 rounded-lg border border-slate-300 text-base font-bold disabled:opacity-40 dark:border-slate-600">−</button>
-              <span className="w-6 text-center font-bold tabular-nums" aria-live="polite">{qty}</span>
-              <button type="button" aria-label={`${O.qty}: ${p.name} +`} disabled={qty >= 10} onClick={() => setQty((q) => Math.min(10, q + 1))}
-                className="h-11 w-11 rounded-lg border border-slate-300 text-base font-bold disabled:opacity-40 dark:border-slate-600">+</button>
-            </div>
+          )}
+          {soldOut || (needsSize && !sizes.length) ? (
+            <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{O.soldOut}</span>
+          ) : (
             <button type="button" disabled={!canAdd}
-              onClick={() => { onAdd(p, needsSize ? size : null, qty); setQty(1) }}
-              className="btn btn-primary min-h-[44px] flex-1 px-3 text-sm disabled:opacity-40">
+              onClick={() => onAdd(p, needsSize ? size : null, 1)}
+              // a piece that is already in the order steps back to an outline: "Review order" is the next step then
+              className={`flex min-h-[44px] w-full items-center justify-center rounded-xl border px-3 text-sm font-bold transition-colors ${
+                !canAdd ? 'border-transparent bg-white/10 text-slate-200'
+                  : inOrder ? 'border-brand-bright text-brand-bright' : 'border-brand-bright bg-brand-bright text-ink'}`}>
               {needsSize && !size ? O.chooseSize : inOrder ? O.inOrder(inOrder) : O.add}
             </button>
-          </div>
-        )}
-        <Link to={p.url || `/product/${p.slug}`} className="inline-flex min-h-11 min-w-11 items-center text-xs font-semibold text-slate-700 underline underline-offset-4 dark:text-slate-200">
-          {O.view}
-        </Link>
+          )}
+        </div>
       </div>
     </article>
   )

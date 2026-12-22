@@ -239,6 +239,8 @@ export const translations = {
       // in the accessible name, and the name is the long `placeholder` sentence,
       // which has none. "Ask about an order" is a literal prefix of it.
       placeholderShort: 'Ask about an order',
+      // The line over the greeting while the conversation is empty (LAYOUT 1222).
+      welcome: 'How can I help?',
       greeting: 'Hello. I can check an order, explain delivery and returns, or help you find a size.',
       // REPLY 1218: the word that is SEEN beside the four dots while the shop is asked, and the same word is what a
       // screen reader is told. No ellipsis of its own: the dots are drawn after it. `stillThinking` replaces it when
@@ -848,6 +850,7 @@ export const translations = {
       // See the English note: no ellipsis, so the visible words are contained in
       // the accessible name (WCAG 2.5.3).
       placeholderShort: 'اسأل عن طلبك',
+      welcome: 'كيف أقدر أساعدك؟',
       greeting: 'أهلًا بك. أقدر أتحقق من طلبك، أو أشرح لك التوصيل والإرجاع، أو أساعدك في اختيار المقاس.',
       thinking: 'جارٍ التفكير',
       stillThinking: 'ما زال التفكير جاريًا',

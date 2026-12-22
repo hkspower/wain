@@ -255,7 +255,7 @@ for (const lang of ['en', 'ar']) {
   const busy = await page.evaluate((sel) => {
     const send = document.querySelector('form button[type="submit"]')
     return {
-      off: send.getAttribute('aria-disabled'), attr: send.disabled, dim: +getComputedStyle(send).opacity,
+      off: send.getAttribute('aria-disabled'), attr: send.disabled, fill: getComputedStyle(send).backgroundColor,
       box: document.querySelector(sel).disabled, status: document.querySelector('[data-ai-status]').textContent.trim(),
     }
   }, BOX)
@@ -274,7 +274,7 @@ for (const lang of ['en', 'ar']) {
   is(lang === 'ar' ? others.every((x) => x < first) && first < T.wordX : others.every((x) => x > first) && first > T.wordX,
     `[${lang}] the first dot to light is the one next to the word (${lang === 'ar' ? 'right to left' : 'left to right'})`, JSON.stringify([T.wordX, T.dotX]))
   is(A.lit >= 0.9, `[${lang}] all four dots are lit together before the answer takes over`, `the dimmest dot reached ${A.lit.toFixed(2)}`)
-  is(busy.off === 'true' && busy.attr === false && busy.dim < 0.6 && busy.box === false, `[${lang}] while it thinks Send is off (and looks it) and the box can still be typed in`, JSON.stringify(busy))
+  is(busy.off === 'true' && busy.attr === false && busy.fill !== 'rgb(255, 123, 23)' && busy.box === false, `[${lang}] while it thinks Send is off (and looks it) and the box can still be typed in`, JSON.stringify(busy))
   is(busy.status === word, `[${lang}] a screen reader is told the same word`, busy.status)
   const held = at(A, 'think-') - at(A, 'think+')
   is(held >= 640 && held <= 1150, `[${lang}] an answer that came at once still shows thinking for its least time (~700 ms)`, `${Math.round(held)} ms`)
@@ -718,18 +718,24 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
       starters: st, markShown: !!mark && mark.getBoundingClientRect().width > 0,
       panelGap: Math.round(window.innerHeight - panel.getBoundingClientRect().bottom),
       pageY: Math.round(window.scrollY),
+      welcome: !!document.querySelector('[data-ai-welcome]'),
+      offCentre: (() => { const g = document.querySelector('[data-ai-bubble]').getBoundingClientRect(), pr = panel.getBoundingClientRect(); return Math.round(((g.left + g.right) / 2 - (pr.left + pr.right) / 2) * 10) / 10 })(),
+      tab: (() => { const r = document.querySelector('.app-header ul [aria-current="page"]')?.getBoundingClientRect(); return !!r && r.left >= -0.5 && r.right <= window.innerWidth + 0.5 })(),
     }
   }, BOX)
   is(empty.pageY === 0 && (w < 640 ? Math.abs(empty.panelGap) <= 1 : empty.panelGap >= 8 && empty.panelGap <= 40), `${tag} the conversation fills the screen under the header${w < 640 ? ', to its bottom edge' : ' and keeps its margin'}`, `${empty.panelGap}px left under it`)
   is(!empty.sideways, `${tag} nothing scrolls sideways`)
   is(empty.send[0] >= 44 && empty.send[1] >= 44 && (!empty.mic || (empty.mic[0] >= 44 && empty.mic[1] >= 44)), `${tag} Send and the microphone are 44px or more`, JSON.stringify([empty.send, empty.mic]))
-  is(!!empty.sendName && (w < 640 ? empty.sendSvg && !empty.sendWord : empty.sendWord), `${tag} Send is ${w < 640 ? 'an arrow with its name for a screen reader' : 'the word'}`, JSON.stringify([empty.sendName, empty.sendSvg, empty.sendWord]))
+  is(!!empty.sendName && empty.sendSvg && !empty.sendWord, `${tag} Send is an arrow with its name for a screen reader`, JSON.stringify([empty.sendName, empty.sendSvg, empty.sendWord]))
   is(!empty.emoji && (empty.micSvg === null || empty.micSvg === true), `${tag} the controls are drawn icons, not emoji`, JSON.stringify([empty.emoji, empty.micSvg]))
   is(empty.boxW >= (w === 320 ? 168 : w === 390 ? 240 : 400), `${tag} the question box has room (168px at 320: the 16px page edge takes 8px more than the old 12px)`, `${empty.boxW}px`)
   is(empty.boxBottom <= empty.vh, `${tag} the question box is on the screen`, `${empty.boxBottom} of ${empty.vh}`)
   is(empty.starters.length === 4 && empty.starters.every((s) => s[2] >= 44), `${tag} the four starters are 44px or more`, JSON.stringify(empty.starters))
   if (w < 640) is(new Set(empty.starters.map((s) => s[0])).size === 2 && new Set(empty.starters.map((s) => s[1])).size === 1, `${tag} two to a row, each as wide as the other`, JSON.stringify(empty.starters))
-  is(empty.markShown === (w >= 640), `${tag} the Sporta mark stands beside the assistant's lines ${w >= 640 ? 'from 640px' : 'only from 640px (not on a phone)'}`, String(empty.markShown))
+  // LAYOUT 1222: before the first question the greeting is a welcome in the middle of the room (the mark leaves a short screen)
+  is(empty.markShown === (h > 640), `${tag} the welcome carries the Sporta mark ${h > 640 ? '' : 'only where the screen is tall enough'}`, String(empty.markShown))
+  is(empty.welcome && Math.abs(empty.offCentre) <= 1.5, `${tag} the welcome stands in the middle of the panel`, `${empty.offCentre}px off`)
+  is(empty.tab, `${tag} the lit menu tab is on the screen, whole`)
   await ask(page, lang === 'ar' ? 'متى يوصل الطلب' : 'when will it arrive')
   await page.waitForTimeout(3000)
   const after = await page.evaluate(() => {
@@ -746,8 +752,11 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
       aiW: Math.round(ai.width), logW: Math.round(log.width), rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
       mineFill: px(getComputedStyle(mineEl).backgroundColor).join(','),
       sideways: document.documentElement.scrollWidth > window.innerWidth,
+      mark: (() => { const m = [...document.querySelectorAll('[data-ai-row="ai"] img')].pop(); return !!m && m.getBoundingClientRect().width > 0 })(),
+      welcome: !!document.querySelector('[data-ai-welcome]'),
     }
   })
+  is(!after.welcome && after.mark === (w >= 640), `${tag} the welcome is an ordinary answer once a question is asked, with the mark beside it ${w >= 640 ? 'from 640px' : 'only from 640px (not on a phone)'}`, JSON.stringify([after.welcome, after.mark]))
   is(after.startersLeft === 0, `${tag} the starters go once a question is asked`)
   is(after.mineAtEnd && after.aiAtStart, `${tag} my question is on my side and the answer on the other`, JSON.stringify([after.mineAtEnd, after.aiAtStart]))
   is(after.aiW <= after.logW * 0.9 && !after.sideways, `${tag} the answer keeps a margin and still nothing scrolls sideways`, `${after.aiW} of ${after.logW}`)
@@ -855,12 +864,13 @@ async function paddingProbe(page) {
     const lead = document.querySelector('[data-ai-row="ai"] img')
     const leader = lead && lead.getBoundingClientRect().width > 0 ? lead : bubble
     const form = panel.querySelector('form')
-    const first = form.querySelector('.flex > :first-child')
-    const send = form.querySelector('button[type="submit"]')
+    // LAYOUT 1222: one frame holds the question, the microphone and Send
+    const frame = form.querySelector('[data-ai-box]')
     const chip = [...panel.querySelectorAll('[data-ai-log] ~ div button')].find((b) => !b.closest('form'))
-    const sendEnd = rtl ? send.getBoundingClientRect().left - pr.left : pr.right - send.getBoundingClientRect().right
+    const sendEnd = rtl ? frame.getBoundingClientRect().left - pr.left : pr.right - frame.getBoundingClientRect().right
+    const head = panel.querySelector('header img')
     return {
-      mark: edge(panel.querySelector('header img')), bubble: edge(leader), chip: chip ? edge(chip) : null, first: edge(first), sendEnd,
+      mark: head.getBoundingClientRect().width > 0 ? edge(head) : null, bubble: edge(leader), chip: chip ? edge(chip) : null, first: edge(frame), sendEnd,
       padX: parseFloat(bs.paddingLeft), padY: parseFloat(bs.paddingTop), rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
     }
   })
@@ -871,12 +881,14 @@ for (const [w, h, lang, mobile] of [[320, 640, 'en', true], [390, 844, 'ar', tru
   const g = await paddingProbe(page)
   const want = gutterOf(w)
   const near = (v) => Math.abs(v - (want * (w >= 640 ? g.rem / 16 : 1) + (w >= 640 ? 1 : 0))) <= 1.6
-  is([g.mark, g.bubble, g.chip, g.first, g.sendEnd].every((v) => v !== null && near(v)), `${tag} the header mark, the bubbles, the starters, the question row and Send all stand ${want}px from the panel's edges`, JSON.stringify(g))
-  is(g.padX >= 15.9 && g.padY >= 11.9, `${tag} a bubble is padded 16px by 12px inside`, `${g.padX} x ${g.padY}`)
+  is([g.chip, g.first, g.sendEnd].every((v) => v !== null && near(v)), `${tag} the starters and both ends of the question box stand ${want}px from the panel's edges`, JSON.stringify(g))
   await ask(page, lang === 'ar' ? 'هل متوفر' : 'is it in stock')
   await page.waitForTimeout(2200)
   const A = await rec(page)
   const l = await last(page)
+  const c = await paddingProbe(page)
+  is([c.bubble, c.first, c.sendEnd, ...(w >= 640 ? [c.mark] : [])].every((v) => v !== null && near(v)) && (w >= 640 || c.mark === null), `${tag} in a conversation the answers${w >= 640 ? ', the title bar' : ' (no title bar on a phone)'} and the question box stand on that same line`, JSON.stringify(c))
+  is(c.padX >= 15.9 && c.padY >= 11.9, `${tag} a bubble is padded 16px by 12px inside`, `${c.padX} x ${c.padY}`)
   is(l.text.length > 3 && Math.abs(A.thinkRow.h - l.bubH) < 1.5, `${tag} the thinking row is as tall as a one-line answer (no jump when the answer takes its place)`, `${A.thinkRow.h}px then ${Math.round(l.bubH * 10) / 10}px`)
   await ctx.close()
 }
@@ -1149,7 +1161,16 @@ for (const [w, h, init, what, minLog] of [[844, 390, BAG, 'a landscape phone wit
     mine: Math.round(document.querySelector('[data-ai-mine]').getBoundingClientRect().width),
   }))
   is(w.card <= 36 * w.rem + 1 && w.mine <= 36 * w.rem + 1, 'on a wide screen the product cards and my own bubble are no wider than the answer\'s 36rem line', JSON.stringify(w))
+  // LAYOUT 1222: two cards to a row on a wide screen, their buttons on one line; on a phone an answer of four shows more than two
+  const cardsAt = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-ai-row="ai"] article')].map((c) => { const r = c.getBoundingClientRect(), b = [...c.querySelectorAll('button')].pop()?.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height), foot: b ? Math.round(b.bottom) : null } }))
+  const wide = await cardsAt(page)
+  is(wide.length === 4 && wide[0].y === wide[1].y && wide[0].x !== wide[1].x && wide[2].y > wide[0].y && wide[0].foot === wide[1].foot, 'on a wide screen the product cards stand two to a row with their buttons on one line', JSON.stringify(wide))
   await ctx.close()
+  const small = await open({ answers: [{ body: CARDS }] })
+  await ask(small.page, 'hoodies'); await small.page.waitForTimeout(2300)
+  const tall = await cardsAt(small.page)
+  is(tall.length === 4 && tall.every((c) => c.x === tall[0].x && c.h <= 240), 'on a phone a card is 240px tall at most (it was 270 to 318)', JSON.stringify(tall.map((c) => c.h)))
+  await small.ctx.close()
 }
 
 // ------------------------------------------------------- K. voice, refusals
@@ -1239,12 +1260,12 @@ for (const [what, opts, want] of [
   await ctx.close()
 }
 {
-  // K5. with product cards on screen the panel's live regions are the status line and the cards' own quantity counts
+  // K5. with product cards on screen the panel's one live region is the status line
   const { ctx, page } = await open({ answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
   await page.waitForTimeout(2000)
   const lives = await page.evaluate(() => ({ outside: document.querySelectorAll('[role="region"] [aria-live]:not([data-ai-status])').length, inCards: document.querySelectorAll('[data-ai-log] article [aria-live]').length, log: document.querySelector('[data-ai-log]').getAttribute('aria-live'), rows: document.querySelectorAll('[data-ai-rows] [aria-live]:not(article [aria-live])').length }))
-  is(lives.log === null && lives.rows === 0 && lives.outside === lives.inCards && lives.inCards === 4, 'with four cards on screen the only other live things are the four quantity counts (the conversation and its rows are not live)', JSON.stringify(lives))
+  is(lives.log === null && lives.rows === 0 && lives.outside === 0, 'with four cards on screen the status line is the only live thing in the panel', JSON.stringify(lives))
   await ctx.close()
 }
 
@@ -1341,14 +1362,14 @@ await mutant('the height of the page version is the old guess again (100dvh - 10
     return Math.abs(gap) > 1
   })
 await mutant('the floor of the page version is tall again (the box falls under the fold of a small phone)',
-  { css: '[role="region"][aria-label]{min-height:28rem !important}', w: 320, h: 568 },
+  { css: '[role="region"][aria-label]{min-height:34rem !important}', w: 320, h: 568 },
   // the panel itself runs past the bottom of the screen (the box inside it stands a gutter above that edge, so the
   // box alone would still look "on the screen" by a few pixels)
   async ({ page }) => (await page.evaluate(() => document.querySelector('[role="region"]').getBoundingClientRect().bottom > window.innerHeight + 1)))
-await mutant('Send is the word on a phone again',
-  { css: 'form button[type="submit"]{width:auto !important;padding:0 1.5rem !important} form button[type="submit"] span{display:inline !important}', w: 320, h: 640 },
-  async ({ page }) => (await page.evaluate((sel) => Math.round(document.querySelector(sel).getBoundingClientRect().width), BOX)) < 180)
-await mutant('the "View" link of a card is a sliver again',
+await mutant('Send is as wide as a word on a phone again',
+  { css: 'form button[type="submit"]{width:6rem !important}', w: 320, h: 640 },
+  async ({ page }) => (await page.evaluate((sel) => Math.round(document.querySelector(sel).getBoundingClientRect().width), BOX)) < 168)
+await mutant('the name link of a card is a sliver again',
   { css: '[data-ai-row] article a{min-width:0 !important;min-height:0 !important}', answers: [{ body: CARDS }] },
   async ({ page }) => {
     await ask(page, 'hoodies'); await page.waitForTimeout(2300)
@@ -1356,11 +1377,11 @@ await mutant('the "View" link of a card is a sliver again',
   })
 
 await mutant('the header has a gutter of its own again (its mark no longer lines up with the bubbles)',
-  { css: '[role="region"] > header{padding-inline:28px !important}' },
-  async ({ page }) => { const g = await paddingProbe(page); return !(Math.abs(g.mark - g.bubble) <= 1.6) })
+  { css: '[role="region"] > header{padding-inline:28px !important}', w: 1280, h: 800, mobile: false },
+  async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const g = await paddingProbe(page); return !(Math.abs(g.mark - g.bubble) <= 1.6) })
 await mutant('the bubbles are padded 14px by 10px again',
   { css: '[data-ai-bubble]{padding:10px 14px !important}' },
-  async ({ page }) => { const g = await paddingProbe(page); return !(g.padX >= 15.9 && g.padY >= 11.9) })
+  async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const g = await paddingProbe(page); return !(g.padX >= 15.9 && g.padY >= 11.9) })
 await mutant('the thinking row is shorter than a one-line answer',
   { css: '[data-ai-thinking] > div:last-child{padding-block:0 !important}', answers: [{ body: { reply: 'Yes, it is.' }, delay: 200 }] },
   async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const A = await rec(page); const l = await last(page); return !(Math.abs(A.thinkRow.h - l.bubH) < 1.5) })

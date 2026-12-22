@@ -242,7 +242,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
                     </div>
                   </div>
                   <button type="button" onClick={() => remove(l)} aria-label={`${T.remove}: ${what}`}
-                    className="min-h-[44px] shrink-0 px-2 text-sm font-semibold text-rose-700 underline underline-offset-4 dark:text-rose-300">
+                    className="min-h-[44px] shrink-0 px-2 text-sm font-semibold text-brand-bright underline underline-offset-4">
                     {T.remove}
                   </button>
                 </li>
@@ -279,7 +279,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
             {quoting && !quote && <p className="text-slate-600 dark:text-slate-300">{T.working}</p>}
             {quoteErr && !quoting && (
               <div className="flex flex-wrap items-center gap-2">
-                <p role="alert" className="text-rose-700 dark:text-rose-300">{T.noQuote}</p>
+                <p role="alert" className="text-brand-bright">{T.noQuote}</p>
                 <button type="button" onClick={() => setRound((r) => r + 1)}
                   className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm font-semibold dark:border-slate-600">{T.retry}</button>
               </div>
@@ -297,11 +297,11 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
             <select id="ao-gov" value={form.governorate} onChange={set('governorate')} onBlur={blur('governorate')}
               aria-invalid={fieldError('governorate') ? 'true' : undefined}
               aria-describedby={fieldError('governorate') ? 'ao-gov-err' : undefined}
-              className={`mt-1 min-h-[44px] w-full rounded-lg border bg-white px-3 dark:bg-slate-800 ${fieldError('governorate') ? 'border-rose-600' : 'border-slate-300 dark:border-slate-600'}`}>
+              className={`mt-1 min-h-[44px] w-full rounded-lg border bg-white px-3 dark:bg-slate-800 ${fieldError('governorate') ? 'border-brand-bright' : 'border-slate-300 dark:border-slate-600'}`}>
               <option value="">{T.pickGovernorate}</option>
               {GOVERNORATES.map((g) => <option key={g.id} value={g.id}>{ar ? g.name.ar : g.name.en}</option>)}
             </select>
-            {fieldError('governorate') && <span id="ao-gov-err" className="text-xs text-rose-700 dark:text-rose-300">{fieldError('governorate')}</span>}
+            {fieldError('governorate') && <span id="ao-gov-err" className="text-xs text-brand-bright">{fieldError('governorate')}</span>}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Input id="ao-area" label={T.area} value={form.area} onChange={set('area')} onBlur={blur('area')} error={fieldError('area')} maxLength={LIMITS.area} />
@@ -329,14 +329,14 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
         )}
         {configErr && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <p role="alert" className="text-rose-700 dark:text-rose-300">{T.noPayment}</p>
+            <p role="alert" className="text-brand-bright">{T.noPayment}</p>
             <button type="button" onClick={loadConfig} className="min-h-[44px] rounded-lg border border-slate-300 px-3 font-semibold dark:border-slate-600">{T.retry}</button>
           </div>
         )}
 
         <p className="text-xs text-slate-600 dark:text-slate-300">{T.sentence}</p>
         {err && (
-          <p role="alert" className="rounded-lg bg-rose-50 p-2 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+          <p role="alert" className="rounded-lg border border-brand-bright/40 p-2.5 text-sm text-brand-bright">
             {err === 'changed' ? T.changed : err}
           </p>
         )}
@@ -347,7 +347,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
         {/* aria-disabled, not disabled: a disabled button cannot take focus, so the reason it is not ready could never be read out.
             A click when the order is not ready says what is missing; a click when it is ready places it. */}
         <button type="button" onClick={() => (ready ? place() : explain())} aria-disabled={!ready || placing}
-          className={`btn btn-primary min-h-[48px] w-full text-sm ${!ready || placing ? 'opacity-40' : ''}`}>
+          className={`${ready && !placing ? 'btn btn-primary' : 'flex items-center justify-center rounded-xl bg-white/10 font-bold text-slate-200'} min-h-[48px] w-full text-sm`}>
           {total != null && hasGov ? T.place(money(total)) : T.review}
         </button>
       </div>
@@ -363,9 +363,9 @@ function Input({ id, label, error = '', ...rest }) {
     <div className="block text-sm">
       <label htmlFor={id} className="font-semibold text-slate-700 dark:text-slate-200">{label}</label>
       <input id={id} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? errId : undefined}
-        className={`mt-1 min-h-[44px] w-full rounded-lg border bg-white px-3 dark:bg-slate-800 ${error ? 'border-rose-600' : 'border-slate-300 dark:border-slate-600'}`}
+        className={`mt-1 min-h-[44px] w-full rounded-lg border bg-white px-3 dark:bg-slate-800 ${error ? 'border-brand-bright' : 'border-slate-300 dark:border-slate-600'}`}
         {...rest} />
-      {error && <span id={errId} className="text-xs text-rose-700 dark:text-rose-300">{error}</span>}
+      {error && <span id={errId} className="text-xs text-brand-bright">{error}</span>}
     </div>
   )
 }

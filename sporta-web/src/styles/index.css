@@ -1151,6 +1151,15 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
   }
 }
 
+/* ==== AI COMPOSER 1222 (2026-12-22, owner: "improve sporta ai layout") ====
+ * The question, the microphone and Send share one frame, so the caret's ring is drawn on the frame and not a second time on the
+ * text area inside it. Unlayered, because the shop's own :focus-visible ring is. */
+[data-ai-box] textarea:focus-visible { outline: none; }
+[data-ai-box]:has(textarea:focus-visible) {
+  border-color: #ff7b17;
+  outline: 1px solid #ff7b17;
+}
+
 /* ==== APP FEEL 1220 (2026-12-18, owner: "make dynamic switching layout and pages for app") ===============================
    1. PAGE SWITCH. A route change cross-fades the old page into the new one (React's <ViewTransition> around the routes in
       App.jsx; the browser draws the two snapshots, so these rules touch no live element and cannot move a fixed bar). The page

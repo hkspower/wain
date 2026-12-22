@@ -325,7 +325,9 @@ await mutant('dir="auto" put back on the empty box (Arabic page)',
 // of its own text, i.e. permanently scrollable.
 await mutant('the border is no longer carried into the height',
   () => {
+    // LAYOUT 1222: the border is on the shared frame now, so the text area gets one of its own here for the rule to matter
     const e = document.querySelector('form textarea')
+    e.style.setProperty('border', '1px solid', 'important')
     e.style.height = 'auto'
     e.style.height = `${Math.min(e.scrollHeight, 120)}px`
   },

@@ -103,6 +103,16 @@ export default function Navbar() {
     // Two frames later the page has been drawn (or captured) with the header in place: the slide may come back.
     requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = '' }))
   }, [pathname])
+  // The row of tabs scrolls sideways on a phone, and the last tabs start past its edge: on /ai the lit tab was cut in half. The
+  // row (and only the row) is moved so the current page's tab stands in the middle of it, as far as it can go.
+  const tabsRef = useRef(null)
+  useLayoutEffect(() => {
+    const row = tabsRef.current
+    const tab = row?.querySelector('[aria-current="page"]')
+    if (!tab || row.scrollWidth <= row.clientWidth) return
+    const r = row.getBoundingClientRect(), a = tab.getBoundingClientRect()
+    row.scrollBy({ left: a.left + a.width / 2 - (r.left + r.width / 2), behavior: 'instant' })
+  }, [pathname, lang])
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY
@@ -215,7 +225,7 @@ export default function Navbar() {
         {/* LARGE TEXT: at 120% text on a 320px phone the five tabs are wider than the screen. The row scrolls sideways
             inside itself (overflow-x-auto, from the start edge) instead of pushing the whole page past the screen. From
             640px the tabs are centred as before. */}
-        <ul className="mx-auto flex max-w-page items-center justify-start gap-2 overflow-x-auto px-4 text-sm font-semibold sm:justify-center sm:gap-6 sm:overflow-visible">
+        <ul ref={tabsRef} className="mx-auto flex max-w-page items-center justify-start gap-2 overflow-x-auto px-4 text-sm font-semibold sm:justify-center sm:gap-6 sm:overflow-visible">
           {/* MENU 1213: one line per label (a label wraps into two lines otherwise: "من / نحن", "اتصل / بنا"); the row
               scrolls sideways when the tabs do not fit. The current page has a 3px orange underline, so it reads without colour. */}
           {links.map((l) => (
