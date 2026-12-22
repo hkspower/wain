@@ -255,7 +255,7 @@ if ($route === 'forgot_password') {
             $html = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033">'
                   . '<h2>Reset your Sporta password</h2>'
                   . '<p>This link expires in 30 minutes and can be used once.</p>'
-                  . '<p><a href="' . $safeLink . '" style="display:inline-block;background:' . STORE_BRAND_DARK . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Choose a new password</a></p>'
+                  . '<p><a href="' . $safeLink . '" style="display:inline-block;background:#99452b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Choose a new password</a></p>'
                   . '<p style="font-size:13px;color:#64748b">If you did not request this, ignore the email.</p>'
                   . '</div>';
             if (store_send_admin_mail($cfg, (string)$user['email'], $subject, $text, $html, 'Sporta')) {

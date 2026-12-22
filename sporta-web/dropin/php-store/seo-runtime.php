@@ -4,10 +4,6 @@
 declare(strict_types=1);
 require_once __DIR__ . '/config-path.php';
 
-// The six category landing pages (SEO brief, 2026-12-18). seo-page.php serves their head and sitemap-products.php lists them. The same six
-// paths are in src/lib/categoryPages.js; `npm run test:category-pages` holds the two lists together.
-const SPORTA_SEO_CATEGORY_PATHS = ['/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories'];
-
 function sporta_seo_db(): ?PDO {
     try {
         $path = sporta_config_path('api', __DIR__ . '/config.php');

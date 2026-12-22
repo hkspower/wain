@@ -106,7 +106,7 @@ function customer_invite_send(PDO $db, int $customerId, string $email): bool {
     $html = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033">'
           . '<h2>Set your Sporta password</h2>'
           . '<p>Thank you for your order. We created an account for you with the details you gave us.</p>'
-          . '<p><a href="' . $safeLink . '" style="display:inline-block;background:' . STORE_BRAND_DARK . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Choose my password</a></p>'
+          . '<p><a href="' . $safeLink . '" style="display:inline-block;background:#99452b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Choose my password</a></p>'
           . '<p style="font-size:13px;color:#64748b">This link works once and expires in 7 days. If you did not order from Sporta, ignore this email.</p>'
           . '</div>';
     if (store_send_admin_mail(customer_mail_cfg(), $email, $subject, $text, $html, 'Sporta')) return true;
@@ -138,7 +138,7 @@ function customer_verify_send(PDO $db, array $user): bool {
     $html = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033">'
           . '<h2>Confirm your email address</h2>'
           . '<p>This link expires in ' . CUSTOMER_VERIFY_HOURS . ' hours and can be used once.</p>'
-          . '<p><a href="' . $safe . '" style="display:inline-block;background:' . STORE_BRAND_DARK . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Confirm my email</a></p>'
+          . '<p><a href="' . $safe . '" style="display:inline-block;background:#99452b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Confirm my email</a></p>'
           . '<p style="font-size:13px;color:#64748b">If you did not create a Sporta account, ignore this email.</p>'
           . '</div>';
     if (store_send_admin_mail(customer_mail_cfg(), (string)$user['email'], $subject, $text, $html, 'Sporta')) {

@@ -83,6 +83,34 @@ function store_product_photo_urls(array $slugs): array {
 
 // The slugs, out of $slugs, that have at least one size row with a SKU.
 // @return array<string, true>
+// THE PHOTO FILES OF EACH SLUG, as the browser asks for them: slug => ['/images/products/<file>', ...], the main file first,
+// then view-2, view-3 ... in ascending order. Same folder and name rule as store_product_photo_urls(), but the whole file set, so
+// the product gallery ('images') can show every view. Nothing is read from inside a file.
+// @return array<string, list<string>>
+function store_product_photo_lists(array $slugs): array {
+    $dir = dirname(__DIR__) . STORE_PRODUCT_PHOTO_DIR;
+    $files = is_dir($dir) ? scandir($dir) : false;
+    if (!is_array($files)) return [];
+    $want = array_fill_keys(array_map('strval', $slugs), true);
+    $ranked = []; // slug => list of [rank, file]; a lower rank wins
+    $ext = ['jpg' => 0, 'jpeg' => 1, 'png' => 2, 'webp' => 3];
+    foreach ($files as $file) {
+        if (!preg_match('/^([a-z0-9-]+?)(?:-view-(\d+))?\.(jpe?g|png|webp)$/D', $file, $m)) continue;
+        if (!isset($want[$m[1]])) continue;
+        $view = isset($m[2]) && $m[2] !== '' ? 1 + (int)$m[2] : 0;
+        $rank = $view * 10 + ($ext[strtolower($m[3])] ?? 9);
+        $ranked[$m[1]][] = [$rank, $file];
+    }
+    $out = [];
+    foreach ($ranked as $slug => $list) {
+        usort($list, static function ($a, $b) { return $a[0] <=> $b[0]; });
+        $urls = [];
+        foreach ($list as $pair) $urls[] = STORE_PRODUCT_PHOTO_DIR . '/' . $pair[1];
+        $out[(string)$slug] = $urls;
+    }
+    return $out;
+}
+
 function store_product_sku_slugs(PDO $db, array $slugs): array {
     $want = array_fill_keys(array_map('strval', $slugs), true);
     $found = [];

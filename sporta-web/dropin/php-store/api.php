@@ -184,6 +184,11 @@ if ($r === 'products') {
     // a card with nothing to show. The row itself is untouched, so it reappears when the missing part is added.
     require_once __DIR__ . '/product-listable.php';
     $rows = store_filter_listable($db, $rows);
+    // The photographs are files named after the slug, and the database columns are empty, so the photo mapping from
+    // product-listable.php supplies them here: 'image' is the main file, 'images' is the whole file set (main, then
+    // view-2, view-3 ...). A database value, such as an admin upload, keeps its own path.
+    $photoUrls = store_product_photo_urls(array_column($rows, 'slug'));
+    $photoLists = store_product_photo_lists(array_column($rows, 'slug'));
     foreach ($rows as &$row) {
         // `price` is what the shop CHARGES, so a sale price replaces it rather
         // than travelling beside it. The storefront strikes through
@@ -209,6 +214,8 @@ if ($r === 'products') {
         // The composition as a list: [{material, percent|null}], or null when the product states none.
         $row['fabric'] = store_fabric_decode($fabricBySlug[$row['slug']] ?? null);
         $row['fit_cut'] = store_fit_cut_decode($cutBySlug[$row['slug']] ?? null);
+        $row['image'] = !empty($row['image']) ? $row['image'] : ($photoUrls[$row['slug']] ?? null);
+        $row['images'] = !empty($row['images']) ? $row['images'] : ($photoLists[$row['slug']] ?? null);
         unset($row['sale_price'], $row['sale_starts_at'], $row['sale_ends_at']);
     }
     unset($row);
