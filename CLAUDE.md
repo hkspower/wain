@@ -2311,3 +2311,11 @@ React storefront build only (no add-on file, no API, no migration).
 - **DEPLOYED (owner: "deploy"): `deploy-20261222T153631Z-5b13792`, DEPLOY_OK** (undo `compose --rollback deploy-20261222T153631Z-5b13792`; `--only index.html,assets,sw.js`; plan `PLAN_OK` first: 2 replaced, 33 added, no shrink; health identical before and after; products 32). **The live storefront is now commit `5b13792b`'s build.** Contents: the Arabic wording pass and the Sporta AI page layout (both recorded above as "NOT deployed"). The white category tiles were already live.
 - Not checked in a browser after the deploy: only the job's HTTP health and the entry (`index-DGsiH84U.js`). Rendered check still to do.
 - Scratch project `sporta-deploy` deleted after the apply.
+
+## Session record (2026-12-22: 2-day returns copy, home tiles) — storefront DEPLOYED 2026-12-22 15:45 UTC
+
+- **DEPLOYED (owner: "yes"): `deploy-20261222T154549Z-d2df6dc`, DEPLOY_OK** (undo `compose --rollback deploy-20261222T154549Z-d2df6dc`; `--only index.html,assets,sw.js`; plan `PLAN_OK` first: 2 replaced, 33 added, no shrink; health identical; products 32; live entry `index-DdC2WIGk.js`).
+- Contents: every returns sentence says the saved 2-day window (the owner's `settings.returns_policy`, default 2), and men and women home tiles match accessories and outlet. The product structured data says `merchantReturnDays: 2`.
+- **Not yet live:** `dropin/php-store/seo-page.php` (the crawler head for /returns still says 14 days). It is an API file: it needs its own API release behind the review gate.
+- The copy is static text: edit it again if the window in /backends changes.
+- Not browser-rendered after the deploy (health and entry only). The scratch project `sporta-deploy` was deleted.
