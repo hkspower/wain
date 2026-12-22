@@ -1928,6 +1928,14 @@ def xbrl_checks(pg):
     check(S, "negative equity is reported as an error", "حقوق الملكية سالبة" in audit)
     check(S, "losses at half the capital trigger the companies-law warning",
           "الجمعية العامة" in audit)
+    # 1000.55 − 1000.5 − 0.05 is a hair below zero to a computer and 100.3 − 100.1 − 0.2 a hair above:
+    # the first printed «-0.000», the second advised putting aside «10% = 0.000»
+    even = []
+    for rev, cost, adm in ((1000.55, 1000.5, .05), (100.3, 100.1, .2)):
+        clear(); fill(dict(period="FY", periodEnd="2026-12-31", capital=1000.000, cash=1000.000, revenue=rev, cogs=cost, adminExp=adm))
+        pg.click("#xbrl-validate"); pg.wait_for_timeout(200)
+        even += [pg.input_value('#xbrl-form [name="netIncome"]'), "0.000 د.ك إلى الاحتياطي" in pg.inner_text("#xbrl-audit")]
+    check(S, "a year that breaks even has no sign and no profit to put aside", even == ["0.000", False] * 2, str(even))
 
     clear(); fill(dict(period="Q2", periodEnd="2026-05-31", capital=5000.000,
                        cash=5000.000, revenue=100.000, cogs=250.000))
@@ -3322,13 +3330,14 @@ def screen_checks(br):
     # ── the words: no line opens with a mark that belongs to the one before, no hint is cut
     OPENS = r"""() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), g = document.createRange(); let n, last = null;
       const at = (m, i) => { g.setStart(m, i); g.setEnd(m, i + 1); return g.getClientRects()[0]; };
+      const box = e => e.closest('p, li, h1, h2, h3, span.made, footer, td, .check, .note, .empty, .head > *');
       while (n = w.nextNode()) { const p = n.parentElement;
         // on a phone a heading's dash is hidden, and the line break stands for it
         if (/^(SCRIPT|STYLE|OPTION)$/.test(p.tagName) || !p.checkVisibility() || p.className === 'dash' && getComputedStyle(p).display === 'block') continue;
         for (let i = 0; i < n.data.length; i++) { if (!n.data[i].trim()) continue;
           const here = at(n, i); if (!here || !here.width) continue;
           // the mark may sit in a tag of its own: what it belongs to is the last letter painted before it
-          if (last && '—–·،؛'.includes(n.data[i]) && last.p.closest('p, li, h1, h2, h3, span.made, footer') === p.closest('p, li, h1, h2, h3, span.made, footer') && here.top > last.r.top + last.r.height * .3) out.push(last.t + ' ' + n.data.slice(i, i + 20));
+          if (last && '—–·،؛'.includes(n.data[i]) && box(last.p) === box(p) && here.top > last.r.top + last.r.height * .3) out.push(last.t + ' ' + n.data.slice(i, i + 20));
           last = {p, r: here, t: n.data.slice(Math.max(0, i - 12), i + 1)}; } }
       return out; }"""
     c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW", reduced_motion="reduce"); p = c.new_page(); opens = []
@@ -3337,7 +3346,54 @@ def screen_checks(br):
         for w in (320, 340, 360, 390, 412, 768, 1180, 1280):
             p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); opens += [f"{unquote(url)} {lang} {w}px: {x}" for x in p.evaluate(OPENS)]
     p.evaluate("localStorage.removeItem('alm-lang')")
+    # the tools, with a filing that lost money and has mistakes in it
+    LOSS = """() => { const f = document.getElementById('xbrl-form'), v = {capital: 50000, cash: 1000, payables: 9000, stBorrow: 4000, retained: -90000, revenue: 1000, adminExp: 2000};
+      for (const k in v) f.elements[k].value = v[k]; f.elements.cash.dispatchEvent(new Event('input', {bubbles: true})); document.getElementById('xbrl-validate').click(); }"""
+    SIGN = r"""() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), g = document.createRange(); let n;
+      const x = (m, i) => { g.setStart(m, i); g.setEnd(m, i + 1); return g.getBoundingClientRect().left; };
+      while (n = w.nextNode()) { const p = n.parentElement; if (/^(SCRIPT|STYLE|OPTION)$/.test(p.tagName) || !p.checkVisibility()) continue;
+        for (const m of n.data.matchAll(/(?<!\w)[-−](?=\d)/g)) if (x(n, m.index) > x(n, m.index + 1)) out.push(n.data.slice(Math.max(0, m.index - 12), m.index + 10)); }
+      return out; }"""
+    # how tall is the ink at each end of a field: a minus is a sliver, a digit is not
+    ENDS = """async src => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'), W = k.width = i.width, H = k.height = i.height, x = k.getContext('2d'); x.drawImage(i, 0, 0);
+      const d = x.getImageData(0, 0, W, H).data, tall = []; let run = null;
+      for (let c = 6; c < W - 6; c++) { let a = -1, b = -1; for (let r = 6; r < H - 6; r++) if (d[(r * W + c) * 4] < 170) { if (a < 0) a = r; b = r; }
+        if (a < 0) { if (run) tall.push(run[1] - run[0] + 1); run = null; } else run = run ? [Math.min(run[0], a), Math.max(run[1], b)] : [a, b]; }
+      return [tall[0], tall[tall.length - 1]]; }"""
+    p.goto(f"{BASE}/nizam.html"); p.evaluate(seed); behind = []
+    for tab in ("position", "safi", "xbrl", "delivery", "social"):
+        p.goto(f"{BASE}/nizam.html#/{tab}"); p.reload(); p.wait_for_timeout(120); open_forms(p)
+        if tab == "xbrl": p.evaluate(LOSS)
+        if tab == "delivery": p.locator('[name="phone"]').first.fill("+96599990004")
+        for w in (320, 360, 375, 390, 412, 430, 768, 1280):
+            p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); opens += [f"{tab} {w}px: {x}" for x in p.evaluate(OPENS)]
+        behind += [f"{tab}: {x}" for x in p.evaluate(SIGN)]
+        for name in {"xbrl": ("retained", "yearResult", "equity", "netIncome"), "delivery": ("phone",)}.get(tab, ()):
+            f = p.locator(f'[name="{name}"]').first; f.evaluate("e => { e.blur(); e.scrollIntoView({block: 'center', behavior: 'instant'}); }")
+            first, last = p.evaluate(ENDS, "data:image/png;base64," + base64.b64encode(f.screenshot()).decode())
+            if first > last - 2: behind.append(f"{name}: the sign is behind the figure ({first}px, then {last}px)")
+    p.evaluate("localStorage.removeItem('nokhatha-xbrl-draft-v1')")
+    check(S, "a minus stands before its figure, in a field and in a sentence, and so does a phone number's plus", not behind, " | ".join(behind[:4]))
     check(S, "no line opens with a dash or a dot", not opens, " | ".join(opens[:4]))
+
+    # ── a line drawn in pieces shows no joints at the pixel ratios of laptops (1.25, 1.5) and of many Android
+    # phones (2.625): four pale hairlines crossed the tabs' line, and one the first corner of the company page
+    SEAM = """async ([src, dpr]) => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'), W = k.width = i.width, H = k.height = i.height, x = k.getContext('2d'); x.drawImage(i, 0, 0);
+      const d = x.getImageData(0, 0, W, H).data, off = (a, b) => { const o = (b * W + a) * 4; return Math.abs(d[o] - 242) + Math.abs(d[o + 1] - 178) + Math.abs(d[o + 2] - 74); }; let seams = 0, amber = 0;
+      for (const turn of [0, 1]) { const at = (a, b) => turn ? off(b, a) : off(a, b), A = turn ? H : W, B = turn ? W : H;
+        for (let b = 2; b < B - 2; b++) { let run = 0; for (let a = 0; a <= A; a++) { if (a < A && at(a, b) < 12) amber++;
+          if (a < A && at(a, b) > 16 && at(a, b - 2) < 12 && at(a, b + 2) < 12) run++; else { if (run >= 5 * dpr) seams++; run = 0; } } } }
+      return [seams, amber]; }"""
+    joints, least = [], []
+    for dpr, w in ((1.25, 1280), (1.5, 1366), (2.625, 412)):
+        d = br.new_context(viewport={"width": w, "height": 844}, device_scale_factor=dpr, reduced_motion="reduce", locale="ar-KW", service_workers="block"); q = d.new_page()
+        for url, part in (("nizam.html#/xbrl", "nav.tabs"), ("index.html", "main .turn"), ("index.html", "main .branch")):
+            q.goto(f"{BASE}/{url}"); q.wait_for_timeout(120); r = q.locator(part).first.evaluate("e => { const r = e.getBoundingClientRect(); return [r.top + scrollY, r.height]; }")
+            shot = q.screenshot(full_page=part != "nav.tabs", clip={"x": 0, "y": max(0, r[0] - 10), "width": w, "height": r[1] + (10 if part == "nav.tabs" else 20)})
+            seams, amber = q.evaluate(SEAM, ["data:image/png;base64," + base64.b64encode(shot).decode(), dpr]); least.append(amber)
+            if seams: joints.append(f"{part} at {dpr}x: {seams}")
+        d.close()
+    check(S, "a line drawn in pieces shows no joints, on a laptop's screen or an Android phone's", not joints and min(least) > 900, f"{joints} {least}")
     CUT = r"""() => { const k = document.createElement('canvas').getContext('2d'), out = [];
       document.querySelectorAll('input, select').forEach(e => { if (!e.checkVisibility() || /checkbox|file|date|password/.test(e.type)) return; const s = getComputedStyle(e); k.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
         const room = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), t = e.tagName === 'SELECT' ? [...e.options].map(o => o.text) : [e.value || e.placeholder];
@@ -3371,6 +3427,26 @@ def screen_checks(br):
         p.goto(f"{BASE}/{url}"); p.reload(); p.wait_for_timeout(120); open_forms(p)
         for w in (390, 820, 1280): p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(20); crooked += [f"{unquote(url)} {w}px: {x}" for x in p.evaluate(LEVEL)]
     check(S, "words of one size, side by side, sit on one line", not crooked, " | ".join(crooked[:4]))
+
+    # ── the voice button is black at every moment of its pulse. The pulse was a wash of amber laid over
+    # the black, so the button turned brown every two seconds: it is a ring now, drawn outside it
+    stain, ring = [], []
+    READ = """async ([src, w, h, k]) => { const i = new Image(); i.src = src; await i.decode(); const n = document.createElement('canvas'); n.width = i.width; n.height = i.height;
+      const x = n.getContext('2d'); x.drawImage(i, 0, 0); const at = (l, t, a, b) => { const d = x.getImageData(l, t, a, b).data, o = []; for (let j = 0; j < d.length; j += 4) o.push([d[j], d[j + 1], d[j + 2]]); return o; };
+      const inside = at(k + Math.round(w * .4), k + 4, Math.round(w * .2), 4), above = at(k + Math.round(w * .45), 0, Math.round(w * .1), k - 1);
+      return [Math.max(...inside.flat()), above.some(([r, , b]) => r - b > 60)]; }"""
+    for w, touch in ((1280, False), (390, True)):
+        d = br.new_context(viewport={"width": w, "height": 844}, is_mobile=touch, has_touch=touch, locale="ar-KW", service_workers="block"); q = d.new_page()
+        q.goto(f"{BASE}/index.html"); q.wait_for_timeout(200)
+        q.add_style_tag(content="#callfab { transition: none !important; opacity: 1 !important; transform: none !important; } .halo { animation-play-state: paused !important; }")
+        q.evaluate("document.getElementById('callfab').hidden = false"); r = q.locator("#callfab").bounding_box()
+        for ms in (0, 200, 500, 900, 1400, 2200):
+            q.evaluate("ms => document.querySelector('.halo').getAnimations().forEach(a => { a.currentTime = ms; })", ms)
+            src = "data:image/png;base64," + base64.b64encode(q.screenshot(clip={"x": r["x"] - 12, "y": r["y"] - 12, "width": r["width"] + 24, "height": r["height"] + 12})).decode()
+            worst, seen = q.evaluate(READ, [src, r["width"], r["height"], 12]); ring.append(seen)
+            if worst > 24: stain.append(f"{w}px at {ms}ms: {worst}")
+        d.close()
+    check(S, "the voice button stays black while it pulses, and the pulse shows", not stain and any(ring[:6]) and any(ring[6:]), f"{stain[:4]} {ring}")
 
     # ── a button is the same button everywhere: put one on each page and measure it
     PROBE = """() => ['<button class="btn">نص</button>', '<button class="btn primary">نص</button>', '<svg class="ic" viewBox="0 0 24 24"></svg>'].map(h => {

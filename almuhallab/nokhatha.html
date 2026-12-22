@@ -31,7 +31,7 @@
   <meta property="og:image" content="https://www.almuhallab-code.com/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="شعار المهلب كود — بوم كويتي، والاسم بالعربية والإنجليزية" />
+  <meta property="og:image:alt" content="المهلب كود — Almuhallab Code · Software &amp; Systems" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="النوخذة | النظام الموحد من المهلب كود" />
   <meta name="twitter:description" content="النوخذة — نظام موحد يجمع المركز المالي وصافي وXBRL والتوصيل فوق نواة بيانات واحدة. مجاني بالكامل ويعمل دون إنترنت." />
@@ -172,6 +172,9 @@
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
+    /* a figure, a phone number or an address in a field reads left to right and starts at the
+       right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
+    input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
     /* One drawn icon family instead of emoji: an emoji is a different typeface and a
        different colour on every platform. An icon takes the colour of the words it
@@ -389,7 +392,7 @@
   <header>
     <a class="brand" href="#/">
       <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
-      <div><b>النوخذة</b> <small>نظام موحد من المهلب كود — Almuhallab Code</small></div>
+      <div><b>النوخذة</b> <small>نظام موحد من المهلب كود&nbsp;— Almuhallab Code</small></div>
     </a>
     <nav class="site" id="nav">
       <a href="index.html" class="wide">المهلب كود</a>
@@ -404,7 +407,7 @@
   </header>
 
   <div class="offline-banner" id="offline" hidden>
-    <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span>أنت غير متصل بالإنترنت — النوخذة يعمل بالكامل بدون اتصال، وبياناتك محفوظة على جهازك.</span>
+    <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span>أنت غير متصل بالإنترنت&nbsp;— النوخذة يعمل بالكامل بدون اتصال، وبياناتك محفوظة على جهازك.</span>
   </div>
 
   <div class="hero">
@@ -427,7 +430,7 @@
     <!-- Pricing -->
     <section class="page" id="page-pricing">
       <h2 class="title">الاشتراك مجاني <small>Free plan</small></h2>
-      <p class="sub">النوخذة مجاني بالكامل — كل الوحدات مفتوحة لكل حساب، بلا رسوم ولا حدود ولا باقات.</p>
+      <p class="sub">النوخذة مجاني بالكامل&nbsp;— كل الوحدات مفتوحة لكل حساب، بلا رسوم ولا حدود ولا باقات.</p>
       <div id="plans"></div>
       <p class="form-note">
         لا تحتاج بطاقة ولا اشتراك: سجّل حسابك وابدأ فوراً.
@@ -445,7 +448,7 @@
         <p class="error" id="register-error"></p>
         <button class="btn primary end" type="submit">إنشاء الحساب</button>
       </form>
-      <p class="form-note">لديك حساب؟ <a href="#/login">سجّل الدخول</a> — حسابك وسجلاتك على هذا الجهاز فقط.</p>
+      <p class="form-note">لديك حساب؟ <a href="#/login">سجّل الدخول</a>&nbsp;— حسابك وسجلاتك على هذا الجهاز فقط.</p>
     </section>
 
     <!-- Login -->
@@ -484,7 +487,7 @@
 
   <footer>
     <div class="foot">
-      <p><span>النوخذة — النظام الموحد</span> <span>أحد أنظمة <a href="index.html">المهلب كود — Almuhallab Code</a></span></p>
+      <p><span>النوخذة&nbsp;— النظام الموحد</span> <span>أحد أنظمة <a href="index.html">المهلب كود&nbsp;— Almuhallab Code</a></span></p>
       <p><a href="#/">الرئيسية</a> <a href="#/pricing">الاشتراك</a> <span>صُنع في الكويت</span> <a href="admin.html" style="color:var(--muted)">لوحة الإدارة</a></p>
     </div>
   </footer>
@@ -500,9 +503,9 @@
       // All units unlocked while the system is being built — pricing gates come later.
       var UNITS = [
         { id: "position", name: "المركز المالي",           desc: "الصورة الموحدة: قيمة المحفظة وربحها، إيراد التوصيل والطلبات الجارية، وإجمالي الموارد.", minPlan: 0, url: "nizam.html#/position" },
-        { id: "safi",     name: "صافي — SAFI",          desc: "متابعة المحافظ والأرصدة وكشوفات المساهمين — ربح/خسارة وتصدير الكشوفات.", minPlan: 0, url: "nizam.html#/safi" },
-        { id: "delivery", name: "التوصيل — Delivery",    desc: "نظام توصيل متكامل: إنشاء الطلبات، تتبّع الحالة، وإدارة المناديب.", minPlan: 0, url: "nizam.html#/delivery" },
-        { id: "xbrl",     name: "XBRL — الميزانية السنوية", desc: "إعداد الميزانية السنوية لشركات الكويت وفق إطار وزارة التجارة (IFRS): حساب تلقائي، كشف أخطاء باقتراحات، وملف XBRL جاهز.", minPlan: 0, url: "nizam.html#/xbrl" }
+        { id: "safi",     name: "صافي\u00a0— SAFI",          desc: "متابعة المحافظ والأرصدة وكشوفات المساهمين\u00a0— ربح/خسارة وتصدير الكشوفات.", minPlan: 0, url: "nizam.html#/safi" },
+        { id: "delivery", name: "التوصيل\u00a0— Delivery",    desc: "نظام توصيل متكامل: إنشاء الطلبات، تتبّع الحالة، وإدارة المناديب.", minPlan: 0, url: "nizam.html#/delivery" },
+        { id: "xbrl",     name: "XBRL\u00a0— الميزانية السنوية", desc: "إعداد الميزانية السنوية لشركات الكويت وفق إطار وزارة التجارة (IFRS): حساب تلقائي، كشف أخطاء باقتراحات، وملف XBRL جاهز.", minPlan: 0, url: "nizam.html#/xbrl" }
       ];
 
       /* النوخذة is free. One plan, everything open — no tiers, no payment,
@@ -566,7 +569,7 @@
           return true;
         } catch (e) { return false; }
       }
-      var STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز — المساحة ممتلئة أو التصفح الخاص مفعّل.";
+      var STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز\u00a0— المساحة ممتلئة أو التصفح الخاص مفعّل.";
       function currentUser() {
         var s = session();
         if (!s) return null;
@@ -679,7 +682,7 @@
           position: held.length || orders.length ? money(value + earned) + " إجمالي الموارد" : "يبدأ مع أول سهم أو طلب",
           safi: held.length ? money(value) + " · " + ar(held.length, "سهم", "سهمان", "أسهم", "سهم واحد") : "أضف أول سهم",
           delivery: orders.length ? "<b>" + active + "</b> قيد التنفيذ من " + ar(orders.length, "طلب", "طلبين", "طلبات", "طلب واحد") : "أضف أول طلب",
-          xbrl: draft ? "مسودة محفوظة — أكملها" : reports ? ar(reports, "تقرير محفوظ", "تقريران محفوظان", "تقارير محفوظة", "تقرير واحد محفوظ") : "جهّز أول ميزانية"
+          xbrl: draft ? "مسودة محفوظة\u00a0— أكملها" : reports ? ar(reports, "تقرير محفوظ", "تقريران محفوظان", "تقارير محفوظة", "تقرير واحد محفوظ") : "جهّز أول ميزانية"
         };
       }
 
@@ -805,7 +808,7 @@
         if (!EMAIL_RE.test(email)) { mark(f.email, "اكتب بريداً صحيحاً مثل name@example.com"); f.email.focus(); return; }
         if (password.length < 8) { mark(f.password, "8 أحرف على الأقل"); f.password.focus(); return; }
         var users = readUsers();
-        if (users[email]) { err.textContent = "هذا البريد مسجّل من قبل — سجّل الدخول."; return; }
+        if (users[email]) { err.textContent = "هذا البريد مسجّل من قبل\u00a0— سجّل الدخول."; return; }
         var salt = newSalt();
         var name = f.name.value.trim().slice(0, 80);
         var btn = f.querySelector("button[type=submit]");
@@ -822,7 +825,7 @@
           toast("أهلاً بك في النوخذة");
           location.hash = "#/dashboard";
         }).catch(function () {
-          err.textContent = "تعذّر إنشاء الحساب — المتصفح لا يدعم التشفير المطلوب.";
+          err.textContent = "تعذّر إنشاء الحساب\u00a0— المتصفح لا يدعم التشفير المطلوب.";
         }).then(function () { btn.disabled = false; });
       });
 
@@ -834,7 +837,7 @@
         err.textContent = "";
         if (!valid(f)) return;
         var lockedFor = lockCheck(email);
-        if (lockedFor) { err.textContent = "تم إيقاف المحاولات مؤقتاً — حاول بعد " + ar(lockedFor, "دقيقة", "دقيقتين", "دقائق", "دقيقة واحدة") + "."; return; }
+        if (lockedFor) { err.textContent = "تم إيقاف المحاولات مؤقتاً\u00a0— حاول بعد " + ar(lockedFor, "دقيقة", "دقيقتين", "دقائق", "دقيقة واحدة") + "."; return; }
         var users = readUsers();
         var user = users[email];
         function fail() {
@@ -843,7 +846,7 @@
         }
         function succeed() {
           if (user.status === "suspended") {
-            err.textContent = "هذا الحساب موقوف — تواصل مع الدعم.";
+            err.textContent = "هذا الحساب موقوف\u00a0— تواصل مع الدعم.";
             return;
           }
           lockClear(email);
@@ -872,7 +875,7 @@
           check = Promise.resolve(false);
         }
         check.then(function (ok) { if (ok) succeed(); else fail(); })
-          .catch(function () { err.textContent = "تعذّر التحقق — المتصفح لا يدعم التشفير المطلوب."; })
+          .catch(function () { err.textContent = "تعذّر التحقق\u00a0— المتصفح لا يدعم التشفير المطلوب."; })
           .then(function () { btn.disabled = false; });
       });
 
@@ -890,7 +893,7 @@
         var users = readUsers();
         users[user.email].plan = planId;
         writeUsers(users);
-        toast("حسابك مفعّل — كل الوحدات مفتوحة");
+        toast("حسابك مفعّل\u00a0— كل الوحدات مفتوحة");
         location.hash = "#/dashboard"; route();
       });
 

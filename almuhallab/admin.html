@@ -124,6 +124,9 @@
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
+    /* a figure, a phone number or an address in a field reads left to right and starts at the
+       right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
+    input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
     /* One drawn icon family instead of emoji: an emoji is a different typeface and a
        different colour on every platform. An icon takes the colour of the words it
@@ -440,7 +443,7 @@
     <header>
       <a class="brand" href="nokhatha.html">
         <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
-        <div><h1>لوحة الإدارة</h1><small>إدارة النوخذة — المهلب كود</small></div>
+        <div><h1>لوحة الإدارة</h1><small>إدارة النوخذة&nbsp;— المهلب كود</small></div>
       </a>
       <nav class="site">
         <a href="index.html" class="wide">المهلب كود</a>
@@ -539,7 +542,7 @@
 
     <!-- ---------------- FINANCE ---------------- -->
     <section class="tab" id="tab-finance">
-      <h2>المحفظة — صافي</h2>
+      <h2>المحفظة&nbsp;— صافي</h2>
       <div class="tiles" id="safi-kpis"></div>
       <div class="charts" style="margin-top:12px" id="safi-charts"></div>
       <h2>تقارير XBRL</h2>
@@ -548,14 +551,14 @@
           <thead><tr><th>المنشأة</th><th>الفترة</th><th>نهاية الفترة</th><th>الأصول</th><th>حقوق الملكية</th><th>الإيرادات</th><th>صافي الربح</th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
         </table>
-        <div class="empty" id="xbrl-empty" hidden>لا توجد تقارير محفوظة — وَلِّد تقريراً من صفحة XBRL.</div>
+        <div class="empty" id="xbrl-empty" hidden>لا توجد تقارير محفوظة&nbsp;— وَلِّد تقريراً من صفحة XBRL.</div>
       </div>
     </section>
 
     <!-- ---------------- SETTINGS ---------------- -->
     <section class="tab" id="tab-settings">
       <h2>الاشتراك</h2>
-      <div class="check ok">النوخذة مجاني بالكامل — كل الوحدات مفتوحة لكل حساب مسجّل، بلا باقات ولا رسوم.</div>
+      <div class="check ok">النوخذة مجاني بالكامل&nbsp;— كل الوحدات مفتوحة لكل حساب مسجّل، بلا باقات ولا رسوم.</div>
 
       <div class="grid2" style="margin-top:24px">
         <div class="card">
@@ -585,7 +588,7 @@
 
   <footer class="site">
     <div class="foot">
-      <p><span>المهلب كود — Almuhallab Code</span> <span>شركة برمجة وأنظمة</span> <span>صُنع في الكويت</span></p>
+      <p><span>المهلب كود&nbsp;— Almuhallab Code</span> <span>شركة برمجة وأنظمة</span> <span>صُنع في الكويت</span></p>
       <p><a href="index.html">الموقع</a> <a href="nokhatha.html">نظام النوخذة</a></p>
     </div>
   </footer>
@@ -1205,7 +1208,7 @@
     e.preventDefault();
     var f = e.target, err = el("gate-err"), pw = f.pass.value;
     var left = lockLeft();
-    if (left) { err.textContent = "محاولات كثيرة — حاول بعد " + ar(left, "دقيقة", "دقيقتين", "دقائق", "دقيقة واحدة") + "."; return; }
+    if (left) { err.textContent = "محاولات كثيرة\u00a0— حاول بعد " + ar(left, "دقيقة", "دقيقتين", "دقائق", "دقيقة واحدة") + "."; return; }
     f.querySelector("button").disabled = true;
 
     if (setupMode) {

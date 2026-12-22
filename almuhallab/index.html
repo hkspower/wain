@@ -335,6 +335,9 @@
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
+    /* a figure, a phone number or an address in a field reads left to right and starts at the
+       right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
+    input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
     /* One drawn icon family instead of emoji: an emoji is a different typeface and a
        different colour on every platform. An icon takes the colour of the words it
@@ -400,6 +403,9 @@
     .turn, .knee, .bar-line, .drop { color: var(--sand-vivid); transition: color var(--slow) var(--ease); }
     .ahead.turn, .ahead .knee, .ahead .bar-line, .ahead .drop { color: var(--viz-grid); }
     .knee { width: 36px; height: 48px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 8; }
+    /* and it lies over the leg it leaves. A leg ends between two pixels, and the grey under
+       its last row showed there as a hairline on every screen that is not exactly 1x, 2x or 3x */
+    .turn > .knee { position: relative; z-index: 1; }
     @media print { .leg::after { transform: none; } .turn, .knee, .bar-line, .drop { color: var(--sand-vivid) !important; } }
     /* a station: a ring on the line, filled when it is the one you are at */
     .stop { position: relative; }
@@ -1196,7 +1202,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">أربعة يمكنك التحقق منها.</p>
       <div class="stats">
-        <div class="stat"><b class="num" data-count="755">755</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="761">761</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b>RTL</b><span>عربي أولاً، لا مُعرَّب</span></div>

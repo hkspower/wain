@@ -32,7 +32,7 @@
   <meta property="og:image" content="https://www.almuhallab-code.com/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="شعار المهلب كود — بوم كويتي، والاسم بالعربية والإنجليزية" />
+  <meta property="og:image:alt" content="المهلب كود — Almuhallab Code · Software &amp; Systems" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="النظام الموحد — النوخذة | المهلب كود" />
   <meta name="twitter:description" content="أربع وحدات فوق نواة بيانات واحدة: المركز المالي، صافي لإدارة المحافظ، XBRL للميزانية السنوية الكويتية، والتوصيل." />
@@ -164,6 +164,9 @@
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
+    /* a figure, a phone number or an address in a field reads left to right and starts at the
+       right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
+    input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
     /* One drawn icon family instead of emoji: an emoji is a different typeface and a
        different colour on every platform. An icon takes the colour of the words it
@@ -307,14 +310,15 @@
 
     /* ═══════ the tabs are the line itself ═══════
        Five stations in a row, the one you are at filled. Each button draws its own
-       piece of the line behind its ring, so a tab can be added without a count. */
+       piece of the line behind its ring, so a tab can be added without a count, and
+       runs it a pixel into the next: end to end they left four pale hairlines. */
     nav.tabs { --y: 24px; --pad: max(var(--side), calc((100% - 1020px) / 2)); position: relative; display: flex; overflow-x: auto;
       padding: 0 var(--pad); background: var(--panel); border-bottom: 1px solid var(--viz-grid); }
     nav.tabs button { position: relative; isolation: isolate; flex: 1; min-width: 0; min-height: 72px; padding: 42px 4px 8px;
       background: transparent; border: 0; color: var(--muted); font-size: 14px; font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
     nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px;
       transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    nav.tabs button::after { content: ""; position: absolute; z-index: -1; top: calc(var(--y) - 3px); height: 6px; inset-inline: 0; background: var(--sand-vivid); }
+    nav.tabs button::after { content: ""; position: absolute; z-index: -1; top: calc(var(--y) - 3px); height: 6px; inset-inline: 0 -1px; background: var(--sand-vivid); }
     nav.tabs button:first-child::after { inset-inline-start: 50%; }
     nav.tabs button:last-child::after { inset-inline-end: 50%; }
     nav.tabs button.on { color: var(--text); font-weight: 800; }
@@ -710,7 +714,7 @@
           </tr></thead>
           <tbody id="safi-rows"></tbody>
         </table>
-        <div class="empty" id="safi-empty">المحفظة فارغة — أضف أول سهم من النموذج أعلاه.</div>
+        <div class="empty" id="safi-empty">المحفظة فارغة&nbsp;— أضف أول سهم من النموذج أعلاه.</div>
       </div>
       <div class="row" id="safi-tools">
         <button class="btn" id="safi-export"><svg class="ic" aria-hidden="true"><use href="#i-download-s"/></svg> تصدير كشف CSV</button>
@@ -998,11 +1002,15 @@
   function sgn(v) { var r = Math.round(Number(v) * 1000); return r > 0 ? 1 : r < 0 ? -1 : 0; }
   function signed(v) { return ["−", "", "+"][sgn(v) + 1] + kwd(sgn(v) ? Math.abs(v) : 0); }
   function tone(v) { return ["neg", "", "pos"][sgn(v) + 1]; }
+  /* a figure inside a sentence: right-to-left text puts a bare minus after it */
+  function amount(v) { return (sgn(v) < 0 ? "\u200e−" : "") + kwd(Math.abs(v)); }
+  /* a dash or a dot belongs to the word before it, and never opens a line */
+  function tie(s) { return String(s).replace(/ ([—·] )/g, "\u00a0$1"); }
 
   /* A message, and at most one thing to do about it. One that can be undone
      stays long enough to be read and reached. */
   var tT; function toast(m, label, act) {
-    var t = el("toast"); t.textContent = m; t.classList.toggle("act", !!act); t.classList.add("on");
+    var t = el("toast"); t.textContent = tie(m); t.classList.toggle("act", !!act); t.classList.add("on");
     if (act) {
       var b = document.createElement("button");
       b.type = "button"; b.textContent = label;
@@ -1296,14 +1304,16 @@
   var xf = el("xbrl-form");
   function xnum(n) { return Number(xf[n].value) || 0; }
 
-  /* every total on the statement is computed, never typed */
+  /* every total on the statement is computed, never typed. In whole fils: to a computer
+     1000.55 − 1000.5 − 0.05 is a hair below zero, and a year that broke even read «-0.000» */
+  function fils(v) { return Math.round(v * 1000) / 1000 || 0; }
   function recalc() {
-    var ca  = xnum("cash") + xnum("receivables") + xnum("inventory") + xnum("otherCA");
-    var nca = xnum("ppe") + xnum("investments") + xnum("otherNCA");
-    var cl  = xnum("payables") + xnum("stBorrow") + xnum("otherCL");
-    var ncl = xnum("ltBorrow") + xnum("eosb") + xnum("otherNCL");
-    var net = xnum("revenue") - xnum("cogs") - xnum("adminExp") - xnum("otherExp") + xnum("otherInc");
-    var eq  = xnum("capital") + xnum("statRes") + xnum("volRes") + xnum("retained") + net;
+    var ca  = fils(xnum("cash") + xnum("receivables") + xnum("inventory") + xnum("otherCA"));
+    var nca = fils(xnum("ppe") + xnum("investments") + xnum("otherNCA"));
+    var cl  = fils(xnum("payables") + xnum("stBorrow") + xnum("otherCL"));
+    var ncl = fils(xnum("ltBorrow") + xnum("eosb") + xnum("otherNCL"));
+    var net = fils(xnum("revenue") - xnum("cogs") - xnum("adminExp") - xnum("otherExp") + xnum("otherInc"));
+    var eq  = fils(xnum("capital") + xnum("statRes") + xnum("volRes") + xnum("retained") + net);
     xf.currentAssets.value = kwd(ca);
     xf.nonCurrentAssets.value = kwd(nca);
     xf.totalAssets.value = kwd(ca + nca);
@@ -1381,13 +1391,13 @@
       out.push({ at: "periodEnd", lvl: "err", msg: "نهاية السنة المالية غير محددة.",
                  fix: "أدخل التاريخ كما في عقد التأسيس — الملف يُبنى على فترة، وبلا تاريخ لا فترة له." });
     if (Math.abs(diff) >= 0.0005)
-      out.push({ at: "retained", lvl: "err", msg: "الميزانية غير متوازنة: الفرق " + kwd(diff) + " د.ك.",
+      out.push({ at: "retained", lvl: "err", msg: "الميزانية غير متوازنة: الفرق " + kwd(Math.abs(diff)) + " د.ك.",
                  fix: "راجع الأرباح المرحّلة أولاً — فرق التوازن يقع هناك غالباً، ثم تأكد أن كل أصل والتزام مُدرج مرة واحدة." });
     if (capital <= 0)
       out.push({ at: "capital", lvl: "err", msg: "رأس المال المدفوع صفر أو سالب.",
                  fix: "أدخل رأس المال كما في السجل التجاري — لا تُقبل ميزانية بلا رأس مال." });
     if (t.eq <= 0 && capital > 0)
-      out.push({ lvl: "err", msg: "حقوق الملكية سالبة أو معدومة (" + kwd(t.eq) + " د.ك).",
+      out.push({ lvl: "err", msg: "حقوق الملكية سالبة أو معدومة (" + amount(t.eq) + " د.ك).",
                  fix: "الخسائر استنفدت رأس المال — يلزم قرار من الشركاء بالتغطية أو تخفيض رأس المال أو الحل." });
     if (capital > 0 && accumulated < 0 && Math.abs(accumulated) >= capital / 2)
       out.push({ lvl: "warn", msg: "الخسائر المتراكمة (" + kwd(Math.abs(accumulated)) +
@@ -1426,8 +1436,8 @@
     c.className = "check " + (ok ? "ok" : "bad");
     c.innerHTML = ic(ok ? "check-s" : "warning-s") + (ok
       ? "القائمة متوازنة: الأصول (" + kwd(t.assets) + " د.ك) = الالتزامات + حقوق الملكية (" + kwd(t.liab + t.eq) + " د.ك)"
-      : "غير متوازنة: الأصول " + kwd(t.assets) + " د.ك مقابل " + kwd(t.liab + t.eq) +
-        " د.ك — الفرق " + kwd(diff) + " د.ك");
+      : tie("غير متوازنة: الأصول " + kwd(t.assets) + " د.ك مقابل " + amount(t.liab + t.eq) +
+        " د.ك — الفرق " + kwd(Math.abs(diff)) + " د.ك"));
 
     var TITLES = { err: "خطأ", warn: "تنبيه", sug: "اقتراح" };
     var COLORS = { err: "var(--danger)", warn: "var(--text)", sug: "var(--muted)" };
@@ -1435,11 +1445,11 @@
     el("xbrl-audit").innerHTML = r.findings.length
       ? r.findings.map(function (f) {
           return '<div class="check" style="--edge:' + EDGES[f.lvl] + ';margin:8px 0">' +
-            '<b style="color:' + COLORS[f.lvl] + '">' + TITLES[f.lvl] + ":</b> " + esc(f.msg) +
-            '<br /><span class="note">↳ ' + esc(f.fix) + "</span>" +
+            '<b style="color:' + COLORS[f.lvl] + '">' + TITLES[f.lvl] + ":</b> " + esc(tie(f.msg)) +
+            '<br /><span class="note">' + esc(tie(f.fix)) + "</span>" +
             (f.at ? '<br /><button type="button" class="btn sm" data-goto="' + f.at + '">اذهب إلى الحقل</button>' : "") + "</div>";
         }).join("")
-      : (announce ? '<div class="check ok" style="margin:8px 0">لا ملاحظات — الميزانية جاهزة للتوليد والإيداع.</div>' : "");
+      : (announce ? '<div class="check ok" style="margin:8px 0">لا ملاحظات&nbsp;— الميزانية جاهزة للتوليد والإيداع.</div>' : "");
     if (ok && announce && !r.findings.length) toast("الميزانية سليمة");
     return { ok: ok, errs: r.findings.filter(function (f) { return f.lvl === "err"; }).length };
   }
@@ -1695,7 +1705,7 @@
      its own bidi isolate. Display only — CLIP holds the raw string, so what is
      copied is exactly what was written. */
   function withPhone(t) {
-    return esc(t).split(PHONE).join('<bdi dir="ltr">' + PHONE + "</bdi>");
+    return esc(tie(t)).split(PHONE).join('<bdi dir="ltr">' + PHONE + "</bdi>");
   }
 
   /* A Latin hashtag inside an Arabic set needs its own isolate: the neutral #
@@ -1768,13 +1778,13 @@
     el("soc-channels").innerHTML = CHANNELS.map(function (c) {
       return '<div class="soc"><div class="head"><span class="ico">' + ic(c[4]) + '</span><b>' + esc(c[0]) + '</b>' +
         '<span class="val">' + esc(c[1]) + "</span>" + clipBtn(c[1]) + "</div>" +
-        '<p class="note" style="margin:0">' + esc(c[3]) + "</p>" +
+        '<p class="note" style="margin:0">' + esc(tie(c[3])) + "</p>" +
         '<div><a class="btn sm" href="' + esc(c[2]) + '" target="_blank" rel="noopener noreferrer">فتح القناة</a></div></div>';
     }).join("");
 
     el("soc-assets").innerHTML = ASSETS.map(function (a) {
       return '<tr><td data-label="الأصل">' + esc(a[0]) + '</td><td data-label="المقاس"><span class="ltr">' + esc(a[1]) + '</span></td><td data-label="أين يُستخدم">' +
-        esc(a[2]) + '</td><td data-label="المولّد"><code>' + esc(a[3]) + "</code></td></tr>";
+        esc(tie(a[2])) + '</td><td data-label="المولّد"><code>' + esc(a[3]) + "</code></td></tr>";
     }).join("");
 
     el("soc-copy").innerHTML = COPY.map(function (c) {
