@@ -30,7 +30,7 @@
 //       themes; hovering any enabled button never changes its box; no label overflows its button; on the Payments screen every
 //       button computes the same colours in the dark theme as in the light (light only, CLAUDE.md); text on a filled button is
 //       4.5:1 or better.
-//  [10] static: the section exists once, before SIZES (which stays the last section), every selector starts at .admin-shell or at
+//  [10] static: the section exists once, before SIZES (the later sections it must lose to are listed in the static check), every selector starts at .admin-shell or at
 //       the Save bar (body > [data-sporta-savebar]), logical properties only, the served file is the build of the source.
 // MUTATION CHECK: [1] to [8] run again on the source with the section cut out; each must FAIL there, or the suite fails.
 import { chromium } from 'playwright'
@@ -59,7 +59,14 @@ const head = (t) => console.log(`\n=== ${t} ${'='.repeat(Math.max(0, 66 - t.leng
 head('Static: the section')
 is(SECTION.length > 0 && SRC.split(SEC_A).length === 2, 'the BUTTONS-1112 section is in the source, once')
 is(a > 0 && SRC.indexOf(SIZES) > b, 'it sits before the SIZES section')
-is(!SRC.slice(SRC.indexOf(SIZES) + 1).includes('\n/* ==== '), 'SIZES is still the last section of the file')
+// SIZES is not the last section on purpose: the sections named here come after it and must WIN over its rules (the source says
+// so at the SIZES header: moved above it, 204 desktop Inventory elements change). Moving SIZES to the end would change the cascade,
+// so this checks the list of later sections, not the position of SIZES. A new section after SIZES must be added to the list.
+{
+  const after = [...SRC.slice(SRC.indexOf(SIZES) + 1).matchAll(/^\/\* =+ ([A-Z][A-Z0-9 -]*?\d{4})\b/gm)].map((m) => m[1])
+  const expected = ['PHONE 1202', 'PHONE FOCUS 1204', 'INVENTORY 1202', 'CATALOGUE DARK 1211', 'PRODUCT EDITOR 1212', 'DARK TEXT 1211', 'NOTICE DARK 1217']
+  is(JSON.stringify(after) === JSON.stringify(expected), 'the sections after SIZES are the named later sections (they win over SIZES on purpose)', JSON.stringify(after))
+}
 if (!process.env.ADDON_FILE) is(generated('sporta-admin-knet', SRC) === knetServed(), 'public/sporta-admin-knet.css is exactly the build of addons-src (npm run build:addon-css)')
 {
   const bad = [], physical = [], dark = [], hues = []
