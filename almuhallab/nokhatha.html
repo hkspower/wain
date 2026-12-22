@@ -268,11 +268,15 @@
       font-size: clamp(16px, 2.4vw, 24px); font-weight: 700; line-height: 1.4; color: var(--muted); text-wrap: balance; }
     .hero p { color: var(--muted); max-width: 620px; margin: 12px 0 0; padding-inline-start: var(--rail); font-size: 18px; line-height: 1.8; }
 
+    /* under the claim, a section's name is a size down from a screen's own title */
+    #page-home h2.title { font-size: clamp(26px, 5vw, 40px); }
+
     /* each tool is a stop you can get off at: the whole row opens it */
-    .card { --at: 32px; display: grid; gap: 4px; padding: 16px 0; color: inherit; text-decoration: none; }
+    .card { --at: 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 16px 0; color: inherit; text-decoration: none; }
     .card h3 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.6; }
-    .card p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 16px; line-height: 1.75; }
-    .card .go { justify-self: start; font-size: 14px; font-weight: 800; border-bottom: 2px solid var(--sand-vivid); }
+    .card p { grid-column: 1; margin: 0; max-width: 62ch; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .card .go { grid-column: 2; grid-row: 1 / 3; transition: transform .2s ease; }
+    @media (hover: hover) { .card:hover .go, .unit:hover .ic { transform: translateX(-4px); } }
 
     /* one free plan: what it opens, each on the line */
     .plan { max-width: 620px; }
@@ -298,6 +302,7 @@
     .unit .t { flex: 1; min-width: 0; }
     .unit h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.5; }
     .unit .now { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .unit .ic { transition: transform .2s ease; }
     .unit .now b { color: var(--text); font-size: 22px; font-variant-numeric: tabular-nums; }
 
     /* a field that is wrong says so under itself, in Arabic */
@@ -622,7 +627,7 @@
 
       function unitCard(mcp) {
         return '<a class="card stop" href="' + mcp.url + '"><h3>' + mcp.name +
-          '</h3><p>' + mcp.desc + '</p><span class="go">افتح ←</span></a>';
+          '</h3><p>' + mcp.desc + '</p>' + ic("chev", "go") + "</a>";
       }
 
       /* What is in each unit now, read from the same records the tools write.

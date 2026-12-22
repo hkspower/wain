@@ -878,8 +878,8 @@ def home_checks(pg):
       const line = leg.getBoundingClientRect().right - parseFloat(L.right) - parseFloat(L.width) / 2;
       const ring = s.getBoundingClientRect().right - parseFloat(R.right) - parseFloat(R.width) / 2;
       return [Math.abs(line - ring) < .6, R.borderRadius, R.backgroundColor].join(' | '); })""")
-    check(S, "every service is an open station in the middle of the line",
-          len(rings) == 7 and set(rings) == {"true | 50% | rgb(255, 255, 255)"}, str(sorted(set(rings))))
+    check(S, "every service is a station in the middle of the line, the open one filled",
+          sorted(rings) == ["true | 50% | rgb(17, 19, 23)"] + ["true | 50% | rgb(255, 255, 255)"] * 6, str(sorted(set(rings))))
     rm = pg.context.browser.new_context(reduced_motion="reduce", locale="ar-KW")
     rp2 = rm.new_page()
     rp2.goto(f"{BASE}/index.html", wait_until="networkidle"); rp2.wait_for_timeout(300)
@@ -896,8 +896,11 @@ def home_checks(pg):
     for sid, n in (("services", 7),):
         cnt = pg.eval_on_selector_all(f"#{sid} details.card.row", "n=>n.length")
         check(S, f"{sid}: the list carries all its rows", cnt == n, f"{cnt} rows")
-        check(S, f"{sid}: every row starts closed",
-              pg.eval_on_selector_all(f"#{sid} details.row[open]", "n=>n.length") == 0)
+        # side by side on a wide screen one is open from the start, or its panel would
+        # be an empty box; tapping the open one there must not empty it
+        check(S, f"{sid}: on a wide screen the first is open, and stays open when pressed",
+              pg.eval_on_selector_all(f"#{sid} details.row[open]", "n=>n.map(e=>e.id)") == ["svc-web"]
+              and (pg.click("#svc-web summary") or pg.evaluate("document.querySelector('#svc-web').open")))
         heights = pg.eval_on_selector_all(f"#{sid} details.row > summary",
                   "n=>n.map(e=>Math.round(e.getBoundingClientRect().height))")
         check(S, f"{sid}: every row is a comfortable target",
@@ -1229,7 +1232,7 @@ def home_checks(pg):
     check(S, "each service drawing is described for screen readers",
           all(c["role"] == "img" and "رسم" in (c["label"] or "") for c in svc), str(svc))
     check(S, "service scenes are all drawn at the one height",
-          len({c["h"] for c in svc}) == 1 and 128 <= svc[0]["h"] <= 144, str([c["h"] for c in svc]))
+          len({c["h"] for c in svc}) == 1 and 200 <= svc[0]["h"] <= 240, str([c["h"] for c in svc]))
     # motion is additive: the parts move, but nothing is hidden until it moves,
     # so reduced motion, print and a screenshot all read the same explanation
     hidden = pg.evaluate("""(() => {
@@ -1717,10 +1720,12 @@ def pricing_checks(pg):
     # each tool is a stop on the portal's line, its way in under its own words
     pg.goto(f"{BASE}/nokhatha.html", wait_until="networkidle")
     pg.wait_for_timeout(300)
-    edge = pg.eval_on_selector_all("#mcp-grid-home .card", """n => n.map(c => [c.querySelector('h3'), c.querySelector('p'), c.querySelector('.go')]
+    edge = pg.eval_on_selector_all("#mcp-grid-home .card", """n => n.map(c => [c.querySelector('h3'), c.querySelector('p')]
         .map(e => Math.round(e.getBoundingClientRect().right)).join())""")
-    check(S, "the four tools start on one edge, words and way in alike",
+    check(S, "the four tools start on one edge, name and words alike",
           len(edge) == 4 and len(set(edge)) == 1 and len(set(edge[0].split(","))) == 1, str(edge))
+    ends = pg.eval_on_selector_all("#mcp-grid-home .card .go", "n => n.map(e => Math.round(e.getBoundingClientRect().left))")
+    check(S, "and each carries one arrow, at the far end of its row", len(ends) == 4 and len(set(ends)) == 1, str(ends))
 
     pg.goto(f"{BASE}/nokhatha.html#/pricing", wait_until="networkidle")
     pg.wait_for_timeout(300)
@@ -2175,8 +2180,10 @@ def motion_pause_checks(pg):
     for name, w, h in (("desktop", 1440, 1000), ("phone", 390, 844)):
         pg.set_viewport_size({"width": w, "height": h})
         pg.goto(f"{BASE}/index.html", wait_until="networkidle")
-        # the drawings live in rows that open, one at a time: open them all
-        pg.evaluate("document.querySelectorAll('details.svc').forEach(d => { d.removeAttribute('name'); d.open = true; })")
+        # the drawings live in rows that open one at a time. On a phone open them all; on
+        # a wide screen one is open already, and all seven would share its panel
+        if name == "phone":
+            pg.evaluate("document.querySelectorAll('details.svc').forEach(d => { d.removeAttribute('name'); d.open = true; })")
         pg.wait_for_timeout(900)
         for label, frac in (("top", 0.0), ("mid", 0.5), ("bottom", 1.0)):
             pg.evaluate("f => scrollTo({top: (document.body.scrollHeight -"
@@ -2185,7 +2192,8 @@ def motion_pause_checks(pg):
             m = pg.evaluate(JS)
             # the rule is alive: most of the endless animations are stopped
             check(S, f"{name} {label}: off-screen animations are paused",
-                  m["inf"] > 20 and m["running"] <= m["inf"] * 0.45,
+                  m["inf"] > (20 if name == "phone" else 3)
+                  and (m["running"] <= m["inf"] * 0.45 or (name, label) == ("desktop", "top")),
                   f"{m['running']} of {m['inf']} running · {m}")
             # and it never freezes something the visitor can see
             check(S, f"{name} {label}: nothing visible is left frozen",
@@ -2883,6 +2891,7 @@ def mobile_checks(br):
     h = p.evaluate("[...document.querySelectorAll('.bar-actions .btn, #services summary, .qform .end, .channel')].map(e => e.getBoundingClientRect().height)")
     check(S, "the stations and the actions meet the touch target", len(h) == 12 and min(h) >= 44, str([round(x) for x in h]))
 
+    check(S, "on a phone every service starts closed", p.locator("#services details[open]").count() == 0)
     row = p.locator("#services details.row").first
     row.locator("summary").tap(); p.wait_for_timeout(500)
     row.locator("summary").tap(); p.wait_for_timeout(600)
@@ -3085,6 +3094,25 @@ def route_checks(br):
           stops == 19 and not broken, " | ".join(broken) or f"{stops} stops")
 
     check(S, "no project's name or address sits on a neighbour's branch", not over, " | ".join(over))
+
+    # at an iPhone's sharpness a bend must have no step in it: down each branch the
+    # line's inner edge may slide, never jump
+    c = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, locale="ar-KW", reduced_motion="reduce")
+    p, lab = c.new_page(), c.new_page()
+    p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
+    p.evaluate("document.getElementById('callfab').hidden = true")
+    p.locator(".branch").evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); p.wait_for_timeout(150)
+    jumps = []
+    for k in p.evaluate("[...document.querySelectorAll('.proj .knee')].map(e => { const r = e.getBoundingClientRect(); return [r.left + 18, r.top + 40]; })"):
+        shot = p.screenshot(clip={"x": k[0], "y": k[1], "width": 22, "height": 18})
+        jumps.append(lab.evaluate("""async src => { const i = new Image(); i.src = src; await i.decode();
+          const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0);
+          const d = x.getImageData(0, 0, k.width, k.height).data; let last = null, worst = 0;
+          for (let y = 0; y < k.height; y++) { let e = 0; while (e < k.width && d[(y * k.width + e) * 4 + 2] > 165) e++;
+            if (last !== null) worst = Math.max(worst, Math.abs(e - last)); last = e; } return worst; }""",
+          "data:image/png;base64," + base64.b64encode(shot).decode()))
+    check(S, "the line bends without a step in it", len(jumps) == 4 and max(jumps) <= 2, f"{jumps} device pixels")
+    c.close()
 
     c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW")
     p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)

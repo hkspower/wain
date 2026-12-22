@@ -312,6 +312,7 @@
     @media (min-width: 900px) {
       .money { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 72px; align-items: start; }
       .money h2:first-child { margin-top: 24px; }
+      .merge { position: sticky; top: 168px; }   /* the total stays beside the records that make it */
     }
 
     /* ═══════ a share against its cost ═══════
@@ -355,6 +356,11 @@
     .adder summary::-webkit-details-marker { display: none; }
     .adder summary:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     .adder summary h2 { flex: 1; margin: 0; font-size: 18px; }
+    /* a form opens at a pace the eye can follow; where that cannot be done it opens at once */
+    html { interpolate-size: allow-keywords; }
+    .adder::details-content { height: 0; overflow: clip; transition: height .28s cubic-bezier(.2, .7, .3, 1), content-visibility .28s allow-discrete; }
+    .adder[open]::details-content { height: auto; overflow: visible; }
+    @media (prefers-reduced-motion: reduce) { .adder::details-content { transition: none; } }
     .adder .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .adder[open] .chev { transform: rotate(90deg); }
     .adder[open] .ico { background: var(--sand-vivid); color: var(--tint-strong); }
@@ -391,12 +397,14 @@
       td .axis { max-width: none; }
       /* a share reads as it does on the first screen: its name and its value, the
          line, then the small figures in one row */
-      #safi-list tr { grid-template-columns: repeat(4, auto); }
+      #safi-list tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       #safi-list td[data-label="الشركة"], #safi-list td[data-label="القيمة (د.ك)"] { order: -2; grid-column: span 2; font-size: 18px; font-weight: 700; }
       #safi-list td[data-label="القيمة (د.ك)"] { text-align: left; }
       #safi-list td:has(.axis) { order: -1; font-weight: 700; }
-      #safi-list td[data-label="الشركة"]::before, #safi-list td[data-label="القيمة (د.ك)"]::before, #safi-list td:has(.axis)::before { content: none; }
-      #safi-list td:last-child { grid-column: span 3; justify-self: end; }
+      #safi-list td[data-label="الشركة"]::before, #safi-list td[data-label="القيمة (د.ك)"]::before, #safi-list td:has(.axis)::before, #safi-list td[data-label="%"]::before { content: none; }
+      /* the percentage sits at the other end of the gain's own line */
+      #safi-list td[data-label="%"] { order: -1; grid-column: 1 / -1; margin-top: -32px; text-align: left; font-weight: 700; }
+      #safi-list td:last-child { grid-column: 1 / -1; }
     }
 
     /* the line moves to the bottom of a phone, within thumb reach */
@@ -1097,7 +1105,7 @@
       figure("التوصيل، الإيراد", "p-revenue", kwd(p.delivery.revenue),
         '<b id="p-active">' + p.delivery.active + "</b> قيد التنفيذ من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد")) +
       '<svg viewBox="0 0 400 148" aria-hidden="true"><g fill="none" stroke-width="8" stroke-linejoin="round">' +
-        '<path stroke="var(--text)" d="M100 14V42l52 52h48"/><path stroke="var(--sand-vivid)" d="M300 14V42l-52 52h-52v36"/></g>' +
+        '<path stroke="var(--text)" d="M100 14V42l52 52h48"/><path stroke="var(--sand-vivid)" d="M300 14V42l-52 52h-48v36"/></g>' +
         '<g stroke="var(--text)"><circle cx="300" cy="14" r="10" fill="var(--bg)" stroke-width="4"/><circle cx="100" cy="14" r="10" fill="var(--bg)" stroke-width="4"/>' +
         '<circle cx="200" cy="130" r="14" fill="var(--sand-vivid)" stroke-width="5"/></g></svg>' +
       figure("إجمالي الموارد (د.ك)", "p-net", kwd(p.netWorth), "", " sum");
