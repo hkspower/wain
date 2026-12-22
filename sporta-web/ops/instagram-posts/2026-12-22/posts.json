@@ -1,0 +1,36 @@
+[
+  {
+    "title": "كالياري رجالي: مقاسك موجود",
+    "kind": "feed",
+    "caption": "مقاسك موجود.\n\nسويت شيرت كالياري كالتشو، كحلي وأحمر، بسحّاب كامل وقبعة وشعار النادي على الصدر.\n\nالمقاسات: M · L · XL · 2XL · 3XL · 4XL · 5XL\nالسعر: 10.000 د.ك\n\nالمقاسات الكبيرة قطعها قليلة، لا تتأخر على مقاسك.\n\nاطلب من www.sporta.com.kw\nالرابط في البايو.\n\n#سبورتا #الكويت #كالياري #مقاسات_كبيرة #ملابس_رياضية",
+    "checks": [{ "slug": "cagliari-calcio-sweatshirt-navy", "price_fils": 10000, "sizes": ["M", "L", "XL", "2XL", "3XL", "4XL", "5XL"] }],
+    "images": [{ "file": "men-cagliari.jpg", "alt": "سويت شيرت كالياري كالتشو باللونين الأحمر والكحلي، بسحّاب كامل وقبعة وشعار النادي على الصدر" }]
+  },
+  {
+    "title": "طقم سكالبت: لون واحد، ثلاث قطع",
+    "kind": "feed",
+    "caption": "لون واحد، ثلاث قطع.\n\nطقم سكالبت باللون البني الفاتح. البسيه كامل، أو اختاري القطعة اللي تناسبج.\n\nجاكيت: 10.000 د.ك\nتوب: 8.000 د.ك\nليقنز: 8.000 د.ك\n\nالمقاسات: M و L، والكمية محدودة.\n\nاسحبي وشوفي كل قطعة، واطلبي من www.sporta.com.kw\nالرابط في البايو.\n\n#سبورتا #الكويت #ملابس_رياضية_نسائية #طقم_رياضي #ليقنز",
+    "checks": [
+      { "slug": "sculpt-jacket-taupe-brown", "price_fils": 10000, "sizes": ["M", "L"] },
+      { "slug": "sculpt-top-taupe-brown", "price_fils": 8000, "sizes": ["M", "L"] },
+      { "slug": "sculpt-leggings-taupe-brown", "price_fils": 8000, "sizes": ["M", "L"] }
+    ],
+    "images": [
+      { "file": "sculpt-1-cover.jpg", "alt": "طقم سكالبت النسائي باللون البني الفاتح: جاكيت وتوب وليقنز" },
+      { "file": "sculpt-2-jacket.jpg", "alt": "جاكيت سكالبت بني فاتح بأكمام طويلة وسحّاب كامل" },
+      { "file": "sculpt-3-top.jpg", "alt": "توب سكالبت بني فاتح بدون أكمام" },
+      { "file": "sculpt-4-leggings.jpg", "alt": "ليقنز سكالبت بني فاتح مع توب من اللون نفسه" }
+    ]
+  },
+  {
+    "title": "قصة: طقم سكالبت",
+    "kind": "story",
+    "caption": "",
+    "checks": [
+      { "slug": "sculpt-jacket-taupe-brown", "price_fils": 10000, "sizes": ["M", "L"] },
+      { "slug": "sculpt-top-taupe-brown", "price_fils": 8000, "sizes": ["M", "L"] },
+      { "slug": "sculpt-leggings-taupe-brown", "price_fils": 8000, "sizes": ["M", "L"] }
+    ],
+    "images": [{ "file": "sculpt-story.jpg", "alt": "" }]
+  }
+]

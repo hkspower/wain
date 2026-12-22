@@ -8,7 +8,7 @@ import { createServer } from 'node:http'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { sleep, startRig } from './lib/race-rig.mjs'
+import { sleep, startRig, WEB } from './lib/race-rig.mjs'
 
 let ok = 0, fail = 0
 const is = (c, name, detail = '') => { if (c) { ok++; console.log('ok  ', name) } else { fail++; console.log('FAIL', name, typeof detail === 'string' ? detail : JSON.stringify(detail)) } }
@@ -308,6 +308,24 @@ try {
   v = (await act('disconnect', {})).body
   is(!v.connected && !v.on && v.posts[0].status === 'failed' && v.posts[0].note === 'check_instagram' && !/IGQ/.test(await rig.one(`select value from settings where name = 'instagram'`)), 'disconnecting forgets the key and settles a post that was half way')
   is(!/PHP (Warning|Fatal|Notice|Deprecated)/.test(rig.phpErrors()), 'no PHP warning in the whole run', rig.phpErrors().slice(0, 400))
+
+  head('the prepared posts of ops/instagram-posts')
+  await fresh(); await act('connect', { token: KEY })
+  const sets = readdirSync(join(WEB, 'ops/instagram-posts'))
+  const load = (set, ...x) => execFileSync('php', [join(WEB, 'scripts/instagram-load-posts.php'), '--api', join(rig.STAGE, 'api'), '--set', join(WEB, 'ops/instagram-posts', set), ...x], { encoding: 'utf8', env: rig.phpEnv })
+  for (const set of sets) {
+    const posts = JSON.parse(readFileSync(join(WEB, 'ops/instagram-posts', set, 'posts.json'), 'utf8'))
+    for (const c of posts.flatMap((x) => x.checks)) await rig.sql(`insert ignore into products (slug, name_en, name_ar, price, active) values ('${c.slug}', '${c.slug}', '${c.slug}', 1, 1);
+      update products set price = ${c.price_fils / 1000}, sale_price = null, active = 1 where slug = '${c.slug}'; ${c.sizes.map((z) => `insert into product_variants (sku, slug, size, stock) values (left(concat('T', md5('${c.slug}${z}')), 20), '${c.slug}', '${z}', 2) on duplicate key update stock = 2;`).join(' ')}`)
+    is(/PLAN_OK wrong=0/.test(load(set)) && await rig.num('select count(*) from instagram_posts') === 0, `${set}: the plan writes nothing`, load(set))
+    const text = load(set, '--apply'), list = (await get()).posts
+    is(new RegExp(`LOAD_OK added=${posts.length} wrong=0`).test(text) && list.length === posts.length && list.every((x) => x.status === 'waiting' && x.problems.length === 0), `${set}: every post passes the shop's own rules and waits for approval`, text)
+    is(posts.every((x) => list.some((y) => y.title === x.title && y.caption === x.caption && y.images.length === x.images.length)), `${set}: with its own text and pictures`)
+    is(/LOAD_OK added=0/.test(load(set, '--apply')), `${set}: running it again adds nothing`)
+    for (const x of list) await now(x)
+    const res = []; for (const x of list) res.push((await run()).result)
+    is(res.every((x) => x === 'posted') && M.live.length === posts.length, `${set}: and Instagram takes every one`, res)
+  }
 
   head('each rule cut must be noticed')
   await act('connect', { token: KEY })

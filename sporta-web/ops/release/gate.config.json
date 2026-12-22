@@ -2396,7 +2396,7 @@
       "needs": "none",
       "parallelSafe": false,
       "timeoutSec": 240,
-      "minOk": 99,
+      "minOk": 104,
       "parse": "auto",
       "measuredSec": 12,
       "quick": false,
@@ -2408,6 +2408,8 @@
         "dropin/php-store/product-listable.php",
         "dropin/php-store/admin.php",
         "dropin/php-store/api.php",
+        "scripts/instagram-load-posts.php",
+        "ops/instagram-posts/**",
         "scripts/instagram-test.mjs"
       ]
     },
