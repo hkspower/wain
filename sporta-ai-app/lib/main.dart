@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/api.dart';
 import 'src/chat_screen.dart';
+import 'src/palette.dart';
 import 'src/strings.dart';
 
 Future<void> main() async {

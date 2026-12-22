@@ -6,8 +6,18 @@ public route, `api/api.php?r=assistant`: no new server, no account, no key in th
 ## What it does
 - Chat in Arabic (default) or English; the choice is remembered.
 - Four starter questions, product cards (photo, price, sizes), order status from an order number.
-- "Order on the shop" opens the product on the website. **Orders are not placed inside the app.**
+- **Ordering in the app:** "Add to my order" on a product card (a size chip each when there are several sizes).
+  "Review order" opens the order sheet: quantity and removal, the shop's own total, the delivery details (the
+  checkout's fields and length limits), a governorate, and cash or KNET. "Place order" uses the same routes as the
+  website (`r=discount`, `r=checkout_config`, `r=order`); the shop prices the order and refuses a total that moved
+  (`quote_changed`). Cash opens the shop's result page, KNET the bank page, in the browser.
+- A retry after a failure keeps the same order number, so a dropped connection cannot create a second order.
+- The delivery details can be kept on this phone (on by default; switch it off in the sheet).
+- Each refusal and failure is said in its own words, next to the Place order button.
 - Thumbs up / down. The owner reads the unhelpful ones in /backends -> Settings.
+
+Not in the app: payment by bank card in the app itself (KNET opens in the browser), sign-in, and the order's
+invoice. Tracking an order opens the website's track page (it does not read an order number from the address yet).
 
 ## Run and check
     flutter pub get

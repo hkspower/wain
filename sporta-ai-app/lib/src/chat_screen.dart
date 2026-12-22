@@ -4,11 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'cards.dart';
+import 'order.dart';
+import 'order_sheet.dart';
+import 'palette.dart';
 import 'strings.dart';
-
-const orange = Color(0xFFFF7B17);
-const charcoal = Color(0xFF171A1E);
-const surface = Color(0xFF222630);
 
 const whatsappUrl = 'https://wa.me/96522091914';
 
@@ -18,15 +17,35 @@ Future<void> openExternal(String url) async {
 
 /// One line of the conversation.
 class Line {
-  Line.me(this.text) : mine = true, reply = null, question = null, retry = null;
-  Line.answer(Reply r, this.question) : mine = false, text = r.text, reply = r, retry = null;
-  Line.failure(this.text, this.retry) : mine = false, reply = null, question = null;
+  Line.me(this.text)
+      : mine = true,
+        reply = null,
+        question = null,
+        retry = null,
+        track = null;
+  Line.answer(Reply r, this.question)
+      : mine = false,
+        text = r.text,
+        reply = r,
+        retry = null,
+        track = null;
+  Line.failure(this.text, this.retry)
+      : mine = false,
+        reply = null,
+        question = null,
+        track = null;
+  Line.placed(this.text, this.track)
+      : mine = false,
+        reply = null,
+        question = null,
+        retry = null;
 
   final bool mine;
   final String text;
   final Reply? reply;
   final String? question; // what a vote sends back
   final String? retry; // the question to ask again
+  final String? track; // an order that was just placed: its number, for copying and tracking
   bool? voted;
 }
 
@@ -46,9 +65,14 @@ class _ChatScreenState extends State<ChatScreen> {
   final _box = TextEditingController();
   final _scroll = ScrollController();
   final _lines = <Line>[];
+  final _order = <CartLine>[];
   bool _busy = false;
 
   S get s => widget.strings;
+
+  int get _orderCount => _order.fold(0, (n, l) => n + l.qty);
+
+  int _inOrder(String slug) => _order.where((l) => l.slug == slug).fold(0, (n, l) => n + l.qty);
 
   @override
   void dispose() {
@@ -94,6 +118,41 @@ class _ChatScreenState extends State<ChatScreen> {
     widget.api.vote(helpful: helpful, question: line.question!, answer: line.text, lang: s.lang);
   }
 
+  /// Adds a product, in one size, to the order. The same size again adds one to the quantity.
+  void _add(Product p, String? size) {
+    final key = '${p.slug}|${size ?? ''}';
+    setState(() {
+      final i = _order.indexWhere((l) => l.key == key);
+      if (i >= 0) {
+        if (_order[i].qty < maxQty) _order[i].qty++;
+      } else {
+        _order.add(CartLine(slug: p.slug, name: p.name, price: p.price, size: size, image: p.image));
+      }
+    });
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(s.addedToOrder), duration: const Duration(seconds: 2)));
+  }
+
+  /// The order sheet. When an order is placed the list is emptied and the number is put in the chat.
+  Future<void> _review() async {
+    final placed = await Navigator.of(context).push<PlacedOrder>(MaterialPageRoute(
+      builder: (_) => OrderSheet(
+        api: widget.api,
+        strings: s,
+        lines: _order,
+        open: widget.open,
+        onChanged: () {
+          if (mounted) setState(() {});
+        },
+      ),
+    ));
+    if (placed == null || !mounted) return;
+    setState(() {
+      _order.clear();
+      _lines.add(Line.placed(s.placedTitle(placed.trackId), placed.trackId));
+    });
+    _toEnd();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,6 +167,7 @@ class _ChatScreenState extends State<ChatScreen> {
       body: SafeArea(
         child: Column(children: [
           Expanded(child: _lines.isEmpty ? _welcome() : _conversation()),
+          if (_order.isNotEmpty) _tray(),
           _composer(),
         ]),
       ),
@@ -122,7 +182,7 @@ class _ChatScreenState extends State<ChatScreen> {
           const SizedBox(height: 16),
           Text(s.welcome, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
-          Text(s.greeting, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, height: 1.5)),
+          Text(s.greeting, textAlign: TextAlign.center, style: const TextStyle(color: muted, height: 1.5)),
           const SizedBox(height: 24),
           Wrap(
             alignment: WrapAlignment.center,
@@ -142,7 +202,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _conversation() => ListView.builder(
         controller: _scroll,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         itemCount: _lines.length + (_busy ? 1 : 0),
         itemBuilder: (context, i) {
           if (i == _lines.length) {
@@ -153,7 +213,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: orange)),
                   const SizedBox(width: 10),
-                  Text('${s.thinking}…', style: const TextStyle(color: Colors.white70)),
+                  Text('${s.thinking}…', style: const TextStyle(color: muted)),
                 ]),
               ),
             );
@@ -172,19 +232,56 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (line.mine) return Align(alignment: AlignmentDirectional.centerEnd, child: bubble);
     final reply = line.reply;
+    final track = line.track;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Align(alignment: AlignmentDirectional.centerStart, child: bubble),
-      if (reply?.order != null) OrderCard(order: reply!.order!, strings: s, onOpen: () {
-        Clipboard.setData(ClipboardData(text: reply.order!.track));
-        widget.open('${widget.api.base}/track');
-      }),
+      if (track != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton(
+                onPressed: () => Clipboard.setData(ClipboardData(text: track)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), foregroundColor: Colors.white),
+                child: Text(s.copyNumber),
+              ),
+              OutlinedButton(
+                onPressed: () => widget.open('${widget.api.base}/track'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), foregroundColor: Colors.white),
+                child: Text(s.trackOrder),
+              ),
+            ]),
+          ),
+        ),
+      if (reply?.order != null)
+        OrderCard(
+          order: reply!.order!,
+          strings: s,
+          onOpen: () {
+            Clipboard.setData(ClipboardData(text: reply.order!.track));
+            widget.open('${widget.api.base}/track');
+          },
+        ),
       if (reply != null)
         for (final p in reply.products)
-          ProductCard(product: p, strings: s, imageUrl: p.image == null ? null : widget.api.absolute(p.image!), onOpen: () => widget.open(widget.api.absolute(p.url))),
+          ProductCard(
+            product: p,
+            strings: s,
+            imageUrl: p.image == null ? null : widget.api.absolute(p.image!),
+            onOpen: () => widget.open(widget.api.absolute(p.url)),
+            onAdd: (size) => _add(p, size),
+            inOrder: _inOrder(p.slug),
+          ),
       if (line.retry != null && last && !_busy)
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: OutlinedButton.icon(onPressed: () => _send(line.retry), icon: const Icon(Icons.refresh), label: Text(s.retry)),
+          child: OutlinedButton.icon(
+            onPressed: () => _send(line.retry),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), foregroundColor: Colors.white),
+            icon: const Icon(Icons.refresh),
+            label: Text(s.retry),
+          ),
         ),
       if (line.question != null && last && !_busy) _feedback(line),
     ]);
@@ -193,17 +290,33 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _feedback(Line line) {
     if (line.voted != null) {
       return Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-        Text(s.thanks, style: const TextStyle(color: Colors.white70)),
-        if (line.voted == false)
-          TextButton(onPressed: () => widget.open(whatsappUrl), child: Text(s.whatsapp)),
+        Text(s.thanks, style: const TextStyle(color: muted)),
+        if (line.voted == false) TextButton(onPressed: () => widget.open(whatsappUrl), child: Text(s.whatsapp)),
       ]);
     }
     return Row(children: [
-      Text(s.helpfulAsk, style: const TextStyle(color: Colors.white70)),
+      Flexible(child: Text(s.helpfulAsk, style: const TextStyle(color: muted))),
       IconButton(tooltip: s.helpful, onPressed: () => _vote(line, true), icon: const Icon(Icons.thumb_up_outlined, size: 20)),
       IconButton(tooltip: s.notHelpful, onPressed: () => _vote(line, false), icon: const Icon(Icons.thumb_down_outlined, size: 20)),
     ]);
   }
+
+  /// The order being built: how many pieces, and the way to the sheet that places it.
+  Widget _tray() => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+          decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: orange)),
+          child: Row(children: [
+            Expanded(child: Text(s.orderTray(_orderCount), style: const TextStyle(fontWeight: FontWeight.w800))),
+            FilledButton(
+              onPressed: _review,
+              style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: charcoal, minimumSize: const Size(0, 44)),
+              child: Text(s.reviewOrder, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ]),
+        ),
+      );
 
   Widget _composer() => Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
