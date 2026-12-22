@@ -7,8 +7,7 @@ public route, `api/api.php?r=assistant`: no new server, no account, no key in th
 - Chat in Arabic (default) or English; the choice is remembered.
 - Four starter questions, product cards (photo, price, sizes), order status from an order number.
 - "Order on the shop" opens the product on the website. **Orders are not placed inside the app.**
-- Thumbs up / down. Votes are kept only after the server route `assistant_feedback` is deployed; until then a vote
-  is silently dropped.
+- Thumbs up / down. The owner reads the unhelpful ones in /backends -> Settings.
 
 ## Run and check
     flutter pub get
