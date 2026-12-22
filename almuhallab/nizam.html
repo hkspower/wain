@@ -309,23 +309,23 @@
     .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
 
     /* ═══════ the tabs are the line itself ═══════
-       Five stations in a row, the one you are at filled. Each button draws its own
-       piece of the line behind its ring, so a tab can be added without a count, and
-       runs it a pixel into the next: end to end they left four pale hairlines. */
-    nav.tabs { --y: 24px; --pad: max(var(--side), calc((100% - 1020px) / 2)); position: relative; display: flex; overflow-x: auto;
+       Five stations in a row, the one you are at filled. The line is one piece, from
+       the middle of the first tab to the middle of the last: drawn a piece to a tab,
+       every joint showed on a screen that is not exactly 1x, 2x or 3x.
+         --half  half a tab, as a share of the row: change it with the number of tabs */
+    nav.tabs { --y: 24px; --half: .1; --pad: max(var(--side), calc((100% - 1020px) / 2)); position: relative; display: flex; overflow-x: auto;
       padding: 0 var(--pad); background: var(--panel); border-bottom: 1px solid var(--viz-grid); }
-    nav.tabs button { position: relative; isolation: isolate; flex: 1; min-width: 0; min-height: 72px; padding: 42px 4px 8px;
+    nav.tabs::before { content: ""; position: absolute; top: calc(var(--y) - 3px); height: 6px; background: var(--sand-vivid);
+      inset-inline: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--half)); }
+    nav.tabs button { position: relative; flex: 1; min-width: 0; min-height: 72px; padding: 42px 4px 8px;
       background: transparent; border: 0; color: var(--muted); font-size: 14px; font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
     nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px;
       transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    nav.tabs button::after { content: ""; position: absolute; z-index: -1; top: calc(var(--y) - 3px); height: 6px; inset-inline: 0 -1px; background: var(--sand-vivid); }
-    nav.tabs button:first-child::after { inset-inline-start: 50%; }
-    nav.tabs button:last-child::after { inset-inline-end: 50%; }
     nav.tabs button.on { color: var(--text); font-weight: 800; }
     nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s var(--slow) var(--ease); }
     /* the black station rides the line to the tab that was pressed; that tab's own
        ring turns black only once it has arrived */
-    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, .1)); width: 24px; height: 24px;
+    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, var(--half))); width: 24px; height: 24px;
       margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start var(--slow) var(--ease); }
     nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
     @media (hover: hover) { nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); } }

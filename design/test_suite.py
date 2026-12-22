@@ -3384,6 +3384,12 @@ def screen_checks(br):
         for (let b = 2; b < B - 2; b++) { let run = 0; for (let a = 0; a <= A; a++) { if (a < A && at(a, b) < 12) amber++;
           if (a < A && at(a, b) > 16 && at(a, b - 2) < 12 && at(a, b + 2) < 12) run++; else { if (run >= 5 * dpr) seams++; run = 0; } } } }
       return [seams, amber]; }"""
+    # and between two stations every row of the picture is one colour from end to end: pieces laid over
+    # each other hide the gap, but paint their half-covered edge twice and leave a tick instead
+    EVEN = """async ([src, mid, dpr]) => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'), W = k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0);
+      const d = new Uint32Array(x.getImageData(0, 0, W, i.height).data.buffer); mid.sort((a, b) => a - b); let odd = 0;
+      for (let g = 1; g < mid.length; g++) { const a = Math.round((mid[g - 1] + 14) * dpr), b = Math.round((mid[g] - 14) * dpr);
+        for (let r = Math.round(12 * dpr); r < 44 * dpr; r++) for (let c = a + 1; c < b; c++) if (d[r * W + c] !== d[r * W + a]) { odd++; break; } } return odd; }"""
     joints, least = [], []
     for dpr, w in ((1.25, 1280), (1.5, 1366), (2.625, 412)):
         d = br.new_context(viewport={"width": w, "height": 844}, device_scale_factor=dpr, reduced_motion="reduce", locale="ar-KW", service_workers="block"); q = d.new_page()
@@ -3392,6 +3398,10 @@ def screen_checks(br):
             shot = q.screenshot(full_page=part != "nav.tabs", clip={"x": 0, "y": max(0, r[0] - 10), "width": w, "height": r[1] + (10 if part == "nav.tabs" else 20)})
             seams, amber = q.evaluate(SEAM, ["data:image/png;base64," + base64.b64encode(shot).decode(), dpr]); least.append(amber)
             if seams: joints.append(f"{part} at {dpr}x: {seams}")
+            if part == "nav.tabs":
+                mid = q.locator("nav.tabs button").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; })")
+                odd = q.evaluate(EVEN, ["data:image/png;base64," + base64.b64encode(shot).decode(), mid, dpr])
+                if odd: joints.append(f"{part} at {dpr}x: {odd} uneven rows")
         d.close()
     check(S, "a line drawn in pieces shows no joints, on a laptop's screen or an Android phone's", not joints and min(least) > 900, f"{joints} {least}")
     CUT = r"""() => { const k = document.createElement('canvas').getContext('2d'), out = [];
