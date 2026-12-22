@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLang } from '../i18n/LanguageContext'
-import { photoFit } from '../lib/productImage'
+import { frameFit } from '../lib/productImage'
 
 // The product-page image viewer: one photograph, or a set of them, with a
 // full-screen view on any of them.
@@ -29,8 +29,9 @@ import { photoFit } from '../lib/productImage'
 // the wrong shape. One ratio on the grid and on the product page means a
 // photograph is framed the same way wherever a shopper meets it.
 //
-// THE PHOTOGRAPH FITS WITH object-contain (lib/productImage.js), so nothing is
-// cropped off a model; a gap is the beige token behind it.
+// THE PHOTOGRAPH FILLS ITS FRAME (frameFit, lib/productImage.js, owner 2026-12-22):
+// object-cover, so no beige band shows beside or above it. Up to a tenth of a square
+// photo is cut from the edges.
 //
 // LOADING: the first image is eager with fetchpriority="high" because it is
 // above the fold and the LCP candidate. Every other image is lazy — a shoot of
@@ -211,7 +212,7 @@ function Frame({ images, at, total, alt, go, onZoom, t, rtl }) {
               loading={Math.abs(n - at) <= 1 ? 'eager' : 'lazy'}
               decoding="async"
               draggable="false"
-              className={`h-full w-full shrink-0 ${photoFit(src)} bg-sand-light`}
+              className={`h-full w-full shrink-0 ${frameFit()} bg-sand-light`}
               style={
                 lens && n === at
                   ? { transform: 'scale(2.5)', transformOrigin: `${lens.x}% ${lens.y}%` }
@@ -264,7 +265,7 @@ function Grid({ images, alt, onOpen, t }) {
               loading="lazy"
               decoding="async"
               draggable="false"
-              className={`h-full w-full ${photoFit(src)} transition duration-300 group-hover:scale-[1.04]`}
+              className={`h-full w-full ${frameFit()} transition duration-300 group-hover:scale-[1.04]`}
             />
           </button>
         </div>
@@ -342,7 +343,7 @@ function Carousel({ images, at, setI, onOpen, t, rtl }) {
               fetchPriority={n === 0 ? 'high' : undefined}
               decoding="async"
               draggable="false"
-              className={`h-full w-full ${photoFit(src)}`}
+              className={`h-full w-full ${frameFit()}`}
             />
           </button>
         ))}

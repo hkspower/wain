@@ -2547,6 +2547,16 @@ img.h-18.w-18.rounded-xl.object-cover {
 }
 /* ==== end PHOTO CROP 1206 */
 
+/* ==== PHOTO FILL 1222 (2026-12-22, owner: "fix image layout", then "all", then "fill the frame") ====================
+ * The grid card and the product page fill their 4:5 frame: the photograph covers it, so no beige band shows beside or above
+ * it and every photo is the same visible size. The React frames carry the class photo-fill (src/lib/productImage.js, frameFit).
+ * Thumbnails (bag, checkout, bag drawer) keep the whole photo (PHOTO CROP 1206). The unavailable-photo placeholder keeps its
+ * whole picture (PLACEHOLDER FIT 1217, !important in sporta-product-fix.css). */
+img.photo-fill {
+  object-fit: cover;
+}
+/* ==== end PHOTO FILL 1222 */
+
 /* ---- ICON DESIGN 1212 (2026-12-09, owner: "scan icons then improve design"; scan: scripts/icons-scan.mjs; proof: npm run test:icons-design-1212) ----
  * The scan on the captured live client (15 pages x ar/en x 390/1280 px, 1,094 icons) found four places the icon rules did not reach.
  * Each block is cut in turn by the suite, and each cut must turn its own checks red.

@@ -7,7 +7,7 @@ import { useWishlist } from '../lib/wishlist'
 import { CATEGORIES } from '../lib/products'
 import { formatKWD } from '../lib/format'
 import { fetchStockTable } from '../lib/stock'
-import { LINE_ART, photoFit } from '../lib/productImage'
+import { LINE_ART, frameFit } from '../lib/productImage'
 import { CARD_SIZES, copySrcSet, copyStemOf, usePhotoCopies } from '../lib/photoCopies'
 import { productAlt } from '../lib/productAlt'
 import { SIZE_LADDER, fitsFor } from '../lib/options'
@@ -133,9 +133,9 @@ export default function ProductCard({ product, priority = 0 }) {
           className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-sand-light"
           aria-label={product.name[lang]}
         >
-          {/* The photograph fits its 4:5 box with object-contain (see
-              lib/productImage.js), so the whole garment is in frame and any gap
-              is the token behind it. The alt is the product's own name: the
+          {/* The photograph fills its 4:5 box with object-cover (frameFit, see
+              lib/productImage.js), so no band shows beside it. The edges of a
+              square photo are cut a little. The alt is the product's own name: the
               picture is the product, and the link beside it carries the same name. */}
           <img
             src={photo}
@@ -156,7 +156,7 @@ export default function ProductCard({ product, priority = 0 }) {
             // container reserves the space, and wrong the moment it does not.
             width="600"
             height="750"
-            className={`h-full w-full ${photoFit(photo)} transition-transform duration-700 ease-out group-hover:scale-[1.06]`}
+            className={`h-full w-full ${frameFit()} transition-transform duration-700 ease-out group-hover:scale-[1.06]`}
           />
 
           {/* SOLD OUT — a veil on the photo, never a change in the card's box,

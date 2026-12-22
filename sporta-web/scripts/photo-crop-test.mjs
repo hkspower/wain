@@ -7,7 +7,7 @@
 //   - each of the three thumbnail classes (cart line, checkout line, 72 px bag thumbnail) computes object-fit: contain;
 //   - the photo's top and bottom edges are both visible in the box (a portrait photo in a square is letterboxed, not cut);
 //   - the hero (object-cover with no thumbnail class) keeps object-fit: cover;
-//   - nothing else on the page changes: the product card photo keeps object-contain.
+//   - nothing else on the page changes: the product card photo fills its frame (PHOTO FILL 1222, object-cover).
 // MUTATION: with the PHOTO CROP 1206 rule cut from the stylesheet, the thumbnails crop again (object-fit: cover; the suite fails).
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
@@ -32,7 +32,7 @@ const page = (css) => `<!doctype html><html lang="en"><head><meta charset="utf-8
     <img id="checkout" class="h-12 w-12 shrink-0 rounded-lg object-cover" src="${PHOTO}" width="48" height="48" alt="">
     <img id="drawer" class="h-18 w-18 shrink-0 rounded-xl object-cover" src="${PHOTO}" width="72" height="72" alt="">
     <img id="hero" class="campaign-hero-image absolute inset-0 h-full w-full select-none object-cover" src="${PHOTO}" alt="" style="position:relative;width:200px;height:120px">
-    <div class="catalog-card-image" style="width:200px;aspect-ratio:4/5"><img id="card" class="catalog-card-photo relative z-[1] h-full w-full object-contain" src="${PHOTO}" alt=""></div>
+    <div class="catalog-card-image" style="width:200px;aspect-ratio:4/5"><img id="card" class="catalog-card-photo photo-fill relative z-[1] h-full w-full object-cover" src="${PHOTO}" alt=""></div>
   </div></body></html>`
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
@@ -68,7 +68,7 @@ head('the thumbnails show the whole photo')
     is(r[id].drawnH <= r[id].box[1] + 0.5, `${id}: the photo is drawn whole, not cut (${r[id].drawnH} of ${r[id].box[1]} px tall)`)
   }
   is(r.hero.fit === 'cover', 'the hero keeps object-fit: cover (its crop is wanted)')
-  is(r.card.fit === 'contain', 'the product card keeps object-contain (unchanged)')
+  is(r.card.fit === 'cover', 'the product card photo fills its frame (PHOTO FILL 1222)')
 }
 
 head('MUTATION: without the PHOTO CROP 1206 rule the thumbnails crop again')

@@ -32,8 +32,21 @@ export const LINE_ART =
     '<rect width="80" height="80" fill="#232830"/></svg>',
   )
 
+// The frames of the grid card and the product page fill their box. The photograph
+// covers the frame, so there are no beige bands beside or above it, every photo
+// is the same visible size, and its own studio backdrop runs to the frame's edge.
+// The cost is a crop: up to about a tenth of a square photo is cut from its edges,
+// which can take the tips of a sleeve. The owner chose this (2026-12-22). The
+// photo-fill class is the hook the add-on stylesheet names too (sporta-shadows.css,
+// PHOTO FILL 1222), so a frame that loses the class goes back to the whole picture.
+export function frameFit() {
+  return 'object-cover photo-fill'
+}
+
 // The Tailwind class that fits a product picture into its box. Takes the image
 // URL as the component has it, so the rule is decided by what the picture IS.
+// Thumbnails (bag, checkout, the bag drawer) keep this: they show the WHOLE
+// photo (PHOTO CROP 1206, owner 2026-12-06).
 export function photoFit(src) {
   return typeof src === 'string' && src.startsWith('data:')
     ? 'object-cover'
