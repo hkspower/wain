@@ -687,10 +687,8 @@ class _Suggestions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('شنو تدوّر؟', style: _sectionHeading),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const SizedBox(height: 4),
+        ChipRail(
           children: [
             for (final s in _suggestions)
               WainChip(label: s, active: false, onTap: () => onPick(s)),
@@ -735,12 +733,10 @@ class _EmptyWaysOn extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         Text('دوّر بالتصنيف', style: _sectionHeading),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const SizedBox(height: 4),
+        ChipRail(
           children: [
             for (final c in kCategories)
               WainChip(

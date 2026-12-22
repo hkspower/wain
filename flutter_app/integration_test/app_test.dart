@@ -240,6 +240,9 @@ void main() {
     await waitFor(t, find.textContaining('٥٢ نتيجة'));
     await settle(t);
     await shot('07-explore');
+    // One row to swipe since 22 December: the chip may be past the edge.
+    await t.ensureVisible(find.text('قهوة').first);
+    await settle(t);
     await t.tap(find.text('قهوة').first);
     await settle(t);
     expect(find.textContaining('٥٢ نتيجة'), findsNothing);

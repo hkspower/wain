@@ -107,8 +107,9 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // No «استكشف / name» breadcrumb: the round back button sits right
-              // above it and falls back to /explore — two ways back, stacked.
+              // No «استكشف / name» breadcrumb: the round back button sits on
+              // the picture and falls back to /explore. The rating is in the
+              // other corner, out from under it.
               Stack(
                 children: [
                   if (picture != null)
@@ -117,7 +118,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                     PlaceHero(place: place),
                   if (place.rating != null)
                     PositionedDirectional(
-                      start: 10,
+                      end: 10,
                       top: 10,
                       child: Semantics(
                         label: 'التقييم ${toArabicNumber(place.rating!)} من ٥',

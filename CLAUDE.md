@@ -6828,3 +6828,12 @@ The owner chose to switch off the live ElevenLabs calls («Live call widget»), 
 - **/find shows both ways on one phone screen.** The handset is 160px wide; the call button is still 96. The app's test for it loads the real font: the test font's square glyphs measure the page about 100px too tall.
 - **/about no longer says places are ranked by your position.** The app's home shows three featured cards.
 - Tests: section 6 of `tests/ux-pass.test.mjs` (15 red on the old build), `shouq-search`, `search-engine-lazy` and `journey` (all three looked for the removed heading; two would have passed whatever was drawn, so they look for the box now), `find_first_screen_test.dart` (red on the old screen), `touch_test`, `ux_pass_test`, `app_smoke_test`.
+
+## Twenty icons, and the app's layout — 22 December, night (in the repository; not deployed)
+
+- **`icons-rare.tsx` holds the icons one or two pages draw.** Six new ones had put /callcenter/ 402 bytes over its 178K. Nothing the home page, the layout or `error.tsx` draws may live in it: those load with every page and bring the whole file along (measured: +1.4K everywhere). The scripts that draw the whole set read `icons-all.ts`.
+- **A chip in Flutter paints its colour on an opaque white sheet of its own.** سالم's chips named a 10% white, so his suggestions were white words on white pills on every phone. `chat_chips_readable_test.dart` reads the painted pixels; the widget's colour is the same either way.
+- **The app, the owner's three picks:** categories in one row to swipe (`ChipRail`; the first place on Explore went from 46% of a 390 phone's screen to 33%), Home's picture to the top edge, and the back button on a place's picture, with its old band back once the picture has scrolled away (without it the button lay over the headings). A tab for شوق and سالم was offered and not chosen.
+- `/find` and `/salem` are full-bleed (`bleed` in `router.dart`): cut to the safe area, سالم's page put light clock icons on a white strip.
+- Tailwind 4.3.5 (`a0bf70e0`): the stylesheet's rules are the same.
+- **شوق's recordings:** ElevenLabs refused every run for an hour (code 411), then the first line started (13 credits). The owner declined the next two calls, so nothing more was made. `npm run voice:import` is ready for the takes.

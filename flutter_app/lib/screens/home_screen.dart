@@ -27,19 +27,62 @@ import '../widgets/svg.dart';
 /// is read when the home is built rather than once at start-up.
 bool get kShowLandmarks => kLandmarks.every(shownPicture);
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  /// The picture starts at the very top of the screen, its sky behind the
+  /// clock and battery (22 December, on request: they sat on a white strip).
+  /// Once the page moves, what passes under them is a dark sea and then text,
+  /// so they get a ground of their own.
+  bool _scrolled = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis == Axis.vertical && n.depth == 0) {
+      final now = n.metrics.pixels > 24;
+      if (now != _scrolled) setState(() => _scrolled = now);
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.zero,
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
       children: [
-        const _Hero(),
-        if (kShowLandmarks) const LandmarksShow(),
-        const _Featured(),
-        const _HowItWorks(),
-        const _Cta(),
+        NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              const _Hero(),
+              if (kShowLandmarks) const LandmarksShow(),
+              const _Featured(),
+              const _HowItWorks(),
+              const _Cta(),
+            ],
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              key: const ValueKey('home-status-ground'),
+              opacity: _scrolled ? 1 : 0,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
+              child: const ColoredBox(color: WainColors.sand50),
+            ),
+          ),
+        ),
       ],
     );
   }

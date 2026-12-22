@@ -138,6 +138,9 @@ void main() {
   ) async {
     await pumpAt(t, '/explore');
     expect(find.textContaining('٥٢ نتيجة'), findsOneWidget);
+    // The categories are one row to swipe since 22 December.
+    await t.ensureVisible(find.text('قهوة').first);
+    await t.pumpAndSettle();
     await t.tap(find.text('قهوة').first);
     await t.pump();
     expect(find.textContaining('٥٢ نتيجة'), findsNothing);

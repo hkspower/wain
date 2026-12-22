@@ -19,6 +19,7 @@ import '../screens/privacy_screen.dart';
 import '../screens/salem_screen.dart';
 import '../screens/search_screen.dart';
 import '../share/hangout.dart';
+import '../theme/colors.dart';
 import '../widgets/back_fab.dart';
 import 'shell.dart';
 
@@ -39,37 +40,114 @@ import 'shell.dart';
 /// a 56px band the screen starts below, so at rest it covers nothing — the
 /// website's BackButton, 3 October. /find and /salem draw their own: one is a
 /// full-bleed photograph, the other a header with a portrait in that corner.
+/// Those two also reach the edges of the screen and keep their own insets
+/// ([bleed]): cut to the safe area they sat between two white strips, and
+/// سالم's put the light clock and battery he asks for on one of them.
+///
+/// On a place page the button sits on the picture instead ([onPicture]). The
+/// band was an empty row over it, and the name started that much lower
+/// (22 December, on request).
 Page<void> _pushed(
   GoRouterState s,
   Widget child, {
-  bool back = true,
+  bool bleed = false,
+  bool onPicture = false,
   String fallback = '/',
 }) => MaterialPage<void>(
   key: s.pageKey,
   child: Scaffold(
-    body: SafeArea(
-      child: back
-          ? Stack(
-              children: [
-                Padding(padding: const EdgeInsets.only(top: 56), child: child),
-                PositionedDirectional(
-                  top: 4,
-                  start: 8,
-                  child: BackFab(fallback: fallback),
-                ),
-              ],
-            )
-          : child,
-    ),
+    body: bleed
+        ? child
+        : SafeArea(
+            child: onPicture
+                ? _BackOnPicture(fallback: fallback, child: child)
+                : Stack(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 56),
+                        child: child,
+                      ),
+                      PositionedDirectional(
+                        top: 4,
+                        start: 8,
+                        child: BackFab(fallback: fallback),
+                      ),
+                    ],
+                  ),
+          ),
   ),
 );
 
+/// A place page: the back button on its picture, and once the picture has gone
+/// up, on the 56px band every other pushed screen has. Without the band it lay
+/// over the headings, which start on its side.
+class _BackOnPicture extends StatefulWidget {
+  final String fallback;
+  final Widget child;
+  const _BackOnPicture({required this.fallback, required this.child});
+
+  @override
+  State<_BackOnPicture> createState() => _BackOnPictureState();
+}
+
+class _BackOnPictureState extends State<_BackOnPicture> {
+  bool _band = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis == Axis.vertical && n.depth == 0) {
+      final now = n.metrics.pixels > 40;
+      if (now != _band) setState(() => _band = now);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final time = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 150);
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: widget.child,
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 56,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              key: const ValueKey('back-band'),
+              opacity: _band ? 1 : 0,
+              duration: time,
+              child: const ColoredBox(color: WainColors.sand50),
+            ),
+          ),
+        ),
+        AnimatedPositionedDirectional(
+          duration: time,
+          top: _band ? 4 : 16,
+          start: _band ? 8 : 18,
+          child: BackFab(fallback: widget.fallback),
+        ),
+      ],
+    );
+  }
+}
+
 /// The three tab roots switch in place, the way a tab bar does: no slide, and
-/// nothing behind them to swipe back to.
+/// nothing behind them to swipe back to. Each starts under the status bar but
+/// Home, whose picture goes to the top edge (HomeScreen covers the bar once
+/// it is scrolled).
 Page<void> _tab(GoRouterState s, int index, Widget child) =>
     NoTransitionPage<void>(
       key: s.pageKey,
-      child: ReselectScrollsToTop(index: index, child: child),
+      child: ReselectScrollsToTop(
+        index: index,
+        child: index == 0 ? child : SafeArea(bottom: false, child: child),
+      ),
     );
 
 GoRouter buildRouter({String initialLocation = '/'}) {
@@ -134,7 +212,7 @@ GoRouter buildRouter({String initialLocation = '/'}) {
       ),
       GoRoute(
         path: '/find',
-        pageBuilder: (_, s) => _pushed(s, const FindScreen(), back: false),
+        pageBuilder: (_, s) => _pushed(s, const FindScreen(), bleed: true),
       ),
       GoRoute(
         path: '/salem',
@@ -147,7 +225,7 @@ GoRouter buildRouter({String initialLocation = '/'}) {
             initialQuery: s.uri.queryParameters['q'],
             handoffFrom: s.uri.queryParameters['from'],
           ),
-          back: false,
+          bleed: true,
         ),
       ),
       // «خلّهم يختارون» — a shortlist a friend sent (`?p=a,b,c&when=…`).
@@ -180,6 +258,7 @@ GoRouter buildRouter({String initialLocation = '/'}) {
             day: readInviteDay(s.uri.query),
             share: s.uri.queryParameters['share'] == '1',
           ),
+          onPicture: true,
           fallback: '/explore',
         ),
       ),

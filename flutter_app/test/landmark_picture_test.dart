@@ -230,7 +230,9 @@ void main() {
               // the flag above it nor the tag beside it.
               final share = _in(card, find.byKey(const ValueKey('card-share')));
               final disc = t.getRect(
-                find.descendant(of: share, matching: find.byType(Container)).first,
+                find
+                    .descendant(of: share, matching: find.byType(Container))
+                    .first,
               );
               expect(disc.bottom, closeTo(band.bottom - 2, 0.5), reason: s);
               expect(disc.overlaps(flag), isFalse, reason: '$s: disc, flag');
@@ -373,7 +375,8 @@ void main() {
             matching: find.byType(Stack),
           );
           final chip = _chip(t, top.first, place.rating!);
-          expect(chip.right, closeTo(hero.right - 10, 0.5), reason: s);
+          // The far corner: the back button has the near one.
+          expect(chip.left, closeTo(hero.left + 10, 0.5), reason: s);
           expect(chip.top, closeTo(hero.top + 10, 0.5), reason: s);
         }
         expect(t.takeException(), isNull, reason: s);

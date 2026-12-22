@@ -119,9 +119,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                ChipRail(
+                  show: _category == null
+                      ? 0
+                      : 1 + kCategories.indexWhere((c) => c.id == _category),
                   children: [
                     CategoryChip(
                       active: _category == null,

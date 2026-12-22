@@ -127,7 +127,7 @@ class AppShell extends StatelessWidget {
         if (!didPop && index != 0) shell.goBranch(0);
       },
       child: Scaffold(
-        body: SafeArea(bottom: false, child: shell),
+        body: shell,
         bottomNavigationBar: DecoratedBox(
           decoration: const BoxDecoration(
             color: Colors.white,

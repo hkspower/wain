@@ -93,6 +93,69 @@ class HitArea extends StatelessWidget {
 }
 
 /// A filter chip in the site's two states: ink-filled when on, bordered when off.
+/// Chips in one row that a finger swipes, instead of three rows of them: on a
+/// 390 phone Explore's categories pushed the first place to the middle of the
+/// screen (22 December, on request). The chip at the edge is cut by it, which
+/// is what says there are more; [show] is brought into view when the row is
+/// first drawn, or a filter that arrived chosen would be out of sight.
+class ChipRail extends StatefulWidget {
+  final List<Widget> children;
+
+  /// The index of the chip that must be seen, if any.
+  final int? show;
+  const ChipRail({super.key, required this.children, this.show});
+
+  @override
+  State<ChipRail> createState() => _ChipRailState();
+}
+
+class _ChipRailState extends State<ChipRail> {
+  final _shown = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(ChipRail old) {
+    super.didUpdateWidget(old);
+    if (old.show != widget.show) _reveal();
+  }
+
+  void _reveal() {
+    if (widget.show == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _shown.currentContext;
+      if (!mounted || chip == null) return;
+      final box = chip.findRenderObject()! as RenderBox;
+      // The row only: Scrollable.ensureVisible would move the page as well.
+      Scrollable.of(chip, axis: Axis.horizontal).position.ensureVisible(
+        box,
+        alignment: 0.5,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    // Past the page's gutter, to the screen's own edge.
+    clipBehavior: Clip.none,
+    child: Row(
+      spacing: 6,
+      children: [
+        for (final (i, c) in widget.children.indexed)
+          i == widget.show ? KeyedSubtree(key: _shown, child: c) : c,
+      ],
+    ),
+  );
+}
+
 class WainChip extends StatelessWidget {
   final String label;
   final bool active;
