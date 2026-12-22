@@ -841,7 +841,12 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
                         . assistant_know_brand_text($rows, $ar), assistant_know_cards($db, assistant_know_by_kind($rows), $ar),
                         ['next' => assistant_know_brand_next($cat, $rows, $ar)]);
         }
-        if ($topic === 'brands' && !$brands) {
+        // A brand people ask us for that has no piece here today: said, with the ones there are.
+        $asked = null;
+        if (!$brands && !$lines && !$q['type'] && $topic === null) {
+            foreach (ASSISTANT_KNOW_BRAND_WORDS as $slug => $words) if (assistant_know_has($t, $words)) { $asked = $slug; break; }
+        }
+        if (($topic === 'brands' && !$brands) || $asked !== null) {
             assistant_know_last('brands');
             $by = [];
             foreach ($cat['rows'] as $p) if (($p['brand_slug'] ?? null) !== null && $p['brand_en'] !== null) $by[$p['brand_slug']][] = $p;
@@ -851,11 +856,13 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
             foreach (array_slice($by, 0, 8, true) as $rows) $out[] = '• ' . assistant_know_brand_short($rows, $ar);
             $top = reset($by)[0];
             $best = assistant_know_has($t, ['best brand', 'better brand', 'brand is best', 'brand is better', 'good brand', 'احسن ماركه', 'افضل ماركه', 'احسن براند', 'افضل براند', 'الاحسن', 'الافضل']);
-            return $say(($best ? $L('ما أقدر أقول وحدة أحسن من الثانية، يعتمد على اللي تبيه. ', 'I cannot call one better than another; it depends on what you need. ') : '')
+            $names = ['ahed' => 'AHED', 'vanquish' => 'Vanquish', 'eyesportwear' => 'Eyesportwear', 'nba' => 'NBA', 'gymshark' => 'Gymshark'];
+            return $say(($asked !== null ? $L('ما عندنا قطع من ' . $names[$asked] . ' الحين. ', 'We have nothing from ' . $names[$asked] . ' right now. ') : '')
+                        . ($best ? $L('ما أقدر أقول وحدة أحسن من الثانية، يعتمد على اللي تبيه. ', 'I cannot call one better than another; it depends on what you need. ') : '')
                         . $L("الماركات الموجودة عندنا الحين:\n", "The brands we carry right now:\n") . implode("\n", $out)
                         . $L("\nاسألني عن أي وحدة منها.", "\nAsk me about any of them."),
                         assistant_know_cards($db, assistant_know_mixed(array_map(fn ($rows) => assistant_know_by_kind($rows), array_values($by))), $ar, $skip),
-                        ['next' => [$L('كلمني عن ' . ($top['brand_ar'] ?: $top['brand_en']), 'Tell me about ' . $top['brand_en']), $L('عندكم أطقم؟', 'Do you have matching sets?')]]);
+                        ['missed' => $asked !== null, 'next' => [$L('كلمني عن ' . ($top['brand_ar'] ?: $top['brand_en']), 'Tell me about ' . $top['brand_en']), $L('عندكم أطقم؟', 'Do you have matching sets?')]]);
         }
     }
 

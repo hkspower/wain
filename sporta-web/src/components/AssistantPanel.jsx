@@ -115,6 +115,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // the same sentence said twice is two announcements and not one). The line is emptied a few seconds after each
   // announcement: it is the last thing in the panel, and a reader walking the panel must not find an old answer there.
   const [said, setSaid] = useState({ n: 0, text: '' })
+  // WHAT THE LAST ANSWER WAS ABOUT, as the shop wrote it down (assistant-mind.php): handed back with the next question, so "in
+  // black?", "the second one" and "what is it made of?" are read together with it. The shop keeps no conversation: this note is
+  // all there is of one, it lives in this tab, and the shop cleans it like any other message.
+  const about = useRef(null)
   const alive = useRef(true)
   const saidTimer = useRef(0)
   const request = useRef(null)
@@ -463,7 +467,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       const res = await fetch(`${phpBase()}/api.php?r=assistant`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg, lang }),
+        body: JSON.stringify(about.current ? { message: msg, lang, about: about.current } : { message: msg, lang }),
         signal: going?.signal,
       })
       // A body that is not JSON (an error page from the host) reads as null,
@@ -479,8 +483,12 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // It is stamped on the message rather than read from state at play time
       // so that turning hands-free off does not retroactively silence a reply
       // that is already mid-sentence.
-      // `q` is the question this answers: what a "not helpful" vote sends back (Rate below).
-      else answer = { text: String(d.reply), data: d.data, speak: d.speak, auto: spoken || handsFree, q: msg }
+      // `q` is the question this answers: what a "not helpful" vote sends back (Rate below). `next` is what people usually ask
+      // after an answer like this one (Next below).
+      else {
+        answer = { text: String(d.reply), data: d.data, speak: d.speak, auto: spoken || handsFree, q: msg, next: nextOf(d.next) }
+        about.current = d.about && typeof d.about === 'object' ? d.about : null
+      }
     } catch {
       // No connection on the device: the visitor can fix that, so say so
       // first. Otherwise /api is not reachable (or it never answered and the
@@ -706,8 +714,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                 )}
                 {m.data?.kind === 'order' && <OrderCard d={m.data} T={T} ar={ar} />}
                 {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} ar={ar} lines={lines} onAdd={add} />}
-                {/* Only under the latest answer. Its place is held while the words are being uncovered (.ai-after), so showing
-                    it moves nothing: drawn after them it pushed the end of the answer under the question box. */}
+                {/* Only under the latest answer. Their place is held while the words are being uncovered (.ai-after), so showing
+                    them moves nothing: drawn after them they pushed the end of the answer under the question box. */}
+                {i === log.length - 1 && !busy && m.next?.length > 0 && <Next asks={m.next} T={T} onAsk={(q) => send(q, { from: 'chip' })} />}
                 {m.q && i === log.length - 1 && !busy && <Rate m={m} T={T} onRate={rate} />}
               </div>
             </div>
@@ -898,6 +907,22 @@ function Rate({ m, T, onRate }) {
       <span className="me-1">{R.ask}</span>
       <button type="button" aria-label={R.yes} onClick={() => onRate(m, true)} className={button}><Thumb /></button>
       <button type="button" aria-label={R.no} onClick={() => onRate(m, false)} className={button}><Thumb down /></button>
+    </div>
+  )
+}
+
+// The questions the shop says usually come next, as taps. Only text, short, and at most three: whatever arrives is a question the
+// shopper could have typed, and it is sent the same way.
+const nextOf = (v) => (Array.isArray(v) ? v.filter((q) => typeof q === 'string' && q.trim() && q.length <= 80).slice(0, 3) : [])
+function Next({ asks, T, onAsk }) {
+  return (
+    <div data-ai-next role="group" aria-label={T.next} className="mt-3 flex flex-wrap gap-2">
+      {asks.map((q) => (
+        <button key={q} type="button" onClick={() => onAsk(q)}
+          className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-4 py-2 text-start text-[0.8125rem] font-semibold leading-snug text-slate-800 transition-colors hover:border-brand-bright hover:text-brand-bright dark:border-slate-700 dark:text-slate-100">
+          {q}
+        </button>
+      ))}
     </div>
   )
 }

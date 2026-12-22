@@ -96,6 +96,8 @@ const ASKED = [
   ['what brands do you have', { kind: 'brands', has: [/AHED: 27 pieces \(jackets, leggings and tops\)/, /Eyesportwear: 3 pieces/, /NBA: a cap/, /Vanquish: a tank/], cards: (i, r) => new Set(i.map((p) => r[p.slug].brand)).size === 4 }],
   ['شنو البراندات اللي عندكم', { kind: 'brands', has: [/عهد: ٢٧ قطعة/, /فانكويش/], cards: (i) => i.length === 4 }],
   ['which brand is best', { kind: 'brands', has: [/^I cannot call one better/] }],
+  ['do you have gymshark', { kind: 'brands', has: [/^We have nothing from Gymshark right now/, /AHED: 27 pieces/] }],
+  ['عندكم جيم شارك', { kind: 'brands', has: [/^ما عندنا قطع من Gymshark/], not: [/للجيم/] }],
   ['tell me about AHED', { kind: 'brand', has: [/27 pieces from AHED/, /4\.200 to 10 KWD/, /Cloudsoft: 78% nylon, 22% spandex/, /Define: 82\.5% polyester/, /Sculpt: 90% nylon/], cards: every((r) => r.brand === 'ahed') }],
   ['كلمني عن عهد', { kind: 'brand', has: [/٢٧ قطعة/, /كلاودسوفت/, /سكالبت/], cards: every((r) => r.brand === 'ahed') }],
   ['what is vanquish', { kind: 'brand', has: [/one piece from Vanquish right now: the Vanquish Tank in navy, 9 KWD/], cards: every((r) => r.slug === 'vanquish-tank-navy') }],
@@ -181,7 +183,7 @@ const ASKED = [
 // What only mentions one of them. `kind` null: this file leaves it alone. `intent`, where the subject was settled elsewhere.
 const LEFT = [
   ['do you sell gym membership', null], ['phone holder for running', null], ['عندكم علاقة مفتاح النادي؟', null], ['ابي جيرسي نادي اوروبي', null], ['مضرب بادل', null], ['travel pillow', null], ['best gym in kuwait', null],
-  ['gym near me', null], ['عندكم جيم شارك', null], ['تجيبون للبيت', null], ['شنو في السله', null], ['leggings that define my shape', null], ['define my waist leggings', null], ['is any item missing from the set?', null],
+  ['gym near me', null], ['ابي شي لنادية', null], ['تجيبون للبيت', null], ['شنو في السله', null], ['leggings that define my shape', null], ['define my waist leggings', null], ['is any item missing from the set?', null],
   ['running shoes', null], ['football shoes', null], ['the zip of my jacket is broken', 'contact'], ['my jacket zipper broke', null], ['do you do gift wrapping', 'info'], ['light blue shorts', null], ['zip code', null],
   ['how much is delivery', 'delivery'], ['can I return worn leggings', 'returns'], ['I bought cotton leggings and they shrank, can i return them', 'contact'], ['the jacket is a bit small, can I exchange it for L', 'returns'],
   ['where is my order', 'order_status'], ['do you have nike', null], ['is vanquish original', 'info'], ['كلمني', 'contact'], ['SP1UYQXK2LHQ06N', 'order_status'],

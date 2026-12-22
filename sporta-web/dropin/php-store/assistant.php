@@ -4586,8 +4586,8 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
             'en' => 'Which item do you mean? Tell me its name or type, for example "hoodie" or "shorts", and I will show you the colours it comes in.',
         ],
         'no_idea' => [
-            'ar' => 'ما لقيت شي يطابق كلامك في المتجر. جرّب اسم القطعة أو نوعها، مثل "هودي" أو "شورت". وأقدر أساعدك في طلبك أو التوصيل أو الإرجاع أو الدفع أو المقاسات. ولأي شي ثاني راسلنا على واتساب ' . $phoneRtl . '.',
-            'en' => 'I could not find anything in the shop that matches that. Try the item name or type, for example "hoodie" or "shorts". I can also help with your order, delivery, returns, payment or sizes. For anything else, WhatsApp us on ' . $phone . '.',
+            'ar' => 'ما لقيت شي يطابق كلامك في المتجر. جرّب اسم القطعة أو نوعها، مثل "هودي" أو "شورت"، أو لأي شي تبيها، مثل "شي للجيم". وأقدر أساعدك في طلبك أو التوصيل أو الإرجاع أو الدفع أو المقاسات. ولأي شي ثاني راسلنا على واتساب ' . $phoneRtl . '.',
+            'en' => 'I could not find anything in the shop that matches that. Try the item name or type, for example "hoodie" or "shorts", or what it is for, for example "something for the gym". I can also help with your order, delivery, returns, payment or sizes. For anything else, WhatsApp us on ' . $phone . '.',
         ],
         // THE SEARCH FAMILY SPEAKS ONE REGISTER — Kuwaiti, like no_idea, which
         // sits beside them in the same conversation. 'found' was formal

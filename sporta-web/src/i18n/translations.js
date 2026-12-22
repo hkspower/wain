@@ -225,7 +225,7 @@ export const translations = {
       // سبورتا AI keeps its Arabic name in BOTH languages. It is the shop's
       // name, and translating a name is how a brand becomes two brands.
       title: 'سبورتا AI',
-      subtitle: 'Orders, delivery and sizing',
+      subtitle: 'Pieces, orders and delivery',
       open: 'Open the Sporta assistant',
       close: 'Close',
       send: 'Send',
@@ -241,7 +241,7 @@ export const translations = {
       placeholderShort: 'Ask about an order',
       // The line over the greeting while the conversation is empty (LAYOUT 1222).
       welcome: 'How can I help?',
-      greeting: 'Hello. I can check an order, explain delivery and returns, or help you find a size.',
+      greeting: 'Hello. I can find pieces for the gym, the heat or a gift, tell you about brands and materials, and check an order, delivery or a return.',
       // REPLY 1218: the word that is SEEN beside the four dots while the shop is asked, and the same word is what a
       // screen reader is told. No ellipsis of its own: the dots are drawn after it. `stillThinking` replaces it when
       // the shop has not answered after four seconds.
@@ -273,7 +273,9 @@ export const translations = {
       // Said when the shop answers with a server error (5xx): the fix is to wait, not to check the phone.
       serverBusy: 'The assistant is busy at the moment. Please try again in a minute, or call us on +965 22091914.',
       tooFast: 'That was a lot of questions at once — give me a moment and ask again.',
-      starters: ['Where is my order?', 'When will it arrive?', 'Can I return an item?', 'How can I pay?'],
+      starters: ['Something for the gym', 'What brands do you have?', 'Where is my order?', 'Can I return an item?'],
+      // The questions offered under an answer (assistant-mind.php chooses them): the name of the group, for a screen reader.
+      next: 'Suggested questions',
       amount: 'Total',
       payment: 'Payment',
       paid: 'Paid',
@@ -853,7 +855,7 @@ export const translations = {
     },
     assistant: {
       title: 'سبورتا AI',
-      subtitle: 'الطلبات والتوصيل والمقاسات',
+      subtitle: 'المنتجات والطلبات والتوصيل',
       open: 'افتح مساعد سبورتا',
       close: 'إغلاق',
       send: 'إرسال',
@@ -862,7 +864,7 @@ export const translations = {
       // the accessible name (WCAG 2.5.3).
       placeholderShort: 'اسأل عن طلبك',
       welcome: 'كيف أقدر أساعدك؟',
-      greeting: 'أهلًا بك. أقدر أتحقق من طلبك، أو أشرح لك التوصيل والإرجاع، أو أساعدك في اختيار المقاس.',
+      greeting: 'أهلًا بك. أقدر ألقى لك شي للجيم أو للحر أو هدية، وأخبرك عن الماركات والخامات، وأتابع طلبك والتوصيل والإرجاع.',
       thinking: 'جارٍ التفكير',
       stillThinking: 'ما زال التفكير جاريًا',
       steps: { products: 'أبحث في المتجر', order: 'أتحقق من طلبك', info: 'أراجع معلومات المتجر' },
@@ -881,7 +883,8 @@ export const translations = {
       offline: 'يبدو أنك غير متصل بالإنترنت. تحقق من الاتصال ثم أرسل سؤالك مرة أخرى.',
       serverBusy: 'المساعد مشغول حاليًا. حاول مرة أخرى بعد دقيقة، أو اتصل بنا على \u2066+965 22091914\u2069.',
       tooFast: 'وصلتني أسئلة كثيرة في وقت واحد. انتظر لحظة ثم أعد السؤال.',
-      starters: ['وين طلبي؟', 'متى يوصل؟', 'أقدر أرجّع قطعة؟', 'كيف أدفع؟'],
+      starters: ['شي للجيم', 'شنو الماركات عندكم؟', 'وين طلبي؟', 'أقدر أرجّع قطعة؟'],
+      next: 'أسئلة مقترحة',
       amount: 'الإجمالي',
       payment: 'الدفع',
       paid: 'مدفوع',
