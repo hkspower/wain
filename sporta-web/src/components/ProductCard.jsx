@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
-import { IconCheck, IconPlus, IconMinus } from './icons'
+import { IconBag, IconCheck, IconHeart, IconPlus, IconMinus } from './icons'
+import { useWishlist } from '../lib/wishlist'
+import { CATEGORIES } from '../lib/products'
 import { formatKWD } from '../lib/format'
 import { fetchStockTable } from '../lib/stock'
 import { photoFit } from '../lib/productImage'
 import { productAlt } from '../lib/productAlt'
 import { SIZE_LADDER, fitsFor } from '../lib/options'
 
-// Modern retail grid card (Gymshark-style): the photo IS the card — portrait
-// 4:5, no border, no shadow, no white box. Everything interactive lives as an
-// overlay on the image; below it just name, description and price on the page
-// canvas. Ratings are deliberately gone from the grid: they were a hardcoded
+// The grid card: photo (portrait 4:5), brand, name, price, then one row of actions (save to wishlist, add to the bag).
+// The photograph carries no icons (owner, 2026-12-17), so the actions live under the price (owner, 2026-12-22: "full
+// layout with price and name and brand and icons"). Ratings are deliberately gone from the grid: they were a hardcoded
 // 4.8 on every product, and a grid that praises itself 20 times reads as fake.
 // The order the size row draws in: the shop's ladder (S, M, L ... 5XL); anything else after it.
 const sizeRank = (s) => { const i = SIZE_LADDER.indexOf(s); return i < 0 ? 99 : i }
@@ -21,6 +22,15 @@ export default function ProductCard({ product, priority = 0 }) {
   const { lang, t } = useLang()
   const { items, add, setQty } = useCart()
   const navigate = useNavigate()
+  const wishlist = useWishlist()
+  const saved = wishlist.has(product.slug)
+  // The line above the name is the maker when the owner has tagged one, else the product's category. It never claims a
+  // brand the shop has not set.
+  const brandName = product.brand?.name?.[lang] || product.brand?.name?.en || ''
+  const kicker = brandName || CATEGORIES.find((c) => c.id === product.category)?.name[lang] || ''
+  // Focus goes into the size row when it opens and back to the button that opened it when it closes.
+  const addButton = useRef(null)
+  const sizeRow = useRef(null)
   const [added, setAdded] = useState(false)
   // The size row a garment's + opens on the card (see quickAdd). Closed by Close, Escape, a size, or leaving the card.
   const [picking, setPicking] = useState(false)
@@ -90,115 +100,69 @@ export default function ProductCard({ product, priority = 0 }) {
     : undefined
   const qty = line?.qty ?? 0
 
-  // Inside the card's <Link>, so every counter tap stops the navigation.
-  function step(e, next) {
-    e.preventDefault()
-    e.stopPropagation()
+  function step(next) {
     if (line) setQty(line.key, next)
   }
 
+  useEffect(() => {
+    if (picking) sizeRow.current?.querySelector('button:not(:disabled)')?.focus({ preventScroll: true })
+  }, [picking])
+
+  function closePicker() {
+    setPicking(false)
+    addButton.current?.focus({ preventScroll: true })
+  }
+
   return (
-    <article className="group flex flex-col" data-slug={product.slug}>
-      <Link
-        to={`/product/${product.slug}`}
-        className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-sand-light"
-        aria-label={product.name[lang]}
-      >
-        {/* The photograph fits its 4:5 box with object-contain (see
-            lib/productImage.js), so the whole garment is in frame and any gap
-            is the beige token behind it. The alt is the product's own name: the
-            picture is the product, and the link beside it carries the same name. */}
-        <img
-          src={product.image}
-          alt={productAlt(product, lang)}
-          // The first cards of a page are what the shopper sees without scrolling: they load at once (priority 1), the very
-          // first ones with a high fetch priority (priority 2). Every other card stays lazy.
-          loading={priority ? 'eager' : 'lazy'}
-          fetchpriority={priority > 1 ? 'high' : undefined}
-          // decoding="async" keeps the decode off the main thread. Without it a
-          // card entering the viewport decoded during the scroll frame, and the
-          // shop page's worst frame under 4x CPU throttling was 58 ms.
-          decoding="async"
-          // 600x750 to match the aspect-[4/5] box. At 600x600 the declared
-          // intrinsic ratio contradicted the CSS one — harmless while the
-          // container reserves the space, and wrong the moment it does not.
-          width="600"
-          height="750"
-          className={`h-full w-full ${photoFit(product.image)} transition-transform duration-700 ease-out group-hover:scale-[1.06]`}
-        />
-
-        {/* SOLD OUT — a veil on the photo, never a change in the card's box,
-            so arriving after the first paint moves nothing on the page. */}
-        {soldOut && (
-          <>
-            <span className="absolute inset-0 bg-white/55" aria-hidden="true" />
-            <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-ink/85 py-1.5 text-center text-xs font-bold uppercase tracking-widest text-white">
-              {t.spec.soldOut}
-            </span>
-          </>
-        )}
-
-        {/* No icons, tags or buttons on the photograph (owner, 2026-12-17): the picture stands alone. The sale price and the
-            brand are in the text under it; the wishlist heart is on the product page; Sold out above stays, it is a state. */}
-
-        {/* Quantity counter for an accessory already in the bag. Same 44px
-            targets as the rest of the card; sits where the + sits. */}
-        {qty > 0 && !soldOut && (
-          <span
-            className="absolute bottom-2 end-2 flex h-11 items-center rounded-xl bg-white/95 text-ink shadow-md backdrop-blur"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
-          >
-            <button
-              type="button"
-              onClick={(e) => step(e, qty - 1)}
-              aria-label={`${t.a11y.decrease} — ${product.name[lang]}`}
-              className="flex h-11 w-11 items-center justify-center rounded-full hover:text-brand-dark"
-            >
-              <IconMinus size={16} />
-            </button>
-            <span className="min-w-6 text-center text-sm font-bold tabular-nums" aria-live="polite">{qty}</span>
-            <button
-              type="button"
-              onClick={(e) => step(e, qty + 1)}
-              aria-label={`${t.a11y.increase} — ${product.name[lang]}`}
-              className="flex h-11 w-11 items-center justify-center rounded-full hover:text-brand-dark"
-            >
-              <IconPlus size={16} />
-            </button>
-          </span>
-        )}
-
-        {/* Quick add — the circular "+" every modern sports-retail grid uses.
-            Sits on the photo so the text block below stays quiet. Hidden
-            once an accessory is in the bag, when the counter takes its place. */}
-        <button
-          type="button"
-          onClick={quickAdd}
-          disabled={soldOut}
-          // The label says what the tap will DO. On a garment that is "choose a
-          // size", because that is where it goes — a button labelled "add" that
-          // navigates is the kind of thing a screen-reader user cannot forgive.
-          aria-label={
-            soldOut
-              ? `${t.spec.soldOut} — ${product.name[lang]}`
-              : `${hasSizes === false ? t.shop.add : t.assistant.chooseSize} — ${product.name[lang]}`
-          }
-          className={`absolute bottom-2 end-2 flex h-11 w-11 items-center justify-center rounded-full shadow-md transition focus-visible:opacity-100 ${
-            soldOut || qty > 0
-              ? 'hidden'
-              : added
-                ? 'bg-emerald-500 text-white opacity-100'
-                : 'bg-white/95 text-ink backdrop-blur hover:bg-brand-bright hover:text-ink lg:translate-y-1 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100'
-          }`}
+    <article className="group @container flex flex-col" data-slug={product.slug}>
+      <div className="relative">
+        <Link
+          to={`/product/${product.slug}`}
+          className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-sand-light"
+          aria-label={product.name[lang]}
         >
-          {added ? <IconCheck size={18} /> : <IconPlus size={18} />}
-        </button>
+          {/* The photograph fits its 4:5 box with object-contain (see
+              lib/productImage.js), so the whole garment is in frame and any gap
+              is the token behind it. The alt is the product's own name: the
+              picture is the product, and the link beside it carries the same name. */}
+          <img
+            src={product.image}
+            alt={productAlt(product, lang)}
+            // The first cards of a page are what the shopper sees without scrolling: they load at once (priority 1), the very
+            // first ones with a high fetch priority (priority 2). Every other card stays lazy.
+            loading={priority ? 'eager' : 'lazy'}
+            fetchpriority={priority > 1 ? 'high' : undefined}
+            // decoding="async" keeps the decode off the main thread. Without it a
+            // card entering the viewport decoded during the scroll frame, and the
+            // shop page's worst frame under 4x CPU throttling was 58 ms.
+            decoding="async"
+            // 600x750 to match the aspect-[4/5] box. At 600x600 the declared
+            // intrinsic ratio contradicted the CSS one — harmless while the
+            // container reserves the space, and wrong the moment it does not.
+            width="600"
+            height="750"
+            className={`h-full w-full ${photoFit(product.image)} transition-transform duration-700 ease-out group-hover:scale-[1.06]`}
+          />
+
+          {/* SOLD OUT — a veil on the photo, never a change in the card's box,
+              so arriving after the first paint moves nothing on the page. */}
+          {soldOut && (
+            <>
+              <span className="absolute inset-0 bg-white/55" aria-hidden="true" />
+              <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-ink/85 py-1.5 text-center text-xs font-bold uppercase tracking-widest text-white">
+                {t.spec.soldOut}
+              </span>
+            </>
+          )}
+        </Link>
+
+        {/* The size row lies over the foot of the photo, beside the link rather than inside it. */}
         {picking && hasSizes === true && !soldOut && (
           <div
+            ref={sizeRow}
             role="group"
             aria-label={`${t.shop.pickSize} — ${product.name[lang]}`}
-            onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
-            onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPicking(false) } }}
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closePicker() } }}
             className="absolute inset-x-2 bottom-2 z-10 rounded-2xl bg-white/95 p-2 shadow-md backdrop-blur"
           >
             <div className="flex flex-wrap justify-center gap-1.5">
@@ -212,15 +176,14 @@ export default function ProductCard({ product, priority = 0 }) {
                       key={s}
                       type="button"
                       disabled={!inStock}
-                      onClick={(e) => {
-                        e.preventDefault(); e.stopPropagation()
+                      onClick={() => {
                         const fitOptions = fitsFor(product)?.options?.length ?? 0
                         add(product, 1, s, fitOptions > 1 ? (fitsFor(product)?.default ?? null) : null, row?.sku ?? null)
-                        setPicking(false)
+                        closePicker()
                         setAdded(true)
                         setTimeout(() => setAdded(false), 1200)
                       }}
-                      className="min-h-11 min-w-11 rounded-xl border border-slate-300 px-3 text-sm font-bold text-ink transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:line-through"
+                      className="min-h-11 min-w-11 rounded-xl border border-ink/30 px-3 text-sm font-bold text-ink transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark disabled:cursor-not-allowed disabled:border-ink/10 disabled:text-ink/40 disabled:line-through"
                     >
                       {s}
                     </button>
@@ -229,40 +192,50 @@ export default function ProductCard({ product, priority = 0 }) {
             </div>
             <button
               type="button"
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPicking(false) }}
-              className="mt-1 min-h-11 w-full text-center text-xs font-semibold text-slate-600 underline"
+              onClick={closePicker}
+              className="mt-1 min-h-11 w-full text-center text-xs font-semibold text-ink/70 underline"
             >
               {t.shop.closePick}
             </button>
           </div>
         )}
-      </Link>
+      </div>
 
-      {/* CENTRED (owner, 2026-12-18: "center price and name of products grids"): the name, the one-line description and the price
-          sit on the card's centre line, in both languages (text-align and justify-content are direction-neutral). The name link
-          keeps the card's full width as its tap target (a flex column stretches it); only the words are centred. */}
+      {/* CENTRED (owner, 2026-12-18: "center price and name of products grids"): the brand, the name, the description and the
+          price sit on the card's centre line, in both languages (text-align and justify-content are direction-neutral). The
+          name link keeps the card's full width as its tap target (a flex column stretches it); only the words are centred. */}
       <div className="flex flex-col gap-0.5 pt-3 text-center">
+        {/* One fixed line (New chip, then brand or category), so the names and prices of a row stay level. Letter spacing is for
+            Latin only: it breaks Arabic joining. */}
+        <p
+          data-card-brand={brandName ? 'brand' : 'category'}
+          className={`flex h-4 min-w-0 items-center justify-center gap-1.5 text-xs leading-4 ${lang === 'en' ? 'uppercase tracking-wide' : ''} ${brandName ? 'font-extrabold text-slate-800' : 'font-semibold text-slate-500'}`}
+        >
+          {product.is_new && !soldOut && (
+            // NEW: added in the last 30 days (the API decides). Orange fill with near-black text (6.7:1), the shop's button pairing.
+            // On this line, not beside the price: chip and price together are wider than a small phone's card.
+            <span className="new-chip shrink-0 rounded-sm bg-brand-bright px-1.5 py-0.5 text-xs font-extrabold uppercase leading-none text-ink">{t.spec.newItem}</span>
+          )}
+          <bdi className="truncate">{kicker}</bdi>
+        </p>
         <Link to={`/product/${product.slug}`} className="-my-1.5 py-1.5 transition group-hover:text-accent">
           {/* Two lines, not one: a one-line clamp cut most names short on a phone ("Cagliari Calcio…"). The box always
               holds two lines (min-h 2.75em at leading 1.375), so a one-line name does not pull its price up and the prices in a
               row stay level. A long unbroken word (a model code) breaks instead of running out of the card. */}
           <h3 className="line-clamp-2 min-h-[2.75em] text-balance break-words text-sm font-semibold leading-[1.375] text-slate-900 [overflow-wrap:anywhere]">{product.name[lang]}</h3>
         </Link>
-        <p className="line-clamp-1 h-5 text-xs leading-5 text-slate-600">{product.desc[lang]}</p>
+        {/* The one-line description shows in the large view only (index.css): in the grid view it was a sentence cut short,
+            usually the name again. */}
+        <p className="card-desc line-clamp-1 h-5 text-xs leading-5 text-slate-600">{product.desc[lang]}</p>
         {/* `price` is always what the shop CHARGES — a live sale has already
             replaced it on the server. `list_price` is only ever the old,
             higher number to strike through, so a component that ignores both
             of these still shows the right money. */}
-        {/* The row WRAPS (centred line by line). A new product on sale carries the New chip, the price and the struck list price, which
-            is wider than a phone's two-column card (186 px of content in 136-171 px): unwrapped, a start-aligned row ran out of the card
-            into the next one, and a centred row would run out of BOTH sides, where the start side is cut off by the screen edge. The
-            first line (chip and price) starts at the same height in every card of a row, so the prices stay level; only a card that
-            needs it grows one line below. */}
+        {/* The row WRAPS (centred line by line). A product on sale carries the price and the struck list price, which can be wider
+            than a phone's two-column card: unwrapped it would run out of BOTH sides, and the start side is cut off by the screen
+            edge. The price is on the first line, at the same height in every card of a row; only a card that needs it grows one
+            line below. */}
         <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 pt-0.5 text-base font-bold tabular-nums`}>
-          {product.is_new && !soldOut && (
-            // NEW: added in the last 30 days (the API decides). Orange fill with near-black text (6.7:1), the shop's button pairing.
-            <span className="new-chip shrink-0 self-center rounded-sm bg-brand-bright px-1.5 py-0.5 text-xs font-extrabold uppercase leading-none tracking-wide text-ink">{t.spec.newItem}</span>
-          )}
           {formatKWD(product.price, lang)}
           {product.on_sale && (
             <>
@@ -278,6 +251,73 @@ export default function ProductCard({ product, priority = 0 }) {
             </>
           )}
         </span>
+      </div>
+
+      {/* ACTIONS, at the foot of the card (mt-auto), so they line up across a row even when one card's price wrapped. */}
+      <div className="mt-auto flex gap-1.5 pt-2">
+        {/* A very narrow card holding a counter has no room for the heart too; it returns when the line leaves the bag. */}
+        <button
+          type="button"
+          onClick={() => wishlist.toggle(product.slug)}
+          aria-pressed={saved}
+          aria-label={`${t.a11y.saveWishlist} — ${product.name[lang]}`}
+          data-card-save
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-white transition hover:border-brand-dark hover:text-brand-dark active:scale-95 ${saved ? 'text-brand-dark' : 'text-slate-700'} ${qty > 0 && !soldOut ? '@max-[10.5rem]:hidden' : ''}`}
+        >
+          <IconHeart size={20} filled={saved} />
+        </button>
+
+        {qty > 0 && !soldOut ? (
+          // The quantity counter of an accessory already in the bag takes the add button's place.
+          <span className="flex h-11 min-w-0 flex-1 items-center justify-between rounded-xl border border-black/10 bg-white text-slate-900">
+            <button
+              type="button"
+              onClick={() => step(qty - 1)}
+              aria-label={`${t.a11y.decrease} — ${product.name[lang]}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl hover:text-brand-dark"
+            >
+              <IconMinus size={16} />
+            </button>
+            <span className="min-w-6 text-center text-sm font-bold tabular-nums" aria-live="polite">{qty}</span>
+            <button
+              type="button"
+              onClick={() => step(qty + 1)}
+              aria-label={`${t.a11y.increase} — ${product.name[lang]}`}
+              className="flex h-11 w-11 items-center justify-center rounded-xl hover:text-brand-dark"
+            >
+              <IconPlus size={16} />
+            </button>
+          </span>
+        ) : (
+          <button
+            ref={addButton}
+            type="button"
+            onClick={quickAdd}
+            disabled={soldOut}
+            aria-expanded={hasSizes === true && !soldOut ? picking : undefined}
+            data-card-add
+            // The label says what the tap will DO. On a garment that is "choose a
+            // size", because that is what happens — a button labelled "add" that
+            // does something else is the kind of thing a screen-reader user cannot forgive.
+            aria-label={
+              soldOut
+                ? `${t.spec.soldOut} — ${product.name[lang]}`
+                : `${hasSizes === false ? t.shop.add : t.assistant.chooseSize} — ${product.name[lang]}`
+            }
+            className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 text-xs font-bold sm:text-sm transition active:scale-[0.98] ${
+              soldOut
+                ? 'border border-black/10 bg-white text-slate-500'
+                : added
+                  ? 'bg-emerald-500 text-ink'
+                  : 'bg-brand-bright text-ink hover:brightness-110'
+            }`}
+          >
+            {!soldOut && (added ? <IconCheck size={16} /> : <IconBag size={16} className="shrink-0 @max-[10rem]:hidden" />)}
+            <span className="truncate">
+              {soldOut ? t.spec.soldOut : hasSizes === false ? t.shop.add : t.assistant.chooseSize}
+            </span>
+          </button>
+        )}
       </div>
     </article>
   )

@@ -411,6 +411,9 @@ p, li, dd, figcaption {
   line-height: 1.25rem;
 }
 
+/* The grid card's description belongs to the large view (see [data-card-layout="large"] below). */
+article p.card-desc { display: none; }
+
 /* A SOLD-OUT PRICE IS GREY, NOT THE ACCENT. The band over the photograph already says sold out; a warm price says buy. The selector
    is two classes deep so it outranks the .price-card rule above it. #a8b3c0 is 7.7:1 on the dark card. */
 .price-card.price-card--sold {
@@ -1173,7 +1176,7 @@ p, li, dd, figcaption {
       136-171 px), and the name no longer reserves a second line: with one card to a row there is no neighbour whose price has to
       stay level. */
 [data-card-layout="large"] article h3 { font-size: 1.0625rem; min-height: 0; }
-[data-card-layout="large"] article p.line-clamp-1 { font-size: .9375rem; line-height: 1.5rem; height: 1.5rem; }
+[data-card-layout="large"] article p.line-clamp-1 { display: -webkit-box; font-size: .9375rem; line-height: 1.5rem; height: 1.5rem; }
 [data-card-layout="large"] article .price-card { font-size: 1.125rem; line-height: 1.75rem; }
 [data-card-layout="large"] article .new-chip { font-size: .7rem; }
 /* ==== end APP FEEL 1220 */

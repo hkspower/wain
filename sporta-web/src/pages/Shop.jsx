@@ -248,13 +248,16 @@ export default function Shop({ landing = null } = {}) {
                 {/* The card's own text block, box for box (it was a fixed 74 px, the height of the one-line name the card used to have:
                     the swap to the real cards moved every row by 23 px): padding, the two-line name, the description, the price row. */}
                 {large ? (
-                  <div className="h-[5.7rem]" />
+                  <div className="h-[10.25rem]" />
                 ) : (
-                  <div className="flex flex-col gap-0.5 pt-3">
-                    <div className="min-h-[2.75em] text-sm" />
-                    <div className="h-5" />
-                    <div className="h-[1.375rem]" />
-                  </div>
+                  <>
+                    <div className="flex flex-col gap-0.5 pt-3">
+                      <div className="h-4" />
+                      <div className="min-h-[2.75em] text-sm" />
+                      <div className="h-[1.375rem]" />
+                    </div>
+                    <div className="h-[3.25rem]" />
+                  </>
                 )}
               </div>
             ))
