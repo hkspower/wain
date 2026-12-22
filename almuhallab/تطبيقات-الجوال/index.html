@@ -159,7 +159,6 @@
       --on-bar-bd: #b8bbc0;     
       --on-bar-fill: #2b2b2b;
 
-      
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -174,14 +173,21 @@
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
-    nav.site a, .btn, .card.proj, .channel, .tile, .scene, .fbrand .logo { --cut: 8px; border-radius: 0; clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
-        calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-    nav.site a, .btn, .card.proj, .channel { --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text); --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line)); border: var(--line) solid var(--edge); background: linear-gradient(135deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) left top / var(--sq) var(--sq) no-repeat border-box,
-        linear-gradient(225deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) right top / var(--sq) var(--sq) no-repeat border-box,
-        linear-gradient(315deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) right bottom / var(--sq) var(--sq) no-repeat border-box,
-        linear-gradient(45deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) left bottom / var(--sq) var(--sq) no-repeat border-box,
-        var(--fill); }
-    nav.site a:focus-visible, .btn:focus-visible, .card.proj:focus-visible, .channel:focus-visible { outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
+    nav.site a, .btn, .scene, .channel, .tile, .fbrand .logo { --round: 14px; border-radius: var(--round); }
+    nav.site a, .btn { --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text); border: var(--line) solid var(--edge); background: var(--fill); }
+    nav.site a:focus-visible, .btn:focus-visible, .channel:focus-visible, summary:focus-visible { outline: 3px solid var(--ring, var(--text)); outline-offset: 2px; }
+    nav.site a, .btn { --round: 999px; }
+    .tile { --round: 50%; }
+    body { --x: 22px; --rail: 72px; }
+    .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
+    .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px; inset-inline-start: calc(var(--x) - 4px); background: var(--viz-grid); }
+    .leg::after { background: var(--sand-vivid); clip-path: inset(0 0 calc(100% - var(--go, 1) * 100%) 0); transition: clip-path .35s ease-out; }
+    .leg.last::before, .leg.last::after { bottom: 36px; }
+    @media print {
+      .leg::after { clip-path: none; }
+    }
+    .stop { position: relative; }
+    .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background .18s ease; }
     header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px; padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px; background: var(--tint-strong); transition: padding .22s ease; }
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-self: start; text-align: center; color: var(--on-bar); }
     .brand .logo { display: block; width: 150px; height: auto; transition: width .22s ease; }
@@ -194,12 +200,12 @@
     header nav.site a, header .btn { line-height: 1.4; }
     nav.site { display: flex; align-items: center; justify-content: center; gap: 4px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
-    nav.site a, .btn { font-size: 14px; font-weight: 600; color: var(--text); padding: 12px 16px; cursor: pointer; font-family: var(--sans); --edge: transparent; --fill: transparent; }
+    nav.site a, .btn { font-size: 14px; font-weight: 700; color: var(--text); padding: 12px 20px; cursor: pointer; font-family: var(--sans); --edge: transparent; --fill: transparent; }
     nav.site a { color: var(--on-bar); --ring: var(--sand-vivid); }
     @media (hover: hover) {
       nav.site a:hover { color: var(--sand-vivid); text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 8px; }
     }
-    .bar-actions .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); --ring: var(--text); color: var(--tint-strong); font-weight: 800; }
+    .bar-actions .btn.primary { --ring: var(--on-bar); }
     .brand:focus-visible, .menu a:focus-visible, .menu summary:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
     .menu { display: none; }
     .menu summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--sand-vivid); cursor: pointer; list-style: none; }
@@ -211,71 +217,55 @@
     .menu nav a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; border-top: 1px solid var(--on-bar-fill); color: var(--on-bar); font-size: 20px; font-weight: 800; line-height: 1.4; }
     .menu nav small { color: var(--sand-vivid); font-size: 14px; font-weight: 600; }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; position: relative; overflow: hidden; }
-    .btn.outline { --edge: var(--border-input); --fill: var(--bg); }
-    footer a:not(.top):focus-visible, .row summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    footer a:not(.top):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     main { max-width: 1060px; margin: 0 auto; padding: 0 var(--side) 80px; }
-    .ic .spark { transform-box: fill-box; transform-origin: center; }
-    .ic .draw { stroke-dasharray: 10; }
-    .channel, a.card { transition: transform .22s ease; }
     .btn { transition: transform .18s ease, opacity .18s ease; }
-    .row[open] .tile { background: var(--sand-vivid); }
-    .row[open] .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     @media (hover: hover) {
       .btn:hover { opacity: .88; transform: translateY(-1px); }
-      a.card:hover, .channel:hover { transform: translateY(-3px); --edge: var(--text); }
-      .card:hover .tile, .channel:hover .tile { background: var(--sand-vivid); }
-      .card:hover .tile .ic, .channel:hover .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
+      .row summary:hover::before { background: var(--sand-vivid); }
+      .channel:hover .tile { background: var(--sand-vivid); }
+      .channel:hover .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     }
     .btn:active { transform: scale(.98); }
-    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px var(--side) 56px; }
+    .hero { padding: 56px var(--side) 0; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
-    .hero h1 { margin: 0; font-size: clamp(52px, 9vw, 104px); font-weight: 800; line-height: 1.35; }
-    .hero h1 .amber { color: var(--sand-vivid); }
-    .hero .lead { margin: 12px 0 0; max-width: 620px; color: var(--on-bar-bd); font-size: 18px; line-height: 1.8; }
-    .hero .lead b { color: var(--on-bar); }
-    .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
-    .hero .actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; min-width: 200px; font-size: 16px; font-weight: 800; will-change: transform; }
-    .hero .btn.outline { --fill: transparent; --edge: var(--on-bar); --ring: var(--sand-vivid); color: var(--on-bar); }
+    .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(34px, 10.8vw, 92px); font-weight: 800; line-height: 1.35; }
+    .hero .lead { margin: 12px 0 0; padding-inline-start: var(--rail); max-width: 720px; color: var(--muted); font-size: 18px; line-height: 1.8; }
+    .start { padding-block: 40px 24px; }
+    .leg.first::before, .leg.first::after { top: 58px; }
+    .start .stop { font-size: 20px; line-height: 36px; }
+    .start .stop::before { width: 32px; height: 32px; margin-top: -16px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); border-width: 5px; background: var(--sand-vivid); }
     h1, h2, h3 { line-height: 1.4; }
     .block { padding-top: 80px; }
-    h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 80px 0 4px; }
-    .block h2.section { margin-top: 0; }
+    h2.section { font-size: clamp(30px, 5vw, 48px); font-weight: 800; margin: 0 0 4px; }
     .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
-    .eyebrow { margin: 0; color: var(--text); font-weight: 800; font-size: 16px; }
-    .eyebrow::before { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-end: 8px; background: var(--sand-vivid); vertical-align: -1px; }
-    .card.proj { --cut: 10px; padding: 24px; }
     .ic { width: 20px; height: 20px; flex: none; stroke: var(--text); color: var(--text); fill: none; stroke-width: calc(38.4px / 20); stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.22em; }
     .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
-    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
     .tile { width: 38px; height: 38px; background: var(--tint-strong); display: grid; place-items: center; flex: none; transition: background .22s ease; }
-    .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
-    .tile { --cut: 6px; }
-    .card .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
-    .rows { display: flex; flex-direction: column; }
-    .row { border-top: 1px solid var(--border); background: var(--panel); }
-    .row:last-child { border-bottom: 1px solid var(--border); }
-    .row summary { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 0; cursor: pointer; list-style: none; }
+    .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); width: 20px; height: 20px; }
+    .row summary { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; cursor: pointer; list-style: none; border-radius: 8px; }
     .row summary::-webkit-details-marker { display: none; }
-    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; }
+    .row[open] summary::before { background: var(--text); }
+    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 700; }
     .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .row[open] .chev { transform: rotate(90deg); }
-    @media (hover: hover) {
-      .row summary:hover h3 { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 3px; text-underline-offset: 8px; }
-    }
-    .row .body { padding: 0 0 24px; display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
+    .row .body { padding: 0 0 32px; display: grid; gap: 12px 32px; }
     .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
-    .block.grey { background: var(--panel-2); margin-top: 80px; padding-bottom: 80px; box-shadow: 0 0 0 100vmax var(--panel-2); clip-path: inset(0 -100vmax); }
-    .proj { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text); }
-    .proj h3 { margin: 8px 0 0; font-size: 22px; font-weight: 800; }
-    .proj p { flex: 1; }
-    .channels { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-    .channel { flex: 1 1 240px; min-width: 0; --cut: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 12px; color: var(--text); }
-    .channel .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
-    .channel .t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .row .scene { order: 9; margin-top: 8px; }
+    @media (min-width: 900px) {
+      .row .body { grid-template-columns: minmax(0, 1fr) 320px; }
+      .row .body > * { grid-column: 1; }
+      .row .scene { grid-column: 2; grid-row: 1 / span 3; order: 0; margin: 0; align-self: start; }
+    }
+    .btn.end { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; font-size: 20px; margin-inline-start: calc(-1 * var(--rail)); }
+    .end .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
+    .channels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; }
+    .channel { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: var(--text); }
+    .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: 1.5; }
     .channel b { font-size: 16px; }
-    .channel span.v { color: var(--muted); font-size: 14px; direction: ltr; unicode-bidi: isolate; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .scene { display: block; width: 100%; height: 136px; --cut: 10px; background: var(--panel-2); stroke: var(--text); color: var(--text); fill: none; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
+    .channel span.v { color: var(--muted); font-size: 16px; direction: ltr; unicode-bidi: isolate; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .scene { display: block; width: 100%; height: 136px; background: var(--panel-2); stroke: var(--text); color: var(--text); fill: none; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
     .scene .soft { stroke: var(--border-input); }
     .scene .bar { fill: var(--sand-vivid); }
     footer { background: var(--panel-2); color: var(--muted); font-size: 14px; line-height: 1.8; }
@@ -283,24 +273,22 @@
     .fcols > div { flex: 1 1 180px; min-width: 0; }
     .fcols .fbrand { flex: 1 1 260px; }
     .fcols b.fh { display: block; color: var(--text); margin-bottom: 8px; }
-    .fcols nav a { display: block; color: var(--muted); padding: 4px 0; transition: color .18s ease, transform .18s ease; }
+    .fcols nav a { display: block; color: var(--muted); padding: 4px 0; transition: color .18s ease; }
     @media (hover: hover) {
-      .fcols nav a:hover { color: var(--text); transform: translateX(-4px); }
+      .fcols nav a:hover { color: var(--text); }
     }
     @media (pointer: coarse) {
       .fcols nav a { padding: 12px 0; }
       .fcontact a { padding: 8px 0; min-height: 44px; }
     }
-    .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 12px; background: var(--tint-strong); }
+    .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 16px 20px; background: var(--tint-strong); }
     .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 16px; }
     .fbrand p { margin: 8px 0 0; max-width: 34ch; }
     .fcontact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 12px; }
     .fcontact a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); padding: 6px 0; min-height: 32px; transition: color .18s ease; }
-    @media (hover: hover) {
-      .fcontact a:hover { color: var(--text); }
-    }
     .fcontact .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); stroke: var(--muted); color: var(--muted); transition: stroke .18s ease, color .18s ease; }
     @media (hover: hover) {
+      .fcontact a:hover { color: var(--text); }
       .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
@@ -308,6 +296,7 @@
     :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
     @media (max-width: 640px) {
+      body { --rail: 48px; }
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
       header .brand small { display: none; }
@@ -320,13 +309,10 @@
       .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
-      .block.grey { margin-top: 56px; padding-bottom: 56px; }
-      .hero { padding-block: 32px 40px; }
-      .hero .actions .btn { flex: 1 1 0; min-width: 0; }
-      h2.section { margin-top: 56px; }
-      .card.proj { padding: 16px; }
-      .channel { flex: none; padding: 12px 16px; }
-      .channel b, .channel span.v { line-height: 1.4; }
+      .hero { padding-top: 40px; }
+      .row summary { min-height: 56px; }
+      .row h3 { font-size: 20px; }
+      .row summary small { grid-row: 2; text-align: right; line-height: 1.4; }
       .channels { flex-direction: column; }
       .fcols { gap: 32px 16px; padding-block: 40px 32px; }
       .fcols > div { flex: 1 1 calc(50% - 16px); }
@@ -335,9 +321,6 @@
       .base { flex-direction: column; gap: 12px; text-align: center; }
       .base > span:first-child { text-wrap: balance; }
       :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(80px + var(--top)); }
-      .row summary { display: grid; grid-template-columns: auto 1fr auto; gap: 0 16px; }
-      .row summary .tile, .row summary .chev { grid-row: 1 / 3; }
-      .row summary small { grid-column: 2; grid-row: 2; text-align: right; line-height: 1.4; }
     }
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 128px; }
@@ -345,7 +328,7 @@
     }
     @media (max-width: 380px) {
       .brand .logo, html.scrolled .brand .logo { width: 124px; }
-      .bar-actions .btn { padding: 12px; }
+      .bar-actions .btn { padding: 12px 16px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
@@ -359,29 +342,31 @@
     }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 14px; color: var(--on-bar-bd); }
-    .crumbs a { display: inline-block; padding: 4px 0; color: var(--on-bar); }
-    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--on-bar-bd); }
-    .crumbs a:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
-    .marks { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 24px 0 0; padding: 0; list-style: none; color: var(--on-bar); font-weight: 700; }
-    .marks li::before { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-end: 8px; background: var(--sand-vivid); vertical-align: -1px; }
-    h2.section + .scene, h2.section + .rows { margin-top: 24px; }
-    .hero .actions .btn { flex: 0 1 auto; white-space: nowrap; }
-    @media (max-width: 640px) {
-      .hero .actions .btn { flex: 1 1 auto; }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+    .hero .crumbs { padding-inline-start: var(--rail); }
+    .crumbs a { display: inline-block; padding: 4px 0; font-weight: 700; }
+    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
+    .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding: 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
+    .hero h1 { font-size: clamp(32px, 9vw, 80px); }
+    .leg > .scene { margin: 16px 0 8px; }
+    .stops { margin: 16px 0 0; padding: 0; list-style: none; }
+    .stops li { padding: 12px 0; }
+    .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
+    .stops p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .stops li::before { top: 26px; }
+    .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
+    .rows .row h3 { font-size: 18px; }
+    .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 4px 24px; margin-top: 16px; }
+    .other a { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 8px; }
+    .other .nm { flex: 1; }
+    .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    @media (hover: hover) {
+      .other a:hover { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 3px; text-underline-offset: 8px; }
     }
-    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 32px 24px; margin: 24px 0 0; padding: 0; list-style: none; }
-    .cols.four { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
-    .cols > li { border-top: 2px solid var(--text); padding-top: 16px; }
-    .cols h3 { margin: 8px 0 4px; font-size: 20px; font-weight: 800; }
-    .cols p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
-    .cols .no { font-family: var(--mono); font-weight: 800; }
-    .cols.four .no { display: grid; place-items: center; width: 32px; height: 32px; background: var(--tint-strong); color: var(--sand-vivid); font-family: var(--sans); clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px); }
-    .row h3 { font-size: 18px; }
-    .tiles3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin-top: 24px; }
-    .tiles3 .card.proj { flex-direction: row; align-items: center; gap: 16px; }
-    .tiles3 h3 { flex: 1; margin: 0; font-size: 18px; }
+    .chev.go { transform: none; }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
+    html[dir="ltr"] .hero h1 { text-align: left; }
   </style>
 <script>
   /* Scheme upgrade. "Enforce HTTPS" is a GitHub Pages repository setting and
@@ -401,6 +386,7 @@
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-ai" viewBox="0 0 24 24"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.6 3.4v2.8M14.4 3.4v2.8M9.6 17.8v2.8M14.4 17.8v2.8M3.4 9.6h2.8M3.4 14.4h2.8M17.8 9.6h2.8M17.8 14.4h2.8"/><path fill="currentColor" stroke="none" d="M12 8.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M15.5 4.5L8 12L15.5 19.5"/></symbol>
     <symbol id="i-close-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 4L20 20"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M20 4L4 20"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M8 2.5L16 2.5L21.5 8L21.5 16L16 21.5L8 21.5L2.5 16L2.5 8Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M11.5 2.5L12.5 2.5L16 6L16 18L12.5 21.5L11.5 21.5L8 18L8 6Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 11L21 11L21 13L3 13Z"/></symbol>
@@ -409,6 +395,7 @@
     <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4.5 4.5L19.5 4.5L21.5 6.5L21.5 17.5L19.5 19.5L4.5 19.5L2.5 17.5L2.5 6.5Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 6.5L12 13.5L20 6.5"/></symbol>
     <symbol id="i-mail-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4.5 4.5L19.5 4.5L21.5 6.5L21.5 17.5L19.5 19.5L4.5 19.5L2.5 17.5L2.5 6.5Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 6.5L12 13.5L20 6.5"/></symbol>
     <symbol id="i-menu-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 4L23 4L23 7L1 7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 10.5L23 10.5L23 13.5L1 13.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 17L23 17L23 20L10 20Z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m14.3 3.7 6 6L12 18l-7.6 2.2L6.6 12.6z"/><path d="M4.4 20.2 10 14.6"/><circle cx="11" cy="13.6" r="1.2"/></symbol>
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M8 2.5L16.5 2.5L21.5 7.5L21.5 14.5L16.5 19.5L8.5 19.5L2.5 21.5L4.5 15.5L3.5 13.5L3.5 7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8.2 6.6L10.4 6.6L11.2 9.1L10.2 10.3L13 13.1L14.2 12.1L16.7 12.9L16.7 15.1L15.4 15.9L12.6 14.9L8.6 10.9L7.5 8Z"/></symbol>
     <symbol id="i-whatsapp-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M8 2.5L16.5 2.5L21.5 7.5L21.5 14.5L16.5 19.5L8.5 19.5L2.5 21.5L4.5 15.5L3.5 13.5L3.5 7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8.2 6.6L10.4 6.6L11.2 9.1L10.2 10.3L13 13.1L14.2 12.1L16.7 12.9L16.7 15.1L15.4 15.9L12.6 14.9L8.6 10.9L7.5 8Z"/></symbol>
   </svg>
@@ -446,18 +433,14 @@
         <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
         <li aria-current="page"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></li>
       </ol>
-      <h1><span class="ar-only">تطبيقات<br /><span class="amber">آيفون وأندرويد.</span></span><span class="en-only" lang="en">iPhone &amp;<br /><span class="amber">Android apps.</span></span></h1>
+      <h1><span class="ar-only">تطبيقات<br />آيفون وأندرويد.</span><span class="en-only" lang="en">iPhone &amp;<br />Android apps.</span></h1>
       <p class="lead"><span class="ar-only">من الفكرة على الورق إلى تطبيق منشور في المتجر باسمك. نتكفل بالتصميم والبرمجة والاختبار والنشر، ونبقى معك بعد الإطلاق للتحديثات.</span><span class="en-only" lang="en">From an idea on paper to a published app under your own name. We handle design, development, testing and store submission — and stay on for updates after launch.</span></p>
       <ul class="marks"><li><span class="ar-only">آيفون وأندرويد</span><span class="en-only" lang="en">iPhone and Android</span></li><li><span class="ar-only">دفع كي نت</span><span class="en-only" lang="en">KNET payments</span></li><li><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></li></ul>
-      <div class="actions">
-        <a class="btn primary" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1" target="_blank" rel="noopener"><span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
-        <a class="btn outline" href="#how"><span class="ar-only">كيف نشتغل</span><span class="en-only" lang="en">How we work</span></a>
-      </div>
+      <div class="leg first start"><b class="stop"><span class="ar-only">فكرتك</span><span class="en-only" lang="en">Your idea</span></b></div>
     </div>
   </section>
   <main id="main">
-    <section class="block">
-      <p class="eyebrow"><span class="ar-only">وش يشمل</span><span class="en-only" lang="en">What is included</span></p>
+    <section class="leg block">
       <h2 class="section"><span class="ar-only">تطبيق كامل جاهز للنشر، مو نموذج أولي</span><span class="en-only" lang="en">A complete, store-ready app — not a prototype</span></h2>
       <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
               <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
@@ -469,68 +452,66 @@
               <g class="rise"><path d="M186 34v26"/><path d="M178 52l8 8 8-8"/></g>
               <path class="soft" d="M172 72h28"/>
             </svg>
-      <ol class="cols">
-        <li><span class="no" dir="ltr">01</span><h3><span class="ar-only">iOS و Android</span><span class="en-only" lang="en">iOS and Android</span></h3><p><span class="ar-only">تطبيق واحد يشتغل على المنصتين بأداء أصلي، بدل ما تدفع مرتين على نسختين منفصلتين.</span><span class="en-only" lang="en">One app running natively on both platforms, instead of paying twice for two separate builds.</span></p></li>
-        <li><span class="no" dir="ltr">02</span><h3><span class="ar-only">واجهة عربية</span><span class="en-only" lang="en">Arabic interface</span></h3><p><span class="ar-only">التطبيق مصمم بالعربي من البداية مع دعم كامل للاتجاه RTL وخطوط عربية واضحة.</span><span class="en-only" lang="en">Designed in Arabic from the start, with full RTL support and clear Arabic typography.</span></p></li>
-        <li><span class="no" dir="ltr">03</span><h3><span class="ar-only">إشعارات</span><span class="en-only" lang="en">Push notifications</span></h3><p><span class="ar-only">إشعارات فورية للعروض والطلبات والتحديثات — أقوى قناة تواصل مع عميلك.</span><span class="en-only" lang="en">Instant notifications for offers, orders and updates — the strongest channel you have to reach a customer.</span></p></li>
-        <li><span class="no" dir="ltr">04</span><h3><span class="ar-only">دفع إلكتروني</span><span class="en-only" lang="en">Payments</span></h3><p><span class="ar-only">ربط كي نت وبطاقات الدفع بشكل آمن، مع تتبع الطلبات والفواتير.</span><span class="en-only" lang="en">Secure KNET and card payment integration, with order tracking and invoices.</span></p></li>
-        <li><span class="no" dir="ltr">05</span><h3><span class="ar-only">لوحة تحكم</span><span class="en-only" lang="en">Admin dashboard</span></h3><p><span class="ar-only">لوحة عربية تدير منها المحتوى والمستخدمين والطلبات والإشعارات.</span><span class="en-only" lang="en">An Arabic dashboard to manage content, users, orders and notifications.</span></p></li>
-        <li><span class="no" dir="ltr">06</span><h3><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></h3><p><span class="ar-only">نجهّز الحسابات والأيقونات والصور والوصف، ونمشي معك خطوة بخطوة حتى القبول.</span><span class="en-only" lang="en">We prepare the accounts, icons, screenshots and copy, and walk the submission through to approval.</span></p></li>
-      </ol>
+      <ul class="stops">
+        <li class="stop"><h3><span class="ar-only">iOS و Android</span><span class="en-only" lang="en">iOS and Android</span></h3><p><span class="ar-only">تطبيق واحد يشتغل على المنصتين بأداء أصلي، بدل ما تدفع مرتين على نسختين منفصلتين.</span><span class="en-only" lang="en">One app running natively on both platforms, instead of paying twice for two separate builds.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">واجهة عربية</span><span class="en-only" lang="en">Arabic interface</span></h3><p><span class="ar-only">التطبيق مصمم بالعربي من البداية مع دعم كامل للاتجاه RTL وخطوط عربية واضحة.</span><span class="en-only" lang="en">Designed in Arabic from the start, with full RTL support and clear Arabic typography.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">إشعارات</span><span class="en-only" lang="en">Push notifications</span></h3><p><span class="ar-only">إشعارات فورية للعروض والطلبات والتحديثات — أقوى قناة تواصل مع عميلك.</span><span class="en-only" lang="en">Instant notifications for offers, orders and updates — the strongest channel you have to reach a customer.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">دفع إلكتروني</span><span class="en-only" lang="en">Payments</span></h3><p><span class="ar-only">ربط كي نت وبطاقات الدفع بشكل آمن، مع تتبع الطلبات والفواتير.</span><span class="en-only" lang="en">Secure KNET and card payment integration, with order tracking and invoices.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">لوحة تحكم</span><span class="en-only" lang="en">Admin dashboard</span></h3><p><span class="ar-only">لوحة عربية تدير منها المحتوى والمستخدمين والطلبات والإشعارات.</span><span class="en-only" lang="en">An Arabic dashboard to manage content, users, orders and notifications.</span></p></li>
+        <li class="stop"><h3><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></h3><p><span class="ar-only">نجهّز الحسابات والأيقونات والصور والوصف، ونمشي معك خطوة بخطوة حتى القبول.</span><span class="en-only" lang="en">We prepare the accounts, icons, screenshots and copy, and walk the submission through to approval.</span></p></li>
+      </ul>
     </section>
 
-    <section class="block grey" id="how">
-      <p class="eyebrow"><span class="ar-only">كيف نشتغل</span><span class="en-only" lang="en">How we work</span></p>
+    <section class="leg block" id="how">
       <h2 class="section"><span class="ar-only">أربع مراحل واضحة</span><span class="en-only" lang="en">Four clear stages</span></h2>
       <p class="sub"><span class="ar-only">تعرف وين وصل مشروعك في أي وقت.</span><span class="en-only" lang="en">You always know where your project stands.</span></p>
-      <ol class="cols four">
-        <li><span class="no" dir="ltr">1</span><h3><span class="ar-only">تخطيط</span><span class="en-only" lang="en">Plan</span></h3><p><span class="ar-only">نحدد مزايا النسخة الأولى ونرتبها بالأولوية عشان تطلق بسرعة بدون تأخير.</span><span class="en-only" lang="en">We define and prioritise the features for version one so you launch quickly.</span></p></li>
-        <li><span class="no" dir="ltr">2</span><h3><span class="ar-only">تصميم</span><span class="en-only" lang="en">Design</span></h3><p><span class="ar-only">نصمم كل شاشة ونعرضها عليك كنموذج تفاعلي قبل البرمجة.</span><span class="en-only" lang="en">Every screen is designed and shown to you as an interactive prototype before development.</span></p></li>
-        <li><span class="no" dir="ltr">3</span><h3><span class="ar-only">برمجة واختبار</span><span class="en-only" lang="en">Build &amp; test</span></h3><p><span class="ar-only">نبرمج التطبيق ونختبره على أجهزة حقيقية، ونعطيك نسخة تجربها بنفسك.</span><span class="en-only" lang="en">We build and test on real devices, and give you a build to try yourself.</span></p></li>
-        <li><span class="no" dir="ltr">4</span><h3><span class="ar-only">نشر ومتابعة</span><span class="en-only" lang="en">Ship &amp; support</span></h3><p><span class="ar-only">ننشر في App Store و Google Play، ونتابع الأداء والتحديثات بعد الإطلاق.</span><span class="en-only" lang="en">We publish to the App Store and Google Play, then monitor performance and ship updates.</span></p></li>
+      <ol class="stops">
+        <li class="stop"><span class="no">1</span><h3><span class="ar-only">تخطيط</span><span class="en-only" lang="en">Plan</span></h3><p><span class="ar-only">نحدد مزايا النسخة الأولى ونرتبها بالأولوية عشان تطلق بسرعة بدون تأخير.</span><span class="en-only" lang="en">We define and prioritise the features for version one so you launch quickly.</span></p></li>
+        <li class="stop"><span class="no">2</span><h3><span class="ar-only">تصميم</span><span class="en-only" lang="en">Design</span></h3><p><span class="ar-only">نصمم كل شاشة ونعرضها عليك كنموذج تفاعلي قبل البرمجة.</span><span class="en-only" lang="en">Every screen is designed and shown to you as an interactive prototype before development.</span></p></li>
+        <li class="stop"><span class="no">3</span><h3><span class="ar-only">برمجة واختبار</span><span class="en-only" lang="en">Build &amp; test</span></h3><p><span class="ar-only">نبرمج التطبيق ونختبره على أجهزة حقيقية، ونعطيك نسخة تجربها بنفسك.</span><span class="en-only" lang="en">We build and test on real devices, and give you a build to try yourself.</span></p></li>
+        <li class="stop"><span class="no">4</span><h3><span class="ar-only">نشر ومتابعة</span><span class="en-only" lang="en">Ship &amp; support</span></h3><p><span class="ar-only">ننشر في App Store و Google Play، ونتابع الأداء والتحديثات بعد الإطلاق.</span><span class="en-only" lang="en">We publish to the App Store and Google Play, then monitor performance and ship updates.</span></p></li>
       </ol>
     </section>
 
-    <section class="block">
-      <p class="eyebrow"><span class="ar-only">أسئلة متكررة</span><span class="en-only" lang="en">Common questions</span></p>
+    <section class="leg block">
       <h2 class="section"><span class="ar-only">الأسئلة اللي توصلنا أكثر شي</span><span class="en-only" lang="en">The questions we get asked most</span></h2>
       <div class="rows">
         <details class="card row" name="faq">
-          <summary><h3><span class="ar-only">كم يستغرق بناء التطبيق؟</span><span class="en-only" lang="en">How long does an app take?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <summary class="stop"><h3><span class="ar-only">كم يستغرق بناء التطبيق؟</span><span class="en-only" lang="en">How long does an app take?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body"><p><span class="ar-only">النسخة الأولى عادة من 6 إلى 12 أسبوع حسب عدد الشاشات والمزايا المطلوبة.</span><span class="en-only" lang="en">A first version typically takes six to twelve weeks depending on the number of screens and features.</span></p></div>
         </details>
         <details class="card row" name="faq">
-          <summary><h3><span class="ar-only">التطبيق باسمي في المتجر؟</span><span class="en-only" lang="en">Is the app published under my name?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <summary class="stop"><h3><span class="ar-only">التطبيق باسمي في المتجر؟</span><span class="en-only" lang="en">Is the app published under my name?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body"><p><span class="ar-only">نعم — التطبيق ينشر تحت حساب شركتك، والملكية الكاملة لك.</span><span class="en-only" lang="en">Yes — the app is published under your own developer account and you own it outright.</span></p></div>
         </details>
         <details class="card row" name="faq">
-          <summary><h3><span class="ar-only">هل التطبيق يدعم كي نت؟</span><span class="en-only" lang="en">Does it support KNET?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <summary class="stop"><h3><span class="ar-only">هل التطبيق يدعم كي نت؟</span><span class="en-only" lang="en">Does it support KNET?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body"><p><span class="ar-only">نعم، نربط كي نت وبطاقات الدفع الأخرى حسب حاجة نشاطك.</span><span class="en-only" lang="en">Yes, we integrate KNET and other card payment methods as your business requires.</span></p></div>
         </details>
         <details class="card row" name="faq">
-          <summary><h3><span class="ar-only">وش يصير بعد الإطلاق؟</span><span class="en-only" lang="en">What happens after launch?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <summary class="stop"><h3><span class="ar-only">وش يصير بعد الإطلاق؟</span><span class="en-only" lang="en">What happens after launch?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body"><p><span class="ar-only">نوفر متابعة وتحديثات دورية للتوافق مع إصدارات iOS و Android الجديدة.</span><span class="en-only" lang="en">We provide ongoing maintenance and updates to stay compatible with new iOS and Android releases.</span></p></div>
         </details>
       </div>
     </section>
 
-    <section class="block" id="contact">
+    <section class="leg last block" id="contact">
       <h2 class="section"><span class="ar-only">عندك فكرة تطبيق؟</span><span class="en-only" lang="en">Got an app idea?</span></h2>
       <p class="sub"><span class="ar-only">ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
-      <div class="actions"><a class="btn primary" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1" target="_blank" rel="noopener"><span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a></div>
-      <div class="channels">
+      <a class="btn primary end" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
+    </section>
+
+    <div class="channels">
         <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span class="t"><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></span></a>
         <a class="channel" href="https://instagram.com/almuhallab.code"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span><span class="t"><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></span></a>
         <a class="channel" href="mailto:hello@almuhallab-code.com"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="t"><b><span class="ar-only">البريد</span><span class="en-only" lang="en">Email</span></b><span class="v">hello@almuhallab-code.com</span></span></a>
-      </div>
-    </section>
-
+    </div>
     <section class="block">
       <h2 class="section"><span class="ar-only">خدمات ثانية</span><span class="en-only" lang="en">Other services</span></h2>
-      <div class="tiles3">
-        <a class="card proj" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><h3><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></h3><svg class="ic go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card proj" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><span class="tile"><svg class="ic" data-icon="ai" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M7.5 5.5L16.5 5.5L18.5 7.5L18.5 16.5L16.5 18.5L7.5 18.5L5.5 16.5L5.5 7.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 1L10 1L10 4L8 4Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 20L10 20L10 23L8 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14 1L16 1L16 4L14 4Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14 20L16 20L16 23L14 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 8L4 8L4 10L1 10Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 8L23 8L23 10L20 10Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 14L4 14L4 16L1 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M20 14L23 14L23 16L20 16Z"/><g class="spark"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 8.5L15.5 12L12 15.5L8.5 12Z"/></g></svg></span><h3><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></h3><svg class="ic go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card proj" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="tile"><svg class="ic" data-icon="design" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M16.5 2.8L21.2 7.5L9 19.7L3.2 20.8L4.3 15Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M13 6.3L17.7 11"/><path class="draw" fill="none" stroke="currentColor" stroke-width="2.5" d="M13 21.5H23"/></svg></span><h3><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></h3><svg class="ic go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+      <div class="other">
+        <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="nm"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-ai"/></svg></span><span class="nm"><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="nm"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
       </div>
     </section>
   </main>

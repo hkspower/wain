@@ -23,7 +23,7 @@ SITE = ROOT / "almuhallab"
 BASE = "https://www.almuhallab-code.com"
 WORDS = json.loads((ROOT / "design" / "service_pages.json").read_text(encoding="utf-8"))
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
-ICON = {"web": "globe", "mobile": "phone", "ai": "ai", "design": "design"}
+ICON = {"web": "globe", "mobile": "phone", "ai": "ai", "design": "pen"}
 TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc-design"}
 
 OWN = """
@@ -35,34 +35,37 @@ OWN = """
     @media (max-width: 640px) { .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 14px; color: var(--on-bar-bd); }
-    .crumbs a { display: inline-block; padding: 4px 0; color: var(--on-bar); }
-    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--on-bar-bd); }
-    .crumbs a:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
-    .marks { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 24px 0 0; padding: 0; list-style: none; color: var(--on-bar); font-weight: 700; }
-    .marks li::before { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-end: 8px; background: var(--sand-vivid); vertical-align: -1px; }
-    h2.section + .scene, h2.section + .rows { margin-top: 24px; }
-    .hero .actions .btn { flex: 0 1 auto; white-space: nowrap; }
-    @media (max-width: 640px) { .hero .actions .btn { flex: 1 1 auto; } }
-    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 32px 24px; margin: 24px 0 0; padding: 0; list-style: none; }
-    .cols.four { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
-    .cols > li { border-top: 2px solid var(--text); padding-top: 16px; }
-    .cols h3 { margin: 8px 0 4px; font-size: 20px; font-weight: 800; }
-    .cols p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
-    .cols .no { font-family: var(--mono); font-weight: 800; }
-    .cols.four .no { display: grid; place-items: center; width: 32px; height: 32px; background: var(--tint-strong); color: var(--sand-vivid);
-      font-family: var(--sans); clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px); }
-    .row h3 { font-size: 18px; }
-    .tiles3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin-top: 24px; }
-    .tiles3 .card.proj { flex-direction: row; align-items: center; gap: 16px; }
-    .tiles3 h3 { flex: 1; margin: 0; font-size: 18px; }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+    .hero .crumbs { padding-inline-start: var(--rail); }
+    .crumbs a { display: inline-block; padding: 4px 0; font-weight: 700; }
+    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
+    .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding: 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
+    .hero h1 { font-size: clamp(32px, 9vw, 80px); }
+    .leg > .scene { margin: 16px 0 8px; }
+    /* what the service covers, and its steps: a stop each, the words beside it.
+       Steps come in an order, so their stations carry the number. */
+    .stops { margin: 16px 0 0; padding: 0; list-style: none; }
+    .stops li { padding: 12px 0; }
+    .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
+    .stops p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .stops li::before { top: 26px; }
+    .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px;
+      border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
+    .rows .row h3 { font-size: 18px; }
+    .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 4px 24px; margin-top: 16px; }
+    .other a { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 8px; }
+    .other .nm { flex: 1; }
+    .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    @media (hover: hover) { .other a:hover { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 3px; text-underline-offset: 8px; } }
+    .chev.go { transform: none; }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
+    html[dir="ltr"] .hero h1, html[dir="ltr"] .stat b { text-align: left; }
     /* a conversation, as the agent would have it */
-    .chat { max-width: 560px; margin: 24px 0 0; display: flex; flex-direction: column; gap: 8px; }
+    .chat { max-width: 560px; margin: 24px 0; display: flex; flex-direction: column; gap: 8px; }
     .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 800; margin-bottom: 8px; }
     .chat figcaption small { color: var(--muted); font-size: 14px; font-weight: 600; }
-    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: 1.7; font-size: 16px;
-      clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
+    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: 1.7; font-size: 16px; border-radius: 14px; }
     .chat .in { align-self: flex-end; background: var(--panel-2); }
     .chat .out { align-self: flex-start; background: var(--tint-strong); color: var(--on-bar); }
     .chat .done { color: var(--good); font-weight: 700; font-size: 14px; }
@@ -78,10 +81,9 @@ def two(p):
 
 
 def h1(p):
-    """The second line in amber, as the company page sets its claim."""
     def one(t):
         a, b = t.split("<br>")
-        return f'{esc(a)}<br /><span class="amber">{esc(b)}</span>'
+        return f'{esc(a)}<br />{esc(b)}'
     return f'<span class="ar-only">{one(p[0])}</span><span class="en-only" lang="en">{one(p[1])}</span>'
 
 
@@ -89,47 +91,39 @@ def ic(name, cls=""):
     return f'<svg class="ic{" " + cls if cls else ""}" aria-hidden="true"><use href="#i-{name}"/></svg>'
 
 
-def inline_icon(key):
-    if key in ("ai", "design"):
-        return re.search(rf'<svg class="ic" data-icon="{key}".*?</svg>', HOME, re.S)[0]
-    return ic(ICON[key])
-
-
 def drawing(key):
     row = HOME[HOME.index(f'id="{TYPE[key]}"'):]
     return re.search(r'<svg class="scene".*?</svg>', row, re.S)[0]
 
 
-def section(head, inner, sid="", grey=False):
+def section(head, inner, sid="", cls="leg "):
     lead = f'\n      <p class="sub">{two(head["lead"])}</p>' if "lead" in head else ""
-    brow = f'<p class="eyebrow">{two(head["eyebrow"])}</p>\n      ' if "eyebrow" in head else ""
-    return (f'    <section class="block{" grey" if grey else ""}"{f" id={chr(34)}{sid}{chr(34)}" if sid else ""}>\n      {brow}'
+    return (f'    <section class="{cls}block"{f" id={chr(34)}{sid}{chr(34)}" if sid else ""}>\n      '
             f'<h2 class="section">{two(head["title"])}</h2>{lead}\n{inner}\n    </section>\n')
 
 
 def body(p):
     ask = f'https://wa.me/96565894110?text={quote(p["ask"])}'
     others = [q for q in WORDS if q is not p]
-    items = lambda rows: "\n".join(f'        <li><span class="no" dir="ltr">{{n{i}}}</span><h3>{two(h)}</h3><p>{two(t)}</p></li>'
-                                   for i, (h, t) in enumerate(rows, 1))
-    feats, steps = items(p["what"]["items"]), items(p["how"]["items"])
-    for i in range(1, 10):
-        feats, steps = feats.replace(f"{{n{i}}}", f"0{i}"), steps.replace(f"{{n{i}}}", str(i))
+    feats = "\n".join(f'        <li class="stop"><h3>{two(h)}</h3><p>{two(t)}</p></li>' for h, t in p["what"]["items"])
+    steps = "\n".join(f'        <li class="stop"><span class="no">{i}</span><h3>{two(h)}</h3><p>{two(t)}</p></li>'
+                      for i, (h, t) in enumerate(p["how"]["items"], 1))
     if "chat" in p:
         c = p["chat"]
         lines = "\n".join(f'        <p class="{w}">{two(t)}</p>' for w, t in c["lines"])
         done = [t.replace("✓ ", "") for t in c["done"]]
-        shown = (f'      <figure class="chat">\n        <figcaption><span class="tile">{inline_icon("ai")}</span><span>{two(c["who"])}<br />'
+        shown = (f'      <figure class="chat">\n        <figcaption><span class="tile">{ic("ai")}</span><span>{two(c["who"])}<br />'
                  f'<small>{two(c["status"])} · {two(["مثال", "Example"])}</small></span></figcaption>\n{lines}\n'
                  f'        <span class="done">{two(done)}</span>\n      </figure>')
     else:
         shown = "      " + drawing(p["key"])
     faq = "\n".join(f'''        <details class="card row" name="faq">
-          <summary><h3>{two(q)}</h3>{ic("chev", "chev")}</summary>
+          <summary class="stop"><h3>{two(q)}</h3>{ic("chev", "chev")}</summary>
           <div class="body"><p>{two(a)}</p></div>
         </details>''' for q, a in p["faq"]["items"])
-    tiles = "\n".join(f'''        <a class="card proj" href="/{quote(q["slug"])}/"><span class="tile">{inline_icon(q["key"])}</span><h3>{two(q["crumb"])}</h3>{ic("chev", "go")}</a>'''
+    tiles = "\n".join(f'''        <a href="/{quote(q["slug"])}/"><span class="tile">{ic(ICON[q["key"]])}</span><span class="nm">{two(q["crumb"])}</span>{ic("chev", "chev go")}</a>'''
                       for q in others)
+    last = f'''      <a class="btn primary end" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>'''
     channel = lambda href, icon, name, value: f'''        <a class="channel" href="{href}"><span class="tile">{ic(icon)}</span><span class="t"><b>{two(name)}</b><span class="v">{value}</span></span></a>'''
     return f'''  <a class="skip" href="#main">{two(["تخطَّ إلى المحتوى", "Skip to content"])}</a>
   <header>
@@ -168,23 +162,20 @@ def body(p):
       <h1>{h1(p["h1"])}</h1>
       <p class="lead">{two(p["lead"])}</p>
       <ul class="marks">{"".join(f"<li>{two(f)}</li>" for f in p["facts"])}</ul>
-      <div class="actions">
-        <a class="btn primary" href="{ask}" target="_blank" rel="noopener">{two(p["ask_label"])}</a>
-        <a class="btn outline" href="#how">{two(["كيف نشتغل", "How we work"])}</a>
-      </div>
+      <div class="leg first start"><b class="stop">{two(["فكرتك", "Your idea"])}</b></div>
     </div>
   </section>
   <main id="main">
-{section(p["what"], shown + chr(10) + f'      <ol class="cols">{chr(10)}{feats}{chr(10)}      </ol>')}
-{section(p["how"], f'      <ol class="cols four">{chr(10)}{steps}{chr(10)}      </ol>', "how", True)}
+{section(p["what"], shown + chr(10) + f'      <ul class="stops">{chr(10)}{feats}{chr(10)}      </ul>', cls="leg ")}
+{section(p["how"], f'      <ol class="stops">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
 {section(p["faq"], f'      <div class="rows">{chr(10)}{faq}{chr(10)}      </div>')}
-{section(p["cta"], f"""      <div class="actions"><a class="btn primary" href="{ask}" target="_blank" rel="noopener">{two(p["ask_label"])}</a></div>
-      <div class="channels">
+{section(p["cta"], last, "contact", "leg last ")}
+    <div class="channels">
 {channel(ask, "whatsapp", ["واتساب", "WhatsApp"], "+965 6589 4110")}
 {channel("https://instagram.com/almuhallab.code", "instagram", ["انستغرام", "Instagram"], "@almuhallab.code")}
 {channel("mailto:hello@almuhallab-code.com", "mail", ["البريد", "Email"], "hello@almuhallab-code.com")}
-      </div>""", "contact")}
-{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="tiles3">{chr(10)}{tiles}{chr(10)}      </div>')}  </main>
+    </div>
+{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>', cls="")}  </main>
   <footer>
     <div class="fcols">
       <div class="fbrand">

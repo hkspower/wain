@@ -143,36 +143,13 @@ SMALL = ("mail", "send", "whatsapp", "instagram")
 # The app screens carry their own sprite (each page stands alone), written
 # between the two markers. "-s" is the small form, for 14-18px.
 APP = {
-    "nokhatha.html": ("anchor", "chart", "delivery", "report", "warning-s", "download-s", "chev"),
-    "nizam.html": ("anchor", "chart", "report", "delivery", "megaphone", "whatsapp", "instagram",
+    "nokhatha.html": ("anchor", "warning-s", "download-s", "chev"),
+    "nizam.html": ("anchor", "delivery", "whatsapp", "instagram",
                    "mail", "download-s", "print-s", "refresh-s", "search-s", "eye-s", "check-s",
                    "warning-s", "handset-s", "pin-s", "box-s", "delivery-s", "upload-s", "plus", "chev"),
-    "admin.html": ("anchor", "chart", "user", "delivery", "report", "gear", "refresh-s",
-                   "download-s", "upload-s", "warning-s"),
+    "admin.html": ("anchor", "refresh-s", "download-s", "upload-s", "warning-s"),
 }
 START, END = "<!-- icons:start (design/icons.py) -->", "<!-- icons:end -->"
-
-# The four service icons with a moving part are drawn inline in the page (a
-# `<use>` clone cannot be animated part by part): a still body and one part
-# carrying the class the stylesheet animates.
-INLINE = {
-    # a terminal with the logo's own prompt; the cursor blinks
-    "software": ([ring(oct_(2.5, 3.5, 21.5, 20.5, 2.5)), line((6.5, 8.5), (10, 12), (6.5, 15.5), w=2.5)],
-                 ("cursor", [solid(rect(12, 14, 17, 16.5))])),
-    "ai": ([ring(oct_(5.5, 5.5, 18.5, 18.5, 2))]
-           + [solid(rect(x, y, x + D, y + 3)) for x in (8, 14) for y in (1, 20)]
-           + [solid(rect(x, y, x + 3, y + D)) for y in (8, 14) for x in (1, 20)],
-           ("spark", [solid([(12, 8.5), (15.5, 12), (12, 15.5), (8.5, 12)])])),
-    "design": ([ring([(16.5, 2.8), (21.2, 7.5), (9, 19.7), (3.2, 20.8), (4.3, 15)], 2.5),
-                line((13, 6.3), (17.7, 11), w=2.5)],
-               ("draw", '<path class="draw" fill="none" stroke="currentColor" stroke-width="2.5"'
-                        ' d="M13 21.5H23"/>')),
-    "games": ([ring([(6.5, 5.5), (17.5, 5.5), (21.5, 9.5), (21.5, 18), (19.5, 19.5), (15.5, 15.5), (8.5, 15.5),
-                     (4.5, 19.5), (2.5, 18), (2.5, 9.5)]),
-               solid(rect(6, 9.5, 11, 11.5)), solid(rect(7.5, 8, 9.5, 13)),
-               solid(rect(13, 10.5, 15, 12.5)), solid(rect(16, 8.5, 18, 10.5))], None),
-}
-
 
 def num(v):
     return f"{v:.2f}".rstrip("0").rstrip(".")
@@ -196,15 +173,6 @@ def paths(parts, small=False):
     return "".join(out)
 
 
-def inline_body(name):
-    body, extra = INLINE[name]
-    s = paths(body)
-    if extra:
-        cls, shape = extra
-        s += shape if isinstance(shape, str) else f'<g class="{cls}">{paths(shape)}</g>'
-    return s
-
-
 def symbol(sid):
     name, small = (sid[:-2], True) if sid.endswith("-s") else (sid, False)
     return f'<symbol id="i-{sid}" viewBox="0 0 24 24">{paths(ICONS[name], small)}</symbol>'
@@ -220,10 +188,6 @@ def render(html):
             html = re.sub(rf'\s*<symbol id="i-{name}-s" viewBox="[^"]*">.*?</symbol>', "", html, flags=re.S)
             new += "\n    " + symbol(name + "-s")
         html = pat.sub(lambda _: new, html)
-    for name in INLINE:
-        pat = re.compile(rf'(<svg class="ic" data-icon="{name}"[^>]*>).*?(</svg>)', re.S)
-        assert len(pat.findall(html)) == 1, f"inline icon {name}"
-        html = pat.sub(lambda m: m.group(1) + inline_body(name) + m.group(2), html)
     return html
 
 
