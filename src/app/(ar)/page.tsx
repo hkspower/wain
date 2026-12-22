@@ -40,7 +40,7 @@ export default function ArabicHome() {
         <div className="site-section">
           <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">{AR.home.fromRoad}</h2>
           <p className="mt-1 text-center text-white/75">{AR.home.fromRoadBody}</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <div className="mx-auto mt-8 grid max-w-5xl gap-4 sm:grid-cols-3">
             {GALLERY.slice(1, 4).map((g) => (
               <figure key={g.src} className="overflow-hidden rounded-2xl border border-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -54,7 +54,7 @@ export default function ArabicHome() {
       {/* How to start */}
       <section className="site-section">
         <h2 className="site-h text-center text-2xl font-bold text-white sm:text-3xl">{AR.home.howTitle}</h2>
-        <div className="mt-10 grid gap-8 sm:grid-cols-3">
+        <div className="mx-auto mt-10 grid max-w-5xl gap-8 sm:grid-cols-3">
           {HOWTO.steps.slice(0, 3).map((s) => (
             <div key={s.icon} className="relative rounded-2xl border border-white/10 p-6">
               <span className="absolute -top-4 start-6 grid size-8 place-items-center rounded-full bg-accent-600 text-sm font-bold text-accent-950">
