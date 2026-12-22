@@ -116,6 +116,10 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   field in the XBRL filing carries `label.total` and owns a full-width row —
   label at the RTL start, amount at the end, `border-top` separator (heavier for
   the two roll-ups), stacking on mobile. Pinned by the suite.
+- **Every `:hover` rule sits inside `@media (hover: hover)`.** On a phone a tap
+  leaves hover applied, so a row just closed went on looking open. Pinned,
+  with a second check that every `animation` names keyframes that exist — a
+  missing one is silent, and the technology cloud stood still unnoticed.
 - Every colour is a CSS custom property in one `:root` block. **All pages must
   carry the identical token set** — divergence between pages has been a real bug
   before.
@@ -322,7 +326,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 653 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 656 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

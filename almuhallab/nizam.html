@@ -96,7 +96,7 @@
       --on-bar-fill: #2b2b2b;   /* hover/active fill and the bar's hairline · white on it 5.69:1 */
       --sand: #9e5603; --sand-vivid: #f2b24a;
       --good: #02783d; --danger: #ce1925; --info: #1964ce; --warn-bg: #ffffff;
-      --code-dim: #5e6979; --dot-js: #836407;
+      --code-dim: #5e6979;
       --ord-1: #c08552; --ord-2: #a86f42; --ord-3: #8f5a33; --ord-4: #763f22; --ord-5: #5e3218;
       --viz-pos: #02783d; --viz-neg: #ce1925; --viz-zero: #acb4bf; --viz-grid: #dee4ec;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
@@ -111,9 +111,9 @@
 
     /* One shell for the whole site — header, nav and footer are identical on
        every page; only what sits between them changes. */
-    /* The masthead is brown on every page (owner's request, 2026-07-31) — one
-       shell across the site. It is the only brown *surface*; everything below
-       stays white. White on --tint-strong measures 8.7:1. These app screens
+    /* The masthead is black on every page (the logo's black) — one
+       shell across the site. It is the only dark *surface*; everything below
+       stays white. White on --tint-strong measures 21:1. These app screens
        keep their row layout so the nav and tabs stay within reach; the company
        page centres its mark. */
     header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px;
@@ -127,7 +127,9 @@
     nav.site a { font-size: 13.5px; font-weight: 600; padding: 12px 16px;
       border-radius: 9px; border: 1px solid transparent; }
     nav.site a { color: #fff; }
-    nav.site a:hover { background: var(--on-bar-fill); }
+    @media (hover: hover) {
+      nav.site a:hover { background: var(--on-bar-fill); }
+    }
     nav.site .btn { color: #fff; border-color: var(--on-bar-bd); background: transparent; }
     nav.site .btn.primary { background: #fff; color: var(--tint-strong); border-color: #fff; }
     header a:focus-visible, header button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -178,7 +180,9 @@
     .btn.primary { background:var(--tint-strong); border-color:transparent; color:#fff; }
     .btn.sm { padding: 6px 12px; font-size:12px; }
     .btn.danger { color: var(--danger); }
-    .btn:hover { opacity: .88; }
+    @media (hover: hover) {
+      .btn:hover { opacity: .88; }
+    }
     .btn:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid var(--tint); outline-offset:2px; }
     .row { display:flex; gap: 8px; flex-wrap:wrap; margin: 12px 0; }
 

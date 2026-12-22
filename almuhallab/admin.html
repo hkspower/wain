@@ -38,7 +38,7 @@
     :root {
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff; --panel: #ffffff; --panel-2: #f1f4f8; --panel-3: #e6ebf1;
-      --border: #959fab; --dot-js: #836407; --code-dim: #5e6979; --border-input: #7c858c;
+      --border: #959fab; --code-dim: #5e6979; --border-input: #7c858c;
       --text: #1b2430; --muted: #434d55;
       --tint: #8a5700; --tint-strong: #000000;
       /* THE BROWN BAR IS A SURFACE, and it needs its own ink set. Everything
@@ -94,7 +94,9 @@
     .btn.primary { background: var(--tint-strong); border-color: transparent; color: #fff; }
     .btn.danger { color: var(--danger); }
     .btn.sm { padding: 6px 12px; font-size: 12px; }
-    .btn:hover { opacity: .88; }
+    @media (hover: hover) {
+      .btn:hover { opacity: .88; }
+    }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
     .btn:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 
@@ -103,9 +105,9 @@
     .shell.on { display: block; }
     /* One shell for the whole site — header, nav and footer are identical on
        every page; only what sits between them changes. */
-    /* The masthead is brown on every page (owner's request, 2026-07-31) — one
-       shell across the site. It is the only brown *surface*; everything below
-       stays white. White on --tint-strong measures 8.7:1. These app screens
+    /* The masthead is black on every page (the logo's black) — one
+       shell across the site. It is the only dark *surface*; everything below
+       stays white. White on --tint-strong measures 21:1. These app screens
        keep their row layout so the nav and tabs stay within reach; the company
        page centres its mark. */
     header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px;
@@ -120,19 +122,23 @@
     nav.site a { font-size: 13.5px; font-weight: 600; padding: 12px 16px;
       border-radius: 9px; border: 1px solid transparent; }
     nav.site a { color: #fff; }
-    nav.site a:hover { background: var(--on-bar-fill); }
+    @media (hover: hover) {
+      nav.site a:hover { background: var(--on-bar-fill); }
+    }
     nav.site .btn { color: #fff; border-color: var(--on-bar-bd); background: transparent; }
     nav.site .btn.primary { background: #fff; color: var(--tint-strong); border-color: #fff; }
-    /* the brand red measures 1.6:1 on the brown bar — unreadable. On this
+    /* the brand red measures 1.6:1 on the black bar — unreadable. On this
        surface the logout control is white like its neighbours; the word
        خروج carries the meaning, and the danger red stays for in-page use. */
     /* the refresh and logout controls sit directly in the header, outside
-       nav.site: on the brown bar they invert too. The brand red measures
-       1.6:1 against this brown, so خروج is outlined white here and the
+       nav.site: on the black bar they invert too. The brand red measures
+       1.6:1 against this black, so خروج is outlined white here and the
        danger red stays for in-page use. */
     header > .btn, header > .btn.danger, nav.site .btn, nav.site .btn.danger {
       background: transparent; color: #fff; border-color: var(--on-bar-bd); }
-    header > .btn:hover, nav.site .btn:hover { background: var(--on-bar-fill); }
+    @media (hover: hover) {
+      header > .btn:hover, nav.site .btn:hover { background: var(--on-bar-fill); }
+    }
     header a:focus-visible, header button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     /* header and tabs travel together, so the tab strip needs no magic offset */
     .topbar { position: sticky; top: 0; z-index: 20; }
@@ -202,8 +208,12 @@
     th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--border); }
     th { background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
     th.sortable { cursor: pointer; user-select: none; }
-    th.sortable:hover { color: var(--tint); }
-    tbody tr:hover { background: var(--panel-3); }
+    @media (hover: hover) {
+      th.sortable:hover { color: var(--tint); }
+    }
+    @media (hover: hover) {
+      tbody tr:hover { background: var(--panel-3); }
+    }
     tr:last-child td { border-bottom: 0; }
     td.num { font-variant-numeric: tabular-nums; }
     .pill { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 999px;
@@ -215,10 +225,6 @@
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px; }
     .card h3 { margin: 0 0 8px; font-size: 14.5px; }
-    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0;
-      border-bottom: 1px solid var(--border); font-size: 13px; }
-    .kv:last-child { border-bottom: 0; }
-    .kv span:last-child { font-variant-numeric: tabular-nums; font-weight: 700; }
 
     .audit { max-height: 340px; overflow-y: auto; font-size: 12.5px; }
     .audit div { padding: 6px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }

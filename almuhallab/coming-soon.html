@@ -27,7 +27,7 @@
       --bg: #ffffff;
       --panel: #ffffff;
       --panel-2: #f1f4f8;
-      --border: #959fab; --dot-js: #836407; --code-dim: #5e6979; --warn-bg: #ffffff; --info: #1964ce; --good: #02783d; --border-input: #7c858c; --panel-3: #e6ebf1;
+      --border: #959fab; --code-dim: #5e6979; --warn-bg: #ffffff; --info: #1964ce; --good: #02783d; --border-input: #7c858c; --panel-3: #e6ebf1;
       --text: #1b2430;
       --muted: #434d55;
       --tint: #8a5700;
@@ -86,7 +86,9 @@
     .contact a { min-height: 44px; display: inline-flex; align-items: center; padding: 12px 16px;
       border: 1px solid var(--border); border-radius: 999px; color: var(--text); text-decoration: none;
       font-weight: 500; direction: ltr; }
-    .contact a:hover { border-color: var(--tint); color: var(--tint-strong); }
+    @media (hover: hover) {
+      .contact a:hover { border-color: var(--tint); color: var(--tint-strong); }
+    }
     .contact a:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
     footer { padding: 16px; text-align: center; font-size: 14px; color: var(--muted);
       background: var(--panel-2); border-top: 1px solid var(--panel-3); }

@@ -270,6 +270,31 @@ def static_checks():
     check(S, "no alpha over the brown bar composites to a beige",
           not composited, ", ".join(composited[:4]))
 
+    # Two things a stylesheet gets wrong without any error to show for it.
+    # An animation naming keyframes that are gone simply does not move: the
+    # technology cloud sat still after a tidy-up removed `bob` with the shapes
+    # that shared it. And a :hover rule on a touch screen stays applied after a
+    # tap, so a row just closed went on looking open.
+    ghosts, sticky = [], []
+    for p, t in texts.items():
+        css = re.sub(r"/\*.*?\*/", "", "".join(re.findall(r"<style[^>]*>(.*?)</style>", t, re.S)), flags=re.S)
+        frames = set(re.findall(r"@keyframes\s+([\w-]+)", css))
+        for name in re.findall(r"animation(?:-name)?\s*:\s*([A-Za-z_][\w-]*)", css):
+            if name != "none" and name not in frames:
+                ghosts.append(f"{p}: {name}")
+        open_at = [m.end() for m in re.finditer(r"@media\s*\(hover:\s*hover\)\s*\{", css)]
+        spans = []
+        for a in open_at:
+            depth, i = 1, a
+            while depth and i < len(css):
+                depth += {"{": 1, "}": -1}.get(css[i], 0); i += 1
+            spans.append((a, i))
+        for m in re.finditer(r":hover[^{};]*\{", css):
+            if not any(a <= m.start() < b for a, b in spans):
+                sticky.append(f"{p}: {css[max(0, m.start() - 30):m.end()].strip()[-40:]}")
+    check(S, "every animation names keyframes that exist", not ghosts, ", ".join(sorted(set(ghosts))[:4]))
+    check(S, "hover styles apply only where there is a pointer to hover", not sticky, " | ".join(sticky[:3]))
+
     # the site is white on every device — a dark preference must not repaint it
     for p, t in texts.items():
         check(S, f"{p}: carries no dark-theme override", "prefers-color-scheme: dark" not in t)
@@ -2759,6 +2784,14 @@ def mobile_checks(br):
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
     h = p.eval_on_selector('.hero .actions .btn', "e=>e.getBoundingClientRect().height")
     check(S, "hero actions meet the touch target", h >= 44, f"{h}px")
+
+    row = p.locator("#services details.row").first
+    row.locator("summary").tap(); p.wait_for_timeout(500)
+    row.locator("summary").tap(); p.wait_for_timeout(600)
+    after = row.evaluate("""d => [d.open, getComputedStyle(d.querySelector('.tile')).backgroundColor,
+                                  getComputedStyle(d.querySelector('h3')).color]""")
+    check(S, "a row tapped shut does not stay lit",
+          after[0] is False and after[1] == "rgb(0, 0, 0)" and after[2] != "rgb(138, 87, 0)", str(after))
 
     c.close()
 
