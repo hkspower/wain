@@ -409,7 +409,8 @@
     .fcol { display: flex; flex-direction: column; gap: 8px; }
     .fnode { flex: none; padding: 8px 12px; display: flex; align-items: center; gap: 8px;
       min-width: 0; }
-    .fnode .ic, .band .fact h3 .ic { width: 32px; height: 32px; padding: 4px; flex: none;
+    .fnode .ic, .band .fact h3 .ic { width: 28px; height: 28px; padding: 4px; flex: none;
+      stroke-width: calc(38.4px / 20);
       background: var(--tint-strong); color: var(--sand-vivid); stroke: var(--sand-vivid); }
     .fnode b { font-size: 14px; display: block; line-height: 1.4; }
     .fnode span { font-size: 14px; color: var(--muted); display: block; line-height: 1.4; }
@@ -601,12 +602,12 @@
     .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
     /* The icon carries the card now that the copy is one line: it sits in its
-       own tile at the head of the card, big enough to read at a glance. */
-    .tile { width: 44px; height: 44px; background: var(--tint-strong);
+       own 38px tile at the head of the card, with a 22px mark inside. */
+    .tile { width: 38px; height: 38px; background: var(--tint-strong);
       display: grid; place-items: center; flex: none; }
     .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
     .tile, .fnode .ic, .band .fact h3 .ic { --cut: 6px; }
-    .card .tile .ic { width: 28px; height: 28px; stroke-width: calc(38.4px / 28); }
+    .card .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .chip {
       font-size: 14px; font-weight: 700; padding: 4px 8px; --cut: 6px; --fill: var(--panel-2);
       display: inline-flex; align-items: center; gap: 4px; color: var(--muted);
@@ -740,7 +741,7 @@
     @media (hover: hover) {
       .channel:hover { --edge: var(--text); }
     }
-    .channel .tile .ic { width: 28px; height: 28px; stroke-width: calc(38.4px / 28); }
+    .channel .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .channel .t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .channel b { font-size: 16px; }
     .channel span.v { color: var(--muted); font-size: 14px; direction: ltr; unicode-bidi: isolate;
