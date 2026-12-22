@@ -4469,6 +4469,38 @@
     var written = typeof WeakMap === 'function' ? new WeakMap() : null
     var stock = null, stockAt = 0, stockLoading = false   // stock: slug -> { any: bool } once the list has answered; {} when it could not be read
     var POLICY = 'MerchantReturnPolicy'
+    // SHIP-1219: the owner's Shipping settings (api.php?r=shipping, public): { fee, free } in fils while every open area charges one fee;
+    // false when the areas differ or the settings cannot be read (then no shipping claim, as before); null until read. One GET, at most every 5 min.
+    var ship = null, shipAt = 0, shipLoading = false
+    function shipFor(price) {
+      var p = Number(price)
+      if (!ship || !(p > 0)) return null
+      var fee = ship.free > 0 && Math.round(p * 1000) >= ship.free ? 0 : ship.fee
+      return { '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: (fee / 1000).toFixed(3), currency: 'KWD' },
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'KW' } }
+    }
+    function loadShip() {
+      if (shipLoading || (ship !== null && Date.now() - shipAt < 300000)) return
+      shipLoading = true
+      var opts = { credentials: 'same-origin', cache: 'no-store' }
+      try { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(20000) } catch (e) {}
+      fetch('/api/api.php?r=shipping', opts).then(function (r) { return r.ok ? r.json() : null })
+        .then(function (d) {
+          var fee = null, ok = !!(d && d.zones && typeof d.zones === 'object')
+          if (ok) for (var k in d.zones) {
+            if (!Object.prototype.hasOwnProperty.call(d.zones, k)) continue
+            var z = d.zones[k]
+            if (!z || z.enabled !== true) continue
+            if (typeof z.fee_fils !== 'number' || z.fee_fils % 1 !== 0 || z.fee_fils < 0 || (fee !== null && fee !== z.fee_fils)) { ok = false; break }
+            fee = z.fee_fils
+          }
+          var free = d && typeof d.free_over_fils === 'number' && d.free_over_fils % 1 === 0 && d.free_over_fils > 0 ? d.free_over_fils : 0
+          ship = ok && fee !== null ? { fee: fee, free: free } : false
+          shipAt = Date.now()
+        })
+        .catch(function () { ship = false; shipAt = Date.now() })
+        .then(function () { shipLoading = false; refixAll() })
+    }
     function pageSlug() { var m = /^\/product\/([^/?#]+)\/?$/.exec(location.pathname); try { return m ? decodeURIComponent(m[1]) : '' } catch (e) { return '' } }
     function urlSlug(u) {
       var m = /\/product\/([^/?#]+)/.exec(String(u || ''))
@@ -4523,11 +4555,13 @@
       var doc = null
       try { doc = JSON.parse(raw) } catch (e) { return }
       if (original && !original.has(node)) original.set(node, raw)
-      var rules = returns(), wantStock = false
+      var rules = returns(), wantStock = false, wantShip = false
       var changed = false
       ;(function walk(o, around) {
         if (!o || typeof o !== 'object') return
         if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) walk(o[i], around); return }
+        // SHIP-1219: the product's own code = its slug (its own url, or the page's for the page's top-level product), as the server's head says
+        if (o['@type'] === 'Product') { var own = urlSlug(o.url) || (around ? '' : pageSlug()); if (own && o.sku !== own) { o.sku = own; changed = true } }
         if (o['@type'] === 'Product') around = urlSlug(o.url) || around
         // BRAND-1118 (owner: "dont use sporta as product brand"): the build writes brand "SPORTA" for every product whose English name holds no known
         // maker. The shop is the seller, not the maker: the product's real brand (the one its page shows) replaces it, or the claim is dropped.
@@ -4555,7 +4589,11 @@
           // not make: a price "valid until" a year from today (also during a sale that ends sooner) and a flat 1 KWD / 0-1 day delivery (the
           // owner's shipping settings give areas their own fee and a free-delivery threshold). No claim rather than a wrong one.
           if ('priceValidUntil' in o) { delete o.priceValidUntil; changed = true }
-          if ('shippingDetails' in o) { delete o.shippingDetails; changed = true }
+          // SHIP-1219 (owner 19 Dec: "Add them"): the owner's Shipping settings replace the build's flat claim (shipFor above); none while unknown
+          wantShip = true
+          var sw = shipFor(o.price)
+          if (sw) { if (JSON.stringify(o.shippingDetails) !== JSON.stringify(sw)) { o.shippingDetails = sw; changed = true } }
+          else if ('shippingDetails' in o) { delete o.shippingDetails; changed = true }
         }
         // JSONLD-1202: the owner's return window, or no return policy while returns are off or the window is not known yet
         if (o.hasMerchantReturnPolicy) {
@@ -4584,6 +4622,7 @@
       if (node.textContent !== next) node.textContent = next
       if (written) written.set(node, next)
       if (wantStock) loadStock()
+      if (wantShip) loadShip()
     }
     refixAll()
     // A late answer is applied by writing the blocks again: the fresh returns rules (SITE CONTENT keeps them and says so) and the stock list (above).
@@ -7004,14 +7043,12 @@
       if (el && el.firstChild && el.firstChild.nodeType === 3 && el.firstChild.nodeValue !== text) el.firstChild.nodeValue = text
     }
     var fix = function () {
-      var links = document.querySelectorAll(sel)
-      for (var i = 0; i < links.length; i++) links[i].setAttribute('href', TO)
-      var c = COPY[document.documentElement.lang === 'ar' ? 'ar' : 'en']
-      var tiles = document.querySelectorAll('.home-category-grid a[href="' + TO + '"]')
-      for (var j = 0; j < tiles.length; j++) {
-        if (!tiles[j].querySelector('img[src*="art-outlet"]')) continue
-        setText(tiles[j].querySelector('.campaign-category__badge'), c[0])
-        setText(tiles[j].querySelector('.campaign-category__brief'), c[1])
+      // Hide the Outlet tile entirely (ALi, 2026-12-19): nothing is on sale, so the tile must not show.
+      var links = document.querySelectorAll(sel + ', .home-category-grid a[href="' + TO + '"]')
+      for (var i = 0; i < links.length; i++) {
+        if (!links[i].querySelector('img[src*="art-outlet"]')) continue
+        var tile = links[i].closest('.home-category-grid a') || links[i]
+        tile.style.display = 'none'
       }
     }
     fix()
@@ -7505,3 +7542,197 @@
   } catch (e) {}
 })()
 /* ===== MOBILE-1112 - end ==================================================== */
+/* ===== ADD-FEEDBACK-1220 — the product-page Add button answers its own tap (2026-12-20; refined 2026-12-20) =====
+ * The compiled storefront adds to the bag in silence: the button keeps its label and the only sign is a small count badge
+ * in the header, so a second tap adds a second piece. The older Add-to-bag block (U3, 2026-11-04) already answers a tap, but it
+ * matches classes the current build no longer renders (.product-purchase-row, .btn-primary, .catalog-card-add: none of them occur
+ * in the live bundle), so it never fires. This block matches the button by its label instead: the live bundle calls it 'Add' in
+ * English and 'أضف إلى الطلب' in Arabic. It never touches the bag, the cart or Buy now (whose label is 'Buy now' / 'اشترِ الآن'):
+ * on a tap it only swaps the button's own first text node to 'Added ✓' / 'تمت الإضافة' for 1.2 s and disables the button for the
+ * same time, then restores both. A second tap inside that time cannot add again, because a disabled button takes no click. The
+ * listener is on the bubble phase, after the app has handled the tap, so the add itself is never blocked. A MutationObserver
+ * re-applies the answer if the app re-renders the button while the 1.2 s lasts. Everything is inside try/catch: a failure here
+ * leaves the page as the bundle drew it.
+ * Refinement (2026-12-20): the answer is only shown when the tap really added a piece. A tap with no size selected adds nothing
+ * (the bag stays at its count and the app shows 'Please choose a size' / 'الرجاء اختيار المقاس'), so it must not be answered. On a
+ * tap the block records the bag count first — the number on the header Bag badge, or the cart total in localStorage when no badge is
+ * shown (the badge shows the same total) — and only answers when that count grows within 900 ms. If the size warning is visible at
+ * the tap, or appears while waiting, the answer is never shown. The count is taken in a capture-phase listener, before the app's own
+ * handler runs, so it is the pre-tap count whether the app writes the new count at once or after it re-renders.
+ */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaAddFeedback) return
+    window.__sportaAddFeedback = 1
+    var ADD = { en: 'Add', ar: 'أضف إلى الطلب' }
+    var DONE = { en: 'Added ✓', ar: 'تمت الإضافة' }
+    var WARN = { en: 'Please choose a size', ar: 'الرجاء اختيار المقاس' }
+    var addedUntil = 0
+    var original = ''
+    var preClickCount = null
+    function lang() { return document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en' }
+    function isAddButton(el) {
+      if (!el || el.tagName !== 'BUTTON') return false
+      if (!/^\/product\//.test(location.pathname)) return false
+      var t = (el.textContent || '').trim()
+      return t === ADD.en || t === ADD.ar
+    }
+    function findAddButton() {
+      var btns = document.querySelectorAll('button')
+      for (var i = 0; i < btns.length; i++) if (isAddButton(btns[i])) return btns[i]
+      return null
+    }
+    function setLabel(btn, text) {
+      var node = btn.firstChild
+      if (node && node.nodeType === 3) { node.nodeValue = text; return true }
+      return false
+    }
+    function bagCount() {
+      try {
+        var bag = null
+        var links = document.querySelectorAll('a')
+        for (var k = 0; k < links.length; k++) {
+          if (links[k].getAttribute('href') === '/cart') { bag = links[k]; break }
+        }
+        if (!bag) {
+          var scope = document.querySelector('header') || document
+          var btns = scope.querySelectorAll('button')
+          for (var i = 0; i < btns.length; i++) {
+            var al = (btns[i].getAttribute('aria-label') || '').trim()
+            var tx = (btns[i].textContent || '').trim()
+            if (/^bag$/i.test(al) || /^bag/i.test(tx) || al === 'الحقيبة' || tx.indexOf('الحقيبة') === 0 || al === 'السلة' || tx.indexOf('السلة') === 0) { bag = btns[i]; break }
+          }
+        }
+        if (bag) {
+          var kids = bag.querySelectorAll('*')
+          for (var j = 0; j < kids.length; j++) {
+            var t = (kids[j].textContent || '').trim()
+            if (/^\d+$/.test(t)) return parseInt(t, 10)
+          }
+          var m = (bag.textContent || '').replace(/bag/i, '').match(/\d+/)
+          if (m) return parseInt(m[0], 10)
+        }
+      } catch (e) {}
+      try {
+        var a = JSON.parse(localStorage.getItem('sporta_cart') || '[]')
+        if (Array.isArray(a)) return a.reduce(function (n, l) { return n + (Number(l && l.qty) || 0) }, 0)
+      } catch (e) {}
+      return 0
+    }
+    function sizeWarningVisible() {
+      try {
+        var t = document.body ? (document.body.innerText || '') : ''
+        if (t.indexOf(WARN.en) !== -1 || t.indexOf(WARN.ar) !== -1) return true
+      } catch (e) {}
+      return false
+    }
+    function applyDone(btn) {
+      if (!btn || btn.dataset.sportaAdded) return false
+      if (!setLabel(btn, DONE[lang()])) return false
+      btn.dataset.sportaAdded = '1'
+      btn.disabled = true
+      return true
+    }
+    function restore() {
+      addedUntil = 0
+      var flagged = document.querySelectorAll('button[data-sporta-added]')
+      for (var i = 0; i < flagged.length; i++) {
+        var b = flagged[i]
+        var t = (b.textContent || '').trim()
+        if (b.isConnected && (t === DONE.en || t === DONE.ar)) { setLabel(b, original); b.disabled = false }
+        delete b.dataset.sportaAdded
+      }
+    }
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null
+      if (btn && isAddButton(btn)) { try { preClickCount = bagCount() } catch (err) { preClickCount = null } }
+    }, true)
+    document.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null
+      if (!btn || !isAddButton(btn) || btn.disabled || btn.dataset.sportaAdded) return
+      if (sizeWarningVisible()) return
+      original = (btn.textContent || '').trim()
+      var before = (preClickCount === null || preClickCount === undefined) ? bagCount() : preClickCount
+      preClickCount = null
+      var start = Date.now()
+      var timer = setInterval(function () {
+        if (sizeWarningVisible()) { clearInterval(timer); return }
+        if (bagCount() > before) {
+          clearInterval(timer)
+          if (sizeWarningVisible()) return
+          var b = (btn.isConnected && isAddButton(btn)) ? btn : findAddButton()
+          if (!b || b.disabled || b.dataset.sportaAdded) return
+          if (!applyDone(b)) return
+          addedUntil = Date.now() + 1200
+          setTimeout(restore, 1200)
+          return
+        }
+        if (Date.now() - start >= 900) clearInterval(timer)
+      }, 100)
+    }, false)
+    if (document.body) new MutationObserver(function () {
+      if (Date.now() >= addedUntil) return
+      var btn = document.querySelector('button[data-sporta-added]')
+      if (btn) {
+        if (isAddButton(btn)) setLabel(btn, DONE[lang()])
+        if (!btn.disabled) btn.disabled = true
+        return
+      }
+      btn = findAddButton()
+      if (btn) applyDone(btn)
+    }).observe(document.body, { childList: true, subtree: true })
+  } catch (e) {}
+})()
+/* ===== CLOCK-SIZE-1220 — the header Kuwait clock at the size of the other header icons (2026-12-20) =====
+ * The clock is rendered by the compiled header: a wrapper with class 'clock' and aria-label 'Kuwait time …' / 'الوقت في الكويت …',
+ * holding an inline SVG with width and height 40 and Tailwind h-10 w-10 sm:h-11 sm:w-11 (40 px, 44 px from the sm breakpoint),
+ * while the bag, AI and language icons are about 20 px. No feature block can set its size directly, so this block injects one
+ * narrowly scoped rule (the addStyle pattern of the catalogue block) that constrains only that SVG to 20 px. The 'clock' class
+ * occurs only for this widget in the live bundle. Nothing else is touched.
+ */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaClockSize) return
+    window.__sportaClockSize = 1
+    if (document.getElementById('sporta-clock-size')) return
+    var s = document.createElement('style')
+    s.id = 'sporta-clock-size'
+    s.textContent = '.clock>svg{width:30px!important;height:30px!important;object-fit:contain}'
+    document.head.appendChild(s)
+  } catch (e) {}
+})()
+/* ===== PRICE-ALIGN-1220 (2026-12-20, Phase 42: align shop card prices) =====
+   Shop cards: prices sit at different heights when a title wraps to 2 lines.
+   Card: .storefront-root .product-grid-card (flex column, full height, also
+   set by the built CSS). Info: .catalog-card-info holds the title link, the
+   description and .price-card. The price is pushed to the bottom with
+   margin-top:auto, so all prices in a row line up. Scoped to shop grid
+   cards only: the product page price is not inside .product-grid-card.
+   The !important on margin-top beats the existing
+   .catalog-card-info .price-card{margin-block-start:0!important} rule in
+   sporta-shadows.css. Proof: node --check; served file contains
+   PRICE-ALIGN-1220; homepage 200. */
+;(function () {
+  'use strict'
+  try {
+    if (window.__sportaPriceAlign1220) return
+    window.__sportaPriceAlign1220 = 1
+    var ID = 'sporta-price-align-1220-css'
+    if (document.getElementById(ID)) return
+    var s = document.createElement('style')
+    s.id = ID
+    s.textContent =
+      '.storefront-root .product-grid-card{display:flex;flex-direction:column;height:100%}' +
+      '.storefront-root .product-grid-card .catalog-card-info{display:flex;flex-direction:column;flex:1 1 auto}' +
+      '.storefront-root .product-grid-card .catalog-card-info .price-card{margin-top:auto!important}'
+    document.head.appendChild(s)
+  } catch (e) {}
+})()
+/* FIXES-1220C */;(function(){'use strict';try{if(window._sportaFixes1220c)return;window._sportaFixes1220c=1;var css='.sporta-add-bright{background:#FF7B17!important;border-color:#FF7B17!important;color:#111111!important}html[lang=ar] h1,h2,h3,[dir=rtl] h1,h2,h3{letter-spacing:0!important}';var st=document.createElement('style');st.id='sporta-fixes-1220c';st.textContent=css;document.head.appendChild(st);var busy=0,pending=0;function fixText(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var n;while((n=w.nextNode())){var v=n.nodeValue;if(!v)continue;var o=v.split('©2026Sporta').join('© 2026 Sporta').split('©2026').join('© 2026').split('—جميع').join('— جميع').split('—All rights').join('— All rights').split('Floor(optional)').join('Floor (optional)').split('الدور(اختياري)').join('الدور (اختياري)');if(o!==v)n.nodeValue=o;}}
+function fixDelivery(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var n;while((n=w.nextNode())){var v=n.nodeValue;if(!v)continue;if(v.indexOf('١٠ د.ك')===-1&&v.indexOf('10 KWD')===-1)continue;var p=n.parentNode,ok=0;for(var i=0;i<4&&p;i++){var t=p.textContent||'';if(t.indexOf('توصيل')!==-1||t.indexOf('Delivery')!==-1||t.indexOf('delivery')!==-1){ok=1;break;}p=p.parentNode;}if(ok){var o=v.split('١٠ د.ك').join('١ د.ك').split('10 KWD').join('1 KWD');if(o!==v)n.nodeValue=o;}}}function fixFloorPlace(){var els=document.querySelectorAll('input,textarea');for(var i=0;i<els.length;i++){var a=els[i].getAttribute('placeholder')||'';if(a.indexOf('Floor(optional)')!==-1)els[i].setAttribute('placeholder',a.split('Floor(optional)').join('Floor (optional)'));if(a.indexOf('الدور(اختياري)')!==-1)els[i].setAttribute('placeholder',a.split('الدور(اختياري)').join('الدور (اختياري)'));var b=els[i].getAttribute('aria-label')||'';if(b.indexOf('Floor(optional)')!==-1)els[i].setAttribute('aria-label',b.split('Floor(optional)').join('Floor (optional)'));}}function fixAdd(){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){var t=(bs[i].textContent||'').trim();if(t==='Add'||t==='أضف إلى الطلب'){if(bs[i].className.indexOf('sporta-add-bright')===-1)bs[i].className+=' sporta-add-bright';}}}
+function fixShop(){if(location.pathname!=='/shop')return;var els=document.querySelectorAll('span,p,div');for(var i=0;i<els.length;i++){var t=(els[i].textContent||'').trim();if(t==='٣٢ منتجًا'||t==='32 products'||t==='32 منتجًا'){if(els[i].style.paddingLeft!=='16px')els[i].style.paddingLeft='16px';if(els[i].style.paddingRight!=='16px')els[i].style.paddingRight='16px';}}}function fixSummer(){if(location.pathname!=='/')return;var as=document.querySelectorAll('a');for(var i=0;i<as.length;i++){if((as[i].textContent||'').indexOf('عروض الصيف ٢٤')!==-1){as[i].remove();}}}function fixTop(){var seen={};var els=document.querySelectorAll('div,span,p');for(var i=0;i<els.length;i++){var t=(els[i].textContent||'').trim();if(t==='التوصيل خلال ٢٤ ساعة داخل الكويت الدفع عند الاستلام'||t==='Delivery within 24 hours in Kuwait Cash on delivery'){if(seen[t]){els[i].remove();}else{seen[t]=1;}}}}
+function fixAll(){if(busy)return;busy=1;try{fixText();fixDelivery();fixFloorPlace();fixAdd();fixShop();fixSummer();fixTop();}catch(e){}busy=0;}fixAll();if(window.MutationObserver){var mo=new MutationObserver(function(){if(!pending){pending=1;setTimeout(function(){pending=0;fixAll();},300);}});mo.observe(document.body,{childList:true,subtree:true,characterData:true});}var tick=0;var iv=setInterval(function(){fixAll();tick++;if(tick>10)clearInterval(iv);},2000);}catch(e){}})();
+/* FIXES-1220D hero title join */;(function(){'use strict';try{if(window._sportaFixes1220d)return;window._sportaFixes1220d=1;function fixHero(){if(location.pathname!=='/')return;var hs=document.querySelectorAll('h1');for(var i=0;i<hs.length;i++){var h=hs[i];if(h.childElementCount>5){h.textContent=h.textContent;}}}fixHero();if(window.MutationObserver){var mo=new MutationObserver(function(){fixHero();});mo.observe(document.body,{childList:true,subtree:true});}var tk=0;var iv=setInterval(function(){fixHero();tk++;if(tk>10)clearInterval(iv);},2000);}catch(e){}})();
