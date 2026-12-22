@@ -55,6 +55,7 @@ OWN = """
     .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
     .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
     @media (max-width: 640px) { .cells li { padding: 16px var(--in); } }
+    @media (max-width: 899px) { .asked .section { margin-bottom: 24px; } }
     /* the four stages, in a card of their own */
     .steps.card { margin-top: 24px; padding: var(--in); }
     @media (min-width: 641px) { .steps.card { grid-template-rows: repeat(2, auto); } }
@@ -64,13 +65,13 @@ OWN = """
     }
     /* the other services, as the pictures they are on the first page */
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
-    .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
+    .other a { --pad: 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
     .other .scene { grid-column: 1 / -1; height: 108px; }
-    .other .nm { display: flex; align-items: center; min-height: calc(2 * 1.4em + 24px); padding: 12px 16px; line-height: var(--lh-head); }
-    .other .chev { --s: 18; margin-inline-end: 16px; color: var(--muted); }
+    .other .nm { display: flex; align-items: center; min-height: calc(2 * 1.4em + 24px); padding: 12px var(--pad); line-height: var(--lh-head); }
+    .other .chev { --s: 18; margin-inline-end: var(--pad); color: var(--muted); }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) { .other a:hover { --edge: var(--text); } }
-    @media (max-width: 640px) { .other a:first-child { grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
+    @media (max-width: 640px) { .other a:first-child { --pad: var(--in); grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
     @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other .scene { height: 150px; } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     /* a conversation, as the agent would have it */
@@ -335,6 +336,8 @@ def purge(css, markup, indent="    "):
             continue
         if head.startswith(("@", "::view-transition")):
             continue                       # keyframes and glides: nothing on these pages moves
+        if indent == "      " and head == ".duo h1":
+            continue                       # these pages' own title is smaller, and says so in OWN
         keep = []
         for sel in re.split(r",\s*(?![^(]*\))", head):
             core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+", " ", sel)

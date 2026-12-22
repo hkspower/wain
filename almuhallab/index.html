@@ -13,7 +13,7 @@
        face first. This saves no bytes at all — the same four files are
        fetched either way — it only starts them sooner. -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-400.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" media="(min-width: 641px)" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-700.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-800.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-latin.woff2" crossorigin />
@@ -304,11 +304,12 @@
        asks for what it wants through the variables and never declares a border, a
        background or a radius of its own. */
     nav.site a, .btn, .chip, .callfab, .base .top, .card, .tile, .fbrand .logo {
-      --round: 20px; border-radius: var(--round); }
+      --round: 14px; border-radius: var(--round); }
     nav.site a, .btn, .chip, .callfab, .base .top, .card {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn, .chip, .callfab, .base .top { --round: 999px; }
+    .card, .fbrand .logo { --round: 20px; }
     .tile { --round: 50%; }
     .callfab:focus-visible, .base .top:focus-visible, .chip:focus-visible, .work:focus-visible {
       outline: 3px solid var(--ring); outline-offset: 2px; }
@@ -353,9 +354,6 @@
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
-    /* a figure, a phone number or an address in a field reads left to right and starts at the
-       right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
-    input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
     /* One drawn icon family (design/icons.py). An icon takes the colour of the words it
        stands with and is given a size, --s; its line is 1.75px whatever that is: 42 over
@@ -382,7 +380,7 @@
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600;
       line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
-    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 20px; height: 3px; margin-left: -10px;
+    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 4px; left: calc(50% - 10px); width: 20px; height: 3px;
       background: var(--sand-vivid); transform: scaleX(0); transition: transform var(--fast) var(--ease); }
     nav.site a[aria-current]::after { transform: scaleX(1); }
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
@@ -444,7 +442,7 @@
     /* The logo is 36 scan lines tall and three times and a bit as wide. At 128, 192 and 256px a
        line is a whole number of a sharp screen's pixels, and at 256 of any screen's, so the
        lines come out even: at the widths between, some letters are striped and some are not */
-    .brand { justify-self: start; }
+    .brand { justify-self: start; color: var(--on-bar); }     /* the colour is for its words, where the picture does not load */
     .brand .logo { display: block; width: 256px; height: auto; transition: width var(--fast) var(--ease); }
     /* and a line under it: the order card is as black as the bar, and passing beneath it
        the two ran together */
@@ -494,7 +492,7 @@
 
     main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
     /* read out, not shown */
-    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .vh { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
     /* What moves here moves for as long as it is on screen. It pauses when it leaves
        the viewport and resumes where it stopped. The class is added BY the script, so a
@@ -577,17 +575,17 @@
        never has a hole: 1 and 6 on a phone, and on a wide screen the big one stands to the
        right with the six beside it. */
     .svcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
-    .svc { --pic: 108px; --name: var(--t-body); --two: 2; overflow: hidden; }   /* a small one keeps room for a name of two lines */
-    .svc[open] { --pic: 176px; --name: var(--t-name); grid-column: 1 / -1; }
-    .svcs:not(:has([open])) > :first-child { --pic: 176px; --name: var(--t-name); --two: 1; grid-column: 1 / -1; }
+    .svc { --pic: 108px; --name: var(--t-body); --two: 2; --pad: 16px; overflow: hidden; }   /* a small one keeps room for a name of two lines */
+    .svc[open] { --pic: 176px; --name: var(--t-name); --pad: var(--in); grid-column: 1 / -1; }
+    .svcs:not(:has([open])) > :first-child { --pic: 176px; --name: var(--t-name); --two: 1; --pad: var(--in); grid-column: 1 / -1; }
     .svc summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; align-content: start; }
     .svc .scene { grid-column: 1 / -1; height: var(--pic); }
-    .svc h3 { margin: 0; padding: 12px 16px; min-height: calc(var(--two) * 1.4em + 24px); display: flex; align-items: center; font-size: var(--name); }
+    .svc h3 { margin: 0; padding: 12px var(--pad); min-height: calc(var(--two) * 1.4em + 24px); display: flex; align-items: center; font-size: var(--name); }
     .svc[open] h3 { min-height: 0; }
     .svc small { display: none; }
-    .svc .chev { --s: 18; margin-inline-end: 16px; color: var(--muted); transform: rotate(-90deg); }
+    .svc .chev { --s: 18; margin-inline-end: var(--pad); color: var(--muted); transform: rotate(-90deg); }
     .svc[open] .chev { transform: rotate(90deg); }
-    .svc .body { display: grid; gap: 12px; padding: 0 16px 16px; }
+    .svc .body { display: grid; gap: 12px; padding: 0 var(--pad) var(--pad); }
     .svc .body p { margin: 0; line-height: var(--lh-text); }
     /* what each service covers, in words with room between them */
     ul.feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--muted); }
@@ -612,10 +610,9 @@
       .svc:not([open]) summary { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
       .svc:not([open]) .scene { height: 100%; }
       .svc:not([open]) small, .svc .chev { display: none; }
-      .svc .body { padding: 0 24px 24px; }
       .svc .feats { min-height: calc(3.2em + 4px); align-content: start; }   /* two lines whichever is open, so nothing below moves */
-      .svc[open] h3 { padding-inline: 24px; font-size: var(--t-head); }
-      .svc[open] small { margin-left: 24px; }
+      .svc[open] { --name: var(--t-head); }
+      .svc[open] small { margin-left: var(--pad); }
       .asks .btn { flex: none; padding-inline: 16px; }
     }
 
@@ -634,6 +631,7 @@
        one and a bar in the big one */
     .scene * { vector-effect: non-scaling-stroke; }
     .svc[open] .scene { stroke-width: 2.25px; }
+    .svcs:not(:has([open])) > :first-child .scene { stroke-width: 2.25px; }
     /* the setting of each drawing is stroked in --border-input, 3.04:1 on the
        panel; in --border it measured 1.31:1 and half the picture was barely there */
     .scene .soft { stroke: var(--border-input); }
@@ -665,7 +663,7 @@
        that site uses. Nothing here is a drawing of ours. */
     .works { display: grid; gap: 12px; }
     @media (min-width: 641px) { .works { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .work { display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: start; gap: 2px 16px; padding-bottom: 16px; overflow: hidden; }
+    .work { display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: start; gap: 4px 16px; padding-bottom: 16px; overflow: hidden; }
     .work img { grid-column: 1 / -1; display: block; width: 100%; height: auto; margin-bottom: 12px; }
     .work h3 { margin: 0; padding-inline-start: var(--in); font-size: var(--t-name); }
     .work .dom { margin-left: var(--in); }     /* it reads left to right, so its own end is the other side */
@@ -711,7 +709,7 @@
       .list > * + * { border-top: 0; border-inline-start: 1px solid var(--viz-grid); }
       .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 56px; align-items: center; }
       .duo h1 { font-size: clamp(52px, 6vw, 66px); }     /* its second line fills the column and never breaks */
-      .term { padding: 32px; }
+      .term { padding-block: 32px; }
       .contact .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
       .contact .tip { margin-bottom: 0; }
     }
@@ -719,7 +717,7 @@
     /* Real numbers only, all verifiable, each said once */
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .stat { min-width: 0; padding: 16px 24px 24px; }
-    .stat b { display: flex; align-items: center; height: 1.4em; font-size: clamp(46px, 6vw, 66px); font-weight: 800; line-height: 1;
+    .stat b { display: flex; align-items: center; height: 1.4em; font-size: clamp(46px, 6vw, 66px); font-weight: 800; line-height: var(--lh-head);
       font-variant-numeric: tabular-nums; }
     .stat i { font-size: .8em; font-style: normal; }       /* a word: its last letter hangs below the line, onto the words under it */
     .stat span { display: block; color: var(--muted); font-size: var(--t-small); text-wrap: balance; }
@@ -868,6 +866,7 @@
     /* and tighter again just above a phone, where the service pages carry two buttons */
     @media (min-width: 641px) and (max-width: 760px) {
       header { column-gap: 12px; }
+      .brand .logo { width: 128px; }
       nav.site a { padding-inline: 8px; }
     }
 

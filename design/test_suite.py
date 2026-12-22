@@ -651,7 +651,7 @@ def identity_checks():
           hashlib.sha256((ROOT / "banner.png").read_bytes()).hexdigest()
           == "c36351dc458127b6ebae22f1ddf8e53aa5501e3a15f9e5112289b5931bfcd139")
     check(S, "the masthead and the footer both fly the company logo",
-          'src="logo-header.png"' in head and 'src="logo-header.png"' in foot)
+          'src="almuhallab-code.svg"' in head and 'src="almuhallab-code.svg"' in foot)
     check(S, "the retired astrolabe is gone from the page and its icons",
           'id="i-mark"' not in home and 'href="#i-mark"' not in home
           and 'cx="24" cy="29" r="17"' not in home + fav + logo)
@@ -685,14 +685,14 @@ def identity_checks():
     inks = {f"{f.parent.name}/{f.name}": set(re.findall(r"#[0-9a-fA-F]{3,6}\b", f.read_text())) - {"#000000", "#000", "#f2b24a", "#ffffff"}
             for d in ("instagram", "logo-pack") for f in (design / d).rglob("*.svg")}
     check(S, "the Instagram pictures and the logo pack are black, amber and white, and nothing else",
-          len(inks) == 17 and not any(inks.values()), str({k: v for k, v in inks.items() if v} or len(inks)))
+          len(inks) == 18 and not any(inks.values()), str({k: v for k, v in inks.items() if v} or len(inks)))
     check(S, "the logo pack holds the owner's logo untouched",
           (design / "logo-pack" / "logo" / "almuhallab-logo.png").read_bytes() == (ROOT / "banner.png").read_bytes())
     for label, src in (("favicon.svg", fav), ("logo.svg", logo)):
         check(S, f"{label} is the amber >_ prompt on black",
               'fill="#000"' in src and 'stroke="#f2b24a"' in src)
     check(S, "the company is still named in Arabic",
-          "المهلب كود" in foot and "شركة برمجة" in head)
+          "المهلب كود" in head and "المهلب كود" in foot and "شركة برمجة" in foot)
 
     def tok(src, name, dark=False):
         import re
@@ -737,8 +737,10 @@ def identity_checks():
     check(S, "the Nokha shorthand appears on no page", not leaked, str(leaked))
     check(S, "the product is named النوخذة", "النوخذة" in shown["index.html"])
 
-    check(S, "the first version's components are still the layout",
-          '<ol class="flow leg">' in home and 'class="channels"' in home)
+    # «add our busniss» (2026-12-22): the owner's own businesses, by the addresses they are at
+    own = re.findall(r'<a class="card work" href="https://(?:www\.)?([^"/]+)"', home)
+    check(S, "the owner's four businesses are on the page, at their own addresses",
+          own == ["sporta.com.kw", "wainkw.com", "nightracergame.com", "playqarena.com"], str(own))
 
 # ═══════════════════════════════════════════ browser sections
 XSS = '<img src=x onerror="window.__pwned=1">'
@@ -747,7 +749,7 @@ ATTR_XSS = '" onmouseover="window.__pwned=1" x="'
 
 def open_forms(pg):
     """The tools fold a form away once its list has records in it."""
-    pg.evaluate("document.querySelectorAll('details.adder').forEach(d => { d.open = true; })")
+    pg.evaluate("document.querySelectorAll('details.drop').forEach(d => { d.open = true; })")
 
 def browser_checks():
     Handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
@@ -790,7 +792,7 @@ def browser_checks():
         service_checks(br)
         flow_checks(br)
         colour_checks(br)
-        route_checks(br)
+        order_checks(br)
         topbar_checks(br)
         screen_checks(br)
         design_checks(br)
@@ -873,33 +875,32 @@ def home_checks(pg):
     pg.goto(f"{BASE}/index.html", wait_until="networkidle")
     pg.wait_for_timeout(300)
 
-    # The hero's claim, set large in black on the white page, and the first station
-    # under it (design C, «المسار», chosen by the owner from three, 2026-12-22).
+    # The first screen is the claim and the order (design B, «اطلب», chosen by the owner from
+    # three, 2026-12-22). Under it is a landing page whose details drop open on a tap
+    # («make layout drop page», the same day).
     check(S, "the hero states what the company builds",
           "نبني أنظمة" in pg.inner_text(".hero h1")
           and "لا مجرّد" in pg.inner_text(".hero h1")
-          and "فكرتك" in pg.inner_text(".hero .lead"))
+          and "شركة برمجة" in pg.inner_text(".hero .lead"))
     hero = pg.evaluate("""() => {
       const h = document.querySelector('.hero'), r = h.getBoundingClientRect(), t = getComputedStyle(h.querySelector('h1'));
       return { bg: getComputedStyle(h).backgroundColor, ink: t.color, size: parseFloat(t.fontSize),
         full: Math.round(r.left) === 0 && Math.round(r.width) === document.documentElement.clientWidth }; }""")
     check(S, "the claim is black on the white page", hero["bg"] == "rgba(0, 0, 0, 0)" and hero["full"]
           and hero["ink"] == "rgb(17, 19, 23)", str(hero))
-    check(S, "and it is set large", hero["size"] >= 80, f'{hero["size"]}px')
-    for heading in ("خدماتنا", "كيف نعمل", "مشاريعنا الخاصة", "لماذا المهلب كود",
-                    "تواصل معنا", "التقنيات"):
-        check(S, f"the page still carries: {heading}", heading in pg.inner_text("main"))
+    check(S, "and it is set large", hero["size"] >= 60, f'{hero["size"]}px')
+    for heading in ("خدماتنا", "أعمالنا", "لماذا المهلب كود", "أسئلة قبل أن تطلب", "عندك فكرة؟"):
+        check(S, f"the page carries: {heading}", heading in " ".join(pg.eval_on_selector_all("main h2", "n=>n.map(e=>e.innerText)")))
     # المهلب is the company; النوخذة is the unified system it built and runs
     check(S, "the masthead names the company, not the product",
-          "شركة برمجة" in pg.inner_text("header"))
+          "المهلب كود" in pg.get_attribute("header .logo", "alt") and "النوخذة" not in pg.inner_text("header"))
     check(S, "the company page shows no النوخذة section (hidden at the owner's request)",
           pg.query_selector("#nokhatha") is None
           and "النوخذة — النظام الموحد" not in pg.inner_text("body"))
-    cards = pg.eval_on_selector_all(".card", "n=>n.length")
-    # seven services and four مشاريعنا الخاصة (added at the owner's request,
-    # 2026-12-10); the النوخذة units went with its section. «ما نبنيه لعملك» (5)
-    # and «مزايا تحصل عليها» (10) were removed at the owner's word, 2026-08-20
-    check(S, "the card sections are all present", cards == 11, f"{cards} cards")
+    # seven services, the owner's four businesses («add our busniss», 2026-12-22), four figures,
+    # six questions, three channels, and the order at both ends of the page
+    parts = {q: pg.locator(q).count() for q in (".svc", ".work", ".stat", ".drops .drop", ".channel", ".term")}
+    check(S, "the page has all its parts", list(parts.values()) == [7, 4, 4, 6, 3, 2], str(parts))
     # the counters and the three commitments said the same things twice; each is
     # now one figure a visitor can check
     check(S, "the four facts are each said once, as a figure",
@@ -911,64 +912,56 @@ def home_checks(pg):
     for want in ("أتمتة العمليات", "وكلاء الذكاء الاصطناعي", "تصميم الشعارات والهوية",
                  "تطبيق مخصّص بالكامل", "تطبيق خاص لكل مشروع"):
         check(S, f"services include: {want}", want in page_words(pg, "main"))
-    # every service is a station: a ring whose middle is the middle of the line
-    rings = pg.evaluate("""() => [...document.querySelectorAll('#services summary')].map(s => {
-      const leg = s.closest('.leg'), L = getComputedStyle(leg, '::before'), R = getComputedStyle(s, '::before');
-      const line = leg.getBoundingClientRect().right - parseFloat(L.right) - parseFloat(L.width) / 2;
-      const ring = s.getBoundingClientRect().right - parseFloat(R.right) - parseFloat(R.width) / 2;
-      return [Math.abs(line - ring) < .6, R.borderRadius, R.backgroundColor].join(' | '); })""")
-    check(S, "every service is a station in the middle of the line, the open one filled",
-          sorted(rings) == ["true | 50% | rgb(17, 19, 23)"] + ["true | 50% | rgb(255, 255, 255)"] * 6, str(sorted(set(rings))))
-    rm = pg.context.browser.new_context(reduced_motion="reduce", locale="ar-KW")
+    # the big picture and the six beside it fill their grid: seven tiles, one of them two by
+    # two, and no hole
+    tiles = pg.evaluate("""() => { const g = document.querySelector('.svcs').getBoundingClientRect(), b = [...document.querySelectorAll('.svc')].map(e => e.getBoundingClientRect());
+      return { sizes: [...new Set(b.slice(1).map(r => Math.round(r.width) + 'x' + Math.round(r.height)))], big: [Math.round(b[0].width), Math.round(b[0].height)],
+        full: Math.round(b.reduce((s, r) => s + (r.width + 12) * (r.height + 12), 0) - (g.width + 12) * (g.height + 12)) }; }""")
+    check(S, "the services are seven pictures in one full grid, one of them big",
+          len(tiles["sizes"]) == 1 and abs(tiles["full"]) < 900 and tiles["big"][0] > 1.9 * int(tiles["sizes"][0].split("x")[0]), str(tiles))
+    rm = pg.context.browser.new_context(reduced_motion="reduce", locale="ar-KW", viewport={"width": 1440, "height": 900})
     rp2 = rm.new_page()
     rp2.goto(f"{BASE}/index.html", wait_until="networkidle"); rp2.wait_for_timeout(300)
     check(S, "reduced motion stills everything that moves",
           rp2.evaluate("document.getAnimations().length") == 0)
-    # the line fills as the reader comes down it; asked for less motion, it is whole
-    check(S, "reduced motion shows the whole line at once",
-          rp2.evaluate("""() => document.querySelectorAll('.ahead').length === 0
-            && [...document.querySelectorAll('.leg')].every(e => e.style.getPropertyValue('--go') === '')"""))
+    # The services are pictures that open: a native <details> each, so it works by keyboard
+    # and without script, and one group holds one open. Driven with the motion off, where a
+    # press answers in the same frame
+    svcs = rp2.locator("#services details.svc")
+    check(S, "on a wide screen the first is open, and stays open when pressed",
+          rp2.eval_on_selector_all("#services details[open]", "n=>n.map(e=>e.id)") == ["svc-web"]
+          and (rp2.click("#svc-web summary") or rp2.evaluate("document.querySelector('#svc-web').open")))
+    shut = []
+    for i in range(7):
+        svcs.nth(i).locator("summary").click()
+        seen = svcs.nth(i).evaluate("""d => ({ open: d.open, words: d.querySelector('.body p').getBoundingClientRect().height,
+          drawing: d.querySelector('svg.scene').getBoundingClientRect().height, asks: d.querySelector('.asks .btn').getBoundingClientRect().height })""")
+        if not (seen["open"] and seen["words"] > 0 and seen["drawing"] > 150 and seen["asks"] >= 44):
+            shut.append((i, seen))
+    check(S, "each service opens onto its words, a large drawing and its buttons", not shut, str(shut))
+    check(S, "opening one closes the last", rp2.locator("#services details[open]").count() == 1)
+    svcs.first.locator("summary").focus(); rp2.keyboard.press("Enter")
+    check(S, "a service opens from the keyboard", svcs.first.evaluate("d=>d.open"))
+    # the page under the grid stands still whichever is open: they used to be 85px apart
+    tall = set()
+    for i in range(7):
+        svcs.nth(i).locator("summary").click()
+        tall.add(rp2.evaluate("Math.round(document.querySelector('.svcs').getBoundingClientRect().height)"))
+    check(S, "the grid is one height whichever service is open", len(tall) == 1, str(tall))
+    # what a visitor asks opens the same way, each row on its own, and the row pressed stays
+    moved = []
+    for i in range(6):
+        row = rp2.locator(".drops summary").nth(i); row.scroll_into_view_if_needed()
+        y = row.bounding_box()["y"]; row.click()
+        moved.append((round(row.bounding_box()["y"] - y), rp2.locator(".drops .drop").nth(i).evaluate("d => d.open && d.querySelector('.body').getBoundingClientRect().height > 20")))
+    check(S, "each question opens under the finger, and none closes another",
+          moved == [(0, True)] * 6 and rp2.locator(".drops .drop[open]").count() == 6, str(moved))
     rm.close()
-    # The units and the services are lists that open (design A, 2026-12-22,
-    # replacing the sliders): a native <details> each, so it works by keyboard
-    # and without script, and one group opens one at a time.
-    for sid, n in (("services", 7),):
-        cnt = pg.eval_on_selector_all(f"#{sid} details.card.row", "n=>n.length")
-        check(S, f"{sid}: the list carries all its rows", cnt == n, f"{cnt} rows")
-        # side by side on a wide screen one is open from the start, or its panel would
-        # be an empty box; tapping the open one there must not empty it
-        check(S, f"{sid}: on a wide screen the first is open, and stays open when pressed",
-              pg.eval_on_selector_all(f"#{sid} details.row[open]", "n=>n.map(e=>e.id)") == ["svc-web"]
-              and (pg.click("#svc-web summary") or pg.evaluate("document.querySelector('#svc-web').open")))
-        heights = pg.eval_on_selector_all(f"#{sid} details.row > summary",
-                  "n=>n.map(e=>Math.round(e.getBoundingClientRect().height))")
-        check(S, f"{sid}: every row is a comfortable target",
-              len(heights) == n and min(heights) >= 44, str(heights))
-        shut = []
-        for i in range(n):
-            row = pg.locator(f"#{sid} details.row").nth(i)
-            row.locator("summary").click()
-            seen = row.evaluate("""d => ({ open: d.open,
-              text: d.querySelector('.body p').getBoundingClientRect().height,
-              drawing: d.querySelector('.body > svg.scene').getBoundingClientRect().height })""")
-            if not (seen["open"] and seen["text"] > 0 and seen["drawing"] > 0):
-                shut.append((i, seen))
-        check(S, f"{sid}: each row opens onto its words and its drawing", not shut, str(shut))
-        check(S, f"{sid}: opening one closes the last",
-              pg.eval_on_selector_all(f"#{sid} details.row[open]", "n=>n.length") == 1)
-        first = pg.locator(f"#{sid} details.row").first
-        first.locator("summary").focus(); pg.keyboard.press("Enter")
-        check(S, f"{sid}: a row opens from the keyboard", first.evaluate("d=>d.open"))
-        # a drawing in a closed row is paused as off screen; opening it must
-        # set it going again
-        first.scroll_into_view_if_needed(); pg.wait_for_timeout(500)
-        going = first.evaluate("""d => d.getAnimations({subtree: true})
-          .filter(a => a.playState === 'running').length""")
-        frozen = first.evaluate("""d => [...d.querySelectorAll('.body > svg.scene *')]
-          .filter(p => getComputedStyle(p).animationName !== 'none'
-                    && getComputedStyle(p).animationPlayState === 'paused').length""")
-        check(S, f"{sid}: nothing in an opened drawing stays paused", frozen == 0, f"{frozen} paused, {going} running")
-        first.locator("summary").click()
+    # a drawing that is not on show is paused; opening it must set it going
+    first = pg.locator("#svc-ai"); first.locator("summary").click(); pg.wait_for_timeout(900)
+    frozen = first.evaluate("""d => [...d.querySelectorAll('svg.scene *')].filter(p => getComputedStyle(p).animationName !== 'none')
+      .map(p => getComputedStyle(p).animationPlayState)""")
+    check(S, "nothing in an opened drawing stays paused", len(frozen) >= 3 and set(frozen) == {"running"}, str(frozen))
     pg.evaluate("window.scrollTo({top:0,behavior:'instant'})")
 
     # tablet widths must show the whole email address — a truncated channel
@@ -987,38 +980,24 @@ def home_checks(pg):
                                         locale="ar-KW", java_script_enabled=False)
     np_ = nj.new_page()
     np_.goto(f"{BASE}/index.html", wait_until="networkidle"); np_.wait_for_timeout(300)
-    check(S, "no-JS: the line is whole and nothing waits to be shown",
-          np_.evaluate("""() => document.querySelectorAll('.ahead').length === 0
-            && [...document.querySelectorAll('main h2, main p, main h3')].every(e => parseFloat(getComputedStyle(e).opacity) > 0.99)"""))
-    row = np_.locator("#services details.row").first
-    row.locator("summary").click()
-    check(S, "no-JS: a row still opens onto its drawing",
-          row.locator(".body > svg.scene").is_visible())
+    check(S, "no-JS: nothing waits to be shown",
+          np_.evaluate("[...document.querySelectorAll('main h2, main p, main h3')].every(e => parseFloat(getComputedStyle(e).opacity) > 0.99)"))
+    np_.locator("#svc-mobile summary").click(); np_.locator("#process summary").click(); np_.wait_for_timeout(400)
+    check(S, "no-JS: a service and a question still open",
+          np_.locator("#svc-mobile .body p").is_visible() and np_.locator("#process li").first.is_visible())
     check(S, "no-JS: the counters already show the true numbers",
           np_.eval_on_selector_all(".stat .num", "n=>n.map(e=>e.textContent)")
           == [CLAIMED_CHECKS, "100%", "0"])
-    check(S, "no-JS: the form is not offered dead — the channels are",
-          np_.evaluate("getComputedStyle(document.querySelector('.qwrap')).display") == "none"
-          and np_.is_visible(".channels"))
+    check(S, "no-JS: the order still opens WhatsApp, and what needs a script is not offered",
+          np_.get_attribute("#order .send", "href").startswith("https://wa.me/96565894110?text=")
+          and not np_.locator("#order .chip").first.is_visible() and np_.is_visible(".channels"))
     nj.close()
-    # the first version's own components: numbered steps and the contact bar
-    # One process section, not two. «أتمتة سير العمل» and «كيف نعمل» told the
-    # same story in two components with different step counts, so a reader met
-    # التطوير · الاختبار · الإطلاق twice on one page and had to work out
-    # whether they were the same thing. The spine survives; the eight-step
-    # slider does not, and neither does its component.
-    check(S, "the process is told once, not twice",
-          pg.eval_on_selector_all("ol.steps", "n=>n.length") == 0
-          and pg.eval_on_selector_all("ol.flow", "n=>n.length") == 1)
-    check(S, "it runs from the request to the aftercare",
-          pg.eval_on_selector_all("#process ol.flow li b",
-                                  "n=>n.map(e=>e.textContent.trim())")
-          == ["طلب العميل", "التحليل والتخطيط", "التصميم", "التطوير",
-              "الاختبار", "الإطلاق", "الدعم والصيانة"],
-          str(pg.eval_on_selector_all("#process ol.flow li b",
-                                      "n=>n.map(e=>e.textContent.trim())")))
-    check(S, "the flow runs its seven stations",
-          pg.eval_on_selector_all("ol.flow li", "n=>n.length") == 7)
+    # One process, told once: «أتمتة سير العمل» and «كيف نعمل» told the same story in two
+    # components with different step counts, and a reader met التطوير · الاختبار · الإطلاق twice
+    steps = pg.eval_on_selector_all("#process ol.steps li", "n=>n.map(e=>[e.querySelector('b').textContent.trim(), e.querySelector('p').textContent.trim().length])")
+    check(S, "the process runs from the request to the aftercare, once, and says what happens in each step",
+          [s[0] for s in steps] == ["طلبك", "التحليل والتخطيط", "التصميم", "التطوير", "الاختبار", "الإطلاق", "الدعم والصيانة"]
+          and all(s[1] > 15 for s in steps) and pg.locator("ol.steps").count() == 1, str(steps))
     check(S, "all fifteen technologies are named",
           pg.eval_on_selector_all(".cloud .tech", "n=>n.length") == 15)
     # the hero counters carry only real, verifiable numbers — and they must
@@ -1027,33 +1006,6 @@ def home_checks(pg):
     finals = pg.eval_on_selector_all(".stat .num", "n=>n.map(e=>e.textContent)")
     check(S, "the counters settle on the true numbers",
           finals == [CLAIMED_CHECKS, "100%", "0"], str(finals))
-    # the project form validates honestly and never navigates on bad input
-    pg.fill("#q-email", "not-an-email"); pg.dispatch_event("#q-email", "blur")
-    check(S, "a bad email is marked invalid",
-          pg.eval_on_selector("#q-email", "e=>e.getAttribute('aria-invalid')") == "true")
-    url_before = pg.url
-    pg.click(".qform .end")
-    check(S, "an invalid form never navigates", pg.url == url_before)
-    pg.fill("#q-name", "اختبار الموقع"); pg.fill("#q-email", "test@example.com")
-    pg.fill("#q-msg", "مشروع تجريبي للاختبار الآلي فقط.")
-    check(S, "a corrected email clears its mark",
-          pg.eval_on_selector("#q-email", "e=>e.getAttribute('aria-invalid')") == "false")
-    # the project select draws the site's chevron on its value's line. A native
-    # arrow sat between the label and the value, in the system's own style. Where the
-    # value is painted is read from the picture: a sum from the padding was 4px out
-    pg.locator("#q-type").evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); pg.wait_for_timeout(150)
-    box = pg.locator("#q-type").bounding_box()
-    shot = "data:image/png;base64," + base64.b64encode(pg.screenshot(clip=box)).decode()
-    sel = pg.evaluate("""async src => { const i = new Image(); i.src = src; await i.decode();
-      const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0);
-      const mid = (l, r, from) => { const d = x.getImageData(l, from, r - l, i.height - from - 4).data; let a = -1, b = -1;
-        for (let y = 0; y < i.height - from - 4; y++) for (let c = 0; c < r - l; c++) if (d[(y * (r - l) + c) * 4] < 110) { if (a < 0) a = y; b = y; break; }
-        return from + (a + b) / 2; };
-      const s = document.getElementById('q-type');
-      return {appearance: getComputedStyle(s).appearance, icon: s.closest('.field').querySelector('.pick-chev use').getAttribute('href'),
-              value: mid(i.width >> 1, i.width - 12, 27), arrow: mid(10, 40, 10)}; }""", shot)
-    check(S, "the project select draws its own chevron, level with its value",
-          sel["appearance"] == "none" and sel["icon"] == "#i-chev" and abs(sel["value"] - sel["arrow"]) <= 2, str(sel))
     # the real contact channels, with the numbers the company actually publishes
     chans = pg.eval_on_selector_all(".channel", "n=>n.length")
     check(S, "all three contact channels are offered", chans == 3, f"{chans} channels")
@@ -1072,17 +1024,17 @@ def home_checks(pg):
           not re.search(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", page_words(pg, "body")))
     icons = pg.eval_on_selector_all("main use", "n=>n.length")
     check(S, "the drawn icon set is used throughout", icons >= 10, f"{icons} icons")
-    # each project hangs on a branch of its own, and neighbours hang at two heights
-    # so a name can be wider than its column
-    hung = pg.evaluate("""() => [...document.querySelectorAll('.proj')].map(p => {
-      const r = p.querySelector('.drop').getBoundingClientRect(), b = p.getBoundingClientRect();
-      return [Math.abs((r.left + r.right) / 2 - (b.left + b.right) / 2) < 1, Math.round(p.querySelector('h3').getBoundingClientRect().top)]; })""")
-    check(S, "each project hangs on its own branch, neighbours at two heights",
-          len(hung) == 4 and all(h[0] for h in hung) and hung[0][1] == hung[2][1] < hung[1][1] == hung[3][1], str(hung))
+    # the owner's own businesses, each under its own cover, with the address that is written
+    works = pg.evaluate("""async () => { const out = [];
+      for (const a of document.querySelectorAll('.work')) { const i = a.querySelector('img'); i.loading = 'eager'; await i.decode();
+        out.push([a.querySelector('h3').textContent, new URL(a.href).host.replace(/^www\\./, '') === a.querySelector('.dom').textContent, i.naturalWidth === 1000 && i.naturalHeight === 525, a.querySelector('p').textContent.length > 15]); }
+      return out; }""")
+    check(S, "the four businesses each have a cover, a line and the address they say",
+          works == [[n, True, True, True] for n in ("سبورتا", "وين", "متسابقو الليل", "Q Arena")], str(works))
     logo = pg.evaluate("""(() => { const i = document.querySelector('header .logo');
       return {src: i.getAttribute('src'), alt: i.alt, ok: i.complete && i.naturalWidth > 0}; })()""")
     check(S, "the header carries the company logo, and it loads",
-          logo["src"] == "logo-header.png" and logo["ok"], str(logo))
+          logo["src"] == "almuhallab-code.svg" and logo["ok"], str(logo))
     check(S, "the logo names the company in both languages",
           "المهلب كود" in logo["alt"] and "Almuhallab Code" in logo["alt"], logo["alt"])
     beside = pg.evaluate("""(() => {
@@ -1106,14 +1058,11 @@ def home_checks(pg):
       const h = document.querySelector('header');
       const cs = getComputedStyle(h);
       return { pos: cs.position, bg: cs.backgroundColor, top: h.getBoundingClientRect().top,
-               name: getComputedStyle(document.querySelector('header .brand small')).color,
                mark: getComputedStyle(document.querySelector('header nav a')).color };
     })()""")
     check(S, "the masthead is fixed, so compacting it cannot move the page", bar["pos"] == "fixed", bar["pos"])
     check(S, "the masthead is black", bar["bg"] == "rgb(0, 0, 0)", bar["bg"])
-    check(S, "the text on it is white",
-          bar["name"] == "rgb(255, 255, 255)" and bar["mark"] == "rgb(255, 255, 255)",
-          f'{bar["name"]} / {bar["mark"]}')
+    check(S, "the text on it is white", bar["mark"] == "rgb(255, 255, 255)", bar["mark"])
     # white on the bar must clear the body-text bar by measurement
     check(S, "white on the masthead black clears 7:1",
           round(contrast("#ffffff", "#000000"), 2) >= 7,
@@ -1214,7 +1163,7 @@ def home_checks(pg):
 
     # motion must never gate content: a renderer that does not scroll (a print, a
     # screenshot, a crawler) has every word on the page from the start
-    faded = pg.evaluate("""[...document.querySelectorAll('main h2, main h3, main p, main li, main summary, main .stat, main form, footer *')]
+    faded = pg.evaluate("""[...document.querySelectorAll('main h2, main h3, main p, main li, main summary, main .stat, footer *')]
       .filter(e => parseFloat(getComputedStyle(e).opacity) < 0.99).length""")
     check(S, "no section stays invisible when nothing scrolls", faded == 0, f"{faded} faded")
 
@@ -1261,7 +1210,7 @@ def home_checks(pg):
       const cards = [...document.querySelectorAll('#services details.svc')];
       return cards.map(c => {
         c.open = true;                       // the group closes the one before
-        const s = c.querySelector(':scope > .body > svg.scene');
+        const s = c.querySelector('svg.scene');
         const out = { label: s && s.getAttribute('aria-label'),
                       role: s && s.getAttribute('role'),
                       h: s ? Math.round(s.getBoundingClientRect().height) : 0,
@@ -1287,8 +1236,8 @@ def home_checks(pg):
     })()""")
     check(S, "no part of a service drawing starts invisible", hidden == 0, str(hidden))
     animated = pg.evaluate("""(() => [...document.querySelectorAll('#services details.svc')]
-      .filter(c => [...c.querySelectorAll(':scope > .body > svg.scene *')]
-        .some(p => getComputedStyle(p).animationName !== 'none')).length)()""")
+      .filter(c => { c.open = true; const on = [...c.querySelectorAll('svg.scene *')]
+        .some(p => getComputedStyle(p).animationName !== 'none'); c.open = false; return on; }).length)()""")
     check(S, "every service drawing animates", animated == 7, str(animated))
 
     # البحار ships gated on AGENT_URL: no URL, no button. Test the rule, not
@@ -1359,7 +1308,7 @@ def home_checks(pg):
           }
           return {left: l, right: rt, top: t, bottom: b};
         };
-        document.querySelectorAll('summary, .btn, .channel, .top, nav.site a, .proj, h1, h2, h3').forEach(e => {
+        document.querySelectorAll('summary, .btn, .channel, .top, nav.site a, h1, h2, h3').forEach(e => {
           const r = visible(e);
           if (!(r.right > r.left) || !(r.bottom > r.top)) return;
           if (r.right < 0 || r.left > innerWidth) return;
@@ -1761,20 +1710,21 @@ def scan_checks(pg, br):
 # ───────────── النوخذة is free: one plan, no price, nothing to upgrade to
 def pricing_checks(pg):
     S = "pricing"
-    # each tool is a stop on the portal's line, its way in under its own words
     pg.goto(f"{BASE}/nokhatha.html", wait_until="networkidle")
     pg.wait_for_timeout(300)
-    edge = pg.eval_on_selector_all("#mcp-grid-home .card", """n => n.map(c => [c.querySelector('h3'), c.querySelector('p')]
-        .map(e => Math.round(e.getBoundingClientRect().right)).join())""")
-    check(S, "the four tools start on one edge, name and words alike",
-          len(edge) == 4 and len(set(edge)) == 1 and len(set(edge[0].split(","))) == 1, str(edge))
-    ends = pg.eval_on_selector_all("#mcp-grid-home .card .go", "n => n.map(e => Math.round(e.getBoundingClientRect().left))")
-    check(S, "and each carries one arrow, at the far end of its row", len(ends) == 4 and len(set(ends)) == 1, str(ends))
+    tools = pg.eval_on_selector_all("#mcp-grid-home .card", """n => n.map(c => { const b = c.getBoundingClientRect();
+        return [[Math.round(b.width), Math.round(b.height), ...['.ico', 'h3', 'p'].map(q => Math.round(b.right - c.querySelector(q).getBoundingClientRect().right))].join(), c.getAttribute('href')]; })""")
+    check(S, "the four tools are four equal cards, each word on one edge, each a way in of its own",
+          len(tools) == 4 and len({a for a, _ in tools}) == 1 and len(set(tools[0][0].split(",")[2:])) == 1 and len({h for _, h in tools}) == 4, str(tools))
+    asked = pg.eval_on_selector_all("#page-home .drops .drop", "n => n.map(d => [d.querySelector('h3').textContent, d.open, d.querySelector('.body p').textContent])")
+    said = " ".join(a for _, _, a in asked)
+    check(S, "the portal answers what a new customer asks, each answer folded under its question",
+          len(asked) == 5 and not any(o for _, o, _ in asked) and all(w in said for w in ("على جهازك فقط", "بوابة وزارة التجارة", "الشاشة الرئيسية")), str(asked)[:200])
 
     pg.goto(f"{BASE}/nokhatha.html#/pricing", wait_until="networkidle")
     pg.wait_for_timeout(300)
     txt = pg.inner_text("#page-pricing")
-    check(S, "the subscription is stated as free", "مجاناً" in txt and "الاشتراك مجاني" in txt)
+    check(S, "النوخذة is stated as free, once", txt.count("مجاني") == 1 and "مجاناً" not in txt.replace("ابدأ مجاناً", ""), txt[:160])
     check(S, "exactly one plan is offered",
           pg.eval_on_selector_all("#plans .plan", "n=>n.length") == 1)
     check(S, "no monthly price is shown", "د.ك / شهرياً" not in txt)
@@ -1823,7 +1773,7 @@ def integration_checks(pg):
     check(S, "combined resources are the sum of both units",
           abs(got_net - (market + 7.5)) < .001, f"{got_net} vs {market + 7.5:.3f}")
     check(S, "the linkage is stated on screen, not just implied",
-          "الأصول غير المتداولة" in pg.inner_text("#flow")
+          "الاستثمارات المالية" in pg.inner_text("#flow")
           and "الإيرادات" in pg.inner_text("#flow"))
 
     # and the derive button pushes them into the financial statements
@@ -2493,7 +2443,7 @@ def social_checks(pg):
     pg.goto(f"{BASE}/nizam.html#/social", wait_until="networkidle")
     check(S, "the التواصل tab opens from its own hash", pg.is_visible("#tab-social"))
     check(S, "its tab button is the selected one",
-          pg.get_attribute('button[data-tab="social"]', "class") == "on")
+          pg.eval_on_selector('button[data-tab="social"]', "b => b.classList.contains('on')"))
 
     txt = pg.inner_text("#tab-social")
     for want in ("+965 6589 4110", "@almuhallab.code", "hello@almuhallab-code.com"):
@@ -2512,11 +2462,14 @@ def social_checks(pg):
     check(S, "no price appears in the ready-made copy",
           "د.ك" not in txt and "دينار" not in txt)
 
-    # Every asset row names the generator that draws it, so a stale asset is
-    # traceable to the script that must be re-run.
-    rows = pg.eval_on_selector_all("#soc-assets tr", "rs => rs.map(r => r.cells[3].innerText)")
-    check(S, "every asset names its generator",
-          len(rows) >= 5 and all(r.startswith("design/") for r in rows), str(rows))
+    # Every picture the screen names is a file on the site, and of the size it says: the rows
+    # used to name the scripts that draw them, which are on nobody's phone
+    rows = pg.eval_on_selector_all("#soc-assets tr", "rs => rs.map(r => [r.cells[1].innerText, r.querySelector('a[download]').getAttribute('href')])")
+    rows += [["1080×1080", h] for h in pg.eval_on_selector_all("#soc-covers a[download]", "n => n.map(a => a.getAttribute('href'))")]
+    lost = [h for size, h in rows if not (ROOT / h).exists() or (h.endswith(".png")
+            and "×".join(map(str, struct.unpack(">II", (ROOT / h).read_bytes()[16:24]))) != size)]
+    check(S, "every picture can be downloaded, and is the size it says", len(rows) == 17 and not lost, f"{len(rows)} pictures; {lost}")
+    check(S, "the screen says nothing only a programmer would know", not re.search(r"design/|\.py|<symbol>|generator", txt))
 
     # The copy buttons carry an index, never the text — a multi-line string in
     # a data attribute is one quote away from breaking the markup.
@@ -2594,19 +2547,17 @@ def auth_checks(pg, ctx):
     pg.click('#form-register button[type="submit"]'); pg.wait_for_timeout(2600)
     check(S, "registration reaches the dashboard", "/dashboard" in pg.url)
 
-    # النوخذة is four units over one data core, and the dashboard has to agree
-    # with the company page's counter and with the plan's own feature list.
-    # It listed three — المركز المالي, the tab that states the whole linkage,
-    # was missing from UNITS while every other surface counted it.
+    # النوخذة is four units over one data core: the total on top is المركز المالي, and the
+    # three it is made of stand under it, each a way in
     dash = pg.evaluate("""(() => ({
+      total: document.querySelector('#mcp-grid-dash a.sum .l').textContent.trim(),
       cards: [...document.querySelectorAll('#mcp-grid-dash .unit h3')].map(h => h.textContent.trim()),
-      open: [...document.querySelectorAll('#mcp-grid-dash a.unit')].map(a => a.getAttribute('href')),
+      open: [...document.querySelectorAll('#mcp-grid-dash a')].map(a => a.getAttribute('href')),
       body: document.body.innerText
     }))()""")
-    check(S, "the dashboard lists all four units", len(dash["cards"]) == 4, str(dash["cards"]))
-    check(S, "المركز المالي is one of them",
-          any("المركز المالي" in c for c in dash["cards"]), str(dash["cards"]))
-    check(S, "the unit count matches the company page's counter",
+    check(S, "the dashboard opens on the total, with the three units under it",
+          dash["total"].startswith("إجمالي الموارد") and dash["cards"] == ["صافي", "التوصيل", "الميزانية السنوية"], str(dash["cards"]))
+    check(S, "all four lead to their own screens",
           dash["open"] == ["nizam.html#/position", "nizam.html#/safi", "nizam.html#/delivery", "nizam.html#/xbrl"],
           str(dash["open"]))
     # free means free: nothing renews, nothing is gated behind a plan
@@ -2780,7 +2731,7 @@ def layout_checks(br):
             p.goto(f"{BASE}/{page}", wait_until="networkidle"); p.wait_for_timeout(300)
             bg = p.evaluate("getComputedStyle(document.body).backgroundColor")
             card = p.evaluate("""(() => {
-              for (let e = document.querySelector('.card, .tiles .tile, form'); e; e = e.parentElement) {
+              for (let e = document.querySelector('.svc, .fleet .card, .rows, .start, form'); e; e = e.parentElement) {
                 const b = getComputedStyle(e).backgroundColor; if (b !== 'rgba(0, 0, 0, 0)') return b; }
               return 'rgb(255, 255, 255)';
             })()""")
@@ -2812,8 +2763,8 @@ def alignment_checks(br):
     }"""
     pages = [
         ("company", "index.html", 20, (390, 800, 1000, 1280), {
-            "masthead": "header > *", "hero": ".hero h1", "crossing": ".turn",
-            "section": "#own", "form and channels": ".reach", "footer": ".fcols > div"}),
+            "masthead": "header > *", "hero": ".hero .inner > *", "services": ".svcs", "businesses": ".works", "figures": ".stats",
+            "questions": ".asked > *", "closing card": ".contact > *", "footer": ".fcols > div"}),
         ("portal", "nokhatha.html", 20, (390, 800, 1280), {
             "masthead": "header > *", "claim and list": "#page-home > *", "section": "#page-home"}),
         ("tools", "nizam.html", 20, (390, 800, 1280), {
@@ -2835,18 +2786,28 @@ def alignment_checks(br):
                     bad.append(f"{w}px {name} {edge}")
         check(S, f"{label}: masthead, hero, sections and footer share one content edge",
               not bad, "; ".join(bad[:8]))
-    # beside the line there is a second edge, and every word next to it keeps to it
+    # inside a card there is a second edge, and it is the same in every one that fills the
+    # column, black or white: 16px on a small phone, 20 on a phone, 24 on anything wider
     off = []
-    for w in (390, 800, 1280):
-        c = br.new_context(viewport={"width": w, "height": 844}, locale="ar-KW", reduced_motion="reduce")
-        p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
-        got = p.evaluate("""() => { const out = {};
-          document.querySelectorAll('.hero .lead, .start .stop, #services h2, #services h3, #why h2, .stats, #tech h2, .cloud, #contact h2, .qform .field.wide').forEach(e => {
-            const s = getComputedStyle(e), r = Math.round(e.getBoundingClientRect().right - parseFloat(s.paddingRight)); (out[r] ??= []).push(e.className || e.tagName); });
-          return out; }""")
-        if len(got) != 1: off.append(f"{w}px {got}")
-        c.close()
-    check(S, "the words beside the line share one edge of their own", not off, " | ".join(off)[:400])
+    for url in ("index.html", quote(SERVICES[0]) + "/", "nizam.html#/position", "nizam.html#/delivery", "nizam.html#/xbrl"):
+        for w, want in ((360, 16), (390, 20), (800, 24)):
+            c = br.new_context(viewport={"width": w, "height": 844}, locale="ar-KW", reduced_motion="reduce")
+            p = c.new_page(); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200)
+            got = p.evaluate("""() => { const col = document.querySelector('main').clientWidth - 2 * parseFloat(getComputedStyle(document.querySelector('main')).paddingRight), out = {};
+              document.querySelectorAll('.card, .sum, .rows, .adder, .part, .flow, .verdict, .order').forEach(e => { const b = e.getBoundingClientRect();
+                if (Math.abs(b.width - col) > 1) return;
+                const g = document.createRange(); let edge = -1e9, bottom = b.top + 60;      // its first words, from the start of the line
+                const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
+                while ((n = w.nextNode())) { if (!n.data.trim() || !n.parentElement.checkVisibility()) continue; g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width) edge = Math.max(edge, r.right); }
+                e.querySelectorAll('.ico, .tile, .ic').forEach(i => { if (i.checkVisibility()) edge = Math.max(edge, i.getBoundingClientRect().right); });
+                e.querySelectorAll('.steps > li, .part > summary, .prompt').forEach(i => { const s = getComputedStyle(i); if (i.checkVisibility()) edge = Math.max(edge, i.getBoundingClientRect().right - parseFloat(s.paddingRight)); });
+                if (edge < 0) return;
+                const k = Math.round(b.right - 1.5 - edge); (out[k] ??= []).push(e.className); });
+              return out; }""")
+            stray = {k: v for k, v in got.items() if abs(int(k) - want) > 2}
+            if not got or stray: off.append(f"{unquote(url)} {w}px wants {want}: {stray or got}")
+            c.close()
+    check(S, "every card that fills the column keeps its words on one inner edge", not off, " | ".join(off)[:500])
 
 
 def totals_alignment_checks(br):
@@ -2872,13 +2833,13 @@ def totals_alignment_checks(br):
     n = p.evaluate("document.querySelectorAll('#xbrl-form label.total').length")
     check(S, "the filing carries all eight computed totals", n == 8, str(n))
 
-    # a total line must span its fieldset's full width — nothing shares its row
+    # a total line must span its part's full width — nothing shares its row
     shared = p.evaluate("""(() => {
       const out = [];
       document.querySelectorAll('#xbrl-form label.total').forEach(l => {
         const r = l.getBoundingClientRect();
-        const fs = l.closest('fieldset').getBoundingClientRect();
-        if (r.width < fs.width - 40) out.push(l.textContent.trim().slice(0, 20));
+        const fs = l.closest('.part').getBoundingClientRect();
+        if (r.width < fs.width - 56) out.push(l.textContent.trim().slice(0, 20));
       });
       return out;
     })()""")
@@ -2933,17 +2894,17 @@ def mobile_checks(br):
     check(S, "the register button meets the touch target", h >= 40, f"{h}px")
 
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
-    h = p.evaluate("[...document.querySelectorAll('.bar-actions > .btn, #services summary, .qform .end, .channel')].map(e => e.getBoundingClientRect().height)")
-    check(S, "the stations and the actions meet the touch target", len(h) == 12 and min(h) >= 44, str([round(x) for x in h]))
+    h = p.evaluate("[...document.querySelectorAll('.bar-actions > .btn, .chip, .send, .svc summary, .drops summary, .channel')].map(e => e.getBoundingClientRect().height)")
+    check(S, "everything to press on the page meets the touch target", len(h) == 27 and min(h) >= 44, str([round(x) for x in h]))
 
     check(S, "on a phone every service starts closed", p.locator("#services details[open]").count() == 0)
-    row = p.locator("#services details.row").first
-    row.locator("summary").tap(); p.wait_for_timeout(500)
-    row.locator("summary").tap(); p.wait_for_timeout(600)
-    after = row.evaluate("""d => [d.open, getComputedStyle(d.querySelector('summary'), '::before').backgroundColor,
-                                  getComputedStyle(d.querySelector('h3')).textDecorationLine]""")
-    check(S, "a row tapped shut does not stay lit",
-          after[0] is False and after[1] == "rgb(255, 255, 255)" and after[2] == "none", str(after))
+    first = p.locator("#services details").first
+    lit = "d => [d.open, getComputedStyle(d).borderColor, getComputedStyle(d.querySelector('h3')).textDecorationLine]"
+    rest = first.evaluate(lit)
+    first.locator("summary").tap(); p.wait_for_timeout(600)
+    was = first.evaluate(lit)
+    first.locator("summary").tap(); p.wait_for_timeout(600)
+    check(S, "a service tapped shut does not stay lit", was[0] is True and first.evaluate(lit) == rest and rest[0] is False, f"{rest} {was}")
 
     c.close()
 
@@ -3084,7 +3045,7 @@ def service_checks(br):
         for lang, k in (("ar", 0), ("en", 1)):
             p.goto(f"{BASE}/{quote(w['slug'])}/", wait_until="networkidle")
             p.evaluate("l => { localStorage.setItem('alm-lang', l); }", lang); p.reload(wait_until="networkidle"); p.wait_for_timeout(80)
-            p.evaluate("document.querySelectorAll('details.row').forEach(d => { d.removeAttribute('name'); d.open = true; })")
+            p.evaluate("document.querySelectorAll('main details').forEach(d => { d.removeAttribute('name'); d.open = true; })")
             said = re.sub(r"\s+", " ", p.inner_text("body"))
             want = [w["h1"], w["lead"], w["cta"]["title"], w["cta"]["lead"], *w["facts"]] + [
                 x for part in ("what", "how", "faq") for x in (w[part]["title"], *(y for pair in w[part]["items"] for y in pair))]
@@ -3126,10 +3087,10 @@ def service_checks(br):
     check(S, "nothing on them fails to load or throws", not errs, str(errs[:3]))
     c.close()
 
-def route_checks(br):
-    """Design C, «المسار» (chosen by the owner, 2026-12-22): one amber line from the
-    idea to the button that sends it, and three shapes: a pill, a field, a station."""
-    S = "route"
+def order_checks(br):
+    """Design B, «اطلب» (chosen by the owner, 2026-12-22): the first screen is the order.
+    What is tapped is written in the logo's terminal, and one button sends it."""
+    S = "order"
     pages = PAGES + ["coming-soon.html"] + [f"{s}/index.html" for s in SERVICES]
     css, bodies = {}, {}
     for f in pages:
@@ -3143,96 +3104,60 @@ def route_checks(br):
     odd = [f"{f}: {v.strip()}" for f in pages for v in re.findall(r"border-radius:([^;}]*)", css[f])
            if v.strip() not in ("var(--round)", "50%", "inherit", "4px", "8px", "14px", "20px")]
     check(S, "corners come in the design's own sizes", not odd, " | ".join(odd))
-    cut = [f for f in pages if "polygon(" in css[f] or "--cut" in css[f]]
-    check(S, "no cut corner is left from the old design", not cut, str(cut))
+    left = [f for f in pages if re.search(r"\.(?:leg|stop|turn|knee|branch)\b|--(?:go|rail|cut)\b|polygon\(", css[f])]
+    check(S, "nothing is left of the line and the cut corners of the designs before it", not left, str(left))
 
-    # The line is drawn in pieces: legs, corners, a crossing, four branches. Whether
-    # they meet is a question for the pixels. From the middle of the first station,
-    # walk over amber and ink only: every station and the last button must be reached
-    WALK = """async ([src, from, to]) => {
-      const i = new Image(); i.src = src; await i.decode();
-      const k = document.createElement('canvas'); k.width = i.width; k.height = i.height;
-      const x = k.getContext('2d', {willReadFrequently: true}); x.drawImage(i, 0, 0);
-      const d = x.getImageData(0, 0, k.width, k.height).data, W = k.width, H = k.height, seen = new Uint8Array(W * H);
-      const on = p => { const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2];
-        return (r > 200 && g > 130 && g < 215 && b < 150) || (r < 90 && g < 90 && b < 90); };
-      const q = [Math.round(from[1]) * W + Math.round(from[0])]; seen[q[0]] = 1;
-      while (q.length) { const p = q.pop(), a = p % W;
-        for (const n of [a ? p - 1 : -1, a < W - 1 ? p + 1 : -1, p - W, p + W])
-          if (n >= 0 && n < W * H && !seen[n] && on(n)) { seen[n] = 1; q.push(n); } }
-      return to.filter(([, px, py]) => !seen[Math.round(py) * W + Math.round(px)]).map(t => t[0]); }"""
-    broken, stops, over = [], 0, []
-    for w in (320, 390, 800, 1280):
-        c = br.new_context(viewport={"width": w, "height": 900}, locale="ar-KW", reduced_motion="reduce")
-        p, lab = c.new_page(), c.new_page()
-        for url in ("index.html", quote(SERVICES[0]) + "/"):
-            p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(150)
-            if url == "index.html":
-                # a row that is open stretches its own piece of the line
-                p.evaluate("document.getElementById('svc-ai').open = true; document.getElementById('callfab').hidden = true")
-                hit = p.evaluate("""() => { const out = [], box = e => e.getBoundingClientRect();
-                  const right = box(document.querySelector('.branch')).right, lines = [[right - 26, right - 18, 0, 1e6, null],
-                    ...[...document.querySelectorAll('.drop')].map(d => [box(d).left, box(d).right, box(d).top, box(d).bottom + 11, d.parentElement])];
-                  document.querySelectorAll('.proj h3, .proj p, .proj .dom').forEach(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect();
-                    if (r.left < 4 || lines.some(([l, t, a, b, own]) => own !== e.parentElement && r.right > l - 1 && r.left < t + 1 && r.bottom > a && r.top < b)) out.push(e.textContent); });
-                  return out; }""")
-                if hit: over.append(f"{w}px {hit}")
-            pts = p.evaluate("""() => {
-              // where a ring's stroke is: two pixels in from its top
-              const ring = (e, ps, name) => { const s = getComputedStyle(e, ps), r = e.getBoundingClientRect(), w = parseFloat(s.width);
-                return [name, r.left + parseFloat(s.left) + w / 2, r.top + scrollY + parseFloat(s.top) + parseFloat(s.marginTop) + 2]; };
-              const out = [...document.querySelectorAll('main summary.stop, main li.stop')].map(e => ring(e, '::before', e.textContent.trim().slice(0, 16)));
-              document.querySelectorAll('.proj').forEach(e => out.push(ring(e, '::after', e.querySelector('h3').textContent)));
-              const b = document.querySelector('main .leg.last .btn').getBoundingClientRect();
-              out.push(['the button', b.left + 40, b.top + scrollY + 8]);
-              const f = ring(document.querySelector('.start .stop'), '::before', 'start'); f[2] += 12; return [f, out]; }""")
-            stops = max(stops, len(pts[1]))
-            shot = "data:image/png;base64," + base64.b64encode(p.screenshot(full_page=True)).decode()
-            missed = lab.evaluate(WALK, [shot, pts[0][1:], pts[1]])
-            if missed: broken.append(f"{w}px {unquote(url)}: {missed}")
+    # the sentence is typed letter by letter, and what is under it must never move: a choice
+    # that slid down as the order grew was a choice missed
+    WAY = {"web": "موقعاً", "mobile": "تطبيق جوال"}
+    text = lambda p: unquote(p.get_attribute("#order .send", "href")).split("?text=")[1]
+    slid, low, small = [], [], []
+    for w, h in ((320, 640), (360, 740), (375, 667), (390, 844), (800, 1000), (1280, 800)):
+        c = br.new_context(viewport={"width": w, "height": h}, is_mobile=w < 700, has_touch=w < 700, locale="ar-KW", reduced_motion="reduce")
+        p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
+        AT = "[...document.querySelectorAll('#order .chip, #order .send')].map(e => Math.round(e.getBoundingClientRect().top + scrollY)).join()"
+        if w >= 360 and p.evaluate("document.querySelector('#order .send').getBoundingClientRect().bottom > innerHeight"): low.append(f"{w}x{h}")
+        was = p.evaluate(AT); first = text(p)
+        for i in range(7):
+            p.locator("#order .chip").nth(i).click()
+            if p.evaluate(AT) != was: slid.append(f"{w}px at choice {i + 1}")
+        fit = p.evaluate("[document.querySelector('.say p').offsetHeight <= document.querySelector('.say').clientHeight, parseFloat(getComputedStyle(document.querySelector('.say p')).fontSize)]")
+        if not fit[0] or fit[1] < 17: small.append(f"{w}px {fit}")
+        for i in range(7): p.locator("#order .chip").nth(i).click()
+        if text(p) != first or not p.is_visible("#order .tip"): slid.append(f"{w}px does not come back")
         c.close()
-    check(S, "one unbroken line joins the idea, every station, every project and the button",
-          stops == 19 and not broken, " | ".join(broken) or f"{stops} stops")
+    check(S, "the order's button is on the first screen of a phone", not low, ", ".join(low))
+    check(S, "nothing under the sentence moves as it grows, and it empties again", not slid, " | ".join(slid[:4]))
+    check(S, "all seven choices fit in the sentence, at a size that reads", not small, " | ".join(small))
 
-    check(S, "no project's name or address sits on a neighbour's branch", not over, " | ".join(over))
-
-    # at an iPhone's sharpness a bend must have no step in it: down each branch the
-    # line's inner edge may slide, never jump
-    c = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, locale="ar-KW", reduced_motion="reduce")
-    p, lab = c.new_page(), c.new_page()
-    p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
-    p.evaluate("document.getElementById('callfab').hidden = true")
-    p.locator(".branch").evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); p.wait_for_timeout(150)
-    jumps = []
-    for k in p.evaluate("[...document.querySelectorAll('.proj .knee')].map(e => { const r = e.getBoundingClientRect(); return [r.left + 18, r.top + 40]; })"):
-        shot = p.screenshot(clip={"x": k[0], "y": k[1], "width": 22, "height": 18})
-        jumps.append(lab.evaluate("""async src => { const i = new Image(); i.src = src; await i.decode();
-          const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0);
-          const d = x.getImageData(0, 0, k.width, k.height).data; let last = null, worst = 0;
-          for (let y = 0; y < k.height; y++) { let e = 0; while (e < k.width && d[(y * k.width + e) * 4 + 2] > 165) e++;
-            if (last !== null) worst = Math.max(worst, Math.abs(e - last)); last = e; } return worst; }""",
-          "data:image/png;base64," + base64.b64encode(shot).decode()))
-    check(S, "the line bends without a step in it", len(jumps) == 4 and max(jumps) <= 2, f"{jumps} device pixels")
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW")
+    p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
+    for k in WAY: p.tap(f".chip[data-need={k}]")
+    at_once, mid = text(p), p.inner_text(".said")
+    p.wait_for_timeout(1200)
+    check(S, "the message is right the moment a choice is pressed, and the sentence is typed after it",
+          at_once == "السلام عليكم، أريد موقعاً وتطبيق جوال." and len(mid) < len(p.inner_text(".said")) == len("أريد موقعاً وتطبيق جوال"), f"{at_once} · {mid} · {p.inner_text('.said')}")
+    told = p.evaluate("[document.querySelector('#order [role=status]').textContent, document.querySelector('.say p').getAttribute('aria-hidden'), [...document.querySelectorAll('.chip[aria-pressed=true]')].map(e => e.dataset.need).join()]")
+    check(S, "a screen reader is told the whole sentence once, and which choices are pressed",
+          told == ["أريد موقعاً وتطبيق جوال.", "true", "web,mobile"], str(told))
+    p.tap(".chip[data-need=web]"); p.wait_for_timeout(700)
+    check(S, "a choice pressed again leaves the message", text(p) == "السلام عليكم، أريد تطبيق جوال.", text(p))
     c.close()
 
-    c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW")
-    p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
-    # the line follows the reader: some of it amber at the top, all of it at the foot
-    far, hues = [], []
-    for frac in (0, .5, 1):
-        p.evaluate("f => scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * f, behavior: 'instant'})", frac); p.wait_for_timeout(150)
-        far.append(p.evaluate("(L => L.reduce((s, e) => s + e.offsetHeight * parseFloat(e.style.getPropertyValue('--go')), 0) / L.reduce((s, e) => s + e.offsetHeight, 0))([...document.querySelectorAll('main .leg, .hero .leg')])"))
-        p.evaluate("document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} })")
-        hues.append(p.evaluate("[...new Set([...document.querySelectorAll('.branch .knee, .branch .drop, .branch .bar-line')].map(e => getComputedStyle(e).color))]"))
-    check(S, "the line fills as the page is read, and is whole at its foot",
-          0 < far[0] < .4 < far[1] < .9 and far[2] == 1, str([round(x, 2) for x in far]))
-    # the crossing was grey and its four branches amber: the bend inside each was missed
-    check(S, "a crossing not reached yet is grey in every piece, and amber once it is",
-          hues[0] == ["rgb(223, 226, 230)"] and hues[2] == ["rgb(242, 178, 74)"], str(hues))
-    c.close()
+    # one amber thing to press at a time: the bar's button is an outline while the page's own
+    # is on the screen
+    c = br.new_context(viewport={"width": 1280, "height": 800}, locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page(); hues = []
+    for url in ("index.html", quote(SERVICES[0]) + "/"):
+        p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200)
+        for sel, block in ((".hero", "start"), ("main .block h2", "start"), (".contact .send", "center")):
+            p.locator(sel).first.evaluate("(e, b) => e.scrollIntoView({block: b, behavior: 'instant'})", block)
+            if sel == "main .block h2": p.evaluate("scrollBy({top: 400, behavior: 'instant'})")
+            p.wait_for_timeout(250)
+            hues.append(p.evaluate("""() => [...document.querySelectorAll('.bar-actions > .btn.primary, .term .send, #ask')].filter(e => { const r = e.getBoundingClientRect();
+              return r.top < innerHeight && r.bottom > document.querySelector('header').offsetHeight * (e.closest('header') ? 0 : 1) && getComputedStyle(e).backgroundColor === 'rgb(242, 178, 74)'; }).length"""))
+    check(S, "one amber button is on the screen at a time", hues == [1] * 6, str(hues))
 
-    c = br.new_context(viewport={"width": 1280, "height": 900}, locale="ar-KW", reduced_motion="reduce")
-    p = c.new_page()
     p.goto(f"{BASE}/nokhatha.html#/register", wait_until="networkidle"); p.wait_for_timeout(250)
     cta = p.evaluate("""(() => { const a = document.querySelector('nav.site a.btn.primary');
       return [a.classList.contains('active'), getComputedStyle(a).backgroundColor, getComputedStyle(a).color]; })()""")
@@ -3243,7 +3168,7 @@ def route_checks(br):
     # focus is proved by pixels, not by a rule that might be overridden
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(250)
     quiet = []
-    for sel in ("#q-name", "#q-type", "#q-msg", ".channel", "a.proj", "#services summary", ".qform .end",
+    for sel in (".chip", "#order .send", "#services summary", "#services .asks .btn", ".work", ".drops summary", ".channel",
                 "nav.site a", ".base .top"):
         el = p.locator(sel).first
         el.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); p.wait_for_timeout(60)
@@ -3254,26 +3179,29 @@ def route_checks(br):
             quiet.append(sel)
     check(S, "keyboard focus shows on every kind of shape", not quiet, ", ".join(quiet))
 
-    # the tools draw with the same line: a share against its cost, to one scale
+    # the app opens on its total, and the total is what stands under it
     p.goto(f"{BASE}/nizam.html"); p.evaluate("""() => { localStorage.setItem('nokhatha-safi-v1', JSON.stringify([
       {ticker: 'NBK', name: 'NBK', qty: 1000, cost: 500, price: 560}, {ticker: 'ZAIN', name: 'ZAIN', qty: 1000, cost: 500, price: 380},
       {ticker: 'KFH', name: 'KFH', qty: 1000, cost: 500, price: 500}]));
       localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify([{id: 'N-1', customer: 'أ', phone: '55550000', address: 'أ', items: 'أ', amount: 8.5, status: 3, courier: ''}])); }""")
     p.goto(f"{BASE}/nizam.html#/position"); p.reload(); p.wait_for_timeout(250)
-    axis = p.evaluate("""() => [...document.querySelectorAll('.held')].map(h => { const a = h.querySelector('.axis').getBoundingClientRect(),
-      c = h.querySelector('circle').getBoundingClientRect(); return [h.querySelector('.pl').textContent,
-        Math.round(((c.left + c.right) / 2 - a.left) / a.width * 100)]; })""")
-    check(S, "a gain runs left of the cost and a loss right, to one scale, and break-even stays on it",
-          axis == [["−120.000", 89], ["+60.000", 31], ["0.000", 50]], str(axis))
     total = p.evaluate("() => ['p-value', 'p-revenue', 'p-net'].map(i => Number(document.getElementById(i).textContent.replace(/,/g, '')))")
-    check(S, "the two lines meet in their sum", abs(total[0] + total[1] - total[2]) < 1e-9 and total[:2] == [1440, 8.5], str(total))
+    check(S, "the app's first figure is the sum of the two under it", abs(total[0] + total[1] - total[2]) < 1e-9 and total[:2] == [1440, 8.5], str(total))
+    c.close()
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page(); quick = []
+    for form, name in (("safi-form", "ticker"), ("del-form", "customer")):
+        p.goto("about:blank"); p.goto(f"{BASE}/nizam.html#/xbrl", wait_until="networkidle"); p.wait_for_timeout(100)
+        p.tap(".plus summary"); p.locator(".plus .sheet a").nth(len(quick)).tap(); p.wait_for_timeout(200)
+        quick.append(p.evaluate("""([f, n]) => { const i = document.activeElement, b = i.getBoundingClientRect(); return i.form && i.form.id === f && i.name === n && b.top > 0 && b.bottom < innerHeight - 90 && !document.getElementById('plus').open; }""", [form, name]))
+    check(S, "a new share or a new order is two presses from any screen, ready to be typed", quick == [True, True], str(quick))
     c.close()
 
 def topbar_checks(br):
-    """The bar (owner's request, 2026-12-22, «improve topbar ux ui»): one line at every
-    width, it says where the reader is, and the phone's menu is the page's own line."""
+    """The bar (owner's requests, 2026-12-22, «improve topbar ux ui» and «improve logo
+    quality»): one line at every width, it says where the reader is, and the logo is sharp."""
     S = "top bar"
-    FIT = """() => { const h = document.querySelector('header'), out = [], seen = e => e.checkVisibility() && e.getBoundingClientRect().width;
+    FIT = """() => { const h = document.querySelector('header'), out = [], seen = e => e.checkVisibility({visibilityProperty: true}) && e.getBoundingClientRect().width;
       const it = [...h.querySelectorAll('.brand, nav.site > a, nav.site > button, .bar-actions > .btn, .menu > summary')].filter(seen).map(e => [e.textContent.trim().slice(0, 12) || 'menu', e.getBoundingClientRect(), e]);
       it.forEach(([n, r, e], i) => { if (r.left < -17 || r.right > innerWidth + 17) out.push(n + ' is off the bar');
         if (!e.matches('.brand') && r.height > 50) out.push(n + ' wraps');
@@ -3284,9 +3212,11 @@ def topbar_checks(br):
     for url, lang in [("index.html", "ar"), ("nokhatha.html", "ar"), ("nizam.html", "ar")] + [(quote(s) + "/", l) for s in SERVICES for l in ("ar", "en")]:
         p.goto(f"{BASE}/{url}", wait_until="load"); p.evaluate("l => localStorage.setItem('alm-lang', l)", lang); p.reload(wait_until="load")
         for w in (320, 360, 390, 640, 641, 680, 740, 800, 900, 1280):
-            p.set_viewport_size({"width": w, "height": 700}); p.wait_for_timeout(20); seen += 1
-            bad += [f"{unquote(url)} {lang} {w}px: {x}" for x in p.evaluate(FIT)]
-    check(S, "the bar is one line at every width, in both languages", seen == 110 and not bad, " | ".join(bad[:4]))
+            p.set_viewport_size({"width": w, "height": 700})
+            for y in (0, 900):          # full at the top, compact once the page has scrolled
+                p.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y); p.wait_for_timeout(30); seen += 1
+                bad += [f"{unquote(url)} {lang} {w}px at {y}: {x}" for x in p.evaluate(FIT)]
+    check(S, "the bar is one line at every width, in both languages", seen == 220 and not bad, " | ".join(bad[:4]))
     p.evaluate("localStorage.removeItem('alm-lang')")
 
     p.set_viewport_size({"width": 1280, "height": 800}); p.goto(f"{BASE}/index.html", wait_until="networkidle")
@@ -3295,21 +3225,19 @@ def topbar_checks(br):
     for sel in (None, "#services", "#process", "#work"):
         p.evaluate("s => scrollTo({top: s ? document.querySelector(s).getBoundingClientRect().top + scrollY - 120 : 0, behavior: 'instant'})", sel); p.wait_for_timeout(120)
         trail.append(p.evaluate(HERE))
-    check(S, "a dot under its name marks the section being read", trail == [[], ["خدماتنا"], ["كيف نعمل"], ["أعمالنا"]], str(trail))
+    check(S, "a line under its name marks the section being read", trail == [[], ["خدماتنا"], ["كيف نعمل"], ["أعمالنا"]], str(trail))
     c.close()
 
     c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
     p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle")
     p.evaluate("scrollTo({top: document.querySelector('#process').getBoundingClientRect().top + scrollY - 100, behavior: 'instant'})"); p.wait_for_timeout(150)
     p.locator(".menu > summary").click(); p.wait_for_timeout(200)
-    m = p.evaluate("""() => { const box = e => e.getBoundingClientRect(), leg = document.querySelector('.menu .leg'), l = box(leg), s = getComputedStyle(leg, '::after'), b = box(leg.querySelector('.end'));
-      const stops = [...leg.querySelectorAll('.stop')], mid = e => { const r = box(e), q = getComputedStyle(e, '::before'); return r.left + parseFloat(q.left) + 11; };
-      return {icon: box([...document.querySelectorAll('.menu > summary .ic')].find(e => e.checkVisibility())).left, x: l.left + parseFloat(s.left) + 4, xs: stops.map(mid), from: l.top + parseFloat(s.top), first: box(stops[0]).top + box(stops[0]).height / 2,
-        to: l.bottom - parseFloat(s.bottom), end: [b.top, b.bottom], here: stops.filter(e => getComputedStyle(e, '::before').backgroundColor === 'rgb(242, 178, 74)').map(e => e.firstChild.textContent.trim()), low: b.bottom}; }""")
-    check(S, "the menu is the line: every station on it, and it runs into the button",
-          len(m["xs"]) == 5 and all(abs(x - m["x"]) < 1 for x in m["xs"]) and abs(m["from"] - m["first"]) < 1.5
-          and m["end"][0] < m["to"] < m["end"][1] and m["low"] < 844, str(m))
-    check(S, "the menu fills the station the reader is at", m["here"] == ["كيف نعمل"], str(m["here"]))
+    m = p.evaluate("""() => { const box = e => e.getBoundingClientRect(), go = [...document.querySelectorAll('.menu .go')];
+      return {icon: box([...document.querySelectorAll('.menu > summary .ic')].find(e => e.checkVisibility())).left, rows: go.map(e => e.getAttribute('href')),
+        order: go.map(e => box(document.querySelector(e.getAttribute('href'))).top), here: go.filter(e => getComputedStyle(e).color === 'rgb(242, 178, 74)').map(e => e.firstChild.textContent.trim()), low: box(document.querySelector('.menu .send')).bottom}; }""")
+    check(S, "the menu names the page's sections in their order, and its button is on the screen",
+          len(m["rows"]) == 5 and m["order"] == sorted(m["order"]) and m["low"] < 844, str(m))
+    check(S, "the menu's section being read is in amber", m["here"] == ["كيف نعمل"], str(m["here"]))
     # its lines begin 4 of its 24 units in from its box, and it is the lines that are seen
     check(S, "the menu's icon ends on the page's own edge", abs(m["icon"] + 4 * 28 / 24 - 20) <= 1.5, f'{m["icon"]}px')
     clear = {}
@@ -3320,6 +3248,32 @@ def topbar_checks(br):
     c.close()
     back = {f: re.findall(r'<a class="brand" href="([^"]+)"', (ROOT / f).read_text()) for f in ("nizam.html", "admin.html")}
     check(S, "the tools' and the console's mark leads back to the portal", all(v == ["nokhatha.html"] for v in back.values()), str(back))
+
+    # the logo on the page is lines taken from the owner's picture (design/logo_trace.py): laid
+    # over it, every letter is where it was. Its scan lines are ten of its units apart, and
+    # between the widths where that is a whole number of a sharp screen's pixels some
+    # letters came out striped and some solid
+    c = br.new_context(viewport={"width": 1280, "height": 800}, locale="ar-KW", reduced_motion="reduce"); p = c.new_page()
+    p.goto(f"{BASE}/index.html", wait_until="networkidle")
+    same = p.evaluate("""async () => { const W = 1672, H = 941, load = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+      const from = (await (await fetch('almuhallab-code.svg')).text()).match(/data-from="([^"]+)"/)[1].split(' ').map(Number);
+      const mask = draw => { const k = document.createElement('canvas'); k.width = W; k.height = H; const x = k.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); draw(x);
+        const d = x.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = Math.max(d[4 * i], d[4 * i + 1], d[4 * i + 2]) > 128 ? 1 : 0; return m; };
+      const a = await load('banner.png'), b = await load('almuhallab-code.svg'), A = mask(x => x.drawImage(a, 0, 0)), B = mask(x => x.drawImage(b, ...from));
+      const near = (m, i) => { for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) if (m[i + y * W + x]) return true; };
+      let ink = 0, lost = 0, extra = 0; for (let i = W; i < A.length - W; i++) { ink += A[i]; if (A[i] && !near(B, i)) lost++; if (B[i] && !near(A, i)) extra++; } return [ink, lost, extra]; }""")
+    check(S, "the drawn logo is the owner's picture, letter for letter", same[0] > 100000 and same[1] + same[2] < 150, f"{same[0]} pixels of ink, {same[1]} missing and {same[2]} added by more than one pixel")
+    size = {}
+    for url in ("index.html", quote(SERVICES[0]) + "/", "coming-soon.html"):
+        p.goto(f"{BASE}/{url}", wait_until="networkidle")
+        for w in (320, 375, 390, 430, 641, 700, 800, 900, 1024, 1280, 1920):
+            p.set_viewport_size({"width": w, "height": 800})
+            for y in (0, 900):
+                p.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y); p.wait_for_timeout(25)
+                for r_ in p.evaluate("[...document.querySelectorAll('.logo')].map(e => { const s = getComputedStyle(e); return [parseFloat(s.width), parseFloat(s.height)]; })"):
+                    size.setdefault(tuple(r_), f"{unquote(url)} {w}px")
+    check(S, "the logo is only shown at widths where its lines come out even", set(size) == {(256, 72), (192, 54), (128, 36)}, str(size))
+    c.close()
 
 def screen_checks(br):
     """What the CSS review found by looking (owner's request, 2026-12-22, «improve css»)."""
@@ -3338,24 +3292,26 @@ def screen_checks(br):
         p.goto(f"{BASE}/{url}", wait_until="load"); p.wait_for_timeout(500); moved[unquote(url)] = round(p.evaluate("__cls"), 3); c.close()
     check(S, "nothing jumps while a page loads on a slow phone", max(moved.values()) < .05, str(moved))
 
-    # ── the tab line
+    # ── the tabs: the one pressed is the one that is lit, and every name has room
     c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW", reduced_motion="reduce"); p = c.new_page()
     p.goto(f"{BASE}/nizam.html"); p.evaluate(seed); p.reload(); p.wait_for_timeout(200)
     off, tight = [], []
-    for w in (320, 360, 390, 1280):
-        p.set_viewport_size({"width": w, "height": 844})
-        for i in range(5):
-            p.locator("nav.tabs button").nth(i).click(); p.wait_for_timeout(40)
-            d, edge, gap = p.evaluate("""() => { const n = document.querySelector('nav.tabs'), r = n.getBoundingClientRect(), b = n.querySelector('.on').getBoundingClientRect();
-              const ink = [...n.children].map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
-              return [Math.abs(r.right - parseFloat(getComputedStyle(n, '::after').right) - (b.left + b.width / 2)), innerWidth - ink[0].right, Math.min(...ink.slice(1).map((q, k) => ink[k].left - q.right))]; }""")
-            if d > 1: off.append(f"{w}px tab {i}: {d:.0f}px")
+    for w, names in ((320, 4), (360, 4), (390, 4), (641, 5), (1280, 5)):
+        p.set_viewport_size({"width": w, "height": 844}); tabs = p.locator("nav.tabs button:visible")
+        if tabs.count() != names: off.append(f"{w}px has {tabs.count()} tabs")
+        for i in range(names):
+            tabs.nth(i).click(); p.wait_for_timeout(40)
+            lit, edge, gap = p.evaluate("""k => { const n = document.querySelector('nav.tabs'), b = [...n.querySelectorAll('button')].filter(e => e.checkVisibility());
+              const ink = b.map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+              return [b.findIndex(e => e.classList.contains('on') && e.getAttribute('aria-current') === 'page') === k && n.querySelectorAll('.on').length === 1 && document.getElementById('tab-' + b[k].dataset.tab).checkVisibility(),
+                innerWidth - ink[0].right, Math.min(...ink.slice(1).map((q, j) => ink[j].left - q.right))]; }""", i)
+            if not lit: off.append(f"{w}px tab {i}")
             if edge < 7.5 or gap < 5: tight.append(f"{w}px tab {i}: edge {edge:.0f}, gap {gap:.0f}")
-    check(S, "the black station stops on the tab that was pressed", not off, " | ".join(off[:4]))
+    check(S, "the tab that was pressed is the one lit, with its screen", not off, " | ".join(off[:4]))
     check(S, "a tab's name is clear of the screen's edge and of its neighbour", not tight, " | ".join(tight[:4]))
     held = {}
     for name, w, h in (("phone", 390, 844), ("phone on its side", 844, 390), ("desktop", 1280, 700)):
-        p.set_viewport_size({"width": w, "height": h}); p.locator("nav.tabs button").nth(0).click(); p.wait_for_timeout(80); p.evaluate("scrollTo({top: 400, behavior: 'instant'})"); p.wait_for_timeout(80)
+        p.set_viewport_size({"width": w, "height": h}); p.locator("nav.tabs button").first.click(); p.wait_for_timeout(80); p.evaluate("scrollTo({top: 400, behavior: 'instant'})"); p.wait_for_timeout(80)
         held[name] = p.evaluate("""() => { const v = e => { const r = e.getBoundingClientRect(); return r.bottom > 1 && r.top < innerHeight - 1; }; return [v(document.querySelector('header')), v(document.querySelector('nav.tabs'))]; }""")
     check(S, "on a phone the header leaves with the page and the tabs stay in reach",
           held == {"phone": [False, True], "phone on its side": [False, True], "desktop": [True, True]}, str(held))
@@ -3430,34 +3386,6 @@ def screen_checks(br):
     check(S, "a minus stands before its figure, in a field and in a sentence, and so does a phone number's plus", not behind, " | ".join(behind[:4]))
     check(S, "no line opens with a dash or a dot", not opens, " | ".join(opens[:4]))
 
-    # ── a line drawn in pieces shows no joints at the pixel ratios of laptops (1.25, 1.5) and of many Android
-    # phones (2.625): four pale hairlines crossed the tabs' line, and one the first corner of the company page
-    SEAM = """async ([src, dpr]) => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'), W = k.width = i.width, H = k.height = i.height, x = k.getContext('2d'); x.drawImage(i, 0, 0);
-      const d = x.getImageData(0, 0, W, H).data, off = (a, b) => { const o = (b * W + a) * 4; return Math.abs(d[o] - 242) + Math.abs(d[o + 1] - 178) + Math.abs(d[o + 2] - 74); }; let seams = 0, amber = 0;
-      for (const turn of [0, 1]) { const at = (a, b) => turn ? off(b, a) : off(a, b), A = turn ? H : W, B = turn ? W : H;
-        for (let b = 2; b < B - 2; b++) { let run = 0; for (let a = 0; a <= A; a++) { if (a < A && at(a, b) < 12) amber++;
-          if (a < A && at(a, b) > 16 && at(a, b - 2) < 12 && at(a, b + 2) < 12) run++; else { if (run >= 5 * dpr) seams++; run = 0; } } } }
-      return [seams, amber]; }"""
-    # and between two stations every row of the picture is one colour from end to end: pieces laid over
-    # each other hide the gap, but paint their half-covered edge twice and leave a tick instead
-    EVEN = """async ([src, mid, dpr]) => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'), W = k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0);
-      const d = new Uint32Array(x.getImageData(0, 0, W, i.height).data.buffer); mid.sort((a, b) => a - b); let odd = 0;
-      for (let g = 1; g < mid.length; g++) { const a = Math.round((mid[g - 1] + 14) * dpr), b = Math.round((mid[g] - 14) * dpr);
-        for (let r = Math.round(12 * dpr); r < 44 * dpr; r++) for (let c = a + 1; c < b; c++) if (d[r * W + c] !== d[r * W + a]) { odd++; break; } } return odd; }"""
-    joints, least = [], []
-    for dpr, w in ((1.25, 1280), (1.5, 1366), (2.625, 412)):
-        d = br.new_context(viewport={"width": w, "height": 844}, device_scale_factor=dpr, reduced_motion="reduce", locale="ar-KW", service_workers="block"); q = d.new_page()
-        for url, part in (("nizam.html#/xbrl", "nav.tabs"), ("index.html", "main .turn"), ("index.html", "main .branch")):
-            q.goto(f"{BASE}/{url}"); q.wait_for_timeout(120); r = q.locator(part).first.evaluate("e => { const r = e.getBoundingClientRect(); return [r.top + scrollY, r.height]; }")
-            shot = q.screenshot(full_page=part != "nav.tabs", clip={"x": 0, "y": max(0, r[0] - 10), "width": w, "height": r[1] + (10 if part == "nav.tabs" else 20)})
-            seams, amber = q.evaluate(SEAM, ["data:image/png;base64," + base64.b64encode(shot).decode(), dpr]); least.append(amber)
-            if seams: joints.append(f"{part} at {dpr}x: {seams}")
-            if part == "nav.tabs":
-                mid = q.locator("nav.tabs button").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; })")
-                odd = q.evaluate(EVEN, ["data:image/png;base64," + base64.b64encode(shot).decode(), mid, dpr])
-                if odd: joints.append(f"{part} at {dpr}x: {odd} uneven rows")
-        d.close()
-    check(S, "a line drawn in pieces shows no joints, on a laptop's screen or an Android phone's", not joints and min(least) > 900, f"{joints} {least}")
     CUT = r"""() => { const k = document.createElement('canvas').getContext('2d'), out = [];
       document.querySelectorAll('input, select').forEach(e => { if (!e.checkVisibility() || /checkbox|file|date|password/.test(e.type)) return; const s = getComputedStyle(e); k.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
         const room = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), t = e.tagName === 'SELECT' ? [...e.options].map(o => o.text) : [e.value || e.placeholder];
@@ -3526,20 +3454,17 @@ def screen_checks(br):
     uneven = [f"{k} at {w}px: {list(v.values())}" for (w, k), v in kinds.items() if len(v) > 1]
     check(S, "a button and an icon are the same on every page", len(kinds) == 6 and not uneven, " | ".join(uneven[:3]))
 
-    # ── a service page starts where the company page does, and uses the width it has
-    gap = {}
-    for w in (390, 1280):
-        p.set_viewport_size({"width": w, "height": 900})
-        for url in ("index.html", quote(SERVICES[0]) + "/"):
-            p.goto(f"{BASE}/{url}", wait_until="load"); gap[w, url[:5]] = p.evaluate("(document.querySelector('main h2').getBoundingClientRect().top - document.querySelector('.start .stop').getBoundingClientRect().bottom)")
-    check(S, "the first heading stands as far below «فكرتك» on a service page as at home",
-          all(abs(gap[w, "index"] - gap[w, quote(SERVICES[0])[:5]]) < 2 for w in (390, 1280)), str(gap))
+    # ── a service page's first screen has its order button too, and on a wide screen what the
+    # service looks like stands beside its words
     beside = []
     for s in SERVICES:
-        p.goto(f"{BASE}/{quote(s)}/", wait_until="load")
-        a, b = [p.locator(x).first.bounding_box() for x in (".what .stops", ".what > .scene, .what > .chat")]
-        if not (b["x"] + b["width"] < a["x"] and abs(a["y"] - b["y"]) < 40): beside.append(s)
-    check(S, "on a wide screen the drawing stands beside its list, not over it", not beside, str(beside))
+        p.set_viewport_size({"width": 390, "height": 844}); p.goto(f"{BASE}/{quote(s)}/", wait_until="load")
+        low = p.evaluate("document.getElementById('ask').getBoundingClientRect().bottom")
+        p.set_viewport_size({"width": 1280, "height": 900}); p.wait_for_timeout(60)
+        a, b = [p.locator(x).bounding_box() for x in (".duo > :first-child", ".duo > .card")]
+        level = abs(a["y"] + a["height"] / 2 - b["y"] - b["height"] / 2)
+        if low > 844 or not b["x"] + b["width"] < a["x"] or level > 2: beside.append(f"{s}: {low:.0f} {level:.0f}")
+    check(S, "a service page opens on its order button, and on a wide screen the drawing stands beside the words", not beside, " | ".join(beside))
     c.close()
 
 def colour_checks(br):
@@ -3588,7 +3513,7 @@ def colour_checks(br):
         faint.extend(f"{where} {d}" for d in dim)
 
     p.goto(f"{BASE}/index.html", wait_until="networkidle")
-    p.evaluate("document.querySelectorAll('details.row').forEach(d => { d.removeAttribute('name'); d.open = true; })")
+    p.evaluate("document.querySelectorAll('main details').forEach(d => { d.removeAttribute('name'); d.open = true; })")
     p.wait_for_timeout(300); look("home")
     for url in ("coming-soon.html", "nokhatha.html", "nokhatha.html#/register", "nokhatha.html#/pricing"):
         p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200); look(url)
@@ -3605,7 +3530,7 @@ def colour_checks(br):
         look(tab)
         if tab == "delivery":
             looks = p.eval_on_selector_all(".amount + *", """n => n.map(e => e.className + ' ' + e.querySelectorAll('.past').length
-              + ' ' + ((e.querySelector('.now') || e).textContent))""")
+              + ' ' + e.textContent.trim())""")
     for slug in SERVICES:
         p.goto(f"{BASE}/{quote(slug)}/", wait_until="networkidle"); p.wait_for_timeout(120); look(slug)
     p.goto(f"{BASE}/admin.html", wait_until="networkidle")
@@ -3620,7 +3545,7 @@ def colour_checks(br):
     check(S, "every word reads at 4.5:1 or better on what is behind it", not faint, " | ".join(faint[:5]))
     # an order stands at one of four stops, or was called off: never by colour alone
     check(S, "the five order states are told apart by where the order stands",
-          sorted(looks) == ["status off 0 ملغي", "track 0 جديد", "track 1 قيد التحضير", "track 2 في الطريق", "track 3 تم التسليم"], str(looks))
+          sorted(looks) == ["at 0 جديد", "at 1 قيد التحضير", "at 2 في الطريق", "at 3 تم التسليم", "status off 0 ملغي"], str(looks))
     icon = (ROOT / "icon.svg").read_text()
     check(S, "the النوخذة app icon wears the logo's black and amber",
           set(re.findall(r"#[0-9a-f]{6}", icon)) == {"#000000", "#f2b24a"}, str(set(re.findall(r"#[0-9a-f]{3,6}", icon))))
@@ -3664,9 +3589,9 @@ def flow_checks(br):
           short == [["password", "8 أحرف على الأقل"]], str(short))
 
     go("nizam.html#/position")
-    zero = p.eval_on_selector("#p-pl", "e=>[e.textContent, e.closest('b').className]")
-    check(S, "an empty portfolio shows neither a gain nor a loss", zero == ["0.000", ""], str(zero))
-    check(S, "an empty system says where to begin", p.is_visible("#pos-start a[href='#/safi']"))
+    zero = [p.inner_text("#p-net"), p.locator("#p-pl").count()]
+    check(S, "an empty portfolio shows neither a gain nor a loss", zero == ["0.000", 0], str(zero))
+    check(S, "an empty system says where to begin", p.is_visible("#pos-start") and p.is_visible(".quick a[href='#/safi']"))
     p.evaluate("scrollTo(0, 9999)"); p.tap("nav.tabs button[data-tab=safi]"); p.wait_for_timeout(120)
     check(S, "a tab opens at its own top", p.evaluate("scrollY") == 0, str(p.evaluate("scrollY")))
     check(S, "with nothing to export yet, export and print are not offered", not p.is_visible("#safi-export"))
@@ -3716,7 +3641,15 @@ def flow_checks(br):
           store("nokhatha-delivery-orders-v1")[0]["courier"] == "سالم")
 
     go("nizam.html#/xbrl")
+    # a phone shows the filing as six names, the first of them open, each with its total
+    parts = p.eval_on_selector_all("#xbrl-form .part", "n => n.map(d => [d.open, (d.querySelector('.v') || {}).textContent || ''])")
+    check(S, "on a phone the filing is a list of six parts, the first open and the rest showing their totals",
+          parts == [[True, ""]] + [[False, "0.000"]] * 5, str(parts))
+    p.locator("#xbrl-form .part").nth(1).locator("summary").tap(); p.wait_for_timeout(120)
     p.fill("#xbrl-form [name=entity]", "شركة المهلب"); p.fill("#xbrl-form [name=cash]", "5000")
+    p.locator("#xbrl-form .part").nth(1).locator("summary").tap()
+    check(S, "a part folded again says what was put in it",
+          p.locator("#xbrl-form .part").nth(1).evaluate("d => [d.open, d.querySelector('.v').textContent, d.querySelector('.v').checkVisibility()]") == [False, "5,000.000", True])
     p.select_option("#xbrl-form [name=legal]", "kscc"); p.wait_for_timeout(450)
     go("nizam.html#/xbrl")
     kept = p.eval_on_selector("#xbrl-form", "f=>[f.entity.value, f.cash.value, f.legal.value, f.currentAssets.value]")
@@ -3724,7 +3657,7 @@ def flow_checks(br):
           kept == ["شركة المهلب", "5000", "kscc", "5,000.000"], str(kept))
     p.locator("#xbrl-validate").tap(); p.locator("button[data-goto=capital]").tap(); p.wait_for_timeout(150)
     spot = p.eval_on_selector("#xbrl-form [name=capital]", "e=>[document.activeElement === e, e.getBoundingClientRect().top > 80 && e.getBoundingClientRect().bottom < 770]")
-    check(S, "a finding leads to the field it is about", spot == [True, True], str(spot))
+    check(S, "a finding opens the part it is about and leads to its field", spot == [True, True], str(spot))
     p.evaluate("scrollTo(0, 0)"); p.evaluate("document.getElementById('xbrl-clear').click()"); p.wait_for_timeout(60)
     cleared = [p.input_value("#xbrl-form [name=entity]"), store("nokhatha-xbrl-draft-v1")]
     p.tap("#toast button"); p.wait_for_timeout(60)
@@ -3765,14 +3698,15 @@ def flow_checks(br):
     want = p.evaluate("Nokhatha.totals()")
     go("nokhatha.html#/dashboard")
     line = p.eval_on_selector_all("#mcp-grid-dash .now", "n=>n.map(e=>e.innerText)")
+    top = p.inner_text("#mcp-grid-dash .sum .big")
     check(S, "the dashboard's figures are the tools' own",
-          p.is_visible("#mcp-grid-dash") and len(line) == 4 and f"{want['netWorth']:,.3f}" in line[0] and f"{want['portfolio']['value']:,.3f}" in line[1]
-          and line[2].startswith("1 قيد التنفيذ") and "تقرير واحد" in line[3], str(line))
+          p.is_visible("#mcp-grid-dash") and len(line) == 3 and top == f"{want['netWorth']:,.3f}" and f"{want['portfolio']['value']:,.3f}" in line[0]
+          and line[1].startswith("1 قيد التنفيذ") and "تقرير واحد" in line[2], f"{top} {line}")
     p.evaluate("""() => { localStorage.setItem('nokhatha-safi-v1', JSON.stringify([{ticker: '<img src=x>', qty: '<b>', price: 'Infinity'}, null, 7]));
       localStorage.setItem('nokhatha-delivery-orders-v1', '{"a":1}'); localStorage.setItem('nokhatha-xbrl-reports-v1', 'not json'); }""")
     go("nokhatha.html#/dashboard")
     check(S, "tampered records neither break the dashboard nor reach it as markup",
-          p.locator("#mcp-grid-dash a.unit").count() == 4 and p.locator("#mcp-grid-dash img").count() == 0
+          p.locator("#mcp-grid-dash .unit a").count() == 3 and p.locator("#mcp-grid-dash img").count() == 0
           and "NaN" not in p.inner_text("#mcp-grid-dash"))
     check(S, "none of this raised an error", not errs, str(errs[:2]))
     c.close()
@@ -3786,15 +3720,19 @@ def journey_checks(br):
     p = c.new_page()
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
 
+    # at the top the order card is on the screen and the bar holds the logo and the menu; once
+    # it has gone the button joins them, with the logo smaller
     bar = {}
-    for w in (320, 360, 390):
-        p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(80)
-        bar[w] = p.evaluate("""(() => {
-          const b = ['header .logo', '.bar-actions .btn', '.menu summary'].map(q =>
-            document.querySelector(q).getBoundingClientRect());
-          return b[0].left >= b[1].right && b[1].left >= b[2].right && b[2].left >= 0
-            && b[1].height <= 56 && document.documentElement.scrollWidth === innerWidth; })()""")
-    check(S, "the phone bar holds logo, action and menu on one line", all(bar.values()), str(bar))
+    for y in (0, 1500):
+        p.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y); p.wait_for_timeout(120)
+        for w in (320, 360, 390):
+            p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(80)
+            bar[y, w] = p.evaluate("""(() => {
+              const b = ['header .logo', '.bar-actions > .btn', '.menu summary'].map(q => document.querySelector(q)).filter(e => e.checkVisibility({visibilityProperty: true})).map(e => e.getBoundingClientRect());
+              return [b.length, b.every((r, i) => !i || r.right <= b[i - 1].left) && b.at(-1).left >= 0 && b.every(r => r.height <= 56) && document.documentElement.scrollWidth === innerWidth]; })()""")
+    check(S, "the phone bar is one line: logo and menu at the top, and the button between them once the order has gone",
+          all(v == [2 if y == 0 else 3, True] for (y, _), v in bar.items()), str(bar))
+    p.evaluate("scrollTo({top: 0, behavior: 'instant'})"); p.wait_for_timeout(100)
 
     p.tap(".menu summary"); p.wait_for_timeout(100)
     full = p.evaluate("""(() => { const n = document.querySelector('.menu nav').getBoundingClientRect();
@@ -3827,22 +3765,15 @@ def journey_checks(br):
     check(S, "each footer service link opens that service, on screen",
           len(links) == 7 and not wrong, " | ".join(wrong) or f"{len(links)} links")
 
-    # asked for from inside a service, the form already knows which one
-    p.evaluate("window.__sent = null; window.open = u => { window.__sent = u; }")
-    kinds = []
-    for i in range(p.locator("#services .ask").count()):
-        d = p.locator("#services details").nth(i)
-        d.evaluate("e => { e.open = true; }")
-        want = d.locator(".ask").get_attribute("data-type")
-        d.locator(".ask").tap(); p.wait_for_timeout(60)
-        kinds.append((want, p.input_value("#q-type")))
-    check(S, "ordering from a service fills in the project type",
-          len(kinds) == 7 and len({k for k, _ in kinds}) == 7 and all(a == b for a, b in kinds), str(kinds))
-    p.fill("#q-name", "اختبار الموقع"); p.fill("#q-msg", "مشروع تجريبي للاختبار الآلي فقط.")
-    p.tap(".qform .end"); p.wait_for_timeout(700)
-    sent = unquote(p.evaluate("window.__sent") or "")
-    check(S, "the form sends without an email, and does not print an empty one",
-          "نوع المشروع: لعبة" in sent and "البريد" not in sent, sent)
+    # asked for from inside a service, the order already names it
+    p.goto("about:blank"); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
+    asked = []
+    for i in range(7):
+        d = p.locator("#services details").nth(i); d.locator("summary").tap(); p.wait_for_timeout(60)
+        want = d.locator(".asks .ink").get_attribute("data-need"); d.locator(".asks .ink").tap(); p.wait_for_timeout(100)
+        asked.append(p.evaluate("""k => { const c = document.querySelector('.chip[data-need=' + k + ']'), t = document.getElementById('order').getBoundingClientRect().top;
+          return [c.getAttribute('aria-pressed'), document.querySelector('.said').textContent.includes(c.dataset.say), t > 50 && t < 160]; }""", want))
+    check(S, "ordering from a service writes it into the order, and shows it", asked == [["true", True, True]] * 7, str(asked))
 
     p.goto(f"{BASE}/index.html#svc-design", wait_until="networkidle"); p.reload(); p.wait_for_timeout(300)
     check(S, "a shared link to one service opens it",
@@ -3874,55 +3805,46 @@ def ux_checks(br):
         return c, p
 
     c, p = open_at(390, "index.html", False)
-    said, cards = p.evaluate("() => [document.querySelector('#own .sub').textContent, document.querySelectorAll('#own .proj').length]")
-    check(S, "the number of projects said is the number shown", "أربعة" in said and cards == 4, f"{said!r} · {cards} projects")
-    check(S, "the form does not choose a project type for the visitor",
-          p.input_value("#q-type") == "لم أحدد بعد", p.input_value("#q-type"))
-    beside = p.evaluate("""() => [...document.querySelectorAll('#services summary')].filter(s => {
-      const h = s.querySelector('h3').getBoundingClientRect(), e = s.querySelector('small').getBoundingClientRect();
-      return e.top < h.bottom - 2 || Math.abs(e.right - h.right) > 1; }).length""")
-    check(S, "on a phone a service's English name sits under its Arabic one", beside == 0, f"{beside} beside it")
+    said, cards = p.evaluate("() => [document.querySelector('#own .sub').textContent, document.querySelectorAll('#own .work').length]")
+    check(S, "the number of businesses said is the number shown", "أربعة" in said and cards == 4, f"{said!r} · {cards}")
+    check(S, "nothing is chosen for the visitor", p.locator(".chip[aria-pressed=true]").count() == 0
+          and p.locator(".chip").count() == 7 and "موقع" not in unquote(p.get_attribute("#order .send", "href")).replace("موقعكم", ""), unquote(p.get_attribute("#order .send", "href")))
+    broken = p.eval_on_selector_all("#services h3", """n => n.filter(e => { const g = document.createRange(); g.selectNodeContents(e);
+      return new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 2; }).map(e => e.textContent)""")
+    check(S, "on a phone a service's name takes two lines at most", not broken, str(broken))
     c.close()
 
     # one distance between sections. A phone had three: 72, 56 and 40px
     uneven = []
     for w, want in ((390, 56), (1280, 80)):
         c, p = open_at(w, "index.html", False)
-        # each section keeps its distance inside itself, so the line runs through it unbroken
-        gaps = p.evaluate("""() => [...document.querySelectorAll('main .block')].map(b =>
-          Math.round(b.querySelector('h2.section').getBoundingClientRect().top - b.getBoundingClientRect().top))""")
+        gaps = p.evaluate("""() => { const box = e => [...e.children].filter(k => k.getClientRects().length).map(k => k.getBoundingClientRect());
+          const all = [document.querySelector('.hero .inner'), ...document.querySelectorAll('main .block')].map(box);
+          return all.slice(1).map((b, i) => Math.round(Math.min(...b.map(r => r.top)) - Math.max(...all[i].map(r => r.bottom)))); }""")
         if len(gaps) != 5 or any(abs(g - want) > 1 for g in gaps): uneven.append(f"{w}px wants {want}: {gaps}")
         c.close()
     check(S, "every section starts the same distance below the last", not uneven, " | ".join(uneven))
 
-    c, p = open_at(1280, "nokhatha.html", False)
-    cards = p.evaluate("""() => [...document.querySelectorAll('#mcp-grid-home .card')].map(e =>
-      [e.getAttribute('href'), Math.round(e.querySelector('p').getBoundingClientRect().right)])""")
-    check(S, "each service on the portal opens its own tool",
-          [h for h, _ in cards] == [f"nizam.html#/{t}" for t in ("position", "safi", "delivery", "xbrl")], str(cards))
-    check(S, "the portal's four descriptions start on one edge",
-          len(cards) == 4 and len({y for _, y in cards}) == 1, str([y for _, y in cards]))
-    c.close()
-
-    # the figures fill their row, and a list of orders reads down in columns
-    gaps, ragged = [], []
-    for w in (390, 768, 1280):
-        for tab in ("safi", "delivery"):
+    # the figure a screen is for fits its black card at any size, and a list of orders reads
+    # down in columns
+    tight, ragged = [], []
+    for w in (320, 390, 768, 1280):
+        for tab, big in (("position", "#p-net"), ("safi", "#s-value"), ("delivery", "#s-revenue")):
             c, p = open_at(w, f"nizam.html#/{tab}")
-            free = p.evaluate("""() => { const g = document.querySelector('.tab.on .tiles'), box = g.getBoundingClientRect();
-              const rows = {}; [...g.children].forEach(e => { const r = e.getBoundingClientRect();
-                rows[Math.round(r.top)] = Math.min(rows[Math.round(r.top)] ?? 1e9, r.left); });
-              return Object.values(rows).map(l => Math.round(l - box.left)); }""")
-            if not free or max(free) > 1: gaps.append(f"{w}px {tab} {free}")
+            if tab == "safi":
+                p.evaluate("localStorage.setItem('nokhatha-safi-v1', JSON.stringify([{ticker: 'NBK', name: 'الوطني', qty: 12345678, cost: 950, price: 99999}]))"); p.evaluate("dispatchEvent(new StorageEvent('storage', {key: 'nokhatha-safi-v1'}))"); p.wait_for_timeout(100)
+            fit = p.evaluate("""q => { const e = document.querySelector(q), card = e.closest('.sum'), s = getComputedStyle(card), g = document.createRange(); g.selectNodeContents(e);
+              const r = g.getBoundingClientRect(), low = e.getBoundingClientRect().bottom, b = card.getBoundingClientRect(), dl = card.querySelector('dl').getBoundingClientRect();
+              return [r.left >= b.left + parseFloat(s.paddingLeft) - 1 && r.right <= b.right - parseFloat(s.paddingRight) + 2 && (dl.top >= low - 1 || dl.right <= r.left), parseFloat(getComputedStyle(e).fontSize)]; }""", big)
+            if not fit[0] or not 24 <= fit[1] <= 60: tight.append(f"{w}px {tab} {fit}")
             if tab == "delivery":
-                cols = p.evaluate("""() => { const o = [...document.querySelectorAll('.order')];
-                  const at = (s, k) => new Set(o.map(e => Math.round(e.querySelector(s).getBoundingClientRect()[k]))).size;
-                  return [o.length, at('.amount', innerWidth > 900 ? 'right' : 'left'), at('.track, .status', 'right'),
-                          document.querySelectorAll('.who > span:not(:has(a))').length]; }""")
-                if cols != [4, 1, 1, 3]: ragged.append(f"{w}px {cols}")
+                cols = p.evaluate("""() => { const o = [...document.querySelectorAll('.order')], at = (s, k) => new Set(o.map(e => Math.round(e.querySelector(s).getBoundingClientRect()[k]))).size;
+                  return [o.length, at('.who', 'right'), at('.amount', 'left'), at('.at, .status', 'right'), document.querySelectorAll('.who > span:not(:has(a))').length]; }""")
+                n = 1 if w < 768 else 2
+                if cols != [4, n, n, n, 3]: ragged.append(f"{w}px {cols}")
             c.close()
-    check(S, "a row of figures leaves no empty place", not gaps, " | ".join(gaps))
-    check(S, "amounts and states line up from order to order", not ragged, " | ".join(ragged))
+    check(S, "the figure a screen opens on fits its card, whatever it comes to", not tight, " | ".join(tight))
+    check(S, "names, amounts and states line up from order to order", not ragged, " | ".join(ragged))
 
     # an iPhone: held sideways its notch takes 59px off each side; in the installed
     # app the clock takes 59 off the top. Nothing with words or a control goes there
@@ -3933,7 +3855,7 @@ def ux_checks(br):
             c, p = open_at(w, url)
             c.new_cdp_session(p).send("Emulation.setSafeAreaInsetsOverride", {"insets": cut}); p.set_viewport_size({"width": w, "height": h}); p.wait_for_timeout(200)
             n = p.evaluate("""([side, top]) => [...document.querySelectorAll('header *, main *, .hero *, footer *, nav.tabs *')].filter(e => {
-              if (!e.getBoundingClientRect().height || e.closest('details:not([open]) > :not(summary)')) return false;
+              if (!e.getBoundingClientRect().height || e.closest('details:not([open]) > :not(summary)') || e.closest('.title, .vh') && getComputedStyle(e.closest('.title, .vh')).clipPath !== 'none') return false;
               const t = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
               if (!t.length && !e.matches('img, input, select, textarea, .btn')) return false;
               const g = document.createRange(); t.length ? g.selectNodeContents(e) : g.selectNode(e); const r = g.getBoundingClientRect();
@@ -3976,7 +3898,7 @@ def design_checks(br):
     padding», «improve text style», «use modern layout»)."""
     S = "design"
     LOOK = r"""() => {
-      const out = {lines: [], cards: [], faces: [], signs: [], tables: [], open: [], icons: 0, held: 0, moves: 0, lists: 0};
+      const out = {lines: [], cards: [], faces: [], signs: [], tables: [], open: [], icons: 0, held: 0, black: 0, moves: 0, lists: 0, grids: 0};
       const seen = e => e.checkVisibility() && e.getBoundingClientRect().width > 0;
       const css = (e, p) => getComputedStyle(e)[p], name = e => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || e.id).split(' ')[0];
       // the bar's mark, the gate's and the menu's three lines are drawn heavier on purpose
@@ -3984,11 +3906,13 @@ def design_checks(br):
         const px = parseFloat(css(e, 'strokeWidth')) * e.getBoundingClientRect().width / 24; out.icons++;
         if (Math.abs(px - 1.75) > .04) out.lines.push(name(e.parentElement) + ' ' + px.toFixed(2)); });
       const wide = innerWidth > 900, line = 'rgb(' + [1, 3, 5].map(i => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--border').trim().slice(i, i + 2), 16)).join(', ') + ')';
-      document.querySelectorAll('.tiles, .adder, .order, .soc, .sheet, .start:not(.leg), .flow:not(ol), .fig, .card.box, .verdict, .merge, .scene, .stat, .channels, .other a, '
-        + (wide ? '.table-wrap, ' : '.table-wrap:not(.cards), .cards tbody tr, ') + (innerWidth > 640 ? '.cloud > div' : '.cloud')).forEach(e => { if (!seen(e)) return; out.held++;
-        // the width as it is asked for: this browser rounds 1.5px down to what it can draw
-        const shape = [css(e, 'borderTopLeftRadius'), parseFloat(css(e, 'borderTopWidth')) ? getComputedStyle(e).getPropertyValue('--line').trim() : 'none', css(e, 'borderTopColor')].join(' ');
-        if (shape !== '20px 1.5px ' + line) out.cards.push(name(e) + ' ' + shape); });
+      // the width as it is asked for: this browser rounds 1.5px down to what it can draw
+      const shape = e => [css(e, 'borderTopLeftRadius'), parseFloat(css(e, 'borderTopWidth')) ? getComputedStyle(e).getPropertyValue('--line').trim() : 'none', css(e, 'borderTopColor')].join(' ');
+      document.querySelectorAll('.card:not(.term, .offer), .adder, .part, .order, .soc, .rows, .start, .flow, .fig, .verdict, ' + (wide ? '.table-wrap' : '.table-wrap:not(.cards), .cards tbody tr')).forEach(e => { if (!seen(e)) return; out.held++;
+        if (shape(e) !== '20px 1.5px ' + line) out.cards.push(name(e) + ' ' + shape(e)); });
+      // and the logo's black, for the order and for the figure a screen is for
+      document.querySelectorAll('.term, .sum').forEach(e => { if (!seen(e)) return; out.black++;
+        if (shape(e) !== '28px 1.5px rgb(0, 0, 0)' || css(e, 'backgroundColor') !== 'rgb(0, 0, 0)') out.cards.push(name(e) + ' ' + shape(e)); });
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
       while (n = walk.nextNode()) { const e = n.parentElement; if (!n.data.trim() || e.closest('script, style, code, pre') || !seen(e)) continue;
         if (!/^"?Cairo/.test(css(e, 'fontFamily'))) out.faces.push(n.data.trim().slice(0, 20));
@@ -3996,10 +3920,10 @@ def design_checks(br):
       document.querySelectorAll('input, select, textarea').forEach(e => { if (seen(e) && !/^"?Cairo/.test(css(e, 'fontFamily'))) out.faces.push(e.name || e.id); });
       document.querySelectorAll('.pos, .neg, .pl.up, .pl.down, td.up, td.down').forEach(e => { if (!seen(e) || !/\d/.test(e.textContent)) return; out.moves++;
         if (!/^[+−]\d/.test(e.textContent.trim())) out.signs.push(e.textContent.trim()); });
-      // the cells of a card of figures fill every row of it
-      document.querySelectorAll('.tiles').forEach(g => { if (!seen(g)) return; const b = g.getBoundingClientRect(), ends = {};
-        [...g.children].forEach(e => { const r = e.getBoundingClientRect(), k = Math.round(r.top); ends[k] = Math.min(ends[k] ?? 1e9, r.left); });
-        const left = Math.max(...Object.values(ends)) - b.left; if (left > 2) out.open.push((g.id || 'figures') + ' ' + Math.round(left) + 'px'); });
+      // cards on a grid leave no place empty: every row of them ends on the grid's own edge
+      document.querySelectorAll('.svcs, .works, .stats, .other, .fleet, .quick, .cells').forEach(g => { if (!seen(g)) return; out.grids++; const b = g.getBoundingClientRect(), pad = parseFloat(css(g, 'borderLeftWidth'));
+        const kids = [...g.children].map(e => e.getBoundingClientRect()), tops = [...new Set(kids.map(r => Math.round(r.top)))];
+        const gap = Math.max(...tops.map(y => Math.min(...kids.filter(r => r.top <= y + 1 && r.bottom > y + 1).map(r => r.left)) - b.left - pad)); if (gap > 2) out.open.push(name(g) + ' ' + Math.round(gap) + 'px'); });
       document.querySelectorAll('table').forEach(t => { const rows = [...t.tBodies].flatMap(b => [...b.rows]); if (!t.tHead || !rows.length || !seen(t)) return; out.lists++;
         const k = t.tHead.rows[0].cells.length; if (rows.some(r => r.cells.length !== k)) out.tables.push(`${t.tBodies[0].id}: ${k} names over ${rows[0].cells.length}`); });
       return out; }"""
@@ -4013,7 +3937,7 @@ def design_checks(br):
       localStorage.setItem('nokhatha-users-v1', JSON.stringify({'a@example.com': {name: 'محمد', email: 'a@example.com', plan: 0, status: 'active',
         createdAt: '2026-12-01T10:00:00Z', salt: '00', hash: '00'}}));
       localStorage.setItem('nokhatha-session-v1', JSON.stringify({email: 'a@example.com', exp: Date.now() + 3600000}));"""
-    found, total = {k: [] for k in ("lines", "cards", "faces", "signs", "tables", "open")}, dict.fromkeys(("icons", "held", "moves", "lists"), 0)
+    found, total = {k: [] for k in ("lines", "cards", "faces", "signs", "tables", "open")}, dict.fromkeys(("icons", "held", "black", "moves", "lists", "grids"), 0)
     urls = ["index.html", quote(SERVICES[2]) + "/", "nokhatha.html", *(f"nokhatha.html#/{x}" for x in ("register", "login", "pricing", "dashboard")),
             *(f"nizam.html#/{x}" for x in ("position", "safi", "xbrl", "delivery", "social")), "coming-soon.html", "admin.html"]
     for w in (390, 900, 1280):
@@ -4025,7 +3949,7 @@ def design_checks(br):
             for k in total: total[k] += got[k]
         for url in urls:
             p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(120)
-            p.evaluate("document.querySelectorAll('details.adder, details.row').forEach(d => { d.open = true; })"); look(unquote(url))
+            open_forms(p); p.wait_for_timeout(60); look(unquote(url))
         p.fill('input[name="pass"]', "suite-pass-12345"); p.fill('input[name="confirm"]', "suite-pass-12345")
         p.click("#gate-btn"); p.wait_for_selector("#tabs", state="visible", timeout=15000)
         for tab in ("overview", "customers", "ops", "finance", "settings"):
@@ -4035,17 +3959,17 @@ def design_checks(br):
                 check(S, f"{w}px: the console's tick boxes are big enough to tick", len(boxes) >= 1 and min(boxes) >= 20, str(boxes))
         c.close()
     check(S, "an icon's line is 1.75px on the screen whatever its size", total["icons"] > 150 and not found["lines"], f'{total["icons"]} icons; ' + " | ".join(found["lines"][:4]))
-    check(S, "every card has the same corner and the same line", total["held"] > 90 and not found["cards"], f'{total["held"]} cards; ' + " | ".join(found["cards"][:4]))
+    check(S, "every card has the same corner and the same line, white or black", total["held"] > 150 and total["black"] > 20 and not found["cards"], f'{total["held"]} white, {total["black"]} black; ' + " | ".join(found["cards"][:4]))
     check(S, "the words are in one face, and the code face is for code", not found["faces"], " | ".join(found["faces"][:5]))
     check(S, "a gain and a loss are written one way on every screen", total["moves"] >= 16 and not found["signs"], f'{total["moves"]} figures; ' + " | ".join(found["signs"][:5]))
-    check(S, "a card of figures leaves no cell open", not found["open"], " | ".join(found["open"][:4]))
+    check(S, "cards on a grid leave no place empty", total["grids"] > 20 and not found["open"], f'{total["grids"]} grids; ' + " | ".join(found["open"][:4]))
     check(S, "every column of a table has its name over it", total["lists"] >= 14 and not found["tables"], f'{total["lists"]} tables; ' + " | ".join(found["tables"][:4]))
 
     # the filing is a statement: a name and its amount to a row, the amounts in one column
     c = br.new_context(viewport={"width": 390, "height": 900}, locale="ar-KW", service_workers="block", reduced_motion="reduce"); p = c.new_page()
     crooked = []
     for w in (320, 390, 768, 1280):
-        p.set_viewport_size({"width": w, "height": 900}); p.goto("about:blank"); p.goto(f"{BASE}/nizam.html#/xbrl", wait_until="networkidle"); p.wait_for_timeout(150)
+        p.set_viewport_size({"width": w, "height": 900}); p.goto("about:blank"); p.goto(f"{BASE}/nizam.html#/xbrl", wait_until="networkidle"); open_forms(p); p.wait_for_timeout(150)
         got = p.evaluate("""() => { const rows = [...document.querySelectorAll('.lines label')].map(l => { const i = l.querySelector('input').getBoundingClientRect(), g = document.createRange();
             g.selectNodeContents(l.firstChild); const n = g.getBoundingClientRect(); return [Math.round(i.left), Math.round(i.right), n.left >= i.right && n.top < i.bottom && n.bottom > i.top]; });
           return [rows.length, new Set(rows.map(r => r[0] + ' ' + r[1])).size, rows.filter(r => !r[2]).length]; }""")
@@ -4056,15 +3980,15 @@ def design_checks(br):
     said = p.eval_on_selector("#tab-xbrl .verdict", "e => e.textContent")
     check(S, "an amount is never parted from its currency", said.count("\u00a0د.ك") >= 3 and not re.search(r"\d د\.ك", said), said[:160])
 
-    # a wide screen puts two things side by side, and they start and end together
+    # a wide screen puts the claim and the order side by side, on one centre line
     apart = []
-    for w in (900, 1280, 1600):
+    for w in (900, 1000, 1280, 1600):
         p.set_viewport_size({"width": w, "height": 900}); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(150)
-        f, ch = (p.eval_on_selector(s, "e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); }") for s in (".qform", ".channels"))
-        if ch[1] > f[0] or abs(f[2] - ch[2]) > 1 or abs(f[3] - ch[3]) > 1: apart.append(f"{w}px form {f} channels {ch}")
-    check(S, "the form and the ways to reach us start and end together", not apart, " | ".join(apart))
+        a, b = p.eval_on_selector_all(".hero .duo > *", "n => n.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, (r.top + r.bottom) / 2].map(Math.round); })")
+        if b[1] > a[0] or abs(a[2] - b[2]) > 1: apart.append(f"{w}px claim {a} order {b}")
+    check(S, "on a wide screen the claim and the order stand side by side, on one centre line", not apart, " | ".join(apart))
     c.add_init_script(seed); p.set_viewport_size({"width": 1280, "height": 900}); under = []
-    for page, first, second in (("", ".hero", ".leg"), ("register", ".title", ".auth"), ("login", ".title", ".auth"), ("pricing", ".title", "#plans"), ("dashboard", ".dash-head", ".leg")):
+    for page, first, second in (("", ".hero > :first-child", ".hero > .offer"), ("register", ".title", ".auth"), ("login", ".title", ".auth"), ("pricing", ".title", "#plans"), ("dashboard", ".dash-head", "#mcp-grid-dash")):
         p.goto("about:blank"); p.goto(f"{BASE}/nokhatha.html#/{page}", wait_until="networkidle"); p.wait_for_timeout(150)
         a, b = (p.eval_on_selector(f".page.visible > {s}", "e => { const r = e.getBoundingClientRect(); return [r.left, r.right].map(Math.round); }") for s in (first, second))
         if a[0] < b[1] or b[1] - b[0] < 400: under.append(f"{page or 'home'} {a} {b}")
@@ -4073,13 +3997,13 @@ def design_checks(br):
     # «improve ux ui»: a walk through the app as a new customer
     c.close(); c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", service_workers="block", reduced_motion="reduce"); p = c.new_page()
     red = {}
-    for page, form, send in (("nokhatha.html#/register", "#form-register", ".end"), ("nokhatha.html#/login", "#form-login", ".end"), ("nizam.html#/safi", "#safi-form", "[type=submit]"), ("index.html", "#quote", ".end")):
+    for page, form, send in (("nokhatha.html#/register", "#form-register", ".end"), ("nokhatha.html#/login", "#form-login", ".end"), ("nizam.html#/safi", "#safi-form", "[type=submit]"), ("nizam.html#/xbrl", "#xbrl-form", ".end")):
         p.goto("about:blank"); p.goto(f"{BASE}/{page}", wait_until="networkidle"); p.wait_for_timeout(120)
         p.eval_on_selector(f"{form} {send}", "e => e.click()"); p.wait_for_timeout(80)
         red[page] = p.eval_on_selector_all(f"{form} [aria-invalid=true]", "n => n.map(e => getComputedStyle(e).borderTopColor)")
     check(S, "a field that is wrong is red on every page", all(v and set(v) == {"rgb(206, 25, 37)"} for v in red.values()), str(red))
     p.goto("about:blank"); p.goto(f"{BASE}/nizam.html#/safi", wait_until="networkidle"); p.wait_for_timeout(120)
-    bare_ = p.evaluate("['safi', 'delivery'].map(t => { location.hash = '#/' + t; return document.getElementById(t === 'safi' ? 'safi-tiles' : 'del-tiles').hidden; })")
+    bare_ = p.evaluate("['safi-tiles', 'del-tiles'].map(t => document.getElementById(t).hidden)")
     p.evaluate("location.hash = '#/safi'"); p.wait_for_timeout(80)
     p.eval_on_selector("#safi-form [type=submit]", "e => e.click()"); p.wait_for_timeout(60)
     for k, v in (("ticker", "NBK"), ("name", "الوطني"), ("qty", "10"), ("cost", "900"), ("price", "950")): p.fill(f"#safi-form [name={k}]", v)

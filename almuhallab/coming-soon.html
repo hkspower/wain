@@ -78,7 +78,7 @@
        through the variables and never declares a border, a background or a radius of its
        own. */
     .contact a, .term {
-      --round: 28px; border-radius: var(--round); }
+      --round: 14px; border-radius: var(--round); }
     .contact a, .term {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
@@ -120,7 +120,7 @@
       text-align: center; padding: 56px var(--side); }
     /* the logo's terminal, with what it is doing written in it, and the three stages: done
        in amber, the one we are at in white, the next in grey */
-    .term { --edge: var(--tint-strong); --fill: var(--tint-strong); width: min(100%, 420px); padding: 24px; margin-bottom: 32px; color: var(--on-bar); text-align: start; }
+    .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); width: min(100%, 420px); padding: 24px; margin-bottom: 32px; color: var(--on-bar); text-align: start; }
     .say { display: flex; align-items: center; gap: 12px; margin: 0; font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
     .say::after { content: ""; width: 12px; height: 26px; margin-inline-start: -4px; background: var(--sand-vivid); }
     .say svg { width: 28px; height: 28px; fill: none; stroke: var(--sand-vivid); stroke-width: 2.8; stroke-linecap: square; }

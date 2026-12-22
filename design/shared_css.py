@@ -67,9 +67,6 @@ BASE = """    /* THE SCALE: text, room, edges and time. A page chooses from thes
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
-    /* a figure, a phone number or an address in a field reads left to right and starts at the
-       right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
-    input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
     /* One drawn icon family (design/icons.py). An icon takes the colour of the words it
        stands with and is given a size, --s; its line is 1.75px whatever that is: 42 over
@@ -96,7 +93,7 @@ BASE = """    /* THE SCALE: text, room, edges and time. A page chooses from thes
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600;
       line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
-    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 20px; height: 3px; margin-left: -10px;
+    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 4px; left: calc(50% - 10px); width: 20px; height: 3px;
       background: var(--sand-vivid); transform: scaleX(0); transition: transform var(--fast) var(--ease); }
     nav.site a[aria-current]::after { transform: scaleX(1); }
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
@@ -213,6 +210,9 @@ APP = """
       input, select { padding-inline: 12px; }
       select { padding-inline-end: 32px; background-position: left 12px center; }
     }
+    /* a figure, a phone number or an address in a field reads left to right and starts at the
+       right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
+    input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
     input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 
@@ -308,7 +308,7 @@ APP = """
       nav.tabs .ic { --s: 24; }
       nav.tabs .wide { display: none; }           /* a name's second word, and the tab the menu holds */
       .plus { display: block; flex: 1 1 0; min-width: 0; }
-      .plus summary { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin: -26px auto 0; border: 4px solid var(--bg); --round: 50%; border-radius: var(--round);
+      .plus summary { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin: -24px auto 0; border: 4px solid var(--bg); --round: 50%;
         background: var(--sand-vivid); color: var(--tint-strong); cursor: pointer; list-style: none; }
       .plus summary::-webkit-details-marker { display: none; }
       .plus summary:focus-visible { outline: 3px solid var(--text); outline-offset: -1px; }
@@ -349,21 +349,24 @@ APP = """
        Every tool opens on it, as the company page opens on the order. What the figure is
        made of stands under it, a line each; on a wide screen, beside it. A gain or a loss
        says so by its sign here: the green and the red are for white */
-    .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px 20px 8px; color: var(--on-bar); text-decoration: none; }
+    .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px var(--in) 8px; color: var(--on-bar); text-decoration: none; }
     .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
     /* as large as its figures allow: --n is how many there are, so a million fits too */
-    .sum .big { font-size: 40px; font-size: min(60px, calc(172cqi / var(--n, 9))); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(172cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .sum dl { margin: 8px 0 0; }
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
     /* «−36.000» reads from its minus, and «1 من 5» from its first word: each its own way */
     .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .sum :is(.pos, .neg) { color: inherit; }
     @media (min-width: 700px) {
-      .sum.across { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 40px; padding: 24px 32px; }
-      .sum.across .big { grid-column: 1; }
-      .sum.across dl { grid-area: 1 / 2 / 3 / 3; display: flex; margin: 0; }
+      /* what it is made of stands beside it, or under it when the two are too long for a row */
+      .sum.across { display: flex; flex-wrap: wrap; align-items: end; column-gap: 40px; padding: 24px var(--in); }
+      .sum.across .l { width: 100%; }
+      .sum.across .big { flex: 1 0 auto; }
+      .sum.across dl { display: flex; margin: 0; }
       .sum.across dl > div { display: block; padding: 4px 24px; border-top: 0; border-inline-start: 1px solid var(--ord-4); }
       .sum.across dl > div:last-child { padding-inline-end: 0; }
+      .sum.across dl > div:first-child { padding-inline-start: 0; border: 0; }
       .sum.across dt { color: var(--on-bar-bd); font-size: var(--t-small); }
       .sum.across dd { font-size: var(--t-name); text-align: right; }
     }

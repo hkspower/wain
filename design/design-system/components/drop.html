@@ -1,0 +1,71 @@
+<!-- @dsCard group="Components" -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ما ينفتح بضغطة — نظام تصميم المهلب كود</title>
+<link rel="stylesheet" href="../tokens.css" />
+<style>/* ═══════ shape: a pill, a card, a disc ═══════
+       Design B, «اطلب» (chosen by the owner, 2026-12-22). What is pressed is a pill, what
+       belongs together stands in a card, and a disc carries an icon or a number. Two
+       surfaces are black, the bar and the order card, because the logo is. Every edge is
+       1.5px: black round what is pressed, the clear grey of --border round a card. A shape
+       asks for what it wants through the variables and never declares a border, a
+       background or a radius of its own. */
+    nav.site a, .btn, .chip, .callfab, .base .top, .card, .tile, .fbrand .logo {
+      --round: 14px; border-radius: var(--round); }
+nav.site a, .btn, .chip, .callfab, .base .top, .card {
+      --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
+      border: var(--line) solid var(--edge); background: var(--fill); }
+.card, .fbrand .logo { --round: 20px; }
+/* One drawn icon family (design/icons.py). An icon takes the colour of the words it
+       stands with and is given a size, --s; its line is 1.75px whatever that is: 42 over
+       the size, on a grid of 24 */
+    .ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor;
+      stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
+.drop summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.drop summary::-webkit-details-marker { display: none; }
+.drop summary:focus-visible { outline: 3px solid var(--text); outline-offset: 0; border-radius: 8px; }
+.drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
+.drop[open]::details-content { height: auto; }
+.drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+.drop[open] .chev { transform: rotate(90deg); }
+/* a card of questions: a row each, the answer under it */
+    .drops { padding: 0 var(--in); }
+.drops .drop + .drop { border-top: 1px solid var(--viz-grid); }
+.drops summary { min-height: 68px; padding: 12px 0; }
+.drops h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
+.drops .body { padding-bottom: 24px; }
+.drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
+.menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
+.send .ic { --s: 24; }
+.tile .ic { --s: 22; }
+/* ═══════ what a visitor asks before they order ═══════ */
+    .drops .body > dl + p { margin-top: 12px; }
+.callfab .ic { --s: 24; color: var(--sand-vivid); }
+.fcontact .ic { --s: 18; }
+.base .made .ic { --s: 18; }
+.base .top .ic { --s: 16; transform: rotate(90deg); }
+/* The fixed bar covers whatever an in-page link jumps to, so every anchor
+       target keeps its own headroom. Without this, "خدماتنا" landed the heading
+       underneath the masthead. */
+    :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
+:target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }</style>
+</head>
+<body>
+  <header class="ds-head">
+    <h1>ما ينفتح بضغطة</h1>
+    <p>الصفحة قصيرة، وما لا يُحتاج فوراً مطويّ تحت اسمه. كل صف ينفتح وحده ولا يغلق غيره.</p>
+  </header>
+  <main class="ds-body">
+    <div class="card drops" style="max-width:640px">
+      <details class="drop" open><summary><h3>كم السعر؟</h3><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></summary>
+        <div class="body"><p>يعتمد على حجم المشروع ومزاياه. أرسل لنا تفاصيله ونرجع لك بعرض واضح.</p></div></details>
+      <details class="drop"><summary><h3>كم يستغرق المشروع؟</h3><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></summary>
+        <div class="body"><p>الموقع التعريفي من 2 إلى 4 أسابيع.</p></div></details>
+    </div>
+    <p class="ds-note">عنصر <code>details</code> من المتصفح نفسه: يعمل بلوحة المفاتيح ودون سكربت.</p>
+  </main>
+</body>
+</html>

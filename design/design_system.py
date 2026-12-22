@@ -194,7 +194,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
         return "".join(f'<span style="width:{w}px;display:inline-block">{svg}</span>' for w in sizes)
     files["components/mark.html"] = card(
         "Brand", "الشعار والعلامة",
-        "شعار صاحبه كما هو: شكله ولونه لا يتغيّران. هذه نسخته الحادّة، مأخوذة من صورته الأصلية، وخطوطها متساوية بعرض 128 و192 و256 بكسل. والعلامة الصغيرة هي >_ من الشعار نفسه.",
+        "شعار صاحبه كما هو: شكله ولونه لا يتغيّران. هذه نسخته الحادّة، مأخوذة من صورته الأصلية، وخطوطها متساوية بعرض 128 و192 و256 بكسل. والعلامة الصغيرة هي <bdi dir=\"ltr\">&gt;_</bdi> من الشعار نفسه.",
         f"""    <div class="ds-panel" style="background:{strong}">
       <img src="../almuhallab-code.svg" alt="ALMUHALLAB CODE" width="256" />
     </div>
@@ -246,7 +246,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
       {rows}
     </table>
     <p class="ds-note"><b>لا بيج ولا كريم ولا بني.</b> الصفحة بيضاء، والأسطح الغائرة
-      رمادية باردة، والأسود لشريط الترويسة وحده.</p>""")
+      رمادية باردة، والأسود لشريط الترويسة ولبطاقة الطلب.</p>""")
 
     # ── spacing ────────────────────────────────────────────────────────────
     scale = [4, 6, 8, 12, 16, 20, 24, 32, 40, 56, 80]
@@ -266,7 +266,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
 
     # ── type ───────────────────────────────────────────────────────────────
     says = {"t-cap": "سطر تحت رقم، تاريخ", "t-small": "تسمية حقل، زر، ملاحظة", "t-body": "المتن، وما يُكتب في حقل",
-            "t-lead": "جملة تقدّم القسم", "t-name": "اسم محطة أو بطاقة", "t-head": "عنوان داخل شاشة"}
+            "t-lead": "جملة تقدّم القسم", "t-name": "اسم بطاقة", "t-head": "عنوان داخل شاشة"}
     steps = "".join(f'<p style="font-size:var(--{n});margin:0">{say} <code>--{n}: {token(n)}</code></p>' for n, say in says.items())
     files["components/type.html"] = card(
         "Type", "الخط: Cairo",
@@ -306,20 +306,29 @@ code {{ font-family: var(--mono); font-size: 12.5px;
         # on the black bar the fill is dropped and the outline goes white
         + "\n.on-bar .btn.outline { --fill: transparent; --edge: #fff; color: #fff; }")
 
-    files["components/route.html"] = card(
-        "Components", "المسار",
-        "خط عنبري واحد يصل الفكرة بالنظام. المحطة دائرة على الخط، تمتلئ حين تُفتح.",
-        """    <div style="--x:22px;--rail:72px;max-width:460px">
-      <div class="leg" style="padding-block:8px">
-        <details class="row" open><summary class="stop"><h3>تطوير المواقع</h3></summary>
-          <div class="body"><p>مواقع تُبنى للسرعة ولمحركات البحث.</p></div></details>
-        <details class="row"><summary class="stop"><h3>تطبيقات الجوال</h3></summary></details>
-        <details class="row"><summary class="stop"><h3>برمجيات مخصّصة</h3></summary></details>
-      </div>
+    chev = f'<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true">{ICONS["chev"]}</svg>'
+    files["components/order.html"] = card(
+        "Components", "بطاقة الطلب",
+        "طرفية الشعار نفسها: ما يضغطه الزائر يُكتب في الجملة، وزر واحد يرسلها.",
+        f"""    <div class="card term" style="max-width:420px">
+      <div class="say"><p><svg class="prompt" viewBox="0 0 24 24" aria-hidden="true">{ICONS["prompt"]}</svg>أريد <b>موقعاً</b> و<b>تطبيق جوال</b><i class="cur"></i></p></div>
+      <div class="chips"><button class="chip" aria-pressed="true">موقع</button><button class="chip" aria-pressed="true">تطبيق جوال</button><button class="chip" aria-pressed="false">نظام خاص</button></div>
+      <a class="btn primary send" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{ICONS["whatsapp"]}</svg> أرسل عبر واتساب</a>
     </div>
-    <p class="ds-note">العنبر <b>خط لا كلمة</b>: على الأبيض يقيس 1.9:1، فلا يُكتب به نص.
-      الزوايا التي ينعطف عندها الخط 45 درجة، زاوية حروف الشعار.</p>""",
-        css_rules(".leg", ".leg::before", ".leg::after", ".stop", ".stop::before", ".row summary", ".row h3", ".row .body", ".row .body p"))
+    <p class="ds-note">العنبر المصمت زر واحد في الشاشة. المختار أبيض على الأسود، وغير المختار محدَّد.</p>""",
+        css_rules(".card", ".term", ".say", ".say p", ".say b", ".prompt", ".cur", ".chips", ".chip", ".btn", ".btn.primary", ".send", ".ic").replace("html:not(.js) .chips", ".unused .chips"))
+
+    files["components/drop.html"] = card(
+        "Components", "ما ينفتح بضغطة",
+        "الصفحة قصيرة، وما لا يُحتاج فوراً مطويّ تحت اسمه. كل صف ينفتح وحده ولا يغلق غيره.",
+        f"""    <div class="card drops" style="max-width:640px">
+      <details class="drop" open><summary><h3>كم السعر؟</h3>{chev}</summary>
+        <div class="body"><p>يعتمد على حجم المشروع ومزاياه. أرسل لنا تفاصيله ونرجع لك بعرض واضح.</p></div></details>
+      <details class="drop"><summary><h3>كم يستغرق المشروع؟</h3>{chev}</summary>
+        <div class="body"><p>الموقع التعريفي من 2 إلى 4 أسابيع.</p></div></details>
+    </div>
+    <p class="ds-note">عنصر <code>details</code> من المتصفح نفسه: يعمل بلوحة المفاتيح ودون سكربت.</p>""",
+        css_rules(".card", ".drops", ".drop", ".ic"))
 
     # ── the statement row: the rule the filing depends on ──────────────────
     files["components/statement.html"] = card(
