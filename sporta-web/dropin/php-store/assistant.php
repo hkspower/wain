@@ -3953,8 +3953,6 @@ function assistant_card_image(array $p): ?string
     return is_string($file) && $file !== '' ? $file : null;
 }
 
-// A piece of the owner's text, for a card: whitespace collapsed, control characters dropped, cut at a word near $max with an
-// ellipsis. Null when there is nothing left, so the card draws no empty line.
 /**
  * The fabric as a shopper reads it: the stored "cotton:80,elastane:20" becomes "cotton 80%, elastane 20%" (English) or the
  * Arabic words, the same wording as the product page. A stored value with no known material is dropped (fabric.php does the
@@ -3963,6 +3961,9 @@ function assistant_card_image(array $p): ?string
 function assistant_card_fabric_text($stored, bool $ar): ?string
 {
     if (!is_string($stored) || trim($stored) === '') return null;
+    // The chat path does not load fabric.php (api.php loads it only for the products route), so load it here, as
+    // assistant-faq.php does; otherwise every card would show the raw stored text.
+    if (!function_exists('store_fabric_decode') && is_file(__DIR__ . '/fabric.php')) require_once __DIR__ . '/fabric.php';
     if (!function_exists('store_fabric_decode') || !function_exists('assistant_faq_fabric_text')) {
         return assistant_card_text($stored, 120);
     }
@@ -3971,6 +3972,8 @@ function assistant_card_fabric_text($stored, bool $ar): ?string
     return assistant_card_text(assistant_faq_fabric_text($parts, $ar), 120);
 }
 
+// A piece of the owner's text, for a card: whitespace collapsed, control characters dropped, cut at a word near $max with an
+// ellipsis. Null when there is nothing left, so the card draws no empty line.
 function assistant_card_text(string $text, int $max): ?string
 {
     // Control characters, zero-width characters, the bidi overrides and isolates: none of them is text a card should carry (the
