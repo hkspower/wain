@@ -278,6 +278,11 @@ return [
     // in this field returns an error that reads like a permissions problem and
     // sends nobody anything.
     'whatsapp_phone_number_id' => '',
+    // Sporta AI answering customers on WhatsApp (whatsapp-ai.php). Set up in /backends -> Settings, which wins over these.
+    // The Meta app's secret signs every call; the verify token is any long random text, pasted into Meta as well.
+    'whatsapp_app_secret' => '',
+    'whatsapp_verify_token' => '',
+    'whatsapp_ai_api_base' => 'https://graph.facebook.com/v25.0',
     // The approved TEMPLATE names. Every message this shop sends is
     // business-initiated — the customer has not messaged us — so freeform text
     // is not an option and a template is required. Register each name in Meta

@@ -430,7 +430,7 @@ $activityActions = [
     'content_save', 'returns_policy_save', 'language_save', 'assistant_settings_save', 'shipping_save', 'loyalty_settings_save',
     'site_icon_save', 'site_icon_reset', 'catalogue_settings_save',
     // Sign in with Apple's keys, saved from /backends: the action is logged, the values never are.
-    'apple_settings_save',
+    'apple_settings_save', 'whatsapp_ai_save',
     // The owner's categories (categories.php): the list saved, and products moved from one category to another.
     'categories_save', 'categories_move',
     // A photograph renamed or removed from the shop's folder is an administrator change.
@@ -500,6 +500,20 @@ if ($r === 'apple_settings_save' && $method === 'POST') {
     if (!$check['ok']) store_fail($check['error'], 422);
     apple_settings_save($db, $check['clean']);
     store_out(apple_settings_view($db, store_config()));
+}
+
+// Sporta AI on WhatsApp (whatsapp-ai.php): the connection form. The token and the app secret are written and never sent back.
+if ($r === 'whatsapp_ai' && $method === 'GET') {
+    require_once __DIR__ . '/whatsapp-ai.php';
+    store_out(wa_ai_view($db, store_config()));
+}
+if (($r === 'whatsapp_ai_save' || $r === 'whatsapp_ai_test') && $method === 'POST') {
+    if (strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json'
+        || ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') store_fail('bad_request', 403);
+    require_once __DIR__ . '/whatsapp-ai.php';
+    if ($r === 'whatsapp_ai_save') store_out(wa_ai_save($db, store_config(), store_body(8192)));
+    store_throttle($db, 'wa_ai_test', 10, 60);
+    store_out(wa_ai_test($db, store_config()));
 }
 
 // ----------------------------------------------------- sign-in passcode setup

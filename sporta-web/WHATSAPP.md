@@ -181,3 +181,44 @@ npm run test:whatsapp
 23 checks against a real MariaDB and a real HTTP server speaking the Graph
 shape — including a fake that reproduces Meta's own refusals, so the failure
 paths are exercised and not just imagined.
+
+---
+
+# Sporta AI answering customers on WhatsApp
+
+A second, separate feature (`whatsapp-ai.php`, `whatsapp-webhook.php`): a customer messages the shop's WhatsApp number and
+the website's assistant answers there. It needs no templates and no cron, because it only replies to people who wrote first.
+**Off until it is set up in /backends → Settings → "Sporta AI on WhatsApp".**
+
+## Decide the number first
+
+- **A new number for the assistant** (simplest). The shop's current number stays on the phone as it is.
+- **The number customers already use.** Connecting a number to Meta's API directly takes it OUT of the WhatsApp Business app.
+  Meta can keep both working ("coexistence"), but only through one of its approved partners. When the shop then answers from the
+  phone, the assistant steps back in that chat for 12 hours.
+
+## Set it up
+
+1. In Meta (developers.facebook.com) create a **Business** app and add **WhatsApp**. Add and verify the number.
+2. Business settings → Users → **System users**: create one, give it the WhatsApp account, and generate a token with
+   `whatsapp_business_messaging`. (The test token on the API Setup page stops working after a day.)
+3. In /backends → Settings → Sporta AI on WhatsApp enter the **Phone number ID** (API Setup page), the **access token**, and the
+   **app secret** (App settings → Basic). Press **Save**, then **Check the connection**: it names the number.
+4. Copy the **Callback URL** and **Verify token** shown there into Meta → WhatsApp → Configuration, press *Verify and save*, and
+   subscribe to the field **messages** (and **smb_message_echoes**, if the number is shared with the phone app).
+5. Switch the Meta app to **Live**, tick **Answer customers on WhatsApp**, Save, and message the number from another phone.
+
+Never send the token or the app secret in a chat or an e-mail: type them into that form only. They are not shown again.
+
+## What it does
+
+- Answers in Arabic (also Arabic typed in Latin letters) or English; products come with price, sizes and link.
+- Says once a day that it is an automatic assistant and that "agent" / «موظف» reaches a person.
+- "agent" e-mails the shop (the assistant's hand-off e-mail) with the number and a link to the chat, and quiets the assistant in
+  that chat for 12 hours; "bot" / «مساعد» brings it back. What the customer adds meanwhile is e-mailed too, up to 10 an hour.
+- Reads text only; a voice note or photo gets one line saying so. At most 20 answers in ten minutes per customer.
+- Takes no orders: it sends product links. No message or number is stored.
+
+Proof: `npm run test:whatsapp-ai` (a stand-in for Meta; nothing leaves the machine). **Not proven against Meta itself:** the field
+names for customers who hide their number behind a username (`from_user_id`, `recipient`) could not be checked in Meta's
+documentation from the build machine.

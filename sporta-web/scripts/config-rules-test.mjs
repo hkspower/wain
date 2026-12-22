@@ -397,6 +397,8 @@ const M = {
     whatsapp_phone_number_id: { def: "'' → off", bare: 'cron-whatsapp.php stops on an empty id first' },
     whatsapp_template_confirmed: { def: "'' → that kind not sent", dynamic: true }, whatsapp_template_shipped: { def: "''", dynamic: true }, whatsapp_template_review: { def: "''", dynamic: true },
     whatsapp_api_base: { def: "'https://graph.facebook.com/v21.0'" },
+    whatsapp_app_secret: { def: "'' → the WhatsApp webhook answers 404", secret: true, dynamic: true }, whatsapp_verify_token: { def: "'' → Meta's check is refused", secret: true, dynamic: true },
+    whatsapp_ai_api_base: { def: "'https://graph.facebook.com/v25.0'" },
     warehouse_retry_window_minutes: { def: '10; 0..60' },
     db_backup_status_file: { def: "'' → /var/lib/sporta/backup-status (Database center backup line; absent file = not reported)", bare: "admin.php hands it to dbcenter_backup(), which treats '' as the default path" },
     // Sign in with Apple (apple-lib.php, apple-auth.php): OFF until the owner sets the keys; apple_enabled() is the one gate every route passes first.

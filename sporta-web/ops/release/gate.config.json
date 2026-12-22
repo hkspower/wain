@@ -358,6 +358,7 @@
       "product-material",
       "assistant-feedback",
       "account-page",
+      "whatsapp-ai",
       "app-feel-1220",
       "brand-plate-1220",
       "tile-label-1211",
@@ -2371,6 +2372,25 @@
         "src/admin/Products.jsx",
         "src/admin/api.js",
         "scripts/product-material-test.mjs"
+      ]
+    },
+    {
+      "name": "whatsapp-ai",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 180,
+      "minOk": 38,
+      "parse": "auto",
+      "measuredSec": 14,
+      "quick": false,
+      "triggers": [
+        "dropin/php-store/whatsapp-ai.php",
+        "dropin/php-store/whatsapp-webhook.php",
+        "dropin/php-store/assistant.php",
+        "dropin/php-store/assistant-faq.php",
+        "dropin/php-store/admin.php",
+        "src/admin/Settings.jsx",
+        "scripts/whatsapp-ai-test.mjs"
       ]
     },
     {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { phpAdmin, phpBase } from '../lib/backend'
 import { kuwaitDay } from '../lib/format'
 import { useLang } from '../i18n/LanguageContext'
-import { fetchAssistantFeedback } from './api'
+import { fetchAssistantFeedback, fetchWhatsappAi, saveWhatsappAi, testWhatsappAi } from './api'
 import { installState, isIos, promptInstall, subscribeInstall } from '../lib/installPrompt'
 
 // The Settings tab: the sign-in note, the device passcode, and the photo note. A screen of its own (and so its own
@@ -889,6 +889,92 @@ function AssistantFeedback() {
   )
 }
 
+// Sporta AI on WhatsApp: the four values that connect the shop's number, and the two that Meta asks for in return.
+// WHATSAPP.md has the steps in Meta's console.
+function WhatsappAi() {
+  const { lang } = useLang()
+  const tx = (en, ar) => (lang === 'ar' ? ar : en)
+  const [d, setD] = useState(null)
+  const [form, setForm] = useState({ enabled: false, phone_id: '', token: '', secret: '' })
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState({ text: '', ok: true })
+  const field = 'mt-1 block min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-slate-900'
+  const show = (r) => { setD(r); setForm({ enabled: r.enabled, phone_id: r.phone_id, token: '', secret: '' }) }
+  useEffect(() => {
+    let live = true
+    fetchWhatsappAi().then((r) => { if (live) { if (r.error || r.needsMigration) setD({ error: r.error ?? '—' }); else show(r) } })
+    return () => { live = false }
+  }, [])
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true); setMsg({ text: '', ok: true })
+    const r = await saveWhatsappAi(form)
+    setBusy(false)
+    if (r.error) return setMsg({ text: r.error, ok: false })
+    show(r)
+    setMsg({ text: r.enabled ? tx('Saved. Sporta AI answers on WhatsApp.', 'تم الحفظ. سبورتا AI يرد على واتساب.') : tx('Saved. WhatsApp answers are off.', 'تم الحفظ. الرد على واتساب متوقف.'), ok: true })
+  }
+  const test = async () => {
+    setBusy(true); setMsg({ text: '', ok: true })
+    const r = await testWhatsappAi()
+    setBusy(false)
+    if (r.error) return setMsg({ text: r.error, ok: false })
+    setMsg(r.ok
+      ? { text: `${tx('Connected to', 'متصل بالرقم')} ${r.number}${r.name ? ` (${r.name})` : ''}`, ok: true }
+      : { text: `${tx('Meta refused the connection:', 'رفضت Meta الاتصال:')} ${r.reason}`, ok: false })
+  }
+  const kept = tx('Saved. Leave empty to keep it.', 'محفوظ. اتركه فارغًا للإبقاء عليه.')
+  return (
+    <section aria-labelledby="wa-ai-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
+      <h2 id="wa-ai-heading" className="font-semibold text-slate-800">{tx('Sporta AI on WhatsApp', 'سبورتا AI على واتساب')}</h2>
+      <p className="mt-2">{tx(
+        'Answers customers who message the shop’s WhatsApp number. A customer who sends “agent” is passed to your e-mail, and the assistant stays quiet in that chat for 12 hours.',
+        'يرد على العملاء الذين يراسلون رقم واتساب المتجر. من يكتب «موظف» تصل رسالته إلى بريدك، ويصمت المساعد في محادثته ١٢ ساعة.')}</p>
+      {!d && <p className="mt-2">{tx('Loading…', 'جارٍ التحميل…')}</p>}
+      {d?.error && <p role="alert" className="mt-2 text-amber-800">{d.error}</p>}
+      {d && !d.error && (
+        <form onSubmit={save} className="mt-4 grid max-w-xl gap-4">
+          <div>
+            <label htmlFor="wa-phone-id" className="block font-bold text-slate-800">{tx('Phone number ID', 'معرّف رقم الهاتف')}</label>
+            <input id="wa-phone-id" dir="ltr" inputMode="numeric" autoComplete="off" maxLength={20} value={form.phone_id}
+              onChange={(e) => setForm({ ...form, phone_id: e.target.value.trim() })} className={field} />
+          </div>
+          <div>
+            <label htmlFor="wa-token" className="block font-bold text-slate-800">{tx('Access token', 'رمز الوصول')}</label>
+            <input id="wa-token" type="password" dir="ltr" autoComplete="off" value={form.token} aria-describedby="wa-token-note"
+              onChange={(e) => setForm({ ...form, token: e.target.value.trim() })} className={field} />
+            <p id="wa-token-note" className="mt-1">{d.token_set ? kept : tx('From a System User in Meta. A test token stops working after a day.', 'من مستخدم نظام في Meta. الرمز التجريبي يتوقف بعد يوم.')}</p>
+          </div>
+          <div>
+            <label htmlFor="wa-secret" className="block font-bold text-slate-800">{tx('App secret', 'سر التطبيق')}</label>
+            <input id="wa-secret" type="password" dir="ltr" autoComplete="off" value={form.secret} aria-describedby="wa-secret-note"
+              onChange={(e) => setForm({ ...form, secret: e.target.value.trim() })} className={field} />
+            <p id="wa-secret-note" className="mt-1">{d.secret_set ? kept : tx('Meta app → App settings → Basic.', 'تطبيق Meta ← إعدادات التطبيق ← أساسي.')}</p>
+          </div>
+          <label className="flex min-h-11 items-center gap-3 font-bold text-slate-800">
+            <input type="checkbox" className="h-6 w-6" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />
+            {tx('Answer customers on WhatsApp', 'الرد على العملاء في واتساب')}
+          </label>
+          <div className="rounded-xl border border-slate-300 p-4">
+            <p className="font-bold text-slate-800">{tx('Paste these into Meta → WhatsApp → Configuration', 'ألصق هذين في Meta ← واتساب ← الإعداد')}</p>
+            <p className="mt-2">{tx('Callback URL', 'رابط الاستدعاء')}: <code dir="ltr" className="select-all break-all text-slate-900">{d.webhook}</code></p>
+            <p className="mt-1">{tx('Verify token', 'رمز التحقق')}: {d.verify
+              ? <code dir="ltr" className="select-all break-all text-slate-900">{d.verify}</code>
+              : tx('press Save once to create it', 'اضغط حفظ مرة واحدة لإنشائه')}</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" disabled={busy}
+              className="min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">{tx('Save', 'حفظ')}</button>
+            <button type="button" onClick={test} disabled={busy || !d.token_set || !d.phone_id}
+              className="min-h-11 rounded-xl border border-slate-400 px-5 py-2.5 font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">{tx('Check the connection', 'تحقق من الاتصال')}</button>
+          </div>
+          {msg.text && <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-800'}>{msg.text}</p>}
+        </form>
+      )}
+    </section>
+  )
+}
+
 export default function Settings() {
   const { lang } = useLang()
   const tx = (en, ar) => (lang === 'ar' ? ar : en)
@@ -908,6 +994,8 @@ export default function Settings() {
       <PasscodeSettings />
 
       <FinancialStatements />
+
+      <WhatsappAi />
 
       <AssistantFeedback />
 

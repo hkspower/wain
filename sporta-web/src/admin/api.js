@@ -92,6 +92,22 @@ export async function fetchAssistantFeedback() {
   return r.data ? r.data : r
 }
 
+// Sporta AI on WhatsApp (whatsapp-ai.php). The token and the app secret go one way: the answers say only whether each is set.
+const WA_ERRORS = {
+  invalid_phone_id: ['The phone number ID is digits only. Copy it from Meta, not the phone number itself.', 'معرّف رقم الهاتف أرقام فقط. انسخه من Meta، وليس رقم الهاتف نفسه.'],
+  invalid_token: ['That access token is not complete. Copy all of it.', 'رمز الوصول غير مكتمل. انسخه كاملًا.'],
+  invalid_secret: ['The app secret is 32 letters and digits.', 'سر التطبيق ٣٢ حرفًا ورقمًا.'],
+  incomplete: ['Fill in the phone number ID, the access token and the app secret first.', 'أدخل معرّف رقم الهاتف ورمز الوصول وسر التطبيق أولًا.'],
+}
+const wa = async (route, body) => {
+  const r = await php(route, body === undefined ? undefined : { method: 'POST', body })
+  if (r.data) return r.data
+  return WA_ERRORS[r.token] ? { error: say(...WA_ERRORS[r.token]) } : r
+}
+export const fetchWhatsappAi = () => wa('whatsapp_ai')
+export const saveWhatsappAi = (form) => wa('whatsapp_ai_save', form)
+export const testWhatsappAi = () => wa('whatsapp_ai_test', {})
+
 export async function fetchAhedCost() {
   const r = await php('ahed_cost')
   return r.data ? r.data : r
