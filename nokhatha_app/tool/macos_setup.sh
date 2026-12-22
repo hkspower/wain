@@ -36,7 +36,7 @@ if [ -d macos/AppIcon.appiconset ]; then
   mkdir -p "$(dirname "$ICONSET")"
   cp -R macos/AppIcon.appiconset "$ICONSET"
 else
-  echo "::error::macos/AppIcon.appiconset is missing — run design/macos_icon.py"
+  echo "::error::macos/AppIcon.appiconset is missing — run design/app_icons.py"
   exit 1
 fi
 

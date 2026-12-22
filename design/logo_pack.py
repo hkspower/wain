@@ -1,197 +1,117 @@
 #!/usr/bin/env python3
-"""Build the Almuhallab logo pack — everything a printer, a supplier or a
-partner ever asks for, in one folder.
-
-Every file here is drawn from the sources the site uses, never redrawn by hand,
-so the pack cannot drift from the mark the site flies: the mark is the
-astrolabe, `#i-mark` in almuhallab/index.html; the wide lockup is the astrolabe
-beside the name, `almuhallab/logo.svg` (built by design/lockup.py); the tab icon
-is `almuhallab/favicon.svg`. Re-run it after any change to the logo:
+"""Build the logo pack: what a printer, a supplier or a partner asks for, in one folder.
 
     python3 design/logo_pack.py
 
-The PNGs are rendered by the same Chromium the rest of the design tooling uses,
-so what ships is what a browser draws — not an approximation.
+Nothing here is redrawn. The logo is the owner's own picture, `almuhallab/banner.png`: a
+copy byte for byte, a crop, and two smaller sizes. The small mark is the `>_` from that
+logo as the site draws it (design/icons.py), and it is the one part that exists as a
+vector. The README says so, because a printer's first question is for one.
 """
-
 import re
-import struct
-import sys
-from pathlib import Path
+import shutil
+import subprocess
 
-ROOT = Path(__file__).resolve().parent.parent
-PAGE = ROOT / "almuhallab" / "index.html"
+from marks import AMBER, BLACK, ROOT, SITE, WHITE, camera, ico, picture
+
 OUT = ROOT / "design" / "logo-pack"
-CHROMES = ("/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome")
-CHROME = next((c for c in CHROMES if Path(c).exists()), CHROMES[0])
-
-BROWN = "#6F3F1C"          # --tint-strong, the brand ink
-BLACK = "#000000"
-WHITE = "#ffffff"
+BANNER = SITE / "banner.png"
+WIDTH, CROP = 1672, "1672x578+0+186"            # the drawing with the same margin on all four sides
+SHARE, LINE = .8, 2.8
 
 
-def lockup():
-    """The wide lockup, lifted from almuhallab/logo.svg: its viewBox and its drawing."""
-    src = (ROOT / "almuhallab" / "logo.svg").read_text(encoding="utf-8")
-    m = re.search(r'<svg[^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>', src, re.S)
-    if not m:
-        sys.exit("almuhallab/logo.svg has no viewBox — run design/lockup.py first")
-    return m.group(1), m.group(2)
+def rgb(h):
+    return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
 
 
-def symbol(sprite_id):
-    """The symbol's own paths, straight out of the page."""
-    html = PAGE.read_text()
-    m = re.search(rf'<symbol id="{sprite_id}" viewBox="([^"]+)">(.*?)</symbol>',
-                  html, re.S)
-    if not m:
-        sys.exit(f"{sprite_id} not found in index.html — did the mark move?")
-    return m.group(1), m.group(2)
+def cmyk(h):
+    """Computed from the screen colour, not colour-managed: a printer proofs it."""
+    r, g, b = (v / 255 for v in rgb(h))
+    k = 1 - max(r, g, b)
+    return " · ".join(str(round((1 - v - k) / (1 - k) * 100)) if k < 1 else "0" for v in (r, g, b)) + f" · {round(k * 100)}"
 
 
-def svg(view_box, paths, colour):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view_box}" '
-            f'role="img" aria-label="Almuhallab Code">'
-            f'<g color="{colour}">{paths}</g></svg>\n')
+README = f"""# حزمة شعار المهلب كود — Almuhallab Code logo pack
 
-
-def png(page, markup, w, h, path, background, inset=0.0):
-    """Screenshot one mark at one size. background=None gives transparency.
-
-    `inset` holds the mark off the canvas edge, so a PNG dropped straight into
-    a document already carries a little of its own clear space. The icon cuts
-    take inset=0: at 16px every pixel of the canvas has to be the mark.
-    """
-    bg = f"background:{background};" if background else ""
-    pad_x, pad_y = round(w * inset), round(h * inset)
-    page.set_viewport_size({"width": w, "height": h})
-    page.set_content(
-        f'<body style="margin:0;{bg}">'
-        f'<div style="width:{w}px;height:{h}px;box-sizing:border-box;'
-        f'padding:{pad_y}px {pad_x}px">{markup}</div></body>')
-    page.screenshot(path=str(path), omit_background=background is None)
-
-
-def ico(pngs, path):
-    """A multi-size .ico — Windows picks the cut that fits the surface."""
-    entries, blobs, offset = [], [], 6 + 16 * len(pngs)
-    for size, blob in pngs:
-        entries.append(struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0,
-                                   1, 32, len(blob), offset))
-        blobs.append(blob)
-        offset += len(blob)
-    path.write_bytes(struct.pack("<HHH", 0, 1, len(pngs))
-                     + b"".join(entries) + b"".join(blobs))
-
-
-README = """# حزمة شعار المهلب كود — Almuhallab Code logo pack
-
-كل ملف هنا **مولَّد** من رسم الشعار نفسه في الموقع (`design/logo_pack.py`).
-لا تحرّر ملفاً من هذا المجلد يدوياً؛ عدّل الشعار ثم أعد تشغيل المولِّد.
+كل ملف هنا مولَّد من ملفات الموقع نفسها (`design/logo_pack.py`)، فلا تحرّر شيئاً منها يدوياً.
 
 ## أي ملف أستعمل؟
 
 | الحالة | الملف |
 |---|---|
-| ترويسة، لافتة، مطبوعات، أي مكان فيه عرض | `svg/lockup-brown.svg` |
-| على خلفية بنية أو داكنة | `svg/lockup-white.svg` |
-| طباعة بلون واحد، حفر، تطريز، فاكس | `svg/lockup-black.svg` |
-| العلامة وحدها: أيقونة، صورة حساب، غلاف | `svg/mark-brown.svg` |
-| أيقونة تبويب المتصفح / تطبيق | `svg/tile.svg` · `ico/almuhallab.ico` |
-| من يطلب PNG جاهزاً | `png/` |
+| ترويسة، عرض تقديمي، فاتورة، لافتة | `logo/almuhallab-logo.png` |
+| المكان ضيّق في الارتفاع | `logo/almuhallab-logo-wide.png` |
+| بريد إلكتروني، موقع شريك | `logo/almuhallab-logo-800.png` أو `-400.png` |
+| علامة صغيرة: أيقونة، ختم، زاوية صفحة | `mark/mark-tile.svg` |
+| العلامة بلون واحد على ورق أبيض، أو حفر، أو تطريز | `mark/mark-black.svg` |
+| العلامة على أرضية سوداء | `mark/mark-amber.svg` |
+| العلامة على صورة داكنة | `mark/mark-white.svg` |
+| من يطلب PNG جاهزاً للعلامة | `png/` |
+| أيقونة ويندوز | `ico/almuhallab.ico` |
 
-**المصدر دائماً هو SVG.** أعطِ المطبعة ملف SVG لا PNG: المتجه يكبر بلا حدود،
-والـPNG هنا للراحة فقط.
+## الشعار صورة، والعلامة رسم متجهي
 
-## اللون
+الشعار العريض هو الصورة الأصلية كما سلّمها صاحبها، {WIDTH} بكسل عرضاً. تُطبع نظيفة حتى
+**{WIDTH / 300 * 2.54:.0f} سم** عرضاً بدقة 300 نقطة. للافتة أكبر أو لوحة أو تطريز اطلب **الملف المتجهي**
+(SVG أو AI) ممن صمّم الشعار: تكبير الصورة يطمس خطوطها.
 
-| | القيمة |
-|---|---|
-| البني (الحبر الأساسي) | `#6F3F1C` — RGB 111 · 63 · 28 |
-| CMYK تقريبي (طباعة) | 0 · 43 · 75 · 56 |
-| الأبيض على البني | `#FFFFFF` |
+علامة `>_` وحدها متوفرة متجهية في `mark/`، وتكبر بلا حدود.
 
-قيمة الـCMYK محسوبة عددياً من الـsRGB بتحويل مباشر، **وليست ملفاً مُدارَ
-الألوان**. قبل طباعة كمية كبيرة اطلب من المطبعة تجربة لونية (proof) ومطابقتها
-على ورقها؛ البني الغامق ينزاح نحو الأحمر على الورق غير المطلي.
+## الألوان
 
-## المساحة الحرة والحد الأدنى
+| | الشاشة | RGB | CMYK تقريبي |
+|---|---|---|---|
+| الكهرماني | `{AMBER.upper()}` | {" · ".join(map(str, rgb(AMBER)))} | {cmyk(AMBER)} |
+| الأسود | `{BLACK}` | 0 · 0 · 0 | {cmyk(BLACK)} |
+| الأبيض | `#FFFFFF` | 255 · 255 · 255 | 0 · 0 · 0 · 0 |
 
-- **المساحة الحرة**: اترك حول الشعار فراغاً لا يقل عن **ارتفاع الشعار ÷ 4**
-  من كل جهة. لا تضع فيه نصاً ولا حدّاً ولا صورة.
-- **الحد الأدنى للشكل العريض**: **90 بكسل عرضاً** على الشاشة، و**20 مم** طباعة.
-  تحته يصعب قراءة الاسم.
-- **الحد الأدنى للشكل المربع**: **16 بكسل**. العلامة وحدها تصمد عند هذا الحجم:
-  حلقة كبيرة، وحلقة داخلية، وخط قطري، وحلقة تعليق.
-- **تحت 90 بكسل استعمل المربّع أو العلامة وحدها، لا تصغير العريض.**
+قيم CMYK محسوبة من لون الشاشة مباشرة، فاطلب تجربة لونية (proof) قبل أي كمية. وللمساحات
+السوداء الكبيرة اسأل المطبعة عن أسود غني على ورقها.
+
+## المساحة والحجم
+
+- **المساحة الحرة**: ربع ارتفاع الشعار من كل جهة، بلا نص ولا حد ولا صورة.
+- **أصغر عرض للشعار**: 150 بكسل على الشاشة، و40 مم مطبوعاً. تحته استعمل العلامة.
+- **أصغر حجم للعلامة**: 16 بكسل.
 
 ## ما لا يجوز
 
-- لا تُغيّر ألوان الشعار ولا تضع عليه تدرّجاً (عدا ملف `tile.svg` نفسه).
-- لا تُدِر الشعار، ولا تمدّه أو تضغطه — نسبة الشكل العريض **145.5 : 52** ونسبة
-  العلامة **48 : 52** ثابتتان.
-- لا تضع الشعار البني على خلفية داكنة؛ استعمل النسخة البيضاء.
-- لا تعِد رسم الأسطرلاب. الحلقة الكبيرة والحلقة الداخلية والخط القطري وحلقة
-  التعليق أجزاؤه؛ أي تغيير في أحدها يجعله شعاراً آخر.
-- لا تعِد كتابة الاسم بخط آخر. الاسم في الملف العريض مرسوم من خط Cairo ومحوّل
-  إلى مسارات، فلا يحتاج الملف إلى خط مثبت.
-- شعار **النوخذة** (المرساة، `almuhallab/icon.svg`) شعار المنتج لا الشركة؛
-  لا تستبدل أحدهما بالآخر.
+- الشعار يأتي على أرضيته السوداء دائماً: لا تقصّها ولا تضعه على أبيض، فكلمة CODE بيضاء.
+- لا تغيّر ألوانه، ولا تمدّه أو تضغطه، ولا تُدره، ولا تعِد كتابة الاسم بخط آخر.
+- لا كهرماني على أبيض: لا يُقرأ. على الأبيض العلامة سوداء.
+- المرساة شعار **النوخذة**، وهو المنتج لا الشركة. لا تستبدل أحدهما بالآخر.
 """
 
 
 def main():
-    from playwright.sync_api import sync_playwright
+    if OUT.exists():
+        shutil.rmtree(OUT)                       # all of it is written below: nothing in here is kept by hand
+    for sub in ("logo", "mark", "png", "ico"):
+        (OUT / sub).mkdir(parents=True)
+    logo = OUT / "logo" / "almuhallab-logo.png"
+    shutil.copyfile(BANNER, logo)
+    wide = OUT / "logo" / "almuhallab-logo-wide.png"
+    subprocess.run(["convert", str(BANNER), "-crop", CROP, "+repage", "-strip", str(wide)], check=True)
+    for w in (800, 400):
+        subprocess.run(["convert", str(wide), "-resize", f"{w}x", "-strip", "-define", "png:compression-level=9", str(OUT / "logo" / f"almuhallab-logo-{w}.png")], check=True)
 
-    wide_vb, wide_paths = lockup()
-    sq_vb, sq_paths = symbol("i-mark")
-    tile = (ROOT / "almuhallab" / "favicon.svg").read_text()
-
-    for sub in ("svg", "png", "ico"):
-        (OUT / sub).mkdir(parents=True, exist_ok=True)
-
-    inks = {"brown": BROWN, "white": WHITE, "black": BLACK}
-    for name, colour in inks.items():
-        (OUT / "svg" / f"lockup-{name}.svg").write_text(
-            svg(wide_vb, wide_paths, colour))
-        (OUT / "svg" / f"mark-{name}.svg").write_text(
-            svg(sq_vb, sq_paths, colour))
-    (OUT / "svg" / "tile.svg").write_text(tile)
-
-    written = 7
-    with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=CHROME)
-        page = browser.new_page()
-
-        grounds = {"on-white": (WHITE, "brown"),
-                   "on-brown": (BROWN, "white"),
-                   "transparent": (None, "brown")}
-        for ground, (bg, ink) in grounds.items():
-            for w in (400, 800, 1600):
-                markup = svg(wide_vb, wide_paths, inks[ink])
-                png(page, markup, w, w // 2,
-                    OUT / "png" / f"lockup-{w}-{ground}.png", bg, inset=0.06)
-                written += 1
-            for s in (16, 32, 64, 128, 256, 512, 1024):
-                markup = svg(sq_vb, sq_paths, inks[ink])
-                png(page, markup, s, s,
-                    OUT / "png" / f"mark-{s}-{ground}.png", bg)
-                written += 1
-
-        # the tab/app icon: the gradient tile, at every size Windows asks for
-        cuts = []
-        for s in (16, 24, 32, 48, 64, 128, 256):
-            tmp = OUT / "ico" / f"_tile-{s}.png"
-            png(page, tile, s, s, tmp, None)
-            cuts.append((s, tmp.read_bytes()))
-            tmp.unlink()
-        ico(cuts, OUT / "ico" / "almuhallab.ico")
-        written += 1
-        browser.close()
-
-    (OUT / "README.md").write_text(README)
-    written += 1
-    print(f"{OUT.relative_to(ROOT)} — {written} files")
+    tile = (SITE / "favicon.svg").read_text(encoding="utf-8")
+    (OUT / "mark" / "mark-tile.svg").write_text(tile, encoding="utf-8")
+    inks = {"amber": AMBER, "black": BLACK, "white": WHITE}
+    marks = {n: picture("prompt", SHARE, LINE, ground=None, ink=c) for n, c in inks.items()}
+    for n, svg in marks.items():
+        (OUT / "mark" / f"mark-{n}.svg").write_text(svg, encoding="utf-8")
+    with camera() as shoot:
+        for px in (64, 128, 256, 512, 1024):
+            for name, svg, ground in (("on-black", marks["amber"], BLACK), ("on-white", marks["black"], WHITE),
+                                      ("amber", marks["amber"], None), ("black", marks["black"], None), ("white", marks["white"], None)):
+                shoot(svg, OUT / "png" / f"mark-{px}-{name}.png", px, ground=ground)
+        tmp = OUT / "ico" / "_.png"
+        ico([(px, shoot(tile, tmp, px, full=True)) for px in (16, 24, 32, 48, 64, 128, 256)], OUT / "ico" / "almuhallab.ico")
+        tmp.unlink()
+    (OUT / "README.md").write_text(README, encoding="utf-8")
+    assert re.search(r"\d+ سم", README)
+    print(f"{sum(1 for f in OUT.rglob('*') if f.is_file())} files in {OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

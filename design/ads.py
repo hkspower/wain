@@ -194,13 +194,13 @@ def page(w, h, kicker, headline, lines, proof, vb, body, story):
 </body></html>"""
 
 
-BOUM = ""   # filled in main() from the page's own sprite
+BOUM = ""   # filled in main()
 WA = ""
 
 
 def main() -> int:
     global BOUM, WA
-    html = (SITE / "index.html").read_text()
+    html = (ROOT / "design" / "old_sprite.svg").read_text()   # the look they were drawn in
     _, BOUM = sprite_symbol(html, "i-boum")
     _, WA = sprite_symbol(html, "i-whatsapp")
 

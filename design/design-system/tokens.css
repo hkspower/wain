@@ -32,16 +32,11 @@
       src:url("../fonts/cairo-latin.woff2") format("woff2"); }
 
 :root {
-      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it
-         keeps its own distance from the notch and the clock: --side is every
-         page's side margin, --top the height of the status bar when there is one */
-      --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-      --top: env(safe-area-inset-top, 0px);
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
       --panel-2: #f4f5f7;
-      --border: #989da4; --code-dim: #5c6168; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --border: #adb2b8; --code-dim: #5c6168; --good: #02783d; --border-input: #80858c; --panel-3: #eaecef;
       --text: #111317;
       --muted: #45494f;
       --tint-strong: #000000;
@@ -53,7 +48,6 @@
       --viz-grid: #dfe2e6;
       --viz-neg: #ce1925;
       --viz-pos: #02783d;
-      --viz-zero: #adb2b8;
       /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
@@ -61,13 +55,23 @@
 
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+      /* Six sizes of text, and titles that grow with the screen. Each is a step up from
+         the 12 to 24 it replaced: Arabic letters are small for their size, and a column's
+         name at 12px was hard to read on a phone */
+      --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
       --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
       --lh-text: 1.75;     /* a paragraph */
+      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it keeps its
+         own distance from the notch and the clock: --side is every page's side margin,
+         --top the height of the status bar when there is one, --in the room inside a card */
+      --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      --top: env(safe-area-inset-top, 0px);
+      --in: 24px;
       /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
-      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
 }
 
 * { box-sizing: border-box; }

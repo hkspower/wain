@@ -18,12 +18,14 @@ import re
 import sys
 from urllib.parse import quote
 
+from icons import symbol
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 BASE = "https://www.almuhallab-code.com"
 WORDS = json.loads((ROOT / "design" / "service_pages.json").read_text(encoding="utf-8"))
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
-ICON = {"web": "globe", "mobile": "phone", "ai": "ai", "design": "pen"}
+ICON = {"web": "globe", "mobile": "phone", "ai": "bot", "design": "pen"}
 TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc-design"}
 
 OWN = """
@@ -32,24 +34,25 @@ OWN = """
     @media (max-width: 640px) { .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; list-style: none; font-size: 14px; color: var(--muted); }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .hero .crumbs { padding-inline-start: var(--rail); }
-    .crumbs a { display: inline-block; padding: 4px 0; font-weight: 700; }
+    .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
-    .hero h1 { font-size: clamp(32px, 9vw, 80px); }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 600; }
+    .hero h1 { font-size: clamp(34px, 9vw, 80px); }
     .leg > .scene { margin: 16px 0 8px; }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     /* what the service covers, and its steps: a stop each, the words beside it.
        Steps come in an order, so their stations carry the number. */
     .stops { margin: 16px 0 0; padding: 0; list-style: none; }
     .stops li { padding: 12px 0; }
-    .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
+    .stops li + li { border-top: 1px solid var(--viz-grid); }
+    .stops h3 { margin: 0; font-size: var(--t-name); }
     .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: var(--lh-text); }
-    .stops li::before { top: 26px; }
-    .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px;
-      border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
+    .stops li::before { top: 27px; }
+    .stops .no { position: absolute; top: 11px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px;
+      border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 700; font-size: var(--t-small); }
     /* on a wide screen the drawing stands beside the stations it is about, and stays
        in sight as they go by */
     @media (min-width: 900px) {
@@ -60,22 +63,23 @@ OWN = """
       .what > .scene { height: 300px; }
       .what .bar { stroke-width: 3.6px; }
     }
-    .rows .row h3 { font-size: 18px; }
-    .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 4px 24px; margin-top: 16px; }
-    .other a { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 8px; }
+    .rows { margin-top: 16px; }
+    .rows .row h3 { font-size: var(--t-lead); }
+    .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 24px; }
+    .other a { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 16px; font-weight: 700; }
     .other .nm { flex: 1; }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-    @media (hover: hover) { .other a:hover { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 3px; text-underline-offset: 8px; } }
+    @media (hover: hover) { .other a:hover { --fill: var(--panel-2); } .other a:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     html[dir="ltr"] .hero h1, html[dir="ltr"] .stat b { text-align: left; }
     /* a conversation, as the agent would have it */
     .chat { max-width: 560px; margin: 24px 0; display: flex; flex-direction: column; gap: 8px; }
-    .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 800; margin-bottom: 8px; }
-    .chat figcaption small { color: var(--muted); font-size: 14px; font-weight: 600; }
-    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: var(--lh-text); font-size: 16px; border-radius: 14px; }
+    .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; }
+    .chat figcaption small { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
+    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: var(--lh-text); border-radius: 20px; }
     .chat .in { align-self: flex-end; background: var(--panel-2); }
     .chat .out { align-self: flex-start; background: var(--tint-strong); color: var(--on-bar); }
-    .chat .done { color: var(--good); font-weight: 700; font-size: 14px; }
+    .chat .done { color: var(--good); font-weight: 700; font-size: var(--t-small); }
 """
 
 
@@ -130,7 +134,7 @@ def body(p):
         c = p["chat"]
         lines = "\n".join(f'        <p class="{w}">{two(t)}</p>' for w, t in c["lines"])
         done = [t.replace("✓ ", "") for t in c["done"]]
-        shown = (f'      <figure class="chat">\n        <figcaption><span class="tile">{ic("ai")}</span><span>{two(c["who"])}<br />'
+        shown = (f'      <figure class="chat">\n        <figcaption><span class="tile">{ic("bot")}</span><span>{two(c["who"])}<br />'
                  f'<small>{two(c["status"])} · {two(["مثال", "Example"])}</small></span></figcaption>\n{lines}\n'
                  f'        <span class="done">{two(done)}</span>\n      </figure>')
     else:
@@ -142,7 +146,7 @@ def body(p):
     tiles = "\n".join(f'''        <a href="/{quote(q["slug"])}/"><span class="tile">{ic(ICON[q["key"]])}</span><span class="nm">{two(q["crumb"])}</span>{ic("chev", "chev go")}</a>'''
                       for q in others)
     last = f'''      <a class="btn primary end" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>'''
-    channel = lambda href, icon, name, value: f'''        <a class="channel" href="{href}"><span class="tile">{ic(icon)}</span><span class="t"><b>{two(name)}</b><span class="v">{value}</span></span></a>'''
+    channel = lambda href, icon, name, value: f'''        <a class="channel" href="{href}"><span class="tile">{ic(icon)}</span><span class="t"><b>{two(name)}</b><span class="v">{value}</span></span>{ic("chev", "chev go")}</a>'''
     return f'''  <a class="skip" href="#main">{two(["تخطَّ إلى المحتوى", "Skip to content"])}</a>
   <header>
     <a class="brand" href="/">
@@ -158,7 +162,7 @@ def body(p):
       <button class="btn lang" type="button" data-lang-swap>EN</button>
       <a class="btn primary" href="#contact">{two(["اطلب عرض", "Get a quote"])}</a>
       <details class="menu">
-        <summary aria-label="القائمة · Menu">{ic("menu-s", "open")}{ic("close-s", "shut")}</summary>
+        <summary aria-label="القائمة · Menu">{ic("menu", "open")}{ic("close", "shut")}</summary>
         <nav aria-label="أقسام الموقع">
           <div class="leg last">
             <a class="stop" href="/">{two(["الرئيسية", "Home"])}</a>
@@ -223,9 +227,9 @@ def body(p):
       <div>
         <b class="fh">{two(["تواصل", "Contact"])}</b>
         <div class="fcontact">
-          <a href="https://wa.me/96565894110">{ic("whatsapp-s")} <span class="v">+965 6589 4110</span></a>
-          <a href="mailto:hello@almuhallab-code.com">{ic("mail-s")} <span class="v">hello@almuhallab-code.com</span></a>
-          <a href="https://instagram.com/almuhallab.code">{ic("instagram-s")} <span class="v">@almuhallab.code</span></a>
+          <a href="https://wa.me/96565894110">{ic("whatsapp")} <span class="v">+965 6589 4110</span></a>
+          <a href="mailto:hello@almuhallab-code.com">{ic("mail")} <span class="v">hello@almuhallab-code.com</span></a>
+          <a href="https://instagram.com/almuhallab.code">{ic("instagram")} <span class="v">@almuhallab.code</span></a>
         </div>
       </div>
     </div>
@@ -325,13 +329,12 @@ def page(p):
     style = purge(css, b).replace('url("fonts/', 'url("/fonts/')
     own = purge(re.sub(r"/\*.*?\*/", "", OWN, flags=re.S), b)
     used = sorted(set(re.findall(r'href="#i-([\w-]+)"', b)))
-    sprite = "\n    ".join(re.search(rf'<symbol id="i-{n}" .*?</symbol>', HOME, re.S)[0] for n in used)
+    sprite = "\n    ".join(map(symbol, used))
     url = f'{BASE}/{quote(p["slug"])}/'
     csp = re.search(r'<meta http-equiv="Content-Security-Policy"[^>]*>', HOME)[0]
     upgrade = re.search(r"<script>\s*/\* Scheme upgrade\..*?</script>", HOME, re.S)[0]
-    # what the first screen is set in; on a phone only the chat's caption is set in 500
-    wide = "" if "chat" in p else ' media="(min-width: 641px)"'
-    fonts = "\n".join(f'  <link rel="preload" as="font" type="font/woff2" href="/fonts/cairo-{w}.woff2"{wide if w == 500 else ""} crossorigin />'
+    # what the first screen is set in (its facts and its path are 600, which the 500 file serves)
+    fonts = "\n".join(f'  <link rel="preload" as="font" type="font/woff2" href="/fonts/cairo-{w}.woff2" crossorigin />'
                       for w in (400, 500, 700, 800, "latin"))
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Service", "name": p["service"]["name"], "serviceType": p["service"]["name"], "description": p["service"]["description"],
@@ -369,8 +372,9 @@ def page(p):
   <meta name="twitter:title" content="{t}" />
   <meta name="twitter:description" content="{d}" />
   <meta name="twitter:image" content="{BASE}/og.png" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <script type="application/ld+json">
 {json.dumps(ld, ensure_ascii=False, indent=1)}
   </script>

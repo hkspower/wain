@@ -15,6 +15,7 @@
        fetched either way — it only starts them sooner. -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-400.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-700.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-800.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-latin.woff2" crossorigin />
   <link rel="canonical" href="https://www.almuhallab-code.com/nokhatha.html" />
@@ -36,8 +37,9 @@
   <meta name="twitter:title" content="النوخذة | النظام الموحد من المهلب كود" />
   <meta name="twitter:description" content="النوخذة — نظام موحد يجمع المركز المالي وصافي وXBRL والتوصيل فوق نواة بيانات واحدة. مجاني بالكامل ويعمل دون إنترنت." />
   <meta name="twitter:image" content="https://www.almuhallab-code.com/og.png" />
+  <link rel="icon" type="image/png" href="icons/nokhatha-32.png" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icons/nokhatha-180.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <script type="application/ld+json">
@@ -98,16 +100,11 @@
       font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       src:url("fonts/cairo-latin.woff2") format("woff2"); }
     :root {
-      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it
-         keeps its own distance from the notch and the clock: --side is every
-         page's side margin, --top the height of the status bar when there is one */
-      --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-      --top: env(safe-area-inset-top, 0px);
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
       --panel-2: #f4f5f7;
-      --border: #989da4; --code-dim: #5c6168; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --border: #adb2b8; --code-dim: #5c6168; --good: #02783d; --border-input: #80858c; --panel-3: #eaecef;
       --text: #111317;
       --muted: #45494f;
       --tint-strong: #000000;
@@ -119,56 +116,66 @@
       --viz-grid: #dfe2e6;
       --viz-neg: #ce1925;
       --viz-pos: #02783d;
-      --viz-zero: #adb2b8;
       /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
       --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
- --sand-vivid: #f2b24a;
+      --sand-vivid: #f2b24a;
       --danger: #ce1925;
-      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
-      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
-      --lh-text: 1.75;     /* a paragraph */
-      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
-      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
 
-    /* ═══════ the shell: the same on every النوخذة screen ═══════
-       The company page's look on the product's screens: black masthead, large
-       titles, the amber line with its stations, and icons drawn like the logo. */
-    @media (max-width: 640px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
-
-    body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
-      background: var(--bg); color: var(--text); font-family: var(--sans); }
-    /* a link is black with the logo's amber under it: the page has no brown */
-    a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid);
-      text-decoration-thickness: 2px; text-underline-offset: 5px; }
-    button { font-family: var(--sans); cursor: pointer; }
-
-    /* ═══════ shape: a pill, a field, a station ═══════
+    /* ═══════ shape: a pill, a field, a station, a card ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
-       field with soft corners is filled in, a circle is a place on the line. A
-       shape asks for what it wants through the variables and never declares a
-       border, a background or a radius of its own. */
-    nav.site a, .btn, input, .plan-badge, .demo-banner, .avatar, .toast {
+       field with soft corners is filled in, a circle is a place on the line, and a
+       card holds what belongs together (owner's requests, the same day: «full border
+       improve», «create borders»). Every edge is 1.5px: black round what is pressed,
+       a mid grey round what is filled in, the clear grey of --border round a card. A
+       shape asks for what it wants through the variables and never declares a border,
+       a background or a radius of its own. */
+    nav.site a, .btn, input, .plan-badge, .demo-banner, .avatar, #toast {
       --round: 14px; border-radius: var(--round); }
     nav.site a, .btn, input, .plan-badge, .demo-banner {
-      --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
+      --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn { --round: 999px; }
     /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
+    /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
+    :root {
+      /* Six sizes of text, and titles that grow with the screen. Each is a step up from
+         the 12 to 24 it replaced: Arabic letters are small for their size, and a column's
+         name at 12px was hard to read on a phone */
+      --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
+      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
+      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-text: 1.75;     /* a paragraph */
+      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it keeps its
+         own distance from the notch and the clock: --side is every page's side margin,
+         --top the height of the status bar when there is one, --in the room inside a card */
+      --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      --top: env(safe-area-inset-top, 0px);
+      --in: 24px;
+      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
+    }
+    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
+    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+
     * { box-sizing: border-box; }
     /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
        whatever is tapped, and zooms in on two quick taps: the text keeps its size, the
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    /* without this, words fall back on their font's own spacing: 1.87 for Cairo and 1.17
-       for the code face, so a share's symbol sat five pixels above its numbers */
-    body { line-height: 1.6; }
-    h1, h2, h3 { line-height: var(--lh-head); }
+    /* without a spacing of its own a page's words fall back on their font's: 1.87 for Cairo and
+       1.17 for the code face, so a share's symbol sat five pixels above its numbers */
+    body { font-size: var(--t-body); line-height: 1.6; }
+    /* 800 is for titles and figures. At the size of a sentence it closes the eyes of the
+       letters, so a name in a list is 700 and a label 600 */
+    h1, h2 { font-weight: 800; }
+    h3 { font-weight: 700; }
+    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -176,24 +183,30 @@
        right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
     input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
-    /* One drawn icon family instead of emoji: an emoji is a different typeface and a
-       different colour on every platform. An icon takes the colour of the words it
-       stands with, and its line is 1.6px whatever its size: 38.4 over the size. */
-    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
-      stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
+    /* One drawn icon family (design/icons.py). An icon takes the colour of the words it
+       stands with and is given a size, --s; its line is 1.75px whatever that is: 42 over
+       the size, on a grid of 24 */
+    .ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor;
+      stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
 
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
-    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
-    @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
+    /* a button is a pill with a black edge; solid amber is the one
+       thing to do. Under a pointer amber and black change places */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px;
+      --edge: var(--text); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700;
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer;
+      transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
+    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); }
+    @media (hover: hover) {
+      .btn:hover { --fill: var(--panel-2); }
+      .btn.primary:hover { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--sand-vivid); }
+    }
     /* a finger has no hover: the press itself has to answer */
-    .btn:active { transform: scale(.98); }
+    .btn:active { transform: scale(.97); }
 
     /* a link in the black bar. Where you are is marked by the line's own station,
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
-      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
+      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600;
       line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
     nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
       border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
@@ -201,153 +214,171 @@
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
     /* a button in the bar is an outline on black, unless it is the one call to action.
        The focus ring is amber there, and white round a button that is amber itself */
-    header .btn { --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
+    header .btn { min-height: 44px; --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
     header .btn.primary { --ring: var(--on-bar); }
+    @media (hover: hover) {
+      header .btn:hover { --edge: var(--on-bar); --fill: transparent; }
+      header .btn.primary:hover { --edge: var(--on-bar); --fill: var(--on-bar); color: var(--tint-strong); }
+    }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
-    /* ═══════ this page's own ═══════ */
-
-
-    /* ═══════ the route: the company page's line, on the product's screens ═══════
-       A leg is a stretch of the line down one side of its section; a stop is a
-       ring on it; the last leg runs into the button that finishes the job.
-         --x     from the side of the column to the middle of the line
-         --rail  from the side of the column to the words beside it */
-    body { --x: 22px; --rail: 72px; }
-    @media (max-width: 640px) { body { --rail: 48px; } }
-    .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
-    .leg::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; width: 8px;
-      inset-inline-start: calc(var(--x) - 4px); border-radius: 4px; background: var(--sand-vivid); }
-    .leg.last::before { bottom: 30px; }
-    .stop { position: relative; }
-    .stop::before { content: ""; position: absolute; top: var(--at, 50%); inset-inline-start: calc(var(--x) - var(--rail) - 11px);
-      box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%;
-      border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease); }
-    @media (hover: hover) { a.stop:hover::before { background: var(--sand-vivid); } }
-    .btn.end { display: flex; min-height: 60px; font-size: 18px; margin-top: 24px; margin-inline-start: calc(-1 * var(--rail));
-      width: calc(100% + var(--rail)); }
-    .btn.end .ic { width: 20px; height: 20px; stroke-width: calc(38.4px / 20); }
-
-    header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top));
-      padding: calc(8px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 8px; background: var(--tint-strong); }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
+    /* ═══════ shared by the app's screens: written by design/shared_css.py, edit it there ═══════ */
+    body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    a:not(.btn):not(nav.site a):focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+    button { font-family: var(--sans); cursor: pointer; }
+    header { display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top)); padding: calc(8px + var(--top)) max(var(--side), calc((100% - var(--col)) / 2)) 8px; background: var(--tint-strong); }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
-    .brand .logo .ic { width: 32px; height: 32px; }
-    .brand b { display: block; font-size: 20px; font-weight: 800; line-height: var(--lh-head); }
-    .brand small { display: block; font-weight: 500; font-size: 12px;  }
+    .brand .logo .ic { --s: 34; stroke-width: 1.8px; }
+    .brand b, .brand h1 { display: block; margin: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
+    .brand small { display: block; font-size: var(--t-cap); font-weight: 500; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     header .btn { padding-inline: 16px; }
-
-    main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 32px var(--side) 56px; flex: 1; }
-    /* a screen's name, in both languages */
-    h2.title { font-size: clamp(32px, 5vw, 52px); text-wrap: balance; font-weight: 800; margin: 0 0 16px; }
-    h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: 16px; font-weight: 600; }
-    .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: var(--lh-text); }
-
-    .btn .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
-    .btn:disabled { opacity: .45; cursor: not-allowed; }
-    a:not(.btn):not(nav.site a):focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
-
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    label { font-size: 14px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-    input { width: 100%; height: 48px; color: var(--text); padding: 8px 16px; font-size: 14px; font-family: var(--sans); }
-    input { --edge: var(--border-input); --fill: var(--panel-2); }
-    ::placeholder { color: var(--code-dim); opacity: 1; }
-    /* a field answers with its own edge, twice as heavy. The transparent outline is
-       what forced-colours mode paints. */
-    input:focus { --edge: var(--ring);
-      box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-
-    footer { text-align: center; color: var(--muted); font-size: 14px; line-height: var(--lh-text); background: var(--panel-2); }
-    footer .foot { padding: 24px var(--side) calc(32px + env(safe-area-inset-bottom, 0px)); }
-    /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
-    footer a { display: inline-block; padding: 6px 4px; }
-    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }   /* a piece wraps whole */
-
-    .toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
-      transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar);
-      padding: 12px 20px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none;
-      transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* the bar gives up the small line first, then the room round each link */
-    @media (max-width: 900px) { .brand small { display: none; } }
-    @media (min-width: 641px) and (max-width: 760px) { nav.site a:where(:not(.btn)) { padding-inline: 8px; } }
+    main { width: 100%; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 40px var(--side) 80px; flex: 1; }
+    @media (max-width: 900px) {
+      .brand small { display: none; }
+    }
+    @media (min-width: 641px) and (max-width: 760px) {
+      nav.site a:where(:not(.btn)) { padding-inline: 8px; }
+    }
     @media (max-width: 640px) {
       header { min-height: calc(60px + var(--top)); }
-      nav.site a:where(:not(.btn)) { font-size: 14px; }
-      nav.site .wide { display: none; }          /* also in the footer */
-      main { padding-top: 24px; }
-      input { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
+      header .btn { padding-inline: 12px; }
+      nav.site a:where(:not(.btn)) { padding-inline: 12px; font-size: var(--t-small); }
+      nav.site .wide { display: none; }
+      main { padding-top: 24px; padding-bottom: 56px; }
     }
+    h2.title { font-size: clamp(34px, 5vw, 52px); margin: 0 0 20px; }
+    h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
+    h2 { font-size: var(--t-head); margin: 56px 0 16px; }
+    .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
+    .sub { font-size: var(--t-lead); margin: 0 0 24px; }
+    .error, .hint { color: var(--danger); font-size: var(--t-small); font-weight: 600; margin: 0; }
+    @media (max-width: 640px) {
+      h2 { margin-top: 40px; }
+    }
+    .btn .ic { --s: 18; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-small); font-weight: 600; }
+    input { height: 52px; padding: 8px 16px; color: var(--text); font-family: var(--sans); font-size: var(--t-body); text-overflow: ellipsis; }
+    input:not([type="checkbox"]) { --edge: var(--border-input); --fill: var(--bg); transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+    input:not([type="checkbox"]):focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--sand-vivid); outline: 2px solid transparent; }
+    input[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
+    ::placeholder { color: var(--code-dim); opacity: 1; }
+    @media (max-width: 640px) {
+      input { padding-inline: 12px; }
+    }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
+    input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+    .demo-banner { --round: 14px; padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
+    .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 2px; --edge: var(--sand-vivid); }
+    .demo-banner .ic, .offline-banner .ic { --s: 18; margin-top: 4px; }
+    .status, .plan-badge { --round: 999px; padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
+    #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
+    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); background: var(--panel-2); }
+    footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
+    footer a { display: inline-block; padding: 6px 4px; }
+    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
+    body { --x: 22px; --rail: 72px; }
+    .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
+    .leg::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; width: 8px; inset-inline-start: calc(var(--x) - 4px); border-radius: 4px; background: var(--sand-vivid); }
+    .leg.last::before { bottom: 30px; }
+    .stop { position: relative; }
+    .stop::before { content: ""; position: absolute; top: var(--at, 50%); inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease); }
+    @media (hover: hover) {
+      a.stop:hover::before { background: var(--sand-vivid); }
+    }
+    .btn.end { display: flex; min-height: 64px; font-size: var(--t-lead); margin-top: 24px; margin-inline-start: calc(-1 * var(--rail)); width: calc(100% + var(--rail)); }
+    .btn.end .ic { --s: 22; }
+    @media (max-width: 640px) {
+      body { --rail: 48px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* ═══════ this page's own ═══════ */
+
+    body { --col: 1020px; }
+    header { position: sticky; top: 0; z-index: 50; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
 
     .page { display: none; }
     .page.visible { display: block; }
 
-    /* the landing opens as the company page does: the claim, then the line */
-    body:not(:has(#page-home.visible)) .hero { display: none; }
-    .hero { padding: 40px max(var(--side), calc((100% - 1020px) / 2)) 0; }
-    .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(36px, 9.6vw, 80px); font-weight: 800; }
+    /* the landing opens as the company page does: the claim, then the line. On a wide
+       screen the claim stands beside it and stays while the stations go by */
+    .hero { padding: 16px 0 32px; padding-inline-start: var(--rail); }
+    .hero h1 { margin: 0; font-size: clamp(38px, 9.6vw, 72px); }
     .hero h1 .en { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; margin-top: 12px;
-      font-size: clamp(16px, 2.4vw, 24px); font-weight: 600; line-height: var(--lh-head); color: var(--muted); text-wrap: balance; }
-    .hero p { color: var(--muted); max-width: 620px; margin: 12px 0 0; padding-inline-start: var(--rail); font-size: 18px; line-height: var(--lh-text); }
+      font-size: clamp(17px, 2.4vw, 24px); font-weight: 500; line-height: var(--lh-head); color: var(--muted); }
+    .hero p { color: var(--muted); max-width: 620px; margin: 12px 0 0; font-size: var(--t-lead); line-height: var(--lh-text); }
+    @media (min-width: 900px) {
+      #page-home.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: start; }
+      .hero { position: sticky; top: calc(104px + var(--top)); padding: 24px 0 0; }
+      #page-home > .form-note { grid-column: 2; }
+      /* the other screens open the same way: their name and a word beside the form */
+      .split.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; grid-template-rows: auto auto 1fr; column-gap: 56px; align-items: start; }
+      .split > .auth, .split > #plans { grid-column: 2; grid-row: 1 / 4; }
+      .split > .form-note { margin-top: 0; }
+      /* who you are and what to keep in mind, beside today's figures */
+      #page-dashboard.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 56px; align-items: start; }
+      #page-dashboard > .title, #page-dashboard > .leg { grid-column: 2; }
+      #page-dashboard > .title { grid-row: 1; }
+      #page-dashboard > .keep { grid-row: 2; margin-top: 0; }
+    }
 
     /* under the claim, a section's name is a size down from a screen's own title */
-    #page-home h2.title { font-size: clamp(26px, 5vw, 40px); }
+    #page-home h2.title { font-size: clamp(28px, 5vw, 40px); }
 
     /* each tool is a stop you can get off at: the whole row opens it */
-    .card { --at: 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 16px 0; text-decoration: none; }
-    .card h3 { margin: 0; font-size: 20px; font-weight: 800;  }
+    .card { --at: 35px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 20px 0; text-decoration: none; }
+    .card + .card, .unit + .unit, .plan li + li { border-top: 1px solid var(--viz-grid); }
+    .card h3 { margin: 0; font-size: var(--t-name); }
     .card p { grid-column: 1; margin: 0; max-width: 62ch; color: var(--muted); line-height: var(--lh-text); }
     .card .go { grid-column: 2; grid-row: 1 / 3; transition: transform var(--fast) var(--ease); }
     @media (hover: hover) { .card:hover .go, .unit:hover .ic { transform: translateX(-4px); } }
 
     /* one free plan: what it opens, each on the line */
     .plan { max-width: 620px; }
-    .plan .name { font-weight: 800; font-size: 18px; }
-    .plan .price { font-size: 48px; font-weight: 800; line-height: var(--lh-head); }
-    .plan .price small { font-size: 14px; color: var(--muted); font-weight: 600; }
-    .plan ul { margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600;  }
+    .plan .name { font-weight: 700; font-size: var(--t-lead); }
+    .plan .price { font-size: clamp(46px, 13vw, 66px); font-weight: 800; line-height: var(--lh-head); }
+    .plan .price small { font-size: var(--t-small); color: var(--muted); font-weight: 500; }
+    .plan ul { margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
     .plan li { padding: 12px 0; }
 
-    form.auth { max-width: 460px; }
-    form.auth > label, form.auth > .field { margin-bottom: 16px; }
-    .form-note { font-size: 14px; color: var(--muted); line-height: var(--lh-text); margin: 16px 0 0; }
-    .error { color: var(--danger); font-size: 14px; font-weight: 600; margin: 0; }
+    form.auth { max-width: 480px; }
+    form.auth > label, form.auth > .field { margin-bottom: 20px; }
+    .form-note { font-size: var(--t-small); color: var(--muted); line-height: var(--lh-text); margin: 20px 0 0; }
 
-    .dash-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 40px; }
-    .avatar { width: 52px; height: 52px; display: grid; place-items: center; --round: 50%; background: var(--sand-vivid);
-      color: var(--tint-strong); font-weight: 800; font-size: 24px; }
-    .dash-name { font-size: 20px; font-weight: 800; }
-    .dash-email { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
-    .plan-badge { --round: 999px; --fill: var(--panel-2); color: var(--muted); padding: 4px 12px; font-size: 12px; font-weight: 700; }
+    .dash-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 40px; }
+    .avatar { width: 56px; height: 56px; display: grid; place-items: center; --round: 50%; background: var(--sand-vivid);
+      color: var(--tint-strong); font-weight: 800; font-size: var(--t-head); }
+    .dash-name { font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
+    .dash-email { font-size: var(--t-small); color: var(--muted); overflow-wrap: anywhere; }
+    .plan-badge { color: var(--muted); }
     /* a unit is one stop: its name, what is in it now, and the whole row opens it */
-    .unit { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 0; text-decoration: none; }
+    .unit { display: flex; align-items: center; gap: 16px; min-height: 88px; padding: 16px 0; text-decoration: none; }
     .unit .t { flex: 1; min-width: 0; }
-    .unit h3 { margin: 0; font-size: 18px; font-weight: 800;  }
-    .unit .now { color: var(--muted); font-size: 14px;  }
+    .unit h3 { margin: 0; font-size: var(--t-lead); }
+    .unit .now { color: var(--muted); font-size: var(--t-small); }
     .unit .ic { transition: transform var(--fast) var(--ease); }
-    .unit .now b { color: var(--text); font-size: 24px; font-variant-numeric: tabular-nums; }
+    .unit .now b { color: var(--text); font-size: var(--t-head); font-variant-numeric: tabular-nums; }
 
-    /* a field that is wrong says so under itself, in Arabic */
-    input[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
-    .hint { color: var(--danger); font-size: 14px; font-weight: 600;  }
-    .pass { position: relative; }
-    .pass input { padding-inline-end: 72px; }
-    .pass button { position: absolute; inset-inline-end: 0; top: 0; height: 48px; padding: 0 16px; border: 0; background: none;
-      color: var(--text); font-size: 14px; font-weight: 800; }
+    .pass { position: relative; display: block; }
+    .pass input { width: 100%; padding-inline-end: 80px; }
+    .pass button { position: absolute; inset-inline-end: 0; top: 0; height: 52px; padding: 0 16px; border: 0; background: none;
+      color: var(--text); font-size: var(--t-small); font-weight: 700; }
     .pass button:focus-visible { outline: 2px solid var(--text); outline-offset: -5px; border-radius: 14px; }
 
-    .demo-banner, .offline-banner { display: flex; gap: 8px; align-items: flex-start;
-      font-size: 14px; line-height: var(--lh-text); }
-    .demo-banner { --line: 2px; --edge: var(--sand-vivid); padding: 12px 16px; margin-top: 32px; }
-    .offline-banner { background: var(--sand-vivid); padding: 8px var(--side); font-weight: 600; justify-content: center; }
-    .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); margin-top: 4px; }
-    /* a visitor who asks the device for less motion gets none of it */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-    }
+    .keep { margin-top: 40px; }
+    .offline-banner { display: flex; gap: 8px; align-items: flex-start; justify-content: center; background: var(--sand-vivid);
+      padding: 12px var(--side); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-text); }
+
+
   </style>
 <script>
   /* Clickjacking. `frame-ancestors` is ignored in a <meta> CSP and
@@ -382,10 +413,11 @@
 <body>
   <!-- icons:start (design/icons.py) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <symbol id="i-anchor" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M11 2.5L13 2.5L14.5 4L14.5 5.5L13 7L11 7L9.5 5.5L9.5 4Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 7L13.5 7L13.5 22L10.5 22Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.5 9.5L17.5 9.5L17.5 12L6.5 12Z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 13L2.5 16L8 21.5L16 21.5L21.5 16L21.5 13"/></symbol>
-    <symbol id="i-warning-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 3.5L21.5 20.5L2.5 20.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 9.5L13.2 9.5L13.2 14L10.8 14Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 15.5L13.2 15.5L13.2 17.5L10.8 17.5Z"/></symbol>
-    <symbol id="i-download-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 1.5L12 15"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5.5 9L12 15.5L18.5 9"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 15L2.5 21.5L21.5 21.5L21.5 15"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M15.5 4.5L8 12L15.5 19.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 7.1V21"/><path d="M7.4 11h9.2"/><path d="M3.9 13.6A8.3 8.3 0 0 0 12 21a8.3 8.3 0 0 0 8.1-7.4"/><path fill="currentColor" stroke-width="1.2" d="M3.7 11.2L2.2 14.7l3.6-.3Z"/><path fill="currentColor" stroke-width="1.2" d="M20.3 11.2l1.5 3.5-3.6-.3Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7 10.6l5 5 5-5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.1 5.85A2.2 2.2 0 0 1 13.9 5.85L20.47 17.09A2.2 2.2 0 0 1 18.57 20.4L5.43 20.4A2.2 2.2 0 0 1 3.53 17.09Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r="1.25" fill="currentColor" stroke="none"/></symbol>
   </svg>
   <!-- icons:end -->
 
@@ -401,34 +433,33 @@
       <a href="#/dashboard" data-route="/dashboard" id="nav-dash" hidden>لوحة التحكم</a>
       <a href="#/login" data-route="/login" id="nav-login">تسجيل الدخول</a>
       <a href="#/register" data-route="/register" id="nav-register" class="btn primary">سجّل الآن</a>
-      <button class="btn" id="install" hidden><svg class="ic" aria-hidden="true"><use href="#i-download-s"/></svg> تثبيت التطبيق</button>
+      <button class="btn" id="install" hidden><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تثبيت التطبيق</button>
       <button class="btn" id="nav-logout" hidden>خروج</button>
     </nav>
   </header>
 
   <div class="offline-banner" id="offline" hidden>
-    <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span>أنت غير متصل بالإنترنت&nbsp;— النوخذة يعمل بالكامل بدون اتصال، وبياناتك محفوظة على جهازك.</span>
-  </div>
-
-  <div class="hero">
-    <h1>النوخذة يقود<br />كل خدماتك. <span class="en">One captain. Every service. One system.</span></h1>
-    <p>محفظتك وطلباتك وتقارير XBRL في مكان واحد.</p>
+    <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg> <span>أنت غير متصل بالإنترنت&nbsp;— النوخذة يعمل بالكامل بدون اتصال، وبياناتك محفوظة على جهازك.</span>
   </div>
 
   <main>
     <!-- Home -->
     <section class="page" id="page-home">
+      <div class="hero">
+        <h1>النوخذة يقود<br />كل خدماتك. <span class="en">One captain. Every service. One system.</span></h1>
+        <p>محفظتك وطلباتك وتقارير XBRL في مكان واحد.</p>
+      </div>
       <div class="leg last">
         <h2 class="title">الخدمات المتصلة <small>Service fleet</small></h2>
         <p class="sub">أربع محطات على خط واحد، وكلها مفتوحة لكل حساب.</p>
         <div id="mcp-grid-home"></div>
-        <a class="btn primary end" href="#/register">أنشئ حسابك مجاناً</a>
+        <a class="btn primary end" id="home-cta" href="#/register">أنشئ حسابك مجاناً</a>
       </div>
       <p class="form-note"><a href="#/pricing">ما يشمله النظام</a></p>
     </section>
 
     <!-- Pricing -->
-    <section class="page" id="page-pricing">
+    <section class="page split" id="page-pricing">
       <h2 class="title">الاشتراك مجاني <small>Free plan</small></h2>
       <p class="sub">النوخذة مجاني بالكامل&nbsp;— كل الوحدات مفتوحة لكل حساب، بلا رسوم ولا حدود ولا باقات.</p>
       <div id="plans"></div>
@@ -438,7 +469,7 @@
     </section>
 
     <!-- Register -->
-    <section class="page" id="page-register">
+    <section class="page split" id="page-register">
       <h2 class="title">إنشاء حساب جديد <small>Create account</small></h2>
       <form class="auth leg last" id="form-register">
         <label>الاسم الكامل <input name="name" required maxlength="80" autocomplete="name" placeholder="مثال: محمد العلي" /></label>
@@ -452,7 +483,7 @@
     </section>
 
     <!-- Login -->
-    <section class="page" id="page-login">
+    <section class="page split" id="page-login">
       <h2 class="title">تسجيل الدخول <small>Sign in</small></h2>
       <form class="auth leg last" id="form-login">
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" /></label>
@@ -476,14 +507,18 @@
       </div>
       <h2 class="title">أرقامك الآن <small>Today</small></h2>
       <div class="leg" id="mcp-grid-dash"></div>
-      <div class="demo-banner">
-        <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span><b>سجلاتك على هذا الجهاز فقط.</b>
-        احفظ نسخة منها من <a href="nizam.html#/position">المركز المالي</a> قبل تغيير الجوال أو مسح المتصفح.</span>
+      <div class="keep">
+        <div class="demo-banner">
+          <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg> <span><b>سجلاتك على هذا الجهاز فقط.</b>
+          احفظ نسخة منها من <a href="nizam.html#/position">المركز المالي</a> قبل تغيير الجوال أو مسح المتصفح.</span>
+        </div>
+        <!-- an iPhone offers no install button of its own: say where it is -->
+        <p class="form-note" id="on-iphone" hidden>لفتح النوخذة كتطبيق: اضغط زر المشاركة <svg class="ic" role="img" aria-label="مربع يخرج منه سهم"><use href="#i-upload"/></svg> في سفاري، ثم «إضافة إلى الشاشة الرئيسية».</p>
       </div>
     </section>
   </main>
 
-  <div class="toast" id="toast" role="status"></div>
+  <div id="toast" role="status"></div>
 
   <footer>
     <div class="foot">
@@ -649,9 +684,9 @@
       }
       var toastEl = document.getElementById("toast"), toastTimer;
       function toast(msg) {
-        toastEl.textContent = msg; toastEl.classList.add("show");
+        toastEl.textContent = msg; toastEl.classList.add("on");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1800);
+        toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, 1800);
       }
 
       function unitCard(mcp) {
@@ -774,6 +809,9 @@
         document.getElementById("nav-login").hidden = logged;
         document.getElementById("nav-register").hidden = logged;
         document.getElementById("nav-logout").hidden = !logged;
+        var go = document.getElementById("home-cta");
+        go.href = logged ? "#/dashboard" : "#/register";
+        go.textContent = logged ? "افتح لوحة التحكم" : "أنشئ حسابك مجاناً";
       }
 
       /* ---------- router ---------- */
@@ -913,6 +951,7 @@
       /* Install prompt — the button only appears when the browser offers installation. */
       var installBtn = document.getElementById("install");
       var deferred = null;
+      if (navigator.standalone === false) document.getElementById("on-iphone").hidden = false;
       window.addEventListener("beforeinstallprompt", function (e) {
         e.preventDefault();
         deferred = e;

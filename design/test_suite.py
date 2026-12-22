@@ -9,6 +9,7 @@ import http.server, socketserver, threading, functools, time, json, re, pathlib,
 import ast
 import base64
 import hashlib
+import struct
 import subprocess
 import yaml
 import xml.etree.ElementTree as ET
@@ -352,8 +353,8 @@ def static_checks():
     # links and the service-worker precache must resolve to real files
     broken = []
     for p, t in texts.items():
-        for m in re.finditer(r'(?:href|src)="([^":#?]+\.(?:html|svg|webmanifest|js))"', t):
-            if not (ROOT / m.group(1)).exists(): broken.append(f"{p} -> {m.group(1)}")
+        for m in re.finditer(r'(?:href|src)="([^":#?]+\.(?:html|svg|webmanifest|js|png|ico|woff2))"', t):
+            if not (ROOT / m.group(1).lstrip("/")).exists(): broken.append(f"{p} -> {m.group(1)}")
     sw = (ROOT / "sw.js").read_text()
     for m in re.finditer(r'"([a-z0-9._-]+\.(?:html|webmanifest|svg))"', sw):
         if not (ROOT / m.group(1)).exists(): broken.append(f"sw.js -> {m.group(1)}")
@@ -654,6 +655,39 @@ def identity_checks():
     check(S, "the retired astrolabe is gone from the page and its icons",
           'id="i-mark"' not in home and 'href="#i-mark"' not in home
           and 'cx="24" cy="29" r="17"' not in home + fav + logo)
+    # «make full icons improve»: an iPhone reads no SVG for its home screen, and with one
+    # named there it kept a picture of the page. Every icon is there at the size it says
+    def png(path):
+        b = path.read_bytes()
+        return [*struct.unpack(">II", b[16:24]), b[25] in (4, 6) or b"tRNS" in b]          # width, height, see-through
+    wrong, phones = [], {}
+    for f in sorted(ROOT.rglob("*.html")):
+        for rel, link in re.findall(r'<link rel="(icon|apple-touch-icon)"([^>]*)>', f.read_text()):
+            href, size = re.search(r'href="([^"]+)"', link)[1], re.search(r'sizes="(\d+)x', link)
+            file = ROOT / href.lstrip("/") if href.startswith("/") else f.parent / href
+            if not file.exists(): wrong.append(f"{f.name}: {href} is not there"); continue
+            if rel == "apple-touch-icon": phones[f"{f.relative_to(ROOT)}: {href}"] = png(file) if href.endswith(".png") else "not a PNG"
+            elif href.endswith(".png") and png(file)[0] != int(size[1]): wrong.append(f"{href} is {png(file)[0]}px")
+            elif href.endswith(".ico") and int(size[1]) not in [e[0] for e in struct.iter_unpack("<BBBBHHII", file.read_bytes()[6:6 + 16 * file.read_bytes()[4]])]: wrong.append(f"{href} has no {size[1]}px")
+    app = json.loads((ROOT / "manifest.webmanifest").read_text())
+    for i in app["icons"] + [i for s in app["shortcuts"] for i in s["icons"]]:
+        if not (ROOT / i["src"]).exists(): wrong.append(f"manifest: {i['src']} is not there")
+        elif i["src"].endswith(".png") and "x".join(map(str, png(ROOT / i["src"])[:2])) != i["sizes"]: wrong.append(f"manifest: {i['src']} is not {i['sizes']}")
+    check(S, "every icon a page or the app names is there, at the size it says", not wrong, " | ".join(wrong[:4]))
+    check(S, "every page gives an iPhone a 180px picture for its home screen, with nothing see-through",
+          len(phones) == 9 and all(v == [180, 180, False] for v in phones.values()), str({k: v for k, v in phones.items() if v != [180, 180, False]} or len(phones)))
+    uses = {i.get("purpose") for i in app["icons"] if i["sizes"] == "512x512"}
+    check(S, "the installed app has an icon Android can cut to any shape, and each shortcut its own",
+          uses == {"any", "maskable"} and len({s["icons"][0]["src"] for s in app["shortcuts"]}) == 4, str(uses))
+    import app_icons
+    check(S, "the app's icon is the anchor the bar carries", (ROOT / "icon.svg").read_text() == app_icons.tile())
+    design = ROOT.parent / "design"
+    inks = {f"{f.parent.name}/{f.name}": set(re.findall(r"#[0-9a-fA-F]{3,6}\b", f.read_text())) - {"#000000", "#000", "#f2b24a", "#ffffff"}
+            for d in ("instagram", "logo-pack") for f in (design / d).rglob("*.svg")}
+    check(S, "the Instagram pictures and the logo pack are black, amber and white, and nothing else",
+          len(inks) == 17 and not any(inks.values()), str({k: v for k, v in inks.items() if v} or len(inks)))
+    check(S, "the logo pack holds the owner's logo untouched",
+          (design / "logo-pack" / "logo" / "almuhallab-logo.png").read_bytes() == (ROOT / "banner.png").read_bytes())
     for label, src in (("favicon.svg", fav), ("logo.svg", logo)):
         check(S, f"{label} is the amber >_ prompt on black",
               'fill="#000"' in src and 'stroke="#f2b24a"' in src)
@@ -759,6 +793,7 @@ def browser_checks():
         route_checks(br)
         topbar_checks(br)
         screen_checks(br)
+        design_checks(br)
         app_checks(br)
         ux_checks(br)
         font_checks(pg)
@@ -1507,6 +1542,7 @@ def scan_checks(pg, br):
         if (el.tagName === 'OPTION') return;
         ['paddingTop','paddingBottom','marginTop','marginBottom','gap'].forEach(k => {
           const v = parseFloat(s[k]) || 0;
+          if (k === 'gap' && v === 1) return;     // a hairline between two cells of one card
           if (v > 0 && Number.isInteger(v) && !SCALE.has(v)) bad[k + ':' + v] = (bad[k + ':' + v] || 0) + 1;
         });
       });
@@ -2286,10 +2322,10 @@ def film_checks():
     for figure in ("249.750", "4,205.750", "4,455.500"):
         check(S, f"the filing scene still shows {figure}", figure in page)
 
-    # ---- it flies the company's own mark, not a redrawn one ----
-    sprite = (ROOT / "index.html").read_text()
+    # ---- it flies the mark the company had when it was made, not a redrawn one ----
+    sprite = (ROOT.parent / "design" / "old_sprite.svg").read_text()
     m = re.search(r'<symbol id="i-boum".*?</symbol>', sprite, re.S)
-    check(S, "the film's mark is the site's own path, not a copy",
+    check(S, "the film's mark is the company's own path from then, not a copy",
           bool(m) and m.group(0) in page)
     check(S, "the film uses the bundled Cairo, not a webfont CDN",
           "fonts/cairo-" in page and "fonts.googleapis" not in page)
@@ -2744,7 +2780,7 @@ def layout_checks(br):
             p.goto(f"{BASE}/{page}", wait_until="networkidle"); p.wait_for_timeout(300)
             bg = p.evaluate("getComputedStyle(document.body).backgroundColor")
             card = p.evaluate("""(() => {
-              for (let e = document.querySelector('.card, .tile, form'); e; e = e.parentElement) {
+              for (let e = document.querySelector('.card, .tiles .tile, form'); e; e = e.parentElement) {
                 const b = getComputedStyle(e).backgroundColor; if (b !== 'rgba(0, 0, 0, 0)') return b; }
               return 'rgb(255, 255, 255)';
             })()""")
@@ -2759,7 +2795,8 @@ def alignment_checks(br):
     must stop at the same lines. Measured, not assumed: on a phone the sections
     sat 12px in, the hero 20px and the masthead 16px, so the three visibly missed
     each other on one screen. Expected edge: the phone gutter below 640px, and
-    from tablet up the content column of 1020px centred in the page."""
+    from tablet up the content column of 1020px centred in the page. On a wide screen
+    the portal's claim and its list share the row, so together they reach both edges."""
     S = "alignment"
     EDGES = """(sels) => {
       const out = {};
@@ -2774,12 +2811,12 @@ def alignment_checks(br):
       return out;
     }"""
     pages = [
-        ("company", "index.html", 16, (390, 800, 1000, 1280), {
+        ("company", "index.html", 20, (390, 800, 1000, 1280), {
             "masthead": "header > *", "hero": ".hero h1", "crossing": ".turn",
-            "section": "#own", "channels": ".channels", "footer": ".fcols > div"}),
-        ("portal", "nokhatha.html", 16, (390, 800, 1280), {
-            "masthead": "header > *", "hero": ".hero h1", "section": "#page-home"}),
-        ("tools", "nizam.html", 16, (390, 800, 1280), {
+            "section": "#own", "form and channels": ".reach", "footer": ".fcols > div"}),
+        ("portal", "nokhatha.html", 20, (390, 800, 1280), {
+            "masthead": "header > *", "claim and list": "#page-home > *", "section": "#page-home"}),
+        ("tools", "nizam.html", 20, (390, 800, 1280), {
             "masthead": "header > *", "section": "#tab-position"}),
     ]
     for label, page, phone, widths, sels in pages:
@@ -2792,7 +2829,7 @@ def alignment_checks(br):
                 got = p.evaluate(EDGES, sels)
             finally:
                 c.close()
-            want = phone if w <= 640 else (w - min(1020, w - 40)) / 2
+            want = phone if w <= 640 else (w - min(1020, w - 48)) / 2
             for name, edge in got.items():
                 if edge is None or abs(edge[0] - want) > 1 or abs(edge[1] - (w - want)) > 1:
                     bad.append(f"{w}px {name} {edge}")
@@ -3002,7 +3039,8 @@ def old_style_checks():
     shipped, palette = sorted(ROOT.rglob("*.html")), {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}\b", root)}
     # «improve style sheet» (owner's request, 2026-12-22): there were 12 line spacings, 20 sizes
     # and 11 speeds. A page may only choose from these
-    sizes = {"12px", "14px", "16px", "18px", "20px", "24px", "48px"}
+    # the six sizes are the shared block's own; 12px is one more, for the names under a phone's tabs
+    sizes = set(re.findall(r"--t-\w+: (\d+px)", (ROOT.parent / "design" / "shared_css.py").read_text())) | {"12px"}
     leading = {"1.6", "var(--lh-head)", "var(--lh-text)", "inherit", "36px"}    # 36px: a word beside its 32px station
     foreign, picture, mute, uneven = [], [], [], []
     for f in shipped:
@@ -3016,6 +3054,16 @@ def old_style_checks():
         uneven += [f"{name}: line-height {v}" for v in re.findall(r"line-height:\s*([^;}]+)", own) if v.strip() not in leading]
         uneven += [f"{name}: {v.strip()[:60]}" for v in re.findall(r"transition:([^;}]+)", own)
                    if "none" not in v and re.sub(r"var\(--(?:fast|slow|ease)\)|\b0s\b", "", v) != re.sub(r"var\(--\w+\)|(?<![\w-])\.?\d[\w.]*s\b|cubic-bezier\([^)]*\)|(?<![\w-])ease[\w-]*", "", v)]
+    # «make padding»: the same scale on every page, as written. These few put something on
+    # the line rather than give it room
+    placed, spaces, stray = (".turn", ".stop::before", "ol.flow", ".branch", "nav.tabs button", ".track li::before"), {0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 56, 80}, []
+    for f in shipped:
+        css = re.sub(r"/\*.*?\*/", "", "\n".join(re.findall(r"<style>(.*?)</style>", f.read_text(), re.S)), flags=re.S)
+        for head, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if head.strip().endswith(placed): continue
+            for prop, v in re.findall(r"(?<![\w-])((?:padding|margin|(?:row-|column-)?gap)(?:-[a-z-]+)?):\s*([^;}]+)", body):
+                stray += [f"{f.relative_to(ROOT)} {head.strip()[-40:]} {prop}: {x}px" for x in re.findall(r"(?<![\w.(+*/-])-?([\d.]+)px(?![^(]*\))", v) if float(x) not in spaces]
+    check(S, "every padding, margin and gap is on the one scale, on every page", not stray, " | ".join(stray[:4]))
     check(S, "no page, large or small, has a colour outside the palette", len(shipped) == 20 and not foreign, f"{len(shipped)} pages; " + " | ".join(foreign[:4]))
     check(S, "no page, large or small, carries an emoji", not picture, " | ".join(picture[:4]))
     check(S, "every page is allowed to load the font it declares", not mute, ", ".join(mute))
@@ -3093,7 +3141,7 @@ def route_checks(br):
           all(len(b) == 2 for b in bodies.values()) and len({tuple(b) for b in bodies.values()}) == 1,
           str({f: len(b) for f, b in bodies.items()}))
     odd = [f"{f}: {v.strip()}" for f in pages for v in re.findall(r"border-radius:([^;}]*)", css[f])
-           if v.strip() not in ("var(--round)", "50%", "inherit", "4px", "8px", "14px")]
+           if v.strip() not in ("var(--round)", "50%", "inherit", "4px", "8px", "14px", "20px")]
     check(S, "corners come in the design's own sizes", not odd, " | ".join(odd))
     cut = [f for f in pages if "polygon(" in css[f] or "--cut" in css[f]]
     check(S, "no cut corner is left from the old design", not cut, str(cut))
@@ -3216,7 +3264,7 @@ def route_checks(br):
       c = h.querySelector('circle').getBoundingClientRect(); return [h.querySelector('.pl').textContent,
         Math.round(((c.left + c.right) / 2 - a.left) / a.width * 100)]; })""")
     check(S, "a gain runs left of the cost and a loss right, to one scale, and break-even stays on it",
-          axis == [["−120.000", 92], ["+60.000", 29], ["0.000", 50]], str(axis))
+          axis == [["−120.000", 89], ["+60.000", 31], ["0.000", 50]], str(axis))
     total = p.evaluate("() => ['p-value', 'p-revenue', 'p-net'].map(i => Number(document.getElementById(i).textContent.replace(/,/g, '')))")
     check(S, "the two lines meet in their sum", abs(total[0] + total[1] - total[2]) < 1e-9 and total[:2] == [1440, 8.5], str(total))
     c.close()
@@ -3262,7 +3310,13 @@ def topbar_checks(br):
           len(m["xs"]) == 5 and all(abs(x - m["x"]) < 1 for x in m["xs"]) and abs(m["from"] - m["first"]) < 1.5
           and m["end"][0] < m["to"] < m["end"][1] and m["low"] < 844, str(m))
     check(S, "the menu fills the station the reader is at", m["here"] == ["كيف نعمل"], str(m["here"]))
-    check(S, "the menu's icon ends on the page's own edge", abs(m["icon"] - 16) <= 2, f'{m["icon"]}px')
+    # its lines begin 4 of its 24 units in from its box, and it is the lines that are seen
+    check(S, "the menu's icon ends on the page's own edge", abs(m["icon"] + 4 * 28 / 24 - 20) <= 1.5, f'{m["icon"]}px')
+    clear = {}
+    for w in (320, 360, 390, 430):
+        p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(120)
+        clear[w] = p.evaluate("Math.round(document.querySelector('.brand .logo').getBoundingClientRect().left - document.querySelector('.bar-actions .btn').getBoundingClientRect().right)")
+    check(S, "the phone's button stands clear of the logo", min(clear.values()) >= 8, str(clear))
     c.close()
     back = {f: re.findall(r'<a class="brand" href="([^"]+)"', (ROOT / f).read_text()) for f in ("nizam.html", "admin.html")}
     check(S, "the tools' and the console's mark leads back to the portal", all(v == ["nokhatha.html"] for v in back.values()), str(back))
@@ -3890,13 +3944,13 @@ def ux_checks(br):
     check(S, "nothing sits under an iPhone's notch or its clock", not hidden, " | ".join(hidden))
 
     # small text comes in four sizes, and no screen invents another (a tool's big
-    # figures start at 20 and grow with the screen, so they are not asked)
+    # figures grow with the screen, so they are not asked, and a phone's tabs are 12px)
     odd = []
     for url in urls + ["nizam.html#/safi", "nizam.html#/xbrl", "nizam.html#/social", "nokhatha.html#/register", "nokhatha.html#/pricing"]:
         c, p = open_at(390, url)
-        got = p.evaluate("""() => [...new Set([...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().height
+        got = p.evaluate("""() => [...new Set([...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().height && !e.closest('nav.tabs')
           && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize)))]""")
-        off = [x for x in got if x < 20 and x not in (12, 14, 16, 18)]
+        off = [x for x in got if x < 21 and x not in (13, 15, 17, 19)]
         adj = p.evaluate("getComputedStyle(document.documentElement).textSizeAdjust")
         if off or adj != "100%": odd.append(f"{unquote(url)}: {off} {adj}")
         c.close()
@@ -3913,6 +3967,158 @@ def ux_checks(br):
     texts = [t for t, _ in words]
     check(S, "a bar carries a figure, and break-even carries no sign",
           "طلب" not in texts and texts.count("1") >= 4 and "0.000" in texts and "+0.000" not in texts, str(texts))
+    c.close()
+
+
+def design_checks(br):
+    """The rules the pages are drawn by, measured on the screens themselves (owner's
+    requests, 2026-12-22: «make full icons improve», «full border improve», «make
+    padding», «improve text style», «use modern layout»)."""
+    S = "design"
+    LOOK = r"""() => {
+      const out = {lines: [], cards: [], faces: [], signs: [], tables: [], open: [], icons: 0, held: 0, moves: 0, lists: 0};
+      const seen = e => e.checkVisibility() && e.getBoundingClientRect().width > 0;
+      const css = (e, p) => getComputedStyle(e)[p], name = e => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || e.id).split(' ')[0];
+      // the bar's mark, the gate's and the menu's three lines are drawn heavier on purpose
+      document.querySelectorAll('svg.ic').forEach(e => { if (!seen(e) || e.closest('.brand, .menu summary, .gate .ico')) return;
+        const px = parseFloat(css(e, 'strokeWidth')) * e.getBoundingClientRect().width / 24; out.icons++;
+        if (Math.abs(px - 1.75) > .04) out.lines.push(name(e.parentElement) + ' ' + px.toFixed(2)); });
+      const wide = innerWidth > 900, line = 'rgb(' + [1, 3, 5].map(i => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--border').trim().slice(i, i + 2), 16)).join(', ') + ')';
+      document.querySelectorAll('.tiles, .adder, .order, .soc, .sheet, .start:not(.leg), .flow:not(ol), .fig, .card.box, .verdict, .merge, .scene, .stat, .channels, .other a, '
+        + (wide ? '.table-wrap, ' : '.table-wrap:not(.cards), .cards tbody tr, ') + (innerWidth > 640 ? '.cloud > div' : '.cloud')).forEach(e => { if (!seen(e)) return; out.held++;
+        // the width as it is asked for: this browser rounds 1.5px down to what it can draw
+        const shape = [css(e, 'borderTopLeftRadius'), parseFloat(css(e, 'borderTopWidth')) ? getComputedStyle(e).getPropertyValue('--line').trim() : 'none', css(e, 'borderTopColor')].join(' ');
+        if (shape !== '20px 1.5px ' + line) out.cards.push(name(e) + ' ' + shape); });
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      while (n = walk.nextNode()) { const e = n.parentElement; if (!n.data.trim() || e.closest('script, style, code, pre') || !seen(e)) continue;
+        if (!/^"?Cairo/.test(css(e, 'fontFamily'))) out.faces.push(n.data.trim().slice(0, 20));
+        if (/(^|[^\w\u0600-\u06FF-])-\d/.test(n.data)) out.signs.push(n.data.trim()); }
+      document.querySelectorAll('input, select, textarea').forEach(e => { if (seen(e) && !/^"?Cairo/.test(css(e, 'fontFamily'))) out.faces.push(e.name || e.id); });
+      document.querySelectorAll('.pos, .neg, .pl.up, .pl.down, td.up, td.down').forEach(e => { if (!seen(e) || !/\d/.test(e.textContent)) return; out.moves++;
+        if (!/^[+−]\d/.test(e.textContent.trim())) out.signs.push(e.textContent.trim()); });
+      // the cells of a card of figures fill every row of it
+      document.querySelectorAll('.tiles').forEach(g => { if (!seen(g)) return; const b = g.getBoundingClientRect(), ends = {};
+        [...g.children].forEach(e => { const r = e.getBoundingClientRect(), k = Math.round(r.top); ends[k] = Math.min(ends[k] ?? 1e9, r.left); });
+        const left = Math.max(...Object.values(ends)) - b.left; if (left > 2) out.open.push((g.id || 'figures') + ' ' + Math.round(left) + 'px'); });
+      document.querySelectorAll('table').forEach(t => { const rows = [...t.tBodies].flatMap(b => [...b.rows]); if (!t.tHead || !rows.length || !seen(t)) return; out.lists++;
+        const k = t.tHead.rows[0].cells.length; if (rows.some(r => r.cells.length !== k)) out.tables.push(`${t.tBodies[0].id}: ${k} names over ${rows[0].cells.length}`); });
+      return out; }"""
+    seed = """
+      localStorage.setItem('nokhatha-safi-v1', JSON.stringify([{ticker: 'NBK', name: 'الوطني', qty: 1200, cost: 950, price: 1020},
+        {ticker: 'ZAIN', name: 'زين', qty: 3000, cost: 520, price: 480}, {ticker: 'KFH', name: 'بيت التمويل', qty: 900, cost: 740, price: 740}]));
+      localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify([0, 1, 2, 3, 4].map(i => ({id: 'N-10' + i, customer: 'عميل', phone: '55550000',
+        address: 'السالمية', items: 'طلب', amount: 5.5 + i, status: i, courier: ''}))));
+      localStorage.setItem('nokhatha-xbrl-reports-v1', JSON.stringify([{entity: 'شركة', crn: '123456', period: 'FY', periodEnd: '2026-12-31', assets: 1000,
+        equity: 500, revenue: 300, netIncome: -20, totalAssets: 1000}]));
+      localStorage.setItem('nokhatha-users-v1', JSON.stringify({'a@example.com': {name: 'محمد', email: 'a@example.com', plan: 0, status: 'active',
+        createdAt: '2026-12-01T10:00:00Z', salt: '00', hash: '00'}}));
+      localStorage.setItem('nokhatha-session-v1', JSON.stringify({email: 'a@example.com', exp: Date.now() + 3600000}));"""
+    found, total = {k: [] for k in ("lines", "cards", "faces", "signs", "tables", "open")}, dict.fromkeys(("icons", "held", "moves", "lists"), 0)
+    urls = ["index.html", quote(SERVICES[2]) + "/", "nokhatha.html", *(f"nokhatha.html#/{x}" for x in ("register", "login", "pricing", "dashboard")),
+            *(f"nizam.html#/{x}" for x in ("position", "safi", "xbrl", "delivery", "social")), "coming-soon.html", "admin.html"]
+    for w in (390, 900, 1280):
+        c = br.new_context(viewport={"width": w, "height": 900}, locale="ar-KW", service_workers="block", reduced_motion="reduce")
+        c.add_init_script(seed); p = c.new_page()
+        def look(where):
+            got = p.evaluate(LOOK)
+            for k in found: found[k] += [f"{w}px {where}: {x}" for x in got[k]]
+            for k in total: total[k] += got[k]
+        for url in urls:
+            p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(120)
+            p.evaluate("document.querySelectorAll('details.adder, details.row').forEach(d => { d.open = true; })"); look(unquote(url))
+        p.fill('input[name="pass"]', "suite-pass-12345"); p.fill('input[name="confirm"]', "suite-pass-12345")
+        p.click("#gate-btn"); p.wait_for_selector("#tabs", state="visible", timeout=15000)
+        for tab in ("overview", "customers", "ops", "finance", "settings"):
+            p.eval_on_selector(f'#tabs button[data-tab="{tab}"]', "e => e.click()"); p.wait_for_timeout(150); look(f"admin {tab}")
+            if tab == "customers":
+                boxes = p.eval_on_selector_all("#tab-customers input[type=checkbox]", "n => n.filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().width))")
+                check(S, f"{w}px: the console's tick boxes are big enough to tick", len(boxes) >= 1 and min(boxes) >= 20, str(boxes))
+        c.close()
+    check(S, "an icon's line is 1.75px on the screen whatever its size", total["icons"] > 150 and not found["lines"], f'{total["icons"]} icons; ' + " | ".join(found["lines"][:4]))
+    check(S, "every card has the same corner and the same line", total["held"] > 90 and not found["cards"], f'{total["held"]} cards; ' + " | ".join(found["cards"][:4]))
+    check(S, "the words are in one face, and the code face is for code", not found["faces"], " | ".join(found["faces"][:5]))
+    check(S, "a gain and a loss are written one way on every screen", total["moves"] >= 16 and not found["signs"], f'{total["moves"]} figures; ' + " | ".join(found["signs"][:5]))
+    check(S, "a card of figures leaves no cell open", not found["open"], " | ".join(found["open"][:4]))
+    check(S, "every column of a table has its name over it", total["lists"] >= 14 and not found["tables"], f'{total["lists"]} tables; ' + " | ".join(found["tables"][:4]))
+
+    # the filing is a statement: a name and its amount to a row, the amounts in one column
+    c = br.new_context(viewport={"width": 390, "height": 900}, locale="ar-KW", service_workers="block", reduced_motion="reduce"); p = c.new_page()
+    crooked = []
+    for w in (320, 390, 768, 1280):
+        p.set_viewport_size({"width": w, "height": 900}); p.goto("about:blank"); p.goto(f"{BASE}/nizam.html#/xbrl", wait_until="networkidle"); p.wait_for_timeout(150)
+        got = p.evaluate("""() => { const rows = [...document.querySelectorAll('.lines label')].map(l => { const i = l.querySelector('input').getBoundingClientRect(), g = document.createRange();
+            g.selectNodeContents(l.firstChild); const n = g.getBoundingClientRect(); return [Math.round(i.left), Math.round(i.right), n.left >= i.right && n.top < i.bottom && n.bottom > i.top]; });
+          return [rows.length, new Set(rows.map(r => r[0] + ' ' + r[1])).size, rows.filter(r => !r[2]).length]; }""")
+        if got != [30, 1, 0]: crooked.append(f"{w}px {got}")
+    check(S, "the filing's names and amounts share a row, and the amounts stand in one column", not crooked, " | ".join(crooked))
+    p.evaluate("""() => { const f = document.getElementById('xbrl-form'); f.entity.value = 'شركة'; f.crn.value = '123456'; f.periodEnd.value = '2026-12-31';
+      f.cash.value = 1500; f.cash.dispatchEvent(new Event('input', {bubbles: true})); document.getElementById('xbrl-validate').click(); }"""); p.wait_for_timeout(150)
+    said = p.eval_on_selector("#tab-xbrl .verdict", "e => e.textContent")
+    check(S, "an amount is never parted from its currency", said.count("\u00a0د.ك") >= 3 and not re.search(r"\d د\.ك", said), said[:160])
+
+    # a wide screen puts two things side by side, and they start and end together
+    apart = []
+    for w in (900, 1280, 1600):
+        p.set_viewport_size({"width": w, "height": 900}); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(150)
+        f, ch = (p.eval_on_selector(s, "e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); }") for s in (".qform", ".channels"))
+        if ch[1] > f[0] or abs(f[2] - ch[2]) > 1 or abs(f[3] - ch[3]) > 1: apart.append(f"{w}px form {f} channels {ch}")
+    check(S, "the form and the ways to reach us start and end together", not apart, " | ".join(apart))
+    c.add_init_script(seed); p.set_viewport_size({"width": 1280, "height": 900}); under = []
+    for page, first, second in (("", ".hero", ".leg"), ("register", ".title", ".auth"), ("login", ".title", ".auth"), ("pricing", ".title", "#plans"), ("dashboard", ".dash-head", ".leg")):
+        p.goto("about:blank"); p.goto(f"{BASE}/nokhatha.html#/{page}", wait_until="networkidle"); p.wait_for_timeout(150)
+        a, b = (p.eval_on_selector(f".page.visible > {s}", "e => { const r = e.getBoundingClientRect(); return [r.left, r.right].map(Math.round); }") for s in (first, second))
+        if a[0] < b[1] or b[1] - b[0] < 400: under.append(f"{page or 'home'} {a} {b}")
+    check(S, "on a wide screen each of the portal's screens stands in two columns", not under, " | ".join(under))
+
+    # «improve ux ui»: a walk through the app as a new customer
+    c.close(); c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", service_workers="block", reduced_motion="reduce"); p = c.new_page()
+    red = {}
+    for page, form, send in (("nokhatha.html#/register", "#form-register", ".end"), ("nokhatha.html#/login", "#form-login", ".end"), ("nizam.html#/safi", "#safi-form", "[type=submit]"), ("index.html", "#quote", ".end")):
+        p.goto("about:blank"); p.goto(f"{BASE}/{page}", wait_until="networkidle"); p.wait_for_timeout(120)
+        p.eval_on_selector(f"{form} {send}", "e => e.click()"); p.wait_for_timeout(80)
+        red[page] = p.eval_on_selector_all(f"{form} [aria-invalid=true]", "n => n.map(e => getComputedStyle(e).borderTopColor)")
+    check(S, "a field that is wrong is red on every page", all(v and set(v) == {"rgb(206, 25, 37)"} for v in red.values()), str(red))
+    p.goto("about:blank"); p.goto(f"{BASE}/nizam.html#/safi", wait_until="networkidle"); p.wait_for_timeout(120)
+    bare_ = p.evaluate("['safi', 'delivery'].map(t => { location.hash = '#/' + t; return document.getElementById(t === 'safi' ? 'safi-tiles' : 'del-tiles').hidden; })")
+    p.evaluate("location.hash = '#/safi'"); p.wait_for_timeout(80)
+    p.eval_on_selector("#safi-form [type=submit]", "e => e.click()"); p.wait_for_timeout(60)
+    for k, v in (("ticker", "NBK"), ("name", "الوطني"), ("qty", "10"), ("cost", "900"), ("price", "950")): p.fill(f"#safi-form [name={k}]", v)
+    p.eval_on_selector("#safi-form [type=submit]", "e => e.click()"); p.wait_for_timeout(80)
+    full = p.evaluate("[!document.getElementById('safi-tiles').hidden, document.getElementById('toast').classList.contains('on')]")
+    p.evaluate("location.hash = '#/delivery'"); p.wait_for_timeout(80); left = p.evaluate("document.getElementById('toast').classList.contains('on')")
+    check(S, "an empty screen opens on what to do, and its figures come with the first record", bare_ == [True, True] and full[0], str([bare_, full]))
+    p.evaluate("location.hash = '#/safi'"); p.wait_for_timeout(80)
+    p.eval_on_selector("[data-del-safi]", "e => e.click()"); p.wait_for_timeout(60); p.evaluate("location.hash = '#/delivery'"); p.wait_for_timeout(80)
+    kept = p.evaluate("document.getElementById('toast').textContent")
+    check(S, "a message leaves with its screen, unless it can still be undone", full[1] and not left and "تراجع" in kept and p.evaluate("document.getElementById('toast').classList.contains('on')"), str([full, left, kept]))
+    p.eval_on_selector("#toast button", "e => e.click()"); p.evaluate("location.hash = '#/safi'"); p.wait_for_timeout(80)
+    p.eval_on_selector("[data-edit-safi]", "e => e.click()"); p.wait_for_timeout(60); during = p.evaluate("[document.getElementById('safi-cancel').hidden, document.getElementById('safi-form').ticker.value]")
+    p.eval_on_selector("#safi-cancel", "e => e.click()"); p.wait_for_timeout(60)
+    after = p.evaluate("[document.getElementById('safi-cancel').hidden, document.getElementById('safi-form').ticker.value, document.getElementById('safi-add').open]")
+    check(S, "changing a share can be called off", during == [False, "NBK"] and after == [True, "", False], str([during, after]))
+    out = p.evaluate("[...document.querySelectorAll('header a.brand')].map(a => a.getAttribute('href'))")
+    p.evaluate(seed); p.goto("about:blank"); p.goto(f"{BASE}/nizam.html", wait_until="networkidle")
+    inn = p.evaluate("[document.querySelector('header a.brand').getAttribute('href'), document.querySelector('nav.site a:last-child').textContent]")
+    p.goto(f"{BASE}/nokhatha.html", wait_until="networkidle"); p.wait_for_timeout(120); cta = p.evaluate("[document.getElementById('home-cta').getAttribute('href'), document.getElementById('home-cta').textContent]")
+    check(S, "someone signed in is led to their own page, never asked to sign up again", out == ["nokhatha.html"] and inn == ["nokhatha.html#/dashboard", "لوحة التحكم"] and cta == ["#/dashboard", "افتح لوحة التحكم"], str([out, inn, cta]))
+    c.close(); c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW", service_workers="block", reduced_motion="reduce"); hint = []
+    for on in ("undefined", "false", "true"):
+        p = c.new_page(); p.add_init_script(seed + (f"Object.defineProperty(navigator, 'standalone', {{value: {on}}});" if on != "undefined" else ""))
+        p.goto(f"{BASE}/nokhatha.html#/dashboard", wait_until="networkidle"); p.wait_for_timeout(100); hint.append(p.is_visible("#on-iphone"))
+    check(S, "an iPhone is told how to keep the app on its screen, until it has done so", hint == [False, True, False], str(hint))
+
+    # the app on a phone, a Mac and Windows wears the anchor, not the framework's own logo
+    app, plain = ROOT.parent / "nokhatha_app", []
+    for f in ("ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png", "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+              "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png", "macos/AppIcon.appiconset/app_icon_512.png", "windows/runner/resources/app_icon.ico"):
+        kind = "x-icon" if f.endswith(".ico") else "png"
+        got = p.evaluate("""async src => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'); k.width = k.height = 120;
+          const x = k.getContext('2d'); x.drawImage(i, 0, 0, 120, 120); const d = x.getImageData(0, 0, 120, 120).data; let amber = 0, other = 0;
+          for (let q = 0; q < d.length; q += 4) { if (d[q + 3] < 250) continue; const t = d[q] / 242; if (t > .9) amber++;
+            if (Math.abs(d[q + 1] - 178 * t) > 14 || Math.abs(d[q + 2] - 74 * t) > 14) other++; }
+          const mid = (60 * 120 + 60) * 4; return [amber / 14400, other, d[mid] > 200]; }""", f"data:image/{kind};base64," + base64.b64encode((app / f).read_bytes()).decode())
+        if not (.03 < got[0] < .3 and got[1] == 0 and got[2]): plain.append(f"{f.split('/')[-1]} {got}")
+    check(S, "the app wears the anchor in black and amber on every system", not plain, " | ".join(plain))
     c.close()
 
 
@@ -3941,10 +4147,10 @@ def app_checks(br):
     check(S, "on a phone every column of a holding is on screen", cells == 18 and out == 0,
           f"{out} of {cells} cells off screen")
     sign = p.evaluate("""() => {
-      const td = [...document.querySelectorAll('#safi-rows td')].find(e => e.textContent === '-119.000');
-      if (!td) return null;
-      const x = i => { const r = document.createRange(); r.setStart(td.firstChild, i);
-                       r.setEnd(td.firstChild, i + 1); return r.getBoundingClientRect().left; };
+      const f = [...document.querySelectorAll('#safi-rows bdi')].find(e => e.textContent === '−119.000');
+      if (!f) return null;
+      const x = i => { const r = document.createRange(); r.setStart(f.firstChild, i);
+                       r.setEnd(f.firstChild, i + 1); return r.getBoundingClientRect().left; };
       return { minus: x(0), digit: x(1) };
     }""")
     check(S, "a loss shows its minus sign before the figure",

@@ -18,16 +18,28 @@
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "icons/nokhatha-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icons/nokhatha-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/nokhatha-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "maskable"
+      "purpose": "any"
     }
   ],
   "shortcuts": [
@@ -37,9 +49,9 @@
       "url": "nizam.html",
       "icons": [
         {
-          "src": "icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "icons/shortcut-system.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     },
@@ -49,9 +61,9 @@
       "url": "nizam.html#/safi",
       "icons": [
         {
-          "src": "icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "icons/shortcut-safi.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     },
@@ -61,9 +73,9 @@
       "url": "nizam.html#/xbrl",
       "icons": [
         {
-          "src": "icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "icons/shortcut-xbrl.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     },
@@ -73,9 +85,9 @@
       "url": "nizam.html#/delivery",
       "icons": [
         {
-          "src": "icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "icons/shortcut-delivery.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     }

@@ -36,11 +36,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = pathlib.Path(__file__).resolve().parent
-PAGE = ROOT / "almuhallab" / "index.html"
+PAGE = ROOT / "design" / "old_sprite.svg"
 
 
 def boum():
-    """The wide mark's paths, straight out of the page's sprite."""
+    """The wide mark's paths, as the site carried them while it flew the ship."""
     html = PAGE.read_text(encoding="utf-8")
     m = re.search(r'<symbol id="i-boum" viewBox="([^"]+)">(.*?)</symbol>',
                   html, re.S)

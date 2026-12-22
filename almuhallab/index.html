@@ -36,8 +36,9 @@
   <meta name="twitter:title" content="المهلب كود — Almuhallab Code | شركة برمجة وأنظمة" />
   <meta name="twitter:description" content="المهلب كود — شركة برمجة وأنظمة في الكويت: تطوير المواقع، تطبيقات الجوال، البرمجيات المخصّصة، حلول الذكاء الاصطناعي، والتصميم. ونشغّل النوخذة، النظام الموحد." />
   <meta name="twitter:image" content="https://www.almuhallab-code.com/og.png" />
+  <link rel="icon" href="favicon.ico" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="apple-touch-icon" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="preload" as="image" href="logo-header.png" />
   <!-- Structured data. Every value is a fact already stated on the page —
        the real channels, النوخذة free at 0 KWD. No founding date, no head
@@ -265,16 +266,11 @@
     /* The token set is identical on every page of this site — divergence
        between pages has been a real bug before, and the test suite fails on it. */
     :root {
-      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it
-         keeps its own distance from the notch and the clock: --side is every
-         page's side margin, --top the height of the status bar when there is one */
-      --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-      --top: env(safe-area-inset-top, 0px);
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
       --panel-2: #f4f5f7;
-      --border: #989da4; --code-dim: #5c6168; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --border: #adb2b8; --code-dim: #5c6168; --good: #02783d; --border-input: #80858c; --panel-3: #eaecef;
       --text: #111317;
       --muted: #45494f;
       --tint-strong: #000000;
@@ -286,7 +282,6 @@
       --viz-grid: #dfe2e6;
       --viz-neg: #ce1925;
       --viz-pos: #02783d;
-      --viz-zero: #adb2b8;
       /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
@@ -294,44 +289,70 @@
 
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
-      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
-      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
-      --lh-text: 1.75;     /* a paragraph */
-      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
-      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
 
-    @media (max-width: 640px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
-
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
 
-    /* ═══════ shape: a pill, a field, a station ═══════
+    /* ═══════ shape: a pill, a field, a station, a card ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
-       field with soft corners is filled in, a circle is a place on the line. A
-       shape asks for what it wants through the variables and never declares a
-       border, a background or a radius of its own. */
-    nav.site a, .btn, .scene, .channel, .qform input, .qform select, .qform textarea, .callfab, .base .top, .tile, .fbrand .logo {
+       field with soft corners is filled in, a circle is a place on the line, and a
+       card holds what belongs together (owner's requests, the same day: «full border
+       improve», «create borders»). Every edge is 1.5px: black round what is pressed,
+       a mid grey round what is filled in, the clear grey of --border round a card. A
+       shape asks for what it wants through the variables and never declares a border,
+       a background or a radius of its own. */
+    nav.site a, .btn, .scene, .channel, .qform input, .qform select, .qform textarea, .callfab, .base .top, .tile, .fbrand .logo,
+    .stat, .cloud, .cloud > div, .channels, .other a {
       --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, .qform input, .qform select, .qform textarea, .callfab, .base .top {
-      --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
+    nav.site a, .btn, .scene, .qform input, .qform select, .qform textarea, .callfab, .base .top,
+    .stat, .cloud, .cloud > div, .channels, .other a {
+      --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
-    .channel:focus-visible, .callfab:focus-visible, .base .top:focus-visible, summary:focus-visible, a.proj:focus-visible {
+    .channel:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; }   /* inside: the card cuts what is outside */
+    .callfab:focus-visible, .base .top:focus-visible, summary:focus-visible, a.proj:focus-visible {
       outline: 3px solid var(--ring, var(--text)); outline-offset: 2px; }
     nav.site a, .btn, .callfab, .base .top { --round: 999px; }
+    .scene { --round: 20px; --fill: var(--panel-2); }
+    .stat, .cloud, .cloud > div, .channels, .other a { --round: 20px; }
     /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
+    /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
+    :root {
+      /* Six sizes of text, and titles that grow with the screen. Each is a step up from
+         the 12 to 24 it replaced: Arabic letters are small for their size, and a column's
+         name at 12px was hard to read on a phone */
+      --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
+      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
+      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-text: 1.75;     /* a paragraph */
+      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it keeps its
+         own distance from the notch and the clock: --side is every page's side margin,
+         --top the height of the status bar when there is one, --in the room inside a card */
+      --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      --top: env(safe-area-inset-top, 0px);
+      --in: 24px;
+      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
+    }
+    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
+    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+
     * { box-sizing: border-box; }
     /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
        whatever is tapped, and zooms in on two quick taps: the text keeps its size, the
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    /* without this, words fall back on their font's own spacing: 1.87 for Cairo and 1.17
-       for the code face, so a share's symbol sat five pixels above its numbers */
-    body { line-height: 1.6; }
-    h1, h2, h3 { line-height: var(--lh-head); }
+    /* without a spacing of its own a page's words fall back on their font's: 1.87 for Cairo and
+       1.17 for the code face, so a share's symbol sat five pixels above its numbers */
+    body { font-size: var(--t-body); line-height: 1.6; }
+    /* 800 is for titles and figures. At the size of a sentence it closes the eyes of the
+       letters, so a name in a list is 700 and a label 600 */
+    h1, h2 { font-weight: 800; }
+    h3 { font-weight: 700; }
+    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -339,24 +360,30 @@
        right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
     input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
-    /* One drawn icon family instead of emoji: an emoji is a different typeface and a
-       different colour on every platform. An icon takes the colour of the words it
-       stands with, and its line is 1.6px whatever its size: 38.4 over the size. */
-    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
-      stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
+    /* One drawn icon family (design/icons.py). An icon takes the colour of the words it
+       stands with and is given a size, --s; its line is 1.75px whatever that is: 42 over
+       the size, on a grid of 24 */
+    .ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor;
+      stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
 
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
-    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
-    @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
+    /* a button is a pill with a black edge; solid amber is the one
+       thing to do. Under a pointer amber and black change places */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px;
+      --edge: var(--text); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700;
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer;
+      transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
+    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); }
+    @media (hover: hover) {
+      .btn:hover { --fill: var(--panel-2); }
+      .btn.primary:hover { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--sand-vivid); }
+    }
     /* a finger has no hover: the press itself has to answer */
-    .btn:active { transform: scale(.98); }
+    .btn:active { transform: scale(.97); }
 
     /* a link in the black bar. Where you are is marked by the line's own station,
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
-      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
+      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600;
       line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
     nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
       border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
@@ -364,8 +391,12 @@
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
     /* a button in the bar is an outline on black, unless it is the one call to action.
        The focus ring is amber there, and white round a button that is amber itself */
-    header .btn { --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
+    header .btn { min-height: 44px; --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
     header .btn.primary { --ring: var(--on-bar); }
+    @media (hover: hover) {
+      header .btn:hover { --edge: var(--on-bar); --fill: transparent; }
+      header .btn.primary:hover { --edge: var(--on-bar); --fill: var(--on-bar); color: var(--tint-strong); }
+    }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
@@ -434,7 +465,7 @@
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px;
       justify-self: start; text-align: center; color: var(--on-bar); }
     .brand .logo { width: 150px; height: auto; transition: width var(--fast) var(--ease); }
-    .brand small { font-weight: 500; font-size: 12px; line-height: var(--lh-head);
+    .brand small { font-weight: 500; font-size: var(--t-cap); line-height: var(--lh-head);
       max-height: 20px; overflow: hidden;
       transition: max-height var(--fast) var(--ease), opacity var(--fast) var(--ease); }
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; }
@@ -457,31 +488,32 @@
     .menu summary::-webkit-details-marker { display: none; }
     .menu .shut, .menu[open] .open { display: none; }
     .menu[open] .shut { display: block; }
-    .menu summary .ic { width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
+    .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }   /* its lines, not its box, end on the edge */
     /* it fills the screen below the bar: a shorter panel let the page show
        through beneath it */
     .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%);
       height: calc(100dvh - 100%); background: var(--tint-strong); padding: 16px var(--side) calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto;
       overscroll-behavior: contain; animation: arrive var(--fast) var(--ease); }
     .menu .stop { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      min-height: 64px; color: var(--on-bar); font-size: 24px; font-weight: 700; line-height: var(--lh-head); }
+      min-height: 64px; color: var(--on-bar); font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
     .menu .leg::before, .menu .leg::after { top: 32px; }   /* from the first station, not from the bar */
     .menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
     .menu .stop[aria-current]::before { background: var(--sand-vivid); }
-    .menu small { color: var(--on-bar-bd); font-size: 14px; font-weight: 500; }
+    .menu small { color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
     .menu .end { margin-top: 24px; }
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
-    .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: 14px; }
+    .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: var(--t-small); }
     @keyframes arrive { from { opacity: 0; } }
 
     /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
     .btn.primary {
       position: relative; overflow: hidden; }
-    .btn.ink { --edge: var(--text); --fill: var(--text); color: var(--on-bar); }
+    .btn.ink { --fill: var(--text); color: var(--on-bar); }
+    @media (hover: hover) { .btn.ink:hover { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); } }
     footer a:not(.top):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-    main { max-width: 1060px; margin: 0 auto; padding: 0 var(--side) 80px; }
+    main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
 
     /* Every drawing here animates for as long as it is on screen. They pause when
        they leave the viewport and resume where they stopped. The class is added
@@ -497,6 +529,7 @@
     /* ═══════ response: what a pointer does, all in one place ═══════ */
     @media (hover: hover) {
       .row summary:hover::before, a.proj:hover::after { background: var(--sand-vivid); }
+      .channel:hover { background: var(--panel-2); }
       .channel:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); }
     }
     /* ripple: a pressed primary button answers where it was touched */
@@ -508,14 +541,14 @@
     /* ═══════ hero: the claim, then the first station ═══════ */
     .hero { padding: 56px var(--side) 0; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
-    .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(34px, 10.8vw, 120px); font-weight: 800; }
-    .hero h1 .en { display: block; margin-top: 12px; font-size: clamp(18px, 2.4vw, 32px); font-weight: 600;
+    .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(34px, 10.8vw, 120px); }
+    .hero h1 .en { display: block; margin-top: 12px; font-size: clamp(17px, 2.4vw, 32px); font-weight: 500;
       line-height: var(--lh-head); color: var(--muted); text-align: right; }
-    .hero .lead { margin: 12px 0 0; padding-inline-start: var(--rail); max-width: 720px; color: var(--muted); font-size: clamp(18px, 1.7vw, 22px); line-height: var(--lh-text); }
+    .hero .lead { margin: 12px 0 0; padding-inline-start: var(--rail); max-width: 720px; color: var(--muted); font-size: clamp(19px, 1.7vw, 22px); line-height: var(--lh-text); }
     .start { padding-block: 40px 24px; }
     /* the line begins in the middle of its first station */
     .leg.first::before, .leg.first::after { top: 58px; }
-    .start .stop { font-size: 20px; line-height: 36px; }
+    .start .stop { font-size: var(--t-name); line-height: 36px; }
     .start .stop::before { width: 32px; height: 32px; margin-top: -16px; inset-inline-start: calc(var(--x) - var(--rail) - 16px);
       border-width: 5px; background: var(--sand-vivid); }
 
@@ -524,16 +557,17 @@
     /* one distance between sections, wherever one ends and the next begins:
        80px on a desktop, 56px on a phone */
     .block { padding-top: 80px; }
-    h2.section { font-size: clamp(32px, 5vw, 52px); font-weight: 800; margin: 0 0 4px; text-wrap: balance; }
-    .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: var(--lh-text); }
+    h2.section { font-size: clamp(34px, 5vw, 54px); margin: 0 0 6px; }
+    .sub { max-width: 60ch; color: var(--muted); margin: 0 0 32px; font-size: var(--t-lead); line-height: var(--lh-text); }
+    .far .sub { margin-inline-start: auto; }   /* down the far side a line is held to that side too */
 
-    .ic.sm { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
     /* an icon sits in a station of its own: a black disc, the mark in amber */
-    .tile { width: 38px; height: 38px; background: var(--tint-strong); color: var(--sand-vivid);
+    .tile { width: 40px; height: 40px; background: var(--tint-strong); color: var(--sand-vivid);
       display: grid; place-items: center; flex: none; transition: background var(--fast) var(--ease); }
+    .tile .ic { --s: 22; }
     /* what each service covers, in words with room between them */
-    ul.feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
-    ul.feats li { font-weight: 700; }
+    ul.feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+    ul.feats li { font-weight: 600; }
 
     /* ═══════ rows: the stations you can open ═══════
        A native <details> per service: tap to open, no script, and it prints and
@@ -541,9 +575,10 @@
     .row summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0;
       cursor: pointer; list-style: none; border-radius: 8px; }
     .row summary::-webkit-details-marker { display: none; }
+    .row + .row { border-top: 1px solid var(--viz-grid); }
     .row[open] summary::before { background: var(--text); }
-    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 24px; }
-    .row summary small { position: relative; top: .24em; color: var(--muted); font-size: 14px; }   /* on the name's own baseline */
+    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: var(--t-head); }
+    .row summary small { position: relative; top: .27em; color: var(--muted); font-size: var(--t-small); }   /* on the name's own baseline */
     .row .chev { transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .row[open] .chev { transform: rotate(90deg); }
     /* a row opens at a pace the eye can follow, and the line stretches with it. A
@@ -564,7 +599,7 @@
        carries the stations: a process reads across once there is room. */
     .proc { display: flex; flex-direction: column; }
     ol.flow { list-style: none; margin: 0; }
-    ol.flow li { font-size: 18px; font-weight: 600; line-height: var(--lh-head); }
+    ol.flow li { font-size: var(--t-lead); font-weight: 600; line-height: var(--lh-head); }
     @media (max-width: 899px) {
       .proc .turn { order: -1; }
       .proc .leg { padding-inline: 0 var(--rail); text-align: end; }
@@ -576,23 +611,23 @@
       /* the list keeps to its half and the open station shows in the other: one is
          always open, joined to its panel by the line. A list as wide as the page
          left a hole between a name and its arrow */
-      .svcs { position: relative; min-height: 520px; display: grid; align-content: space-between; }
+      .svcs { position: relative; }
       .svc { width: calc(50% - 40px); }
-      .svc summary { gap: 12px; }
+      .svc summary { gap: 12px; min-height: 76px; }
       .svc h3 { flex: none; }
       .svc .chev { display: none; }
       .svc summary::after { content: ""; flex: 1; height: 4px; margin-inline-end: -40px; background: var(--sand-vivid); opacity: 0; transition: opacity var(--fast) var(--ease); }
       .svc[open] summary::after { opacity: 1; }
-      .svc .body { position: absolute; inset-block: 0; inset-inline-end: 0; width: 50%; padding: 40px; border-radius: 14px;
-        background: var(--panel-2); align-content: space-between; animation: arrive var(--slow) var(--ease); }
-      .svc .body p { font-size: 20px; color: var(--text); }
+      .svc .body { position: absolute; inset-block: 0; inset-inline-end: 0; width: 50%; padding: 40px; border: 1.5px solid var(--border); border-radius: 20px;
+        background: var(--bg); align-content: space-between; animation: arrive var(--slow) var(--ease); }
+      .svc .body p { font-size: var(--t-name); color: var(--text); }
       .svc .scene { order: 0; height: 220px; margin: 0; }
       .svc .scene .bar { stroke-width: 3.6px; }
       /* the stations stand on the crossing, 24px below its top; the leg down the
          far side starts where the crossing's last corner ends */
       ol.flow { display: flex; margin-top: -35px; padding-inline: 56px; }
       ol.flow::before, ol.flow::after { inset-inline: auto calc(var(--x) - 4px); top: 35px; }
-      ol.flow li { flex: 1 1 auto; padding: 40px 4px 0; text-align: center; font-size: 16px; white-space: nowrap; }
+      ol.flow li { flex: 1 1 auto; padding: 40px 4px 0; text-align: center; font-size: var(--t-body); white-space: nowrap; }
       ol.flow li::before { top: 0; margin: 0; inset-inline-start: calc(50% - 11px); }
     }
 
@@ -614,23 +649,28 @@
     .drop { position: absolute; top: 47px; left: calc(50% - 4px); width: 8px; height: calc(var(--drop) - 47px); background: currentColor; }
     .proj::after { content: ""; position: absolute; top: calc(var(--drop) - 11px); left: calc(50% - 11px); box-sizing: border-box; width: 22px; height: 22px;
       border-radius: 50%; border: 4px solid var(--text); background: var(--text); transition: background var(--slow) var(--ease), border-color var(--slow) var(--ease); }
-    .proj h3 { grid-row: 2; margin: 0; font-size: 20px; font-weight: 800; }
-    .proj p { grid-row: 3; margin: 0; color: var(--muted); font-size: 14px; text-wrap: nowrap; }
-    .proj .dom { grid-row: 4; margin-top: 4px; font-size: 14px; font-weight: 700; text-decoration: underline;
+    .proj h3 { grid-row: 2; margin: 0; font-size: var(--t-name); text-wrap: nowrap; }
+    .proj p { grid-row: 3; margin: 0; color: var(--muted); font-size: var(--t-small); text-wrap: nowrap; }
+    .proj .dom { grid-row: 4; margin-top: 4px; font-size: var(--t-small); font-weight: 700; text-decoration: underline;
       text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
-    /* real numbers only, all verifiable, each said once */
-    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
-    .stat { min-width: 0; }
-    .stat b { display: block; font-size: clamp(44px, 6vw, 64px); font-weight: 800; line-height: var(--lh-head);
+    /* ═══════ cards on a grid ═══════
+       What belongs together stands in a card, 12px from the next (owner's request,
+       2026-12-22: «use modern layout»). Real numbers only, all verifiable, each said once */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { min-width: 0; padding: 16px 24px 24px; }
+    .stat b { display: block; font-size: clamp(46px, 6vw, 66px); font-weight: 800; line-height: var(--lh-head);
       direction: ltr; unicode-bidi: isolate; text-align: right; font-variant-numeric: tabular-nums; }
-    .stat span { display: block; color: var(--muted);  text-wrap: balance; }
+    .stat span { display: block; color: var(--muted); font-size: var(--t-small); text-wrap: balance; }
 
     /* what each tool is for, then its name: fifteen loose names said nothing */
-    .cloud { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; margin: 0; }
-    .cloud dt { color: var(--muted); margin-bottom: 4px; }
-    .cloud dd { margin: 0; display: grid; justify-items: start; }
-    .tech { font-size: 18px; font-weight: 700; line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
+    .cloud { --line: 0px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 0; }
+    .cloud > div { grid-column: span 2; padding: 20px 24px; }
+    .cloud > div:nth-child(n+4) { grid-column: span 3; }
+    .cloud dt { color: var(--muted); font-size: var(--t-small); }
+    .cloud dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
+    .tech { font-size: var(--t-body); font-weight: 600; line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
 
     /* ═══════ the last station: the project form ═══════
        There is no server behind this page (and the CSP forbids form posts): a
@@ -643,39 +683,40 @@
     .qform .field { position: relative; }
     .qform .field.wide { grid-column: 1 / -1; }
     .qform input, .qform select, .qform textarea {
-      width: 100%; font-family: var(--sans); font-size: 16px; color: var(--text);
-      --fill: var(--panel-2); --edge: var(--border-input); padding: 24px 16px 6px; }
+      width: 100%; font-family: var(--sans); font-size: var(--t-body); color: var(--text);
+      --fill: var(--bg); --edge: var(--border-input); padding: 24px 16px 8px;
+      transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
     /* a set height: a select measured itself 10px shorter until its first repaint, and
        the form jumped under the thumb */
-    .qform input, .qform select { height: 60px; }
-    .qform textarea { min-height: 120px; padding-top: 32px; line-height: inherit; resize: vertical; }
+    .qform input, .qform select { height: 64px; }
+    .qform textarea { display: block; min-height: 144px; padding-top: 32px; line-height: inherit; resize: vertical; }
     /* a native select draws its arrow mid-field, between the label and the value,
        in the system's own style. The site's chevron sits on the value's line, and
        the text keeps clear of it */
     .qform select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; }
-    .qform .pick-chev { position: absolute; inset-inline-end: 16px; top: 39px; width: 16px; height: 16px;
+    .qform .pick-chev { --s: 18; position: absolute; inset-inline-end: 16px; top: 41px;
       transform: translateY(-50%) rotate(-90deg); pointer-events: none; }
     /* the browser's default placeholder grey measured about 4.2:1 on these fields,
-       under the 4.5:1 floor; --code-dim is 5.05:1 on --panel-2 */
+       under the 4.5:1 floor; --code-dim is 6.2:1 on white */
     .qform ::placeholder { color: var(--code-dim); opacity: 1; }
-    /* a field answers with its own edge, twice as heavy. The transparent outline
-       is what forced-colours mode paints. */
+    /* the field you are in is black, inside a ring of the line's own amber. The
+       transparent outline is what forced-colours mode paints. */
     .qform input:focus, .qform select:focus, .qform textarea:focus { --edge: var(--ring);
-      box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
+      box-shadow: 0 0 0 3px var(--sand-vivid); outline: 2px solid transparent; }
     /* at rest a name sits in the middle of its field; with a value under it the pair does */
-    .qform label { position: absolute; inset-inline-start: 16px; top: 20px; line-height: var(--lh-head); color: var(--muted);
-      font-size: 14px; pointer-events: none; transition: top var(--fast) var(--ease); }
+    .qform label { position: absolute; inset-inline-start: 17.5px; top: 20px; line-height: var(--lh-head); color: var(--muted);
+      font-size: var(--t-body); pointer-events: none; transition: top var(--fast) var(--ease), font-size var(--fast) var(--ease); }
     .qform input:focus + label, .qform input:not(:placeholder-shown) + label,
     .qform textarea:focus + label, .qform textarea:not(:placeholder-shown) + label,
-    .qform select + label { top: 8px; }
+    .qform select + label { top: 8px; font-size: var(--t-cap); }
     .qform [aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
-    .qform .hint { display: none; color: var(--danger); font-size: 14px; margin-top: 4px; }
+    .qform .hint { display: none; color: var(--danger); font-size: var(--t-small); font-weight: 600; margin-top: 6px; }
     .qform [aria-invalid="true"] ~ .hint { display: block; }
     /* it reaches back over the rail, so the line arrives at its middle height */
-    .btn.end { display: flex; gap: 12px; min-height: 72px; font-size: 20px;
+    .btn.end { display: flex; gap: 12px; min-height: 72px; font-size: var(--t-name);
       margin-inline-start: calc(-1 * var(--rail)); }
     .qform .end { grid-column: 1 / -1; margin-top: 16px; }
-    .end .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
+    .end .ic { --s: 24; }
     .end .lbl { display: inline-flex; align-items: center; gap: 12px; }
     .end.sent { --edge: var(--good); --fill: var(--good); color: var(--on-bar); }
     .end .ok { display: none; }
@@ -685,10 +726,15 @@
 
     /* the contact channels, as on the live site: the value IS the content, so the
        bar wraps rather than cutting an address short */
-    .channels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; }
-    .channel { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; }
-    .channel .t { min-width: 0; display: flex; flex-direction: column;  }
-    .channel span.v { color: var(--muted); direction: ltr; unicode-bidi: isolate;
+    .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 1px; margin-top: 32px; --fill: var(--viz-grid); overflow: hidden; }
+    .channel { --round: 0; min-width: 0; padding: 16px; display: flex; align-items: center; gap: 12px; background: var(--bg); transition: background var(--fast) var(--ease); }
+    .channel .chev { --s: 18; margin-inline-start: auto; color: var(--muted); }
+    @media (min-width: 900px) {
+      .reach { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 24px; align-items: end; }
+      .reach .channels { margin: 0; min-height: 408px; grid-auto-rows: 1fr; }   /* as tall as the form: they start and end together */
+    }
+    .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: var(--lh-head); }
+    .channel span.v { color: var(--muted); font-size: var(--t-small); direction: ltr; unicode-bidi: isolate;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* ═══════ each service explained by a drawing ═══════
@@ -699,7 +745,7 @@
        reduced-motion visitor, a print and a screenshot read the same
        explanation. */
     .scene { display: block; width: 100%; height: 136px;
-      background: var(--panel-2); stroke: var(--text); fill: none;
+      stroke: var(--text); fill: none;
       stroke-width: 2.2; stroke-linecap: square; }
     /* the setting of each drawing is stroked in --border-input, 3.04:1 on the
        panel; in --border it measured 1.31:1 and half the picture was barely there */
@@ -739,10 +785,10 @@
        visitor. */
     .callfab {
       /* inline-end (the left, in RTL), in the margin beside the column */
-      position: fixed; inset-block-end: calc(20px + env(safe-area-inset-bottom, 0px)); inset-inline-end: var(--side); z-index: 60;
-      display: inline-flex; align-items: center; gap: 12px;
+      position: fixed; inset-block-end: calc(20px + env(safe-area-inset-bottom, 0px)); inset-inline-end: 16px; z-index: 60;
+      display: inline-flex; align-items: center; gap: 8px;
       --edge: var(--sand-vivid); --fill: var(--tint-strong);
-      color: var(--on-bar); padding: 12px 20px 12px 16px; min-height: 56px;
+      color: var(--on-bar); padding: 12px 16px 12px 12px; min-height: 56px;
       /* no transition on transform here: coming back from .away must land at
          rest, not slide into place over a heading */
     }
@@ -754,9 +800,9 @@
        them — measured, it landed squarely on واتساب */
     .callfab.away { opacity: 0; transform: translateY(16px); pointer-events: none;
       transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
-    .callfab .ic { color: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
+    .callfab .ic { --s: 24; color: var(--sand-vivid); }
     .callfab b { font-weight: 800; line-height: var(--lh-head); display: block; }
-    .callfab span { font-size: 14px; display: block; }
+    .callfab span { font-size: var(--t-small); display: block; }
     /* the sections fill the whole column, so the pill has only the margin beside
        it: its second line goes when the margin is narrow */
     @media (max-width: 1519px) { .callfab .fabtext > span { display: none; } }
@@ -772,8 +818,8 @@
        apart from the white page by that grey alone. Three columns — who we are
        with the real channels written out, the company, what we do. */
     footer { background: var(--panel-2);
-      color: var(--muted); font-size: 14px; line-height: var(--lh-text); }
-    .fcols { max-width: 1060px; margin: 0 auto; padding: 56px var(--side) 40px;
+      color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
+    .fcols { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 56px var(--side) 40px;
       display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
     .fcols .fbrand { flex: 1 1 260px; }
@@ -785,7 +831,7 @@
     }
     /* the logo stands on its own black, with air around it */
     .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 16px 20px; background: var(--tint-strong); }
-    .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 16px; }
+    .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: var(--t-body); }
     .fbrand p { margin: 8px 0 0; max-width: 34ch; }
 
     /* the channels, written out — an icon button alone hides the number */
@@ -793,8 +839,7 @@
       gap: 4px; margin-top: 12px; }
     .fcontact a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted);
       padding: 6px 0; min-height: 32px; transition: color var(--fast) var(--ease); }
-    .fcontact .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16);
- }
+    .fcontact .ic { --s: 18; }
     @media (hover: hover) {
       .fcontact a:hover { color: var(--text); }
     }
@@ -802,12 +847,13 @@
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px));
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     .base .made { display: inline-flex; align-items: center; gap: 6px; }
+    .base .made .ic { --s: 18; }
     .base .top { display: inline-flex; align-items: center; gap: 6px;
-      font-weight: 700; padding: 6px 16px; transition: transform var(--fast) var(--ease); }
+      font-weight: 700; padding: 6px 20px; transition: transform var(--fast) var(--ease); }
     @media (hover: hover) {
       .base .top:hover { --edge: var(--text); transform: translateY(-2px); }
     }
-    .base .top .ic { width: 14px; height: 14px; stroke-width: calc(38.4px / 14); transform: rotate(90deg); }
+    .base .top .ic { --s: 16; transform: rotate(90deg); }
 
     /* THE 44px RULE IS ABOUT FINGERS, so it is asked of fingers. Padding the
        footer's twenty-one links to 44 everywhere would add a quarter of a screen
@@ -835,6 +881,7 @@
       .brand .logo { width: 164px; }
       html.scrolled .brand .logo { width: 140px; }
       .menu { display: block; }
+      .bar-actions { gap: 0; }                  /* the menu's target is wider than its icon: that is the gap */
       html:has(.menu[open]) { overflow: hidden; }
       html:has(.menu[open]) .callfab { display: none; }
       .mast-space { height: calc(69px + var(--top)); }
@@ -843,22 +890,21 @@
       .block { padding-top: 56px; }
       .hero { padding-top: 40px; }
       .row summary { min-height: 56px; }
-      .row h3 { font-size: 20px; }
+      .row h3 { font-size: var(--t-name); }
       /* a service's English name goes under its Arabic one: between the title and
          the chevron it took the room the longest title needs */
       .svc summary { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; }
       .svc summary .chev { grid-column: 2; grid-row: 1 / 3; }
       .row summary small { position: static; grid-row: 2; text-align: right; line-height: var(--lh-head); }
-      .cloud { grid-template-columns: 1fr; gap: 12px; }
-      .cloud > div { display: grid; grid-template-columns: 80px 1fr; align-items: baseline; }
-      .cloud dt { margin: 0; }
-      .cloud dd { display: flex; flex-wrap: wrap; gap: 0 16px; }
-      .stats { grid-template-columns: repeat(2, 1fr); }
-      .branch { padding-inline: 48px 36px; min-height: 312px; }
+      .cloud { --line: 1.5px; display: block; }
+      .cloud > div { --round: 0; --line: 0px; --fill: transparent; display: grid; grid-template-columns: 76px 1fr; align-items: baseline; padding: 12px 16px; }
+      .cloud > div + div { box-shadow: 0 -1px var(--viz-grid); }
+      .cloud dd { gap: 0 16px; }
+      .stat { padding: 12px 16px 16px; }
+      .branch { padding-inline: 57px 37px; min-height: 316px; }
       .proj:nth-child(2n+1) { --drop: 192px; }   /* clear of the neighbour's address */
-      .proj h3 { font-size: 16px; }
-      .proj p, .proj .dom { font-size: 12px; }
-      .channels { flex-direction: column; }
+      .proj h3 { font-size: var(--t-body); }
+      .proj p, .proj .dom { font-size: var(--t-cap); }
       /* the pill is a disc on a phone: 188px of label covered the first heading
          outright. The label lives in aria-label, where a screen reader reads it. */
       .callfab { inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -895,8 +941,12 @@
       /* four columns of 50px: a description takes two lines, clear of the line */
       .branch { padding-inline-end: 44px; min-height: 340px; }
       .proj:nth-child(2n+1) { --drop: 216px; }
+      .proj h3 { font-size: var(--t-small); }   /* clear of the branches either side */
       .proj p { width: max-content; max-width: 80px; text-wrap: balance; white-space: normal;  }
+      .stat { padding-inline: 12px; }
+      .stat b { font-size: clamp(34px, 11vw, 46px); }
     }
+    @media (max-width: 340px) { .channel .chev { display: none; } }   /* the address needs its place */
 
     /* A visitor who asks the OS for less motion gets none of it, and the whole
        line in amber: the script leaves --go alone. */
@@ -928,47 +978,19 @@
 </script>
 </head>
 <body id="top">
-  <!-- icon sprite: defined once, referenced by <use>, never fetched.
-       #i-boum and #i-sail are the retired boum; they stay in the sprite only
-       because the film, the ship animation and the design-system bundle still
-       read them. -->
+  <!-- the icons this page uses, and no others: drawn by design/icons.py, never fetched -->
+  <!-- icons:start (design/icons.py) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <symbol id="i-boum" viewBox="0 0 48 24"><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M5.5 18.95C15 19.5 32 19.5 43.4 18.85"/><path fill="currentColor" stroke="none" d="M4.6 12.6C6.3 13.9 8 14.8 9.8 15.15 15 16.4 23 16.5 30.4 15.55 34.6 15 37.7 14.2 40.3 13.2L43.35 6.85 44.35 7.3 41.4 14.4C38.4 18.2 33 20 25.8 20.35 18.4 20.75 11 19.4 7.7 16.7Z"/><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M9.6 16.05C15 17.3 23 17.4 30.3 16.45 34.5 15.9 37.5 15.1 39.6 14.2"/><path fill="none" stroke="currentColor" stroke-width="1.0" stroke-linecap="butt" d="M13 16 14.1 9.23"/><path fill="none" stroke="currentColor" stroke-width="1.0" stroke-linecap="butt" d="M26.8 16.4 28.63 7.79"/><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M7.6 5.2 18.4 11.9M20.5 2.2 35.6 12.6"/><path fill="currentColor" stroke="none" d="M7.6 5.2 18.4 11.9 9.2 13.4Z"/><path fill="currentColor" stroke="none" d="M20.5 2.2 35.6 12.6 23.6 14.4Z"/></symbol><symbol id="i-sail" viewBox="0 0 24 24"><path fill="currentColor" d="M2.4 13.4C3.9 14.6 5.3 15.3 6.9 15.6 10.6 16.3 14.6 16.2 18.4 15.3L20.5 10.4 21.75 10.95 19.6 16.2C17.6 19 14.2 20.2 10.6 20.3 7.3 20.4 5.3 19.5 4.3 17.9Z"/><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="butt" d="M11.6 16.15 12.9 8.8"/><path fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" d="M4.6 3.4 17.2 11.6"/><path fill="currentColor" d="M4.6 3.4 17.2 11.6 6.2 13.6Z"/></symbol>
-    <symbol id="i-prompt" viewBox="0 0 24 24"><path d="M4 6l6 6-6 6"/><path d="M13 18h7"/></symbol>
-    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M8 2.5L16.5 2.5L21.5 7.5L21.5 14.5L16.5 19.5L8.5 19.5L2.5 21.5L4.5 15.5L3.5 13.5L3.5 7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8.2 6.6L10.4 6.6L11.2 9.1L10.2 10.3L13 13.1L14.2 12.1L16.7 12.9L16.7 15.1L15.4 15.9L12.6 14.9L8.6 10.9L7.5 8Z"/></symbol>
-    <symbol id="i-whatsapp-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M8 2.5L16.5 2.5L21.5 7.5L21.5 14.5L16.5 19.5L8.5 19.5L2.5 21.5L4.5 15.5L3.5 13.5L3.5 7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8.2 6.6L10.4 6.6L11.2 9.1L10.2 10.3L13 13.1L14.2 12.1L16.7 12.9L16.7 15.1L15.4 15.9L12.6 14.9L8.6 10.9L7.5 8Z"/></symbol>
-    <symbol id="i-instagram" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M7 2.5L17 2.5L21.5 7L21.5 17L17 21.5L7 21.5L2.5 17L2.5 7Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M10.45 8.25L13.55 8.25L15.75 10.45L15.75 13.55L13.55 15.75L10.45 15.75L8.25 13.55L8.25 10.45Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 6L18 6L18 8L16 8Z"/></symbol>
-    <symbol id="i-instagram-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M7 2.5L17 2.5L21.5 7L21.5 17L17 21.5L7 21.5L2.5 17L2.5 7Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M10.45 8.25L13.55 8.25L15.75 10.45L15.75 13.55L13.55 15.75L10.45 15.75L8.25 13.55L8.25 10.45Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 6L18 6L18 8L16 8Z"/></symbol>
-    <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7 4.5 12 9 17M15 7l4.5 5L15 17"/></symbol>
-    <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.8"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.8"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M8 2.5L16 2.5L21.5 8L21.5 16L16 21.5L8 21.5L2.5 16L2.5 8Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M11.5 2.5L12.5 2.5L16 6L16 18L12.5 21.5L11.5 21.5L8 18L8 6Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 11L21 11L21 13L3 13Z"/></symbol>
-    <symbol id="i-report" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4.5 2.5L13.5 2.5L19.5 8.5L19.5 21.5L4.5 21.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 10L13 10L13 12L8 12Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 15L16 15L16 17L8 17Z"/></symbol>
-    <symbol id="i-delivery" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M3.5 17.5L2.5 17.5L2.5 4.5L14.5 4.5L14.5 17.5L11 17.5"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M14.5 9.5L18.5 9.5L21.5 12.5L21.5 17.5L21 17.5"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M6.2 16.5L7.8 16.5L9 17.7L9 19.3L7.8 20.5L6.2 20.5L5 19.3L5 17.7Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M16.7 16.5L18.3 16.5L19.5 17.7L19.5 19.3L18.3 20.5L16.7 20.5L15.5 19.3L15.5 17.7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 8L11 8L11 10L6 10Z"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5.5 10.5L18.5 10.5L20.5 12.5L20.5 19.5L18.5 21.5L5.5 21.5L3.5 19.5L3.5 12.5Z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M7.5 10.5L7.5 5.5L10.5 2.5L13.5 2.5L16.5 5.5L16.5 10.5"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M11 14L13 14L13 18L11 18Z"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 17L7 17L7 23L2 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 13L7 13L7 15L2 15Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9.5 12L14.5 12L14.5 23L9.5 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9.5 8L14.5 8L14.5 10L9.5 10Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M17 6L22 6L22 23L17 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M17 2L22 2L22 4L17 4Z"/></symbol>
-    <symbol id="i-anchor" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M11 2.5L13 2.5L14.5 4L14.5 5.5L13 7L11 7L9.5 5.5L9.5 4Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 7L13.5 7L13.5 22L10.5 22Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.5 9.5L17.5 9.5L17.5 12L6.5 12Z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 13L2.5 16L8 21.5L16 21.5L21.5 16L21.5 13"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4.5 4.5L19.5 4.5L21.5 6.5L21.5 17.5L19.5 19.5L4.5 19.5L2.5 17.5L2.5 6.5Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 6.5L12 13.5L20 6.5"/></symbol>
-    <symbol id="i-mail-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4.5 4.5L19.5 4.5L21.5 6.5L21.5 17.5L19.5 19.5L4.5 19.5L2.5 17.5L2.5 6.5Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 6.5L12 13.5L20 6.5"/></symbol>
-    <symbol id="i-automation" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.6v3M12 18.4v3M21.4 12h-3M5.6 12h-3M18.6 5.4l-2.1 2.1M7.5 16.5l-2.1 2.1M18.6 18.6l-2.1-2.1M7.5 7.5 5.4 5.4"/></symbol>
-    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2.8" y="7.2" width="18.4" height="13" rx="2.4"/><path d="M8.6 7.2V5.6a2 2 0 0 1 2-2h2.8a2 2 0 0 1 2 2v1.6"/><path d="M2.8 12.4h18.4M10.4 12.4v2.2h3.2v-2.2"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 2.5L20.5 5.5L20.5 13L17 18L12 21.5L7 18L3.5 13L3.5 5.5Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M7.8 11.6L10.9 14.7L16.2 9.4"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M15.5 4.5L8 12L15.5 19.5"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M8 2.5L16 2.5L18.5 5L18.5 19L16 21.5L8 21.5L5.5 19L5.5 5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 16L14 16L14 18L10 18Z"/></symbol>
-    <symbol id="i-cloud" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M6 19.5L2.5 16L2.5 13.5L5.5 10.5L7 10.5L7 8L10.5 4.5L14 4.5L17.5 8L17.5 10.5L18.5 10.5L21.5 13.5L21.5 16L18 19.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 14L16 14L16 16L8 16Z"/></symbol>
-    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m14.3 3.7 6 6L12 18l-7.6 2.2L6.6 12.6z"/><path d="M4.4 20.2 10 14.6"/><circle cx="11" cy="13.6" r="1.2"/></symbol>
-    <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14.5 1L3 13.5L10 13.5L8.5 23L21 9.5L13.5 9.5Z"/></symbol>
-    <symbol id="i-trophy" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5 3L19 3L19 8.5L16 13L8 13L5 8.5Z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5 5L2.5 5L2.5 8.5L5 8.5"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M19 5L21.5 5L21.5 8.5L19 8.5"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 13L13.5 13L13.5 17.5L10.5 17.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.5 17.5L17.5 17.5L17.5 21.5L6.5 21.5Z"/></symbol>
-    <symbol id="i-flag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 2L4 22"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M6 3.5L21.5 3.5L21.5 14.5L6 14.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 5.5L12 5.5L12 8.5L9 8.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M15 5.5L18 5.5L18 8.5L15 8.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 8.5L15 8.5L15 11.5L12 11.5Z"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M21 3L13.8 20.5L10.4 13.6L3.5 10.2Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M10.4 13.6L20 4"/></symbol>
-    <symbol id="i-send-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M21 3L13.8 20.5L10.4 13.6L3.5 10.2Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M10.4 13.6L20 4"/></symbol>
-    <symbol id="i-ai" viewBox="0 0 24 24"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.6 3.4v2.8M14.4 3.4v2.8M9.6 17.8v2.8M14.4 17.8v2.8M3.4 9.6h2.8M3.4 14.4h2.8M17.8 9.6h2.8M17.8 14.4h2.8"/><path fill="currentColor" stroke="none" d="M12 8.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></symbol>
-    <symbol id="i-menu-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 4L23 4L23 7L1 7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 10.5L23 10.5L23 13.5L1 13.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 17L23 17L23 20L10 20Z"/></symbol>
-    <symbol id="i-close-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 4L20 20"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M20 4L4 20"/></symbol>
-    <symbol id="i-mic" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 1L13.5 1L16 3.5L16 4L8 4L8 3.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 5.5L16 5.5L16 8.5L8 8.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 10L16 10L16 11.5L13.5 14L10.5 14L8 11.5Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M3.5 9.5L3.5 13L8 17.5L16 17.5L20.5 13L20.5 9.5"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.75 18L13.25 18L13.25 23L10.75 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 20.75L17 20.75L17 23L7 23Z"/></symbol>
-    <!-- the AI employee: a person, with the same spark the AI chip carries -->
-    <!-- an assistant that installs inside a site you already have -->
-    <!-- rebuilding the site you already run -->
+    <symbol id="i-prompt" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" d="M4 6l6 6-6 6M13 18h7"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4.23 14.96A8.7 8.7 0 1 1 9.04 19.77L3.6 20.4Z"/><path fill="currentColor" stroke-width="0.87" d="M16.63 13.6L15.65 14.59C13.43 15.82 8.18 10.57 9.41 8.35L10.4 7.37L12.04 9.01L11.22 10C11.58 11.1 12.9 12.42 14 12.78L14.99 11.96Z"/></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.25" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M12 17.5h8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0"/><path d="M12 18.5v3"/></symbol>
   </svg>
+  <!-- icons:end -->
 
   <header>
     <a class="brand" href="#top">
@@ -985,7 +1007,7 @@
       <!-- phones only: the links move into this menu, and the page is eight
            screens long. A native <details>, so it opens with the script blocked. -->
       <details class="menu">
-        <summary aria-label="القائمة"><svg class="ic open" aria-hidden="true"><use href="#i-menu-s"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close-s"/></svg></summary>
+        <summary aria-label="القائمة"><svg class="ic open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close"/></svg></summary>
         <nav aria-label="أقسام الصفحة">
           <div class="leg last">
             <a class="stop" href="#services">خدماتنا <small dir="ltr">Services</small></a>
@@ -1202,7 +1224,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">أربعة يمكنك التحقق منها.</p>
       <div class="stats">
-        <div class="stat"><b class="num" data-count="761">761</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="789">789</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b>RTL</b><span>عربي أولاً، لا مُعرَّب</span></div>
@@ -1221,6 +1243,7 @@
       </dl>
     </section>
 
+    <div class="reach">
     <section class="leg last block" id="contact">
     <h2 class="section">تواصل معنا</h2>
     <p class="sub">عندك فكرة؟ نحوّلها إلى نظام يعمل.</p>
@@ -1257,7 +1280,7 @@
           <span class="hint">اكتب سطراً واحداً على الأقل (10 أحرف).</span>
         </div>
         <button type="submit" class="btn primary end">
-          <svg class="ic sm ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          <svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
           <span class="lbl"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> أرسل عبر واتساب</span>
           <span class="okmsg" hidden>تم — نكمل على واتساب</span>
         </button>
@@ -1270,17 +1293,21 @@
         <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span>
         <span class="t"><b>واتساب</b>
         <span class="v">+965 6589 4110</span></span>
+        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
       </a>
       <a class="channel" href="https://instagram.com/almuhallab.code">
         <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span>
         <span class="t"><b>انستغرام</b>
         <span class="v">@almuhallab.code</span></span>
+        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
       </a>
       <a class="channel" href="mailto:hello@almuhallab-code.com">
         <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span>
         <span class="t"><b>البريد</b>
         <span class="v">hello@almuhallab-code.com</span></span>
+        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
       </a>
+    </div>
     </div>
   </main>
 
@@ -1302,9 +1329,9 @@
         <p>شركة برمجة وأنظمة في الكويت. نبني المواقع وتطبيقات الجوال
            والبرمجيات المخصّصة وحلول الذكاء الاصطناعي — ونشغّل النوخذة، النظام الموحد.</p>
         <div class="fcontact">
-          <a href="https://wa.me/96565894110"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp-s"/></svg> <span class="v">+965 6589 4110</span></a>
-          <a href="mailto:hello@almuhallab-code.com"><svg class="ic" aria-hidden="true"><use href="#i-mail-s"/></svg> <span class="v">hello@almuhallab-code.com</span></a>
-          <a href="https://instagram.com/almuhallab.code"><svg class="ic" aria-hidden="true"><use href="#i-instagram-s"/></svg> <span class="v">@almuhallab.code</span></a>
+          <a href="https://wa.me/96565894110"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="v">+965 6589 4110</span></a>
+          <a href="mailto:hello@almuhallab-code.com"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg> <span class="v">hello@almuhallab-code.com</span></a>
+          <a href="https://instagram.com/almuhallab.code"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg> <span class="v">@almuhallab.code</span></a>
         </div>
       </div>
       <div>
@@ -1333,7 +1360,7 @@
     <div class="base">
       <span>© <span dir="ltr" id="year">2026</span> المهلب كود — Almuhallab&nbsp;Code</span>
       <span>جميع الحقوق محفوظة</span>
-      <span class="made"><svg class="ic sm" aria-hidden="true"><use href="#i-prompt"/></svg> صُنع في الكويت</span>
+      <span class="made"><svg class="ic" aria-hidden="true"><use href="#i-prompt"/></svg> صُنع في الكويت</span>
       <a class="top" href="#top"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg> إلى الأعلى</a>
     </div>
   </footer>

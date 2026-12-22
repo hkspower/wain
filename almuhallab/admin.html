@@ -16,9 +16,11 @@
        fetched either way — it only starts them sooner. -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-400.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-700.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-800.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-latin.woff2" crossorigin />
+  <link rel="icon" type="image/png" href="icons/nokhatha-32.png" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icons/nokhatha-180.png" />
   <meta name="description" content="لوحة إدارة النوخذة — المهلب كود: العملاء والعمليات والمالية وإعدادات النظام." />
   <title>لوحة الإدارة — إدارة النوخذة</title>
   <style>
@@ -57,70 +59,78 @@
       font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       src:url("fonts/cairo-latin.woff2") format("woff2"); }
     :root {
-      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it
-         keeps its own distance from the notch and the clock: --side is every
-         page's side margin, --top the height of the status bar when there is one */
-      --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-      --top: env(safe-area-inset-top, 0px);
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff; --panel: #ffffff; --panel-2: #f4f5f7; --panel-3: #eaecef;
-      --border: #989da4; --code-dim: #5c6168; --border-input: #7b8087;
+      --border: #adb2b8; --code-dim: #5c6168; --border-input: #80858c;
       --text: #111317; --muted: #45494f;
- --tint-strong: #000000;
+      --tint-strong: #000000;
       /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
       --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
- --sand-vivid: #f2b24a;
+      --sand-vivid: #f2b24a;
       --good: #02783d; --danger: #ce1925;
       /* ordinal ramp — one hue, monotone lightness, every step >= 2:1 on the card */
       --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
       /* diverging — two poles + a neutral midpoint; sign is also carried by direction + label */
-      --viz-pos: #02783d; --viz-neg: #ce1925; --viz-zero: #adb2b8;
+      --viz-pos: #02783d; --viz-neg: #ce1925;
       --viz-grid: #dfe2e6;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
-      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
-      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
-      --lh-text: 1.75;     /* a paragraph */
-      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
-      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
 
-    /* ═══════ the shell: the same on every النوخذة screen ═══════
-       The company page's look on the product's screens: black masthead, large
-       titles, the amber line with its stations, and icons drawn like the logo. */
-    @media (max-width: 640px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
-
-    body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
-      background: var(--bg); color: var(--text); font-family: var(--sans); }
-    /* a link is black with the logo's amber under it: the page has no brown */
-    a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid);
-      text-decoration-thickness: 2px; text-underline-offset: 5px; }
-    button { font-family: var(--sans); cursor: pointer; }
-
-    /* ═══════ shape: a pill, a field, a station ═══════
+    /* ═══════ shape: a pill, a field, a station, a card ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
-       field with soft corners is filled in, a circle is a place on the line. A
-       shape asks for what it wants through the variables and never declares a
-       border, a background or a radius of its own. */
-    nav.site a, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, .ico, #toast {
+       field with soft corners is filled in, a circle is a place on the line, and a
+       card holds what belongs together (owner's requests, the same day: «full border
+       improve», «create borders»). Every edge is 1.5px: black round what is pressed,
+       a mid grey round what is filled in, the clear grey of --border round a card. A
+       shape asks for what it wants through the variables and never declares a border,
+       a background or a radius of its own. */
+    nav.site a, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip, .ico, #toast,
+    .tiles, .table-wrap, .cards tr, .fig, .card.box {
       --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill {
-      --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
+    nav.site a, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip,
+    .tiles, .table-wrap, .cards tr, .fig, .card.box {
+      --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn { --round: 999px; }
     /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
+    /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
+    :root {
+      /* Six sizes of text, and titles that grow with the screen. Each is a step up from
+         the 12 to 24 it replaced: Arabic letters are small for their size, and a column's
+         name at 12px was hard to read on a phone */
+      --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
+      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
+      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-text: 1.75;     /* a paragraph */
+      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it keeps its
+         own distance from the notch and the clock: --side is every page's side margin,
+         --top the height of the status bar when there is one, --in the room inside a card */
+      --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      --top: env(safe-area-inset-top, 0px);
+      --in: 24px;
+      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
+    }
+    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
+    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+
     * { box-sizing: border-box; }
     /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
        whatever is tapped, and zooms in on two quick taps: the text keeps its size, the
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    /* without this, words fall back on their font's own spacing: 1.87 for Cairo and 1.17
-       for the code face, so a share's symbol sat five pixels above its numbers */
-    body { line-height: 1.6; }
-    h1, h2, h3 { line-height: var(--lh-head); }
+    /* without a spacing of its own a page's words fall back on their font's: 1.87 for Cairo and
+       1.17 for the code face, so a share's symbol sat five pixels above its numbers */
+    body { font-size: var(--t-body); line-height: 1.6; }
+    /* 800 is for titles and figures. At the size of a sentence it closes the eyes of the
+       letters, so a name in a list is 700 and a label 600 */
+    h1, h2 { font-weight: 800; }
+    h3 { font-weight: 700; }
+    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -128,24 +138,30 @@
        right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
     input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
 
-    /* One drawn icon family instead of emoji: an emoji is a different typeface and a
-       different colour on every platform. An icon takes the colour of the words it
-       stands with, and its line is 1.6px whatever its size: 38.4 over the size. */
-    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
-      stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
+    /* One drawn icon family (design/icons.py). An icon takes the colour of the words it
+       stands with and is given a size, --s; its line is 1.75px whatever that is: 42 over
+       the size, on a grid of 24 */
+    .ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor;
+      stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
 
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
-    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
-    @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
+    /* a button is a pill with a black edge; solid amber is the one
+       thing to do. Under a pointer amber and black change places */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px;
+      --edge: var(--text); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700;
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer;
+      transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
+    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); }
+    @media (hover: hover) {
+      .btn:hover { --fill: var(--panel-2); }
+      .btn.primary:hover { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--sand-vivid); }
+    }
     /* a finger has no hover: the press itself has to answer */
-    .btn:active { transform: scale(.98); }
+    .btn:active { transform: scale(.97); }
 
     /* a link in the black bar. Where you are is marked by the line's own station,
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
-      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
+      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600;
       line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
     nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
       border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
@@ -153,220 +169,237 @@
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
     /* a button in the bar is an outline on black, unless it is the one call to action.
        The focus ring is amber there, and white round a button that is amber itself */
-    header .btn { --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
+    header .btn { min-height: 44px; --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
     header .btn.primary { --ring: var(--on-bar); }
+    @media (hover: hover) {
+      header .btn:hover { --edge: var(--on-bar); --fill: transparent; }
+      header .btn.primary:hover { --edge: var(--on-bar); --fill: var(--on-bar); color: var(--tint-strong); }
+    }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
+    /* ═══════ shared by the app's screens: written by design/shared_css.py, edit it there ═══════ */
+    body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    a:not(.btn):not(nav.site a):focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+    button { font-family: var(--sans); cursor: pointer; }
+    header { display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top)); padding: calc(8px + var(--top)) max(var(--side), calc((100% - var(--col)) / 2)) 8px; background: var(--tint-strong); }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--on-bar); text-decoration: none; }
+    .brand .logo { display: grid; place-items: center; flex: none; }
+    .brand .logo .ic { --s: 34; stroke-width: 1.8px; }
+    .brand b, .brand h1 { display: block; margin: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
+    .brand small { display: block; font-size: var(--t-cap); font-weight: 500; }
+    nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
+    header .btn { padding-inline: 16px; }
+    main { width: 100%; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 40px var(--side) 80px; flex: 1; }
+    @media (max-width: 900px) {
+      .brand small { display: none; }
+    }
+    @media (min-width: 641px) and (max-width: 760px) {
+      nav.site a:where(:not(.btn)) { padding-inline: 8px; }
+    }
+    @media (max-width: 640px) {
+      header { min-height: calc(60px + var(--top)); }
+      header .btn { padding-inline: 12px; }
+      nav.site a:where(:not(.btn)) { padding-inline: 12px; font-size: var(--t-small); }
+      nav.site .wide { display: none; }
+      main { padding-top: 24px; padding-bottom: 56px; }
+    }
+    h2 { font-size: var(--t-head); margin: 56px 0 16px; }
+    .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
+    .note { font-size: var(--t-small); margin: 8px 0 0; }
+    .note + .table-wrap { margin-top: 20px; }
+    .sub { font-size: var(--t-lead); margin: 0 0 24px; }
+    .err { color: var(--danger); font-size: var(--t-small); font-weight: 600; margin: 0; }
+    @media (max-width: 640px) {
+      h2 { margin-top: 40px; }
+    }
+    .btn.danger { color: var(--danger); }
+    .btn.sm { min-height: 40px; padding: 6px 16px; font-size: var(--t-cap); }
+    .btn.sm:not(.primary, .on) { --edge: var(--border); }
+    .btn.sm.on { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--sand-vivid); }
+    .btn .ic { --s: 18; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-small); font-weight: 600; }
+    input, select { height: 52px; padding: 8px 16px; color: var(--text); font-family: var(--sans); font-size: var(--t-body); text-overflow: ellipsis; }
+    input:not([type="checkbox"]), select { --edge: var(--border-input); --fill: var(--bg); transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--sand-vivid); outline: 2px solid transparent; }
+    input[aria-invalid="true"], select[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
+    ::placeholder { color: var(--code-dim); opacity: 1; }
+    select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23111317' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5.5l5 5 5-5'/%3E%3C/svg%3E"); background-position: left 16px center; background-size: 15px; background-repeat: no-repeat; }
+    @media (max-width: 640px) {
+      input, select { padding-inline: 12px; }
+      select { padding-inline-end: 32px; background-position: left 12px center; }
+    }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
+    input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+    .tiles, .table-wrap, .start, .fig, .card.box { --round: 20px; }
+    .start, .fig, .card.box { padding: var(--in); }
+    .tiles { display: grid; gap: 1px; --fill: var(--viz-grid); overflow: hidden; }
+    .tile { min-width: 0; }
+    .tiles .tile { padding: 16px var(--in); background: var(--bg); }
+    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: var(--lh-head); font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; text-align: right; }
+    .tile .l { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
+    .tile .sub { max-width: none; margin: 0; font-size: var(--t-cap); line-height: var(--lh-text); unicode-bidi: plaintext; text-align: right; }
+    .pos { color: var(--good); }
+    .neg { color: var(--danger); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--t-small); min-width: 700px; }
+    th, td { padding: 16px 12px; text-align: right; border-bottom: 1px solid var(--viz-grid); font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { padding-inline-start: var(--in); }
+    th:last-child, td:last-child { padding-inline-end: var(--in); }
+    td { unicode-bidi: plaintext; }
+    th { padding-block: 12px; background: var(--panel-2); color: var(--muted); font-size: var(--t-cap); font-weight: 600; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .empty { padding: 32px var(--in); text-align: center; color: var(--muted); font-size: var(--t-small); }
+    .cards tr { --round: 20px; --line: 0px; --fill: transparent; }
+    @media screen and (max-width: 900px) {
+      .table-wrap.cards { --round: 0; --line: 0px; overflow: visible; }
+      .cards table { display: block; min-width: 0; }
+      .cards thead { display: none; }
+      .cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+      .cards tr { --line: 1.5px; --fill: var(--bg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--in); }
+      .cards td, .cards td:first-child, .cards td:last-child { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
+      .cards td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
+      .cards td:not([data-label])::before { content: none; }
+      .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
+    }
+    .check, .banner { --round: 14px; padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
+    .check.ok { --edge: var(--good); color: var(--good); }
+    .check.bad { --edge: var(--danger); color: var(--danger); }
+    .banner { display: flex; gap: 12px; align-items: flex-start; --line: 2px; --edge: var(--sand-vivid); }
+    .banner .ic { --s: 18; margin-top: 4px; }
+    .status, .pill { --round: 999px; padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
+    #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
+    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); background: var(--panel-2); }
+    footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
+    footer a { display: inline-block; padding: 6px 4px; }
+    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
+    nav.tabs { --y: 24px; --half: .1; --pad: max(var(--side), calc((100% - var(--col)) / 2)); position: relative; display: flex; overflow-x: auto; padding: 0 var(--pad); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
+    nav.tabs::before { content: ""; position: absolute; top: calc(var(--y) - 3px); height: 6px; background: var(--sand-vivid); inset-inline: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--half)); }
+    nav.tabs button { position: relative; flex: 1; min-width: 0; min-height: 76px; padding: 42px 4px 8px; background: transparent; border: 0; color: var(--muted); font-size: var(--t-small); font-weight: 500; line-height: var(--lh-head); white-space: nowrap; }
+    nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
+    nav.tabs button.on { color: var(--text); font-weight: 700; }
+    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s var(--slow) var(--ease); }
+    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, var(--half))); width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start var(--slow) var(--ease); }
+    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
+    @media (hover: hover) {
+      nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); }
+    }
+    @media (max-width: 640px) {
+      nav.tabs { --y: 20px; --pad: clamp(8px, 12.5vw - 32px, 16px); position: fixed; bottom: 0; inset-inline: 0; z-index: 30; overflow: visible; padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--viz-grid); }
+      nav.tabs button { min-height: 64px; padding: 36px 0 8px; font-size: 12px; }
+      body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+    }
+    .topbar { position: sticky; top: 0; z-index: 20; }
+    @media (max-width: 640px) {
+      .topbar { position: static; }
+    }
+    @media (min-width: 641px) and (max-height: 500px) {
+      .topbar { top: calc(-64px - var(--top)); }
+    }
+    .tab { display: none; }
+    .tab.on { display: block; }
+    body { --x: 22px; --rail: 72px; }
+    .btn.end { display: flex; min-height: 64px; font-size: var(--t-lead); margin-top: 24px; margin-inline-start: calc(-1 * var(--rail)); width: calc(100% + var(--rail)); }
+    .btn.end .ic { --s: 22; }
+    @media (max-width: 640px) {
+      body { --rail: 48px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
     /* ═══════ this page's own ═══════ */
+
+    body { --col: 1200px; }
 
     .ico { width: 56px; height: 56px; flex: none; display: grid; place-items: center; --round: 50%;
       background: var(--tint-strong); color: var(--sand-vivid); }
+    .ico .ic { --s: 32; stroke-width: 1.6px; }
+    h2:first-child { margin-top: 0; }
 
-    header { display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top));
-      padding: calc(8px + var(--top)) max(var(--side), calc((100% - 1200px) / 2)) 8px; background: var(--tint-strong); }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
-    .brand .logo { display: grid; place-items: center; flex: none; }
-    .brand .logo .ic { width: 32px; height: 32px; }
-    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; }
-    .brand small { display: block; font-weight: 500; font-size: 12px;  }
-    nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
-    header .btn { padding-inline: 16px; }
+    /* the door: one card in the middle of the page */
+    .gate { flex: 1; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px var(--side); }
+    .gate form { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+    .gate form > .btn { min-height: 56px; font-size: var(--t-body); }
+    .gate .who { display: flex; align-items: center; gap: 16px; }
+    .gate .who b { display: block; font-size: var(--t-name); line-height: var(--lh-head); }
+    .gate .who span:last-child { color: var(--muted); font-size: var(--t-small); }
+    .err { min-height: 18px; }
+    .gate .note { margin: 0; }
+    .gate .note .ic { --s: 17; margin-inline-end: 4px; color: var(--text); }
+    .gate .note a { display: inline-block; padding: 6px 0; }
 
-    main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 32px var(--side) 56px; flex: 1; }
-    h2 { font-size: 24px; font-weight: 800; margin: 56px 0 12px; }
-    .note { font-size: 14px; color: var(--muted); line-height: var(--lh-text); margin: 8px 0 0; }
+    .shell { display: none; }
+    .shell.on { display: flex; flex-direction: column; flex: 1; }
+    .banner { margin-bottom: 40px; }
 
-    .btn.danger { color: var(--danger); }
-    .btn.sm { min-height: 36px; padding: 4px 16px; font-size: 12px; }
-    .btn .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
-    .btn:disabled { opacity: .45; cursor: not-allowed; }
-    a:not(.btn):not(nav.site a):focus-visible, input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
-
-    label { font-size: 14px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-    input, select { height: 48px; color: var(--text); padding: 8px 16px; font-size: 14px; font-family: var(--sans); }
-    input:not([type="checkbox"]), select { --edge: var(--border-input); --fill: var(--panel-2); }
-    ::placeholder { color: var(--code-dim); opacity: 1; }
-    /* the system's own arrow sits on the field's rounded edge: this one keeps the
-       field's padding */
-    select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23111317' stroke-width='2.4'%3E%3Cpath d='M3 5.5l5 5 5-5'/%3E%3C/svg%3E");
-      background-position: left 16px center; background-size: 14px; background-repeat: no-repeat; }
-    /* a field answers with its own edge, twice as heavy. The transparent outline is
-       what forced-colours mode paints. */
-    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring);
-      box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
-
-    footer { text-align: center; color: var(--muted); font-size: 14px; line-height: var(--lh-text); background: var(--panel-2); }
-    footer .foot { padding: 24px var(--side) 32px; }
-    /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
-    footer a { display: inline-block; padding: 6px 4px; }
-    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }   /* a piece wraps whole */
-
-    #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
-      transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar);
-      padding: 12px 20px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none;
-      transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
-    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* the bar gives up the small line first, then the room round each link */
-    @media (max-width: 900px) { .brand small { display: none; } }
-    @media (min-width: 641px) and (max-width: 760px) { nav.site a:where(:not(.btn)) { padding-inline: 8px; } }
-    @media (max-width: 640px) {
-      header { min-height: calc(60px + var(--top)); }
-      nav.site a:where(:not(.btn)) { font-size: 14px; }
-      nav.site .wide { display: none; }          /* also in the footer */
-      main { padding-top: 24px; }
-      input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
-      h2 { margin-top: 40px; }
+    /* five figures to a row. Between a phone and a wide screen they stand three over two,
+       so no cell is ever left open */
+    .tiles { grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); }
+    @media (min-width: 641px) and (max-width: 1060px) {
+      .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .tiles .tile { grid-column: span 2; }
+      .tiles .tile:nth-child(n+4) { grid-column: span 3; }
     }
-
-    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); gap: 24px 16px; }
-    .tile { min-width: 0; }
-    /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in an
-       RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
-       character and jumps to the other end of the number. */
-    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: var(--lh-head); font-variant-numeric: tabular-nums;
-      white-space: nowrap; direction: ltr; text-align: right; }
-    .tile .l { font-size: 14px; color: var(--muted); font-weight: 600; }
-    /* «-1.1%» painted as «1.1%-»: a line with no letters in it takes its own direction */
-    .tile .sub { font-size: 12px; color: var(--muted); line-height: var(--lh-text); unicode-bidi: plaintext; text-align: right; }
-    .pos { color: var(--good); } .neg { color: var(--danger); }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
-    th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--viz-grid); font-variant-numeric: tabular-nums; }
-    th:first-child, td:first-child { padding-inline-start: 0; }
-    /* a figure has no direction of its own: without this «-119.000» paints as «119.000-» */
-    td { unicode-bidi: plaintext; }
-    th { color: var(--muted); font-size: 12px; white-space: nowrap; }
-    tr:last-child td { border-bottom: 0; }
-    .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
-
-    /* ═══════ the tabs are the line itself ═══════
-       Five stations in a row, the one you are at filled. Each button draws its own
-       piece of the line behind its ring, so a tab can be added without a count. */
-    nav.tabs { --y: 24px; --pad: max(var(--side), calc((100% - 1200px) / 2)); position: relative; display: flex; overflow-x: auto;
-      padding: 0 var(--pad); background: var(--panel); border-bottom: 1px solid var(--viz-grid); }
-    nav.tabs button { position: relative; isolation: isolate; flex: 1; min-width: 0; min-height: 72px; padding: 42px 4px 8px;
-      background: transparent; border: 0; color: var(--muted); font-size: 14px; font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
-    nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px;
-      transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    nav.tabs button::after { content: ""; position: absolute; z-index: -1; top: calc(var(--y) - 3px); height: 6px; inset-inline: 0; background: var(--sand-vivid); }
-    nav.tabs button:first-child::after { inset-inline-start: 50%; }
-    nav.tabs button:last-child::after { inset-inline-end: 50%; }
-    nav.tabs button.on { color: var(--text); font-weight: 800; }
-    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s var(--slow) var(--ease); }
-    /* the black station rides the line to the tab that was pressed; that tab's own
-       ring turns black only once it has arrived */
-    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, .1)); width: 24px; height: 24px;
-      margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start var(--slow) var(--ease); }
-    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
-    @media (hover: hover) { nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); } }
-    .tab { display: none; } .tab.on { display: block; }
-
-    /* on a phone a table row becomes a card: every column stays on screen */
-    @media screen and (max-width: 640px) {
-      .table-wrap.cards { overflow: visible; }
-      .cards table { display: block; min-width: 0; }
-      .cards thead { display: none; }
-      .cards tbody { display: flex; flex-direction: column; }
-      .cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px;
-        border-top: 1px solid var(--viz-grid); padding: 20px 0; }
-      .cards tr:first-child { border-top: 0; }
-      .cards td { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
-      .cards td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
-      .cards td:not([data-label])::before { content: none; }
-    }
-
-    /* the line moves to the bottom of a phone, within thumb reach */
     @media (max-width: 640px) {
-      nav.tabs { --y: 20px; --pad: clamp(8px, 12.5vw - 32px, 16px); position: fixed; bottom: 0; inset-inline: 0; z-index: 30; overflow: visible;
-        padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--viz-grid); }
-      nav.tabs button { min-height: 64px; padding: 36px 0 8px; font-size: 12px; }
-      main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-      footer { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
-      #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
       .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tile:last-child:nth-child(2n+1) { grid-column: 1 / -1; }   /* an odd one out takes the row */
     }
 
-    .gate { flex: 1; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; }
-    .gate form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
-    .gate form > .btn { min-height: 56px; font-size: 16px; }
-    .ico .ic { width: 32px; height: 32px; }
-    .err { color: var(--danger); font-size: 14px; font-weight: 600; min-height: 18px; margin: 0; }
-    .gate .note { margin: 0; }
-    .gate .note .ic { width: 14px; height: 14px; stroke-width: calc(38.4px / 14); margin-inline-end: 4px; color: var(--text); }
-
-    .shell { display: none; }
-    .shell.on { display: flex; flex-direction: column; flex: 1; }
-    .topbar { position: sticky; top: 0; z-index: 20; }
-    /* on a phone only the bottom bar is fixed: the header leaves with the page and
-       its height goes to the records */
-    @media (max-width: 640px) { .topbar { position: static; } }
-    /* a phone on its side is 390px tall: the header leaves and the tabs stay */
-    @media (min-width: 641px) and (max-height: 500px) { .topbar { top: calc(-64px - var(--top)); } }
-    h2:first-child { margin-top: 0; }
-
-    .banner { display: flex; gap: 8px; align-items: flex-start; --line: 2px; --edge: var(--sand-vivid);
-      padding: 12px 16px; font-size: 14px; line-height: var(--lh-text); margin-bottom: 32px; }
-    .banner .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); margin-top: 4px; }
-
     /* ---------- charts ---------- */
-    /* min(…, 100%): a bare 430px minimum pushed the page sideways on a phone */
-    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(430px, 100%), 1fr)); gap: 40px 56px; }
+    /* three to a row on a wide screen. min(…, 100%): a bare minimum pushed the page
+       sideways on a phone */
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 12px; }
+    @media (min-width: 780px) and (max-width: 1151px) { .fig:nth-child(3) { grid-column: 1 / -1; } }   /* two to a row: the third takes its own */
+    .tiles + .charts { margin-top: 12px; }
     .fig { min-width: 0; margin: 0; }
-    .fig h3 { margin: 0; font-size: 16px; font-weight: 800; }
-    .fig .cap { margin: 4px 0 12px; font-size: 12px; color: var(--muted); }
+    .fig h3, .card h3 { margin: 0; font-size: var(--t-body); }
+    .fig .cap { max-width: 60ch; margin: 4px 0 16px; font-size: var(--t-cap); color: var(--muted); }
     .fig .plot { direction: ltr; }
     .fig svg { width: 100%; display: block; overflow: visible; }
-    .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .legend { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-top: 12px; font-size: var(--t-cap); color: var(--muted); }
     .legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-inline-end: 6px; vertical-align: -1px; }
-    .empty-fig { padding: 24px 0; text-align: center; color: var(--muted); font-size: 14px; }
+    .empty-fig { padding: 32px 0; text-align: center; color: var(--muted); font-size: var(--t-small); }
 
-    #tip {
-      position: fixed; pointer-events: none; opacity: 0; transition: opacity var(--fast) var(--ease);
-      background: var(--panel); border: 1px solid var(--border-input); border-radius: 14px;
-      padding: 6px 12px; font-size: 12px; font-weight: 600; z-index: 60;
-      box-shadow: 0 6px 20px rgba(0,0,0,.18); white-space: nowrap;
-    }
+    #tip { position: fixed; pointer-events: none; opacity: 0; transition: opacity var(--fast) var(--ease); --edge: var(--text);
+      padding: 6px 12px; font-size: var(--t-cap); font-weight: 600; z-index: 60; white-space: nowrap; }
     #tip.on { opacity: 1; }
     #tip b { font-variant-numeric: tabular-nums; }
 
-    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
-    .toolbar input { width: 260px; }
-    .toolbar select { min-width: 150px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .toolbar input { flex: 1 1 200px; max-width: 280px; }
+    .toolbar select { min-width: 160px; }
+    .toolbar .spacer { flex: 1; }
     th.sortable { cursor: pointer; user-select: none; }
     @media (hover: hover) {
       th.sortable:hover { color: var(--text); }
-      tbody tr:hover { background: var(--panel-3); }
+      tbody tr:hover { --fill: var(--panel-2); }
     }
-    .pill { display: inline-block; font-size: 12px; font-weight: 800; --round: 999px;
-      padding: 4px 12px; --edge: currentColor; }
+    .pill { display: inline-block; --edge: currentColor; }
     .dim { color: var(--muted); }
     .rowacts { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    .check { padding: 12px 16px; font-size: 14px; line-height: var(--lh-text); }
-    .check.ok { --edge: var(--good); color: var(--good); }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 32px 56px; }
-    .card { min-width: 0; padding: 0 0 24px; }
-    .card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
-    .audit { max-height: 340px; overflow-y: auto; font-size: 14px; }
-    .audit div { padding: 6px 0; border-bottom: 1px solid var(--viz-grid); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-    .audit time { color: var(--muted); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; align-items: start; margin-top: 12px; }
+    .card { min-width: 0; }
+    .card .note { margin: 4px 0 16px; }
+    .card form { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+    .audit { max-height: 340px; overflow-y: auto; padding-block: 8px; font-size: var(--t-small); }
+    .audit div { padding: 12px 0; display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+    .audit div + div { border-top: 1px solid var(--viz-grid); }
+    .audit time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     @media (max-width: 640px) {
-      header .btn { padding: 8px 12px; }
-      .toolbar input { flex: 2 1 212px; min-width: 0; }   /* room for the whole hint */
-      .toolbar select { flex: 1 1 134px; min-width: 0; }
+      .toolbar input { flex: 2 1 200px; min-width: 0; max-width: none; }   /* room for the whole hint */
+      .toolbar select { flex: 1 1 132px; min-width: 0; }
       .toolbar .spacer { display: none; }
     }
-    /* a visitor who asks the device for less motion gets none of it */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-    }
+
+
   </style>
 <script>
   /* Clickjacking. `frame-ancestors` is ignored in a <meta> CSP and
@@ -402,23 +435,20 @@
 
 <!-- icons:start (design/icons.py) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <symbol id="i-anchor" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M11 2.5L13 2.5L14.5 4L14.5 5.5L13 7L11 7L9.5 5.5L9.5 4Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 7L13.5 7L13.5 22L10.5 22Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.5 9.5L17.5 9.5L17.5 12L6.5 12Z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 13L2.5 16L8 21.5L16 21.5L21.5 16L21.5 13"/></symbol>
-    <symbol id="i-refresh-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M20.5 13L20.5 15.5L15.5 20.5L8.5 20.5L3.5 15.5L3.5 8.5L8.5 3.5L15 3.5L19.5 8"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M20.5 1.5L20.5 8.5L13.5 8.5"/></symbol>
-    <symbol id="i-download-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 1.5L12 15"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5.5 9L12 15.5L18.5 9"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 15L2.5 21.5L21.5 21.5L21.5 15"/></symbol>
-    <symbol id="i-upload-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 16.5L12 3"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5.5 9L12 2.5L18.5 9"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 15L2.5 21.5L21.5 21.5L21.5 15"/></symbol>
-    <symbol id="i-warning-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 3.5L21.5 20.5L2.5 20.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 9.5L13.2 9.5L13.2 14L10.8 14Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 15.5L13.2 15.5L13.2 17.5L10.8 17.5Z"/></symbol>
+    <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 7.1V21"/><path d="M7.4 11h9.2"/><path d="M3.9 13.6A8.3 8.3 0 0 0 12 21a8.3 8.3 0 0 0 8.1-7.4"/><path fill="currentColor" stroke-width="1.2" d="M3.7 11.2L2.2 14.7l3.6-.3Z"/><path fill="currentColor" stroke-width="1.2" d="M20.3 11.2l1.5 3.5-3.6-.3Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7 10.6l5 5 5-5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66L20.2 8.8"/><path d="M20.2 4v4.8h-4.8"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.1 5.85A2.2 2.2 0 0 1 13.9 5.85L20.47 17.09A2.2 2.2 0 0 1 18.57 20.4L5.43 20.4A2.2 2.2 0 0 1 3.53 17.09Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r="1.25" fill="currentColor" stroke="none"/></symbol>
   </svg>
   <!-- icons:end -->
 
 <!-- ============================ GATE ============================ -->
 <section class="gate" id="gate">
   <form id="gate-form" autocomplete="off">
-    <div style="display:flex;align-items:center;gap:12px">
+    <div class="who">
       <span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
-      <div>
-        <div style="font-weight:800;font-size:20px">لوحة الإدارة</div>
-        <div style="font-size:12px;color:var(--muted)">إدارة النوخذة</div>
-      </div>
+      <div><b>لوحة الإدارة</b><span>إدارة النوخذة</span></div>
     </div>
     <p class="note" id="gate-lead"></p>
     <label id="lbl-pass">كلمة مرور المشرف
@@ -430,10 +460,10 @@
     <p class="err" id="gate-err"></p>
     <button class="btn primary" type="submit" id="gate-btn">دخول</button>
     <p class="note">
-      <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> هذه اللوحة تدير البيانات المحفوظة على <b>هذا الجهاز</b> فقط. الحماية هنا
+      <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg> هذه اللوحة تدير البيانات المحفوظة على <b>هذا الجهاز</b> فقط. الحماية هنا
       محلية وليست تحققاً من خادم.
     </p>
-    <p class="note"><a href="nokhatha.html" style="display:inline-block;padding:6px 4px">← العودة إلى النوخذة</a></p>
+    <p class="note"><a href="nokhatha.html">العودة إلى النوخذة</a></p>
   </form>
 </section>
 
@@ -449,7 +479,7 @@
         <a href="index.html" class="wide">المهلب كود</a>
         <a href="nokhatha.html" class="wide">النوخذة</a>
       </nav>
-      <button class="btn" id="btn-refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh-s"/></svg> تحديث</button>
+      <button class="btn" id="btn-refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> تحديث</button>
       <button class="btn" id="btn-logout">خروج</button>
     </header>
 
@@ -464,7 +494,7 @@
 
   <main>
     <div class="banner">
-      <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg>
+      <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
       <span>البيانات أدناه مقروءة من تخزين هذا المتصفح. حسابات العملاء مشتركة عبر صفحات
       الموقع، أما بيانات الخدمات (المحفظة، الطلبات، التقارير) فهي بيانات هذا الجهاز.</span>
     </div>
@@ -480,26 +510,25 @@
     <section class="tab" id="tab-customers">
       <h2>العملاء</h2>
       <div class="toolbar">
-        <input id="cust-q" placeholder="بحث بالاسم أو البريد…" maxlength="80" / aria-label="بحث في العملاء">
+        <input id="cust-q" aria-label="بحث في العملاء" placeholder="بحث بالاسم أو البريد" maxlength="80" />
         <select id="cust-status" aria-label="تصفية حسب الحالة">
           <option value="">كل الحالات</option>
           <option value="active">نشط</option>
           <option value="suspended">موقوف</option>
         </select>
-        <span class="spacer" style="flex:1"></span>
-        <button class="btn" id="bulk-suspend" disabled>إيقاف المحدد</button>
-        <button class="btn" id="bulk-activate" disabled>تفعيل المحدد</button>
-        <button class="btn danger" id="bulk-delete" disabled>حذف المحدد</button>
+        <span class="spacer"></span>
+        <button class="btn sm" id="bulk-suspend" disabled>إيقاف المحدد</button>
+        <button class="btn sm" id="bulk-activate" disabled>تفعيل المحدد</button>
+        <button class="btn sm danger" id="bulk-delete" disabled>حذف المحدد</button>
       </div>
       <div class="table-wrap cards">
         <table>
           <thead><tr>
-            <th style="width:34px"><input type="checkbox" id="cust-all" style="width:auto" / aria-label="تحديد كل العملاء"></th>
+            <th><input type="checkbox" id="cust-all" aria-label="تحديد كل العملاء" /></th>
             <th class="sortable" data-sort="name">الاسم</th>
             <th class="sortable" data-sort="email">البريد</th>
             <th class="sortable" data-sort="status">الحالة</th>
             <th class="sortable" data-sort="createdAt">التسجيل</th>
-            <th>التجديد</th>
             <th>إجراءات</th>
           </tr></thead>
           <tbody id="cust-rows"></tbody>
@@ -512,7 +541,7 @@
     <section class="tab" id="tab-ops">
       <h2>الطلبات</h2>
       <div class="toolbar">
-        <input id="ops-q" aria-label="بحث في الطلبات" placeholder="بحث بالعميل أو الرقم…" maxlength="80" />
+        <input id="ops-q" aria-label="بحث في الطلبات" placeholder="بحث بالعميل أو الرقم" maxlength="80" />
         <select id="ops-status" aria-label="تصفية الطلبات حسب الحالة"><option value="">كل الحالات</option></select>
       </div>
       <div class="table-wrap cards">
@@ -544,7 +573,7 @@
     <section class="tab" id="tab-finance">
       <h2>المحفظة&nbsp;— صافي</h2>
       <div class="tiles" id="safi-kpis"></div>
-      <div class="charts" style="margin-top:12px" id="safi-charts"></div>
+      <div class="charts" id="safi-charts"></div>
       <h2>تقارير XBRL</h2>
       <div class="table-wrap cards">
         <table>
@@ -560,19 +589,19 @@
       <h2>الاشتراك</h2>
       <div class="check ok">النوخذة مجاني بالكامل&nbsp;— كل الوحدات مفتوحة لكل حساب مسجّل، بلا باقات ولا رسوم.</div>
 
-      <div class="grid2" style="margin-top:24px">
-        <div class="card">
+      <div class="grid2">
+        <div class="card box">
           <h3>البيانات</h3>
-          <p class="note" style="margin-bottom:12px">نسخة احتياطية كاملة لكل بيانات النوخذة على هذا الجهاز.</p>
+          <p class="note">نسخة احتياطية كاملة لكل بيانات النوخذة على هذا الجهاز.</p>
           <div class="rowacts">
-            <button class="btn" id="btn-export"><svg class="ic" aria-hidden="true"><use href="#i-download-s"/></svg> تصدير نسخة احتياطية</button>
-            <button class="btn" id="btn-import"><svg class="ic" aria-hidden="true"><use href="#i-upload-s"/></svg> استيراد</button>
+            <button class="btn" id="btn-export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تصدير نسخة احتياطية</button>
+            <button class="btn" id="btn-import"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> استيراد</button>
             <button class="btn danger" id="btn-wipe">مسح كل البيانات</button>
           </div>
         </div>
-        <div class="card">
+        <div class="card box">
           <h3>كلمة مرور المشرف</h3>
-          <form id="pw-form" autocomplete="off" style="display:flex;flex-direction:column;gap:12px">
+          <form id="pw-form" autocomplete="off">
             <label>الحالية <input name="cur" type="password" required maxlength="128" /></label>
             <label>الجديدة (10 أحرف على الأقل) <input name="nw" type="password" required minlength="10" maxlength="128" /></label>
             <p class="err" id="pw-err"></p>
@@ -582,7 +611,7 @@
       </div>
 
       <h2>سجل الإجراءات</h2>
-      <div class="card audit" id="audit"></div>
+      <div class="card box audit" id="audit"></div>
     </section>
   </main>
 
@@ -681,6 +710,7 @@
   function kwd(n) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
   /* zero is neither a gain nor a loss */
   function signed(v) { var r = Math.round(v * 1000); return (r > 0 ? "+" : r < 0 ? "−" : "") + kwd(r ? Math.abs(v) : 0); }
+  function pct(v) { var r = Math.round(v * 10); return (r > 0 ? "+" : r < 0 ? "−" : "") + (Math.abs(r) / 10).toFixed(1) + "%"; }
   function d2(iso) { if (!iso) return "—"; var d = new Date(iso); return isNaN(d) ? "—" : d.toISOString().slice(0, 10); }
   function el(id) { return document.getElementById(id); }
 
@@ -747,9 +777,19 @@
   }
   function noData(msg) { return '<div class="empty-fig">' + esc(msg) + '</div>'; }
 
-  /* A chart is drawn as wide as it is shown, up to 560. Drawn at 560 and scaled
-     down, a phone printed its words at 6 to 8px. */
-  function plotW() { var w = el("shell").clientWidth; return w ? Math.max(260, Math.min(560, w - 32)) : 560; }
+  /* A chart is drawn as wide as it is shown: its share of the row, less the room inside
+     its card. `inRow` is how many charts stand together, set before they are drawn. Drawn
+     wide and scaled down, a phone printed its words at 6 to 8px. */
+  var inRow = 1;
+  function across(w) { return Math.min(inRow, Math.max(1, Math.floor((w + 12) / 372))); }
+  function plotW(third) {
+    var m = document.querySelector("main"), c = getComputedStyle(m);
+    var w = m.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+    if (!(w > 0)) return 340;
+    var n = across(w);
+    if (third && n === 2) n = 1;                    // two to a row, and the third has a row of its own
+    return Math.max(240, Math.min(640, (w - (n - 1) * 12) / n - (innerWidth > 640 ? 50 : 34)));
+  }
 
   /* area + line, one series (no legend — the title names it) */
   function areaChart(pts, fmt) {
@@ -766,7 +806,7 @@
       var gv = nice * k / 2;
       g += '<line x1="' + P.l + '" y1="' + y(gv).toFixed(1) + '" x2="' + (W - P.r) + '" y2="' + y(gv).toFixed(1) +
            '" stroke="var(--viz-grid)" stroke-width="1"/>' +
-           '<text x="' + (P.l - 7) + '" y="' + (y(gv) + 3.5).toFixed(1) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + gv + '</text>';
+           '<text x="' + (P.l - 7) + '" y="' + (y(gv) + 3.5).toFixed(1) + '" text-anchor="end" font-size="13" fill="var(--muted)">' + gv + '</text>';
     }
     var dots = pts.map(function (p, i) {
       return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="9" fill="transparent" ' +
@@ -775,12 +815,13 @@
               '" r="4" fill="var(--sand-vivid)" stroke="var(--ord-5)" stroke-width="2"/>' : "");
     }).join("");
     var ticks = pts.map(function (p, i) {
-      return (i % Math.ceil(pts.length / 6) === 0 || i === pts.length - 1)
-        ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + esc(p.k) + '</text>' : "";
+      var step = Math.ceil(pts.length / 6), left = pts.length - 1 - i;
+      return (i % step === 0 && left >= step || !left)            // the one before the last touched it
+        ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + esc(p.k) + '</text>' : "";
     }).join("");
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g +
       '<path d="' + area + '" fill="var(--panel-3)"/>' +
-      '<path d="' + line + '" fill="none" stroke="var(--ord-5)" stroke-width="2.5" stroke-linejoin="miter"/>' +
+      '<path d="' + line + '" fill="none" stroke="var(--ord-5)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
       dots + ticks + '</svg>';
   }
 
@@ -788,7 +829,7 @@
   /* `say` words the tooltip; the bar itself carries a figure, never a bare «طلب» */
   function ordinalBars(rows, fmt, say) {
     if (!rows.length) return noData("لا توجد بيانات.");
-    var W = plotW(), rowH = 38, P = { t: 6, r: 14, b: 6, l: W < 560 ? 88 : 132 };
+    var W = plotW(), rowH = 38, P = { t: 6, r: 14, b: 6, l: W < 420 ? 92 : 132 };
     var H = P.t + rows.length * rowH + P.b;
     var max = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
     var bw = W - P.l - P.r;
@@ -796,37 +837,37 @@
       var y = P.t + i * rowH + 8, h = 18;
       var w = Math.max(r.v > 0 ? 3 : 0, (r.v / max) * (bw - 62));
       var col = r.color || ("var(--ord-" + Math.min(5, i + 1) + ")");
-      return '<text x="' + (P.l - 10) + '" y="' + (y + 13) + '" text-anchor="end" font-size="12" fill="var(--text)">' + esc(r.k) + '</text>' +
-             '<rect x="' + P.l + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="1" fill="' + col + '" ' +
+      return '<text x="' + (P.l - 10) + '" y="' + (y + 13) + '" text-anchor="end" font-size="13" fill="var(--text)">' + esc(r.k) + '</text>' +
+             '<rect x="' + P.l + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="5" fill="' + col + '" ' +
              'data-tip="' + esc(r.k + " — " + (say || fmt)(r.v)) + '"/>' +
-             '<text x="' + (P.l + w + 8).toFixed(1) + '" y="' + (y + 13) + '" font-size="12" fill="var(--muted)" font-weight="700">' + esc(fmt(r.v)) + '</text>';
+             '<text x="' + (P.l + w + 8).toFixed(1) + '" y="' + (y + 13) + '" font-size="13" fill="var(--muted)" font-weight="700">' + esc(fmt(r.v)) + '</text>';
     }).join("");
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + body + '</svg>';
   }
 
   /* diverging — sign is carried by direction AND a signed label, not colour alone
      (the validator put this pair in the CVD floor band, so secondary encoding is required) */
-  function divergingBars(rows) {
+  function divergingBars(rows, third) {
     if (!rows.length) return noData("لا توجد بيانات.");
-    var W = plotW(), rowH = 34, P = { t: 8, r: 16, b: 6, l: W < 560 ? 64 : 96 };
+    var W = plotW(third), rowH = 34, P = { t: 8, r: 16, b: 6, l: W < 420 ? 64 : 96 };
     var H = P.t + rows.length * rowH + P.b;
     var span = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.v); })) || 1;
     var mid = P.l + (W - P.l - P.r) / 2;
-    var half = (W - P.l - P.r) / 2 - 52;
+    var half = (W - P.l - P.r) / 2 - 68;                              // room for «−120.000» at the bar's end
     var body = rows.map(function (r, i) {
       var y = P.t + i * rowH + 7, h = 17;
       var w = Math.max(Math.abs(r.v) > 0 ? 3 : 0, Math.abs(r.v) / span * half);
       var pos = r.v >= 0;
       var x = pos ? mid : mid - w;
       var sign = signed(r.v);
-      return '<text x="' + (P.l - 10) + '" y="' + (y + 12.5) + '" text-anchor="end" font-size="12" fill="var(--text)">' + esc(r.k) + '</text>' +
-             '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="1" ' +
+      return '<text x="' + (P.l - 10) + '" y="' + (y + 12.5) + '" text-anchor="end" font-size="13" fill="var(--text)">' + esc(r.k) + '</text>' +
+             '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="5" ' +
              'fill="' + (pos ? "var(--viz-pos)" : "var(--viz-neg)") + '" data-tip="' + esc(r.k + " — " + sign) + '"/>' +
-             '<text x="' + (pos ? mid + w + 7 : mid - w - 7).toFixed(1) + '" y="' + (y + 12.5) + '" font-size="12" font-weight="700" ' +
+             '<text x="' + (pos ? mid + w + 7 : mid - w - 7).toFixed(1) + '" y="' + (y + 12.5) + '" font-size="13" font-weight="700" ' +
              'text-anchor="' + (pos ? "start" : "end") + '" fill="var(--muted)">' + esc(sign) + '</text>';
     }).join("");
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
-      '<line x1="' + mid + '" y1="' + P.t + '" x2="' + mid + '" y2="' + (H - P.b) + '" stroke="var(--viz-zero)" stroke-width="1.5"/>' +
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" style="max-width:' + W + 'px">' +
+      '<line x1="' + mid + '" y1="' + P.t + '" x2="' + mid + '" y2="' + (H - P.b) + '" stroke="var(--border)" stroke-width="1.5"/>' +
       body + '</svg>';
   }
 
@@ -908,6 +949,7 @@
     var cancelled = o.filter(function (a) { return a.status === 4; }).length;
     if (cancelled) pipe.push({ k: STATUSES[4], v: cancelled, color: "var(--viz-neg)" });
 
+    inRow = 3;
     el("charts").innerHTML =
       fig("تسجيل العملاء", "عدد الحسابات الجديدة في كل أسبوع، آخر 8 أسابيع.",
           areaChart(weeks, function (v) { return ar(v, "حساب", "حسابان", "حسابات", "حساب واحد"); })) +
@@ -916,7 +958,7 @@
           cancelled ? '<div class="legend"><span><i style="background:var(--ord-3)"></i>مراحل التنفيذ</span>' +
                       '<span><i style="background:var(--viz-neg)"></i>ملغي</span></div>' : "") +
       fig("ربح/خسارة المحفظة", "لكل سهم، بالدينار — الاتجاه والإشارة يوضحان النوع دون الاعتماد على اللون.",
-          divergingBars(h.slice(0, 8).map(function (a) { return { k: a.ticker, v: a.value - a.cost }; })),
+          divergingBars(h.slice(0, 8).map(function (a) { return { k: a.ticker, v: a.value - a.cost }; }), true),
           '<div class="legend"><span><i style="background:var(--viz-pos)"></i>+ ربح</span>' +
           '<span><i style="background:var(--viz-neg)"></i>− خسارة</span></div>');
   }
@@ -944,7 +986,7 @@
       var badge = u.status === "active"
         ? '<span class="pill pos">نشط</span>' : '<span class="pill neg">موقوف</span>';
       return '<tr>' +
-        '<td data-label="تحديد"><input type="checkbox" class="sel" data-email="' + esc(u.email) + '" style="width:auto"' + (selected[u.email] ? " checked" : "") + '/></td>' +
+        '<td data-label="تحديد"><input type="checkbox" class="sel" data-email="' + esc(u.email) + '"' + (selected[u.email] ? " checked" : "") + '/></td>' +
         '<td data-label="الاسم">' + esc(u.name) + '</td><td data-label="البريد">' + esc(u.email) + '</td>' +
         '<td data-label="الحالة">' + badge + '</td>' +
         '<td data-label="التسجيل">' + esc(d2(u.createdAt)) + '</td>' +
@@ -1014,10 +1056,11 @@
       ["التكلفة (د.ك)", kwd(cost), "", ""],
       ["القيمة السوقية (د.ك)", kwd(val), "", ""],
       ["الربح/الخسارة (د.ك)", signed(val - cost), "",
-       cost ? ((val - cost) / cost * 100).toFixed(1) + "%" : ""],
+       cost ? pct((val - cost) / cost * 100) : ""],
       ["تقارير XBRL", rd(K.xbrl, []).length, "", "محفوظة على الجهاز"]
     ]);
 
+    inRow = 2;
     el("safi-charts").innerHTML =
       fig("القيمة السوقية لكل سهم", "مرتّبة تنازلياً بالقيمة.",
           ordinalBars(h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 8)

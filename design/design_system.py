@@ -2,7 +2,7 @@
 """Build the Almuhallab design-system bundle from the site's own files.
 
 Every card here is *extracted*, never redrawn: the tokens come out of
-`index.html`'s `:root` block, the marks out of its `<symbol>` sprite, the
+`index.html`'s `:root` blocks, the icons out of `icons.py`, the
 component CSS out of its stylesheet, and the contrast figures are computed
 with the same WCAG maths the test suite uses. So the bundle cannot drift from
 the site — the failure mode of every hand-made style guide, which starts true
@@ -24,8 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 OUT = ROOT / "design" / "design-system"
-from _browser import find_chrome
-CHROME = find_chrome()
+from icons import ICONS
 
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
 
@@ -38,10 +37,11 @@ HOME_CSS = "\n".join(re.findall(r"<style>(.*?)</style>", HOME, re.S))
 
 # ── extraction ──────────────────────────────────────────────────────────────
 def root_block() -> str:
-    m = re.search(r":root\s*\{(.*?)\n    \}", HOME_CSS, re.S)
-    if not m:
-        sys.exit(":root block not found — did the stylesheet move?")
-    return m.group(1)
+    """The colours are the page's own block, the scale of sizes and spaces the shared one."""
+    found = re.findall(r"(?m)^    :root\s*\{(.*?)\n    \}", HOME_CSS, re.S)
+    if len(found) != 2:
+        sys.exit(f"expected two :root blocks, found {len(found)}")
+    return "".join(found)
 
 
 def token(name: str) -> str:
@@ -59,14 +59,6 @@ def font_faces() -> str:
     # the bundle carries its own copy of the fonts, one directory up from
     # the cards, so a card opens correctly wherever the folder is put
     return "\n".join(f.replace("fonts/", "../fonts/") for f in faces)
-
-
-def symbol(sprite_id: str) -> tuple[str, str]:
-    m = re.search(rf'<symbol id="{sprite_id}" viewBox="([^"]+)">(.*?)</symbol>',
-                  HOME, re.S)
-    if not m:
-        sys.exit(f"{sprite_id} not found in the sprite")
-    return m.group(1), m.group(2)
 
 
 def css_rules(*selectors: str) -> str:
@@ -195,47 +187,39 @@ code {{ font-family: var(--mono); font-size: 12.5px;
   direction: ltr; unicode-bidi: isolate; }}
 """
 
-    # ── the mark, both forms, on both grounds ──────────────────────────────
-    wide_vb, wide = symbol("i-boum")
-    sq_vb, sq = symbol("i-sail")
-    anchor = (SITE / "icon.svg").read_text(encoding="utf-8")
-    sizes = "".join(
-        f'<span style="width:{w}px;display:inline-block">'
-        f'<svg viewBox="{wide_vb}" role="img" aria-label="المهلب">{wide}</svg></span>'
-        for w in (320, 148, 96))
-    sq_sizes = "".join(
-        f'<span style="width:{w}px;display:inline-block">'
-        f'<svg viewBox="{sq_vb}" role="img" aria-label="المهلب">{sq}</svg></span>'
-        for w in (96, 48, 32, 16))
+    # ── the company's logo and its small mark, and the product's ───────────
+    tile, anchor = ((SITE / f).read_text(encoding="utf-8") for f in ("favicon.svg", "icon.svg"))
+
+    def at(svg, *sizes):
+        return "".join(f'<span style="width:{w}px;display:inline-block">{svg}</span>' for w in sizes)
     files["components/mark.html"] = card(
-        "Brand", "العلامة — البوم",
-        "شكلان لرسم واحد. العريض 2:1 حيث يسمح العرض، والمربّع لكل ثقب مربّع "
-        "— وهو مرسوم ليصمد عند 16 بكسل.",
-        f"""    <div class="ds-panel" style="color:{tint}">
-      <p class="ds-note">الشكل العريض — 320 · 148 · 96 بكسل</p>
-      <div class="ds-row">{sizes}</div>
+        "Brand", "الشعار والعلامة",
+        "الشعار صورة صاحبه كما هي: لا تُرسم من جديد ولا يُغيَّر لونها. والعلامة الصغيرة هي >_ من الشعار نفسه.",
+        f"""    <div class="ds-panel" style="background:{strong}">
+      <img src="../logo-header.png" alt="ALMUHALLAB CODE" width="300" />
     </div>
-    <div class="ds-panel" style="background:{strong};color:#fff">
-      <p class="ds-note" style="color:rgba(255,255,255,.82)">أبيض على البني — نفس الرسم</p>
-      <div class="ds-row">{sizes}</div>
+    <div class="ds-panel">
+      <p class="ds-note">العلامة: 96 · 48 · 32 · 16 بكسل</p>
+      <div class="ds-row" style="align-items:flex-end">{at(tile, 96, 48, 32, 16)}</div>
     </div>
-    <div class="ds-panel" style="color:{tint}">
-      <p class="ds-note">الشكل المربّع — 96 · 48 · 32 · 16 بكسل</p>
-      <div class="ds-row" style="align-items:flex-end">{sq_sizes}</div>
-    </div>
-    <p class="ds-note">البوم <b>مدبّب الطرفين</b> بساق أمامية عالية، صاريه الطويل
-      أمام والقصير خلف، وشراعاه لاتينيان. لا مؤخرة مسطّحة ولا حبال ولا بيرق.</p>""")
+    <p class="ds-note">الشعار على أرضيته السوداء دائماً: كلمة CODE فيه بيضاء.</p>""")
 
     files["components/mark-nokhatha.html"] = card(
-        "Brand", "علامة النوخذة — المرساة",
+        "Brand", "علامة النوخذة، المرساة",
         "النوخذة نظام بناه المهلب، وعلامتها ليست علامة الشركة. لا تُستبدل إحداهما بالأخرى.",
-        f"""    <div class="ds-panel ds-row">
-      <span style="width:128px;display:inline-block">{anchor}</span>
-      <span style="width:64px;display:inline-block">{anchor}</span>
-      <span style="width:32px;display:inline-block">{anchor}</span>
-    </div>
-    <p class="ds-note">هذه علامة <b>المنتج</b>: تطبيق سطح المكتب وأيقونة التبويب
-      في بوابة النوخذة. علامة <b>الشركة</b> هي البوم في البطاقة السابقة.</p>""")
+        f"""    <div class="ds-panel ds-row" style="align-items:flex-end">{at(anchor, 128, 64, 32, 16)}</div>
+    <p class="ds-note">هذه علامة <b>المنتج</b>: أيقونة التبويب والشاشة الرئيسية والتطبيق،
+      ومرساة شريط البوابة نفسها.</p>""")
+
+    # ── the icons ──────────────────────────────────────────────────────────
+    drawn = "".join(f'<figure style="margin:0;width:88px;text-align:center"><svg class="ic" viewBox="0 0 24 24" style="--s:28" aria-hidden="true">{ICONS[n]}</svg>'
+                    f'<figcaption class="ds-note" dir="ltr">{n}</figcaption></figure>' for n in ICONS)
+    files["components/icons.html"] = card(
+        "Brand", "الأيقونات",
+        "عائلة واحدة مرسومة بخط واحد: أطراف مستديرة، وسماكة 1.75 بكسل على الشاشة مهما كان الحجم.",
+        f"""    <div class="ds-panel ds-row" style="align-items:start;gap:24px 8px">{drawn}</div>
+    <p class="ds-note">الحجم يُعطى بـ <code>--s</code>، والأشكال في <code>design/icons.py</code>.</p>""",
+        css_rules(".ic"))
 
     # ── colour, with the measured ratios ───────────────────────────────────
     swatches = [("--sand-vivid", token("sand-vivid"), "عنبر الشعار — تعبئة لا نص"),
@@ -265,7 +249,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
       رمادية باردة، والأسود لشريط الترويسة وحده.</p>""")
 
     # ── spacing ────────────────────────────────────────────────────────────
-    scale = [4, 6, 8, 12, 16, 20, 24, 32, 40, 56]
+    scale = [4, 6, 8, 12, 16, 20, 24, 32, 40, 56, 80]
     bars = "".join(
         f'<div style="display:flex;align-items:center;gap:12px">'
         f'<code style="width:44px">{v}</code>'
@@ -273,7 +257,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
         f"</div>" for v in scale)
     files["components/spacing.html"] = card(
         "Spacing", "سلّم المسافات",
-        "عشر قيم، وكل حشوة وهامش في الموقع واحدة منها. قبل هذا السلّم كانت "
+        "إحدى عشرة قيمة، وكل حشوة وهامش في الموقع واحدة منها. قبل هذا السلّم كانت "
         "الصفحات تحمل 27 قيمة مختلفة، سبعٌ منها خارج أي نظام.",
         f"""    <div class="ds-panel" style="display:grid;gap:8px">{bars}</div>
     <p class="ds-note">الصفوف التفاعلية (<code>.btn</code> · روابط التنقّل ·
@@ -281,26 +265,22 @@ code {{ font-family: var(--mono); font-size: 12.5px;
       بالتقريب إلى السلّم.</p>""")
 
     # ── type ───────────────────────────────────────────────────────────────
+    says = {"t-cap": "سطر تحت رقم، تاريخ", "t-small": "تسمية حقل، زر، ملاحظة", "t-body": "المتن، وما يُكتب في حقل",
+            "t-lead": "جملة تقدّم القسم", "t-name": "اسم محطة أو بطاقة", "t-head": "عنوان داخل شاشة"}
+    steps = "".join(f'<p style="font-size:var(--{n});margin:0">{say} <code>--{n}: {token(n)}</code></p>' for n, say in says.items())
     files["components/type.html"] = card(
-        "Type", "الطباعة — Cairo",
-        "العربية بخط Cairo المضمَّن (SIL OFL، أربعة أوزان، 54 كيلوبايت). "
-        "لا يُربط أبداً بخط من CDN — سياسة الأمان تمنعه.",
-        """    <div class="ds-panel">
-      <p style="font-size:34px;font-weight:800;margin:0 0 8px;line-height:1.4">نبني حلولاً رقمية قوية</p>
-      <p style="font-size:22px;font-weight:700;margin:0 0 8px;line-height:1.4">النوخذة — النظام الموحد</p>
-      <p style="font-size:16px;margin:0 0 8px">نصّ متن عادي بوزن 400، وهو الوزن الذي تُقرأ به الفقرات.</p>
-      <p style="font-size:13px;color:var(--muted);margin:0">نصّ ثانوي بلون مكتوم.</p>
+        "Type", "الخط: Cairo",
+        "ستة أحجام للنص، وعناوين تكبر مع الشاشة. الخط داخل الموقع، ولا يُربط بخط من خارجه: سياسة الأمان تمنعه.",
+        f"""    <div class="ds-panel" style="display:grid;gap:12px">
+      <p style="font-size:clamp(34px, 5vw, 54px);font-weight:800;margin:0;line-height:var(--lh-head)">نبني أنظمة، لا مجرّد مواقع.</p>
+      {steps}
     </div>
     <div class="ds-panel">
-      <p class="ds-note" style="margin-bottom:8px">قاعدة لازمة: ارتفاع السطر
-        <b>≥ 1.35</b> على الأحجام العرضية</p>
-      <p style="font-size:30px;font-weight:800;line-height:1.2;margin:0 0 12px;
-         border-inline-start:3px solid var(--danger);padding-inline-start:12px">
-        1.2 — الضمة تصطدم بالسطر فوقها في نصٍّ يلتفّ إلى سطرين</p>
-      <p style="font-size:30px;font-weight:800;line-height:1.4;margin:0;
-         border-inline-start:3px solid var(--good);padding-inline-start:12px">
-        1.4 — المسافة كافية والحركات لا تتلامس مهما التفّ النص</p>
-    </div>""")
+      <p class="ds-note">تباعد السطور ثلاثة: 1.6 للصفحة، و<code>--lh-head: {token("lh-head")}</code> للعناوين
+        والأزرار، و<code>--lh-text: {token("lh-text")}</code> للفقرات. العناوين لا تنزل عن 1.35: تحته تلمس الضمة
+        السطر الذي فوقها.</p>
+    </div>
+    <p class="ds-note">الأوزان: 800 للعناوين والأرقام، و700 للأسماء والأزرار، و600 للتسميات، و400 للنص.</p>""")
 
     # ── components, using the page's own rules ─────────────────────────────
     files["components/buttons.html"] = card(
@@ -412,6 +392,7 @@ def main() -> None:
         for f in sorted((SITE / "fonts").glob("*.woff2")):
             shutil.copy2(f, fonts / f.name)
         shutil.copy2(SITE / "fonts" / "LICENSE-Cairo.txt", fonts / "LICENSE-Cairo.txt")
+        shutil.copy2(SITE / "logo-header.png", OUT / "logo-header.png")
     elif not (fonts / "cairo-400.woff2").exists():
         stale.append("fonts/")
 

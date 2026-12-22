@@ -6,42 +6,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>الأزرار — نظام تصميم المهلب كود</title>
 <link rel="stylesheet" href="../tokens.css" />
-<style>/* ═══════ shape: a pill, a field, a station ═══════
+<style>/* ═══════ shape: a pill, a field, a station, a card ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
-       field with soft corners is filled in, a circle is a place on the line. A
-       shape asks for what it wants through the variables and never declares a
-       border, a background or a radius of its own. */
-    nav.site a, .btn, .scene, .channel, .qform input, .qform select, .qform textarea, .callfab, .base .top, .tile, .fbrand .logo {
+       field with soft corners is filled in, a circle is a place on the line, and a
+       card holds what belongs together (owner's requests, the same day: «full border
+       improve», «create borders»). Every edge is 1.5px: black round what is pressed,
+       a mid grey round what is filled in, the clear grey of --border round a card. A
+       shape asks for what it wants through the variables and never declares a border,
+       a background or a radius of its own. */
+    nav.site a, .btn, .scene, .channel, .qform input, .qform select, .qform textarea, .callfab, .base .top, .tile, .fbrand .logo,
+    .stat, .cloud, .cloud > div, .channels, .other a {
       --round: 14px; border-radius: var(--round); }
-nav.site a, .btn, .qform input, .qform select, .qform textarea, .callfab, .base .top {
-      --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
+nav.site a, .btn, .scene, .qform input, .qform select, .qform textarea, .callfab, .base .top,
+    .stat, .cloud, .cloud > div, .channels, .other a {
+      --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
 nav.site a, .btn, .callfab, .base .top { --round: 999px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
-.btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+/* a button is a pill with a black edge; solid amber is the one
+       thing to do. Under a pointer amber and black change places */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px;
+      --edge: var(--text); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700;
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer;
+      transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
+.btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); }
+.btn:hover { --fill: var(--panel-2); }
+.btn.primary:hover { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--sand-vivid); }
 /* a finger has no hover: the press itself has to answer */
-    .btn:active { transform: scale(.98); }
+    .btn:active { transform: scale(.97); }
 /* a link in the black bar. Where you are is marked by the line's own station,
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
-      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
+      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600;
       line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
 nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
       border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
 /* a button in the bar is an outline on black, unless it is the one call to action.
        The focus ring is amber there, and white round a button that is amber itself */
-    header .btn { --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
+    header .btn { min-height: 44px; --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
 header .btn.primary { --ring: var(--on-bar); }
+header .btn:hover { --edge: var(--on-bar); --fill: transparent; }
+header .btn.primary:hover { --edge: var(--on-bar); --fill: var(--on-bar); color: var(--tint-strong); }
 nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
     .btn.primary {
       position: relative; overflow: hidden; }
-.btn.ink { --edge: var(--text); --fill: var(--text); color: var(--on-bar); }
+.btn.ink { --fill: var(--text); color: var(--on-bar); }
 /* it reaches back over the rail, so the line arrives at its middle height */
-    .btn.end { display: flex; gap: 12px; min-height: 72px; font-size: 20px;
+    .btn.end { display: flex; gap: 12px; min-height: 72px; font-size: var(--t-name);
       margin-inline-start: calc(-1 * var(--rail)); }
 .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
 .bar-actions .btn { padding-inline: 16px; }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>المهلب</title>
+  <!-- The >_ prompt from the company logo, amber on black. Heavy strokes: 16px is its real size. -->
+  <rect width="64" height="64" rx="14" fill="#000"/>
+  <path d="M13 17l17 15-17 15" fill="none" stroke="#f2b24a" stroke-width="7" stroke-linecap="square"/>
+  <path d="M33 47h19" fill="none" stroke="#f2b24a" stroke-width="7" stroke-linecap="square"/>
+</svg>

@@ -31,14 +31,14 @@ import re
 HERE = pathlib.Path(__file__).resolve().parent
 SITE = HERE.parent.parent / "almuhallab"
 
-# ── the sprite, taken from the page rather than redrawn ────────────────────
+# ── the shapes the film was drawn with, as the site had them then ──────────
 WANT = ["i-boum", "i-anchor", "i-chart", "i-delivery", "i-report", "i-lock",
         "i-globe", "i-whatsapp", "i-instagram", "i-mail", "i-shield", "i-bolt",
         "i-blocks", "i-code"]
 
 
 def sprite():
-    src = (SITE / "index.html").read_text()
+    src = (HERE.parent / "old_sprite.svg").read_text()
     out = []
     for name in WANT:
         m = re.search(r'<symbol id="%s".*?</symbol>' % re.escape(name), src, re.S)

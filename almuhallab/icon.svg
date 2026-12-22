@@ -1,16 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- النوخذة mark: the anchor, redrawn 2026-07 at the owner's request — ring,
-       stock, shank, curved arms crowned with arrowhead flukes, in the
-       logo's amber on its black. All art sits inside the maskable safe zone. -->
-  <rect width="512" height="512" rx="116" fill="#000000"/>
-  <g fill="none" stroke="#f2b24a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="256" cy="118" r="40"/>
-    <path d="M256 158v256"/>
-    <path d="M172 232h168"/>
-    <path d="M120 316c14 74 64 112 136 118 72-6 122-44 136-118"/>
-  </g>
-  <g fill="#f2b24a" stroke="#f2b24a" stroke-width="14" stroke-linejoin="round">
-    <path d="M120 268 94 330l58-8z"/>
-    <path d="M392 268l26 62-58-8z"/>
-  </g>
+  <title>النوخذة</title>
+  <!-- written by design/app_icons.py: the anchor of design/icons.py, amber on black -->
+  <rect width="512" height="512" rx="116.019" fill="#000000"/>
+  <g transform="translate(256 256) scale(17.92) translate(-12 -11.8)" fill="none" stroke="#f2b24a" color="#f2b24a" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 7.1V21"/><path d="M7.4 11h9.2"/><path d="M3.9 13.6A8.3 8.3 0 0 0 12 21a8.3 8.3 0 0 0 8.1-7.4"/><path fill="currentColor" stroke-width="1.2" d="M3.7 11.2L2.2 14.7l3.6-.3Z"/><path fill="currentColor" stroke-width="1.2" d="M20.3 11.2l1.5 3.5-3.6-.3Z"/></g>
 </svg>

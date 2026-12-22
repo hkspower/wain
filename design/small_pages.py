@@ -62,10 +62,10 @@ def style():
        visitor who is moved on at once sees nothing flash */
     body {{ margin: 0; box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding: 24px;
       border-top: calc(64px + env(safe-area-inset-top, 0px)) solid {token("tint-strong")}; display: grid; place-content: center; justify-items: center; text-align: center;
-      background: {token("bg")}; color: {token("text")}; font: 500 16px/1.75 {token("sans")}; }}
+      background: {token("bg")}; color: {token("text")}; font: 500 {token("t-body")}/{token("lh-text")} {token("sans")}; }}
     h1, p {{ margin: 0; animation: late .2s .5s both; }}
     @keyframes late {{ from {{ opacity: 0; }} }}
-    h1 {{ font-size: 20px; font-weight: 700; }}
+    h1 {{ font-size: {token("t-name")}; font-weight: 700; }}
     /* the line's own station */
     h1::before {{ content: ""; display: block; box-sizing: border-box; width: 32px; height: 32px; margin: 0 auto 16px;
       border-radius: 50%; border: 6px solid {token("text")}; background: {token("sand-vivid")}; }}
@@ -83,7 +83,7 @@ def page(path, title, to, says, link, why):
     onward = f'"{to}" + location.search + location.hash' if clean else f'"{to}"'
     # one page, one indexable address: each of these is an entry point, never a copy
     canon = "" if lost else f'\n  <link rel="canonical" href="{BASE + "/" + to[3:] if clean else to}" />'
-    icon = "/favicon.svg" if lost or path == "admin/index.html" else "/icon.svg"
+    icon = "/favicon.svg" if lost else "/icon.svg"
     upgrade = re.search(r"<script>\n  /\* Scheme upgrade\..*?</script>", HOME, re.S)[0]
     return f"""<!doctype html>
 <html lang="ar" dir="rtl">
