@@ -96,7 +96,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "تطوير المواقع",
-              "description": "مواقع تُبنى للسرعة ولمحركات البحث.",
+              "description": "مواقع تفتح بسرعة على أي جهاز، وتظهر في قوقل.",
               "provider": {
                 "@id": "https://www.almuhallab-code.com/#organization"
               },
@@ -111,7 +111,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "تطبيقات الجوال",
-              "description": "تطبيقات تُثبَّت وتعمل بلا إنترنت.",
+              "description": "من الفكرة إلى تطبيق منشور في المتجر باسمك.",
               "provider": {
                 "@id": "https://www.almuhallab-code.com/#organization"
               },
@@ -126,7 +126,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "برمجيات مخصّصة",
-              "description": "أنظمة تُفصَّل على إجراءات عملك أنت.",
+              "description": "أنظمة تُفصَّل على طريقة عملك أنت.",
               "provider": {
                 "@id": "https://www.almuhallab-code.com/#organization"
               },
@@ -141,7 +141,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "حلول الذكاء الاصطناعي",
-              "description": "ذكاء يعمل داخل نظامك، لا عرضاً تجريبياً.",
+              "description": "موظف ذكي يرد على عملائك ويسجّل طلباتهم.",
               "provider": {
                 "@id": "https://www.almuhallab-code.com/#organization"
               },
@@ -156,7 +156,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "تصميم UI/UX",
-              "description": "تجربة تُرسم قبل أن يُكتب سطر واحد.",
+              "description": "ترى الشاشات وتعدّلها قبل أن تُبرمج.",
               "provider": {
                 "@id": "https://www.almuhallab-code.com/#organization"
               },
@@ -171,7 +171,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "الحلول السحابية",
-              "description": "بنية تُنشر وتتوسّع وتُراقب.",
+              "description": "استضافة تكبر مع عملك وتبقى تحت المراقبة.",
               "provider": {
                 "@id": "https://www.almuhallab-code.com/#organization"
               },
@@ -186,7 +186,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "تطوير الألعاب",
-              "description": "ألعاب تُبنى لأجهزة الحاسوب.",
+              "description": "ألعاب للمتصفح والجوال والحاسوب.",
               "provider": {
                 "@id": "https://www.almuhallab-code.com/#organization"
               }
@@ -333,8 +333,8 @@
       /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
     }
-    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
-    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; } }
+    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
 
     * { box-sizing: border-box; }
     /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
@@ -396,6 +396,34 @@
     }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+
+    /* ═══════ what drops open ═══════
+       The owner's request, 2026-12-22 («make layout drop page»): a page is short, and what is
+       not needed at once waits folded under its own name. A native <details>: it opens by
+       keyboard and with the script blocked. Each opens on its own: were another to close
+       for it, the page would move under the finger. It opens at a pace the eye can follow,
+       and at once in a browser that cannot animate to a natural height */
+    html { interpolate-size: allow-keywords; }
+    .drop summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+    .drop summary::-webkit-details-marker { display: none; }
+    .drop summary:focus-visible { outline: 3px solid var(--text); outline-offset: 0; border-radius: 8px; }
+    .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
+    .drop[open]::details-content { height: auto; }
+    .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .drop[open] .chev { transform: rotate(90deg); }
+    @media (prefers-reduced-motion: reduce) { .drop::details-content { transition: none; } }     /* alone: a browser that does not know it drops the rule it is in */
+    /* a card of questions: a row each, the answer under it */
+    .drops { padding: 0 var(--in); }
+    .drops .drop + .drop { border-top: 1px solid var(--viz-grid); }
+    .drops summary { min-height: 68px; padding: 12px 0; }
+    .drops h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
+    .drops .body { padding-bottom: 24px; }
+    .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
+    /* on a wide screen the section's name stands beside its rows, and stays */
+    @media (min-width: 900px) {
+      .asked { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 56px; align-items: start; }
+      .asked > :first-child { position: sticky; top: calc(102px + var(--top)); }
+    }
 
     /* ═══════ this page's own ═══════ */
 
@@ -497,7 +525,7 @@
        sentence, and the one amber button opens WhatsApp with that sentence ready. The
        button is a plain link: there is no server behind this page and no form to post,
        so with the script blocked it still opens the conversation. */
-    .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); padding: 24px 20px 20px; color: var(--on-bar); }
+    .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); padding: 24px var(--in) var(--in); color: var(--on-bar); }
     /* amber laid thin over black is brown, and that is what a tap flashed here. What is
        pressed on black answers in its own way */
     header, .term { -webkit-tap-highlight-color: transparent; }
@@ -601,26 +629,26 @@
     .scene { display: block; width: 100%; height: 136px; padding: 12px;
       border-bottom: 1px solid var(--viz-grid); background: var(--panel-2);
       stroke: var(--text); fill: none;
-      stroke-width: 2.2; stroke-linecap: square; }
+      stroke-width: 1.75px; stroke-linecap: square; }
+    /* one line at every size, the icons' own: scaled with the picture it was a hair in a small
+       one and a bar in the big one */
+    .scene * { vector-effect: non-scaling-stroke; }
+    .svc[open] .scene { stroke-width: 2.25px; }
     /* the setting of each drawing is stroked in --border-input, 3.04:1 on the
        panel; in --border it measured 1.31:1 and half the picture was barely there */
     .scene .soft { stroke: var(--border-input); }
     /* what fills or beats is the logo's amber, held by a black line: amber alone
        is under 2:1 on the panel */
     .scene .bar, .scene .pulse, .scene .fit { fill: var(--sand-vivid); }
-    /* a bar grows by scaling, and its outline scaled with it: squeezed at the sides,
-       smeared at the ends. The outline keeps its own weight whatever the scale */
-    .scene .bar { vector-effect: non-scaling-stroke; stroke-width: 2px; }
-    .svc[open] .scene .bar { stroke-width: 3px; }
     @keyframes dash  { to { stroke-dashoffset: -28; } }
-    @keyframes drawIn { 0% { stroke-dashoffset: 190; } 60%, 100% { stroke-dashoffset: 0; } }
+    @keyframes drawIn { 0% { stroke-dashoffset: 320; } 60%, 100% { stroke-dashoffset: 0; } }
     @keyframes fillBar { 0%, 8% { transform: scaleX(.06); } 38%, 100% { transform: scaleX(1); } }
     @keyframes fitIn   { 0%, 10% { transform: translate(15px, -11px); opacity: .3; }
                          45%, 100% { transform: none; opacity: 1; } }
     @keyframes pulseIn { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
     @keyframes hover-up { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
     html.motion .svc[open] .wire2 { stroke-dasharray: 7 7; animation: dash 1.1s linear infinite; }
-    html.motion .svc[open] .pen { stroke-dasharray: 190; animation: drawIn 4s ease-in-out infinite; }
+    html.motion .svc[open] .pen { stroke-dasharray: 320; animation: drawIn 4s ease-in-out infinite; }
     html.motion .svc[open] .bar { transform-box: fill-box; transform-origin: right center;
       animation: fillBar 3.2s ease-in-out infinite; }
     html.motion .svc[open] .bar:nth-of-type(2) { animation-delay: .25s; }
@@ -643,22 +671,35 @@
     .work .dom { margin-left: var(--in); }     /* it reads left to right, so its own end is the other side */
     .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }
 
-    /* ═══════ a card of rows ═══════
-       How we work, what we build with, where to reach us. On a wide screen the rows stand
-       side by side: a process reads across once there is room. */
+    /* ═══════ what a visitor asks before they order ═══════ */
+    .drops .body > dl + p { margin-top: 12px; }
+    /* the seven steps, each with what happens in it */
+    .steps { display: grid; gap: 20px 32px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    .steps > li { counter-increment: step; display: flex; gap: 16px; }
+    .steps > li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+      background: var(--tint-strong); color: var(--sand-vivid); font-size: var(--t-body); font-weight: 700; }
+    .steps b { display: block; margin-top: 4px; line-height: var(--lh-head); }
+    .steps p { margin: 0; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
+    @media (min-width: 641px) { .steps { grid-auto-flow: column; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); } }
+    /* a name and what stands against it */
+    .cloud { margin: 0; }
+    .cloud > div { display: grid; grid-template-columns: 96px 1fr; align-items: baseline; padding: 8px 0; }
+    .cloud > div + div { border-top: 1px solid var(--viz-grid); }
+    .cloud dt { color: var(--muted); font-size: var(--t-small); }
+    .cloud dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-weight: 600; }
+    @media (max-width: 640px) { .cloud > div { grid-template-columns: 1fr; } }     /* a name over its row, and no row breaks */
+    .cloud.times > div { grid-template-columns: 1fr auto; }
+    .tech { line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
+
+    /* ═══════ where to reach us ═══════
+       The page ends as it began, on the black card with the one button, and under it every
+       way in, written out: a value is never cut short. */
+    .contact { display: grid; gap: 12px; }
+    .contact h2 { margin: 0; font-size: clamp(26px, 2.4vw, 31px); }
+    .contact .tip { margin: 8px 0 20px; color: var(--on-bar-bd); }
     .list { margin: 0; padding: 0 var(--in); list-style: none; }
     .list > * { padding: 12px 0; }
     .list > * + * { border-top: 1px solid var(--viz-grid); }
-    .steps { counter-reset: step; }
-    .steps > li { counter-increment: step; display: flex; align-items: center; gap: 16px; font-size: var(--t-lead); font-weight: 600; line-height: var(--lh-head); }
-    .steps > li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
-      background: var(--tint-strong); color: var(--sand-vivid); font-size: var(--t-body); font-weight: 700; }
-    /* what each tool is for, then its name: fifteen loose names said nothing */
-    .cloud > div { display: grid; grid-template-columns: 76px 1fr; align-items: baseline; }
-    .cloud dt { color: var(--muted); font-size: var(--t-small); }
-    .cloud dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 16px; }
-    .tech { font-weight: 600; line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
-    /* the value IS the content, so it is written out and never cut short */
     .channel { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .channel .chev { --s: 18; margin-inline-start: auto; color: var(--muted); }
     .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: var(--lh-head); }
@@ -666,21 +707,21 @@
     @media (hover: hover) { .channel:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); } }
     @media (min-width: 900px) {
       .list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 24px 0; }
-      .list > * { padding: 0 20px; }
+      .list > * { padding: 0 var(--in); }
       .list > * + * { border-top: 0; border-inline-start: 1px solid var(--viz-grid); }
-      .steps > li { flex-direction: column; align-items: flex-start; gap: 12px; padding-inline: 16px; font-size: var(--t-body); }
-      .cloud > div { display: block; }
-      .cloud dd { display: grid; justify-items: start; }
       .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 56px; align-items: center; }
       .duo h1 { font-size: clamp(52px, 6vw, 66px); }     /* its second line fills the column and never breaks */
       .term { padding: 32px; }
+      .contact .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
+      .contact .tip { margin-bottom: 0; }
     }
 
     /* Real numbers only, all verifiable, each said once */
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .stat { min-width: 0; padding: 16px 24px 24px; }
-    .stat b { display: block; font-size: clamp(46px, 6vw, 66px); font-weight: 800; line-height: var(--lh-head);
-      direction: ltr; unicode-bidi: isolate; text-align: right; font-variant-numeric: tabular-nums; }
+    .stat b { display: flex; align-items: center; height: 1.4em; font-size: clamp(46px, 6vw, 66px); font-weight: 800; line-height: 1;
+      font-variant-numeric: tabular-nums; }
+    .stat i { font-size: .8em; font-style: normal; }       /* a word: its last letter hangs below the line, onto the words under it */
     .stat span { display: block; color: var(--muted); font-size: var(--t-small); text-wrap: balance; }
     @media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 
@@ -776,7 +817,7 @@
     /* The fixed bar covers whatever an in-page link jumps to, so every anchor
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
        underneath the masthead. */
-    :target, section[id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
+    :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
 
     /* the lead is the wide screen's: on a phone the order comes straight after the claim */
@@ -814,7 +855,7 @@
       .fcols .fbrand { flex: 1 1 100%; }
       .base { flex-direction: column; gap: 4px; text-align: center; }
       .base .top { margin-top: 12px; padding: 8px 20px; }
-      :target, section[id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
+      :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
 
     /* tablets: the bar keeps its three zones, with a smaller mark and tighter links */
@@ -836,7 +877,7 @@
       .stat { padding-inline: 12px; }
       .stat b { font-size: clamp(34px, 11vw, 46px); }
     }
-    @media (max-width: 340px) { .channel .chev { display: none; } }   /* the address needs its place */
+    @media (max-width: 374px) { .send { font-size: var(--t-lead); } .channel .chev { display: none; } }   /* a button on one line; an address whole */
 
     /* A visitor who asks the OS for less motion gets none of it. */
     @media (prefers-reduced-motion: reduce) {
@@ -898,8 +939,8 @@
         <nav aria-label="أقسام الصفحة">
           <a class="go" href="#services">خدماتنا <small dir="ltr">Services</small></a>
           <a class="go" href="#work">أعمالنا <small dir="ltr">Our businesses</small></a>
-          <a class="go" href="#process">كيف نعمل <small dir="ltr">Process</small></a>
           <a class="go" href="#why">لماذا المهلب كود <small dir="ltr">Why us</small></a>
+          <a class="go" href="#process">كيف نعمل <small dir="ltr">Process</small></a>
           <a class="go" href="#contact">تواصل معنا <small dir="ltr">Contact</small></a>
           <a class="btn primary send" href="https://wa.me/96565894110"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> راسلنا على واتساب</a>
           <p class="also"><a href="https://instagram.com/almuhallab.code" dir="ltr">@almuhallab.code</a><a href="mailto:hello@almuhallab-code.com" dir="ltr">hello@almuhallab-code.com</a></p>
@@ -944,7 +985,7 @@
       <p class="sub">اضغط أي خدمة لترى ما تشمله.</p>
       <div class="svcs">
       <details class="card svc" name="svc" id="svc-web">
-        <summary><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
+        <summary><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
             <rect class="soft" x="22" y="12" width="196" height="92" rx="2"/>
             <path class="soft" d="M22 36h196"/>
             <circle cx="204" cy="24" r="2.6"/><circle cx="194" cy="24" r="2.6"/><circle cx="184" cy="24" r="2.6"/>
@@ -954,14 +995,14 @@
           </svg>
           <h3>تطوير المواقع</h3><small dir="ltr">Web</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>مواقع تُبنى للسرعة ولمحركات البحث.</p>
+          <p>مواقع تفتح بسرعة على أي جهاز، وتظهر في قوقل.</p>
           <ul class="feats"><li>مواقع شركات</li><li>متاجر إلكترونية</li><li>صفحات هبوط</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="web">اطلب هذه الخدمة</a>
             <a class="btn" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card svc" name="svc" id="svc-mobile">
-        <summary><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+        <summary><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
             <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
             <path class="soft" d="M110 18h20"/>
             <rect class="bar" x="102" y="34" width="36" height="7" rx="1"/>
@@ -973,29 +1014,29 @@
           </svg>
           <h3>تطبيقات الجوال</h3><small dir="ltr">Mobile</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>تطبيقات تُثبَّت وتعمل بلا إنترنت.</p>
+          <p>من الفكرة إلى تطبيق منشور في المتجر باسمك.</p>
           <ul class="feats"><li>iOS</li><li>أندرويد</li><li>Flutter</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="mobile">اطلب هذه الخدمة</a>
             <a class="btn" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card svc" name="svc" id="svc-software">
-        <summary><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قطعة تُفصَّل وتدخل مكانها في نظام قائم">
-            <rect x="80" y="24" width="32" height="32" rx="2"/>
-            <rect x="118" y="24" width="32" height="32" rx="2"/>
-            <rect x="80" y="62" width="32" height="32" rx="2"/>
-            <rect class="soft" x="118" y="62" width="32" height="32" rx="2" stroke-dasharray="5 5"/>
-            <rect class="fit" x="118" y="62" width="32" height="32" rx="2"/>
+        <summary><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: قطعة تُفصَّل وتدخل مكانها في نظام قائم">
+            <rect x="72" y="10" width="44" height="44" rx="2"/>
+            <rect x="124" y="10" width="44" height="44" rx="2"/>
+            <rect x="72" y="62" width="44" height="44" rx="2"/>
+            <rect class="soft" x="124" y="62" width="44" height="44" rx="2" stroke-dasharray="5 5"/>
+            <rect class="fit" x="124" y="62" width="44" height="44" rx="2"/>
           </svg>
           <h3>برمجيات مخصّصة</h3><small dir="ltr">Software</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>أنظمة تُفصَّل على إجراءات عملك أنت.</p>
+          <p>أنظمة تُفصَّل على طريقة عملك أنت.</p>
           <ul class="feats"><li>تطبيق مخصّص بالكامل</li><li>تطبيق خاص لكل مشروع</li><li>ERP</li><li>CRM</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="software">اطلب هذه الخدمة</a></div>
         </div>
       </details>
       <details class="card svc" name="svc" id="svc-ai">
-        <summary><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
+        <summary><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
             <circle cx="120" cy="58" r="20"/>
             <path fill="currentColor" stroke="none" d="M120 47l3.2 7.8 7.8 3.2-7.8 3.2-3.2 7.8-3.2-7.8-7.8-3.2 7.8-3.2z"/>
             <path class="soft wire2" d="M186 30h-40l-14 14"/>
@@ -1009,14 +1050,14 @@
           </svg>
           <h3>حلول الذكاء الاصطناعي</h3><small dir="ltr">AI</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>ذكاء يعمل داخل نظامك، لا عرضاً تجريبياً.</p>
+          <p>موظف ذكي يرد على عملائك ويسجّل طلباتهم.</p>
           <ul class="feats"><li>وكلاء الذكاء الاصطناعي</li><li>روبوتات محادثة</li><li>أتمتة العمليات</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="ai">اطلب هذه الخدمة</a>
             <a class="btn" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card svc" name="svc" id="svc-design">
-        <summary><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
+        <summary><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
             <rect class="soft" x="30" y="14" width="180" height="88" rx="2"/>
             <path class="pen" d="M56 84c22 0 26-42 48-42s26 30 48 30 20-24 32-24"/>
             <circle cx="56" cy="84" r="3.5"/>
@@ -1024,14 +1065,14 @@
           </svg>
           <h3>تصميم UI/UX</h3><small dir="ltr">Design</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>تجربة تُرسم قبل أن يُكتب سطر واحد.</p>
+          <p>ترى الشاشات وتعدّلها قبل أن تُبرمج.</p>
           <ul class="feats"><li>تصميم الشعارات والهوية</li><li>نماذج أولية</li><li>أنظمة تصميم</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="design">اطلب هذه الخدمة</a>
             <a class="btn" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/">الشعار والهوية</a></div>
         </div>
       </details>
       <details class="card svc" name="svc" id="svc-cloud">
-        <summary><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: سحابة تغذّي ثلاثة خوادم وتتوسّع معها">
+        <summary><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: سحابة تغذّي ثلاثة خوادم وتتوسّع معها">
             <path d="M100 54a16 16 0 0 1 3-31 22 22 0 0 1 41 5 14 14 0 0 1-2 26z"/>
             <path class="soft wire2" d="M120 54v18"/>
             <path class="soft wire2" d="M120 62H72v10"/>
@@ -1045,13 +1086,13 @@
           </svg>
           <h3>الحلول السحابية</h3><small dir="ltr">Cloud</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>بنية تُنشر وتتوسّع وتُراقب.</p>
+          <p>استضافة تكبر مع عملك وتبقى تحت المراقبة.</p>
           <ul class="feats"><li>AWS</li><li>Azure</li><li>Google Cloud</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="cloud">اطلب هذه الخدمة</a></div>
         </div>
       </details>
       <details class="card svc" name="svc" id="svc-games">
-        <summary><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: لعبة تعمل على شاشة حاسوب، وشخصية تقفز بين منصّتين نحو هدف">
+        <summary><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: لعبة تعمل على شاشة حاسوب، وشخصية تقفز بين منصّتين نحو هدف">
             <rect class="soft" x="26" y="10" width="188" height="84" rx="2"/>
             <path class="soft" d="M120 94v10M104 104h32"/>
             <rect class="bar" x="36" y="20" width="52" height="7" rx="1"/>
@@ -1063,7 +1104,7 @@
           </svg>
           <h3>تطوير الألعاب</h3><small dir="ltr">Games</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>ألعاب تُبنى لأجهزة الحاسوب.</p>
+          <p>ألعاب للمتصفح والجوال والحاسوب.</p>
           <ul class="feats"><li>ويندوز</li><li>2D</li><li>3D</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="games">اطلب هذه الخدمة</a></div>
         </div>
@@ -1087,68 +1128,116 @@
       </div>
     </section>
 
-    <section class="block" id="process">
-      <h2 class="section">كيف نعمل</h2>
-      <p class="sub">من طلبك إلى نظام يعمل.</p>
-      <ol class="card list steps">
-        <li>طلب العميل</li>
-        <li>التحليل والتخطيط</li>
-        <li>التصميم</li>
-        <li>التطوير</li>
-        <li>الاختبار</li>
-        <li>الإطلاق</li>
-        <li>الدعم والصيانة</li>
-      </ol>
-    </section>
-
     <!-- Each fact is a number a visitor can check, said once: the counters and
          the three commitments used to say the same things twice. -->
     <section class="block" id="why">
       <h2 class="section">لماذا المهلب كود</h2>
-      <p class="sub">أربعة أشياء يمكنك التحقق منها.</p>
+      <p class="sub">أربعة أشياء تتحقق منها بنفسك.</p>
       <div class="stats">
         <div class="card stat"><b class="num" data-count="789">789</b><span>فحصاً آلياً قبل كل إصدار</span></div>
-        <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
-        <div class="card stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
-        <div class="card stat"><b>RTL</b><span>عربي أولاً، لا مُعرَّب</span></div>
+        <div class="card stat"><b class="num" data-count="100" data-suffix="%" dir="ltr">100%</b><span>يعمل دون إنترنت بعد أول زيارة</span></div>
+        <div class="card stat"><b class="num" data-count="0">0</b><span>برامج تتبّع وملفات من مواقع أخرى</span></div>
+        <div class="card stat"><b><i>عربي</i></b><span>من البداية، لا نسخة مقلوبة</span></div>
       </div>
     </section>
 
-    <section class="block" id="tech">
-      <h2 class="section">التقنيات</h2>
-      <p class="sub">الأداة على قدر المشروع.</p>
-      <dl class="card list cloud">
-        <div><dt>الواجهات</dt><dd><span class="tech">React</span><span class="tech">Next.js</span><span class="tech">Vue</span></dd></div>
-        <div><dt>الخوادم</dt><dd><span class="tech">Node.js</span><span class="tech">Laravel</span><span class="tech">PHP</span><span class="tech">Python</span></dd></div>
-        <div><dt>الجوال</dt><dd><span class="tech">Flutter</span><span class="tech">Swift</span><span class="tech">Kotlin</span></dd></div>
-        <div><dt>البيانات</dt><dd><span class="tech">PostgreSQL</span><span class="tech">MySQL</span><span class="tech">MongoDB</span></dd></div>
-        <div><dt>التشغيل</dt><dd><span class="tech">Docker</span><span class="tech">Kubernetes</span></dd></div>
-      </dl>
+    <!-- What a visitor asks before they order, each folded under its question. The answers
+         are the ones the service pages give. -->
+    <section class="block asked">
+      <div>
+        <h2 class="section">أسئلة قبل أن تطلب</h2>
+        <p class="sub">اضغط أي سؤال لترى جوابه.</p>
+      </div>
+      <div class="card drops">
+        <details class="drop" id="process">
+          <summary><h3>كيف نعمل؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body">
+          <ol class="steps">
+            <li><div><b>طلبك</b><p>ترسل لنا ما تحتاجه على واتساب.</p></div></li>
+            <li><div><b>التحليل والتخطيط</b><p>نفهم نشاطك وعملاءك، ونرجع لك بعرض واضح.</p></div></li>
+            <li><div><b>التصميم</b><p>ترى الشاشات وتعدّلها قبل البرمجة.</p></div></li>
+            <li><div><b>التطوير</b><p>نبني ما اعتمدته بكود نظيف.</p></div></li>
+            <li><div><b>الاختبار</b><p>نجرّبه على الجوال والتابلت والشاشات الكبيرة.</p></div></li>
+            <li><div><b>الإطلاق</b><p>ننشره ونسلّمك كل شيء مع شرح.</p></div></li>
+            <li><div><b>الدعم والصيانة</b><p>نتابعه ونحدّثه بعد الإطلاق.</p></div></li>
+          </ol>
+          </div>
+        </details>
+        <details class="drop">
+          <summary><h3>كم يستغرق المشروع؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body">
+            <dl class="cloud times">
+              <div><dt>موقع تعريفي</dt><dd>من 2 إلى 4 أسابيع</dd></div>
+              <div><dt>تطبيق جوال، نسخته الأولى</dt><dd>من 6 إلى 12 أسبوعاً</dd></div>
+              <div><dt>شعار وهوية</dt><dd>من 2 إلى 3 أسابيع</dd></div>
+            </dl>
+            <p>المتجر ولوحة التحكم يأخذان وقتاً أطول، بحسب حجم العمل.</p>
+          </div>
+        </details>
+        <details class="drop">
+          <summary><h3>كم السعر؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body">
+            <p>يعتمد على حجم المشروع ومزاياه. أرسل لنا تفاصيله ونرجع لك بعرض واضح.</p>
+          </div>
+        </details>
+        <details class="drop">
+          <summary><h3>هل يكون المشروع ملكي؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body">
+            <p>نعم. التطبيق يُنشر باسم شركتك، والشعار والهوية لك بكل ملفاتهما المفتوحة.</p>
+          </div>
+        </details>
+        <details class="drop">
+          <summary><h3>ماذا بعد الإطلاق؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body">
+            <p>نبقى معك: متابعة وتحديثات دورية، ليعمل تطبيقك على كل إصدار جديد من iOS وأندرويد.</p>
+          </div>
+        </details>
+        <details class="drop" id="tech">
+          <summary><h3>بأي تقنيات نبني؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body">
+            <dl class="cloud">
+            <div><dt>الواجهات</dt><dd><span class="tech">React</span><span class="tech">Next.js</span><span class="tech">Vue</span></dd></div>
+            <div><dt>الخوادم</dt><dd><span class="tech">Node.js</span><span class="tech">Laravel</span><span class="tech">PHP</span><span class="tech">Python</span></dd></div>
+            <div><dt>الجوال</dt><dd><span class="tech">Flutter</span><span class="tech">Swift</span><span class="tech">Kotlin</span></dd></div>
+            <div><dt>البيانات</dt><dd><span class="tech">PostgreSQL</span><span class="tech">MySQL</span><span class="tech">MongoDB</span></dd></div>
+            <div><dt>التشغيل</dt><dd><span class="tech">Docker</span><span class="tech">Kubernetes</span></dd></div>
+            </dl>
+          </div>
+        </details>
+      </div>
     </section>
 
-    <section class="block" id="contact">
-      <h2 class="section">تواصل معنا</h2>
-      <p class="sub">عندك فكرة؟ نحوّلها إلى نظام يعمل.</p>
-    <div class="card list channels">
-      <a class="channel" href="https://wa.me/96565894110">
-        <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span>
-        <span class="t"><b>واتساب</b>
-        <span class="v">+965 6589 4110</span></span>
-        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
-      </a>
-      <a class="channel" href="https://instagram.com/almuhallab.code">
-        <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span>
-        <span class="t"><b>انستغرام</b>
-        <span class="v">@almuhallab.code</span></span>
-        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
-      </a>
-      <a class="channel" href="mailto:hello@almuhallab-code.com">
-        <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span>
-        <span class="t"><b>البريد</b>
-        <span class="v">hello@almuhallab-code.com</span></span>
-        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
-      </a>
-    </div>
+    <section class="block contact" id="contact">
+      <div class="card term">
+        <div>
+          <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg>عندك فكرة؟&#8288;<i class="cur"></i></h2>
+          <p class="tip">نحوّلها إلى نظام يعمل.</p>
+        </div>
+        <div>
+          <a class="btn primary send" href="https://wa.me/96565894110?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D9%88%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D9%85%D8%B9%D9%83%D9%85."><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> راسلنا على واتساب</a>
+          <p class="note">تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.</p>
+        </div>
+      </div>
+      <div class="card list channels">
+        <a class="channel" href="https://wa.me/96565894110">
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span>
+          <span class="t"><b>واتساب</b>
+          <span class="v">+965 6589 4110</span></span>
+          <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </a>
+        <a class="channel" href="https://instagram.com/almuhallab.code">
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span>
+          <span class="t"><b>انستغرام</b>
+          <span class="v">@almuhallab.code</span></span>
+          <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </a>
+        <a class="channel" href="mailto:hello@almuhallab-code.com">
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span>
+          <span class="t"><b>البريد</b>
+          <span class="v">hello@almuhallab-code.com</span></span>
+          <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </a>
+      </div>
     </section>
   </main>
 
@@ -1375,11 +1464,11 @@
       sizeSpace();
       window.addEventListener("resize", sizeSpace);
       if (document.fonts) document.fonts.ready.then(sizeSpace);
-      var card = document.getElementById("order");
+      var asks = [].slice.call(document.querySelectorAll(".term .send"));
       follow(function () {
         var y = scrollY, small = y > 60 || (y >= 24 && root.classList.contains("scrolled"));
-        /* the card's own button is the one to press for as long as it can be seen */
-        var here = card.getBoundingClientRect().bottom > header.offsetHeight + 40;
+        /* the page's own two buttons are the ones to press for as long as either is seen */
+        var here = asks.some(function (a) { var r = a.getBoundingClientRect(); return r.bottom > header.offsetHeight && r.top < innerHeight; });
         return function () { root.classList.toggle("scrolled", small); root.classList.toggle("ordering", here); };
       });
     })();
@@ -1493,9 +1582,11 @@
         ev.preventDefault();
         if (!(wide.matches && el.open)) turn(el, !el.open);
       });
+      /* a link to a service or to a folded answer opens it */
       function named(hash) {
-        var el = /^#svc-[a-z]+$/.test(hash || "") && document.getElementById(hash.slice(1));
-        if (el) open(el, true);
+        var el = /^#[a-z-]+$/.test(hash || "") && document.getElementById(hash.slice(1));
+        if (!el || el.localName !== "details") return null;
+        if (el.classList.contains("svc")) open(el, true); else el.open = true;
         return el;
       }
       function fill() { if (wide.matches && !document.querySelector(".svc[open]")) svcs[0].open = true; }

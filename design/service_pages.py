@@ -38,6 +38,7 @@ OWN = """
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     .duo h1 { font-size: clamp(32px, 9.4vw, 48px); }
+    h2.section { font-size: clamp(28px, 7.4vw, 40px); }     /* these are sentences, and none is larger than the page's own title */
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
     .marks li { display: flex; align-items: center; gap: 6px; }
@@ -46,38 +47,20 @@ OWN = """
     @media (min-width: 641px) { #ask { display: inline-flex; padding-inline: 32px; } }
     /* what this service looks like, in one drawing (or one conversation) */
     .shot { overflow: hidden; }
-    .shot .scene { height: 200px; border: 0; }
-    @media (min-width: 900px) { .shot .scene { height: 340px; padding: 32px; } .shot .bar { stroke-width: 3.6px; } }
+    .shot .scene { height: 200px; border: 0; stroke-width: 2.25px; }
+    @media (min-width: 900px) { .shot .scene { height: 340px; padding: 32px; stroke-width: 2.75px; } }
     /* what it covers: cells in one card, a hairline between them */
     .cells { --fill: var(--viz-grid); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
     .cells li { padding: 20px 24px; background: var(--bg); }
-    .cells h3, .steps h3 { margin: 0 0 2px; font-size: var(--t-name); }
-    .cells p, .steps p { margin: 0; color: var(--muted); font-size: var(--t-body); font-weight: 400; line-height: var(--lh-text); }
-    .steps > li { align-items: flex-start; padding-block: 16px; }
-    @media (max-width: 640px) { .cells li { padding: 16px; } }
-    @media (min-width: 900px) { .steps > li { padding: 0 20px; } }
-    /* the questions: a row each, in one card */
-    .faq { margin-top: 24px; padding: 0 var(--in); }
-    .faq details + details { border-top: 1px solid var(--viz-grid); }
-    .faq summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
-    .faq summary:focus-visible { outline-offset: 0; border-radius: 8px; }
-    .faq h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
-    .faq .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
-    .faq [open] .chev { transform: rotate(90deg); }
-    .faq details p { margin: 0; padding-bottom: 20px; max-width: 70ch; color: var(--muted); line-height: var(--lh-text); }
-    /* an answer opens at a pace the eye can follow. A browser that cannot animate to a
-       natural height opens it at once */
-    html { interpolate-size: allow-keywords; }
-    .faq details::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
-    .faq details[open]::details-content { height: auto; }
-    @media (prefers-reduced-motion: reduce) { .faq details::details-content { transition: none; } }
-    /* the order card closes the page: the question, and the one button */
-    .term h2 { margin: 0; font-size: clamp(26px, 2.4vw, 31px); }
-    .term .tip { margin: 8px 0 20px; color: var(--on-bar-bd); }
-    .contact { display: grid; gap: 12px; }
+    .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
+    .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
+    @media (max-width: 640px) { .cells li { padding: 16px var(--in); } }
+    /* the four stages, in a card of their own */
+    .steps.card { margin-top: 24px; padding: var(--in); }
+    @media (min-width: 641px) { .steps.card { grid-template-rows: repeat(2, auto); } }
     @media (min-width: 900px) {
-      .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
-      .term .tip { margin-bottom: 0; }
+      .steps.card { grid-template: auto / repeat(4, minmax(0, 1fr)); gap: 24px; }
+      .steps.card > li { flex-direction: column; gap: 8px; }
     }
     /* the other services, as the pictures they are on the first page */
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
@@ -146,7 +129,7 @@ def body(p):
     ask = f'https://wa.me/96565894110?text={quote(p["ask"])}'
     others = [q for q in WORDS if q is not p]
     feats = "\n".join(f'        <li><h3>{two(h)}</h3><p>{two(t)}</p></li>' for h, t in p["what"]["items"])
-    steps = "\n".join(f'        <li><div><h3>{two(h)}</h3><p>{two(t)}</p></div></li>' for h, t in p["how"]["items"])
+    steps = "\n".join(f'        <li><div><b>{two(h)}</b><p>{two(t)}</p></div></li>' for h, t in p["how"]["items"])
     if "chat" in p:
         c = p["chat"]
         lines = "\n".join(f'          <p class="{w}">{two(t)}</p>' for w, t in c["lines"])
@@ -157,9 +140,9 @@ def body(p):
     else:
         shown = f'      <div class="card shot">{drawing(p["key"])}</div>'
     facts = "".join(f'<li>{ic("check")}{two(f)}</li>' for f in p["facts"])
-    faq = "\n".join(f'''        <details name="faq">
+    faq = "\n".join(f'''        <details class="drop">
           <summary><h3>{two(q)}</h3>{ic("chev", "chev")}</summary>
-          <p>{two(a)}</p>
+          <div class="body"><p>{two(a)}</p></div>
         </details>''' for q, a in p["faq"]["items"])
     tiles = "\n".join(f'''        <a class="card" href="/{quote(q["slug"])}/">{drawing(q["key"])}
           <span class="nm">{two(q["crumb"])}</span>{ic("chev", "chev go")}</a>''' for q in others)
@@ -220,8 +203,14 @@ def body(p):
   </section>
   <main id="main">
 {section(p["what"], f'      <ul class="card cells">{chr(10)}{feats}{chr(10)}      </ul>')}
-{section(p["how"], f'      <ol class="card list steps">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
-{section(p["faq"], f'      <div class="card faq">{chr(10)}{faq}{chr(10)}      </div>')}
+{section(p["how"], f'      <ol class="card steps">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
+    <section class="block asked">
+      <h2 class="section">{two(p["faq"]["title"], title)}</h2>
+      <div class="card drops">
+{faq}
+      </div>
+    </section>
+
     <section class="block contact" id="contact">
 {order}
       <div class="card list channels">

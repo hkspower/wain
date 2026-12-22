@@ -12,9 +12,11 @@ The shapes are the site's (design/icons.py) and the account's picture is the `>_
 company's logo. The logo itself is wide: at 110px its name would be 7px tall.
 
 Writes design/instagram/<name>.png (1080×1080, what is uploaded), the same as .svg, and
-contact-sheet.png, which shows all of them at the sizes Instagram really uses.
+contact-sheet.png, which shows all of them at the sizes Instagram really uses. The pictures
+also go into almuhallab/brand/, where the channels' screen offers them for download.
 """
 import base64
+import shutil
 import sys
 
 from marks import ROOT, SITE, camera, picture
@@ -97,6 +99,8 @@ def main():
             OUT.mkdir(parents=True, exist_ok=True)
             (OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
             shoot(svg, OUT / f"{name}.png", SIZE, ground="#000000")
+            (SITE / "brand").mkdir(exist_ok=True)
+            shutil.copyfile(OUT / f"{name}.png", SITE / "brand" / f"{name}.png")
         shoot(sheet(COVERS), OUT / "contact-sheet.png", 760, 520, ground="#ffffff")
     (OUT / "README.md").write_text(README, encoding="utf-8")
     print(f"the account's picture and {len(COVERS)} covers, {SIZE}×{SIZE}, in {OUT.relative_to(ROOT)}")

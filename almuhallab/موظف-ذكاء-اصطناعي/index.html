@@ -180,10 +180,10 @@
       
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1); }
     @media (max-width: 640px) {
-      :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; }
+      :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; }
     }
     @media (max-width: 374px) {
-      :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+      :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; }
     }
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
@@ -216,6 +216,27 @@
     }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    html { interpolate-size: allow-keywords; }
+    .drop summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+    .drop summary::-webkit-details-marker { display: none; }
+    .drop summary:focus-visible { outline: 3px solid var(--text); outline-offset: 0; border-radius: 8px; }
+    .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
+    .drop[open]::details-content { height: auto; }
+    .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .drop[open] .chev { transform: rotate(90deg); }
+    @media (prefers-reduced-motion: reduce) {
+      .drop::details-content { transition: none; }
+    }
+    .drops { padding: 0 var(--in); }
+    .drops .drop + .drop { border-top: 1px solid var(--viz-grid); }
+    .drops summary { min-height: 68px; padding: 12px 0; }
+    .drops h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
+    .drops .body { padding-bottom: 24px; }
+    .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
+    @media (min-width: 900px) {
+      .asked { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 56px; align-items: start; }
+      .asked > :first-child { position: sticky; top: calc(102px + var(--top)); }
+    }
     header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px; padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px; background: var(--tint-strong); transition: padding var(--fast) var(--ease); }
     .brand { justify-self: start; }
     .brand .logo { display: block; width: 256px; height: auto; transition: width var(--fast) var(--ease); }
@@ -248,7 +269,7 @@
     .hero h1 { margin: 0; font-size: clamp(38px, 11.4vw, 66px); }
     .hero .lead { margin: 16px 0 0; max-width: 60ch; color: var(--muted); font-size: clamp(19px, 1.7vw, 21px); line-height: var(--lh-text); }
     .duo { display: grid; gap: 24px; }
-    .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); padding: 24px 20px 20px; color: var(--on-bar); }
+    .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); padding: 24px var(--in) var(--in); color: var(--on-bar); }
     header, .term { -webkit-tap-highlight-color: transparent; }
     .prompt { width: 1.1em; height: 1.1em; margin-inline-end: .3em; vertical-align: -.2em; fill: none; stroke: var(--sand-vivid); stroke-width: 2.8; }
     .cur { display: inline-block; width: .46em; height: 1em; margin-inline-start: .2em; vertical-align: -.14em; background: var(--sand-vivid); }
@@ -263,16 +284,24 @@
     .tile .ic { --s: 22; }
     summary { cursor: pointer; list-style: none; }
     summary::-webkit-details-marker { display: none; }
-    .scene { display: block; width: 100%; height: 136px; padding: 12px; border-bottom: 1px solid var(--viz-grid); background: var(--panel-2); stroke: var(--text); fill: none; stroke-width: 2.2; stroke-linecap: square; }
+    .scene { display: block; width: 100%; height: 136px; padding: 12px; border-bottom: 1px solid var(--viz-grid); background: var(--panel-2); stroke: var(--text); fill: none; stroke-width: 1.75px; stroke-linecap: square; }
+    .scene * { vector-effect: non-scaling-stroke; }
     .scene .soft { stroke: var(--border-input); }
     .scene .bar { fill: var(--sand-vivid); }
-    .scene .bar { vector-effect: non-scaling-stroke; stroke-width: 2px; }
+    .steps { display: grid; gap: 20px 32px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    .steps > li { counter-increment: step; display: flex; gap: 16px; }
+    .steps > li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-size: var(--t-body); font-weight: 700; }
+    .steps b { display: block; margin-top: 4px; line-height: var(--lh-head); }
+    .steps p { margin: 0; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
+    @media (min-width: 641px) {
+      .steps { grid-auto-flow: column; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); }
+    }
+    .contact { display: grid; gap: 12px; }
+    .contact h2 { margin: 0; font-size: clamp(26px, 2.4vw, 31px); }
+    .contact .tip { margin: 8px 0 20px; color: var(--on-bar-bd); }
     .list { margin: 0; padding: 0 var(--in); list-style: none; }
     .list > * { padding: 12px 0; }
     .list > * + * { border-top: 1px solid var(--viz-grid); }
-    .steps { counter-reset: step; }
-    .steps > li { counter-increment: step; display: flex; align-items: center; gap: 16px; font-size: var(--t-lead); font-weight: 600; line-height: var(--lh-head); }
-    .steps > li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-size: var(--t-body); font-weight: 700; }
     .channel { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .channel .chev { --s: 18; margin-inline-start: auto; color: var(--muted); }
     .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: var(--lh-head); }
@@ -282,12 +311,13 @@
     }
     @media (min-width: 900px) {
       .list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 24px 0; }
-      .list > * { padding: 0 20px; }
+      .list > * { padding: 0 var(--in); }
       .list > * + * { border-top: 0; border-inline-start: 1px solid var(--viz-grid); }
-      .steps > li { flex-direction: column; align-items: flex-start; gap: 12px; padding-inline: 16px; font-size: var(--t-body); }
       .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 56px; align-items: center; }
       .duo h1 { font-size: clamp(52px, 6vw, 66px); }
       .term { padding: 32px; }
+      .contact .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
+      .contact .tip { margin-bottom: 0; }
     }
     footer { background: var(--panel-2); color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
     .fcols { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 56px var(--side) 40px; display: flex; flex-wrap: wrap; gap: 32px 24px; }
@@ -313,7 +343,7 @@
       .fcols nav a { padding: 12px 0; }
       .fcontact a { min-height: 44px; }
     }
-    :target, section[id], h2.section[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
+    :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
@@ -333,7 +363,7 @@
       .fcols > div { flex: 1 1 calc(50% - 16px); }
       .fcols .fbrand { flex: 1 1 100%; }
       .base { flex-direction: column; gap: 4px; text-align: center; }
-      :target, section[id], h2.section[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
+      :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 192px; }
@@ -348,7 +378,8 @@
     @media (max-width: 380px) {
       .bar-actions .btn { padding-inline: 16px; }
     }
-    @media (max-width: 340px) {
+    @media (max-width: 374px) {
+      .send { font-size: var(--t-lead); }
       .channel .chev { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -369,6 +400,7 @@
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     .duo h1 { font-size: clamp(32px, 9.4vw, 48px); }
+    h2.section { font-size: clamp(28px, 7.4vw, 40px); }
     .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
     .marks li { display: flex; align-items: center; gap: 6px; }
     .marks .ic { --s: 18; }
@@ -378,35 +410,18 @@
     }
     .cells { --fill: var(--viz-grid); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
     .cells li { padding: 20px 24px; background: var(--bg); }
-    .cells h3, .steps h3 { margin: 0 0 2px; font-size: var(--t-name); }
-    .cells p, .steps p { margin: 0; color: var(--muted); font-size: var(--t-body); font-weight: 400; line-height: var(--lh-text); }
-    .steps > li { align-items: flex-start; padding-block: 16px; }
+    .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
+    .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
     @media (max-width: 640px) {
-      .cells li { padding: 16px; }
+      .cells li { padding: 16px var(--in); }
+    }
+    .steps.card { margin-top: 24px; padding: var(--in); }
+    @media (min-width: 641px) {
+      .steps.card { grid-template-rows: repeat(2, auto); }
     }
     @media (min-width: 900px) {
-      .steps > li { padding: 0 20px; }
-    }
-    .faq { margin-top: 24px; padding: 0 var(--in); }
-    .faq details + details { border-top: 1px solid var(--viz-grid); }
-    .faq summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
-    .faq summary:focus-visible { outline-offset: 0; border-radius: 8px; }
-    .faq h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
-    .faq .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
-    .faq [open] .chev { transform: rotate(90deg); }
-    .faq details p { margin: 0; padding-bottom: 20px; max-width: 70ch; color: var(--muted); line-height: var(--lh-text); }
-    html { interpolate-size: allow-keywords; }
-    .faq details::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
-    .faq details[open]::details-content { height: auto; }
-    @media (prefers-reduced-motion: reduce) {
-      .faq details::details-content { transition: none; }
-    }
-    .term h2 { margin: 0; font-size: clamp(26px, 2.4vw, 31px); }
-    .term .tip { margin: 8px 0 20px; color: var(--on-bar-bd); }
-    .contact { display: grid; gap: 12px; }
-    @media (min-width: 900px) {
-      .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
-      .term .tip { margin-bottom: 0; }
+      .steps.card { grid-template: auto / repeat(4, minmax(0, 1fr)); gap: 24px; }
+      .steps.card > li { flex-direction: column; gap: 8px; }
     }
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
     .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
@@ -529,32 +544,32 @@
     <section class="block" id="how">
       <h2 class="section"><span class="ar-only">أربع مراحل واضحة</span><span class="en-only" lang="en">Four clear stages</span></h2>
       <p class="sub"><span class="ar-only">تعرف وين وصل مشروعك في أي وقت.</span><span class="en-only" lang="en">You always know where your project stands.</span></p>
-      <ol class="card list steps">
-        <li><div><h3><span class="ar-only">تدريب</span><span class="en-only" lang="en">Train</span></h3><p><span class="ar-only">نجمع منتجاتك وأسعارك وأسئلتك المتكررة وسياساتك ونبني منها معرفة الموظف.</span><span class="en-only" lang="en">We gather your products, prices, FAQs and policies and turn them into the agent&#x27;s knowledge base.</span></p></div></li>
-        <li><div><h3><span class="ar-only">ضبط الشخصية</span><span class="en-only" lang="en">Set the tone</span></h3><p><span class="ar-only">نحدد أسلوبه ولهجته وحدوده — وش يقول ووش ما يقول أبداً.</span><span class="en-only" lang="en">We set its tone, dialect and limits — what it may say, and what it must never say.</span></p></div></li>
-        <li><div><h3><span class="ar-only">ربط</span><span class="en-only" lang="en">Connect</span></h3><p><span class="ar-only">نربطه بموقعك وواتساب ونظام الطلبات، ونجرب معك سيناريوهات حقيقية.</span><span class="en-only" lang="en">We connect it to your site, WhatsApp and order system, and test real scenarios with you.</span></p></div></li>
-        <li><div><h3><span class="ar-only">مراقبة وتحسين</span><span class="en-only" lang="en">Monitor &amp; improve</span></h3><p><span class="ar-only">نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملاءك.</span><span class="en-only" lang="en">We review conversations and keep improving its answers as customer questions evolve.</span></p></div></li>
+      <ol class="card steps">
+        <li><div><b><span class="ar-only">تدريب</span><span class="en-only" lang="en">Train</span></b><p><span class="ar-only">نجمع منتجاتك وأسعارك وأسئلتك المتكررة وسياساتك ونبني منها معرفة الموظف.</span><span class="en-only" lang="en">We gather your products, prices, FAQs and policies and turn them into the agent&#x27;s knowledge base.</span></p></div></li>
+        <li><div><b><span class="ar-only">ضبط الشخصية</span><span class="en-only" lang="en">Set the tone</span></b><p><span class="ar-only">نحدد أسلوبه ولهجته وحدوده — وش يقول ووش ما يقول أبداً.</span><span class="en-only" lang="en">We set its tone, dialect and limits — what it may say, and what it must never say.</span></p></div></li>
+        <li><div><b><span class="ar-only">ربط</span><span class="en-only" lang="en">Connect</span></b><p><span class="ar-only">نربطه بموقعك وواتساب ونظام الطلبات، ونجرب معك سيناريوهات حقيقية.</span><span class="en-only" lang="en">We connect it to your site, WhatsApp and order system, and test real scenarios with you.</span></p></div></li>
+        <li><div><b><span class="ar-only">مراقبة وتحسين</span><span class="en-only" lang="en">Monitor &amp; improve</span></b><p><span class="ar-only">نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملاءك.</span><span class="en-only" lang="en">We review conversations and keep improving its answers as customer questions evolve.</span></p></div></li>
       </ol>
     </section>
 
-    <section class="block">
+    <section class="block asked">
       <h2 class="section"><span class="ar-only">الأسئلة اللي توصلنا أكثر شي</span><span class="en-only" lang="en">The questions we get asked most</span></h2>
-      <div class="card faq">
-        <details name="faq">
+      <div class="card drops">
+        <details class="drop">
           <summary><h3><span class="ar-only">هل يفرق عن الشات بوت العادي؟</span><span class="en-only" lang="en">How is it different from a normal chatbot?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <p><span class="ar-only">الشات بوت العادي يتبع سيناريو ثابت وينهار أول ما يسأل العميل سؤال خارج السيناريو. الموظف الذكي يفهم السؤال مهما كانت صيغته ويرد من معرفة نشاطك.</span><span class="en-only" lang="en">A normal chatbot follows a fixed script and breaks the moment a customer asks something off-script. This agent understands the question however it is phrased and answers from your business knowledge.</span></p>
+          <div class="body"><p><span class="ar-only">الشات بوت العادي يتبع سيناريو ثابت وينهار أول ما يسأل العميل سؤال خارج السيناريو. الموظف الذكي يفهم السؤال مهما كانت صيغته ويرد من معرفة نشاطك.</span><span class="en-only" lang="en">A normal chatbot follows a fixed script and breaks the moment a customer asks something off-script. This agent understands the question however it is phrased and answers from your business knowledge.</span></p></div>
         </details>
-        <details name="faq">
+        <details class="drop">
           <summary><h3><span class="ar-only">وش يصير إذا ما عرف الجواب؟</span><span class="en-only" lang="en">What if it does not know the answer?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <p><span class="ar-only">ما يخترع. يعتذر بأدب ويحوّل المحادثة لك مع ملخص كامل عشان تكمل أنت.</span><span class="en-only" lang="en">It does not invent answers. It apologises and hands the conversation to you with a full summary so you can take over.</span></p>
+          <div class="body"><p><span class="ar-only">ما يخترع. يعتذر بأدب ويحوّل المحادثة لك مع ملخص كامل عشان تكمل أنت.</span><span class="en-only" lang="en">It does not invent answers. It apologises and hands the conversation to you with a full summary so you can take over.</span></p></div>
         </details>
-        <details name="faq">
+        <details class="drop">
           <summary><h3><span class="ar-only">هل يقدر يرد على واتساب؟</span><span class="en-only" lang="en">Can it reply on WhatsApp?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <p><span class="ar-only">نعم، نربطه بواتساب الأعمال ويرد بنفس المعرفة والأسلوب اللي على الموقع.</span><span class="en-only" lang="en">Yes — we connect it to WhatsApp Business and it replies with the same knowledge and tone as on the site.</span></p>
+          <div class="body"><p><span class="ar-only">نعم، نربطه بواتساب الأعمال ويرد بنفس المعرفة والأسلوب اللي على الموقع.</span><span class="en-only" lang="en">Yes — we connect it to WhatsApp Business and it replies with the same knowledge and tone as on the site.</span></p></div>
         </details>
-        <details name="faq">
+        <details class="drop">
           <summary><h3><span class="ar-only">بياناتي محفوظة؟</span><span class="en-only" lang="en">Is my data safe?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <p><span class="ar-only">كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك.</span><span class="en-only" lang="en">Every call routes through a secure server, no key is exposed in the browser, and the conversations remain yours.</span></p>
+          <div class="body"><p><span class="ar-only">كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك.</span><span class="en-only" lang="en">Every call routes through a secure server, no key is exposed in the browser, and the conversations remain yours.</span></p></div>
         </details>
       </div>
     </section>
@@ -580,7 +595,7 @@
     <section class="block">
       <h2 class="section"><span class="ar-only">خدمات ثانية</span><span class="en-only" lang="en">Other services</span></h2>
       <div class="other">
-        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
+        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
             <rect class="soft" x="22" y="12" width="196" height="92" rx="2"/>
             <path class="soft" d="M22 36h196"/>
             <circle cx="204" cy="24" r="2.6"/><circle cx="194" cy="24" r="2.6"/><circle cx="184" cy="24" r="2.6"/>
@@ -589,7 +604,7 @@
             <rect class="bar" x="118" y="84" width="82" height="9" rx="1"/>
           </svg>
           <span class="nm"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+        <a class="card" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
             <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
             <path class="soft" d="M110 18h20"/>
             <rect class="bar" x="102" y="34" width="36" height="7" rx="1"/>
@@ -600,7 +615,7 @@
             <path class="soft" d="M172 72h28"/>
           </svg>
           <span class="nm"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
+        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
             <rect class="soft" x="30" y="14" width="180" height="88" rx="2"/>
             <path class="pen" d="M56 84c22 0 26-42 48-42s26 30 48 30 20-24 32-24"/>
             <circle cx="56" cy="84" r="3.5"/>

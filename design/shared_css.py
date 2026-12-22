@@ -9,8 +9,9 @@ under a policy that loads nothing. The price was copies, and copies drift: a but
 lifted under a pointer on one page only, the bar's links were two sizes, and a hairline
 taken out of the tools' tab line stayed in the console's.
 
-Two sources. BASE goes into the company page and the three app screens as it stands, and
-the coming-soon page takes what it can use of it. APP is the look of the app screens
+Three sources. BASE goes into the company page and the three app screens as it stands, and
+the coming-soon page takes what it can use of it. DROP is what folds, on the company page and
+wherever an app screen has it. APP is the look of the app screens
 (portal, tools, console), and each gets the part its own markup can use. A page keeps its own rules after both, so what is different
 on purpose is easy to see. The service pages take theirs from `index.html`: run
 `service_pages.py` after this.
@@ -46,8 +47,8 @@ BASE = """    /* THE SCALE: text, room, edges and time. A page chooses from thes
       /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
     }
-    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
-    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; } }
+    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
 
     * { box-sizing: border-box; }
     /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
@@ -109,6 +110,36 @@ BASE = """    /* THE SCALE: text, room, edges and time. A page chooses from thes
     }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+"""
+
+DROP = """
+    /* ═══════ what drops open ═══════
+       The owner's request, 2026-12-22 («make layout drop page»): a page is short, and what is
+       not needed at once waits folded under its own name. A native <details>: it opens by
+       keyboard and with the script blocked. Each opens on its own: were another to close
+       for it, the page would move under the finger. It opens at a pace the eye can follow,
+       and at once in a browser that cannot animate to a natural height */
+    html { interpolate-size: allow-keywords; }
+    .drop summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+    .drop summary::-webkit-details-marker { display: none; }
+    .drop summary:focus-visible { outline: 3px solid var(--text); outline-offset: 0; border-radius: 8px; }
+    .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
+    .drop[open]::details-content { height: auto; }
+    .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .drop[open] .chev { transform: rotate(90deg); }
+    @media (prefers-reduced-motion: reduce) { .drop::details-content { transition: none; } }     /* alone: a browser that does not know it drops the rule it is in */
+    /* a card of questions: a row each, the answer under it */
+    .drops { padding: 0 var(--in); }
+    .drops .drop + .drop { border-top: 1px solid var(--viz-grid); }
+    .drops summary { min-height: 68px; padding: 12px 0; }
+    .drops h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
+    .drops .body { padding-bottom: 24px; }
+    .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
+    /* on a wide screen the section's name stands beside its rows, and stays */
+    @media (min-width: 900px) {
+      .asked { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 56px; align-items: start; }
+      .asked > :first-child { position: sticky; top: calc(102px + var(--top)); }
+    }
 """
 
 APP = """
@@ -324,7 +355,8 @@ APP = """
     .sum .big { font-size: 40px; font-size: min(60px, calc(172cqi / var(--n, 9))); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .sum dl { margin: 8px 0 0; }
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
-    .sum dd { margin: 0; font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    /* «−36.000» reads from its minus, and «1 من 5» from its first word: each its own way */
+    .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .sum :is(.pos, .neg) { color: inherit; }
     @media (min-width: 700px) {
       .sum.across { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 40px; padding: 24px 32px; }
@@ -343,7 +375,7 @@ APP = """
     @media (hover: hover) { .quick a:hover { --edge: var(--text); } }
 
     /* a card of records: what it is and how much, then what stands behind them */
-    .rows { padding: 0 var(--in); margin: 0; list-style: none; }
+    .rows { padding: 4px var(--in); margin: 0; list-style: none; }
     .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
     .rows > li + li { border-top: 1px solid var(--viz-grid); }
     .rows .v { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -372,8 +404,8 @@ def block(name, page):
     if name == "coming-soon.html":
         return cut(bare(BASE), *vocabulary(own)) + "\n"
     if name not in APPS:
-        return BASE
-    return BASE + "\n" + APP_OPEN + cut(bare(APP), *vocabulary(own)) + "\n"
+        return BASE + DROP
+    return BASE + "\n" + APP_OPEN + cut(bare(DROP + APP), *vocabulary(own)) + "\n"
 
 
 def main():

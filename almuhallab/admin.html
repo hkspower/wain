@@ -86,10 +86,10 @@
        Every edge is 1.5px: black round what is pressed, a mid grey round what is filled in,
        the clear grey of --border round a card. A shape asks for what it wants through the
        variables and never declares a border, a background or a radius of its own. */
-    nav.site a, nav.tabs button, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip, .ico, #toast, .sum,
+    nav.site a, nav.tabs button, .btn, input:not([type="checkbox"]), select, .check, .pill, #tip, .ico, #toast, .sum,
     .table-wrap, .cards tr, .fig, .card.box, .gate form {
       --round: 14px; border-radius: var(--round); }
-    nav.site a, nav.tabs button, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip, .sum,
+    nav.site a, nav.tabs button, .btn, input:not([type="checkbox"]), select, .check, .pill, #tip, .sum,
     .table-wrap, .cards tr, .fig, .card.box, .gate form {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
@@ -113,8 +113,8 @@
       /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
     }
-    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
-    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; } }
+    @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
 
     * { box-sizing: border-box; }
     /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
@@ -178,6 +178,7 @@
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
     /* ═══════ shared by the app's screens: written by design/shared_css.py, edit it there ═══════ */
+    html { interpolate-size: allow-keywords; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 5px; }
     a:not(.btn):not(nav.site a):focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
@@ -256,11 +257,6 @@
       .cards td:not([data-label])::before { content: none; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
     }
-    .check, .banner { --round: 14px; padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
-    .check.ok { --edge: var(--good); color: var(--good); }
-    .check.bad { --edge: var(--danger); color: var(--danger); }
-    .banner { display: flex; gap: 12px; align-items: flex-start; --line: 2px; --edge: var(--sand-vivid); }
-    .banner .ic { --s: 18; margin-top: 4px; }
     .status, .pill { --round: 999px; padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -304,7 +300,7 @@
     .sum .big { font-size: 40px; font-size: min(60px, calc(172cqi / var(--n, 9))); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .sum dl { margin: 8px 0 0; }
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
-    .sum dd { margin: 0; font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .sum :is(.pos, .neg) { color: inherit; }
     @media (min-width: 700px) {
       .sum.across { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 40px; padding: 24px 32px; }
@@ -344,7 +340,7 @@
 
     .shell { display: none; }
     .shell.on { display: flex; flex-direction: column; flex: 1; }
-    .banner { margin-bottom: 24px; }
+    .from { margin-top: 24px; }
 
     /* ---------- charts ---------- */
     /* three to a row on a wide screen. min(…, 100%): a bare minimum pushed the page
@@ -379,11 +375,12 @@
     .dim { color: var(--muted); }
     .rowacts { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; align-items: start; margin-top: 12px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; }
     .card { min-width: 0; }
     .card .note { margin: 4px 0 16px; }
     .card form { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
-    .audit { max-height: 340px; overflow-y: auto; padding-block: 8px; font-size: var(--t-small); }
+    .rowacts + h3 { margin-top: 24px; }
+    .audit { max-height: 340px; margin-top: 4px; overflow-y: auto; font-size: var(--t-small); }
     .audit div { padding: 12px 0; display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
     .audit div + div { border-top: 1px solid var(--viz-grid); }
     .audit time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -493,12 +490,6 @@
   </div>
 
   <main>
-    <div class="banner">
-      <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
-      <span>البيانات أدناه مقروءة من تخزين هذا المتصفح. حسابات العملاء مشتركة عبر صفحات
-      الموقع، أما بيانات الخدمات (المحفظة، الطلبات، التقارير) فهي بيانات هذا الجهاز.</span>
-    </div>
-
     <!-- ---------------- OVERVIEW ---------------- -->
     <section class="tab on" id="tab-overview">
       <div class="sum across" id="kpis"></div>
@@ -571,7 +562,7 @@
 
     <!-- ---------------- FINANCE ---------------- -->
     <section class="tab" id="tab-finance">
-      <h2>المحفظة&nbsp;— صافي</h2>
+      <h2>المحفظة</h2>
       <div class="sum across" id="safi-kpis"></div>
       <div class="charts" id="safi-charts"></div>
       <h2>تقارير XBRL</h2>
@@ -580,15 +571,13 @@
           <thead><tr><th>المنشأة</th><th>الفترة</th><th>نهاية الفترة</th><th>الأصول</th><th>حقوق الملكية</th><th>الإيرادات</th><th>صافي الربح</th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
         </table>
-        <div class="empty" id="xbrl-empty" hidden>لا توجد تقارير محفوظة&nbsp;— وَلِّد تقريراً من صفحة XBRL.</div>
+        <div class="empty" id="xbrl-empty" hidden>لا توجد تقارير بعد. تظهر هنا حين تُولَّد من صفحة الميزانية.</div>
       </div>
     </section>
 
     <!-- ---------------- SETTINGS ---------------- -->
     <section class="tab" id="tab-settings">
-      <h2>الاشتراك</h2>
-      <div class="check ok">النوخذة مجاني بالكامل&nbsp;— كل الوحدات مفتوحة لكل حساب مسجّل، بلا باقات ولا رسوم.</div>
-
+      <h2>الإعدادات</h2>
       <div class="grid2">
         <div class="card box">
           <h3>البيانات</h3>
@@ -598,6 +587,8 @@
             <button class="btn" id="btn-import"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> استيراد</button>
             <button class="btn danger" id="btn-wipe">مسح كل البيانات</button>
           </div>
+          <h3>سجل الإجراءات</h3>
+          <div class="audit" id="audit"></div>
         </div>
         <div class="card box">
           <h3>كلمة مرور المشرف</h3>
@@ -609,10 +600,9 @@
           </form>
         </div>
       </div>
-
-      <h2>سجل الإجراءات</h2>
-      <div class="card box audit" id="audit"></div>
     </section>
+
+    <p class="note from">تعرض هذه اللوحة ما هو محفوظ على هذا الجهاز فقط.</p>
   </main>
 
   <footer class="site">
@@ -946,11 +936,11 @@
     el("charts").innerHTML =
       fig("تسجيل العملاء", "عدد الحسابات الجديدة في كل أسبوع، آخر 8 أسابيع.",
           areaChart(weeks, function (v) { return ar(v, "حساب", "حسابان", "حسابات", "حساب واحد"); })) +
-      fig("مسار الطلبات", "عدد الطلبات في كل مرحلة، والملغاة بلون منفصل.",
+      fig("مسار الطلبات", "عدد الطلبات في كل مرحلة.",
           ordinalBars(pipe, String, function (v) { return ar(v, "طلب", "طلبان", "طلبات", "طلب واحد"); }),
           cancelled ? '<div class="legend"><span><i style="background:var(--ord-3)"></i>مراحل التنفيذ</span>' +
                       '<span><i style="background:var(--viz-neg)"></i>ملغي</span></div>' : "") +
-      fig("ربح/خسارة المحفظة", "لكل سهم، بالدينار — الاتجاه والإشارة يوضحان النوع دون الاعتماد على اللون.",
+      fig("ربح/خسارة المحفظة", "لكل سهم، بالدينار.",
           divergingBars(h.slice(0, 8).map(function (a) { return { k: a.ticker, v: a.value - a.cost }; }), true),
           '<div class="legend"><span><i style="background:var(--viz-pos)"></i>+ ربح</span>' +
           '<span><i style="background:var(--viz-neg)"></i>− خسارة</span></div>');
@@ -1024,7 +1014,7 @@
 
     var byC = {};
     ordersArr().forEach(function (o) {
-      var c = o.courier || "— بدون —";
+      var c = o.courier || "بلا مندوب";
       byC[c] = byC[c] || { n: 0, done: 0, live: 0, rev: 0 };
       byC[c].n++;
       if (o.status === 3) { byC[c].done++; byC[c].rev += o.amount; }
@@ -1050,10 +1040,10 @@
 
     inRow = 2;
     el("safi-charts").innerHTML =
-      fig("القيمة السوقية لكل سهم", "مرتّبة تنازلياً بالقيمة.",
+      fig("القيمة السوقية لكل سهم", "الأكبر أولاً، بالدينار.",
           ordinalBars(h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 8)
             .map(function (a) { return { k: a.ticker, v: a.value }; }), kwd)) +
-      fig("الربح والخسارة", "الاتجاه يميناً ربح، يساراً خسارة — مع الإشارة والقيمة.",
+      fig("الربح والخسارة", "يميناً ربح، ويساراً خسارة.",
           divergingBars(h.map(function (a) { return { k: a.ticker, v: a.value - a.cost }; })),
           '<div class="legend"><span><i style="background:var(--viz-pos)"></i>+ ربح</span>' +
           '<span><i style="background:var(--viz-neg)"></i>− خسارة</span></div>');
