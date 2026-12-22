@@ -865,12 +865,12 @@
        with the real channels written out, not only as icon buttons. */
     /* the sadu band above already closes the page */
     footer { background: var(--panel-2);
-      color: var(--muted); font-size: 14px; line-height: 1.9; }
+      color: var(--muted); font-size: 13px; line-height: 1.8; }
     .fcols { max-width: 1060px; margin: 0 auto; padding: 32px 20px 24px;
       display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
     .fcols .fbrand { flex: 1 1 260px; }
-    .fcols b.fh { display: block; color: var(--text); font-size: 14px; margin-bottom: 8px; }
+    .fcols b.fh { display: block; color: var(--text); font-size: 13px; margin-bottom: 8px; }
     /* a link that answers the pointer: it steps toward the RTL start */
     .fcols nav a { display: block; color: var(--muted); padding: 4px 0;
       transition: color .18s ease, transform .18s ease; }
@@ -887,9 +887,9 @@
       .fcols nav a { padding: 10px 0; }
       .fcontact a { padding: 10px 0; min-height: 44px; }
     }
-    .fbrand .logo { display: block; width: 240px; max-width: 100%; height: auto; border-radius: 8px; }
-    .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 16px; }
-    .fbrand p { margin: 12px 0 0; max-width: 30ch; }
+    .fbrand .logo { display: block; width: 200px; max-width: 100%; height: auto; border-radius: 8px; }
+    .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 15px; }
+    .fbrand p { margin: 8px 0 0; max-width: 34ch; font-size: 13px; }
 
     /* the channels, written out — an icon button alone hides the number */
     .fcontact { display: flex; flex-direction: column; align-items: flex-start;
@@ -954,8 +954,11 @@
       ul.feats li { font-size: 14px; }
       /* the two controls the phone audit found under 44px */
       .base .top { min-height: 44px; padding: 10px 16px; }
-      .fcols { gap: 24px 20px; padding: 24px 12px 20px; }
-      .fcols > div, .fcols .fbrand { flex: 1 1 100%; }
+      .fcols { gap: 24px 16px; padding: 24px 16px 20px; }
+      /* the three link groups share a row of two: a long list of links stacked
+         into a footer taller than a screen. The brand keeps its full row. */
+      .fcols > div { flex: 1 1 calc(50% - 16px); }
+      .fcols .fbrand { flex: 1 1 100%; }
       .fcontact a { min-height: 44px; }
       .base { flex-direction: column; gap: 12px; text-align: center; }
       .base > span:first-child { text-wrap: balance; }
@@ -1774,7 +1777,7 @@
     (function () {
       if (!("IntersectionObserver" in window)) return;
       var hosts = document.querySelectorAll(
-        ".scene, .flowmap, .cloud, .card .ic");
+        ".scene, .flowmap, .cloud, .tech, .card .ic, .fnode .ic");
       if (!hosts.length) return;
       var pio = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
