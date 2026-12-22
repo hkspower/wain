@@ -22,6 +22,10 @@ export default {
           light: '#1B2026', // the card tone (was #ECE6DB)
         },
       },
+      // THE PAGE'S OUTER EDGE, one value for the header, the footer, the home page and every product grid (owner, 2026-12-22:
+      // "make full grid layout"). The page fills the screen up to 120rem (2040 px); it was 80rem, which left 300 px empty on
+      // each side of a 1920 px screen. Reading and form pages (cart, checkout, about) keep their own narrower columns.
+      maxWidth: { page: '120rem' },
       fontFamily: {
         sans: ['IBM Plex Sans Arabic', 'Plex Arabic Fallback', 'system-ui', 'sans-serif'],
         display: ['Alexandria', 'Alexandria Fallback', 'IBM Plex Sans Arabic', 'Plex Arabic Fallback', 'sans-serif'],

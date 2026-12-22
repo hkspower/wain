@@ -191,7 +191,7 @@ export default function Shop({ landing = null } = {}) {
     // that line (a wider gutter from 1280 px was tried and pulled the grid 16 px inside the header). The column gap is
     // 1rem and the rows 2.5rem (were 0.75rem on a phone and 2rem); a wider column gap was rejected because it made the
     // cards narrower and cut more product names short. See PRODUCTS PADDING 1220 in CLAUDE.md.
-    <section className="mx-auto max-w-7xl px-4 py-12 lg:py-16">
+    <section className="mx-auto max-w-page px-4 py-12 lg:py-16">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-2 gap-y-3">
         <div className={landing || picked || brandName ? 'flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2' : 'flex items-center gap-2'}>
           {/* The visible title is removed on the shop and category pages; the heading stays for screen readers and search engines.
@@ -236,13 +236,13 @@ export default function Shop({ landing = null } = {}) {
       <div
         ref={gridRef}
         data-card-layout={layout}
-        className={`relative grid gap-x-4 gap-y-10 ${large ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}`}
+        className={`relative grid gap-x-4 gap-y-10 ${large ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6'}`}
       >
         {/* Until the live list has answered, the grid holds empty cards of the card's own size instead of the bundled list: the bundled
             products differ from the live ones (order, how many, which have photos), so painting them first and swapping moved every card
             (measured on the live /shop: layout shift 0.26, on /shop?category=men 0.39). The swap is now box for box. */}
         {!ready
-          ? Array.from({ length: 8 }, (_, i) => (
+          ? Array.from({ length: 12 }, (_, i) => (
               <div key={i} aria-hidden="true" className="flex flex-col">
                 <div className="aspect-[4/5] rounded-xl bg-sand-light" />
                 {/* The card's own text block, box for box, so the swap to the real cards moves nothing: the brand line and the name,

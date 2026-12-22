@@ -11,7 +11,7 @@ export default function Footer() {
           footer: index.css gives every direct child of .app-footer the device's
           safe-area inset as its horizontal padding, which overrides px-6 and left
           the footer's copy and the club panel flush with the screen edges. */}
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-page">
       <div className="px-4 py-12 md:py-16">
         {/* From 768 px the brand block and the link columns share one row (brand left, links right); on a phone they stack. */}
         <div className="md:grid md:grid-cols-[1.4fr_1fr_1fr] md:items-start md:gap-10">

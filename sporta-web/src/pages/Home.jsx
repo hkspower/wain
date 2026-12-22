@@ -21,7 +21,7 @@ export default function Home() {
   // immediately with the right number of cards — a row that appears after a
   // fetch is a layout shift halfway down the home page. Then, if the admin has
   // marked anything Featured, those replace them in the order it chose.
-  const [featured, setFeatured] = useState(() => PRODUCTS.slice(0, 4))
+  const [featured, setFeatured] = useState(() => PRODUCTS.slice(0, 6))
   useEffect(() => {
     let alive = true
     loadProducts()
@@ -30,10 +30,10 @@ export default function Home() {
         const picked = all
           .filter((p) => p.featured)
           .sort((a, b) => (a.featured_sort ?? 0) - (b.featured_sort ?? 0))
-        // Never fewer than four: a "Featured" row with one card in it looks
+        // Never fewer than a full row (six on the widest screens): a "Featured" row with one card in it looks
         // broken rather than curated, so the rest of the catalogue fills in.
         const rest = all.filter((p) => !p.featured)
-        setFeatured([...picked, ...rest].slice(0, 4))
+        setFeatured([...picked, ...rest].slice(0, 6))
       })
       .catch(() => {})
     return () => { alive = false }
@@ -57,7 +57,7 @@ export default function Home() {
       <HeroSlider />
 
       {/* Summer offers banner */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 pb-4 md:pt-14 md:pb-6">
+      <section className="mx-auto max-w-page px-4 pt-10 pb-4 md:pt-14 md:pb-6">
         <Link
           to="/shop"
           className="flex flex-col items-center justify-between gap-3 rounded-3xl bg-gradient-to-br from-brand-dark to-brand-dark p-8 text-white transition hover:shadow-2xl md:flex-row md:p-10"
@@ -80,7 +80,7 @@ export default function Home() {
           Each tile prefers a real photo from /cats/<id>.jpg and falls back to
           the silhouette-and-gradient treatment when the server has none — see
           components/CategoryTile.jsx. */}
-      <section className="mx-auto max-w-7xl px-4 py-8 md:py-12">
+      <section className="mx-auto max-w-page px-4 py-8 md:py-12">
         <h2 className="mb-5 text-2xl font-extrabold text-slate-900 md:mb-7 md:text-3xl">
           {t.cats.title}
         </h2>
@@ -109,7 +109,7 @@ export default function Home() {
           them) under a dark wash. The gradient anchors dark at the start edge
           where the copy sits and flips under RTL; Tailwind gradient directions
           are physical, hence the explicit rtl: variant. */}
-      <section className="mx-auto max-w-7xl px-4 py-8 md:py-10">
+      <section className="mx-auto max-w-page px-4 py-8 md:py-10">
         <div className="relative isolate overflow-hidden rounded-3xl bg-ink text-white">
           {/* mobile/ and desktop/ chosen by viewport, not by device pixels —
               see components/CategoryTile.jsx for why srcset was the wrong tool
@@ -150,12 +150,14 @@ export default function Home() {
       </section>
 
       {/* Essentials */}
-      <section className="mx-auto max-w-7xl px-4 py-10 md:py-14">
+      <section className="mx-auto max-w-page px-4 py-10 md:py-14">
         <div className="mb-8 text-center">
           <p className="eyebrow text-accent">{t.ess.kicker}</p>
           <h2 className="text-3xl font-extrabold text-slate-900">{t.ess.title}</h2>
         </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
+        {/* One full row: four products, five from 1536 px, six from 1800 px (the shop grid's own columns). The ones that do
+            not fit are not drawn, so their photographs are not downloaded either. */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6 max-2xl:[&>:nth-child(n+5)]:hidden max-[112.5rem]:[&>:nth-child(n+6)]:hidden">
           {featured.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}

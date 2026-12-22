@@ -13,7 +13,7 @@ export default function Wishlist() {
   const items = PRODUCTS.filter((p) => slugs.includes(p.slug))
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12">
+    <section className="mx-auto max-w-page px-4 py-12">
       <h1 className="mb-8 text-3xl font-extrabold text-slate-900">{t.wish.title}</h1>
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-4 py-20 text-center">
@@ -22,7 +22,7 @@ export default function Wishlist() {
           <Link to="/shop" className="btn btn-primary">{t.shop.backToShop}</Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6">
           {items.map((p) => <ProductCard key={p.slug} product={p} />)}
         </div>
       )}

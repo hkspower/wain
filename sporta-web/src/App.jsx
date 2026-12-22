@@ -31,7 +31,7 @@ const Privacy = lazy(() => import('./pages/Privacy'))
 function Loading() {
   const { t } = useLang()
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16" role="status" aria-live="polite" aria-label={t.a11y.loading}>
+    <div className="mx-auto max-w-page px-4 py-16" role="status" aria-live="polite" aria-label={t.a11y.loading}>
       <div className="skeleton mb-6 h-8 w-48 rounded-xl" />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (

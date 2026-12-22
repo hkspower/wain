@@ -20,7 +20,7 @@ import { chromium } from 'playwright'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8096'
 // the widths on both sides of every breakpoint the spacing uses (640, 768, 1024, 1280) and the phone extremes
-const WIDTHS = [320, 390, 640, 767, 768, 1023, 1024, 1199, 1200, 1279, 1280, 1440]
+const WIDTHS = [320, 390, 640, 767, 768, 1023, 1024, 1199, 1200, 1279, 1280, 1440, 1600, 1920]
 
 let pass = 0, fail = 0
 const is = (ok, msg, detail = '') => { if (ok) { pass++; console.log('ok   ' + msg) } else { fail++; console.log('FAIL ' + msg + (detail ? '  - ' + detail : '')) } }

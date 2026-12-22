@@ -131,7 +131,7 @@ export default function Navbar() {
   if (pathname.startsWith('/product/')) {
     return (
       <header className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
+        <div className="mx-auto flex max-w-page items-center justify-between gap-4 px-4 py-2">
           <Link to="/shop" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:text-brand-bright">
             <span aria-hidden="true">{document.documentElement.dir === 'rtl' ? '→' : '←'}</span>
             {t.nav.shop}
@@ -168,7 +168,7 @@ export default function Navbar() {
           as its horizontal padding, and that rule outranks px-3 on the nav
           itself: at 390px the language toggle sat flush against the left edge
           and the search icon against the right, with no 16px gutter at all. */}
-      <nav className="mx-auto flex max-w-7xl items-center py-3 sm:py-4">
+      <nav className="mx-auto flex max-w-page items-center py-3 sm:py-4">
       <div className="flex w-full flex-row items-center justify-between gap-4 px-4">
         {/* One row, three parts: the Kuwait clock on the start edge, the logo centred, the language switch and the bag on the end edge. */}
         <div className="flex shrink-0 items-center">
@@ -222,7 +222,7 @@ export default function Navbar() {
         {/* LARGE TEXT: at 120% text on a 320px phone the five tabs are wider than the screen. The row scrolls sideways
             inside itself (overflow-x-auto, from the start edge) instead of pushing the whole page past the screen. From
             640px the tabs are centred as before. */}
-        <ul className="mx-auto flex max-w-7xl items-center justify-start gap-2 overflow-x-auto px-4 text-sm font-semibold sm:justify-center sm:gap-6 sm:overflow-visible">
+        <ul className="mx-auto flex max-w-page items-center justify-start gap-2 overflow-x-auto px-4 text-sm font-semibold sm:justify-center sm:gap-6 sm:overflow-visible">
           {/* MENU 1213: one line per label (a label wraps into two lines otherwise: "من / نحن", "اتصل / بنا"); the row
               scrolls sideways when the tabs do not fit. The current page has a 3px orange underline, so it reads without colour. */}
           {links.map((l) => (
