@@ -324,7 +324,25 @@
       nav.site a:hover { background: var(--on-bar-fill); color: var(--sand-vivid); }
     }
     nav.site .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
-    header a:focus-visible, .hero a:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    header a:focus-visible, header summary:focus-visible, .hero a:focus-visible {
+      outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+
+    /* the phone menu hangs from the bar and is the bar's own black */
+    .menu { display: none; flex: none; }
+    .menu summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+      color: var(--sand-vivid); cursor: pointer; list-style: none; }
+    .menu summary::-webkit-details-marker { display: none; }
+    .menu .shut, .menu[open] .open { display: none; }
+    .menu[open] .shut { display: block; }
+    .menu .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
+    /* it fills the screen below the bar: over the black hero a shorter panel had
+       no visible edge, and the hero's buttons showed through beneath it */
+    .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%);
+      height: calc(100dvh - 100%); background: var(--tint-strong); padding: 0 20px 20px; overflow-y: auto; }
+    .menu nav a { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      min-height: 56px; border-top: 1px solid var(--on-bar-fill);
+      color: var(--on-bar); font-size: 20px; font-weight: 800; line-height: 1.4; }
+    .menu nav small { color: var(--sand-vivid); font-size: 14px; font-weight: 600; }
 
     .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.outline { border-color: var(--border-input); background: var(--bg); }
@@ -584,6 +602,7 @@
     }
     .row .body { padding: 0 0 24px; display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
     .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .row .ask { align-self: flex-start; margin-top: 8px; }
     .product.lead { margin-top: 8px; background: var(--panel); }
     .product .scene.wide { margin-bottom: 24px; }
     .product .go { display: flex; justify-content: center; align-items: center; min-height: 56px; margin-top: 24px;
@@ -920,18 +939,23 @@
     /* The sticky bar covers whatever an in-page link jumps to, so every anchor
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
        underneath the masthead. */
-    :target, section[id], h2.section[id] { scroll-margin-top: 96px; }
+    :target, section[id], h2.section[id], .row[id] { scroll-margin-top: 96px; }
     html { scroll-behavior: smooth; }
 
     /* ═══════ mobile ═══════ */
     @media (max-width: 640px) {
-      /* phones: one row — the logo and the one action. النوخذة and the
-         sections are a tap away in the page and the footer. */
+      /* phones: one row — the logo, the one action, and the menu */
       header { padding: 12px 16px; }
       header .brand small { display: none; }
       .brand .logo { width: 164px; }
       html.scrolled .brand .logo { width: 140px; }
+      header { gap: 8px; }
+      nav.site { margin-inline-start: auto; }
+      nav.site .btn { white-space: nowrap; }
       nav.site a:not(.btn) { display: none; }
+      .menu { display: block; }
+      html:has(.menu[open]) { overflow: hidden; }
+      html:has(.menu[open]) .callfab { display: none; }
       .mast-space { height: 69px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
       main { padding: 16px 12px 40px; }
@@ -962,8 +986,16 @@
       .fcontact a { min-height: 44px; }
       .base { flex-direction: column; gap: 12px; text-align: center; }
       .base > span:first-child { text-wrap: balance; }
-      :target, section[id], h2.section[id] { scroll-margin-top: 80px; }
+      :target, section[id], h2.section[id], .row[id] { scroll-margin-top: 80px; }
+      .cloud { gap: 8px; }
+      .tech { font-size: 13px; padding: 6px 12px; }
       .qform { grid-template-columns: 1fr; padding: 16px; }
+    }
+
+    /* the narrowest phones: logo, action and menu still on one line */
+    @media (max-width: 380px) {
+      .brand .logo, html.scrolled .brand .logo { width: 124px; }
+      nav.site .btn { padding: 12px; }
     }
 
     /* A visitor who asks the OS for less motion gets none of it: no entrance,
@@ -1034,6 +1066,8 @@
          copy inline because the spark animates and part-level animation cannot
          reach inside a <use> clone — keep the two drawings identical. -->
     <symbol id="i-ai" viewBox="0 0 24 24"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.6 3.4v2.8M14.4 3.4v2.8M9.6 17.8v2.8M14.4 17.8v2.8M3.4 9.6h2.8M3.4 14.4h2.8M17.8 9.6h2.8M17.8 14.4h2.8"/><path fill="currentColor" stroke="none" d="M12 8.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></symbol>
+    <symbol id="i-menu-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 3L24 3L24 6.5L0 6.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 10.25L24 10.25L24 13.75L0 13.75Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 17.5L24 17.5L24 21L10 21Z"/></symbol>
+    <symbol id="i-close-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 2L12 10L20 2L22 4L14 12L22 20L20 22L12 14L4 22L2 20L10 12L2 4Z"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M11 0L13 0L16 3L16 3L8 3L8 3ZM16 4L16 7L8 7L8 4ZM16 8L16 11L16 11L8 11L8 11L8 8ZM15 12L13 14L11 14L9 12Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 11L3 9L6 9L6 11L18 11L18 9L21 9L21 11ZM3 12L6 12L6 13L8 15L16 15L18 13L18 12L21 12L21 14L20 15L4 15L3 14ZM9 16L9 16L15 16L15 16L19 16L16 19L8 19L5 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 19L10.5 18L13.5 18L13.5 19ZM10.5 20L13.5 20L13.5 23L10.5 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 21L18 21L18 23L6 23Z"/></symbol>
     <!-- the AI employee: a person, with the same spark the AI chip carries -->
     <!-- an assistant that installs inside a site you already have -->
@@ -1051,6 +1085,19 @@
       <a href="nokhatha.html">النوخذة</a>
       <a class="btn primary" href="#contact">تواصل معنا</a>
     </nav>
+    <!-- phones only: the bar has no room for the links, and the page is eight
+         screens long. A native <details>, so it opens with the script blocked. -->
+    <details class="menu">
+      <summary aria-label="القائمة"><svg class="ic open" aria-hidden="true"><use href="#i-menu-s"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close-s"/></svg></summary>
+      <nav aria-label="أقسام الصفحة">
+        <a href="#nokhatha">أعمالنا <small dir="ltr">Work</small></a>
+        <a href="#services">خدماتنا <small dir="ltr">Services</small></a>
+        <a href="#process">كيف نعمل <small dir="ltr">Process</small></a>
+        <a href="#own">مشاريعنا الخاصة <small dir="ltr">Our own</small></a>
+        <a href="#contact">تواصل معنا <small dir="ltr">Contact</small></a>
+        <a href="nokhatha.html">بوابة النوخذة <small dir="ltr">Portal</small></a>
+      </nav>
+    </details>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
 
@@ -1075,7 +1122,7 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="665">665</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="680">680</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
@@ -1084,7 +1131,7 @@
   <main>
     <section class="block" id="nokhatha" data-reveal>
       <p class="eyebrow" id="products">من أعمالنا</p>
-      <h2 class="section">النوخذة — النظام الموحد</h2>
+      <h2 class="section" id="work">النوخذة — النظام الموحد</h2>
       <p class="sub">بنيناه ونشغّله، ومجاني. الرقم يُكتب مرة واحدة، ويسير بنفسه.</p>
       <div class="product lead">
         <svg class="scene wide" viewBox="0 0 320 132" role="img"
@@ -1119,6 +1166,7 @@
             </svg>
           <p>محفظتك: القيمة السوقية والربح لحظياً.</p>
           <span class="chip on">المصدر الأول</span>
+          <a class="btn outline ask" href="nizam.html#/safi">افتح صافي</a>
         </div>
       </details>
       <details class="card row unit" name="unit">
@@ -1133,6 +1181,7 @@
             </svg>
           <p>طلبات تُتابَع حتى التسليم، وإيراد من المسلَّم فقط.</p>
           <span class="chip on">المصدر الثاني</span>
+          <a class="btn outline ask" href="nizam.html#/delivery">افتح التوصيل</a>
         </div>
       </details>
       <details class="card row unit" name="unit">
@@ -1149,6 +1198,7 @@
             </svg>
           <p>ميزانية سنوية وفق إطار وزارة التجارة، بمجاميع محسوبة.</p>
           <span class="chip on">الوجهة</span>
+          <a class="btn outline ask" href="nizam.html#/xbrl">افتح XBRL</a>
         </div>
       </details>
       <details class="card row unit" name="unit">
@@ -1166,6 +1216,7 @@
             </svg>
           <p>تبويب واحد يجمعها كلها، ثم ملف XBRL بمعيار IFRS.</p>
           <span class="chip on">النتيجة</span>
+          <a class="btn outline ask" href="nizam.html#/position">افتح المركز المالي</a>
         </div>
       </details>
         </div>
@@ -1209,7 +1260,7 @@
       <h2 class="section">خدماتنا</h2>
       <p class="sub">سبعة مجالات. اضغط أي مجال لتراه.</p>
       <div class="rows">
-      <details class="card row svc" name="svc">
+      <details class="card row svc" name="svc" id="svc-web">
         <summary><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><h3>تطوير المواقع</h3><small dir="ltr">Web</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
           <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
@@ -1222,9 +1273,10 @@
             </svg>
           <p>مواقع تُبنى للسرعة ولمحركات البحث.</p>
           <ul class="feats"><li>مواقع شركات</li><li>متاجر إلكترونية</li><li>صفحات هبوط</li></ul>
+          <a class="btn primary ask" href="#contact" data-type="موقع">اطلب هذه الخدمة</a>
         </div>
       </details>
-      <details class="card row svc" name="svc">
+      <details class="card row svc" name="svc" id="svc-mobile">
         <summary><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><h3>تطبيقات الجوال</h3><small dir="ltr">Mobile</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
           <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
@@ -1239,9 +1291,10 @@
             </svg>
           <p>تطبيقات تُثبَّت وتعمل بلا إنترنت.</p>
           <ul class="feats"><li>iOS</li><li>أندرويد</li><li>Flutter</li></ul>
+          <a class="btn primary ask" href="#contact" data-type="تطبيق جوال">اطلب هذه الخدمة</a>
         </div>
       </details>
-      <details class="card row svc" name="svc">
+      <details class="card row svc" name="svc" id="svc-software">
         <summary><span class="tile"><svg class="ic" data-icon="software" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 0L8.5 0L10.5 2L10.5 3L0 3L0 2ZM10.5 4L10.5 7L0 7L0 4ZM10.5 8L10.5 9L8.5 11L2 11L0 9L0 8Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M15.5 0L22 0L24 2L24 3L13.5 3L13.5 2ZM24 4L24 7L13.5 7L13.5 4ZM24 8L24 9L22 11L15.5 11L13.5 9L13.5 8Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 12L8.5 12L10.5 14L10.5 15L0 15L0 14ZM10.5 16L10.5 19L0 19L0 16ZM10.5 20L10.5 21L8.5 23L2 23L0 21L0 20Z"/><g class="spin"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M13.5 12.5L18 12.5L18 17L13.5 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19.5 12.5L24 12.5L24 17L19.5 17Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M13.5 18.5L18 18.5L18 23L13.5 23Z"/></g></svg></span><h3>برمجيات مخصّصة</h3><small dir="ltr">Software</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
           <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قطعة تُفصَّل وتدخل مكانها في نظام قائم">
@@ -1253,9 +1306,10 @@
             </svg>
           <p>أنظمة تُفصَّل على إجراءات عملك أنت.</p>
           <ul class="feats"><li>تطبيق مخصّص بالكامل</li><li>تطبيق خاص لكل مشروع</li><li>ERP</li><li>CRM</li></ul>
+          <a class="btn primary ask" href="#contact" data-type="نظام مخصّص">اطلب هذه الخدمة</a>
         </div>
       </details>
-      <details class="card row svc" name="svc">
+      <details class="card row svc" name="svc" id="svc-ai">
         <summary><span class="tile"><svg class="ic" data-icon="ai" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 4L20 4L21 5L21 7L3 7L3 5ZM21 8L21 11L3 11L3 8ZM6.5 11L6.5 8L17.5 8L17.5 11ZM21 12L21 15L3 15L3 12ZM6.5 15L6.5 12L17.5 12L17.5 15ZM21 16L21 18L20 19L4 19L3 18L3 16Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 0L10 0L10 2L7 2Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14 0L17 0L17 2L14 2Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 21L10 21L10 23L7 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14 21L17 21L17 23L14 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 8L2 8L2 11L0 11Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M0 12L2 12L2 15L0 15Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M22 8L24 8L24 11L22 11Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M22 12L24 12L24 15L22 15Z"/><g class="spark"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 11L12 8L15 11ZM15 12L12 15L9 12Z"/></g></svg></span><h3>حلول الذكاء الاصطناعي</h3><small dir="ltr">AI</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
           <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
@@ -1272,9 +1326,10 @@
             </svg>
           <p>ذكاء يعمل داخل نظامك، لا عرضاً تجريبياً.</p>
           <ul class="feats"><li>وكلاء الذكاء الاصطناعي</li><li>روبوتات محادثة</li><li>أتمتة العمليات</li></ul>
+          <a class="btn primary ask" href="#contact" data-type="ذكاء اصطناعي">اطلب هذه الخدمة</a>
         </div>
       </details>
-      <details class="card row svc" name="svc">
+      <details class="card row svc" name="svc" id="svc-design">
         <summary><span class="tile"><svg class="ic" data-icon="design" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M13 3L16 0L19 3ZM9 7L12 4L20 4L23 7L23 7ZM5 11L8 8L22 8L19 11ZM4 12L18 12L15 15L1.78 15L2 14ZM4 12L7 15L5 15L3 13ZM14 16L11 19L0.89 19L1.56 16ZM8 16L11 19L11 19L9 19L6 16ZM10 20L9 21L0 23L0.67 20Z"/><path class="draw" fill="none" stroke="currentColor" stroke-width="2" d="M13 22H23"/></svg></span><h3>تصميم UI/UX</h3><small dir="ltr">Design</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
           <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
@@ -1285,9 +1340,10 @@
             </svg>
           <p>تجربة تُرسم قبل أن يُكتب سطر واحد.</p>
           <ul class="feats"><li>تصميم الشعارات والهوية</li><li>نماذج أولية</li><li>أنظمة تصميم</li></ul>
+          <a class="btn primary ask" href="#contact" data-type="تصميم">اطلب هذه الخدمة</a>
         </div>
       </details>
-      <details class="card row svc" name="svc">
+      <details class="card row svc" name="svc" id="svc-cloud">
         <summary><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span><h3>الحلول السحابية</h3><small dir="ltr">Cloud</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
           <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: سحابة تغذّي ثلاثة خوادم وتتوسّع معها">
@@ -1304,9 +1360,10 @@
             </svg>
           <p>بنية تُنشر وتتوسّع وتُراقب.</p>
           <ul class="feats"><li>AWS</li><li>Azure</li><li>Google Cloud</li></ul>
+          <a class="btn primary ask" href="#contact" data-type="حلول سحابية">اطلب هذه الخدمة</a>
         </div>
       </details>
-      <details class="card row svc" name="svc">
+      <details class="card row svc" name="svc" id="svc-games">
         <summary><span class="tile"><svg class="ic" data-icon="games" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1.67 7L4.17 4L19.83 4L22.33 7ZM6 7L6 4L9 4L9 7ZM0.83 8L23.17 8L24 9L24 11L0 11L0 9ZM6 8L9 8L9 8L12 8L12 11L9 11L9 11L6 11L6 11L3 11L3 8L6 8ZM18 8L21 8L21 11L18 11ZM24 12L24 15L0 15L0 12ZM9 12L9 15L6 15L6 12ZM14 12L17 12L17 15L14 15ZM24 16L24 19L24 19L19 19L17 17L7 17L5 19L0 19L0 19L0 16ZM22.5 20L21 21L20 20L4 20L3 21L1.5 20Z"/></svg></span><h3>تطوير الألعاب</h3><small dir="ltr">Games</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
           <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: لعبة تعمل على شاشة حاسوب، وشخصية تقفز بين منصّتين نحو هدف">
@@ -1321,6 +1378,7 @@
             </svg>
           <p>ألعاب تُبنى لأجهزة الحاسوب.</p>
           <ul class="feats"><li>ويندوز</li><li>2D</li><li>3D</li></ul>
+          <a class="btn primary ask" href="#contact" data-type="لعبة">اطلب هذه الخدمة</a>
         </div>
       </details>
       </div>
@@ -1441,7 +1499,7 @@
         </div>
         <div class="field">
           <input type="email" id="q-email" name="email" placeholder=" " autocomplete="email" dir="ltr" />
-          <label for="q-email">البريد الإلكتروني</label>
+          <label for="q-email">البريد الإلكتروني (اختياري)</label>
           <span class="hint">أدخل بريداً صحيحاً مثل name@example.com.</span>
         </div>
         <div class="field wide">
@@ -1452,6 +1510,7 @@
             <option value="ذكاء اصطناعي">ذكاء اصطناعي</option>
             <option value="تصميم">تصميم</option>
             <option value="حلول سحابية">حلول سحابية</option>
+            <option value="لعبة">لعبة</option>
           </select>
           <label for="q-type">نوع المشروع</label>
         </div>
@@ -1529,13 +1588,13 @@
       <div>
         <b class="fh">الخدمات</b>
         <nav aria-label="روابط الخدمات">
-          <a href="#services">تطوير المواقع</a>
-          <a href="#services">تطبيقات الجوال</a>
-          <a href="#services">برمجيات مخصّصة</a>
-          <a href="#services">حلول الذكاء الاصطناعي</a>
-          <a href="#services">تصميم UI/UX</a>
-          <a href="#services">الحلول السحابية</a>
-          <a href="#services">تطوير الألعاب</a>
+          <a href="#svc-web">تطوير المواقع</a>
+          <a href="#svc-mobile">تطبيقات الجوال</a>
+          <a href="#svc-software">برمجيات مخصّصة</a>
+          <a href="#svc-ai">حلول الذكاء الاصطناعي</a>
+          <a href="#svc-design">تصميم UI/UX</a>
+          <a href="#svc-cloud">الحلول السحابية</a>
+          <a href="#svc-games">تطوير الألعاب</a>
         </nav>
       </div>
       <div>
@@ -1546,12 +1605,11 @@
           <a href="nizam.html#/safi">صافي — المحافظ</a>
           <a href="nizam.html#/xbrl">XBRL — الميزانية السنوية</a>
           <a href="nizam.html#/delivery">التوصيل</a>
-          <a href="admin.html">لوحة الإدارة</a>
         </nav>
       </div>
     </div>
     <div class="base">
-      <span>© <span dir="ltr">2026</span> المهلب كود — Almuhallab&nbsp;Code · جميع الحقوق محفوظة</span>
+      <span>© <span dir="ltr" id="year">2026</span> المهلب كود — Almuhallab&nbsp;Code · جميع الحقوق محفوظة</span>
       <span class="made"><svg class="ic sm" aria-hidden="true"><use href="#i-prompt"/></svg> صُنع في الكويت</span>
       <a class="top" href="#top"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg> إلى الأعلى</a>
     </div>
@@ -1630,6 +1688,10 @@
         }
         return list;
       });
+      /* a button inside a closed row is not on screen, but asking for its box
+         still answers with one — and makes the browser lay the row out. The
+         pill was dodging buttons nobody could see. */
+      var folds = titles.map(function (t) { return t.matches("summary") ? null : t.closest("details"); });
       function visibleBox(i) {
         var r = titles[i].getBoundingClientRect();
         var left = r.left, right = r.right, top = r.top, bottom = r.bottom;
@@ -1657,6 +1719,7 @@
         if (!rest) measure();
         var f = rest;
         for (var i = 0; i < titles.length; i++) {
+          if (folds[i] && !folds[i].open) continue;
           var r = visibleBox(i);
           if (!(r.right > r.left) || !(r.bottom > r.top)) continue;   // clipped out of its box
           if (r.right < 0 || r.left > innerWidth) continue;            // off screen sideways
@@ -1858,6 +1921,35 @@
       }
     })();
 
+    /* A link to one service opens that service. The row is opened before the
+       browser jumps, because opening it closes the one that was open: done
+       after, the page would shift under the jump. */
+    (function () {
+      function row(hash) {
+        var el = /^#svc-[a-z]+$/.test(hash || "") && document.getElementById(hash.slice(1));
+        if (el) el.open = true;
+        return el;
+      }
+      var menu = document.querySelector(".menu"), type = document.getElementById("q-type");
+      document.addEventListener("click", function (ev) {
+        var a = ev.target.closest && ev.target.closest("a[href]");
+        if (a) row(a.getAttribute("href"));
+        /* asked for from inside a service: the form already knows which one */
+        if (a && a.dataset.type && type) type.value = a.dataset.type;
+        if (menu && menu.open && (a || !menu.contains(ev.target))) menu.open = false;
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key !== "Escape" || !menu || !menu.open) return;
+        menu.open = false;
+        menu.querySelector("summary").focus();
+      });
+      window.addEventListener("hashchange", function () { row(location.hash); });
+      var first = row(location.hash);
+      if (first) first.scrollIntoView();
+      var year = document.getElementById("year"), now = new Date().getFullYear();
+      if (year && now > 2026) year.textContent = now;
+    })();
+
     /* The project form. No server, no form-action (the CSP forbids both) —
        a valid submission composes the message and opens WhatsApp, the same
        real channel the bar below offers. Validation is honest and in Arabic:
@@ -1870,7 +1962,9 @@
       var type = document.getElementById("q-type");
       var msg = document.getElementById("q-msg");
       function okName() { return name.value.trim().length >= 2; }
-      function okEmail() { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()); }
+      /* optional: the message arrives on WhatsApp, which already carries a way
+         to answer. An address that IS given still has to be one. */
+      function okEmail() { return !email.value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()); }
       function okMsg() { return msg.value.trim().length >= 10; }
       function mark(el, ok) { el.setAttribute("aria-invalid", ok ? "false" : "true"); }
       name.addEventListener("blur", function () { mark(name, okName()); });
@@ -1895,7 +1989,7 @@
         btn.querySelector(".okmsg").hidden = false;
         var text = "مرحباً، أنا " + name.value.trim()
           + "\nنوع المشروع: " + type.value
-          + "\nالبريد: " + email.value.trim()
+          + (email.value.trim() ? "\nالبريد: " + email.value.trim() : "")
           + "\n\n" + msg.value.trim();
         setTimeout(function () {
           try { window.open("https://wa.me/96565894110?text=" + encodeURIComponent(text), "_blank", "noopener"); }

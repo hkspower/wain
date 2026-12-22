@@ -79,6 +79,10 @@ ICONS = {
               (21, 14), (16, 19), (8, 19), (3, 14)]],
             [rect(10.5, 18, 13.5, 23)],
             [rect(6, 21, 18, 23)]],
+    # the phone menu: three bars, the last one short like the logo's cursor
+    "menu": [[rect(0, 3, 24, 6.5)], [rect(0, 10.25, 24, 13.75)], [rect(10, 17.5, 24, 21)]],
+    "close": [[[(4, 2), (12, 10), (20, 2), (22, 4), (14, 12), (22, 20), (20, 22), (12, 14),
+                (4, 22), (2, 20), (10, 12), (2, 4)]]],
     # ── the النوخذة screens ──
     "download": [[rect(10, 0, 14, 12)], [[(4, 8), (20, 8), (12, 16)]],
                  [rect(1, 16, 4, 23)], [rect(20, 16, 23, 23)], [rect(1, 20, 23, 23)]],
@@ -108,7 +112,7 @@ ICONS = {
 
 # The company page's symbols, and which of them it also needs unsliced.
 HOME = ("globe", "phone", "cloud", "delivery", "chart", "report", "anchor", "lock", "mail",
-        "whatsapp", "instagram", "shield", "bolt", "send", "mic")
+        "whatsapp", "instagram", "shield", "bolt", "send", "mic", "menu-s", "close-s")
 SOLID = ("mail", "send", "whatsapp", "instagram")
 
 # The app screens carry their own sprite (each page stands alone), written

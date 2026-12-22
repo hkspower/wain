@@ -241,6 +241,12 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   experience", and no testimonials or client logos the company cannot show. If
   a counter's underlying fact changes, change the counter (the suite pins the
   settled values).
+- **Phones get a menu** (`details.menu`, native, fills the screen below the bar).
+  The bar holds logo, action and menu on one line down to 320px; pinned with the
+  rest of the visitor's path in the suite's `journey` section. The public page
+  carries no link to the admin console: it only opened a password box.
+- The project form asks for a name, a type and a message; the email is optional,
+  since the message arrives on WhatsApp.
 - The project form has **no server** and the CSP forbids `form-action`: a valid
   submission composes the message and hands it to WhatsApp, the same channel the
   bar below offers. It is JS-gated (`html.js .qwrap`) so a failed script leaves
@@ -254,6 +260,11 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   2026-12-22). A native `<details name="unit|svc">` each: it works by keyboard
   and with the script blocked, one group holds one row open at a time, and the
   drawing inside is paused while closed like anything else off screen.
+  Each service has an address (`#svc-web` …) that opens it, and an order button
+  that carries its `data-type` into the form; the order of work matters — the row
+  is opened **before** the jump, because opening one closes another above it.
+  A button in a closed row still answers `getBoundingClientRect` with a box, so
+  anything measuring the page must skip closed rows (the voice pill dodged them).
   `innerText` skips a closed row, so a text check has to open the rows first
   (`page_words()` in the suite). "لماذا" is a `.band` of three `.fact`s, "كيف
   نعمل" a numbered timeline, the channels one bar of pills.
@@ -333,7 +344,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 665 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 680 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
@@ -366,8 +377,10 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   directly; until then the README's manual steps are the path. Do not embed
   the ElevenLabs widget in the site — the CSP stays `default-src 'none'`.
 - **A brochure site nobody can find is not finished.** The site carries
-  `robots.txt`, a `sitemap.xml` of exactly the three indexable pages, canonical
-  URLs on all three, Open Graph + Twitter cards, and JSON-LD (Organization ·
+  `robots.txt`, a `sitemap.xml` of the three indexable pages here plus the four
+  Arabic service pages that live **only on the server** (`SERVER_ONLY` in
+  `design/seo_files.py`; they link to `/#work`, `/#services`, `/#process` and
+  `/#contact`, so those ids must stay), canonical URLs on all three, Open Graph + Twitter cards, and JSON-LD (Organization ·
   WebSite · SoftwareApplication). The share card `og.png` is **drawn from the
   owner's logo** by `design/og_image.py`, so it cannot drift from the mark
   — re-run it after any change to the logo. The structured data states only

@@ -11,6 +11,7 @@ import hashlib
 import subprocess
 import yaml
 import xml.etree.ElementTree as ET
+from urllib.parse import quote, unquote
 from playwright.sync_api import sync_playwright
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -405,7 +406,10 @@ def seo_checks():
     check(S, "sitemap.xml exists", sm.is_file())
     sx = sm.read_text() if sm.is_file() else ""
     locs = re.findall(r"<loc>([^<]+)</loc>", sx)
-    check(S, "the sitemap lists exactly the three public pages", len(locs) == 3, str(locs))
+    want = [f"{BASE}/", f"{BASE}/nokhatha.html", f"{BASE}/nizam.html"] + [
+        f"{BASE}/{quote(n)}/" for n in ("تصميم-مواقع", "تطبيقات-الجوال", "موظف-ذكاء-اصطناعي", "تصميم-شعار")]
+    check(S, "the sitemap lists the three public pages and the four service pages on the server",
+          locs == want, str(locs))
     check(S, "and every entry is an absolute URL on the real domain",
           all(u.startswith(BASE + "/") for u in locs), str(locs))
     # a sitemap that lists a noindex page is a contradiction search engines
@@ -686,6 +690,7 @@ def browser_checks():
         layout_checks(br)
         totals_alignment_checks(br)
         mobile_checks(br)
+        journey_checks(br)
         app_checks(br)
         font_checks(pg)
 
@@ -2806,6 +2811,88 @@ def mobile_checks(br):
     check(S, "a row tapped shut does not stay lit",
           after[0] is False and after[1] == "rgb(0, 0, 0)" and after[2] != "rgb(138, 87, 0)", str(after))
 
+    c.close()
+
+def journey_checks(br):
+    """What a visitor does on the company page: find a section on a phone, open
+    one service from a link, ask for it, send it. Every step is driven."""
+    S = "journey"
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                       locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page()
+    p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
+
+    bar = {}
+    for w in (320, 360, 390):
+        p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(80)
+        bar[w] = p.evaluate("""(() => {
+          const b = ['header .logo', 'nav.site .btn', '.menu summary'].map(q =>
+            document.querySelector(q).getBoundingClientRect());
+          return b[0].left >= b[1].right && b[1].left >= b[2].right && b[2].left >= 0
+            && b[1].height <= 56 && document.documentElement.scrollWidth === innerWidth; })()""")
+    check(S, "the phone bar holds logo, action and menu on one line", all(bar.values()), str(bar))
+
+    p.tap(".menu summary"); p.wait_for_timeout(100)
+    full = p.evaluate("""(() => { const n = document.querySelector('.menu nav').getBoundingClientRect();
+      const ink = getComputedStyle(document.querySelector('.menu .shut')).color;
+      return [Math.round(n.bottom), ink,
+              [...document.querySelectorAll('.menu nav a')].every(a => a.offsetHeight >= 44)]; })()""")
+    check(S, "the open menu fills the screen, in the logo's amber, with rows a thumb can hit",
+          full == [844, "rgb(242, 178, 74)", True], str(full))
+    p.keyboard.press("Escape")
+    check(S, "Escape closes the menu", not p.eval_on_selector(".menu", "e=>e.open"))
+    lost = []
+    for href in p.eval_on_selector_all(".menu nav a[href^='#']", "n=>n.map(a=>a.getAttribute('href'))"):
+        p.evaluate("scrollTo(0, 0)")
+        p.tap(".menu summary"); p.tap(f".menu nav a[href='{href}']"); p.wait_for_timeout(120)
+        top = p.eval_on_selector(href, "e=>Math.round(e.getBoundingClientRect().top)")
+        if p.eval_on_selector(".menu", "e=>e.open") or not 60 <= top <= 120:
+            lost.append(f"{href} at {top}")
+            p.evaluate("document.querySelector('.menu').open = false")
+    check(S, "each menu link closes the menu and lands under the bar", not lost, ", ".join(lost))
+
+    # the service links in the footer used to land on the list, all seven alike
+    wrong = []
+    links = p.eval_on_selector_all("footer a[href^='#svc-']", "n=>n.map(a=>[a.getAttribute('href'), a.textContent])")
+    for href, name in links:
+        p.locator(f"footer a[href='{href}']").tap(); p.wait_for_timeout(120)
+        got = p.evaluate("""[...document.querySelectorAll('#services details[open]')].map(d =>
+          ['#' + d.id, d.querySelector('h3').textContent, Math.round(d.getBoundingClientRect().top)])""")
+        if len(got) != 1 or got[0][:2] != [href, name] or not 60 <= got[0][2] <= 120:
+            wrong.append(f"{name}: {got}")
+    check(S, "each footer service link opens that service, on screen",
+          len(links) == 7 and not wrong, " | ".join(wrong) or f"{len(links)} links")
+
+    # asked for from inside a service, the form already knows which one
+    p.evaluate("window.__sent = null; window.open = u => { window.__sent = u; }")
+    kinds = []
+    for i in range(p.locator("#services .ask").count()):
+        d = p.locator("#services details").nth(i)
+        d.evaluate("e => { e.open = true; }")
+        want = d.locator(".ask").get_attribute("data-type")
+        d.locator(".ask").tap(); p.wait_for_timeout(60)
+        kinds.append((want, p.input_value("#q-type")))
+    check(S, "ordering from a service fills in the project type",
+          len(kinds) == 7 and len({k for k, _ in kinds}) == 7 and all(a == b for a, b in kinds), str(kinds))
+    p.fill("#q-name", "اختبار الموقع"); p.fill("#q-msg", "مشروع تجريبي للاختبار الآلي فقط.")
+    p.tap(".qform .send"); p.wait_for_timeout(700)
+    sent = unquote(p.evaluate("window.__sent") or "")
+    check(S, "the form sends without an email, and does not print an empty one",
+          "نوع المشروع: لعبة" in sent and "البريد" not in sent, sent)
+
+    p.goto(f"{BASE}/index.html#svc-design", wait_until="networkidle"); p.reload(); p.wait_for_timeout(300)
+    check(S, "a shared link to one service opens it",
+          p.evaluate("[...document.querySelectorAll('#services details[open]')].map(d=>d.id)") == ["svc-design"])
+    units = p.eval_on_selector_all("details.unit .ask", "n=>n.map(a=>a.getAttribute('href'))")
+    check(S, "each النوخذة unit links to its own screen",
+          units == ["nizam.html#/safi", "nizam.html#/delivery", "nizam.html#/xbrl", "nizam.html#/position"],
+          str(units))
+    # /#work and the rest are linked from the service pages on the server
+    dead = p.evaluate("""[...new Set([...document.querySelectorAll('a[href^="#"]')].map(a => a.getAttribute('href'))
+      .concat('#work', '#services', '#process', '#contact'))].filter(h => !document.querySelector(h))""")
+    check(S, "no in-page link is dead, the service pages' included", not dead, str(dead))
+    check(S, "the public page does not send visitors to the console's password box",
+          p.locator("a[href*='admin']").count() == 0)
     c.close()
 
 def app_checks(br):
