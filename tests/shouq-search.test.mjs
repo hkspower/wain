@@ -174,7 +174,9 @@ console.log('\n── an empty box gets nothing; a failed search gets the most i
   ok('she names things she can actually find', ['قهوة', 'بحر', 'مطعم'].every((w) => none.text.includes(w)));
   ok('she recommends no place, having found none', none.links.length === 0, none.links.join(' '));
   ok('the empty-state card is still there to browse from',
-    (await p.locator('text=ما لقينا شي').count()) === 1);
+    (await p.locator('.border-dashed a[href^="/explore/?category="]').count()) >= 6);
+  // Its heading said the miss a second time, under hers, until 22 December.
+  ok('and it does not say the miss again', (await p.locator('text=ما لقينا شي').count()) === 0);
   // The card's own advice line moved into hers — one «try this», not two.
   ok('and its advice is not repeated underneath her',
     (await p.locator('text=جرّب كلمة أقصر').count()) === 0);

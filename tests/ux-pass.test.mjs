@@ -15,6 +15,9 @@ import { chromium } from 'playwright';
  *      place page has one way back, not two stacked.
  *   4. A desktop's first screen of the home page has something to press,
  *      until the sun itself is on screen — and a phone never sees that bar.
+ *   6. 22 December, from the same kind of list: directions under a place's
+ *      name, her actions in one row, a miss said once, both choices on
+ *      /find's first screen, and a true third card on /about.
  *   5. The sun is one round button you can feel (asked the same day).
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
@@ -205,6 +208,76 @@ console.log('\n── 5. the sun is one round button you can feel ──');
   const up = await read();
   ok('released, it springs back', up.pressed === false && up.scale !== '0.95' && up.face === rest.face, JSON.stringify(up));
   ok('…and a release is not a second tick', up.buzz === 1, `${up.buzz} buzzes`);
+  await ctx.close();
+}
+
+console.log('\n── 6. 22 December: directions, the answer row, one miss, both choices, a true card ──');
+{
+  for (const [slug, how] of [['kuwait-towers', /destination=[\d.]+,[\d.]+$/]]) {
+    const { ctx, p } = await open(`/places/${slug}/`);
+    const d = await one(p, '[data-top-directions]', (a) => ({
+      href: a.href, text: a.textContent.trim(), bottom: Math.round(a.getBoundingClientRect().bottom), h: Math.round(a.getBoundingClientRect().height),
+    }));
+    ok('«الاتجاهات» is on a phone\'s first screen, under the name', d?.text === 'الاتجاهات' && d.bottom < 500 && d.h >= 40, JSON.stringify(d));
+    ok('it goes where the map\'s own link goes', how.test(d?.href ?? '') &&
+      (await p.locator('#map a', { hasText: 'الاتجاهات' }).getAttribute('href', { timeout: 3000 }).catch(() => null)) === d?.href, d?.href);
+    ok('and the map is still under it', (await p.locator('#map').count()) === 1);
+    await ctx.close();
+  }
+}
+for (const width of [375, 390, 1280]) {
+  const { ctx, p } = await open('/search/?q=قهوة', { width, at: new Date('2026-01-15T11:00:00Z') });
+  const row = await one(p, '[data-answer-actions]', (e) => [...e.children].map((c) => {
+    const r = c.getBoundingClientRect();
+    return { t: c.textContent.trim().slice(0, 14), top: Math.round(r.top), right: r.right, left: r.left };
+  }));
+  ok(`${width}: her four actions are one row`, row?.length === 4 && new Set(row.map((r) => r.top)).size === 1, JSON.stringify(row));
+  ok(`${width}: one read-aloud button, not two`, (await p.getByRole('button', { name: 'اقرا لي الجواب' }).count()) === 0
+    && (await p.getByRole('button', { name: 'اسمعها' }).count()) === 1);
+  ok(`${width}: nothing slides sideways`, (await p.evaluate(() => document.documentElement.scrollWidth)) <= width);
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open('/search/');
+  const sw = p.getByRole('button', { name: 'اقرا لي الجواب' });
+  ok('the switch is there before a search', await sw.isVisible());
+  await sw.click({ timeout: 3000 }).catch(() => {});
+  await p.locator('input[type="search"]').fill('قهوة');
+  await p.locator('[data-answer-actions]').waitFor({ timeout: 8000 }).catch(() => {});
+  ok('turned on, it stays beside the answer', (await sw.count()) === 1);
+  await sw.click({ timeout: 3000 }).catch(() => {});
+  ok('and turning it off does not take it away', (await sw.count()) === 1 && (await sw.getAttribute('aria-pressed')) === 'false');
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open('/search/?q=zzzzqq');
+  const text = await p.locator('main').innerText();
+  ok('a miss is said once', (text.match(/ما لق(يت|ينا) شي/g) ?? []).length === 1, String(text.match(/ما لق(يت|ينا) شي/g)));
+  const m = await p.evaluate(() => {
+    const chip = [...document.querySelectorAll('main a[href^="/explore/?category="]')];
+    const box = chip[0]?.closest('.border-dashed')?.getBoundingClientRect();
+    if (!box) return null;
+    const rs = chip.map((c) => c.getBoundingClientRect());
+    return { first: Math.round(rs[0].top), left: Math.min(...rs.map((r) => r.left)) - box.left, right: box.right - Math.max(...rs.map((r) => r.right)) };
+  });
+  ok('the categories start on the first screen', !!m && m.first < 600, JSON.stringify(m));
+  ok('and stand clear of the box\'s edge', !!m && m.left >= 12 && m.right >= 12, JSON.stringify(m));
+  await ctx.close();
+}
+for (const [width, height] of [[390, 844], [393, 740], [1280, 800]]) {
+  const { ctx, p } = await open('/find/', { width, height });
+  await p.waitForTimeout(1500);
+  const m = await p.evaluate(() => {
+    const b = (e) => e && Math.round(e.getBoundingClientRect().bottom);
+    return { call: b(document.querySelector('[data-shouq-launcher]')), type: b(document.querySelector('a[href="/salem/"]')), end: document.documentElement.scrollHeight };
+  });
+  ok(`${width}×${height}: both ways are on the first screen`, m.call < height && m.type && m.type < height - 24, JSON.stringify(m));
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open('/about/');
+  const t = await p.locator('main').innerText();
+  ok('/about claims nothing about your position', !t.includes('قربها من موقعك') && t.includes('المكان بالوقت والموقع، جاهز للجروب.'));
   await ctx.close();
 }
 

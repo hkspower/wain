@@ -218,6 +218,26 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              // Where it is, then how to get there: it stood over the map, a
+              // screen and a half down (22 December, on request).
+              FilledButton.icon(
+                key: const ValueKey('directions'),
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  openDirections(place);
+                },
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  backgroundColor: WainColors.sea600,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(WainRadius.xl),
+                  ),
+                ),
+                icon: const Icon(Icons.directions, size: 20),
+                label: const Text('الطريق'),
+              ),
               if (invite != null)
                 InviteBanner(
                   place: place,
@@ -261,23 +281,6 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
               const SizedBox(height: 12),
               _InfoGrid(place: place),
               const SizedBox(height: 12),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
-                  key: const ValueKey('directions'),
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    openDirections(place);
-                  },
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    foregroundColor: WainColors.sea700,
-                  ),
-                  icon: const Icon(Icons.directions, size: 20),
-                  label: const Text('الطريق'),
-                ),
-              ),
-              const SizedBox(height: 8),
               // 1.25:1, the site's phone shape since 7 October: 240 was a strip
               // with the neighbours squeezed into its middle.
               LayoutBuilder(

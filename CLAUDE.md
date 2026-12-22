@@ -6817,3 +6817,14 @@ The owner chose to switch off the live ElevenLabs calls («Live call widget»), 
 - **A build over an existing `.next` crashes in webpack's hashing** (`TypeError … reading 'length'`, `WasmHash.update`) in this container. `rm -rf .next` first. A gate that runs after a failed build tests the old `out/`: chain the build's exit status.
 - **Added for the 18 December brief:** `SiteFooter` (About, Privacy, سجّل مكانك; hidden on /find, /salem and while the free-call bar is up), per-place titles and descriptions with the area and category, and a one-year cache for the hashed home pictures. Gates: build, `scan`, `test:hangout`, `test:journey` all green on the free build.
 - **Not done, needs the owner:** real photos, phone, hours, street address and rating sources for the 52 places (none exist in the catalogue; `missing-place-data.csv` lists them), schema.org (only with verified data), category pages, a staging route (the VPS staging project builds from GitHub), and the go-live.
+
+## The phone fixes — 22 December (in the repository; not deployed)
+
+«improve ux ui», the owner's picks from a measured list, on the site and in the app.
+
+- **A place page has «الاتجاهات» under the name** (was only in the map's footer, at 1346px on a 390 phone). One builder now, `src/lib/directions.ts`. The app moved its «الطريق» there, and its links now go by name for a `coordsUnverified` place, as the site's already did.
+- **Her answer's four actions are one row** at 375 and up; «اسمعها» is the speaker alone on a phone. «اقرا لي الجواب» is not drawn beside an answer unless it is on, or has been on during this visit.
+- **A miss is said once**: the box under her answer is only the ways on, with side padding.
+- **/find shows both ways on one phone screen.** The handset is 160px wide; the call button is still 96. The app's test for it loads the real font: the test font's square glyphs measure the page about 100px too tall.
+- **/about no longer says places are ranked by your position.** The app's home shows three featured cards.
+- Tests: section 6 of `tests/ux-pass.test.mjs` (15 red on the old build), `shouq-search`, `search-engine-lazy` and `journey` (all three looked for the removed heading; two would have passed whatever was drawn, so they look for the box now), `find_first_screen_test.dart` (red on the old screen), `touch_test`, `ux_pass_test`, `app_smoke_test`.

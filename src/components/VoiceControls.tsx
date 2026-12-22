@@ -66,22 +66,41 @@ export default function VoiceControls() {
  * Explicit "say it" button — plays an utterance on click regardless of the
  * auto-suggest toggle, since the click itself is the request.
  */
-export function SpeakButton({ parts, label }: { parts: SpeechPart[]; label: string }) {
+export function SpeakButton({
+  parts,
+  label,
+  compact = false,
+}: {
+  parts: SpeechPart[];
+  label: string;
+  /**
+   * One of several actions in a row on a phone: the speaker alone, its words
+   * kept for a screen reader, so «وقّف الصوت» — longer than «اسمعها» — cannot
+   * push the row onto a second line while she speaks. The words are back
+   * from `sm`.
+   */
+  compact?: boolean;
+}) {
   const { speaking, persona } = useVoice();
+  const text = speaking ? "وقّف الصوت" : NAMED_VOICE ? `${label} بصوت ${PERSONAS[persona].nameAr}` : label;
 
   return (
     <button
       type="button"
       onClick={() => (speaking ? stop() : speak(parts))}
       aria-pressed={speaking}
-      className={`inline-flex min-h-tap items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+      className={`inline-flex min-h-tap items-center gap-2 rounded-xl text-sm font-semibold transition ${
+        compact ? "min-w-tap justify-center border px-2 sm:px-3" : "px-4 py-2.5"
+      } ${
         speaking
-          ? "bg-sea-600 text-white hover:bg-sea-700"
-          : "bg-ink-900 text-white hover:bg-ink-800"
+          ? `bg-sea-600 text-white hover:bg-sea-700 ${compact ? "border-sea-600" : ""}`
+          : compact
+            ? "border-coral-200 bg-white text-coral-800 hover:border-coral-300"
+            : "bg-ink-900 text-white hover:bg-ink-800"
       }`}
     >
       {speaking ? <IconSpeakerOff className="size-4" /> : <IconSpeaker className="size-4" />}
-      {speaking ? "وقّف الصوت" : NAMED_VOICE ? `${label} بصوت ${PERSONAS[persona].nameAr}` : label}
+      {compact ? <span className="sr-only sm:not-sr-only">{text}</span> : text}
     </button>
   );
 }

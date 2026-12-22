@@ -11,8 +11,30 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/models.dart';
 
 /// The links tried in order. Pure, so a test can read them.
+///
+/// To the coordinate — except where the catalogue says the coordinate is only
+/// the right area (`coordsUnverified`). Those go by name, which the maps app
+/// resolves against its own listing: the web's `directionsLink`.
 List<Uri> directionsLinks(Place p, TargetPlatform platform) {
   final at = '${p.lat},${p.lng}';
+  if (p.coordsUnverified) {
+    final where = '${p.name}, ${p.area}, Kuwait';
+    final web = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': where,
+    });
+    return switch (platform) {
+      TargetPlatform.iOS => [
+        Uri.https('maps.apple.com', '/', {'daddr': where}),
+        web,
+      ],
+      TargetPlatform.android => [
+        Uri.parse('geo:$at?q=${Uri.encodeComponent(where)}'),
+        web,
+      ],
+      _ => [web],
+    };
+  }
   final web = Uri.parse(
     'https://www.google.com/maps/dir/?api=1&destination=$at',
   );

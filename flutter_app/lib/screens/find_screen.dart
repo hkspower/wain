@@ -85,7 +85,10 @@ class _FindScreenState extends State<FindScreen> {
                       clipBehavior: Clip.none,
                       children: [
                         SizedBox(
-                          height: (box.maxHeight * 0.5).clamp(380, 520),
+                          // Enough for his words and the button, no more: at
+                          // half the screen his button was below the first
+                          // screen of a phone (22 December).
+                          height: (box.maxHeight * 0.38).clamp(300, 520),
                           child: _Half(
                             key: const ValueKey('find-type'),
                             // His name in the heading, as the web since
@@ -197,7 +200,7 @@ class _CallHalf extends StatelessWidget {
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -258,7 +261,9 @@ class _CallHalf extends StatelessWidget {
   }
 }
 
-/// A phone is about 1:2; 236 wide keeps the greeting and the seam on screen.
+/// Small enough that both ways fit one phone screen, as on the web
+/// (22 December, on request): at 236×446 «اكتب لسالم» started under the fold.
+/// The call button did not shrink with it.
 class _Phone extends StatelessWidget {
   const _Phone();
 
@@ -266,12 +271,11 @@ class _Phone extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const ValueKey('find-phone'),
-      width: 236,
-      height: 446,
-      padding: const EdgeInsets.all(12),
+      width: 160,
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: WainColors.ink900,
-        borderRadius: BorderRadius.circular(44),
+        borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
             color: WainColors.ink900.withValues(alpha: 0.22),
@@ -283,58 +287,60 @@ class _Phone extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(34),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               ExcludeSemantics(
                 child: Container(
-                  width: 72,
-                  height: 20,
+                  width: 44,
+                  height: 12,
                   decoration: BoxDecoration(
                     color: WainColors.ink900,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 10),
               ExcludeSemantics(
                 child: ClipOval(
                   child: Image.asset(
                     'assets/img/shouq-face.jpg',
-                    width: 104,
-                    height: 104,
+                    width: 56,
+                    height: 56,
                     fit: BoxFit.cover,
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 4),
               Text(
                 CallCopy.name,
                 style: wainText(
-                  WainText.s2xl,
+                  WainText.lg,
                   weight: FontWeight.w700,
                   color: WainColors.ink900,
                 ),
               ),
               Text(
                 CallCopy.phoneLine,
-                style: wainText(WainText.sm, color: WainColors.ink600),
+                textAlign: TextAlign.center,
+                style: wainText(WainText.xs, color: WainColors.ink600),
               ),
-              const Spacer(),
+              const SizedBox(height: 10),
               ShouqCallButton(
                 size: 92,
                 color: WainColors.palm600,
                 onTapped: () => context.go('/search'),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               ExcludeSemantics(
                 child: Text(
                   'اتصال',
                   style: wainText(
-                    WainText.xl,
+                    WainText.lg,
                     weight: FontWeight.w700,
                     color: WainColors.palm700,
                   ),

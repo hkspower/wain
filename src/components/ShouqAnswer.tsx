@@ -146,10 +146,41 @@ export default function ShouqAnswer({
         ))}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        {rest.length > 0 ? (
-          <details className="group/more min-w-0 flex-1">
-            <summary className="inline-flex min-h-tap cursor-pointer list-none items-center gap-1 text-xs font-semibold text-coral-700 underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
+      {/* Everything her answer leads to, in one row (22 December, on request).
+          It was two: «جوابها كامل» with a black «اسمعها» at the far end, then
+          the two ways on under them — four actions, three weights, 100px.
+          One is filled now, sending the place to the group, and the rest are
+          quiet beside it. Where to go from here has been on the card since
+          3 October: a call used to end on this page with the share panel a
+          screen further down, unmentioned.
+
+          «جوابها كامل» is last and takes the whole line when it opens, so
+          what it unfolds reads as a paragraph and not as a fourth column. */}
+      <div data-answer-actions="" className="mt-3 flex flex-wrap items-start gap-1 sm:gap-2">
+        {recommended && onShare && (
+          <button
+            type="button"
+            onClick={() => onShare(recommended)}
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-coral-700 px-2.5 text-sm font-semibold text-white transition hover:bg-coral-800 sm:px-3"
+          >
+            <IconSend className="size-4" aria-hidden="true" />
+            رسّلها للربع
+          </button>
+        )}
+        {query && (
+          <Link
+            href={salemHandoff(query, fromCall ? "call" : "shouq")}
+            onClick={onToSalem}
+            className="inline-flex min-h-tap items-center rounded-xl border border-coral-200 bg-white px-2.5 text-sm font-semibold text-coral-800 transition hover:border-coral-300 sm:px-3"
+          >
+            {WAIN_AI_COPY.toSalem}
+          </Link>
+        )}
+        {/* The same parts, out loud. Not a second answer — the same one. */}
+        <SpeakButton parts={parts} label="اسمعها" compact />
+        {rest.length > 0 && (
+          <details className="group/more min-w-0 open:basis-full">
+            <summary className="inline-flex min-h-tap cursor-pointer list-none items-center gap-1 px-0.5 text-xs font-semibold text-coral-700 underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
               <span aria-hidden="true" className="transition group-open/more:rotate-90">‹</span>
               جوابها كامل
             </summary>
@@ -159,40 +190,8 @@ export default function ShouqAnswer({
               ))}
             </div>
           </details>
-        ) : (
-          <span />
         )}
-        {/* The same parts, out loud. Not a second answer — the same one. */}
-        <SpeakButton parts={parts} label="اسمعها" />
       </div>
-
-      {/* Where to go from her answer, 3 October, on request: send the place
-          she named to the group (a call used to end on this page with the
-          share panel a screen further down, unmentioned), or carry on with
-          سالم — the same question, typed, with his memory of it. */}
-      {(recommended || query) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {recommended && onShare && (
-            <button
-              type="button"
-              onClick={() => onShare(recommended)}
-              className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-coral-700 px-3 text-sm font-semibold text-white transition hover:bg-coral-800"
-            >
-              <IconSend className="size-4" aria-hidden="true" />
-              رسّلها للربع
-            </button>
-          )}
-          {query && (
-            <Link
-              href={salemHandoff(query, fromCall ? "call" : "shouq")}
-              onClick={onToSalem}
-              className="inline-flex min-h-tap items-center rounded-xl border border-coral-200 bg-white px-3 text-sm font-semibold text-coral-800 transition hover:border-coral-300"
-            >
-              {WAIN_AI_COPY.toSalem}
-            </Link>
-          )}
-        </div>
-      )}
     </section>
   );
 }

@@ -13,6 +13,7 @@ import {
   IconCheck,
   IconClock,
   IconCoins,
+  IconGo,
   IconPinSolid,
   IconSparkle,
   IconStar,
@@ -24,6 +25,7 @@ import {
 import { getCategory, toArabicDigits, toArabicNumber } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import { PRICE_LABEL, SETTING_LABEL } from "@/lib/place-words";
+import { directionsLink } from "@/lib/directions";
 
 const SETTING_TONE = {
   indoor: "bg-sea-50 text-sea-700",
@@ -186,6 +188,20 @@ export default function PlaceView({
         <IconPinSolid className="size-4 text-coral-600" />
         {place.areaAr}، الكويت
       </p>
+
+      {/* Where it is, then how to get there. The only directions link was in
+          the map's footer, at 1346px on a 390 phone — a screen and a half
+          under the name (22 December, on request). The map keeps its own. */}
+      <a
+        href={directionsLink(place)}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-top-directions=""
+        className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sea-700"
+      >
+        <IconGo className="size-4" aria-hidden="true" />
+        الاتجاهات
+      </a>
 
       {/* Above the description, because for an invited visitor this is why
           they opened the page at all — and below the name and area, so they

@@ -177,7 +177,8 @@ ok('and that is where she landed', p.url().includes('/search'), p.url());
 await box.fill('چاي كرك');
 await p.waitForTimeout(600);
 let body = await p.textContent('body');
-ok('results appear as she types', !body.includes('ما لقينا شي'), body.slice(0, 160));
+ok('results appear as she types', (await p.locator('[role="option"]').count()) > 0
+  && (await p.locator('.border-dashed a[href^="/explore/?category="]').count()) === 0, body.slice(0, 160));
 
 console.log('\n── 3. she opens the place from the results ──');
 const result = p.locator(`a[href*="/places/${SLUG}/"]`).first();

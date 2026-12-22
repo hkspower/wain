@@ -289,7 +289,10 @@ class _Featured extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final featured = featuredPlaces();
+    // Three, not all six: at a full-width card each, six were 876px of list
+    // between the hero and the rest of the page (22 December, on request).
+    // «شوف الكل» above them is the way to the others.
+    final featured = featuredPlaces().take(3);
     return Container(
       color: WainColors.sand50,
       padding: pageGutter(context),

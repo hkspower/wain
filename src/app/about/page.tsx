@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { IconGo, IconLocate, IconPinSolid, IconSparkle } from "@/components/icons";
+import { IconGo, IconPinSolid, IconSend, IconSparkle } from "@/components/icons";
 import { countAr, places, PLACES_COUNT } from "@/lib/places";
 import BackButton from "@/components/BackButton";
 
@@ -51,10 +51,10 @@ export default function AboutPage() {
             text: "كل مكان يستاهل مكانه بالقائمة.",
           },
           {
-            icon: <IconLocate className="size-5" />,
+            icon: <IconSend className="size-5" />,
             tone: "bg-sea-50 text-sea-700",
-            title: "قريب منك",
-            text: "نرتّب الأماكن حسب قربها من موقعك.",
+            title: "رسّلها للربع",
+            text: "المكان بالوقت والموقع، جاهز للجروب.",
           },
         ].map((item) => (
           <div key={item.title} className="rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">

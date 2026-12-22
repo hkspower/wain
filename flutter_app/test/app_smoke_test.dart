@@ -117,7 +117,10 @@ void main() {
     await pumpAt(t, '/search');
     await t.enterText(find.byKey(const ValueKey('search-input')), 'صيدلية');
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining('ما لقينا شي عن «صيدلية»'), findsOneWidget);
+    // Said once, in her answer; the box under it is only the ways on.
+    expect(find.textContaining('ما لقيت شي'), findsOneWidget);
+    expect(find.textContaining('ما لقينا شي'), findsNothing);
+    expect(find.byKey(const ValueKey('search-dead-end')), findsOneWidget);
     expect(find.text('تصفّح كل الأماكن'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

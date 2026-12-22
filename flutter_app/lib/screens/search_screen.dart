@@ -444,7 +444,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ] else if (_memoSpecial is! SocialSpecial)
                   // «شكراً», «مع السلامة»: nothing was asked, so there is no
                   // dead end to announce — her word back is the whole of it.
-                  _DeadEnd(query: q, named: _memoSpecial is ElsewhereSpecial),
+                  const _DeadEnd(),
               ],
               const SizedBox(height: 24),
             ],
@@ -992,21 +992,26 @@ class _ResultRow extends StatelessWidget {
   }
 }
 
-/// The dead end, and a way on from it: browse by category, or call شوق.
+/// The ways on from a dead end: browse by category, or call شوق.
+///
+/// Only those. A compass and «ما لقينا شي عن «…»» headed it, straight under
+/// her «ما لقيت شي بهالكلمة» — the same news twice (22 December, on request;
+/// the web's box lost the same two).
 class _DeadEnd extends StatelessWidget {
-  final String query;
-
-  /// A part of Kuwait with nothing in it is said in her answer above, by
-  /// name; «ما لقينا شي عن «الجهراء»» under it would be the same news told
-  /// colder.
-  final bool named;
-  const _DeadEnd({required this.query, this.named = false});
+  const _DeadEnd();
 
   @override
   Widget build(BuildContext context) {
-    return EmptyState(
-      title: named ? 'جرّب منطقة ثانية' : 'ما لقينا شي عن «$query»',
-      action: Column(
+    return Container(
+      key: const ValueKey('search-dead-end'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+      decoration: BoxDecoration(
+        color: WainColors.sand100,
+        borderRadius: BorderRadius.circular(WainRadius.s3xl),
+        border: Border.all(color: WainColors.lineStrong),
+      ),
+      child: Column(
         children: [
           Text(
             'دوّر بالتصنيف',

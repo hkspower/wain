@@ -53,7 +53,7 @@ export default function FindChoice() {
   return (
     // data-dark-end: the page ends on سالم's dark half, and globals.css paints
     // what lies below it — the home-indicator strip, the rubber band — dark too.
-    <div className="relative" data-moment={moment.part} data-dark-end="">
+    <div className="relative flex min-h-dvh flex-col" data-moment={moment.part} data-dark-end="">
       {/* ---------- شوق: the call ---------- */}
       {/* A phone, and one button on it — on request, 2 October («one call
           icon, big, at the centre, a big mobile with "call"»; the design is
@@ -70,7 +70,7 @@ export default function FindChoice() {
           seam into سالم's dark half below is the one strong edge. */}
       <section
         aria-label="اتصال"
-        className="relative flex flex-col items-center gap-4 overflow-hidden bg-sun-50 px-4 pb-24 pt-8 text-center [clip-path:polygon(0_0,100%_0,100%_calc(100%_-_40px),0_100%)] sm:gap-5 sm:pb-28 sm:pt-12"
+        className="relative flex flex-col items-center gap-2.5 overflow-hidden bg-sun-50 px-4 pb-16 pt-4 text-center [clip-path:polygon(0_0,100%_0,100%_calc(100%_-_40px),0_100%)] sm:gap-3 sm:pb-16 sm:pt-6"
       >
         <span className="animate-reveal-up inline-flex items-center gap-2 rounded-full bg-sun-100 px-3.5 py-1.5 text-sm font-semibold text-sun-900 [animation-delay:80ms]">
           {WAIN_AI_COPY.role}
@@ -79,14 +79,17 @@ export default function FindChoice() {
           كلّم {WAIN_AI_COPY.name}
         </h2>
 
-        {/* The handset. Fixed proportions (a phone is ~1:2) and a size that
-            leaves the greeting and the seam on a 568px screen. */}
+        {/* The handset, small enough that both ways fit one phone screen
+            (22 December, on request). At 224px wide it was 400 tall: on a
+            390×844 screen «اكتب لسالم» started at 782 and its button at 903,
+            so the page offered one choice and hid the other. The call button
+            did not shrink — it is still the biggest thing here. */}
         <div
           data-phone=""
-          className="animate-reveal-up w-56 rounded-[2.75rem] bg-ink-900 p-3 shadow-xl shadow-ink-900/25 [animation-delay:240ms] sm:w-64"
+          className="animate-reveal-up w-40 rounded-[2rem] bg-ink-900 p-2 shadow-xl shadow-ink-900/25 [animation-delay:240ms]"
         >
-          <div className="flex aspect-[9/17] flex-col items-center gap-2 rounded-[2.1rem] bg-white px-4 pb-6 pt-3.5">
-            <span aria-hidden="true" className="h-5 w-[4.5rem] rounded-full bg-ink-900" />
+          <div className="flex flex-col items-center rounded-3xl bg-white px-2 pb-3 pt-2.5">
+            <span aria-hidden="true" className="h-3 w-11 rounded-full bg-ink-900" />
             {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
             <img
               src="/find/shouq-face.jpg"
@@ -96,13 +99,12 @@ export default function FindChoice() {
               height={320}
               loading="eager"
               decoding="async"
-              className="mt-4 size-24 rounded-full object-cover sm:size-28"
+              className="mt-2.5 size-14 rounded-full object-cover"
             />
-            <span className="font-display text-2xl font-bold text-ink-900">{WAIN_AI_COPY.name}</span>
-            <span className="text-sm text-ink-600">{WAIN_AI_COPY.phoneLine}</span>
-            <span className="flex-1" />
+            <span className="mt-1 font-display text-lg font-bold text-ink-900">{WAIN_AI_COPY.name}</span>
+            <span className="mb-2.5 text-xs text-ink-600">{WAIN_AI_COPY.phoneLine}</span>
             <ShouqCallButton size="call" onTapped={() => router.push("/search")} />
-            <span aria-hidden="true" className="font-display text-xl font-bold text-palm-700">
+            <span aria-hidden="true" className="mt-1 font-display text-lg font-bold text-palm-700">
               اتصال
             </span>
           </div>
@@ -128,7 +130,7 @@ export default function FindChoice() {
       {/* ---------- سالم: the chat ---------- */}
       <section
         aria-label="اكتب"
-        className="relative -mt-10 flex min-h-[50vh] items-center justify-center overflow-hidden bg-sea-950 px-4 pb-14 pt-20 text-white [clip-path:polygon(0_40px,100%_0,100%_100%,0_100%)] sm:pb-16 sm:pt-24"
+        className="relative -mt-10 flex flex-1 items-center justify-center overflow-hidden bg-sea-950 px-4 pb-10 pt-16 text-white [clip-path:polygon(0_40px,100%_0,100%_100%,0_100%)] sm:pb-14 sm:pt-20"
       >
         {/* His own photo, his own generation — not a reused crop of hers.
             See the header comment above for why this half is his again. */}
@@ -147,7 +149,7 @@ export default function FindChoice() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-sea-950/10 via-sea-950/40 to-sea-950/65"
         />
-        <div className="relative isolate mx-auto flex max-w-sm flex-col items-center gap-4 text-center">
+        <div className="relative isolate mx-auto flex max-w-sm flex-col items-center gap-3 text-center">
           <span aria-hidden="true" className="pointer-events-none absolute -inset-x-12 -inset-y-10 -z-10 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-sea-950)_62%,transparent),color-mix(in_srgb,var(--color-sea-950)_35%,transparent)_60%,transparent)]" />
           {/* No role pill on this half any more (7 October, on request): the
               heading names him now, which is what the pill was there to do,

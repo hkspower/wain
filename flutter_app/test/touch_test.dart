@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wain/app/app_state.dart';
 import 'package:wain/data/catalogue.dart';
+import 'package:wain/data/places.g.dart' show kPlaces;
 import 'package:wain/share/directions.dart';
 import 'package:wain/share/share_service.dart';
 import 'package:wain/widgets/place_card.dart';
@@ -94,9 +95,21 @@ void main() {
       expect(links.first.scheme, 'geo');
       expect(links.last.host, 'www.google.com');
     });
+    test('a pin that is only the right area goes by name', () {
+      final rough = kPlaces.firstWhere((p) => p.coordsUnverified);
+      final where = '${rough.name}, ${rough.area}, Kuwait';
+      final ios = directionsLinks(rough, TargetPlatform.iOS);
+      expect(ios.first.queryParameters['daddr'], where);
+      expect(ios.last.queryParameters['destination'], where);
+      final android = directionsLinks(rough, TargetPlatform.android);
+      expect(android.first.toString(), contains(Uri.encodeComponent(where)));
+    });
     testWidgets('the place page offers «الطريق»', (t) async {
       await at(t, '/places/kuwait-towers');
-      expect(find.byKey(const ValueKey('directions')), findsOneWidget);
+      final button = find.byKey(const ValueKey('directions'));
+      expect(button, findsOneWidget);
+      // Under the name, on the first screen — not over the map below it.
+      expect(t.getRect(button).bottom, lessThan(560));
     });
   });
 

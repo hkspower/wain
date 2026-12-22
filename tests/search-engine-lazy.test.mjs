@@ -20,7 +20,10 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const { ok, fails, counts } = makeCheck();
 const section = makeSection(ok);
 const CTX = { viewport: { width: 390, height: 844 }, locale: 'ar-KW', serviceWorkers: 'block' };
-const DEAD_END = 'ما لقينا شي';
+// The box itself: it has no words of its own since 22 December, so a search
+// for its old heading would pass whatever was drawn. shouq-search asserts the
+// same selector is there on a real miss.
+const DEAD_END = '.border-dashed a[href^="/explore/?category="]';
 
 await section('a shared /search?q= link answers, with no dead end on the way', async () => {
   const ctx = await browser.newContext(CTX);
@@ -39,7 +42,7 @@ await section('a shared /search?q= link answers, with no dead end on the way', a
   await p.addInitScript((dead) => {
     window.__deadEnd = false;
     new MutationObserver(() => {
-      if (document.body && document.body.innerText.includes(dead)) window.__deadEnd = true;
+      if (document.querySelector(dead)) window.__deadEnd = true;
     }).observe(document, { subtree: true, childList: true, characterData: true });
   }, DEAD_END);
   p.on('domcontentloaded', () => { loaded = true; });

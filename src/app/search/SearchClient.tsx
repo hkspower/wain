@@ -12,7 +12,7 @@ import VoiceControls from "@/components/VoiceControls";
 import SearchHub from "@/components/SearchHub";
 import PlaceCard from "@/components/PlaceCard";
 import CategoryIcon from "@/components/CategoryIcon";
-import { IconCall, IconClose, IconCompass, IconMap, IconSearch } from "@/components/icons";
+import { IconCall, IconClose, IconMap, IconSearch } from "@/components/icons";
 import { RESULTS_COUNT, categories, countAr, toArabicDigits } from "@/lib/place-kit";
 import { usePlaces } from "@/lib/usePlaces";
 import type { DocKind } from "@/lib/search";
@@ -362,6 +362,12 @@ export default function SearchClient() {
   // only while the visitor has the voice toggle on, and never twice for the
   // same outcome.
   const { enabled: voiceEnabled } = useVoice();
+  // Once it has been on here it stays on screen: a switch that vanished as it
+  // was turned off would take the keyboard's place on the page with it.
+  const [voiceUsed, setVoiceUsed] = useState(false);
+  useEffect(() => {
+    if (voiceEnabled) setVoiceUsed(true);
+  }, [voiceEnabled]);
   useEffect(() => {
     if (!voiceEnabled) return;
     if (!q.trim()) {
@@ -447,11 +453,14 @@ export default function SearchClient() {
     // column, and the map stood between the box and the list.
     <div className="mx-auto max-w-3xl gutter py-2 sm:py-3 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start lg:gap-8">
       <div className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex min-h-tap flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
             دوّر في وين
           </h1>
-          <VoiceControls />
+          {/* Not beside an answer that has its own «اسمعها», unless it is on:
+              then this is the one way to turn it off or change who reads
+              (22 December, on request — two read-aloud buttons, 260px apart). */}
+          {(voiceEnabled || voiceUsed || answer.length === 0) && <VoiceControls />}
         </div>
 
         {/* «١. دوّر بالكتابة · ٢. كلّمي شوق · ٣. عالخريطة» stood here until
@@ -720,29 +729,20 @@ export default function SearchClient() {
                to announce — her word back, above, is the whole of it. */
             null
           ) : (
-            <div className="rounded-3xl border border-dashed border-line-strong bg-sand-100 py-16 text-center">
-              <span
-                aria-hidden="true"
-                className="mx-auto grid size-16 place-items-center rounded-3xl bg-sand-100 text-sand-600"
-              >
-                <IconCompass className="size-9" />
-              </span>
-              {/* A part of Kuwait with nothing in it is said in her answer
-                  above, by name; «ما لقينا شي عن «الجهراء»» under it would be
-                  the same news told colder. */}
-              {special?.kind !== "elsewhere" && (
-                <h2 className="mt-4 font-display text-xl font-semibold text-ink-900">
-                  ما لقينا شي عن «{q.trim()}»
-                </h2>
-              )}
-
+            /* Only the ways on. A compass and «ما لقينا شي عن «…»» headed this
+               box, straight under her «ما لقيت شي بهالكلمة» — the same news
+               twice in 200px, and the categories a screen down (22 December,
+               on request). The word that failed is still in the box above.
+               The padding is on all four sides: it had none at the sides, and
+               the chips ran to 3px from the border. */
+            <div className="rounded-3xl border border-dashed border-line-strong bg-sand-100 px-4 py-6 text-center">
               {/* A dead end used to offer one way out — «تصفّح الأماكن», the whole
                   catalogue — which answers "I give up" and not "I still want
                   something". The ways on live in SearchHub now, because the ⌘K
                   palette met the same dead end with «ما لقينا شي.» and nothing
                   else: two surfaces of one search box, answering the same
                   question differently. One component, drawn in both. */}
-              <SearchHub className="mt-7" />
+              <SearchHub />
             </div>
           )}
         </div>

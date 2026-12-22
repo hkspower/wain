@@ -88,6 +88,8 @@ void main() {
     );
     expect(heading, findsOneWidget);
     expect(find.text('شوف الكل'), findsOneWidget);
+    // Three of the six (22 December); «شوف الكل» is the way to the rest.
+    expect(find.byType(PlaceCard, skipOffstage: false), findsNWidgets(3));
     expect(t.takeException(), isNull);
   });
 

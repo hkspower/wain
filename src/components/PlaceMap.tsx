@@ -3,6 +3,7 @@ import VoiceControls, { SpeakButton } from "@/components/VoiceControls";
 import { IconMap, IconGo } from "@/components/icons";
 import type { Place } from "@/lib/places";
 import { osmLink } from "@/lib/map-frame";
+import { directionsLink, whereInEnglish } from "@/lib/directions";
 import { placeSuggestParts } from "@/lib/voice-lines";
 
 /**
@@ -19,7 +20,6 @@ export default function PlaceMap({
   place: Place;
   related?: Place[];
 }) {
-  const { lat, lng } = place;
   const suggestParts = placeSuggestParts(place);
   // The shared builder, not a second copy of the same template. This file had
   // its own `const osmLink` spelling out the identical URL — and shadowing the
@@ -27,25 +27,7 @@ export default function PlaceMap({
   // the other behind. Zoom 16 rather than the default 15: this map is one
   // building, where the search map is a whole result set.
   const osm = osmLink(place, 16);
-  const where = `${place.name}, ${place.area}, Kuwait`;
-  const gmapsPoi = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`;
-  /**
-   * Directions go to the COORDINATE — except where the catalogue says the
-   * coordinate is only the right area.
-   *
-   * Places flagged `coordsUnverified` — `npm run audit:places` lists them; the
-   * count is not written here because it went from eight to sixteen with this
-   * sentence still saying eight — and the flag was doing nothing anywhere in
-   * the app: their pin was drawn with the same confidence as the checked ones
-   * and this link routed a driver to a point that is, by our own admission,
-   * not the building. Google resolves a name-and-area destination against its
-   * own listing, which for exactly these places is better information than
-   * ours. Where the pair is verified it stays the destination — a coordinate
-   * beats a name lookup every time it is true.
-   */
-  const gmapsDirections = `https://www.google.com/maps/dir/?api=1&destination=${
-    place.coordsUnverified ? encodeURIComponent(where) : `${lat},${lng}`
-  }`;
+  const gmapsPoi = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(whereInEnglish(place))}`;
 
   return (
     // An anchor: an invitation's «شوفه على الخريطة» lands here.
@@ -67,7 +49,7 @@ export default function PlaceMap({
             افتح في خرائط جوجل
           </a>
           <a
-            href={gmapsDirections}
+            href={directionsLink(place)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
