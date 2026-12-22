@@ -2305,3 +2305,9 @@ React storefront build only (no add-on file, no API, no migration).
 - Display: letter-spacing is off for Arabic text (it pulled the joined letters apart), the discount box's placeholder uses the Arabic face, the returns phone example is isolated right to left, and no count is shown for zero items.
 - Not changed: the assistant's answers in `dropin/php-store` (API release) and the add-on messages that only the old compiled build shows (they still say «الحقيبة»; their suites test that capture). The new Arabic has not been read by a native speaker.
 - Release when the owner says "deploy": `--only index.html,assets,sw.js`, together with LAYOUT 1222.
+
+## Session record (2026-12-22: storefront deploy) — DEPLOYED 2026-12-22 15:36 UTC
+
+- **DEPLOYED (owner: "deploy"): `deploy-20261222T153631Z-5b13792`, DEPLOY_OK** (undo `compose --rollback deploy-20261222T153631Z-5b13792`; `--only index.html,assets,sw.js`; plan `PLAN_OK` first: 2 replaced, 33 added, no shrink; health identical before and after; products 32). **The live storefront is now commit `5b13792b`'s build.** Contents: the Arabic wording pass and the Sporta AI page layout (both recorded above as "NOT deployed"). The white category tiles were already live.
+- Not checked in a browser after the deploy: only the job's HTTP health and the entry (`index-DGsiH84U.js`). Rendered check still to do.
+- Scratch project `sporta-deploy` deleted after the apply.
