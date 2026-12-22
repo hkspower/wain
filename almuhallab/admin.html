@@ -105,7 +105,7 @@
     h1, h2, h3 { line-height: 1.4; }
 
     .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
-      stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.25em; }
+      stroke-linecap: square; vertical-align: -.25em; }
     /* ═══════ shape: a pill, a field, a station ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
        field with soft corners is filled in, a circle is a place on the line. A
@@ -118,25 +118,24 @@
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     nav.site a, .btn { --round: 999px; }
-    .ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; --round: 50%;
+    .ico { width: 56px; height: 56px; flex: none; display: grid; place-items: center; --round: 50%;
       background: var(--tint-strong); color: var(--sand-vivid); }
-    .ico .ic { width: 20px; height: 20px; }
 
     header { display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top));
       padding: calc(8px + var(--top)) max(var(--side), calc((100% - 1200px) / 2)) 8px; background: var(--tint-strong); }
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
-    .brand h1 { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
-    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; }
+    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
       font-size: 14px; font-weight: 700; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); text-decoration: none;
       color: var(--on-bar); }
     header .btn { --edge: var(--on-bar-bd); }
-    header .btn.danger { color: var(--on-bar); }   /* the red is unreadable on black; the word carries it */
+   /* the red is unreadable on black; the word carries it */
     @media (hover: hover) {
-      nav.site a:hover { --fill: var(--on-bar-fill); }
+      nav.site a:not(.btn):hover { color: var(--sand-vivid); }
     }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
@@ -145,8 +144,8 @@
     .note { font-size: 14px; color: var(--muted); line-height: 1.8; margin: 8px 0 0; }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-      font-family: var(--sans); font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); cursor: pointer; text-decoration: none; }
+      font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
+      --edge: var(--border-input); color: var(--text); }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.danger { color: var(--danger); }
     .btn.sm { min-height: 36px; padding: 4px 16px; font-size: 12px; }
@@ -160,7 +159,7 @@
     a:not(.btn):not(nav.site a):focus-visible, input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
 
     label { font-size: 14px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-    input, select { width: 100%; height: 48px; color: var(--text); padding: 8px 16px; font-size: 14px; font-family: var(--sans); }
+    input, select { height: 48px; color: var(--text); padding: 8px 16px; font-size: 14px; font-family: var(--sans); }
     input:not([type="checkbox"]), select { --edge: var(--border-input); --fill: var(--panel-2); }
     ::placeholder { color: var(--code-dim); opacity: 1; }
     /* the system's own arrow sits on the field's rounded edge: this one keeps the
@@ -174,7 +173,7 @@
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
 
-    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.9; background: var(--panel-2); }
+    footer { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.9; background: var(--panel-2); }
     footer .foot { padding: 24px var(--side) 32px; }
     /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
     footer a { display: inline-block; padding: 6px 4px; }
@@ -200,10 +199,10 @@
        RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
        character and jumps to the other end of the number. */
     .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums;
-      white-space: nowrap; direction: ltr; unicode-bidi: isolate; text-align: right; }
+      white-space: nowrap; direction: ltr; text-align: right; }
     .tile .l { font-size: 14px; color: var(--muted); font-weight: 600; }
     /* «-1.1%» painted as «1.1%-»: a line with no letters in it takes its own direction */
-    .tile .sub { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.8; unicode-bidi: plaintext; text-align: right; }
+    .tile .sub { font-size: 12px; color: var(--muted); line-height: 1.8; unicode-bidi: plaintext; text-align: right; }
     .pos { color: var(--good); } .neg { color: var(--danger); }
 
     .table-wrap { overflow-x: auto; }
@@ -244,7 +243,7 @@
         border-top: 1px solid var(--viz-grid); padding: 20px 0; }
       .cards tr:first-child { border-top: 0; }
       .cards td { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
-      .cards td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: 12px; font-weight: 600; color: var(--muted); }
+      .cards td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
     }
 
@@ -266,10 +265,9 @@
     .gate { flex: 1; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; }
     .gate form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
     .gate form > .btn { min-height: 56px; font-size: 16px; }
-    .gate .ico { width: 56px; height: 56px; }
-    .gate .ico .ic { width: 32px; height: 32px; }
+    .ico .ic { width: 32px; height: 32px; }
     .err { color: var(--danger); font-size: 14px; font-weight: 600; min-height: 18px; margin: 0; }
-    .gate .note { margin: 0; font-size: 14px; }
+    .gate .note { margin: 0; }
     .gate .note .ic { width: 14px; height: 14px; margin-inline-end: 4px; color: var(--text); }
 
     .shell { display: none; }
@@ -278,7 +276,7 @@
     h2:first-child { margin-top: 0; }
 
     .banner { display: flex; gap: 8px; align-items: flex-start; --line: 2px; --edge: var(--sand-vivid);
-      color: var(--text); padding: 12px 16px; font-size: 14px; line-height: 1.8; margin-bottom: 32px; }
+      padding: 12px 16px; font-size: 14px; line-height: 1.8; margin-bottom: 32px; }
     .banner .ic { width: 16px; height: 16px; margin-top: 4px; }
 
     /* ---------- charts ---------- */
@@ -288,7 +286,7 @@
     .fig h3 { margin: 0; font-size: 16px; font-weight: 800; }
     .fig .cap { margin: 4px 0 12px; font-size: 12px; color: var(--muted); }
     .fig .plot { direction: ltr; }
-    .fig svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .fig svg { width: 100%; display: block; overflow: visible; }
     .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); }
     .legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-inline-end: 6px; vertical-align: -1px; }
     .empty-fig { padding: 24px 0; text-align: center; color: var(--muted); font-size: 14px; }
@@ -303,13 +301,12 @@
     #tip b { font-variant-numeric: tabular-nums; }
 
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
-    .toolbar input, .toolbar select { width: auto; min-width: 150px; }
+    .toolbar input, .toolbar select { min-width: 150px; }
     th.sortable { cursor: pointer; user-select: none; }
     @media (hover: hover) {
       th.sortable:hover { color: var(--text); }
       tbody tr:hover { background: var(--panel-3); }
     }
-    td.num { font-variant-numeric: tabular-nums; }
     .pill { display: inline-block; font-size: 12px; font-weight: 800; --round: 999px;
       padding: 4px 12px; --edge: currentColor; }
     .dim { color: var(--muted); }
@@ -408,11 +405,11 @@
         <div><h1>لوحة الإدارة</h1><small>إدارة النوخذة — المهلب كود</small></div>
       </div>
       <nav class="site">
-        <a href="index.html" class="wide">← المهلب كود</a>
+        <a href="index.html" class="wide">المهلب كود</a>
         <a href="nokhatha.html" class="wide">النوخذة</a>
       </nav>
       <button class="btn" id="btn-refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh-s"/></svg> تحديث</button>
-      <button class="btn danger" id="btn-logout">خروج</button>
+      <button class="btn" id="btn-logout">خروج</button>
     </header>
 
     <nav class="tabs" id="tabs">
@@ -909,7 +906,7 @@
         '<td data-label="تحديد"><input type="checkbox" class="sel" data-email="' + esc(u.email) + '" style="width:auto"' + (selected[u.email] ? " checked" : "") + '/></td>' +
         '<td data-label="الاسم">' + esc(u.name) + '</td><td data-label="البريد">' + esc(u.email) + '</td>' +
         '<td data-label="الحالة">' + badge + '</td>' +
-        '<td data-label="التسجيل" class="num">' + esc(d2(u.createdAt)) + '</td>' +
+        '<td data-label="التسجيل">' + esc(d2(u.createdAt)) + '</td>' +
         '<td><div class="rowacts">' +
             '<button class="btn sm" data-act="toggle" data-email="' + esc(u.email) + '">' + (u.status === "active" ? "إيقاف" : "تفعيل") + '</button>' +
           '<button class="btn sm danger" data-act="del" data-email="' + esc(u.email) + '">حذف</button>' +
@@ -942,9 +939,9 @@
     });
     el("ops-rows").innerHTML = list.map(function (o) {
       var cls = o.status === 3 ? "pos" : (o.status === 4 ? "neg" : "dim");
-      return '<tr><td data-label="الرقم" class="num">' + esc(o.id) + '</td><td data-label="العميل">' + esc(o.customer) + '</td>' +
+      return '<tr><td data-label="الرقم">' + esc(o.id) + '</td><td data-label="العميل">' + esc(o.customer) + '</td>' +
         '<td data-label="العنوان">' + esc(o.address) + '</td><td data-label="الطلب">' + esc(o.items) + '</td><td data-label="المندوب">' + esc(o.courier || "—") + '</td>' +
-        '<td data-label="المبلغ (د.ك)" class="num">' + esc(kwd(o.amount)) + '</td>' +
+        '<td data-label="المبلغ (د.ك)">' + esc(kwd(o.amount)) + '</td>' +
         '<td data-label="الحالة"><span class="pill ' + cls + '">' + esc(STATUSES[o.status]) + '</span></td></tr>';
     }).join("");
     el("ops-empty").hidden = list.length > 0;
@@ -960,8 +957,8 @@
     var keys = Object.keys(byC);
     el("courier-rows").innerHTML = keys.map(function (c) {
       var v = byC[c];
-      return '<tr><td data-label="المندوب">' + esc(c) + '</td><td data-label="الطلبات" class="num">' + v.n + '</td><td data-label="تم التسليم" class="num">' + v.done +
-             '</td><td data-label="قيد التنفيذ" class="num">' + v.live + '</td><td data-label="الإيراد (د.ك)" class="num">' + esc(kwd(v.rev)) + '</td></tr>';
+      return '<tr><td data-label="المندوب">' + esc(c) + '</td><td data-label="الطلبات">' + v.n + '</td><td data-label="تم التسليم">' + v.done +
+             '</td><td data-label="قيد التنفيذ">' + v.live + '</td><td data-label="الإيراد (د.ك)">' + esc(kwd(v.rev)) + '</td></tr>';
     }).join("");
     el("courier-empty").hidden = keys.length > 0;
   }
@@ -991,9 +988,9 @@
 
     var reps = rd(K.xbrl, []);
     el("xbrl-rows").innerHTML = reps.slice().reverse().map(function (r) {
-      return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="الفترة">' + esc(r.period) + '</td><td data-label="نهاية الفترة" class="num">' + esc(r.periodEnd) +
-        '</td><td data-label="الأصول" class="num">' + esc(kwd(num(r.assets, 1e12))) + '</td><td data-label="حقوق الملكية" class="num">' + esc(kwd(num(r.equity, 1e12))) +
-        '</td><td data-label="الإيرادات" class="num">' + esc(kwd(num(r.revenue, 1e12))) + '</td><td data-label="صافي الربح" class="num ' + ["neg", "", "pos"][Math.sign(Math.round((Number(r.profit) || 0) * 1000)) + 1] +
+      return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="الفترة">' + esc(r.period) + '</td><td data-label="نهاية الفترة">' + esc(r.periodEnd) +
+        '</td><td data-label="الأصول">' + esc(kwd(num(r.assets, 1e12))) + '</td><td data-label="حقوق الملكية">' + esc(kwd(num(r.equity, 1e12))) +
+        '</td><td data-label="الإيرادات">' + esc(kwd(num(r.revenue, 1e12))) + '</td><td data-label="صافي الربح" class="num ' + ["neg", "", "pos"][Math.sign(Math.round((Number(r.profit) || 0) * 1000)) + 1] +
         '">' + esc(signed(Number(r.profit) || 0)) + '</td></tr>';
     }).join("");
     el("xbrl-empty").hidden = reps.length > 0;

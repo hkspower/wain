@@ -29,18 +29,18 @@ TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc
 OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    .bar-actions .lang { --fill: transparent; --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
-    .menu nav button { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 0; border: 0; border-top: 1px solid var(--on-bar-fill);
-      background: none; color: var(--sand-vivid); font: 800 20px var(--sans); cursor: pointer; }
+    .bar-actions .lang { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
+    .menu .also button { min-height: 44px; padding: 8px 24px; border: 1px solid var(--on-bar-bd); border-radius: 999px;
+      background: none; color: var(--on-bar); font: 700 14px var(--sans); cursor: pointer; }
     @media (max-width: 640px) { .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; list-style: none; font-size: 14px; color: var(--muted); }
     .hero .crumbs { padding-inline-start: var(--rail); }
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 700; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding: 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
     .hero h1 { font-size: clamp(32px, 9vw, 80px); }
     .leg > .scene { margin: 16px 0 8px; }
     /* what the service covers, and its steps: a stop each, the words beside it.
@@ -48,7 +48,7 @@ OWN = """
     .stops { margin: 16px 0 0; padding: 0; list-style: none; }
     .stops li { padding: 12px 0; }
     .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
-    .stops p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: 1.75; }
     .stops li::before { top: 26px; }
     .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px;
       border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
@@ -58,7 +58,6 @@ OWN = """
     .other .nm { flex: 1; }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) { .other a:hover { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 3px; text-underline-offset: 8px; } }
-    .chev.go { transform: none; }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     html[dir="ltr"] .hero h1, html[dir="ltr"] .stat b { text-align: left; }
     /* a conversation, as the agent would have it */
@@ -132,7 +131,8 @@ def body(p):
       <small>{two(["شركة برمجة وأنظمة", "Software and systems company"])}</small>
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
-      <a href="/#services">{two(["خدماتنا", "Services"])}</a>
+      <a href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
+      <a href="/#process">{two(["كيف نعمل", "Process"])}</a>
       <a href="/#work">{two(["أعمالنا", "Work"])}</a>
     </nav>
     <div class="bar-actions">
@@ -141,12 +141,15 @@ def body(p):
       <details class="menu">
         <summary aria-label="القائمة · Menu">{ic("menu-s", "open")}{ic("close-s", "shut")}</summary>
         <nav aria-label="أقسام الموقع">
-          <a href="/">{two(["الرئيسية", "Home"])}</a>
-          <a href="/#services">{two(["خدماتنا", "Services"])}</a>
-          <a href="/#work">{two(["أعمالنا", "Work"])}</a>
-          <a href="#how">{two(["طريقة العمل", "How we work"])}</a>
-          <a href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
-          <button type="button" data-lang-swap>English</button>
+          <div class="leg last">
+            <a class="stop" href="/">{two(["الرئيسية", "Home"])}</a>
+            <a class="stop" href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
+            <a class="stop" href="/#work">{two(["أعمالنا", "Work"])}</a>
+            <a class="stop" href="#how">{two(["طريقة العمل", "How we work"])}</a>
+            <a class="stop" href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
+            <a class="btn primary end" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
+          </div>
+          <p class="also"><button type="button" data-lang-swap>English</button></p>
         </nav>
       </details>
     </div>

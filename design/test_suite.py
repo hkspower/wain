@@ -3082,7 +3082,7 @@ def route_checks(br):
                 return [name, r.left + parseFloat(s.left) + w / 2, r.top + scrollY + parseFloat(s.top) + parseFloat(s.marginTop) + 2]; };
               const out = [...document.querySelectorAll('main summary.stop, main li.stop')].map(e => ring(e, '::before', e.textContent.trim().slice(0, 16)));
               document.querySelectorAll('.proj').forEach(e => out.push(ring(e, '::after', e.querySelector('h3').textContent)));
-              const b = document.querySelector('.leg.last .btn').getBoundingClientRect();
+              const b = document.querySelector('main .leg.last .btn').getBoundingClientRect();
               out.push(['the button', b.left + 40, b.top + scrollY + 8]);
               const f = ring(document.querySelector('.start .stop'), '::before', 'start'); f[2] += 12; return [f, out]; }""")
             stops = max(stops, len(pts[1]))
@@ -3120,7 +3120,7 @@ def route_checks(br):
     far = []
     for frac in (0, .5, 1):
         p.evaluate("f => scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * f, behavior: 'instant'})", frac); p.wait_for_timeout(150)
-        far.append(p.evaluate("[...document.querySelectorAll('.leg')].reduce((s, e) => s + e.offsetHeight * parseFloat(e.style.getPropertyValue('--go')), 0) / [...document.querySelectorAll('.leg')].reduce((s, e) => s + e.offsetHeight, 0)"))
+        far.append(p.evaluate("(L => L.reduce((s, e) => s + e.offsetHeight * parseFloat(e.style.getPropertyValue('--go')), 0) / L.reduce((s, e) => s + e.offsetHeight, 0))([...document.querySelectorAll('main .leg, .hero .leg')])"))
     check(S, "the line fills as the page is read, and is whole at its foot",
           0 < far[0] < .4 < far[1] < .9 and far[2] == 1, str([round(x, 2) for x in far]))
     c.close()

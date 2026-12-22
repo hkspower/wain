@@ -349,11 +349,11 @@
     /* the corners are the logo's 45 degrees. A corner is a drawing 36px wide that
        runs 2px past its own box: the inside of the bend falls 1.7px beyond it, and
        clipped there it left a step where the diagonal met the straight */
-    .turn { display: flex; align-items: flex-start; height: 48px; padding: 0 18px; }
+    .turn { display: flex; align-items: flex-start; padding: 0 18px; }
     .turn i { flex: 1; height: 8px; margin-top: 20px; background: currentColor; }
     .turn, .knee, .bar-line, .drop { color: var(--sand-vivid); transition: color .35s ease; }
     .ahead.turn, .ahead > .knee, .ahead > .bar-line, .ahead .drop { color: var(--viz-grid); }
-    .knee { display: block; width: 36px; height: 48px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 8; }
+    .knee { width: 36px; height: 48px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 8; }
     @media print { .leg::after { clip-path: none; } .turn, .knee, .bar-line, .drop { color: var(--sand-vivid) !important; } }
     /* a station: a ring on the line, filled when it is the one you are at */
     .stop { position: relative; }
@@ -381,9 +381,9 @@
     }
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px;
       justify-self: start; text-align: center; color: var(--on-bar); }
-    .brand .logo { display: block; width: 150px; height: auto; transition: width .22s ease; }
-    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.4;
-      color: var(--on-bar); max-height: 20px; overflow: hidden;
+    .brand .logo { width: 150px; height: auto; transition: width .22s ease; }
+    .brand small { font-weight: 500; font-size: 12px; line-height: 1.4;
+      max-height: 20px; overflow: hidden;
       transition: max-height .22s ease, opacity .22s ease; }
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; }
     html.scrolled .brand { gap: 0; }
@@ -392,7 +392,7 @@
     .mast-space { height: calc(86px + var(--top)); }
     /* the bar's own links and button sit at 44px: the body's line height made them 52px,
        and the call to action set the height of the bar once it had compacted */
-    header nav.site a, header .btn { line-height: 1.4; }
+    header nav.site a, header .btn { line-height: 1.4; white-space: nowrap; }
 
     nav.site { display: flex; align-items: center; justify-content: center; gap: 4px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
@@ -401,32 +401,44 @@
       padding: 12px 20px; cursor: pointer; font-family: var(--sans);
       --edge: transparent; --fill: transparent;
     }
-    nav.site a { color: var(--on-bar); --ring: var(--sand-vivid); }
+    nav.site a { position: relative; color: var(--on-bar); --ring: var(--sand-vivid); font-size: 16px; font-weight: 600; }
+    /* where you are: the line's own station, small, under the name */
+    nav.site a::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
+      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+    nav.site a[aria-current]::after { transform: scale(1); }
     @media (hover: hover) {
-      nav.site a:hover { color: var(--sand-vivid); text-decoration: underline;
-        text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+      nav.site a:hover { color: var(--sand-vivid); }
     }
     .bar-actions .btn.primary { --ring: var(--on-bar); }
     .brand:focus-visible, .menu a:focus-visible, .menu summary:focus-visible {
       outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
-    /* the phone menu hangs from the bar and is the bar's own black */
+    /* the phone menu hangs from the bar and is the bar's own black. It is the page's
+       line again: a station for each section, the one being read filled, and the
+       line runs into the button that opens WhatsApp */
     .menu { display: none; }
-    .menu summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
-      color: var(--sand-vivid); cursor: pointer; list-style: none; }
+    /* the icon ends where the page's content does, not where its 44px target does */
+    .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px;
+      color: var(--sand-vivid); cursor: pointer; list-style: none; border-radius: 8px; }
     .menu summary::-webkit-details-marker { display: none; }
     .menu .shut, .menu[open] .open { display: none; }
     .menu[open] .shut { display: block; }
-    .menu .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
+    .menu summary .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
     /* it fills the screen below the bar: a shorter panel let the page show
        through beneath it */
     .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%);
-      height: calc(100dvh - 100%); background: var(--tint-strong); padding: 0 var(--side) calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto;
-      overscroll-behavior: contain; }
-    .menu nav a { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      min-height: 56px; border-top: 1px solid var(--on-bar-fill);
-      color: var(--on-bar); font-size: 20px; font-weight: 800; line-height: 1.4; }
-    .menu nav small { color: var(--sand-vivid); font-size: 14px; font-weight: 600; }
+      height: calc(100dvh - 100%); background: var(--tint-strong); padding: 16px var(--side) calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto;
+      overscroll-behavior: contain; animation: arrive .2s ease-out; }
+    .menu .stop { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      min-height: 64px; color: var(--on-bar); font-size: 22px; font-weight: 700; line-height: 1.4; }
+    .menu .leg::before, .menu .leg::after { top: 32px; }   /* from the first station, not from the bar */
+    .menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
+    .menu .stop[aria-current]::before { background: var(--sand-vivid); }
+    .menu small { color: var(--on-bar-bd); font-size: 14px; font-weight: 500; }
+    .menu .end { margin-top: 24px; --ring: var(--on-bar); }
+    .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
+    .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: 14px; }
+    @keyframes arrive { from { opacity: 0; } }
 
     /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
@@ -470,7 +482,7 @@
     .hero .inner { max-width: 1020px; margin: 0 auto; }
     .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(34px, 10.8vw, 120px); font-weight: 800; line-height: 1.35; }
     .hero h1 .en { display: block; margin-top: 12px; font-size: clamp(18px, 2.4vw, 32px); font-weight: 600;
-      line-height: 1.4; color: var(--muted); unicode-bidi: isolate; text-align: right; }
+      line-height: 1.4; color: var(--muted); text-align: right; }
     .hero .lead { margin: 12px 0 0; padding-inline-start: var(--rail); max-width: 720px; color: var(--muted); font-size: clamp(18px, 1.7vw, 22px); line-height: 1.8; }
     .start { padding-block: 40px 24px; }
     /* the line begins in the middle of its first station */
@@ -492,26 +504,26 @@
        every platform (and a different colour), so the page looked different on
        every device. */
     .ic { width: 20px; height: 20px; flex: none; stroke: var(--text); color: var(--text); fill: none;
-      stroke-width: calc(38.4px / 20); stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.22em; }
+      stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
     .ic.sm { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
     .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     /* an icon sits in a station of its own: a black disc, the mark in amber */
     .tile { width: 38px; height: 38px; background: var(--tint-strong);
       display: grid; place-items: center; flex: none; transition: background .22s ease; }
-    .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); width: 20px; height: 20px; }
+    .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
     /* what each service covers, in words with room between them */
     ul.feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
-    ul.feats li { font-size: 16px; font-weight: 700; }
+    ul.feats li { font-weight: 700; }
 
     /* ═══════ rows: the stations you can open ═══════
        A native <details> per service: tap to open, no script, and it prints and
        reads without one. The station fills when its row is open. */
-    .row summary { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0;
+    .row summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0;
       cursor: pointer; list-style: none; border-radius: 8px; }
     .row summary::-webkit-details-marker { display: none; }
     .row[open] summary::before { background: var(--text); }
-    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 700; }
-    .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
+    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; }
+    .row summary small { color: var(--muted); font-size: 14px; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .row[open] .chev { transform: rotate(90deg); }
     /* a row opens at a pace the eye can follow, and the line stretches with it. A
@@ -522,7 +534,7 @@
       .row[open]::details-content { height: auto; }
     }
     .row .body { padding: 0 0 32px; display: grid; gap: 12px 32px; }
-    .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .row .body p { margin: 0; color: var(--muted); line-height: 1.75; }
     .row .scene { order: 9; margin-top: 8px; }
     .asks { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
 
@@ -531,7 +543,7 @@
        it, their names against the line. On a wide screen the crossing itself
        carries the stations: a process reads across once there is room. */
     .proc { display: flex; flex-direction: column; }
-    ol.flow { list-style: none; margin: 0; padding-block: 0; }
+    ol.flow { list-style: none; margin: 0; }
     ol.flow li { font-size: 18px; font-weight: 600; line-height: 1.4; }
     @media (max-width: 899px) {
       .proc .turn { order: -1; }
@@ -556,7 +568,6 @@
       .svc .body p { font-size: 20px; color: var(--text); }
       .svc .scene { order: 0; height: 220px; margin: 0; }
       .svc .scene .bar { stroke-width: 3.6px; }
-      @keyframes arrive { from { opacity: 0; } }
       /* the stations stand on the crossing, 24px below its top; the leg down the
          far side starts where the crossing's last corner ends */
       ol.flow { display: flex; margin-top: -35px; padding-inline: 56px; }
@@ -577,7 +588,7 @@
     /* the column is held at 100%: left to size itself, a name wider than it grew the
        column to one side and hung off centre, onto the next branch */
     .proj { --drop: 88px; position: relative; display: grid; grid-template: calc(var(--drop) + 20px) / 100%; align-content: start; justify-items: center;
-      text-align: center; color: var(--text); white-space: nowrap; }
+      text-align: center; white-space: nowrap; }
     .proj:nth-child(2n+1) { --drop: 168px; }
     .proj .knee { position: absolute; top: 0; left: calc(50% - 32px); }
     .drop { position: absolute; top: 47px; left: calc(50% - 4px); width: 8px; height: calc(var(--drop) - 47px); background: currentColor; }
@@ -585,7 +596,7 @@
       border-radius: 50%; border: 4px solid var(--text); background: var(--text); transition: background .3s ease, border-color .3s ease; }
     .proj h3 { grid-row: 2; margin: 0; font-size: 20px; font-weight: 800; }
     .proj p { grid-row: 3; margin: 0; color: var(--muted); font-size: 14px; text-wrap: nowrap; }
-    .proj .dom { grid-row: 4; margin-top: 4px; font-size: 14px; font-weight: 700; unicode-bidi: isolate; text-decoration: underline;
+    .proj .dom { grid-row: 4; margin-top: 4px; font-size: 14px; font-weight: 700; text-decoration: underline;
       text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
     /* real numbers only, all verifiable, each said once */
@@ -593,11 +604,11 @@
     .stat { min-width: 0; }
     .stat b { display: block; font-size: clamp(44px, 6vw, 64px); font-weight: 800; line-height: 1.35;
       direction: ltr; unicode-bidi: isolate; text-align: right; font-variant-numeric: tabular-nums; }
-    .stat span { display: block; color: var(--muted); font-size: 16px; line-height: 1.6; text-wrap: balance; }
+    .stat span { display: block; color: var(--muted); line-height: 1.6; text-wrap: balance; }
 
     /* what each tool is for, then its name: fifteen loose names said nothing */
     .cloud { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; margin: 0; }
-    .cloud dt { color: var(--muted); font-size: 16px; margin-bottom: 4px; }
+    .cloud dt { color: var(--muted); margin-bottom: 4px; }
     .cloud dd { margin: 0; display: grid; justify-items: start; }
     .tech { font-size: 18px; font-weight: 700; line-height: 1.75; direction: ltr; unicode-bidi: isolate; }
 
@@ -623,7 +634,7 @@
        the text keeps clear of it */
     .qform select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; }
     .qform .pick-chev { position: absolute; inset-inline-end: 16px; top: 35px; width: 16px; height: 16px;
-      transform: translateY(-50%) rotate(-90deg); color: var(--text); pointer-events: none; }
+      transform: translateY(-50%) rotate(-90deg); pointer-events: none; }
     /* the browser's default placeholder grey measured about 4.2:1 on these fields,
        under the 4.5:1 floor; --code-dim is 5.05:1 on --panel-2 */
     .qform ::placeholder { color: var(--code-dim); opacity: 1; }
@@ -632,10 +643,10 @@
     .qform input:focus, .qform select:focus, .qform textarea:focus { --edge: var(--ring);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
     .qform label { position: absolute; inset-inline-start: 16px; top: 16px; line-height: 1.4; color: var(--muted);
-      font-size: 14px; pointer-events: none; transition: top .18s ease, font-size .18s ease; }
+      font-size: 14px; pointer-events: none; transition: top .18s ease; }
     .qform input:focus + label, .qform input:not(:placeholder-shown) + label,
     .qform textarea:focus + label, .qform textarea:not(:placeholder-shown) + label,
-    .qform select + label { top: 4px; font-size: 14px; color: var(--muted); }
+    .qform select + label { top: 4px; }
     .qform [aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     .qform .hint { display: none; color: var(--danger); font-size: 14px; margin-top: 4px; }
     .qform [aria-invalid="true"] ~ .hint { display: block; }
@@ -654,11 +665,10 @@
     /* the contact channels, as on the live site: the value IS the content, so the
        bar wraps rather than cutting an address short */
     .channels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; }
-    .channel { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: var(--text); }
+    .channel { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; }
     .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: 1.5; }
-    .channel b { font-size: 16px; }
-    .channel span.v { color: var(--muted); font-size: 16px; direction: ltr; unicode-bidi: isolate;
-      text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .channel span.v { color: var(--muted); direction: ltr; unicode-bidi: isolate;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* ═══════ each service explained by a drawing ═══════
        Seven scenes in one idiom: a page whose content fills, a device that
@@ -668,8 +678,8 @@
        reduced-motion visitor, a print and a screenshot read the same
        explanation. */
     .scene { display: block; width: 100%; height: 136px;
-      background: var(--panel-2); stroke: var(--text); color: var(--text); fill: none;
-      stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
+      background: var(--panel-2); stroke: var(--text); fill: none;
+      stroke-width: 2.2; stroke-linecap: square; }
     /* the setting of each drawing is stroked in --border-input, 3.04:1 on the
        panel; in --border it measured 1.31:1 and half the picture was barely there */
     .scene .soft { stroke: var(--border-input); }
@@ -724,8 +734,8 @@
     .callfab.away { opacity: 0; transform: translateY(16px); pointer-events: none;
       transition: opacity .22s ease, transform .22s cubic-bezier(.2,.7,.3,1); }
     .callfab .ic { stroke: var(--sand-vivid); color: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
-    .callfab b { font-size: 14px; font-weight: 800; line-height: 1.25; display: block; }
-    .callfab span { font-size: 14px; color: var(--on-bar); display: block; }
+    .callfab b { font-weight: 800; line-height: 1.25; display: block; }
+    .callfab span { font-size: 14px; display: block; }
     /* the sections fill the whole column, so the pill has only the margin beside
        it: its second line goes when the margin is narrow */
     @media (max-width: 1519px) { .callfab .fabtext > span { display: none; } }
@@ -783,7 +793,7 @@
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px));
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     .base .made { display: inline-flex; align-items: center; gap: 6px; }
-    .base .top { display: inline-flex; align-items: center; gap: 6px; color: var(--text);
+    .base .top { display: inline-flex; align-items: center; gap: 6px; 
       font-weight: 700; padding: 6px 16px; transition: transform .18s ease; }
     @media (hover: hover) {
       .base .top:hover { --edge: var(--text); transform: translateY(-2px); }
@@ -806,7 +816,6 @@
       header .brand small { display: none; }
       .brand .logo { width: 164px; }
       html.scrolled .brand .logo { width: 140px; }
-      .bar-actions .btn { white-space: nowrap; }
       .menu { display: block; }
       html:has(.menu[open]) { overflow: hidden; }
       html:has(.menu[open]) .callfab { display: none; }
@@ -855,7 +864,12 @@
     /* tablets: the bar keeps its three zones, with a smaller mark and tighter links */
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 128px; }
-      nav.site a { padding: 12px; }
+      nav.site a { padding-inline: 12px; }
+    }
+    /* and tighter again just above a phone, where the service pages carry two buttons */
+    @media (min-width: 641px) and (max-width: 760px) {
+      header { column-gap: 12px; }
+      nav.site a { padding-inline: 8px; }
     }
 
     /* the narrowest phones: logo, action and menu still on one line */
@@ -871,10 +885,13 @@
     /* A visitor who asks the OS for less motion gets none of it, and the whole
        line in amber: the script leaves --go alone. */
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after, *::details-content {
+      *, *::before, *::after {
         animation: none !important;
         transition: none !important;
       }
+      /* on its own: a browser that does not know this selector drops the rule it is in,
+         and listed above it would take the whole of reduced motion with it */
+      .row::details-content { transition: none; }
       html { scroll-behavior: auto; }
     }
   </style>
@@ -944,6 +961,7 @@
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="#services">خدماتنا</a>
+      <a href="#process">كيف نعمل</a>
       <a href="#work">أعمالنا</a>
     </nav>
     <div class="bar-actions">
@@ -953,10 +971,15 @@
       <details class="menu">
         <summary aria-label="القائمة"><svg class="ic open" aria-hidden="true"><use href="#i-menu-s"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close-s"/></svg></summary>
         <nav aria-label="أقسام الصفحة">
-          <a href="#services">خدماتنا <small dir="ltr">Services</small></a>
-          <a href="#process">كيف نعمل <small dir="ltr">Process</small></a>
-          <a href="#own">مشاريعنا الخاصة <small dir="ltr">Our own</small></a>
-          <a href="#contact">تواصل معنا <small dir="ltr">Contact</small></a>
+          <div class="leg last">
+            <a class="stop" href="#services">خدماتنا <small dir="ltr">Services</small></a>
+            <a class="stop" href="#process">كيف نعمل <small dir="ltr">Process</small></a>
+            <a class="stop" href="#own">مشاريعنا الخاصة <small dir="ltr">Our projects</small></a>
+            <a class="stop" href="#why">لماذا المهلب كود <small dir="ltr">Why us</small></a>
+            <a class="stop" href="#contact">تواصل معنا <small dir="ltr">Contact</small></a>
+            <a class="btn primary end" href="https://wa.me/96565894110"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> راسلنا على واتساب</a>
+          </div>
+          <p class="also"><a href="https://instagram.com/almuhallab.code" dir="ltr">@almuhallab.code</a><a href="mailto:hello@almuhallab-code.com" dir="ltr">hello@almuhallab-code.com</a></p>
         </nav>
       </details>
     </div>
@@ -1486,6 +1509,28 @@
       apply();
     })();
 
+    /* The bar says where the reader is. A section is being read once its top has
+       passed two fifths of the screen; at the foot of the page it is the last one. */
+    (function () {
+      var links = [].slice.call(document.querySelectorAll("nav.site a, .menu .stop")), waiting = false;
+      var home = links.map(function (a) { var t = document.querySelector(a.getAttribute("href")); return t.closest("section") || t; });
+      function look() {
+        waiting = false;
+        var foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8, here = null, low = -1e9;
+        home.forEach(function (el) {
+          var top = el.getBoundingClientRect().top;
+          if ((foot || top <= innerHeight * .4) && top > low) { low = top; here = el; }
+        });
+        links.forEach(function (a, i) {
+          if (home[i] === here) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+        });
+      }
+      function ask() { if (!waiting) { waiting = true; requestAnimationFrame(look); } }
+      addEventListener("scroll", ask, { passive: true });
+      addEventListener("resize", ask);
+      look();
+    })();
+
     /* The line fills in amber as far as the reader has come: each stretch is told
        how much of it is above a mark two thirds down the screen, and a corner
        turns once the mark reaches it. At the foot of the page the line is whole.
@@ -1493,7 +1538,7 @@
     (function () {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       document.documentElement.classList.add("motion");
-      var parts = [].slice.call(document.querySelectorAll(".leg, .turn")), waiting = false;
+      var parts = [].slice.call(document.querySelectorAll("main .leg, .hero .leg, .turn")), waiting = false;
       var stops = [].slice.call(document.querySelectorAll("main .stop, .proj"));
       function walk() {
         waiting = false;

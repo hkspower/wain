@@ -191,32 +191,40 @@
     .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background .18s ease, border-color .3s ease; }
     header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px; padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px; background: var(--tint-strong); transition: padding .22s ease; }
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-self: start; text-align: center; color: var(--on-bar); }
-    .brand .logo { display: block; width: 150px; height: auto; transition: width .22s ease; }
-    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.4; color: var(--on-bar); max-height: 20px; overflow: hidden; transition: max-height .22s ease, opacity .22s ease; }
+    .brand .logo { width: 150px; height: auto; transition: width .22s ease; }
+    .brand small { font-weight: 500; font-size: 12px; line-height: 1.4; max-height: 20px; overflow: hidden; transition: max-height .22s ease, opacity .22s ease; }
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; }
     html.scrolled .brand { gap: 0; }
     html.scrolled .brand .logo { width: 120px; }
     html.scrolled .brand small { max-height: 0; opacity: 0; }
     .mast-space { height: calc(86px + var(--top)); }
-    header nav.site a, header .btn { line-height: 1.4; }
+    header nav.site a, header .btn { line-height: 1.4; white-space: nowrap; }
     nav.site { display: flex; align-items: center; justify-content: center; gap: 4px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
     nav.site a, .btn { font-size: 14px; font-weight: 700; color: var(--text); padding: 12px 20px; cursor: pointer; font-family: var(--sans); --edge: transparent; --fill: transparent; }
-    nav.site a { color: var(--on-bar); --ring: var(--sand-vivid); }
+    nav.site a { position: relative; color: var(--on-bar); --ring: var(--sand-vivid); font-size: 16px; font-weight: 600; }
+    nav.site a::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+    nav.site a[aria-current]::after { transform: scale(1); }
     @media (hover: hover) {
-      nav.site a:hover { color: var(--sand-vivid); text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+      nav.site a:hover { color: var(--sand-vivid); }
     }
     .bar-actions .btn.primary { --ring: var(--on-bar); }
     .brand:focus-visible, .menu a:focus-visible, .menu summary:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
     .menu { display: none; }
-    .menu summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--sand-vivid); cursor: pointer; list-style: none; }
+    .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--sand-vivid); cursor: pointer; list-style: none; border-radius: 8px; }
     .menu summary::-webkit-details-marker { display: none; }
     .menu .shut, .menu[open] .open { display: none; }
     .menu[open] .shut { display: block; }
-    .menu .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
-    .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%); height: calc(100dvh - 100%); background: var(--tint-strong); padding: 0 var(--side) calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; }
-    .menu nav a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; border-top: 1px solid var(--on-bar-fill); color: var(--on-bar); font-size: 20px; font-weight: 800; line-height: 1.4; }
-    .menu nav small { color: var(--sand-vivid); font-size: 14px; font-weight: 600; }
+    .menu summary .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
+    .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%); height: calc(100dvh - 100%); background: var(--tint-strong); padding: 16px var(--side) calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+    .menu .stop { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; color: var(--on-bar); font-size: 22px; font-weight: 700; line-height: 1.4; }
+    .menu .leg::before, .menu .leg::after { top: 32px; }
+    .menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
+    .menu .stop[aria-current]::before { background: var(--sand-vivid); }
+    .menu small { color: var(--on-bar-bd); font-size: 14px; font-weight: 500; }
+    .menu .end { margin-top: 24px; --ring: var(--on-bar); }
+    .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
+    .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: 14px; }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; position: relative; overflow: hidden; }
     footer a:not(.top):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     main { max-width: 1060px; margin: 0 auto; padding: 0 var(--side) 80px; }
@@ -240,15 +248,15 @@
     .block { padding-top: 80px; }
     h2.section { font-size: clamp(32px, 5vw, 52px); font-weight: 800; margin: 0 0 4px; text-wrap: balance; }
     .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
-    .ic { width: 20px; height: 20px; flex: none; stroke: var(--text); color: var(--text); fill: none; stroke-width: calc(38.4px / 20); stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.22em; }
+    .ic { width: 20px; height: 20px; flex: none; stroke: var(--text); color: var(--text); fill: none; stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
     .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     .tile { width: 38px; height: 38px; background: var(--tint-strong); display: grid; place-items: center; flex: none; transition: background .22s ease; }
-    .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); width: 20px; height: 20px; }
-    .row summary { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; cursor: pointer; list-style: none; border-radius: 8px; }
+    .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
+    .row summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; cursor: pointer; list-style: none; border-radius: 8px; }
     .row summary::-webkit-details-marker { display: none; }
     .row[open] summary::before { background: var(--text); }
-    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 700; }
-    .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
+    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; }
+    .row summary small { color: var(--muted); font-size: 14px; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .row[open] .chev { transform: rotate(90deg); }
     @media (max-width: 899px) {
@@ -257,16 +265,15 @@
       .row[open]::details-content { height: auto; }
     }
     .row .body { padding: 0 0 32px; display: grid; gap: 12px 32px; }
-    .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .row .body p { margin: 0; color: var(--muted); line-height: 1.75; }
     .row .scene { order: 9; margin-top: 8px; }
     .btn.end { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; font-size: 20px; margin-inline-start: calc(-1 * var(--rail)); }
     .end .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .channels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; }
-    .channel { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; color: var(--text); }
+    .channel { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; }
     .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: 1.5; }
-    .channel b { font-size: 16px; }
-    .channel span.v { color: var(--muted); font-size: 16px; direction: ltr; unicode-bidi: isolate; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .scene { display: block; width: 100%; height: 136px; background: var(--panel-2); stroke: var(--text); color: var(--text); fill: none; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
+    .channel span.v { color: var(--muted); direction: ltr; unicode-bidi: isolate; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .scene { display: block; width: 100%; height: 136px; background: var(--panel-2); stroke: var(--text); fill: none; stroke-width: 2.2; stroke-linecap: square; }
     .scene .soft { stroke: var(--border-input); }
     footer { background: var(--panel-2); color: var(--muted); font-size: 14px; line-height: 1.8; }
     .fcols { max-width: 1060px; margin: 0 auto; padding: 56px var(--side) 40px; display: flex; flex-wrap: wrap; gap: 32px 24px; }
@@ -302,7 +309,6 @@
       header .brand small { display: none; }
       .brand .logo { width: 164px; }
       html.scrolled .brand .logo { width: 140px; }
-      .bar-actions .btn { white-space: nowrap; }
       .menu { display: block; }
       html:has(.menu[open]) { overflow: hidden; }
       .mast-space { height: calc(69px + var(--top)); }
@@ -324,36 +330,41 @@
     }
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 128px; }
-      nav.site a { padding: 12px; }
+      nav.site a { padding-inline: 12px; }
+    }
+    @media (min-width: 641px) and (max-width: 760px) {
+      header { column-gap: 12px; }
+      nav.site a { padding-inline: 8px; }
     }
     @media (max-width: 380px) {
       .brand .logo, html.scrolled .brand .logo { width: 124px; }
       .bar-actions .btn { padding: 12px 16px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after, *::details-content { transition: none !important; }
+      *, *::before, *::after { transition: none !important; }
+      .row::details-content { transition: none; }
       html { scroll-behavior: auto; }
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    .bar-actions .lang { --fill: transparent; --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
-    .menu nav button { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 0; border: 0; border-top: 1px solid var(--on-bar-fill); background: none; color: var(--sand-vivid); font: 800 20px var(--sans); cursor: pointer; }
+    .bar-actions .lang { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
+    .menu .also button { min-height: 44px; padding: 8px 24px; border: 1px solid var(--on-bar-bd); border-radius: 999px; background: none; color: var(--on-bar); font: 700 14px var(--sans); cursor: pointer; }
     @media (max-width: 640px) {
       .bar-actions .lang { display: none; }
     }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; list-style: none; font-size: 14px; color: var(--muted); }
     .hero .crumbs { padding-inline-start: var(--rail); }
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 700; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding: 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 700; }
     .hero h1 { font-size: clamp(32px, 9vw, 80px); }
     .leg > .scene { margin: 16px 0 8px; }
     .stops { margin: 16px 0 0; padding: 0; list-style: none; }
     .stops li { padding: 12px 0; }
     .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
-    .stops p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: 1.75; }
     .stops li::before { top: 26px; }
     .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
     .rows .row h3 { font-size: 18px; }
@@ -364,7 +375,6 @@
     @media (hover: hover) {
       .other a:hover { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 3px; text-underline-offset: 8px; }
     }
-    .chev.go { transform: none; }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     html[dir="ltr"] .hero h1 { text-align: left; }
   </style>
@@ -406,7 +416,8 @@
       <small><span class="ar-only">شركة برمجة وأنظمة</span><span class="en-only" lang="en">Software and systems company</span></small>
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
-      <a href="/#services"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
+      <a href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
+      <a href="/#process"><span class="ar-only">كيف نعمل</span><span class="en-only" lang="en">Process</span></a>
       <a href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Work</span></a>
     </nav>
     <div class="bar-actions">
@@ -415,12 +426,15 @@
       <details class="menu">
         <summary aria-label="القائمة · Menu"><svg class="ic open" aria-hidden="true"><use href="#i-menu-s"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close-s"/></svg></summary>
         <nav aria-label="أقسام الموقع">
-          <a href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a>
-          <a href="/#services"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
-          <a href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Work</span></a>
-          <a href="#how"><span class="ar-only">طريقة العمل</span><span class="en-only" lang="en">How we work</span></a>
-          <a href="#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
-          <button type="button" data-lang-swap>English</button>
+          <div class="leg last">
+            <a class="stop" href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a>
+            <a class="stop" href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
+            <a class="stop" href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Work</span></a>
+            <a class="stop" href="#how"><span class="ar-only">طريقة العمل</span><span class="en-only" lang="en">How we work</span></a>
+            <a class="stop" href="#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
+            <a class="btn primary end" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
+          </div>
+          <p class="also"><button type="button" data-lang-swap>English</button></p>
         </nav>
       </details>
     </div>

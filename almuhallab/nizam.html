@@ -145,7 +145,7 @@
     h1, h2, h3 { line-height: 1.4; }
 
     .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
-      stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.25em; }
+      stroke-linecap: square; vertical-align: -.25em; }
     /* ═══════ shape: a pill, a field, a station ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
        field with soft corners is filled in, a circle is a place on the line. A
@@ -160,7 +160,6 @@
     nav.site a, .btn { --round: 999px; }
     .ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; --round: 50%;
       background: var(--tint-strong); color: var(--sand-vivid); }
-    .ico .ic { width: 20px; height: 20px; }
 
     /* ═══════ the route: the company page's line, on the product's screens ═══════
        A leg is a stretch of the line down one side of its section; a stop is a
@@ -186,35 +185,35 @@
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
-    .brand h1 { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
-    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; }
+    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
-    nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
+    nav.site a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
       font-size: 14px; font-weight: 700; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); text-decoration: none;
       color: var(--on-bar); }
-    header .btn { --edge: var(--on-bar-bd); }
+    /* the last link's word ends where the page's content does */
+    nav.site a:last-child:not(.btn) { margin-inline-end: -16px; }
     @media (hover: hover) {
-      nav.site a:hover { --fill: var(--on-bar-fill); }
+      nav.site a:not(.btn):hover { color: var(--sand-vivid); }
     }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
     main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 32px var(--side) 56px; flex: 1; }
     /* a screen's name, in both languages */
-    h2.title { font-size: clamp(32px, 7vw, 48px); font-weight: 800; margin: 0 0 16px; }
+    h2.title { font-size: clamp(32px, 7vw, 48px); margin: 0 0 16px; }
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: 16px; font-weight: 600; }
     h2 { font-size: 24px; font-weight: 800; margin: 56px 0 12px; }
     .note { font-size: 14px; color: var(--muted); line-height: 1.8; margin: 8px 0 0; }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-      font-family: var(--sans); font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); cursor: pointer; text-decoration: none; }
+      font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
+      --edge: var(--border-input); color: var(--text); text-decoration: none; }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.danger { color: var(--danger); }
     .btn.sm { min-height: 36px; padding: 4px 16px; font-size: 12px; }
     .btn .ic { width: 16px; height: 16px; }
     /* a finger has no hover: the press itself has to answer */
     .btn:active { transform: scale(.98); }
-    .btn:disabled { opacity: .45; cursor: not-allowed; }
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
     }
@@ -263,10 +262,10 @@
        RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
        character and jumps to the other end of the number. */
     .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums;
-      white-space: nowrap; direction: ltr; unicode-bidi: isolate; text-align: right; }
+      white-space: nowrap; direction: ltr; text-align: right; }
     .tile .l { font-size: 14px; color: var(--muted); font-weight: 600; }
     /* «-1.1%» painted as «1.1%-»: a line with no letters in it takes its own direction */
-    .tile .sub { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.8; unicode-bidi: plaintext; text-align: right; }
+    .tile .sub { font-size: 12px; color: var(--muted); line-height: 1.8; unicode-bidi: plaintext; text-align: right; }
     .pos { color: var(--good); } .neg { color: var(--danger); }
 
     .table-wrap { overflow-x: auto; }
@@ -303,7 +302,7 @@
     .merge { max-width: 480px; margin: 24px 0 0; display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
     .merge .tile .n, .merge .tile .sub { text-align: center; }
     .merge .tile .l { font-weight: 700; }
-    .merge svg { grid-column: 1 / -1; display: block; width: 100%; height: auto; margin-top: 12px; }
+    .merge svg { grid-column: 1 / -1; width: 100%; margin-top: 12px; }
     .merge .sum { grid-column: 1 / -1; }
     .merge .sum .n { font-size: clamp(44px, 13vw, 64px); line-height: 1.3; }
     .merge .sum .l { font-size: 16px; }
@@ -318,7 +317,7 @@
     /* ═══════ a share against its cost ═══════
        The black mark is what was paid. A gain runs from it the way the page reads,
        to the left; a loss runs back. Every share is drawn to the same scale. */
-    .axis { display: block; width: 100%; max-width: 360px; height: 24px; color: var(--text); overflow: visible; }
+    .axis { display: block; width: 100%; max-width: 360px; height: 24px; overflow: visible; }
     .up .axis, .axis.up { color: var(--good); } .down .axis, .axis.down { color: var(--danger); }
     .axis .base { stroke: var(--viz-grid); stroke-width: 3; }
     .axis .run { stroke: currentColor; stroke-width: 7; }
@@ -351,8 +350,8 @@
     /* a form that is not always needed folds away under its own title: the
        records come first once there are any */
     .adder { margin-top: 32px; }
-    .adder summary { --round: 999px; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 8px 8px 20px;
-      padding-inline: 8px 20px; background: var(--panel-2); cursor: pointer; list-style: none; }
+    .adder summary { --round: 999px; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 20px;
+      padding-inline-start: 8px; background: var(--panel-2); cursor: pointer; list-style: none; }
     .adder summary::-webkit-details-marker { display: none; }
     .adder summary:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     .adder summary h2 { flex: 1; margin: 0; font-size: 18px; }
@@ -370,11 +369,11 @@
 
     /* a field that is wrong says so under itself, in Arabic */
     [aria-invalid="true"]:is(input, select) { --edge: var(--danger); --ring: var(--danger); }
-    .hint { color: var(--danger); font-size: 14px; font-weight: 600; line-height: 1.6; }
+    .hint { color: var(--danger); font-weight: 600; line-height: 1.6; }
     .start h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
     .check .btn { margin-top: 8px; }
     .who a { color: inherit; }
-    .acts { display: flex; gap: 12px; direction: rtl; }
+    .acts { display: flex; gap: 12px; }
     .assign { flex-direction: row; align-items: center; gap: 8px; flex: none; }
     .assign select { width: auto; height: 36px; padding-block: 4px; font-size: 14px; }
     #toast button { min-height: 44px; margin-block: -12px; padding: 0 12px; border: 0; background: none; color: var(--sand-vivid);
@@ -433,8 +432,8 @@
     fieldset label.total {
       grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between;
       gap: 16px; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;
-      font-size: 14px; color: var(--text);
-    }
+      color: var(--text);
+}
     fieldset label.total input { max-width: 220px; font-weight: 800; --fill: var(--panel-3); }
     fieldset label.total.grand { border-top-width: 2px; border-top-color: var(--text); }
     @media (max-width: 640px) {
@@ -445,7 +444,7 @@
     #xbrl-form { margin-top: 24px; }
     fieldset { min-width: 0; border: 0; padding: 0;
       margin: 0 0 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-    legend { width: 100%; font-size: 20px; font-weight: 800; color: var(--text); padding: 0 0 12px; --at: 16px; }
+    legend { width: 100%; font-size: 20px; font-weight: 800; padding: 0 0 12px; --at: 16px; }
 
     .check { padding: 12px 16px; font-size: 14px; line-height: 1.85; margin: 12px 0; }
     .check.ok { --edge: var(--good); color: var(--good); }
@@ -470,7 +469,7 @@
     .order .todo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .order .who b { display: block; font-size: 18px; }
     .order .who > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
-    .order .who .ic { width: 14px; height: 14px; color: var(--muted); }
+    .order .who .ic { width: 14px; height: 14px; }
     .order .amount { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
     @media (max-width: 900px) {
       .order { grid-template-columns: minmax(0, 1fr) auto; }
@@ -485,14 +484,13 @@
     .soc { border-top: 1px solid var(--viz-grid); padding: 20px 0; display: flex; flex-direction: column; gap: 8px; }
     .soc:first-child { border-top: 0; }
     .soc .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .soc .head b { font-size: 16px; }
     .soc .head .btn { margin-inline-start: auto; }
-    .soc .val { font-weight: 700; color: var(--text); direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
+    .soc .val { font-weight: 700; direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
     .soc p { margin: 0; font-size: 14px; line-height: 1.85; white-space: pre-line; }
     .soc .tags { font-size: 14px; color: var(--muted); line-height: 1.9; }
     /* Only a Latin run gets the mono, LTR treatment. Arabic hashtags set that
        way came out stretched with the # on the wrong side. */
-    .soc .tags.ltr { direction: ltr; unicode-bidi: isolate; text-align: start; font-family: var(--mono); }
+    .soc .tags.ltr { font-family: var(--mono); }
     /* A Latin measurement inside an Arabic sentence or cell: without an
        isolate, «1200×630» reads back as «630×1200» — a different size. */
     .ltr { direction: ltr; unicode-bidi: isolate; }
@@ -502,12 +500,12 @@
     /* the link between modules, stated rather than implied */
     .flow { margin-top: 56px; }
     .flow h3 { margin: 0 0 8px; font-size: 20px; font-weight: 800; }
-    .flow .line { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; min-height: 56px; padding: 8px 0; font-size: 16px; }
+    .flow .line { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; min-height: 56px; padding: 8px 0; }
     .flow .src { font-weight: 800; }
     .flow .arrow, .flow .dst { color: var(--muted); }
-    .flow .val { margin-inline-start: auto; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+    .flow .val { margin-inline-start: auto; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
     /* when the line wraps, the amount takes its own full row */
-    @media (max-width: 640px) { .flow .val { margin-inline-start: 0; } .flow .val, .flow .dst { flex-basis: 100%; } .flow .arrow { display: none; } }
+    @media (max-width: 640px) { .flow .val, .flow .dst { flex-basis: 100%; } .flow .arrow { display: none; } }
 
     /* Printing a portfolio statement or a filing should yield the document, not
        the application: chrome, forms, filters and row actions come off the page,
@@ -516,8 +514,7 @@
       .topbar, nav.tabs, footer, #toast, .row, form, .adder, .start,
       button, .btn, .empty { display: none !important; }
       main { max-width: none; padding: 0; }
-      .tab { display: block !important; }          /* print what is on screen */
-      .tab:not(.on) { display: none !important; }
+          /* print what is on screen */
       .table-wrap { overflow: visible; }
       table { min-width: 0; }
       th, td { padding: 6px 8px; }
@@ -525,7 +522,6 @@
       .tile, .held, .trip { break-inside: avoid; }
       h2 { margin: 8px 0 6px; }
       h2.title { font-size: 22px; }
-      body { background: var(--bg); }
     }
   </style>
 <script>
@@ -585,13 +581,13 @@
 
   <div class="topbar">
     <header>
-      <div class="brand">
+      <a class="brand" href="nokhatha.html">
         <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
-        <div><h1>النظام الموحد</h1><small>النوخذة — صافي · XBRL · التوصيل</small></div>
-      </div>
+        <div><h1>النوخذة</h1><small>النظام الموحد</small></div>
+      </a>
       <nav class="site">
-        <a href="index.html" class="wide">← المهلب كود</a>
-        <a href="nokhatha.html" class="btn">النوخذة</a>
+        <a href="index.html" class="wide">المهلب كود</a>
+        <a href="nokhatha.html">الرئيسية</a>
       </nav>
     </header>
 
