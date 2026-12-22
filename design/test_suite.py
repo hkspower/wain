@@ -1053,6 +1053,14 @@ def home_checks(pg):
       return b.left >= n.right && b.top < n.bottom && n.top < b.bottom;
     })()""")
     check(S, "on a wide screen the logo leads the row with the nav beside it", beside)
+    # the links are centred on the page: the brand and the actions take equal
+    # side zones, so the middle zone sits on the centre line whatever their widths
+    off_centre = pg.evaluate("""(() => {
+      const n = document.querySelector('header nav.site').getBoundingClientRect();
+      return Math.abs((n.left + n.right) / 2 - innerWidth / 2);
+    })()""")
+    check(S, "on a wide screen the links sit on the page's centre line",
+          off_centre <= 2, f"{off_centre:.1f}px off centre")
     # the masthead is the site's one dark surface: fixed (it used to be sticky,
     # and a sticky bar in the flow pulled the page back as it compacted), black
     # to match the logo, with white text
@@ -3311,7 +3319,7 @@ def journey_checks(br):
     for w in (320, 360, 390):
         p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(80)
         bar[w] = p.evaluate("""(() => {
-          const b = ['header .logo', 'nav.site .btn', '.menu summary'].map(q =>
+          const b = ['header .logo', '.bar-actions .btn', '.menu summary'].map(q =>
             document.querySelector(q).getBoundingClientRect());
           return b[0].left >= b[1].right && b[1].left >= b[2].right && b[2].left >= 0
             && b[1].height <= 56 && document.documentElement.scrollWidth === innerWidth; })()""")

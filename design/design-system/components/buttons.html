@@ -30,12 +30,15 @@ nav.site a, .btn, .flowmap, .fnode, .card.proj, .chip, ul.feats li, .tech, .chan
         var(--fill); }
 nav.site a:focus-visible, .btn:focus-visible, .card.proj:focus-visible, .channel:focus-visible, .base .top:focus-visible {
       outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
+/* the bar's own links and button sit at 44px: the body's line height made them 52px,
+       and the call to action set the height of the bar once it had compacted */
+    header nav.site a, header .btn { line-height: 1.4; }
 nav.site a, .btn {
       font-size: 14px; font-weight: 600; color: var(--text);
       padding: 12px 16px; cursor: pointer; font-family: var(--sans);
       --edge: transparent; --fill: transparent;
     }
-nav.site .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); --ring: var(--text); color: var(--tint-strong); font-weight: 800; }
+.bar-actions .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); --ring: var(--text); color: var(--tint-strong); font-weight: 800; }
 .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
 .btn.outline { --edge: var(--border-input); --fill: var(--bg); }
 .btn:hover { opacity: .88; }
@@ -47,11 +50,10 @@ nav.site .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); --
       min-height: 56px; min-width: 200px; font-size: 16px; font-weight: 800; will-change: transform; }
 .hero .btn.outline { --fill: transparent; --edge: var(--on-bar); --ring: var(--sand-vivid); color: var(--on-bar); }
 .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
-nav.site .btn { white-space: nowrap; }
-nav.site a:not(.btn) { display: none; }
+.bar-actions .btn { white-space: nowrap; }
 nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 .hero .actions .btn { flex: 1 1 0; min-width: 0; }
-nav.site .btn { padding: 12px; }
+.bar-actions .btn { padding: 12px; }
 .btn.danger { color: var(--danger); }
 .on-brown .btn.outline { background: transparent; border-color: #fff; color: #fff; }
 .on-brown .btn.primary { background: #fff; color: var(--tint-strong); }</style>

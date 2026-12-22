@@ -159,11 +159,18 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   `:root`. `theme-color` is the masthead brown `#6f3f1c` on every page so the
   browser chrome continues the bar — that is not a dark theme, and the page
   below the bar stays white. The suite fails if a dark override reappears.
-- **The masthead is a sticky brown bar on all four pages** (owner's request,
-  2026-07-31): the company page centres the mark above the wordmark and
-  shrinks the bar once scrolled (two thresholds — 60px down, 24px up — or a
-  bar that changes the page's height retriggers itself forever); the app
-  screens keep their row layout so nav and tabs stay in reach. On brown the
+- **The company page's masthead is one row in three zones** (owner's request,
+  2026-12-22, «make redisign header layout»): the brand at the start, the three
+  links centred on the page, and the actions (the call to action, and on phones
+  the menu) at the end. A `1fr auto 1fr` grid keeps the links on the centre line
+  whatever the other zones measure. The bar is 86px and shrinks to 62px once
+  scrolled (two thresholds — 60px down, 24px up — or a bar that changes the
+  page's height retriggers itself forever). Its links and button sit at 44px:
+  the body's line height made them 52px and set the height of the compacted bar.
+  The service pages carry the same structure, generated from
+  `design/service_pages.py`. The phone bar keeps logo, action and menu on one
+  line down to 320px. The app screens keep their own row layout so nav and tabs
+  stay in reach. On brown the
   ink inverts: white links, a **white pill** for the one call to action, and
   outlined white for logout — the brand red measures **1.6:1** on this brown
   and must never appear there. Set `color:#fff` on `.brand` itself, not only
@@ -379,7 +386,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 732 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 733 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

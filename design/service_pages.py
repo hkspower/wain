@@ -29,10 +29,10 @@ TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc
 OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    nav.site .lang { --fill: transparent; --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
+    .bar-actions .lang { --fill: transparent; --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
     .menu nav button { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 0; border: 0; border-top: 1px solid var(--on-bar-fill);
       background: none; color: var(--sand-vivid); font: 800 20px var(--sans); cursor: pointer; }
-    @media (max-width: 640px) { nav.site .lang { display: none; } }
+    @media (max-width: 640px) { .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; padding: 0; list-style: none; font-size: 14px; color: var(--on-bar-bd); }
@@ -140,20 +140,22 @@ def body(p):
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="/#services">{two(["خدماتنا", "Services"])}</a>
       <a href="/#work">{two(["أعمالنا", "Work"])}</a>
+    </nav>
+    <div class="bar-actions">
       <button class="btn lang" type="button" data-lang-swap>EN</button>
       <a class="btn primary" href="#contact">{two(["اطلب عرض", "Get a quote"])}</a>
-    </nav>
-    <details class="menu">
-      <summary aria-label="القائمة · Menu">{ic("menu-s", "open")}{ic("close-s", "shut")}</summary>
-      <nav aria-label="أقسام الموقع">
-        <a href="/">{two(["الرئيسية", "Home"])}</a>
-        <a href="/#services">{two(["خدماتنا", "Services"])}</a>
-        <a href="/#work">{two(["أعمالنا", "Work"])}</a>
-        <a href="#how">{two(["طريقة العمل", "How we work"])}</a>
-        <a href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
-        <button type="button" data-lang-swap>English</button>
-      </nav>
-    </details>
+      <details class="menu">
+        <summary aria-label="القائمة · Menu">{ic("menu-s", "open")}{ic("close-s", "shut")}</summary>
+        <nav aria-label="أقسام الموقع">
+          <a href="/">{two(["الرئيسية", "Home"])}</a>
+          <a href="/#services">{two(["خدماتنا", "Services"])}</a>
+          <a href="/#work">{two(["أعمالنا", "Work"])}</a>
+          <a href="#how">{two(["طريقة العمل", "How we work"])}</a>
+          <a href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
+          <button type="button" data-lang-swap>English</button>
+        </nav>
+      </details>
+    </div>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
   <section class="hero">
