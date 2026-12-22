@@ -41,30 +41,22 @@ const MANIFEST = join(ROOT, "public/voice/manifest.json");
 let problems = 0;
 
 /* ── what should exist ───────────────────────────────────────────────────────
-   Asked of the generator rather than re-derived here. `--dry-run` needs no API
+   Asked of the generator rather than re-derived here. `--lines` needs no API
    key and prints exactly the lines it would record, so the expected set cannot
    drift from the thing that produces it — which a second copy of the line
    builder in this file certainly would. */
 let expected;
 try {
-  const out = execFileSync("node", ["scripts/gen-voice.mjs", "--dry-run"], {
+  expected = JSON.parse(execFileSync("node", ["scripts/gen-voice.mjs", "--lines"], {
     cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-  });
-  expected = {};
-  let persona = null;
-  for (const line of out.split("\n")) {
-    const head = line.match(/^=== (\w+) \((\d+) clips\) ===/);
-    if (head) { persona = head[1]; expected[persona] = new Set(); continue; }
-    const clip = line.match(/^ {2}([\w-]+):/);
-    if (clip && persona) expected[persona].add(clip[1]);
-  }
+  }));
 } catch (e) {
   console.error("  ✗ could not ask gen-voice what it would record:", e.message);
   process.exit(1);
 }
 
 const personas = Object.keys(expected);
-const want = personas.reduce((n, p) => n + expected[p].size, 0);
+const want = personas.reduce((n, p) => n + Object.keys(expected[p]).length, 0);
 
 console.log("\n── صوت وين: what is actually recorded ──");
 
@@ -116,6 +108,23 @@ if (empty.length) {
   console.log(`  ✗ ${empty.length} clip file(s) are too small to be audio:`);
   for (const m of empty.slice(0, 8)) console.log(`      ${m}`);
   problems += empty.length;
+}
+
+/* ── and it must say the sentence that is on the screen ─────────────────────
+   A recording outlives an edit: change a line in voice-lines.ts or a place's
+   best time, and she would go on saying the old one aloud over the new one in
+   writing. gen-voice re-records a changed line by itself, but clips brought in
+   by voice:import are committed and nothing remakes them, so this is what
+   notices. */
+const outdated = Object.keys(clips).filter((id) => {
+  const cut = id.indexOf("/");
+  return expected[id.slice(0, cut)]?.[id.slice(cut + 1)] !== manifest.texts?.[id];
+});
+if (outdated.length) {
+  console.log(`  ✗ ${outdated.length} clip(s) say a sentence the site no longer writes: ` +
+    outdated.slice(0, 5).join(", "));
+  console.log("    Record the new sentence and run: npm run voice:import -- <folder>");
+  problems += outdated.length;
 }
 
 /* ── how loud is she, actually ─────────────────────────────────────────────
@@ -233,29 +242,23 @@ if (have > 0) {
 /* ── coverage ─────────────────────────────────────────────────────────────── */
 const pct = want === 0 ? 0 : Math.round((have / want) * 100);
 console.log(`  ${have} of ${want} lines recorded (${pct}%)` +
-  personas.map((p) => `\n      ${p}: ${expected[p].size} lines`).join(""));
+  personas.map((p) => `\n      ${p}: ${Object.keys(expected[p]).length} lines`).join(""));
 
 if (have === 0) {
   console.log("\n  ⚠ شوق has NO recorded voice. Every spoken line falls back to the");
   console.log("    browser's own Arabic synthesiser — which works, and does not sound");
   console.log("    like her. Nothing else in the build reports this, which is why this");
   console.log("    check exists.");
-  console.log("\n    The blocker that used to sit here is gone. شوق pointed at a LIBRARY");
-  console.log("    voice the workspace does not own, so every call answered");
-  console.log("    voice_not_found and no clip could ever be made. She is on Talya now");
-  console.log("    (ar-omani, female, young) — a real workspace voice, verified by");
-  console.log("    generating her greeting through it.");
-  console.log("\n    What is left is the API key, and it is not in this repository:");
-  console.log("      ELEVENLABS_API_KEY=… npm run voice:sample   # one call, then listen");
-  console.log("      ELEVENLABS_API_KEY=… node scripts/gen-voice.mjs");
-  console.log("    The generator levels the set on the way out, so nothing else is owed.");
+  console.log("\n    Two ways to record her (docs/voice-setup.md):");
+  console.log("      ELEVENLABS_API_KEY=… node scripts/gen-voice.mjs   # with a key");
+  console.log("      npm run voice:import -- <folder>                  # takes from the connector");
 } else if (have < want) {
   // `persona/key`, which is how gen-voice writes the manifest and how speak()
   // looks a clip up. Comparing the bare key against those never matched, so a
   // half-recorded library reported every line as missing — «276 will fall
   // back» printed directly under «7 of 276 recorded».
   const short = [];
-  for (const p of personas) for (const k of expected[p]) if (!(`${p}/${k}` in clips)) short.push(`${p}/${k}`);
+  for (const p of personas) for (const k of Object.keys(expected[p])) if (!(`${p}/${k}` in clips)) short.push(`${p}/${k}`);
   console.log(`  ⚠ ${short.length} line(s) will fall back to the browser voice, e.g. ` +
     short.slice(0, 4).join(", "));
 }

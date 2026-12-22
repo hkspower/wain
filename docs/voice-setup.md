@@ -399,6 +399,20 @@ voice — with the recording winning, because the clip path takes priority
 whenever clips exist. `--force` still re-renders everything, but you should no
 longer need it for a copy change.
 
+### Without a key: takes from the connector
+
+Where `api.elevenlabs.io` is out of reach the takes can be made through the
+ElevenLabs connector and filed with `npm run voice:import -- <folder>`. The
+folder holds the downloads and a `takes.json` naming the sentence each one
+says (the header of `scripts/import-voice.mjs` has the shape). It trims the
+silence at both ends, brings every take to one level, encodes at the library's
+64 kbps and writes the manifest.
+
+The connector takes no stability, style or speed, so these takes are at the
+voice's own defaults and the manifest says so (`settings: null`). Nothing can
+remake them from here either, so `audit:voice` fails when a sentence on the
+site no longer matches the one its clip was recorded from.
+
 ## 4. The CI route — retired on 7 October
 
 **Retired on 7 October.** The owner banned GitHub Actions for wain that day

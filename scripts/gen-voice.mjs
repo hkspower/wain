@@ -19,6 +19,7 @@
  *   node scripts/gen-voice.mjs            # generate missing and changed clips
  *   node scripts/gen-voice.mjs --force    # regenerate everything
  *   node scripts/gen-voice.mjs --dry-run  # print the lines, call nothing
+ *   node scripts/gen-voice.mjs --lines    # the same as JSON, in spoken form
  *   node scripts/gen-voice.mjs --ci       # exit 0 quietly when no key is set
  *
  * Start with --sample. The library is one paid call per line per persona, so its size follows the
@@ -38,7 +39,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
 const FORCE = args.has("--force");
-const DRY = args.has("--dry-run");
+const LINES = args.has("--lines");
+const DRY = LINES || args.has("--dry-run");
 const CI = args.has("--ci");
 const SAMPLE = args.has("--sample");
 
@@ -233,6 +235,15 @@ async function loadLines() {
 
 const { buildClipLines, forSpeech, PERSONAS, places } = await loadLines();
 const personaIds = Object.keys(PERSONAS);
+
+if (LINES) {
+  // After forSpeech: the exact string a clip is recorded from, which is what
+  // import-voice matches a take by and audit-voice checks a clip against.
+  const spoken = (p) =>
+    Object.fromEntries(Object.entries(buildClipLines(p, places)).map(([k, t]) => [k, forSpeech(t)]));
+  console.log(JSON.stringify(Object.fromEntries(personaIds.map((p) => [p, spoken(p)]))));
+  process.exit(0);
+}
 
 if (DRY) {
   for (const persona of personaIds) {

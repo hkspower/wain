@@ -20,6 +20,7 @@
     "test:shouq": "node tests/run-shouq.mjs",
     "test:widget-csp": "node tests/shouq-widget-csp.test.mjs",
     "voice:sample": "node scripts/gen-voice.mjs --sample",
+    "voice:import": "node scripts/import-voice.mjs",
     "voice:levels": "node scripts/gen-voice-levels.mjs",
     "voice:fixture": "node scripts/gen-voice-fixture.mjs",
     "audit:places": "node scripts/audit-places.mjs",
