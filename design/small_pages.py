@@ -54,7 +54,7 @@ def faces():
     return "".join(out).replace('url("fonts/', 'url("/fonts/')
 
 
-def style():
+def style(icon):
     return f"""  <style>
 {faces()}    html {{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light; }}
     /* the masthead's black, so the page it leads to opens under the same bar. Most
@@ -66,9 +66,8 @@ def style():
     h1, p {{ margin: 0; animation: late .2s .5s both; }}
     @keyframes late {{ from {{ opacity: 0; }} }}
     h1 {{ font-size: {token("t-name")}; font-weight: 700; }}
-    /* the line's own station */
-    h1::before {{ content: ""; display: block; box-sizing: border-box; width: 32px; height: 32px; margin: 0 auto 16px;
-      border-radius: 50%; border: 6px solid {token("text")}; background: {token("sand-vivid")}; }}
+    /* the mark of the place it leads to: the company's prompt, or النوخذة's anchor */
+    h1::before {{ content: ""; display: block; width: 56px; height: 56px; margin: 0 auto 16px; background: url("{icon}") center / 100% no-repeat; }}
     a {{ display: inline-block; padding: 8px 4px; color: inherit; font-weight: 700;
       text-decoration-color: {token("sand-vivid")}; text-decoration-thickness: 2px; text-underline-offset: 5px; }}
     a:focus-visible {{ outline: 3px solid {token("text")}; outline-offset: 2px; border-radius: 8px; }}
@@ -101,7 +100,7 @@ def page(path, title, to, says, link, why):
   <!-- {why} -->
   <script>location.replace({onward});</script>
   <meta http-equiv="refresh" content="0; url={to}" />
-{style()}
+{style(icon)}
 </head>
 <body>
   <h1>{html.escape(says)}</h1>

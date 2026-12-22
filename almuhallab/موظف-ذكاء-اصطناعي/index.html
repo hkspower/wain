@@ -164,12 +164,11 @@
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
-    nav.site a, .btn, .channel, .tile, .fbrand .logo, .channels, .other a { --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, .channels, .other a { --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text); border: var(--line) solid var(--edge); background: var(--fill); }
-    .channel:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; }
-    summary:focus-visible { outline: 3px solid var(--ring, var(--text)); outline-offset: 2px; }
+    nav.site a, .btn, .card, .tile, .fbrand .logo { --round: 20px; border-radius: var(--round); }
+    nav.site a, .btn, .card { --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text); border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn { --round: 999px; }
-    .channels, .other a { --round: 20px; }
+    .tile { --round: 50%; }
+    summary:focus-visible, .channel:focus-visible { outline: 3px solid var(--text); outline-offset: -5px; border-radius: 20px; }
     :root { --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
       
       --lh-head: 1.4;      
@@ -204,8 +203,8 @@
     }
     .btn:active { transform: scale(.97); }
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600; line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
-    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
-    nav.site a[aria-current]::after { transform: scale(1); }
+    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 20px; height: 3px; margin-left: -10px; background: var(--sand-vivid); transform: scaleX(0); transition: transform var(--fast) var(--ease); }
+    nav.site a[aria-current]::after { transform: scaleX(1); }
     @media (hover: hover) {
       nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); }
     }
@@ -217,23 +216,11 @@
     }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
-    .tile { --round: 50%; }
-    body { --x: 22px; --rail: 72px; }
-    .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
-    .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px; inset-inline-start: calc(var(--x) - 4px); }
-    .leg::before { margin-top: 1px; background: var(--viz-grid); }
-    .leg::after { --go: inherit; background: var(--sand-vivid); transform: scaleY(var(--go, 1)); transform-origin: top; }
-    .leg.last::before, .leg.last::after { bottom: 36px; }
-    @media print {
-      .leg::after { transform: none; }
-    }
-    .stop { position: relative; }
-    .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease), border-color var(--slow) var(--ease); }
     header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px; padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px; background: var(--tint-strong); transition: padding var(--fast) var(--ease); }
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-self: start; text-align: center; color: var(--on-bar); }
     .brand .logo { width: 150px; height: auto; transition: width var(--fast) var(--ease); }
     .brand small { font-weight: 500; font-size: var(--t-cap); line-height: var(--lh-head); max-height: 20px; overflow: hidden; transition: max-height var(--fast) var(--ease), opacity var(--fast) var(--ease); }
-    html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; }
+    html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; box-shadow: 0 1px var(--ord-4); }
     html.scrolled .brand { gap: 0; }
     html.scrolled .brand .logo { width: 120px; }
     html.scrolled .brand small { max-height: 0; opacity: 0; }
@@ -247,58 +234,63 @@
     .menu .shut, .menu[open] .open { display: none; }
     .menu[open] .shut { display: block; }
     .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
-    .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%); height: calc(100dvh - 100%); background: var(--tint-strong); padding: 16px var(--side) calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; }
-    .menu .stop { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; color: var(--on-bar); font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
-    .menu .leg::before, .menu .leg::after { top: 32px; }
-    .menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
-    .menu .stop[aria-current]::before { background: var(--sand-vivid); }
+    .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%); height: calc(100dvh - 100%); background: var(--tint-strong); padding: 8px var(--side) calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+    .menu .go { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; color: var(--on-bar); font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
+    .menu .go + .go { border-top: 1px solid var(--ord-4); }
+    .menu .go[aria-current] { color: var(--sand-vivid); }
     .menu small { color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
-    .menu .end { margin-top: 24px; }
+    .menu .send { margin-top: 24px; }
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: var(--t-small); }
     .btn.primary { position: relative; overflow: hidden; }
     footer a:not(.top):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
-    @media (hover: hover) {
-      .row summary:hover::before { background: var(--sand-vivid); }
-      .channel:hover { background: var(--panel-2); }
-      .channel:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); }
-    }
     .hero { padding: 56px var(--side) 0; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
-    .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(34px, 10.8vw, 120px); }
-    .hero .lead { margin: 12px 0 0; padding-inline-start: var(--rail); max-width: 720px; color: var(--muted); font-size: clamp(19px, 1.7vw, 22px); line-height: var(--lh-text); }
-    .start { padding-block: 40px 24px; }
-    .leg.first::before, .leg.first::after { top: 58px; }
-    .start .stop { font-size: var(--t-name); line-height: 36px; }
-    .start .stop::before { width: 32px; height: 32px; margin-top: -16px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); border-width: 5px; background: var(--sand-vivid); }
+    .hero h1 { margin: 0; font-size: clamp(38px, 11.4vw, 66px); }
+    .hero .lead { margin: 16px 0 0; max-width: 60ch; color: var(--muted); font-size: clamp(19px, 1.7vw, 21px); line-height: var(--lh-text); }
+    .duo { display: grid; gap: 24px; }
+    .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); padding: 24px 20px 20px; color: var(--on-bar); }
+    header, .term { -webkit-tap-highlight-color: transparent; }
+    .prompt { width: 1.1em; height: 1.1em; margin-inline-end: .3em; vertical-align: -.2em; fill: none; stroke: var(--sand-vivid); stroke-width: 2.8; }
+    .cur { display: inline-block; width: .46em; height: 1em; margin-inline-start: .2em; vertical-align: -.14em; background: var(--sand-vivid); }
+    .send { display: flex; gap: 12px; min-height: 64px; font-size: var(--t-name); }
+    .send .ic { --s: 24; }
+    .term .send:focus-visible { outline-color: var(--on-bar); }
+    .note { margin: 12px 0 0; color: var(--on-bar-bd); font-size: var(--t-cap); text-align: center; text-wrap: balance; }
     .block { padding-top: 80px; }
     h2.section { font-size: clamp(34px, 5vw, 54px); margin: 0 0 6px; }
-    .sub { max-width: 60ch; color: var(--muted); margin: 0 0 32px; font-size: var(--t-lead); line-height: var(--lh-text); }
-    .tile { width: 40px; height: 40px; background: var(--tint-strong); color: var(--sand-vivid); display: grid; place-items: center; flex: none; transition: background var(--fast) var(--ease); }
+    .sub { max-width: 60ch; color: var(--muted); margin: 0 0 24px; font-size: var(--t-lead); line-height: var(--lh-text); }
+    .tile { width: 40px; height: 40px; background: var(--tint-strong); color: var(--sand-vivid); display: grid; place-items: center; flex: none; transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
     .tile .ic { --s: 22; }
-    .row summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; cursor: pointer; list-style: none; border-radius: 8px; }
-    .row summary::-webkit-details-marker { display: none; }
-    .row + .row { border-top: 1px solid var(--viz-grid); }
-    .row[open] summary::before { background: var(--text); }
-    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: var(--t-head); }
-    .row summary small { position: relative; top: .27em; color: var(--muted); font-size: var(--t-small); }
-    .row .chev { transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
-    .row[open] .chev { transform: rotate(90deg); }
-    @media (max-width: 899px) {
-      html { interpolate-size: allow-keywords; }
-      .row::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
-      .row[open]::details-content { height: auto; }
-    }
-    .row .body { padding: 0 0 32px; display: grid; gap: 12px 32px; }
-    .row .body p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
-    .btn.end { display: flex; gap: 12px; min-height: 72px; font-size: var(--t-name); margin-inline-start: calc(-1 * var(--rail)); }
-    .end .ic { --s: 24; }
-    .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 1px; margin-top: 32px; --fill: var(--viz-grid); overflow: hidden; }
-    .channel { --round: 0; min-width: 0; padding: 16px; display: flex; align-items: center; gap: 12px; background: var(--bg); transition: background var(--fast) var(--ease); }
+    summary { cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .scene { display: block; width: 100%; height: 136px; padding: 12px; border-bottom: 1px solid var(--viz-grid); background: var(--panel-2); stroke: var(--text); fill: none; stroke-width: 2.2; stroke-linecap: square; }
+    .scene .soft { stroke: var(--border-input); }
+    .scene .bar { fill: var(--sand-vivid); }
+    .scene .bar { vector-effect: non-scaling-stroke; stroke-width: 2px; }
+    .list { margin: 0; padding: 0 var(--in); list-style: none; }
+    .list > * { padding: 12px 0; }
+    .list > * + * { border-top: 1px solid var(--viz-grid); }
+    .steps { counter-reset: step; }
+    .steps > li { counter-increment: step; display: flex; align-items: center; gap: 16px; font-size: var(--t-lead); font-weight: 600; line-height: var(--lh-head); }
+    .steps > li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-size: var(--t-body); font-weight: 700; }
+    .channel { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .channel .chev { --s: 18; margin-inline-start: auto; color: var(--muted); }
     .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: var(--lh-head); }
-    .channel span.v { color: var(--muted); font-size: var(--t-small); direction: ltr; unicode-bidi: isolate; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .channel span.v { color: var(--muted); font-size: var(--t-small); direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+    @media (hover: hover) {
+      .channel:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); }
+    }
+    @media (min-width: 900px) {
+      .list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 24px 0; }
+      .list > * { padding: 0 20px; }
+      .list > * + * { border-top: 0; border-inline-start: 1px solid var(--viz-grid); }
+      .steps > li { flex-direction: column; align-items: flex-start; gap: 12px; padding-inline: 16px; font-size: var(--t-body); }
+      .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 56px; align-items: center; }
+      .duo h1 { font-size: clamp(52px, 6vw, 66px); }
+      .term { padding: 32px; }
+    }
     footer { background: var(--panel-2); color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
     .fcols { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 56px var(--side) 40px; display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
@@ -323,10 +315,9 @@
       .fcols nav a { padding: 12px 0; }
       .fcontact a { min-height: 44px; }
     }
-    :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(96px + var(--top)); }
+    :target, section[id], h2.section[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
     @media (max-width: 640px) {
-      body { --rail: 48px; }
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
       header .brand small { display: none; }
@@ -334,19 +325,17 @@
       html.scrolled .brand .logo { width: 140px; }
       .menu { display: block; }
       .bar-actions { gap: 0; }
+      .bar-actions > .btn { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
       html:has(.menu[open]) { overflow: hidden; }
       .mast-space { height: calc(69px + var(--top)); }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
-      .hero { padding-top: 40px; }
-      .row summary { min-height: 56px; }
-      .row h3 { font-size: var(--t-name); }
-      .row summary small { position: static; grid-row: 2; text-align: right; line-height: var(--lh-head); }
+      .hero { padding-top: 32px; }
       .fcols { gap: 32px 16px; padding-block: 40px 32px; }
       .fcols > div { flex: 1 1 calc(50% - 16px); }
       .fcols .fbrand { flex: 1 1 100%; }
       .base { flex-direction: column; gap: 4px; text-align: center; }
-      :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(80px + var(--top)); }
+      :target, section[id], h2.section[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 128px; }
@@ -366,8 +355,10 @@
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
-      .row::details-content { transition: none; }
       html { scroll-behavior: auto; }
+    }
+    @media print {
+      header, .term { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) {
@@ -375,42 +366,68 @@
     }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; list-style: none; font-size: var(--t-small); color: var(--muted); }
-    .hero .crumbs { padding-inline-start: var(--rail); }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 600; }
-    .hero h1 { font-size: clamp(34px, 9vw, 80px); }
-    .stops { margin: 16px 0 0; padding: 0; list-style: none; }
-    .stops li { padding: 12px 0; }
-    .stops li + li { border-top: 1px solid var(--viz-grid); }
-    .stops h3 { margin: 0; font-size: var(--t-name); }
-    .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: var(--lh-text); }
-    .stops li::before { top: 27px; }
-    .stops .no { position: absolute; top: 11px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 700; font-size: var(--t-small); }
-    @media (min-width: 900px) {
-      .what { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-auto-flow: dense; column-gap: 56px; align-items: start; }
-      .what > .section, .what > .sub { grid-column: 1 / -1; }
-      .what > .stops { grid-column: 1; }
-      .what > .chat { grid-column: 2; position: sticky; top: 96px; margin: 24px 0 0; }
+    .duo h1 { font-size: clamp(32px, 9.4vw, 48px); }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
+    .marks li { display: flex; align-items: center; gap: 6px; }
+    .marks .ic { --s: 18; }
+    .cells { --fill: var(--viz-grid); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
+    .cells li { padding: 20px 24px; background: var(--bg); }
+    .cells h3, .steps h3 { margin: 0 0 2px; font-size: var(--t-name); }
+    .cells p, .steps p { margin: 0; color: var(--muted); font-size: var(--t-body); font-weight: 400; line-height: var(--lh-text); }
+    .steps > li { align-items: flex-start; padding-block: 16px; }
+    @media (max-width: 640px) {
+      .cells li { padding: 16px; }
     }
-    .rows { margin-top: 16px; }
-    .rows .row h3 { font-size: var(--t-lead); }
-    .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 24px; }
-    .other a { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 16px; font-weight: 700; }
-    .other .nm { flex: 1; }
+    @media (min-width: 900px) {
+      .steps > li { padding: 0 20px; }
+    }
+    .faq { margin-top: 24px; padding: 0 var(--in); }
+    .faq details + details { border-top: 1px solid var(--viz-grid); }
+    .faq summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
+    .faq summary:focus-visible { outline-offset: 0; border-radius: 8px; }
+    .faq h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
+    .faq .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .faq [open] .chev { transform: rotate(90deg); }
+    .faq details p { margin: 0; padding-bottom: 20px; max-width: 70ch; color: var(--muted); line-height: var(--lh-text); }
+    html { interpolate-size: allow-keywords; }
+    .faq details::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
+    .faq details[open]::details-content { height: auto; }
+    @media (prefers-reduced-motion: reduce) {
+      .faq details::details-content { transition: none; }
+    }
+    .term h2 { margin: 0; font-size: clamp(26px, 2.4vw, 31px); }
+    .term .tip { margin: 8px 0 20px; color: var(--on-bar-bd); }
+    .contact { display: grid; gap: 12px; }
+    @media (min-width: 900px) {
+      .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
+      .term .tip { margin-bottom: 0; }
+    }
+    .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+    .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
+    .other .scene { grid-column: 1 / -1; height: 108px; }
+    .other .nm { display: flex; align-items: center; min-height: calc(2 * 1.4em + 24px); padding: 12px 16px; line-height: var(--lh-head); }
+    .other .chev { --s: 18; margin-inline-end: 16px; color: var(--muted); }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) {
-      .other a:hover { --fill: var(--panel-2); }
-      .other a:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); }
+      .other a:hover { --edge: var(--text); }
+    }
+    @media (max-width: 640px) {
+      .other a:first-child { grid-column: 1 / -1; }
+      .other a:first-child .scene { height: 176px; }
+    }
+    @media (min-width: 641px) {
+      .other { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .other .scene { height: 150px; }
     }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
-    html[dir="ltr"] .hero h1 { text-align: left; }
-    .chat { max-width: 560px; margin: 24px 0; display: flex; flex-direction: column; gap: 8px; }
-    .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; }
+    .chat { margin: 0; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+    .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; line-height: var(--lh-head); }
     .chat figcaption small { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
-    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: var(--lh-text); border-radius: 20px; }
+    .chat p { margin: 0; max-width: 85%; padding: 8px 16px; line-height: var(--lh-text); border-radius: 20px; }
     .chat .in { align-self: flex-end; background: var(--panel-2); }
     .chat .out { align-self: flex-start; background: var(--tint-strong); color: var(--on-bar); }
     .chat .done { color: var(--good); font-weight: 700; font-size: var(--t-small); }
@@ -434,14 +451,13 @@
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V5"/><circle cx="12" cy="3.7" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.3" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9Z"/></symbol>
     <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.25" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M12 17.5h8"/></symbol>
-    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.2 19.8l1-4.3L16 4.7a2.35 2.35 0 0 1 3.3 3.3L8.5 18.8Z"/><path d="M13.6 7.1l3.3 3.3"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.2h2"/></symbol>
+    <symbol id="i-prompt" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" d="M4 6l6 6-6 6M13 18h7"/></symbol>
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4.23 14.96A8.7 8.7 0 1 1 9.04 19.77L3.6 20.4Z"/><path fill="currentColor" stroke-width="0.87" d="M16.63 13.6L15.65 14.59C13.43 15.82 8.18 10.57 9.41 8.35L10.4 7.37L12.04 9.01L11.22 10C11.58 11.1 12.9 12.42 14 12.78L14.99 11.96Z"/></symbol>
   </svg>
   <a class="skip" href="#main"><span class="ar-only">تخطَّ إلى المحتوى</span><span class="en-only" lang="en">Skip to content</span></a>
@@ -452,8 +468,8 @@
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
-      <a href="/#process"><span class="ar-only">كيف نعمل</span><span class="en-only" lang="en">Process</span></a>
       <a href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Work</span></a>
+      <a href="/#process"><span class="ar-only">كيف نعمل</span><span class="en-only" lang="en">Process</span></a>
     </nav>
     <div class="bar-actions">
       <button class="btn lang" type="button" data-lang-swap>EN</button>
@@ -461,14 +477,12 @@
       <details class="menu">
         <summary aria-label="القائمة · Menu"><svg class="ic open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close"/></svg></summary>
         <nav aria-label="أقسام الموقع">
-          <div class="leg last">
-            <a class="stop" href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a>
-            <a class="stop" href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
-            <a class="stop" href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Work</span></a>
-            <a class="stop" href="#how"><span class="ar-only">طريقة العمل</span><span class="en-only" lang="en">How we work</span></a>
-            <a class="stop" href="#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
-            <a class="btn primary end" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
-          </div>
+          <a class="go" href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a>
+          <a class="go" href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
+          <a class="go" href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Our businesses</span></a>
+          <a class="go" href="#how"><span class="ar-only">طريقة العمل</span><span class="en-only" lang="en">How we work</span></a>
+          <a class="go" href="#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
+          <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
           <p class="also"><button class="btn" type="button" data-lang-swap>English</button></p>
         </nav>
       </details>
@@ -476,89 +490,121 @@
   </header>
   <div class="mast-space" aria-hidden="true"></div>
   <section class="hero">
-    <div class="inner">
-      <ol class="crumbs">
-        <li><a href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a></li>
-        <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
-        <li aria-current="page"><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></li>
-      </ol>
-      <h1><span class="ar-only">موظف ذكاء اصطناعي<br />يشتغل 24/7.</span><span class="en-only" lang="en">An AI employee<br />that never sleeps.</span></h1>
-      <p class="lead"><span class="ar-only">مو شات بوت بردود جاهزة. موظف مدرّب على منتجاتك وأسعارك وسياساتك، يرد بلهجة عملاءك، يجاوب على الأسئلة، ياخذ الطلب، ويحوّل الحالات الصعبة لك أنت.</span><span class="en-only" lang="en">Not a canned chatbot. An agent trained on your products, prices and policies — it answers in your customers&#x27; own dialect, takes the order, and hands the hard cases to you.</span></p>
-      <ul class="marks"><li><span class="ar-only">يرد 24/7</span><span class="en-only" lang="en">Answers 24/7</span></li><li><span class="ar-only">موقعك وواتساب</span><span class="en-only" lang="en">Your site and WhatsApp</span></li><li><span class="ar-only">عربي وإنجليزي</span><span class="en-only" lang="en">Arabic and English</span></li></ul>
-      <div class="leg first start"><b class="stop"><span class="ar-only">فكرتك</span><span class="en-only" lang="en">Your idea</span></b></div>
+    <div class="inner duo">
+      <div>
+        <ol class="crumbs">
+          <li><a href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a></li>
+          <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
+          <li aria-current="page"><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></li>
+        </ol>
+        <h1><span class="ar-only">موظف ذكاء اصطناعي<br />يشتغل 24/7.</span><span class="en-only" lang="en">An AI employee<br />that never sleeps.</span></h1>
+        <p class="lead"><span class="ar-only">مو شات بوت بردود جاهزة. موظف مدرّب على منتجاتك وأسعارك وسياساتك، يرد بلهجة عملاءك، يجاوب على الأسئلة، ياخذ الطلب، ويحوّل الحالات الصعبة لك أنت.</span><span class="en-only" lang="en">Not a canned chatbot. An agent trained on your products, prices and policies — it answers in your customers&#x27; own dialect, takes the order, and hands the hard cases to you.</span></p>
+        <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">يرد 24/7</span><span class="en-only" lang="en">Answers 24/7</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">موقعك وواتساب</span><span class="en-only" lang="en">Your site and WhatsApp</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">عربي وإنجليزي</span><span class="en-only" lang="en">Arabic and English</span></li></ul>
+      </div>
+      <figure class="card chat">
+        <figcaption><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bot"/></svg></span><span><span class="ar-only">موظف المتجر</span><span class="en-only" lang="en">Store agent</span><br /><small><span class="ar-only">يرد الحين</span><span class="en-only" lang="en">Online now</span> · <span class="ar-only">مثال</span><span class="en-only" lang="en">Example</span></small></span></figcaption>
+          <p class="in"><span class="ar-only">مرحبا، عندكم هذا القميص مقاس L بالأسود؟</span><span class="en-only" lang="en">Hi, do you have this shirt in L, in black?</span></p>
+          <p class="out"><span class="ar-only">هلا! إي متوفر مقاس L بالأسود. أضيفه لطلبك وأرسل لك رابط الدفع؟</span><span class="en-only" lang="en">Hi! Yes, L in black is in stock. Shall I add it to your order and send the payment link?</span></p>
+          <p class="in"><span class="ar-only">إي، ومتى يوصل؟</span><span class="en-only" lang="en">Yes please. When would it arrive?</span></p>
+          <p class="out"><span class="ar-only">يوصلك بكرة إن شاء الله. سجّلت طلبك وهذا رابط الدفع.</span><span class="en-only" lang="en">It arrives tomorrow. Your order is in, and here is the payment link.</span></p>
+        <span class="done"><span class="ar-only">انسجّل الطلب في نظامك</span><span class="en-only" lang="en">Order written to your system</span></span>
+      </figure>
     </div>
   </section>
   <main id="main">
-    <section class="leg what">
+    <section class="block">
       <h2 class="section"><span class="ar-only">مدرّب على نشاطك أنت، مو ردود عامة</span><span class="en-only" lang="en">Trained on your business, not generic answers</span></h2>
-      <figure class="chat">
-        <figcaption><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bot"/></svg></span><span><span class="ar-only">موظف المتجر</span><span class="en-only" lang="en">Store agent</span><br /><small><span class="ar-only">يرد الحين</span><span class="en-only" lang="en">Online now</span> · <span class="ar-only">مثال</span><span class="en-only" lang="en">Example</span></small></span></figcaption>
-        <p class="in"><span class="ar-only">مرحبا، عندكم هذا القميص مقاس L بالأسود؟</span><span class="en-only" lang="en">Hi, do you have this shirt in L, in black?</span></p>
-        <p class="out"><span class="ar-only">هلا! إي متوفر مقاس L بالأسود. أضيفه لطلبك وأرسل لك رابط الدفع؟</span><span class="en-only" lang="en">Hi! Yes, L in black is in stock. Shall I add it to your order and send the payment link?</span></p>
-        <p class="in"><span class="ar-only">إي، ومتى يوصل؟</span><span class="en-only" lang="en">Yes please. When would it arrive?</span></p>
-        <p class="out"><span class="ar-only">يوصلك بكرة إن شاء الله. سجّلت طلبك وهذا رابط الدفع.</span><span class="en-only" lang="en">It arrives tomorrow. Your order is in, and here is the payment link.</span></p>
-        <span class="done"><span class="ar-only">انسجّل الطلب في نظامك</span><span class="en-only" lang="en">Order written to your system</span></span>
-      </figure>
-      <ul class="stops">
-        <li class="stop"><h3><span class="ar-only">يرد على مدار الساعة</span><span class="en-only" lang="en">Answers 24/7</span></h3><p><span class="ar-only">ما يفوّت عميل يسأل الساعة 2 الفجر. رد فوري في كل وقت وكل يوم.</span><span class="en-only" lang="en">Never misses the customer asking at 2am. Instant replies, every hour of every day.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">يبيع فعلياً</span><span class="en-only" lang="en">Actually sells</span></h3><p><span class="ar-only">يشرح المنتج، يقارن الخيارات، يرشّح البديل المناسب، ويقفل الطلب بدل ما يكتفي بالرد.</span><span class="en-only" lang="en">Explains the product, compares options, recommends the right alternative and closes the order.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">عربي طبيعي</span><span class="en-only" lang="en">Natural Arabic</span></h3><p><span class="ar-only">يفهم العربية بمرونة ويرد بأسلوب طبيعي، وينتقل للإنجليزي تلقائياً إذا العميل كتب بالإنجليزي.</span><span class="en-only" lang="en">Understands and replies in Natural Arabic, and switches to English automatically when the customer does.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">واتساب والموقع</span><span class="en-only" lang="en">WhatsApp &amp; web</span></h3><p><span class="ar-only">نفس الموظف يشتغل على موقعك وعلى واتساب الأعمال بنفس المعرفة والأسلوب.</span><span class="en-only" lang="en">The same agent works on your site and on WhatsApp Business with identical knowledge and tone.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">يسجل ويحجز</span><span class="en-only" lang="en">Books and records</span></h3><p><span class="ar-only">ياخذ الحجز أو الطلب ويسجله في نظامك مباشرة، ويرسل لك تنبيه.</span><span class="en-only" lang="en">Takes the booking or order, writes it straight into your system and alerts you.</span></p></li>
-        <li class="stop"><h3><span class="ar-only">مفاتيحك محمية</span><span class="en-only" lang="en">Your keys stay safe</span></h3><p><span class="ar-only">كل الاتصالات تمر من خادم آمن — لا يظهر أي مفتاح في متصفح العميل إطلاقاً.</span><span class="en-only" lang="en">All calls route through a secure server — no API key is ever exposed in the customer&#x27;s browser.</span></p></li>
+      <ul class="card cells">
+        <li><h3><span class="ar-only">يرد على مدار الساعة</span><span class="en-only" lang="en">Answers 24/7</span></h3><p><span class="ar-only">ما يفوّت عميل يسأل الساعة 2 الفجر. رد فوري في كل وقت وكل يوم.</span><span class="en-only" lang="en">Never misses the customer asking at 2am. Instant replies, every hour of every day.</span></p></li>
+        <li><h3><span class="ar-only">يبيع فعلياً</span><span class="en-only" lang="en">Actually sells</span></h3><p><span class="ar-only">يشرح المنتج، يقارن الخيارات، يرشّح البديل المناسب، ويقفل الطلب بدل ما يكتفي بالرد.</span><span class="en-only" lang="en">Explains the product, compares options, recommends the right alternative and closes the order.</span></p></li>
+        <li><h3><span class="ar-only">عربي طبيعي</span><span class="en-only" lang="en">Natural Arabic</span></h3><p><span class="ar-only">يفهم العربية بمرونة ويرد بأسلوب طبيعي، وينتقل للإنجليزي تلقائياً إذا العميل كتب بالإنجليزي.</span><span class="en-only" lang="en">Understands and replies in Natural Arabic, and switches to English automatically when the customer does.</span></p></li>
+        <li><h3><span class="ar-only">واتساب والموقع</span><span class="en-only" lang="en">WhatsApp &amp; web</span></h3><p><span class="ar-only">نفس الموظف يشتغل على موقعك وعلى واتساب الأعمال بنفس المعرفة والأسلوب.</span><span class="en-only" lang="en">The same agent works on your site and on WhatsApp Business with identical knowledge and tone.</span></p></li>
+        <li><h3><span class="ar-only">يسجل ويحجز</span><span class="en-only" lang="en">Books and records</span></h3><p><span class="ar-only">ياخذ الحجز أو الطلب ويسجله في نظامك مباشرة، ويرسل لك تنبيه.</span><span class="en-only" lang="en">Takes the booking or order, writes it straight into your system and alerts you.</span></p></li>
+        <li><h3><span class="ar-only">مفاتيحك محمية</span><span class="en-only" lang="en">Your keys stay safe</span></h3><p><span class="ar-only">كل الاتصالات تمر من خادم آمن — لا يظهر أي مفتاح في متصفح العميل إطلاقاً.</span><span class="en-only" lang="en">All calls route through a secure server — no API key is ever exposed in the customer&#x27;s browser.</span></p></li>
       </ul>
     </section>
 
-    <section class="leg block" id="how">
+    <section class="block" id="how">
       <h2 class="section"><span class="ar-only">أربع مراحل واضحة</span><span class="en-only" lang="en">Four clear stages</span></h2>
       <p class="sub"><span class="ar-only">تعرف وين وصل مشروعك في أي وقت.</span><span class="en-only" lang="en">You always know where your project stands.</span></p>
-      <ol class="stops">
-        <li class="stop"><span class="no">1</span><h3><span class="ar-only">تدريب</span><span class="en-only" lang="en">Train</span></h3><p><span class="ar-only">نجمع منتجاتك وأسعارك وأسئلتك المتكررة وسياساتك ونبني منها معرفة الموظف.</span><span class="en-only" lang="en">We gather your products, prices, FAQs and policies and turn them into the agent&#x27;s knowledge base.</span></p></li>
-        <li class="stop"><span class="no">2</span><h3><span class="ar-only">ضبط الشخصية</span><span class="en-only" lang="en">Set the tone</span></h3><p><span class="ar-only">نحدد أسلوبه ولهجته وحدوده — وش يقول ووش ما يقول أبداً.</span><span class="en-only" lang="en">We set its tone, dialect and limits — what it may say, and what it must never say.</span></p></li>
-        <li class="stop"><span class="no">3</span><h3><span class="ar-only">ربط</span><span class="en-only" lang="en">Connect</span></h3><p><span class="ar-only">نربطه بموقعك وواتساب ونظام الطلبات، ونجرب معك سيناريوهات حقيقية.</span><span class="en-only" lang="en">We connect it to your site, WhatsApp and order system, and test real scenarios with you.</span></p></li>
-        <li class="stop"><span class="no">4</span><h3><span class="ar-only">مراقبة وتحسين</span><span class="en-only" lang="en">Monitor &amp; improve</span></h3><p><span class="ar-only">نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملاءك.</span><span class="en-only" lang="en">We review conversations and keep improving its answers as customer questions evolve.</span></p></li>
+      <ol class="card list steps">
+        <li><div><h3><span class="ar-only">تدريب</span><span class="en-only" lang="en">Train</span></h3><p><span class="ar-only">نجمع منتجاتك وأسعارك وأسئلتك المتكررة وسياساتك ونبني منها معرفة الموظف.</span><span class="en-only" lang="en">We gather your products, prices, FAQs and policies and turn them into the agent&#x27;s knowledge base.</span></p></div></li>
+        <li><div><h3><span class="ar-only">ضبط الشخصية</span><span class="en-only" lang="en">Set the tone</span></h3><p><span class="ar-only">نحدد أسلوبه ولهجته وحدوده — وش يقول ووش ما يقول أبداً.</span><span class="en-only" lang="en">We set its tone, dialect and limits — what it may say, and what it must never say.</span></p></div></li>
+        <li><div><h3><span class="ar-only">ربط</span><span class="en-only" lang="en">Connect</span></h3><p><span class="ar-only">نربطه بموقعك وواتساب ونظام الطلبات، ونجرب معك سيناريوهات حقيقية.</span><span class="en-only" lang="en">We connect it to your site, WhatsApp and order system, and test real scenarios with you.</span></p></div></li>
+        <li><div><h3><span class="ar-only">مراقبة وتحسين</span><span class="en-only" lang="en">Monitor &amp; improve</span></h3><p><span class="ar-only">نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملاءك.</span><span class="en-only" lang="en">We review conversations and keep improving its answers as customer questions evolve.</span></p></div></li>
       </ol>
     </section>
 
-    <section class="leg block">
+    <section class="block">
       <h2 class="section"><span class="ar-only">الأسئلة اللي توصلنا أكثر شي</span><span class="en-only" lang="en">The questions we get asked most</span></h2>
-      <div class="rows">
-        <details class="card row" name="faq">
-          <summary class="stop"><h3><span class="ar-only">هل يفرق عن الشات بوت العادي؟</span><span class="en-only" lang="en">How is it different from a normal chatbot?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">الشات بوت العادي يتبع سيناريو ثابت وينهار أول ما يسأل العميل سؤال خارج السيناريو. الموظف الذكي يفهم السؤال مهما كانت صيغته ويرد من معرفة نشاطك.</span><span class="en-only" lang="en">A normal chatbot follows a fixed script and breaks the moment a customer asks something off-script. This agent understands the question however it is phrased and answers from your business knowledge.</span></p></div>
+      <div class="card faq">
+        <details name="faq">
+          <summary><h3><span class="ar-only">هل يفرق عن الشات بوت العادي؟</span><span class="en-only" lang="en">How is it different from a normal chatbot?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <p><span class="ar-only">الشات بوت العادي يتبع سيناريو ثابت وينهار أول ما يسأل العميل سؤال خارج السيناريو. الموظف الذكي يفهم السؤال مهما كانت صيغته ويرد من معرفة نشاطك.</span><span class="en-only" lang="en">A normal chatbot follows a fixed script and breaks the moment a customer asks something off-script. This agent understands the question however it is phrased and answers from your business knowledge.</span></p>
         </details>
-        <details class="card row" name="faq">
-          <summary class="stop"><h3><span class="ar-only">وش يصير إذا ما عرف الجواب؟</span><span class="en-only" lang="en">What if it does not know the answer?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">ما يخترع. يعتذر بأدب ويحوّل المحادثة لك مع ملخص كامل عشان تكمل أنت.</span><span class="en-only" lang="en">It does not invent answers. It apologises and hands the conversation to you with a full summary so you can take over.</span></p></div>
+        <details name="faq">
+          <summary><h3><span class="ar-only">وش يصير إذا ما عرف الجواب؟</span><span class="en-only" lang="en">What if it does not know the answer?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <p><span class="ar-only">ما يخترع. يعتذر بأدب ويحوّل المحادثة لك مع ملخص كامل عشان تكمل أنت.</span><span class="en-only" lang="en">It does not invent answers. It apologises and hands the conversation to you with a full summary so you can take over.</span></p>
         </details>
-        <details class="card row" name="faq">
-          <summary class="stop"><h3><span class="ar-only">هل يقدر يرد على واتساب؟</span><span class="en-only" lang="en">Can it reply on WhatsApp?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">نعم، نربطه بواتساب الأعمال ويرد بنفس المعرفة والأسلوب اللي على الموقع.</span><span class="en-only" lang="en">Yes — we connect it to WhatsApp Business and it replies with the same knowledge and tone as on the site.</span></p></div>
+        <details name="faq">
+          <summary><h3><span class="ar-only">هل يقدر يرد على واتساب؟</span><span class="en-only" lang="en">Can it reply on WhatsApp?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <p><span class="ar-only">نعم، نربطه بواتساب الأعمال ويرد بنفس المعرفة والأسلوب اللي على الموقع.</span><span class="en-only" lang="en">Yes — we connect it to WhatsApp Business and it replies with the same knowledge and tone as on the site.</span></p>
         </details>
-        <details class="card row" name="faq">
-          <summary class="stop"><h3><span class="ar-only">بياناتي محفوظة؟</span><span class="en-only" lang="en">Is my data safe?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك.</span><span class="en-only" lang="en">Every call routes through a secure server, no key is exposed in the browser, and the conversations remain yours.</span></p></div>
+        <details name="faq">
+          <summary><h3><span class="ar-only">بياناتي محفوظة؟</span><span class="en-only" lang="en">Is my data safe?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <p><span class="ar-only">كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك.</span><span class="en-only" lang="en">Every call routes through a secure server, no key is exposed in the browser, and the conversations remain yours.</span></p>
         </details>
       </div>
     </section>
 
-    <section class="leg last block" id="contact">
-      <h2 class="section"><span class="ar-only">تبي موظف ما ينام؟</span><span class="en-only" lang="en">Want an employee that never sleeps?</span></h2>
-      <p class="sub"><span class="ar-only">ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
-      <a class="btn primary end" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
-    </section>
-
-    <div class="channels">
+    <section class="block contact" id="contact">
+      <div class="card term">
+        <div>
+          <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg><span class="ar-only">تبي موظف ما ينام؟</span><span class="en-only" lang="en">Want an employee that never sleeps?</span>&#8288;<i class="cur"></i></h2>
+          <p class="tip"><span class="ar-only">ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
+        </div>
+        <div>
+          <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
+          <p class="note"><span class="ar-only">تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.</span><span class="en-only" lang="en">Opens the chat with a message ready. Edit it before you send.</span></p>
+        </div>
+      </div>
+      <div class="card list channels">
         <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span class="t"><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
         <a class="channel" href="https://instagram.com/almuhallab.code"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span><span class="t"><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
         <a class="channel" href="mailto:hello@almuhallab-code.com"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="t"><b><span class="ar-only">البريد</span><span class="en-only" lang="en">Email</span></b><span class="v">hello@almuhallab-code.com</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-    </div>
+      </div>
+    </section>
+
     <section class="block">
       <h2 class="section"><span class="ar-only">خدمات ثانية</span><span class="en-only" lang="en">Other services</span></h2>
       <div class="other">
-        <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="nm"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="nm"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="nm"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
+            <rect class="soft" x="22" y="12" width="196" height="92" rx="2"/>
+            <path class="soft" d="M22 36h196"/>
+            <circle cx="204" cy="24" r="2.6"/><circle cx="194" cy="24" r="2.6"/><circle cx="184" cy="24" r="2.6"/>
+            <rect class="bar" x="40" y="48" width="160" height="9" rx="1"/>
+            <rect class="bar" x="40" y="66" width="160" height="9" rx="1"/>
+            <rect class="bar" x="118" y="84" width="82" height="9" rx="1"/>
+          </svg>
+          <span class="nm"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a class="card" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+            <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
+            <path class="soft" d="M110 18h20"/>
+            <rect class="bar" x="102" y="34" width="36" height="7" rx="1"/>
+            <rect class="bar" x="102" y="48" width="36" height="7" rx="1"/>
+            <rect class="bar" x="118" y="62" width="20" height="7" rx="1"/>
+            <circle cx="120" cy="90" r="7"/>
+            <g class="rise"><path d="M186 34v26"/><path d="M178 52l8 8 8-8"/></g>
+            <path class="soft" d="M172 72h28"/>
+          </svg>
+          <span class="nm"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
+            <rect class="soft" x="30" y="14" width="180" height="88" rx="2"/>
+            <path class="pen" d="M56 84c22 0 26-42 48-42s26 30 48 30 20-24 32-24"/>
+            <circle cx="56" cy="84" r="3.5"/>
+            <g class="rise"><path d="M184 40l14-14 8 8-14 14z"/><path d="M184 40l-4 12 12-4"/></g>
+          </svg>
+          <span class="nm"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
       </div>
     </section>
   </main>
@@ -625,8 +671,12 @@
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
     });
-    /* the bar compacts past 60px and grows again under 24px, as on the home page */
+    /* the bar compacts past 60px and grows again under 24px, as on the home page, and its
+       button stands back while the order card's own is on the screen */
+    var card = document.querySelector(".term");
     function bar() {
+      var r = card.getBoundingClientRect();
+      root.classList.toggle("ordering", r.top < innerHeight - 100 && r.bottom > 100);
       if (scrollY > 60) root.classList.add("scrolled"); else if (scrollY < 24) root.classList.remove("scrolled");
       if (!root.classList.contains("scrolled")) space.style.height = header.offsetHeight + "px";
     }

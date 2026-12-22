@@ -73,15 +73,16 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
-    /* ═══════ shape: a pill, a field, a station, a card ═══════
-       Design C, «المسار» (chosen by the owner, 2026-12-22). A shape asks for what it
-       wants through the variables and never declares a border, a background or a
-       radius of its own. */
-    .contact a {
-      --round: 14px; border-radius: var(--round); }
-    .contact a {
+    /* ═══════ shape: a pill, a card ═══════
+       Design B, «اطلب» (chosen by the owner, 2026-12-22). A shape asks for what it wants
+       through the variables and never declares a border, a background or a radius of its
+       own. */
+    .contact a, .term {
+      --round: 28px; border-radius: var(--round); }
+    .contact a, .term {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
+    .contact a { --round: 999px; }
     /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
     :root { --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
       
@@ -119,16 +120,18 @@
     .bar .sub { font-size: var(--t-small); }
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 56px var(--side); }
-    /* where we are on the line: past the first stop, at the second */
-    .track { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 360px); padding: 0; margin: 0 0 40px; list-style: none; }
-    .track li { position: relative; isolation: isolate; padding-top: 40px; line-height: var(--lh-head); color: var(--muted); }
-    .track li::before { content: ""; position: absolute; top: 5px; left: 50%; width: 22px; height: 22px; margin-left: -11px;
-      box-sizing: border-box; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    .track li::after { content: ""; position: absolute; z-index: -1; top: 12px; height: 8px; inset-inline: 50% -50%; background: var(--viz-grid); }
-    .track li:last-child::after { content: none; }
-    .track .past::after { background: var(--sand-vivid); }
-    .track .now { color: var(--text); font-weight: 700; }
-    .track .now::before { background: var(--text); }
+    /* the logo's terminal, with what it is doing written in it, and the three stages: done
+       in amber, the one we are at in white, the next in grey */
+    .term { --edge: var(--tint-strong); --fill: var(--tint-strong); width: min(100%, 420px); padding: 24px; margin-bottom: 32px; color: var(--on-bar); text-align: start; }
+    .say { display: flex; align-items: center; gap: 12px; margin: 0; font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
+    .say::after { content: ""; width: 12px; height: 26px; margin-inline-start: -4px; background: var(--sand-vivid); }
+    .say svg { width: 28px; height: 28px; fill: none; stroke: var(--sand-vivid); stroke-width: 2.8; stroke-linecap: square; }
+    .track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; margin: 24px 0 0; list-style: none; }
+    .track li { color: var(--on-bar-bd); font-size: var(--t-small); line-height: var(--lh-head); }
+    .track li::before { content: ""; display: block; height: 8px; margin-bottom: 8px; border-radius: 4px; background: var(--ord-3); }
+    .track .past::before { background: var(--sand-vivid); }
+    .track .now { color: var(--on-bar); font-weight: 700; }
+    .track .now::before { background: var(--on-bar); }
     h1 { font-size: clamp(38px, 5vw, 54px); margin: 0 0 8px; }
     .en-title { display: block; font-size: var(--t-name); font-weight: 500; color: var(--muted); }
     p.lead { max-width: 34em; line-height: var(--lh-text); color: var(--muted); margin: 16px 0 40px; }
@@ -150,9 +153,12 @@
     </a>
   </header>
   <main>
-    <ol class="track"><li class="past">بدأنا</li><li class="now" aria-current="step">نبني</li><li>نفتح</li></ol>
+    <div class="term">
+      <p class="say"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M13 18h7"/></svg> نبني شيئاً جديداً</p>
+      <ol class="track"><li class="past">بدأنا</li><li class="now" aria-current="step">نبني</li><li>نفتح</li></ol>
+    </div>
     <h1>قريباً<span class="en-title">Coming soon</span></h1>
-    <p class="lead">نعمل على شيء جديد. ستجدوننا هنا قريباً.<br /><span dir="ltr">We are building something new. Back soon.</span></p>
+    <p class="lead">ستجدوننا هنا قريباً.<br /><span dir="ltr">We are building something new. Back soon.</span></p>
     <ul class="contact">
       <li><a href="https://wa.me/96565894110">+965 6589 4110</a></li>
       <li><a href="https://www.instagram.com/almuhallab.code/">@almuhallab.code</a></li>

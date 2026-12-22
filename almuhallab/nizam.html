@@ -197,14 +197,14 @@
     /* a finger has no hover: the press itself has to answer */
     .btn:active { transform: scale(.97); }
 
-    /* a link in the black bar. Where you are is marked by the line's own station,
-       small, under the name */
+    /* a link in the black bar. Where you are is marked by the underscore of the logo's
+       prompt, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: var(--t-body); font-weight: 600;
       line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
-    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
-      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
-    nav.site a[aria-current]::after { transform: scale(1); }
+    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 20px; height: 3px; margin-left: -10px;
+      background: var(--sand-vivid); transform: scaleX(0); transition: transform var(--fast) var(--ease); }
+    nav.site a[aria-current]::after { transform: scaleX(1); }
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
     /* a button in the bar is an outline on black, unless it is the one call to action.
        The focus ring is amber there, and white round a button that is amber itself */

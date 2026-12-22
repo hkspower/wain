@@ -25,7 +25,6 @@ SITE = ROOT / "almuhallab"
 BASE = "https://www.almuhallab-code.com"
 WORDS = json.loads((ROOT / "design" / "service_pages.json").read_text(encoding="utf-8"))
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
-ICON = {"web": "globe", "mobile": "phone", "ai": "bot", "design": "pen"}
 TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc-design"}
 
 OWN = """
@@ -34,49 +33,66 @@ OWN = """
     @media (max-width: 640px) { .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 24px; list-style: none; font-size: var(--t-small); color: var(--muted); }
-    .hero .crumbs { padding-inline-start: var(--rail); }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding-inline-start: var(--rail); list-style: none; font-weight: 600; }
-    .hero h1 { font-size: clamp(34px, 9vw, 80px); }
-    .leg > .scene { margin: 16px 0 8px; }
+    .duo h1 { font-size: clamp(32px, 9.4vw, 48px); }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
-    /* what the service covers, and its steps: a stop each, the words beside it.
-       Steps come in an order, so their stations carry the number. */
-    .stops { margin: 16px 0 0; padding: 0; list-style: none; }
-    .stops li { padding: 12px 0; }
-    .stops li + li { border-top: 1px solid var(--viz-grid); }
-    .stops h3 { margin: 0; font-size: var(--t-name); }
-    .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: var(--lh-text); }
-    .stops li::before { top: 27px; }
-    .stops .no { position: absolute; top: 11px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px;
-      border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 700; font-size: var(--t-small); }
-    /* on a wide screen the drawing stands beside the stations it is about, and stays
-       in sight as they go by */
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
+    .marks li { display: flex; align-items: center; gap: 6px; }
+    .marks .ic { --s: 18; }
+    /* what this service looks like, in one drawing (or one conversation) */
+    .shot { overflow: hidden; }
+    .shot .scene { height: 200px; border: 0; }
+    @media (min-width: 900px) { .shot .scene { height: 340px; padding: 32px; } .shot .bar { stroke-width: 3.6px; } }
+    /* what it covers: cells in one card, a hairline between them */
+    .cells { --fill: var(--viz-grid); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
+    .cells li { padding: 20px 24px; background: var(--bg); }
+    .cells h3, .steps h3 { margin: 0 0 2px; font-size: var(--t-name); }
+    .cells p, .steps p { margin: 0; color: var(--muted); font-size: var(--t-body); font-weight: 400; line-height: var(--lh-text); }
+    .steps > li { align-items: flex-start; padding-block: 16px; }
+    @media (max-width: 640px) { .cells li { padding: 16px; } }
+    @media (min-width: 900px) { .steps > li { padding: 0 20px; } }
+    /* the questions: a row each, in one card */
+    .faq { margin-top: 24px; padding: 0 var(--in); }
+    .faq details + details { border-top: 1px solid var(--viz-grid); }
+    .faq summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
+    .faq summary:focus-visible { outline-offset: 0; border-radius: 8px; }
+    .faq h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
+    .faq .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .faq [open] .chev { transform: rotate(90deg); }
+    .faq details p { margin: 0; padding-bottom: 20px; max-width: 70ch; color: var(--muted); line-height: var(--lh-text); }
+    /* an answer opens at a pace the eye can follow. A browser that cannot animate to a
+       natural height opens it at once */
+    html { interpolate-size: allow-keywords; }
+    .faq details::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
+    .faq details[open]::details-content { height: auto; }
+    @media (prefers-reduced-motion: reduce) { .faq details::details-content { transition: none; } }
+    /* the order card closes the page: the question, and the one button */
+    .term h2 { margin: 0; font-size: clamp(26px, 2.4vw, 31px); }
+    .term .tip { margin: 8px 0 20px; color: var(--on-bar-bd); }
+    .contact { display: grid; gap: 12px; }
     @media (min-width: 900px) {
-      .what { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-auto-flow: dense; column-gap: 56px; align-items: start; }
-      .what > .section, .what > .sub { grid-column: 1 / -1; }
-      .what > .stops { grid-column: 1; }
-      .what > .scene, .what > .chat { grid-column: 2; position: sticky; top: 96px; margin: 24px 0 0; }
-      .what > .scene { height: 300px; }
-      .what .bar { stroke-width: 3.6px; }
+      .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
+      .term .tip { margin-bottom: 0; }
     }
-    .rows { margin-top: 16px; }
-    .rows .row h3 { font-size: var(--t-lead); }
-    .other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-top: 24px; }
-    .other a { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 16px; font-weight: 700; }
-    .other .nm { flex: 1; }
+    /* the other services, as the pictures they are on the first page */
+    .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+    .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
+    .other .scene { grid-column: 1 / -1; height: 108px; }
+    .other .nm { display: flex; align-items: center; min-height: calc(2 * 1.4em + 24px); padding: 12px 16px; line-height: var(--lh-head); }
+    .other .chev { --s: 18; margin-inline-end: 16px; color: var(--muted); }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-    @media (hover: hover) { .other a:hover { --fill: var(--panel-2); } .other a:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); } }
+    @media (hover: hover) { .other a:hover { --edge: var(--text); } }
+    @media (max-width: 640px) { .other a:first-child { grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
+    @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other .scene { height: 150px; } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
-    html[dir="ltr"] .hero h1, html[dir="ltr"] .stat b { text-align: left; }
     /* a conversation, as the agent would have it */
-    .chat { max-width: 560px; margin: 24px 0; display: flex; flex-direction: column; gap: 8px; }
-    .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; }
+    .chat { margin: 0; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+    .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; line-height: var(--lh-head); }
     .chat figcaption small { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
-    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: var(--lh-text); border-radius: 20px; }
+    .chat p { margin: 0; max-width: 85%; padding: 8px 16px; line-height: var(--lh-text); border-radius: 20px; }
     .chat .in { align-self: flex-end; background: var(--panel-2); }
     .chat .out { align-self: flex-start; background: var(--tint-strong); color: var(--on-bar); }
     .chat .done { color: var(--good); font-weight: 700; font-size: var(--t-small); }
@@ -118,7 +134,7 @@ def drawing(key):
     return re.search(r'<svg class="scene".*?</svg>', row, re.S)[0]
 
 
-def section(head, inner, sid="", cls="leg block"):
+def section(head, inner, sid="", cls="block"):
     lead = f'\n      <p class="sub">{two(head["lead"])}</p>' if "lead" in head else ""
     return (f'    <section class="{cls}"{f" id={chr(34)}{sid}{chr(34)}" if sid else ""}>\n      '
             f'<h2 class="section">{two(head["title"], title)}</h2>{lead}\n{inner}\n    </section>\n')
@@ -127,25 +143,34 @@ def section(head, inner, sid="", cls="leg block"):
 def body(p):
     ask = f'https://wa.me/96565894110?text={quote(p["ask"])}'
     others = [q for q in WORDS if q is not p]
-    feats = "\n".join(f'        <li class="stop"><h3>{two(h)}</h3><p>{two(t)}</p></li>' for h, t in p["what"]["items"])
-    steps = "\n".join(f'        <li class="stop"><span class="no">{i}</span><h3>{two(h)}</h3><p>{two(t)}</p></li>'
-                      for i, (h, t) in enumerate(p["how"]["items"], 1))
+    feats = "\n".join(f'        <li><h3>{two(h)}</h3><p>{two(t)}</p></li>' for h, t in p["what"]["items"])
+    steps = "\n".join(f'        <li><div><h3>{two(h)}</h3><p>{two(t)}</p></div></li>' for h, t in p["how"]["items"])
     if "chat" in p:
         c = p["chat"]
-        lines = "\n".join(f'        <p class="{w}">{two(t)}</p>' for w, t in c["lines"])
+        lines = "\n".join(f'          <p class="{w}">{two(t)}</p>' for w, t in c["lines"])
         done = [t.replace("✓ ", "") for t in c["done"]]
-        shown = (f'      <figure class="chat">\n        <figcaption><span class="tile">{ic("bot")}</span><span>{two(c["who"])}<br />'
+        shown = (f'      <figure class="card chat">\n        <figcaption><span class="tile">{ic("bot")}</span><span>{two(c["who"])}<br />'
                  f'<small>{two(c["status"])} · {two(["مثال", "Example"])}</small></span></figcaption>\n{lines}\n'
                  f'        <span class="done">{two(done)}</span>\n      </figure>')
     else:
-        shown = "      " + drawing(p["key"])
-    faq = "\n".join(f'''        <details class="card row" name="faq">
-          <summary class="stop"><h3>{two(q)}</h3>{ic("chev", "chev")}</summary>
-          <div class="body"><p>{two(a)}</p></div>
+        shown = f'      <div class="card shot">{drawing(p["key"])}</div>'
+    facts = "".join(f'<li>{ic("check")}{two(f)}</li>' for f in p["facts"])
+    faq = "\n".join(f'''        <details name="faq">
+          <summary><h3>{two(q)}</h3>{ic("chev", "chev")}</summary>
+          <p>{two(a)}</p>
         </details>''' for q, a in p["faq"]["items"])
-    tiles = "\n".join(f'''        <a href="/{quote(q["slug"])}/"><span class="tile">{ic(ICON[q["key"]])}</span><span class="nm">{two(q["crumb"])}</span>{ic("chev", "chev go")}</a>'''
-                      for q in others)
-    last = f'''      <a class="btn primary end" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>'''
+    tiles = "\n".join(f'''        <a class="card" href="/{quote(q["slug"])}/">{drawing(q["key"])}
+          <span class="nm">{two(q["crumb"])}</span>{ic("chev", "chev go")}</a>''' for q in others)
+    order = f'''      <div class="card term">
+        <div>
+          <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg>{two(p["cta"]["title"], title)}&#8288;<i class="cur"></i></h2>
+          <p class="tip">{two(p["cta"]["lead"])}</p>
+        </div>
+        <div>
+          <a class="btn primary send" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
+          <p class="note">{two(["تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.", "Opens the chat with a message ready. Edit it before you send."])}</p>
+        </div>
+      </div>'''
     channel = lambda href, icon, name, value: f'''        <a class="channel" href="{href}"><span class="tile">{ic(icon)}</span><span class="t"><b>{two(name)}</b><span class="v">{value}</span></span>{ic("chev", "chev go")}</a>'''
     return f'''  <a class="skip" href="#main">{two(["تخطَّ إلى المحتوى", "Skip to content"])}</a>
   <header>
@@ -155,8 +180,8 @@ def body(p):
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
-      <a href="/#process">{two(["كيف نعمل", "Process"])}</a>
       <a href="/#work">{two(["أعمالنا", "Work"])}</a>
+      <a href="/#process">{two(["كيف نعمل", "Process"])}</a>
     </nav>
     <div class="bar-actions">
       <button class="btn lang" type="button" data-lang-swap>EN</button>
@@ -164,14 +189,12 @@ def body(p):
       <details class="menu">
         <summary aria-label="القائمة · Menu">{ic("menu", "open")}{ic("close", "shut")}</summary>
         <nav aria-label="أقسام الموقع">
-          <div class="leg last">
-            <a class="stop" href="/">{two(["الرئيسية", "Home"])}</a>
-            <a class="stop" href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
-            <a class="stop" href="/#work">{two(["أعمالنا", "Work"])}</a>
-            <a class="stop" href="#how">{two(["طريقة العمل", "How we work"])}</a>
-            <a class="stop" href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
-            <a class="btn primary end" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
-          </div>
+          <a class="go" href="/">{two(["الرئيسية", "Home"])}</a>
+          <a class="go" href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
+          <a class="go" href="/#work">{two(["أعمالنا", "Our businesses"])}</a>
+          <a class="go" href="#how">{two(["طريقة العمل", "How we work"])}</a>
+          <a class="go" href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
+          <a class="btn primary send" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
           <p class="also"><button class="btn" type="button" data-lang-swap>English</button></p>
         </nav>
       </details>
@@ -179,29 +202,34 @@ def body(p):
   </header>
   <div class="mast-space" aria-hidden="true"></div>
   <section class="hero">
-    <div class="inner">
-      <ol class="crumbs">
-        <li><a href="/">{two(["الرئيسية", "Home"])}</a></li>
-        <li><a href="/#services">{two(["الخدمات", "Services"])}</a></li>
-        <li aria-current="page">{two(p["crumb"])}</li>
-      </ol>
-      <h1>{h1(p["h1"])}</h1>
-      <p class="lead">{two(p["lead"])}</p>
-      <ul class="marks">{"".join(f"<li>{two(f)}</li>" for f in p["facts"])}</ul>
-      <div class="leg first start"><b class="stop">{two(["فكرتك", "Your idea"])}</b></div>
+    <div class="inner duo">
+      <div>
+        <ol class="crumbs">
+          <li><a href="/">{two(["الرئيسية", "Home"])}</a></li>
+          <li><a href="/#services">{two(["الخدمات", "Services"])}</a></li>
+          <li aria-current="page">{two(p["crumb"])}</li>
+        </ol>
+        <h1>{h1(p["h1"])}</h1>
+        <p class="lead">{two(p["lead"])}</p>
+        <ul class="marks">{facts}</ul>
+      </div>
+{shown}
     </div>
   </section>
   <main id="main">
-{section(p["what"], shown + chr(10) + f'      <ul class="stops">{chr(10)}{feats}{chr(10)}      </ul>', cls="leg what")}
-{section(p["how"], f'      <ol class="stops">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
-{section(p["faq"], f'      <div class="rows">{chr(10)}{faq}{chr(10)}      </div>')}
-{section(p["cta"], last, "contact", "leg last block")}
-    <div class="channels">
+{section(p["what"], f'      <ul class="card cells">{chr(10)}{feats}{chr(10)}      </ul>')}
+{section(p["how"], f'      <ol class="card list steps">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
+{section(p["faq"], f'      <div class="card faq">{chr(10)}{faq}{chr(10)}      </div>')}
+    <section class="block contact" id="contact">
+{order}
+      <div class="card list channels">
 {channel(ask, "whatsapp", ["واتساب", "WhatsApp"], "+965 6589 4110")}
 {channel("https://instagram.com/almuhallab.code", "instagram", ["انستغرام", "Instagram"], "@almuhallab.code")}
 {channel("mailto:hello@almuhallab-code.com", "mail", ["البريد", "Email"], "hello@almuhallab-code.com")}
-    </div>
-{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>', cls="block")}  </main>
+      </div>
+    </section>
+
+{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>')}  </main>
   <footer>
     <div class="fcols">
       <div class="fbrand">
@@ -265,8 +293,12 @@ SCRIPT = """
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
     });
-    /* the bar compacts past 60px and grows again under 24px, as on the home page */
+    /* the bar compacts past 60px and grows again under 24px, as on the home page, and its
+       button stands back while the order card's own is on the screen */
+    var card = document.querySelector(".term");
     function bar() {
+      var r = card.getBoundingClientRect();
+      root.classList.toggle("ordering", r.top < innerHeight - 100 && r.bottom > 100);
       if (scrollY > 60) root.classList.add("scrolled"); else if (scrollY < 24) root.classList.remove("scrolled");
       if (!root.classList.contains("scrolled")) space.style.height = header.offsetHeight + "px";
     }
@@ -308,8 +340,8 @@ def purge(css, markup, indent="    "):
         if head.startswith("@font-face") or head == ":root":
             out.append(f"{indent}{head} {{ {block} }}")
             continue
-        if head.startswith("@"):
-            continue                       # keyframes: nothing on these pages moves
+        if head.startswith(("@", "::view-transition")):
+            continue                       # keyframes and glides: nothing on these pages moves
         keep = []
         for sel in re.split(r",\s*(?![^(]*\))", head):
             core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+", " ", sel)
