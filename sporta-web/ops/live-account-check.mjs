@@ -9,7 +9,7 @@ let bad = 0
 const is = (c, name, detail = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', name, detail) }
 const sha = async (u) => createHash('sha256').update(Buffer.from(await (await fetch(u)).arrayBuffer())).digest('hex').slice(0, 16)
 
-for (const f of ['sporta-account.html', 'assets/sporta-account-6a2a53b169.js']) {
+for (const f of ['sporta-account.html', 'assets/sporta-account-231186615b.js']) {
   const live = await sha(BASE + '/' + f)
   is(live === (await sha(RAW + f)), 'live ' + f + ' equals the repository', live)
 }

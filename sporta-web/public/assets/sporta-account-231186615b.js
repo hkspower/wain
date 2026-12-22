@@ -29,7 +29,8 @@
       passwordError: 'Use at least 12 characters for your password.',
       credentialsError: 'The email or password is incorrect. Please try again.',
       existingError: 'We couldn’t create this account. If you registered before, try signing in.',
-      busyError: 'Too many attempts. Please wait 15 minutes and try again.',
+      maybeExisting: 'You may already have an account with this email. Sign in, or choose “Forgot password?” below.',
+      busyError: 'Too many attempts. Please wait a while and try again.', busyFor: 'Too many attempts. Please try again in {wait}.',
       unavailable: 'Accounts are temporarily unavailable. Please try again or continue as a guest.',
       support: 'Need help signing in? Contact Sporta', loading: 'Checking your session…',
       overview: 'Account overview', profile: 'Your details', profileHint: 'Keep your name current for future orders.',
@@ -79,7 +80,8 @@
       passwordError: 'استخدم ١٢ حرفًا على الأقل لكلمة المرور.',
       credentialsError: 'البريد الإلكتروني أو كلمة المرور غير صحيحة. حاول مرة أخرى.',
       existingError: 'تعذّر إنشاء الحساب. إذا سجّلت من قبل، جرّب تسجيل الدخول.',
-      busyError: 'محاولات كثيرة. يرجى الانتظار ١٥ دقيقة ثم المحاولة مجددًا.',
+      maybeExisting: 'قد يكون لديك حساب بهذا البريد. سجّل الدخول، أو اختر «نسيت كلمة المرور؟» في الأسفل.',
+      busyError: 'محاولات كثيرة. يرجى الانتظار قليلًا ثم المحاولة مجددًا.', busyFor: 'محاولات كثيرة. حاول مجددًا بعد {wait}.',
       unavailable: 'الحسابات غير متاحة مؤقتًا. حاول مجددًا أو تابع كزائر.',
       support: 'تحتاج مساعدة في الدخول؟ تواصل مع سبورتا', loading: 'جارٍ التحقق من جلستك…',
       overview: 'نظرة عامة على حسابك', profile: 'بياناتك', profileHint: 'حافظ على تحديث اسمك للطلبات القادمة.',
@@ -138,7 +140,7 @@
     pw: { current: '', next: '', confirm: '' },
     profName: '', profPhone: '',
     orders: { status: 'idle', rows: [], page: 0, hasMore: false },
-    verifyMsg: ''
+    verifyMsg: '', wait: 0
   };
   if (verified === '1') S.message = 'verifiedOk';
   if (verified === '0') S.error = 'verifiedBad';
@@ -187,14 +189,24 @@
     if (isNaN(d.getTime())) return '';
     try { return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-KW' : 'en-KW', { dateStyle: 'medium' }).format(d); } catch (e) { return ''; }
   }
+  /* "15 minutes", "ساعتين": the wait the server named, in the page's language */
+  function waitText(seconds) {
+    var n = Math.max(1, Math.ceil(seconds / 60)), hours = n > 60;
+    if (hours) n = Math.ceil(n / 60);
+    if (lang === 'en') return n + (hours ? ' hour' : ' minute') + (n === 1 ? '' : 's');
+    var w = hours ? ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة'] : ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة'];
+    if (n <= 2) return w[n - 1];
+    return String(n).replace(/\d/g, function (d) { return String.fromCharCode(0x0660 + Number(d)); }) + ' ' + (n <= 10 ? w[2] : w[3]);
+  }
   function msgFor(token) {
     var t = T();
+    if (token === 'too_many_attempts' && S.wait > 0) return t.busyFor.replace('{wait}', waitText(S.wait));
     var map = {
       invalid_name: t.nameError, invalid_email: t.emailError, invalid_phone: t.phoneError,
       invalid_password: t.passwordError, invalid_credentials: t.credentialsError,
       account_not_created: t.existingError, too_many_attempts: t.busyError,
       invalid_token: t.resetInvalid, expired_token: t.resetInvalid, invalid_reset_token: t.resetInvalid,
-      session_expired: t.sessionExpired, verifiedBad: t.verifiedBad
+      session_expired: t.sessionExpired, verifiedBad: t.verifiedBad, maybe_existing: t.maybeExisting
     };
     return map[token] || t.unavailable;
   }
@@ -213,7 +225,8 @@
       if (ct.indexOf('application/json') < 0) { var e0 = new Error('unavailable'); e0.token = 'unavailable'; throw e0; }
       return res.json().then(function (data) {
         if (!res.ok || (data && data.error)) {
-          var e = new Error((data && data.error) || 'unavailable'); e.token = (data && data.error) || 'unavailable'; throw e;
+          var e = new Error((data && data.error) || 'unavailable'); e.token = (data && data.error) || 'unavailable';
+          e.wait = Number(data && data.retry_after) || 0; throw e;
         }
         return data;
       }, function () { var e2 = new Error('unavailable'); e2.token = 'unavailable'; throw e2; });
@@ -245,7 +258,7 @@
     if (S.busy) return;
     S.busy = true; S.error = ''; S.message = ''; render();
     Promise.resolve().then(fn).catch(function (e) {
-      S.error = (e && e.token) || 'unavailable';
+      S.error = (e && e.token) || 'unavailable'; S.wait = (e && e.wait) || 0;
     }).then(function () { S.busy = false; render(); });
   }
 
@@ -263,8 +276,17 @@
       if (mode === 'register') body.name = f.name.trim();
       return api(mode === 'register' ? 'register' : 'login', body).then(function (u) {
         if (!isUser(u)) { var e = new Error('unavailable'); e.token = 'unavailable'; throw e; }
-        S.created = mode === 'register'; S.form = { name: '', email: '', password: '' }; S.showPw = false;
-        setUser(u);
+        var done = function () {
+          S.created = mode === 'register'; S.form = { name: '', email: '', password: '' }; S.showPw = false;
+          setUser(u);
+        };
+        if (mode !== 'register') return done();
+        // The server answers an address that already has an account exactly like a new one, but signs nobody in (and
+        // emails the owner). So ask who is signed in before saying welcome: nobody means "sign in instead".
+        return api('me').then(function (me) { return isUser(me); }, function () { return true; }).then(function (signedIn) {
+          if (signedIn) return done();
+          setMode('login'); S.error = 'maybe_existing';
+        });
       }, function (e) { S.form.password = ''; throw e; });
     });
   }
