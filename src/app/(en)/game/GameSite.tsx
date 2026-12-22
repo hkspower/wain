@@ -111,7 +111,7 @@ export default function GameSite({
                 typographic error this project treats as absolute. The
                 string here is localized rather than bilingual, so the
                 fix is on the element, not a span inside it. */}
-            <span className={`grn-label rounded-full border border-white/15 bg-night-900/5 px-3 py-1 text-xs text-white/85 ${arc}`}>
+            <span className={`grn-label rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-xs backdrop-blur-md text-white/85 ${arc}`}>
               <SiteIcon name="moon" className="size-3.5 text-accent-400" />{" "}
               {t({ en: "The Gulf Road, after midnight", ar: "شارع الخليج، بعد منتصف الليل" })}
             </span>
@@ -243,7 +243,7 @@ export default function GameSite({
             {DISTRICTS.map((d, i) => (
               <li
                 key={d.en}
-                className="rounded-lg border border-white/12 bg-night-900/5 px-3 py-1.5 text-sm text-white/75"
+                className="rounded-lg border border-white/15 bg-white/[0.08] px-3 py-1.5 text-sm text-white/75 backdrop-blur-md"
               >
                 <span className="me-1.5 text-white/35">{fmt(i + 1, lang)}</span>
                 {t(d)}
@@ -421,7 +421,7 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
   // its own script. A single toggle labelled with the language you are
   // NOT reading is a puzzle in the one place a reader cannot afford one.
   return (
-    <div className="flex overflow-hidden rounded-lg border border-white/25 bg-night-950/80 text-sm backdrop-blur">
+    <div className="flex overflow-hidden rounded-lg border border-white/25 bg-white/[0.14] text-sm backdrop-blur-xl">
       <button
         type="button"
         onClick={() => onChange("en")}

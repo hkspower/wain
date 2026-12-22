@@ -73,7 +73,7 @@ export default async function ArabicPlacePage({ params }: Props) {
       <p className="mt-6 text-lg leading-relaxed text-white/85">{t.description}</p>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
+        <div className="frost-card rounded-2xl p-6">
           <h2 className="site-h flex items-center gap-2 font-bold text-white">
             <SiteIcon name="sparkle" className="size-5 text-accent-400" />
             {AR.place.highlights}
@@ -87,7 +87,7 @@ export default async function ArabicPlacePage({ params }: Props) {
             ))}
           </ul>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
+        <div className="frost-card rounded-2xl p-6">
           <h2 className="site-h flex items-center gap-2 font-bold text-white">
             <SiteIcon name="clock" className="size-5 text-accent-400" />
             {AR.place.bestTime}

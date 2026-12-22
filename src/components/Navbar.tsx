@@ -57,7 +57,7 @@ export default function Navbar({ lang }: { lang: "en" | "ar" }) {
   const switchLabel = ar ? AR.nav.switchTo : "العربية";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-night-900/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/10 frost-bar">
       <nav className="site-container site-nav">
         <Link href={ar ? "/" : "/en"} className="flex min-h-11 items-center gap-2" aria-label={SITE.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

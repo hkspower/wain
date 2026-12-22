@@ -84,7 +84,7 @@ export default async function PlacePage({ params }: Props) {
 
       {/* Info grid */}
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
+        <div className="frost-card rounded-2xl p-6">
           <h2 className="site-h flex items-center gap-2 font-bold text-white">
             <SiteIcon name="sparkle" className="size-5 text-accent-400" />
             Highlights
@@ -98,7 +98,7 @@ export default async function PlacePage({ params }: Props) {
             ))}
           </ul>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-night-800/50 p-6">
+        <div className="frost-card rounded-2xl p-6">
           <h2 className="site-h flex items-center gap-2 font-bold text-white">
             <SiteIcon name="clock" className="size-5 text-accent-400" />
             Best time to visit

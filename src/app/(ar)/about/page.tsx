@@ -21,14 +21,14 @@ export default function ArabicAbout() {
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-3">
           {AR.about.cards.map((c) => (
-            <div key={c.title} className="rounded-2xl border border-white/10 bg-night-800/50 p-5">
+            <div key={c.title} className="frost-card rounded-2xl p-5">
               <FeatureIcon emoji={c.emoji} className="size-6" />
               <h2 className="site-h mt-2 font-bold text-white">{c.title}</h2>
               <p className="mt-1 site-card-text">{c.text}</p>
             </div>
           ))}
         </div>
-        <div className="mt-10 rounded-2xl border border-white/10 bg-night-800/50 p-5">
+        <div className="mt-10 frost-card rounded-2xl p-5">
           <h2 className="site-h font-bold text-white">تقدّمك في اللعبة</h2>
           <p className="mt-1 site-card-text">
             عندما يكون خادم اللعبة شغّالا، يُحفظ الكراج والرصيد والمسيرة ونتائج السباقات والإعدادات واسم

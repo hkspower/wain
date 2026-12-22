@@ -63,7 +63,7 @@ export default function AboutPage() {
           ].map((item) => (
             <div
               key={item.title}
-              className="rounded-2xl border border-white/10 bg-night-800/50 p-5"
+              className="frost-card rounded-2xl p-5"
             >
               <FeatureIcon emoji={item.emoji} className="size-6" />
               <h2 className="site-h mt-2 font-bold text-white">{item.title}</h2>
@@ -72,7 +72,7 @@ export default function AboutPage() {
           ))}
         </div>
 
-        <div className="mt-10 rounded-2xl border border-white/10 bg-night-800/50 p-5">
+        <div className="mt-10 frost-card rounded-2xl p-5">
           <h2 className="site-h font-bold text-white">Your progress</h2>
           <p className="mt-1 site-card-text">
             When the game&apos;s server is on, your garage, money, career, race results, settings
