@@ -98,7 +98,12 @@ export default function ProductDetail() {
     ...base,
     ...(live
       ? { price: live.price, list_price: live.list_price, on_sale: live.on_sale,
-          brand: live.brand, images: live.images }
+          brand: live.brand, images: live.images,
+          // The live photograph is the first one. The bundled record's `image`
+          // is the gradient placeholder, and keeping it here put the placeholder
+          // in front of the real photos as the first slide of the gallery.
+          ...(typeof live.image === 'string' && live.image && !live.image.startsWith('data:')
+            ? { image: live.image } : {}) }
       : {}),
   }
   const ahed = ahedDetail(slug)

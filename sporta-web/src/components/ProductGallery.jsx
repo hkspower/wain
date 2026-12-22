@@ -184,14 +184,13 @@ function Frame({ images, at, total, alt, go, onZoom, t, rtl }) {
         className="group relative aspect-[4/5] cursor-zoom-in touch-pan-y overflow-hidden rounded-2xl bg-sand-light md:mx-auto md:h-[clamp(22rem,calc(100svh_-_21rem),44rem)] md:max-w-full"
       >
         <div
-          className="flex h-full w-full"
+          className="flex h-full w-full motion-reduce:!transition-none"
           style={{
             transform: `translateX(${offset + dragPct}%)`,
             // No easing WHILE dragging: the photo has to sit under the finger.
             // 340 ms, not 460: a finger that has let go expects the photo to arrive, not to drift.
             transition: drag ? 'none' : 'transform 340ms cubic-bezier(.2,.8,.2,1)',
           }}
-          className="motion-reduce:!transition-none"
         >
           {images.map((src, n) => (
             <img

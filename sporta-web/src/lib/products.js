@@ -43,7 +43,11 @@ export function productImages(p) {
       ? p.images.split(',')
       : []
   const all = [p.image, ...extra].map((s) => (typeof s === 'string' ? s.trim() : '')).filter(Boolean)
-  return [...new Set(all)]
+  // The bundled gradient placeholder is a data: URI. Once a real photograph is
+  // known it is dropped, so the placeholder never sits in front of the photos.
+  // It stays only when nothing else is known for the product.
+  const real = all.filter((s) => !s.startsWith('data:'))
+  return [...new Set(real.length ? real : all)]
 }
 
 // Placeholder sportswear catalog matching the real Sporta range (activewear,
