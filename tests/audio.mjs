@@ -73,6 +73,9 @@ const feed = (frame, settleMs = 300) =>
       scrub: g(s.scrubGain),
       sampleSkid: s.sampleSkidGain ? g(s.sampleSkidGain) : null,
       rumble: s.rumbleGain.gain.value,
+      brakeRumble: g(s.brakeRumbleGain),
+      brakeSqueal: g(s.brakeSquealGain),
+      absAmp: g(s.absAmp),
       wind: g(s.windGain),
       sea: s.seaGain ? g(s.seaGain) : null,
       city: s.cityGain ? g(s.cityGain) : null,
@@ -92,6 +95,17 @@ const base = {
   speedKmh: 0, throttle: 0, rpmFrac: 0.1, gear: 0, skid: 0,
   listener: { x: 0, y: 2, z: 0, fx: 0, fy: 0, fz: -1, ux: 0, uy: 1, uz: 0 },
 };
+
+// --- 0. Brakes: a stop sounds like a stop, and an anti-lock stop like one ---
+const coast = await feed({ ...base, speedKmh: 120, gear: 4, rpmFrac: 0.5, brake: 0 });
+const stop = await feed({ ...base, speedKmh: 120, gear: 4, rpmFrac: 0.5, brake: 0.9 });
+const absStop = await feed({ ...base, speedKmh: 120, gear: 4, rpmFrac: 0.5, brake: 0.9, brakeAbs: true });
+console.log(`brake rumble ${coast.brakeRumble} coasting -> ${stop.brakeRumble} braking  ` +
+  check(stop.brakeRumble > coast.brakeRumble + 0.03, "braking at speed makes no pad rumble"));
+console.log(`brake squeal ${coast.brakeSqueal} coasting -> ${stop.brakeSqueal} hard braking  ` +
+  check(stop.brakeSqueal > coast.brakeSqueal + 0.03, "a hard stop has no rotor squeal"));
+console.log(`ABS buzz     ${stop.absAmp} without ABS -> ${absStop.absAmp} with ABS  ` +
+  check(absStop.absAmp > 0.05 && stop.absAmp < 0.01, "anti-lock is not audible, or buzzes when it is not working"));
 
 // --- 1. Tire roll and wind rise with speed ---
 const still = await feed({ ...base, speedKmh: 0 });

@@ -9036,6 +9036,8 @@ export class GameEngine {
       skid,
       boost: this.boost,
       brake: this.brake,
+      brakeAbs: this.brakeOut?.abs ?? false,
+      brakeLock: this.brakeOut?.lock ?? 0,
       driftYaw: this.driftYaw,
       // The ear gets told what the camera and the steering already
       // know. Without this a spin is a drift that happens to be going

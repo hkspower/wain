@@ -27,6 +27,10 @@ export interface SoundFrame {
   boost?: number; // 0..1 turbo boost (drives the whistle)
   brake?: number; // 0..1 pedal pressure — drives disc squeal and pad rumble
   driftYaw?: number; // |body slip| in radians — colours the squeal
+  /** ABS is modulating: the pedal is pulsing and the pads are being let go and re-bitten. */
+  brakeAbs?: boolean;
+  /** 0..1 how far the wheels are toward locking up under braking. */
+  brakeLock?: number;
   /**
    * 0..1 — the car is away from the driver, not being steered.
    *
@@ -344,8 +348,14 @@ function softClipCurve(): Float32Array {
  * which is a healthy game mix and needed no gain at all. Sixteen times
  * it would have pinned the limiter permanently and flattened every
  * dynamic the rest of this file exists to create.
+ *
+ * 0.89 is +1.5 dB over 0.75. Measured at flat out, 0.75 peaked at 0.785
+ * with the limiter taking 1.1 dB; 0.89 peaks at 0.793 with the limiter
+ * taking 2.5 dB, past the 1 dB this level was set against. A step of
+ * +3 dB (1.05) would have the limiter taking 3-4 dB, so 0.89 is a judgement
+ * between loudness and headroom, not a measured target.
  */
-const MASTER_GAIN = 0.75;
+const MASTER_GAIN = 0.89;
 
 export class SoundEngine {
   private ctx: AudioContext;
@@ -449,6 +459,12 @@ export class SoundEngine {
   private brakeRumbleFilter: BiquadFilterNode;
   private brakeSquealGain: GainNode;
   private brakeSquealFilter: BiquadFilterNode;
+  /** ABS: a low buzz chopped at the pump's rate, so a stop with anti-lock sounds like one. */
+  private absAmp: GainNode;
+  private absDepth: GainNode;
+  private prevBrake = 0;
+  private prevLock = 0;
+  private nextBrakeCueAt = 0;
   // The horn: the trumpets and the beat LFO, the clip/formant chain, and
   // the envelope — which doubles as the "is it on" flag. hornBase is the
   // low trumpet in Hz; setHorn() moves it with the car.
@@ -855,6 +871,29 @@ export class SoundEngine {
       .connect(this.brakeSquealFilter)
       .connect(this.brakeSquealGain)
       .connect(this.bed);
+
+    // ABS: the pump opens and closes the line about 14 times a second, and
+    // each cycle lets the pads go and bites them again. What reaches the ear
+    // is a low mechanical buzz chopped at that rate, with a click on every
+    // bite. A saw at 58 Hz through a low-pass is the buzz; a square LFO at
+    // 14 Hz scales it from silence to full, so it is a pulse, not a tone.
+    const absCarrier = this.ctx.createOscillator();
+    absCarrier.type = "sawtooth";
+    absCarrier.frequency.value = 58;
+    const absLow = this.ctx.createBiquadFilter();
+    absLow.type = "lowpass";
+    absLow.frequency.value = 380;
+    this.absAmp = this.ctx.createGain();
+    this.absAmp.gain.value = 0;
+    this.absDepth = this.ctx.createGain();
+    this.absDepth.gain.value = 0;
+    const absLfo = this.ctx.createOscillator();
+    absLfo.type = "square";
+    absLfo.frequency.value = 14;
+    absLfo.connect(this.absDepth).connect(this.absAmp.gain);
+    absCarrier.connect(absLow).connect(this.absAmp).connect(this.bed);
+    absCarrier.start();
+    absLfo.start();
 
     // Autoplay-policy recovery: contexts created outside a gesture call
     // stack (we start after an async chunk import) can come up suspended,
@@ -1857,6 +1896,33 @@ export class SoundEngine {
     const squeal = Math.max(0, brake - 0.35) / 0.65;
     this.brakeSquealFilter.frequency.setTargetAtTime(1900 + rolling * 1400, t, 0.09);
     this.brakeSquealGain.gain.setTargetAtTime(squeal * rolling * 0.19, t, 0.06);
+
+    // ABS buzz: only while the system is actually modulating, and only
+    // above walking pace (below that the pump has nothing to do).
+    const absOn = f.brakeAbs && f.speedKmh > 12 ? 1 : 0;
+    const absLevel = absOn * Math.min(1, f.speedKmh / 80) * 0.16;
+    this.absDepth.gain.setTargetAtTime(absLevel, t, 0.03);
+    this.absAmp.gain.setTargetAtTime(absLevel, t, 0.03);
+
+    // Two cues, rate-limited so they cannot machine-gun:
+    //   LOCK-UP CHIRP  the instant the fronts start to lock at speed, a short
+    //                  high chirp as the rubber lets go;
+    //   RELEASE        letting off a hard stop: the pads clunk back and the
+    //                  line hisses for a moment.
+    const lock = Math.min(Math.max(f.brakeLock ?? 0, 0), 1);
+    if (t > this.nextBrakeCueAt) {
+      if (lock > 0.55 && this.prevLock <= 0.55 && f.speedKmh > 50) {
+        this.nextBrakeCueAt = t + 0.6;
+        this.oneShotNoise("bandpass", 2900, 0.2, 0.28, 10);
+        this.oneShotNoise("bandpass", 1500, 0.1, 0.4, 6);
+      } else if (this.prevBrake > 0.6 && brake < 0.12 && f.speedKmh > 35) {
+        this.nextBrakeCueAt = t + 0.5;
+        this.oneShotNoise("lowpass", 150, 0.22, 0.12, 1);
+        this.oneShotNoise("highpass", 5200, 0.05, 0.3, 0.7);
+      }
+    }
+    this.prevBrake = brake;
+    this.prevLock = lock;
 
     // Overrun burble: lifting off at revs pops the exhaust — the JDM
     // signature. Rate-limited so it crackles rather than machine-guns.
