@@ -1507,10 +1507,14 @@ def scan_checks(pg, br):
         lp.context.close()
 
     # every spacing value belongs to the one scale
-    sp = br.new_context().new_page()
-    sp.goto(f"{BASE}/index.html", wait_until="networkidle"); sp.wait_for_timeout(500)
-    off = sp.evaluate("""(() => {
-      const SCALE = new Set([0,4,6,8,12,16,20,24,32,40,56,44]);   // 44: the flow number's gutter
+    # (80 is the step between sections on a desktop; 44 the flow number's gutter)
+    # and it is read at a phone's width too, where 10px and 14px had sat unseen
+    off = []
+    for vw in (1280, 390):
+      sp = br.new_context(viewport={"width": vw, "height": 844}, is_mobile=vw < 600, has_touch=vw < 600).new_page()
+      sp.goto(f"{BASE}/index.html", wait_until="networkidle"); sp.wait_for_timeout(500)
+      off += sp.evaluate("""(() => {
+      const SCALE = new Set([0,4,6,8,12,16,20,24,32,40,56,80,44]);
       const bad = {};
       document.querySelectorAll('*').forEach(el => {
         const s = getComputedStyle(el);
@@ -1523,10 +1527,10 @@ def scan_checks(pg, br):
           if (v > 0 && Number.isInteger(v) && !SCALE.has(v)) bad[k + ':' + v] = (bad[k + ':' + v] || 0) + 1;
         });
       });
-      return Object.keys(bad);
+      return Object.keys(bad).map(k => innerWidth + 'px ' + k);
     })()""")
+      sp.context.close()
     check(S, "index.html: every spacing value sits on the one scale", not off, str(off[:6]))
-    sp.context.close()
 
     # A spreadsheet formula guard that only knows = + - @ is not a guard:
     # Excel strips a leading TAB before deciding what a cell is, and a CR in a
@@ -2789,9 +2793,9 @@ def alignment_checks(br):
         ("company", "index.html", 16, (390, 800, 1000, 1280), {
             "masthead": "header > *", "hero": ".hero h1", "counters": ".stats",
             "section": "#own", "channels": ".channels", "footer": ".fcols > div"}),
-        ("portal", "nokhatha.html", 12, (390, 800, 1280), {
+        ("portal", "nokhatha.html", 16, (390, 800, 1280), {
             "masthead": "header > *", "hero": ".hero h1", "section": "#page-home"}),
-        ("tools", "nizam.html", 12, (390, 800, 1280), {
+        ("tools", "nizam.html", 16, (390, 800, 1280), {
             "masthead": "header > *", "section": "#tab-position"}),
     ]
     for label, page, phone, widths, sels in pages:
@@ -3424,7 +3428,8 @@ def ux_checks(br):
     request, «improve ux ui»). Each was visible on screen and failed nothing."""
     S = "ux"
     def open_at(w, url, seed=True):
-        c = br.new_context(viewport={"width": w, "height": 900}, locale="ar-KW", service_workers="block")
+        # stilled: a section waiting to be revealed sits 16px off its place
+        c = br.new_context(viewport={"width": w, "height": 900}, locale="ar-KW", service_workers="block", reduced_motion="reduce")
         if seed:
             c.add_init_script("""
               localStorage.setItem('nokhatha-safi-v1', JSON.stringify([
@@ -3448,6 +3453,27 @@ def ux_checks(br):
       return e.top < h.bottom - 2 || Math.abs(e.right - h.right) > 1; }).length""")
     check(S, "on a phone a service's English name sits under its Arabic one", beside == 0, f"{beside} beside it")
     c.close()
+
+    # one distance between sections. A phone had three: 72, 56 and 40px
+    uneven = []
+    for w, want in ((390, 56), (1280, 80)):
+        c, p = open_at(w, "index.html", False)
+        gaps = p.evaluate("""() => { const main = document.querySelector('main'), grey = document.querySelector('.block.grey').getBoundingClientRect();
+          const box = e => e.getBoundingClientRect(), out = [];
+          const ink = [document.querySelector('.stats'), ...main.querySelectorAll('summary, li, p, a, form, .tech')]
+            .filter(e => box(e).height && !e.closest('details:not([open]) .body'));
+          main.querySelectorAll('h2.section').forEach(h => { const t = box(h).top;
+            const inGrey = t > grey.top && t < grey.bottom;
+            const ends = ink.filter(e => e.compareDocumentPosition(h) & 4).map(e => box(e).bottom);
+            const last = Math.max(...ends);
+            out.push(inGrey ? t - grey.top : t - (last > grey.top && last < grey.bottom ? grey.bottom : last));
+            if (inGrey) out.push(grey.top - last); });
+          out.push(grey.bottom - Math.max(...[...document.querySelectorAll('#own .card')].map(e => box(e).bottom)));
+          out.push(box(document.querySelector('footer')).top - box(document.querySelector('.channels')).bottom);
+          return out.map(Math.round); }""")
+        if len(gaps) < 8 or any(abs(g - want) > 1 for g in gaps): uneven.append(f"{w}px wants {want}: {gaps}")
+        c.close()
+    check(S, "every section starts the same distance below the last", not uneven, " | ".join(uneven))
 
     c, p = open_at(1280, "nokhatha.html", False)
     cards = p.evaluate("""() => [...document.querySelectorAll('#mcp-grid-home .card')].map(e =>

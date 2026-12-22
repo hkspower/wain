@@ -395,7 +395,7 @@
     }
     footer a:not(.top):focus-visible, .row summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-    main { max-width: 1060px; margin: 0 auto; padding: 0 20px 56px; }
+    main { max-width: 1060px; margin: 0 auto; padding: 0 20px 80px; }
 
     /* the band's marks: a small black tile with an amber mark */
     .band .fact h3 .ic { width: 28px; height: 28px; padding: 4px; flex: none;
@@ -527,8 +527,10 @@
       line-height: 1.4;
     }
     /* every section opens the same way: a very large title, one line under it */
-    .block { padding-top: 56px; }
-    h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 56px 0 4px; }
+    /* one distance between sections, wherever one ends and the next begins:
+       80px on a desktop, 56px on a phone */
+    .block { padding-top: 80px; }
+    h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 80px 0 4px; }
     .block h2.section { margin-top: 0; }
     .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
     .eyebrow { margin: 0; color: var(--text); font-weight: 800; font-size: 16px; }
@@ -536,7 +538,7 @@
     .eyebrow::before { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-end: 8px;
       background: var(--sand-vivid); vertical-align: -1px; }
 
-    .card.proj { --cut: 10px; padding: 16px; }
+    .card.proj { --cut: 10px; padding: 24px; }
     /* One drawn icon family instead of emoji: emoji are a different typeface on
        every platform (and a different colour), so the page looked different on
        every device. These are stroked paths that inherit currentColor, weigh a
@@ -588,7 +590,7 @@
     .asks .ask { margin-top: 0; }
 
     /* ═══════ our own projects: tiles on the recessed grey, full width ═══════ */
-    .block.grey { background: var(--panel-2); margin-top: 56px; padding-bottom: 56px;
+    .block.grey { background: var(--panel-2); margin-top: 80px; padding-bottom: 80px;
       box-shadow: 0 0 0 100vmax var(--panel-2); clip-path: inset(0 -100vmax); }
     .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .proj { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text); }
@@ -671,8 +673,8 @@
        The bar wraps rather than squeezing: at tablet widths three pills in one
        row truncated the email address to an ellipsis, which is worse than a
        second row — the value IS the content here. */
-    .channels { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
-    .channel { flex: 1 1 240px; min-width: 0; --cut: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+    .channels { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .channel { flex: 1 1 240px; min-width: 0; --cut: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 12px;
       color: var(--text); }
     @media (hover: hover) {
       .channel:hover { --edge: var(--text); }
@@ -690,13 +692,13 @@
        channels are the contact surface, not a dead form. */
     .qwrap { display: none; }
     html.js .qwrap { display: block; }
-    .qform { --cut: 10px; padding: 20px; margin-top: 12px; display: grid; gap: 16px;
+    .qform { --cut: 10px; padding: 24px; display: grid; gap: 16px;
       grid-template-columns: 1fr 1fr; }
     .qform .field { position: relative; }
     .qform .field.wide { grid-column: 1 / -1; }
     .qform input, .qform select, .qform textarea {
       width: 100%; font-family: var(--sans); font-size: 16px; color: var(--text);
-      --fill: var(--panel-2); --edge: var(--border-input); padding: 24px 12px 6px; }
+      --fill: var(--panel-2); --edge: var(--border-input); padding: 24px 16px 6px; }
     .qform textarea { min-height: 96px; resize: vertical; }
     /* a native select draws its arrow mid-field, between the label and the value,
        in the system's own style. The site's chevron sits on the value's line, and
@@ -711,7 +713,7 @@
        second box. The transparent outline is what forced-colours mode paints. */
     .qform input:focus, .qform select:focus, .qform textarea:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-    .qform label { position: absolute; inset-inline-start: 12px; top: 16px; line-height: 1.4; color: var(--muted);
+    .qform label { position: absolute; inset-inline-start: 16px; top: 16px; line-height: 1.4; color: var(--muted);
       font-size: 14px; pointer-events: none; transition: top .18s ease, font-size .18s ease; }
     .qform input:focus + label, .qform input:not(:placeholder-shown) + label,
     .qform textarea:focus + label, .qform textarea:not(:placeholder-shown) + label,
@@ -863,7 +865,7 @@
        as icon buttons. */
     footer { background: var(--panel-2);
       color: var(--muted); font-size: 13px; line-height: 1.8; }
-    .fcols { max-width: 1060px; margin: 0 auto; padding: 32px 20px 24px;
+    .fcols { max-width: 1060px; margin: 0 auto; padding: 56px 20px 40px;
       display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
     .fcols .fbrand { flex: 1 1 260px; }
@@ -881,8 +883,8 @@
        footer that a mouse hits perfectly well at 32, so the height is spent
        where it buys something: a coarse pointer. */
     @media (pointer: coarse) {
-      .fcols nav a { padding: 10px 0; }
-      .fcontact a { padding: 10px 0; min-height: 44px; }
+      .fcols nav a { padding: 12px 0; }
+      .fcontact a { padding: 8px 0; min-height: 44px; }
     }
     /* the logo stands on its own black, with air around it and the cut corner */
     .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 12px; background: var(--tint-strong); }
@@ -936,19 +938,22 @@
       html:has(.menu[open]) .callfab { display: none; }
       .mast-space { height: 69px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-      main { padding: 16px 16px 40px; }
+      main { padding: 0 16px 56px; }
+      .block { padding-top: 56px; }
+      .block.grey { margin-top: 56px; padding-bottom: 56px; }
       .hero { padding: 32px 16px 40px; }
       .proof { padding: 0 16px; }
       .hero .actions .btn { flex: 1 1 0; min-width: 0; }
-      h2.section { margin-top: 40px; }
+      h2.section { margin-top: 56px; }
       .stats { grid-template-columns: repeat(2, 1fr); }
-      .stat { padding: 20px 8px 16px; }
+      .stat { padding: 24px 8px 20px; }
       .tiles { grid-template-columns: repeat(2, 1fr); }
+      .card.proj { padding: 16px; }
       .band { flex-direction: column; }
       /* stacked, a channel's 240px basis became its HEIGHT: each card was 240px
          tall with the content floating in the middle (about 300px of blank
          scroll for the three). Size it to its content. */
-      .channel { flex: none; padding: 10px 14px; }
+      .channel { flex: none; padding: 12px 16px; }
       /* the card's height was its text block's line box: 86px for a title and one
          line, most of it leading. The leading is tightened on phones only. */
       .channel b, .channel span.v { line-height: 1.4; }
@@ -956,8 +961,8 @@
       /* the chips were 11px, the one size a phone reader cannot make out */
       ul.feats li { font-size: 14px; }
       /* the two controls the phone audit found under 44px */
-      .base .top { min-height: 44px; padding: 10px 16px; }
-      .fcols { gap: 24px 16px; padding: 24px 16px 20px; }
+      .base .top { min-height: 44px; padding: 8px 16px; }
+      .fcols { gap: 32px 16px; padding: 40px 16px 32px; }
       /* the three link groups share a row of two: a long list of links stacked
          into a footer taller than a screen. The brand keeps its full row. */
       .fcols > div { flex: 1 1 calc(50% - 16px); }
@@ -1108,7 +1113,7 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>مشاريع نديرها بأنفسنا</span></div>
-        <div class="stat"><b class="num" data-count="730">730</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="731">731</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>

@@ -208,7 +208,7 @@
       .btn:hover { opacity: .88; }
     }
     footer a:not(.top):focus-visible, .row summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    main { max-width: 1060px; margin: 0 auto; padding: 0 20px 56px; }
+    main { max-width: 1060px; margin: 0 auto; padding: 0 20px 80px; }
     .ic .spark { transform-box: fill-box; transform-origin: center; }
     .channel, a.card { transition: transform .22s ease; }
     @media (hover: hover) {
@@ -241,13 +241,13 @@
     .hero .actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; min-width: 200px; font-size: 16px; font-weight: 800; will-change: transform; }
     .hero .btn.outline { --fill: transparent; --edge: var(--on-bar); --ring: var(--sand-vivid); color: var(--on-bar); }
     h1, h2, h3, h2.section, .card h3 { line-height: 1.4; }
-    .block { padding-top: 56px; }
-    h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 56px 0 4px; }
+    .block { padding-top: 80px; }
+    h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 80px 0 4px; }
     .block h2.section { margin-top: 0; }
     .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
     .eyebrow { margin: 0; color: var(--text); font-weight: 800; font-size: 16px; }
     .eyebrow::before { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-end: 8px; background: var(--sand-vivid); vertical-align: -1px; }
-    .card.proj { --cut: 10px; padding: 16px; }
+    .card.proj { --cut: 10px; padding: 24px; }
     .ic { width: 20px; height: 20px; flex: none; stroke: var(--text); color: var(--text); fill: none; stroke-width: calc(38.4px / 20); stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.22em; }
     .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
@@ -269,12 +269,12 @@
     }
     .row .body { padding: 0 0 24px; display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
     .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
-    .block.grey { background: var(--panel-2); margin-top: 56px; padding-bottom: 56px; box-shadow: 0 0 0 100vmax var(--panel-2); clip-path: inset(0 -100vmax); }
+    .block.grey { background: var(--panel-2); margin-top: 80px; padding-bottom: 80px; box-shadow: 0 0 0 100vmax var(--panel-2); clip-path: inset(0 -100vmax); }
     .proj { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text); }
     .proj h3 { margin: 8px 0 0; font-size: 22px; font-weight: 800; }
     .proj p { flex: 1; }
-    .channels { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
-    .channel { flex: 1 1 240px; min-width: 0; --cut: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; color: var(--text); }
+    .channels { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .channel { flex: 1 1 240px; min-width: 0; --cut: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 12px; color: var(--text); }
     @media (hover: hover) {
       .channel:hover { --edge: var(--text); }
     }
@@ -286,7 +286,7 @@
     .scene .soft { stroke: var(--border-input); }
     .row .body .scene { height: 136px; }
     footer { background: var(--panel-2); color: var(--muted); font-size: 13px; line-height: 1.8; }
-    .fcols { max-width: 1060px; margin: 0 auto; padding: 32px 20px 24px; display: flex; flex-wrap: wrap; gap: 32px 24px; }
+    .fcols { max-width: 1060px; margin: 0 auto; padding: 56px 20px 40px; display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
     .fcols .fbrand { flex: 1 1 260px; }
     .fcols b.fh { display: block; color: var(--text); font-size: 13px; margin-bottom: 8px; }
@@ -295,8 +295,8 @@
       .fcols nav a:hover { color: var(--text); transform: translateX(-4px); }
     }
     @media (pointer: coarse) {
-      .fcols nav a { padding: 10px 0; }
-      .fcontact a { padding: 10px 0; min-height: 44px; }
+      .fcols nav a { padding: 12px 0; }
+      .fcontact a { padding: 8px 0; min-height: 44px; }
     }
     .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 12px; background: var(--tint-strong); }
     .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 15px; }
@@ -326,14 +326,17 @@
       html:has(.menu[open]) { overflow: hidden; }
       .mast-space { height: 69px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-      main { padding: 16px 16px 40px; }
+      main { padding: 0 16px 56px; }
+      .block { padding-top: 56px; }
+      .block.grey { margin-top: 56px; padding-bottom: 56px; }
       .hero { padding: 32px 16px 40px; }
       .hero .actions .btn { flex: 1 1 0; min-width: 0; }
-      h2.section { margin-top: 40px; }
-      .channel { flex: none; padding: 10px 14px; }
+      h2.section { margin-top: 56px; }
+      .card.proj { padding: 16px; }
+      .channel { flex: none; padding: 12px 16px; }
       .channel b, .channel span.v { line-height: 1.4; }
       .channels { flex-direction: column; }
-      .fcols { gap: 24px 16px; padding: 24px 16px 20px; }
+      .fcols { gap: 32px 16px; padding: 40px 16px 32px; }
       .fcols > div { flex: 1 1 calc(50% - 16px); }
       .fcols .fbrand { flex: 1 1 100%; }
       .fcontact a { min-height: 44px; }
