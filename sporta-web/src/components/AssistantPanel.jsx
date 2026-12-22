@@ -1127,8 +1127,10 @@ function ProductCard({ p, T, ar, lines, onAdd }) {
   return (
     <article aria-label={p.name} className="flex gap-3 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700">
       {image ? (
-        <img src={image} alt="" loading="lazy" decoding="async" width="72" height="88"
-          className={`h-[88px] w-[72px] shrink-0 rounded-lg bg-slate-100 ${photoFit(image)} dark:bg-slate-800`}
+        // The photo box is the shop's own 4:5 frame, so a shop photo fills it with no band; a square photo sits whole in the
+        // grey frame (contain, never cropped: the product is what the shopper is choosing).
+        <img src={image} alt="" loading="lazy" decoding="async" width="90" height="112"
+          className={`aspect-[4/5] h-auto w-[90px] shrink-0 self-start rounded-lg bg-slate-100 ${photoFit(image)} dark:bg-slate-800`}
           onError={() => setImage(null)} />
       ) : null}
       <div className="min-w-0 flex-1 space-y-1">
