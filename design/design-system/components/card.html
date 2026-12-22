@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>البطاقة — نظام تصميم المهلب كود</title>
 <link rel="stylesheet" href="../tokens.css" />
-<style>.card:hover .tile, .channel:hover .tile { background: var(--tint); }
-.card:hover .tile .ic, .channel:hover .tile .ic { stroke: var(--on-bar); color: var(--on-bar); }
-.card:hover .tile .ic, .channel:hover .tile .ic { transform: scale(1.14) rotate(-4deg); }
+<style>.card:hover .tile, .channel:hover .tile, .row[open] .tile { background: var(--sand-vivid); }
+.card:hover .tile .ic, .channel:hover .tile .ic, .row[open] .tile .ic {
+      stroke: var(--tint-strong); color: var(--tint-strong); }
 /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
        collides with the line above. Measured: 18 headings sat at 1.2 — the
        browser default — including a 52px h1 that wraps to two lines. */
@@ -17,7 +17,7 @@
     }
 .card.proj { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
-.card .tile .ic { width: 21px; height: 21px; stroke-width: calc(38.4px / 21); }</style>
+.card .tile .ic { width: 28px; height: 28px; stroke-width: calc(38.4px / 28); }</style>
 </head>
 <body>
   <header class="ds-head">

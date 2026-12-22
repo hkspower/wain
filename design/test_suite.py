@@ -490,6 +490,10 @@ def seo_checks():
                          "--check"], capture_output=True, text=True)
     check(S, "the design-system bundle is not stale",
           ds.returncode == 0, (ds.stdout + ds.stderr).strip()[:160])
+    ic = subprocess.run([sys.executable, str(ROOT.parent / "design" / "icons.py"),
+                         "--check"], capture_output=True, text=True)
+    check(S, "the page's icons are the ones design/icons.py draws",
+          ic.returncode == 0, (ic.stdout + ic.stderr).strip()[:160])
 
     # a services company that declares no services leaves search engines guessing
     graph_all = json.loads(ld.group(1))["@graph"] if ld else []
@@ -790,6 +794,14 @@ def home_checks(pg):
     for want in ("أتمتة العمليات", "وكلاء الذكاء الاصطناعي", "تصميم الشعارات والهوية",
                  "تطبيق مخصّص بالكامل", "تطبيق خاص لكل مشروع"):
         check(S, f"services include: {want}", want in page_words(pg, "main"))
+    # the icons are drawn like the logo (owner's request, 2026-12-22): amber bars
+    # on a black tile with cut corners
+    tiles = pg.evaluate("""() => [...document.querySelectorAll('details:not([open]) > summary .tile, .proj .tile')]
+      .map(t => [getComputedStyle(t).backgroundColor, getComputedStyle(t).clipPath.startsWith('polygon'),
+                 getComputedStyle(t.querySelector('.ic')).color].join(' | '))""")
+    check(S, "every icon tile is amber on black with cut corners",
+          len(tiles) >= 15 and set(tiles) == {"rgb(0, 0, 0) | true | rgb(242, 178, 74)"},
+          str(sorted(set(tiles))))
     # the three animated icons: parts that move, and stop under reduced motion
     for cls in ("spin", "spark", "draw"):
         anim = pg.eval_on_selector(f"#services .ic .{cls}",
