@@ -693,7 +693,8 @@ if ($r === 'assistant' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($msg === '') store_out(['error' => 'empty'], 400);
     require_once __DIR__ . '/assistant.php';
     // The owner's /backends -> Sporta AI settings over config.php (nothing saved = config.php alone).
-    store_out(assistant_answer($db, assistant_effective_config($db, store_config()), $msg, $lang));
+    // `about`: the note the last answer handed out (assistant-mind.php), so "in black?" is read together with it.
+    store_out(assistant_answer($db, assistant_effective_config($db, store_config()), $msg, $lang, $in['about'] ?? null));
 }
 
 // A shopper's vote on the last answer (assistant-feedback.php). Same cross-site and JSON guard as the assistant above.

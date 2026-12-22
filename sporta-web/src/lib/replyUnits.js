@@ -2,11 +2,13 @@
 // each piece starts. Plain functions with no React and no DOM in them, so a Node test can call them directly
 // (scripts/assistant-reply-test.mjs does) and the component only draws what they return.
 
-export const REVEAL_PER_CHAR = 9   // ms for each character of the answer
-export const REVEAL_MIN = 250      // ms: the shortest answer that is uncovered at all still takes this long
-export const REVEAL_MAX = 1400     // ms: the last piece of the longest answer has STARTED by then
-export const WORD_FADE = 140       // ms: one piece going from hidden to shown
-export const MAX_UNITS = 48        // more pieces than this are joined into groups: 48 fades are plenty for the eye
+// TYPING 1222 (owner, 2026-12-22: "make sporta ai with typing .."): twice the time it had (9ms a character, 1.4s at
+// most), which was over before most eyes had found it. Still faster than anyone reads, and a tap shows it all.
+export const REVEAL_PER_CHAR = 18  // ms for each character of the answer
+export const REVEAL_MIN = 450      // ms: the shortest answer that is uncovered at all still takes this long
+export const REVEAL_MAX = 2600     // ms: the last piece of the longest answer has STARTED by then
+export const WORD_FADE = 160       // ms: one piece going from hidden to shown
+export const MAX_UNITS = 72        // more pieces than this are joined into groups: 72 fades are plenty for the eye
 export const MIN_UNITS = 4         // an answer of fewer pieces is simply shown ("Yes." has nothing to uncover)
 
 // A letter of the Arabic script (not its digits and not its punctuation).

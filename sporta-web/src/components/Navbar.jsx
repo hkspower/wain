@@ -157,6 +157,10 @@ export default function Navbar() {
     )
   }
 
+  // AI FULL SCREEN 1222 (owner, 2026-12-22: "make sporta ai full screen"): on /ai the chat is the whole screen, and its own
+  // slim bar (AssistantPanel) carries the way back, the name, the sound and the language.
+  if (pathname === '/ai') return null
+
   return (
     <header ref={headerRef} className={`app-header ${hidden ? 'is-hidden' : ''} sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur`}>
       {/* Announcement bar, with its height reserved.

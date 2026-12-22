@@ -1015,11 +1015,14 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
  *
  * "....": four dots beside the word in the thinking row. They light one after another, 140ms apart, and STAY lit (the
  * way a line of dots is typed), then go out in the same order: all four are lit from 532ms to 980ms of each 1.4s
- * cycle, which is why the row is held 700ms. No direction of their own: in Arabic the first dot to light is the
- * right-most, next to the word. Logo orange, 5.7:1 on the assistant's bubble (#232830); the shop is dark only, so
+ * cycle, which is why the row's first step is held 650ms. No direction of their own: in Arabic the first dot to light is
+ * the right-most, next to the word. Logo orange, 5.7:1 on the assistant's bubble (#232830); the shop is dark only, so
  * there is no light ground here and the darker orange step (#B34D00, 2.8:1 on this bubble) is never used.
  * With "reduce motion" nothing here moves: the dots stand lit, a new row is simply there, the words of an answer are
- * simply shown. */
+ * simply shown.
+ * THINKING 1222 (owner, 2026-12-22: "make sporta ai with typing .. and thinking behavior"): a light runs over the word, a
+ * new word (the second step) fades in, the "...." ahead of the words is itself being typed, and what stands under an
+ * answer waits for its last word. */
 .ai-dots {
   display: inline-flex;
   align-items: center;
@@ -1036,8 +1039,8 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
 .ai-think {
   box-shadow: 0 0 0 1px rgb(255 123 23 / 0.55);
 }
-/* The answer being uncovered: the pieces' box (the tail is placed inside it) and the tail, "....": four small still
- * dots, 18px in all, about as wide as the four typed characters. It is hidden until Reveal's one animation places it. */
+/* The answer being uncovered: the pieces' box (the tail is placed inside it) and the tail, "....": four small dots,
+ * 22px in all, about as wide as the four typed characters. It is hidden until Reveal's one animation places it. */
 .ai-reveal {
   position: relative;
   display: block;
@@ -1056,8 +1059,8 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
 }
 .ai-tail > i {
   flex: none;
-  width: 3px;
-  height: 3px;
+  width: 4px;
+  height: 4px;
   border-radius: 9999px;
   background: currentColor;
 }
@@ -1077,8 +1080,49 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
    * "reduce motion" rule shortens durations but not delays, which is one more reason these rules are not outside.) */
   [data-ai-reveal] .ai-word {
     opacity: 0;
-    animation: ai-word 140ms ease-out var(--d, 0ms) forwards;
+    animation: ai-word 160ms ease-out var(--d, 0ms) forwards;
   }
+  /* "...." ahead of the words: typed over and over, faster than the thinking row's */
+  .ai-tail > i {
+    animation: ai-dot 0.8s linear infinite backwards;
+  }
+  .ai-tail > i:nth-child(2) { animation-delay: 80ms; }
+  .ai-tail > i:nth-child(3) { animation-delay: 160ms; }
+  .ai-tail > i:nth-child(4) { animation-delay: 240ms; }
+  /* What stands under the answer: there from the first frame (nothing moves), not to be seen, pressed or tabbed to until
+     the last word is in. The delay is the stylesheet's to keep, like the words': it arrives if the script stops. */
+  .ai-after {
+    animation: ai-after 260ms ease-out var(--after, 0ms) both;
+  }
+  /* the second step's word comes in where the first one stood */
+  .ai-think-word {
+    animation: ai-word 180ms ease-out both;
+  }
+}
+/* The light that runs over the thinking word, in the reading direction. The word's own colour stays its colour (only its
+ * fill is cleared), so it reads the same wherever the gradient is not drawn; not in forced colours, where the system
+ * paints the words. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .ai-think-word {
+      background: linear-gradient(100deg, currentColor 42%, #fff 50%, currentColor 58%) 100% 0 / 300% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: ai-word 180ms ease-out both, ai-shine 1.4s linear infinite;
+    }
+    [dir='rtl'] .ai-think-word {
+      animation-direction: normal, reverse;
+    }
+  }
+}
+@keyframes ai-shine {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+@keyframes ai-after {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
 }
 @keyframes ai-dot {
   0% { opacity: 0.4; }
@@ -1090,6 +1134,7 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
   to { opacity: 1; transform: none; }
 }
 @keyframes ai-word {
+  from { opacity: 0; }
   to { opacity: 1; }
 }
 
@@ -1125,30 +1170,31 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
   }
 }
 
-/* ==== AI PAGE MOBILE 1218 (owner, 2026-12-18: "make sporta ai layout full mobile") ====
- * On a phone /ai is one screen. The conversation fills the space under the shop's header down to the bottom of what the
- * shopper can see (the on-screen keyboard included: AssistantPanel measures that into --ai-h), and the page does not
- * scroll behind it unless the chat's floor needs the room (a short screen with the bag and the order tray). Before this the footer sat under the chat and the page scrolled, so the question box went off the
- * bottom of the screen (measured on a 390x844 phone: the box at 767-844 before a 400px scroll, at 444-521 after it, with
- * the header hidden and the footer under it).
- * Phones only (under 640px, the width where the desktop card starts): the card, its margins and its footer on desktop are
- * unchanged. On this page at phone width the footer is out of the way; its links (returns, terms, privacy) stay one tap
- * away on every other page.
+/* ==== AI FULL SCREEN 1222 (owner, 2026-12-22: "make sporta ai full screen"; before it AI PAGE MOBILE 1218, 2026-12-18) ====
+ * /ai is one screen at every size: the chat is the whole window, from its own slim bar to the question box, and the page does
+ * not scroll behind it unless the chat's floor needs the room (a very short screen with the bag and the order tray). The shop's
+ * header and menu are not drawn on this page (Navbar.jsx) and the footer is out of the way; both are one tap away through the
+ * bar's way back. The height is what the shopper can see (--ai-h, the visual viewport, which AssistantPanel measures), so an
+ * on-screen keyboard leaves the question box above it.
  * Unlayered on purpose: the utility classes of the panel (h-[...]) are in Tailwind's layer, and these must beat them.
  */
-@media (max-width: 639px) {
-  body:has([data-ai-page]) .app-footer {
-    display: none;
-  }
-  .min-h-screen:has([data-ai-page]) {
-    min-height: 0;
-  }
-  /* The chat is the visible height. The class's floor (min-height) still applies: a screen too short for the bar, the
-     bag, the order tray and a readable conversation is not a case the box can be squeezed into (the box was cut off
-     there, measured), so the page moves by what the floor needs and no more. */
-  [data-ai-page] {
-    height: var(--ai-h, calc(100dvh - var(--ai-top, 10.5rem))) !important;
-  }
+body:has([data-ai-page]) .app-footer {
+  display: none;
+}
+.min-h-screen:has([data-ai-page]) {
+  min-height: 0;
+}
+/* The class's floor (min-height) still applies: a screen too short for the bar, the bag, the order tray and a readable
+   conversation is not a case the box can be squeezed into (the box was cut off there, measured), so the page moves by what the
+   floor needs and no more. */
+[data-ai-page] {
+  height: var(--ai-h, 100dvh) !important;
+}
+/* The bar runs under the status bar of an installed app and past the notch of a phone held sideways; what is in it does not. */
+.ai-bar {
+  padding-top: var(--sa-top);
+  padding-left: var(--sa-left);
+  padding-right: var(--sa-right);
 }
 
 /* ==== ARABIC LETTERS JOIN 1222 (2026-12-22, owner: "make sporta improve arabic words") ====

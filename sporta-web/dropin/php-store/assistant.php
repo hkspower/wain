@@ -23,6 +23,8 @@ declare(strict_types=1);
 // The knowledge layer: what was actually asked, and the answer built from the owner's settings (assistant-faq.php).
 // A copy of this file loaded alone (the regression harness loads old revisions that way) simply has no second reading.
 if (is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-faq.php';
+// What a message asks when it asks several things, and what a short question means after the last answer (assistant-mind.php).
+if (is_file(__DIR__ . '/assistant-mind.php') && is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-mind.php';
 
 // ---------------------------------------------------------------- normalising
 //
@@ -3620,7 +3622,10 @@ function assistant_split_brands(array $q, array $cat): array
 // is a filter (leggings only), a named gender drops the other one, a named
 // brand or budget is a filter, colour and other words rank. Then in stock
 // before sold out, and four.
-function assistant_search(PDO $db, array $cfg, string $text, bool $ar): array
+//
+// $skip: how many of the same pieces the shopper has already been shown ("show me more", assistant-mind.php). `more` in the
+// data is how many are left after these four.
+function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip = 0): array
 {
     $q = assistant_query($text);
     $cat = assistant_catalogue($db);
@@ -3721,8 +3726,11 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar): array
         <=>
         [$a[0], $a[1]['_in_stock'], $q['cheap'] ? $b[1]['_fils'] : 0, $a[1]['_sale'], (int) $a[1]['featured'],
          (int) $b[1]['featured_sort'], $b[1]['name_en']]);
-    $rows = array_map(fn ($h) => $h[1], array_slice($hits, 0, 4));
+    if ($skip > 0 && $skip >= count($hits)) return [assistant_canned($cfg, 'no_more', $ar), null, false, $asked];
+    $rows = array_map(fn ($h) => $h[1], array_slice($hits, $skip, 4));
     $payload = assistant_products_payload($db, $rows, $ar);
+    $payload['more'] = max(0, count($hits) - $skip - count($rows));
+    if ($skip > 0) return [assistant_canned($cfg, 'found_more', $ar), $payload, false, $asked];
 
     // EVERYTHING THAT MATCHED IS SOLD OUT. "Here is what I found:" over a cap whose every size is at 0, with a Choose-size
     // button, sent the customer to a sold-out page and the shop never said so (second review). It is said plainly, the
@@ -3782,7 +3790,7 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar): array
 // featured, newest. Filters fall back to the whole shelf rather than to
 // nothing. $saleOnly keeps only live sale prices; $newest leads with the most
 // recently added, which is the one sense of "new" the database can prove.
-function assistant_shelf(array $cat, array $q, array $brands, bool $saleOnly, bool $newest): array
+function assistant_shelf(array $cat, array $q, array $brands, bool $saleOnly, bool $newest, int $skip = 0): array
 {
     $pool = array_values(array_filter($cat['rows'], fn ($p) => !$saleOnly || $p['_sale']));
     $fit = array_values(array_filter($pool, fn ($p) =>
@@ -3797,7 +3805,7 @@ function assistant_shelf(array $cat, array $q, array $brands, bool $saleOnly, bo
         ? [$b[0], (string) $b[1]['created_at'], (int) $b[1]['id']] <=> [$a[0], (string) $a[1]['created_at'], (int) $a[1]['id']]
         : [$b[0], $b[1]['_sale'], (int) $b[1]['featured'], (int) $a[1]['featured_sort'], (int) $b[1]['id']]
           <=> [$a[0], $a[1]['_sale'], (int) $a[1]['featured'], (int) $b[1]['featured_sort'], (int) $a[1]['id']]);
-    return array_map(fn ($s) => $s[1], array_slice($scored, 0, 4));
+    return array_map(fn ($s) => $s[1], array_slice($scored, $skip, 4));
 }
 
 // The shelf, with the one sentence that is true of it. "Most popular" and
@@ -3813,10 +3821,16 @@ function assistant_shelf(array $cat, array $q, array $brands, bool $saleOnly, bo
 // is said (offers_auto); otherwise no_offers says only what it proves — no
 // item is marked down — and where a code goes, because a code from a promo
 // bar or a message is the other kind of deal it cannot see.
-function assistant_shelf_answer(PDO $db, array $cfg, array $cat, array $q, array $brands, bool $ar, bool $sale, bool $newest): array
+function assistant_shelf_answer(PDO $db, array $cfg, array $cat, array $q, array $brands, bool $ar, bool $sale, bool $newest, int $skip = 0): array
 {
     $key = null;
-    $rows = $sale ? assistant_shelf($cat, $q, $brands, true, $newest) : [];
+    $rows = $sale ? assistant_shelf($cat, $q, $brands, true, $newest, $skip) : [];
+    if ($skip > 0) {
+        // "Show me more" of a shelf: the next four of the same one, or that it is the end of it.
+        if (!$rows && !$sale) $rows = assistant_shelf($cat, $q, $brands, false, $newest, $skip);
+        if (!$rows) return [assistant_canned($cfg, 'no_more', $ar), null];
+        return [assistant_canned($cfg, 'found_more', $ar), assistant_products_payload($db, $rows, $ar)];
+    }
     if ($sale && !$rows) $key = assistant_auto_discount_live($db) ? 'offers_auto' : 'no_offers';
     if (!$rows) $rows = assistant_shelf($cat, $q, $brands, false, $newest);
     if (!$rows) return [assistant_canned($cfg, 'no_idea', $ar), null];
@@ -3850,7 +3864,7 @@ function assistant_auto_discount_live(PDO $db): bool
 // recommend" or "what's on offer". It reads the question now: "recommend
 // something for women" and «تنصحني بليقنز» used to get the same four men's
 // Vanquish items as everybody else.
-function assistant_recommend(PDO $db, array $cfg, string $message, bool $ar): array
+function assistant_recommend(PDO $db, array $cfg, string $message, bool $ar, int $skip = 0): array
 {
     // "Black Friday" and «الجمعة البيضاء» name a sale, not a colour.
     $q = assistant_query(preg_replace('/\b(?:black|white) friday\b|الجمع[ةه] البيضاء/iu', ' ', $message) ?? $message);
@@ -3876,7 +3890,7 @@ function assistant_recommend(PDO $db, array $cfg, string $message, bool $ar): ar
                                  'new product', 'new pieces', 'trending', 'شنو الجديد', 'وش الجديد', 'ايش الجديد',
                                  'الجديد عندكم', 'شي جديد', 'جديدكم', 'وصل جديد', '^جديد', '^الجديد', '^جديده', '^الجديده',
                                  '^جديدين']);
-    return assistant_shelf_answer($db, $cfg, $cat, $q, $brands, $ar, $sale, $newest);
+    return assistant_shelf_answer($db, $cfg, $cat, $q, $brands, $ar, $sale, $newest, $skip);
 }
 
 // ONE shape for a product the widget can add to the cart, so search and
@@ -4125,6 +4139,21 @@ function assistant_payment_line(?array $c, bool $ar, string $phone): string
     return 'At checkout you can pay ' . ($list ? implode(', ', $list) . ' or ' : '') . $last . '.';
 }
 
+// What happens with each method on offer, after the line that names them (2026-12-22, owner: "make sporta ai full response").
+// Only the two a customer can choose, and only while checkout offers them.
+function assistant_payment_how(?array $c, bool $ar): string
+{
+    $methods = (array) ($c['methods'] ?? []);
+    $out = '';
+    if (in_array('knet', $methods, true)) {
+        $out .= $ar ? ' مع كي نت تدفع ببطاقتك في صفحة البنك قبل تأكيد الطلب.' : ' With KNET you pay by card on the bank\'s page before the order is confirmed.';
+    }
+    if (in_array('cod', $methods, true)) {
+        $out .= $ar ? ' والنقد تدفعه للمندوب لما يوصلك الطلب.' : ' Cash is paid to the courier when the order arrives.';
+    }
+    return $out;
+}
+
 // THE SENTENCES THE SHOP CAN SAY WITHOUT LOOKING ANYTHING UP, and the reason
 // they live in a table instead of inside the switch that used to hold them:
 // the voice cache is warmed from this list, so a sentence that exists twice is
@@ -4286,8 +4315,8 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
             'en' => $backEn . ' within ' . $dEn . ' of delivery if the item is unworn with its tags' . $tailEn . ' Start on our Returns page with your order number and the phone number on the order, or WhatsApp us on ' . $phone . '.',
         ],
         'payment' => [
-            'ar' => assistant_payment_line($cfg['_checkout'] ?? null, true, $phone),
-            'en' => assistant_payment_line($cfg['_checkout'] ?? null, false, $phone),
+            'ar' => assistant_payment_line($cfg['_checkout'] ?? null, true, $phone) . assistant_payment_how($cfg['_checkout'] ?? null, true),
+            'en' => assistant_payment_line($cfg['_checkout'] ?? null, false, $phone) . assistant_payment_how($cfg['_checkout'] ?? null, false),
         ],
         'sizes' => [
             // The size guide's own advice, unconditionally: it says take the
@@ -4547,6 +4576,20 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
             'ar' => 'لقيت لك هذي القطع:',
             'en' => 'Here is what I found:',
         ],
+        // "Show me more" (assistant-mind.php): the next four, and the end of them.
+        'found_more' => [
+            'ar' => 'وهذي قطع ثانية:',
+            'en' => 'Here are some more:',
+        ],
+        // What the shopper was looking at and what they add now fit no piece together (assistant_answer).
+        'found_apart' => [
+            'ar' => 'ما لقيت قطعة تجمع الاثنين، وهذي نتيجة كلامك الأخير بروحه:',
+            'en' => 'No piece matches both, so here is what I found for this alone:',
+        ],
+        'no_more' => [
+            'ar' => 'هذي كل القطع اللي عندي لهذا البحث. قل لي نوع أو لون أو مقاس ثاني وأدوّر لك.',
+            'en' => 'That is everything I have for this. Tell me another type, colour or size and I will look again.',
+        ],
         // Not «طلبك» here either, for the same reason as no_idea. The three
         // near-misses each say which part was missing (assistant_search).
         // Size only: a missing colour is found_colour, and "closest" was untrue
@@ -4624,8 +4667,9 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
         // is a build this repo does not have, so its labels are not ours to
         // promise. "How do I order" and "take me to checkout" both land here.
         'checkout' => [
-            'ar' => 'أضف القطع اللي تبيها للسلة، وبعدين كمّل طلبك من السلة.',
-            'en' => 'Add the pieces you want to your bag, then complete your order from the bag.',
+            // Every step, not only the first and the last (2026-12-22, owner: "make sporta ai full response").
+            'ar' => 'افتح القطعة واختر مقاسها وأضفها للسلة. بعدين كمّل طلبك من السلة: اكتب اسمك ورقم هاتفك وعنوانك، واختر طريقة الدفع، وأكّد الطلب. ما تحتاج حساب.',
+            'en' => 'Open a piece, choose its size and add it to your bag. Then complete your order from the bag: write your name, phone number and address, choose how to pay, and confirm. You do not need an account.',
         ],
     ];
 
@@ -4639,7 +4683,7 @@ function assistant_canned_keys(): array
             'checkout_problem', 'site_problem', 'courier',
             'cancel', 'location', 'invoice', 'thanks', 'bye', 'ack', 'greeting', 'ask_track', 'ask_track_eta',
             'stage_received', 'stage_packing', 'stage_shipped', 'stage_delivered', 'stage_delivered_old', 'stage_unpaid',
-            'stage_cancelled', 'stage_refunded', 'stage_voided', 'no_order', 'no_idea', 'need_item', 'found', 'found_near', 'found_colour', 'found_other',
+            'stage_cancelled', 'stage_refunded', 'stage_voided', 'no_order', 'no_idea', 'need_item', 'found', 'found_near', 'found_colour', 'found_other', 'found_more', 'found_apart', 'no_more',
             'not_carried', 'sold_out', 'recommend', 'recommend_sale', 'no_offers', 'offers_auto', 'coupon', 'checkout',
             'not_received', 'refund', 'order_change', 'restock', 'no_number', 'stage_late', 'ask_track_missing', 'privacy_request'];
 }
@@ -5417,7 +5461,87 @@ function assistant_greeting_question(string $rest): bool
                                           'تبيعون', 'تسوون', 'يوجد', 'لديكم', 'تقدمون']);
 }
 
-function assistant_answer(PDO $db, array $cfg, string $message, string $lang): array
+/**
+ * THE ANSWER TO A MESSAGE. What it asks is decided first (assistant-mind.php): two or three questions in one message are each
+ * answered, and a short question is read together with what the last answer was about ($about, the note the browser hands back;
+ * null from a caller that keeps none). The answer itself is assistant_answer_one's.
+ *
+ * It carries two things more than one answer does: `about`, the note for the next question, and `next`, two or three questions
+ * that usually follow.
+ */
+function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mixed $about = null): array
+{
+    if (!function_exists('assistant_mind_parts') || assistant_is_off($cfg)) return assistant_answer_one($db, $cfg, $message, $lang);
+    $ar = $lang === 'ar';
+    $note = assistant_mind_about($about);
+    $read = assistant_redact($message);
+    $skip = 0;
+    $looking = $read;
+    $out = null;
+    $parts = assistant_mind_parts($read);
+    if ($parts) {
+        $out = assistant_answer_parts($db, $cfg, $parts, $lang);
+        if ($out !== null) { $looking = $out['looking'] ?? $read; unset($out['looking']); }
+    }
+    if ($out === null) {
+        $follow = assistant_mind_follow($read, $note);
+        if ($follow !== null) {
+            // Read with the last answer in mind, when that finds something. A search that comes back with nothing is put aside
+            // and the message is read as it stands.
+            $try = assistant_answer_one($db, $cfg, $follow['text'], $lang, $follow['skip'], true);
+            $items = ($try['data']['kind'] ?? '') === 'products' ? $try['data']['items'] : [];
+            if ($follow['ask'] !== null && $items) {
+                // A question about the pieces on the screen: when the last answer was one piece, that one.
+                if ($note['n'] === 1) $items = array_values(array_filter($items, fn ($p) => ($p['name'] ?? '') === $note['i'])) ?: $items;
+                $said = assistant_mind_say($follow['ask'], $items, $ar);
+                if ($said !== '') {
+                    $out = ['intent' => 'search', 'reply' => $said, 'data' => ['kind' => 'products', 'items' => $items, 'more' => $try['data']['more'] ?? 0], 'source' => 'shop'];
+                    $looking = $follow['note'];
+                    $skip = $follow['skip'];
+                }
+            } elseif ($follow['ask'] === null && ($follow['skip'] > 0 || $try['data'] || $try['intent'] !== 'search')) {
+                $read = $follow['text'];
+                $skip = $follow['skip'];
+                $looking = $follow['note'];
+            } elseif ($follow['ask'] === null && $follow['note'] === $follow['text'] && assistant_mind_words($follow['text'])) {
+                // "in purple" after "shorts under 5": no piece is both. What the message finds alone is shown, and said to be that.
+                $out = assistant_answer_one($db, $cfg, $read, $lang);
+                if ($out['data'] && $out['reply'] === assistant_canned($cfg, 'found', $ar)) {
+                    $out['reply'] = (string) assistant_canned($cfg, 'found_apart', $ar);
+                    unset($out['speak']);
+                }
+            }
+        }
+        $out ??= assistant_answer_one($db, $cfg, $read, $lang, $skip);
+    }
+    $out['about'] = assistant_mind_note($note, $out, $looking, $skip);
+    $out['next'] = assistant_mind_next($out, $ar);
+    return $out;
+}
+
+/** An answer to each of the questions of one message, one paragraph each; null when fewer than two of them have one. */
+function assistant_answer_parts(PDO $db, array $cfg, array $parts, string $lang): ?array
+{
+    $texts = [];
+    $data = null;
+    $intent = null;
+    $looking = null;
+    foreach ($parts as $p) {
+        $a = assistant_answer_one($db, $cfg, $p['text'], $lang, 0, true);
+        if (in_array($p['subject'], ['search', 'recommend'], true) && !$a['data']) continue;   // nothing was found for it: no paragraph
+        $r = trim((string) $a['reply']);
+        foreach ($texts as $had) if ($r === '' || str_contains($had, $r)) continue 2;
+        $texts[] = $r;
+        if ($data === null && $a['data']) { $data = $a['data']; $looking = $p['text']; }
+        $intent ??= $a['intent'];
+    }
+    // `looking`: the part that found the pieces, for the note (only that much of the message is something to look for).
+    return count($texts) < 2 ? null : ['intent' => $intent, 'reply' => implode("\n\n", $texts), 'data' => $data, 'source' => 'shop', 'looking' => $looking];
+}
+
+// One question, answered. $skip: pieces of the same search already shown. $quiet: a part of a longer message, or a reading that is
+// being tried: nobody is mailed about it and no model is asked.
+function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang, int $skip = 0, bool $quiet = false): array
 {
     $ar = $lang === 'ar';
     // SWITCHED OFF in /backends -> Sporta AI (or 'assistant_enabled' => false in
@@ -5512,7 +5636,7 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
                 [$reply, $data, $escalate] = assistant_order($db, $cfg, assistant_find_track($message), $ar, $eta, $complaint);
                 break;
             case 'search':
-                [$reply, $data, $missed] = assistant_search($db, $cfg, $message, $ar);
+                [$reply, $data, $missed] = assistant_search($db, $cfg, $message, $ar, $skip);
                 // NOTHING FOUND, and the question never named a product: it is not told "try another word for the
                 // item", it is told what the assistant can help with and how to reach a person. It is still a gap
                 // (the hand-off below tells the shop what was asked).
@@ -5529,7 +5653,7 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
                 }
                 break;
             case 'recommend':
-                [$reply, $data] = assistant_recommend($db, $cfg, $message, $ar);
+                [$reply, $data] = assistant_recommend($db, $cfg, $message, $ar, $skip);
                 break;
             default:
                 // Everything else is a fixed sentence — see assistant_canned().
@@ -5547,7 +5671,7 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
 
     // The model, if there is one, only rewords what is already true. Its
     // answer repeated word for word is no rewording at all.
-    $better = assistant_llm_rewordable($cfg, $reply, $ar) ? assistant_llm($cfg, $message, $reply, $data, $ar) : null;
+    $better = !$quiet && assistant_llm_rewordable($cfg, $reply, $ar) ? assistant_llm($cfg, $message, $reply, $data, $ar) : null;
     if ($better === $reply) $better = null;
     $final = $better ?? $reply;
 
@@ -5580,8 +5704,8 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang): a
     $handoffIntent = $escalate !== null ? 'contact' : $intent;
     $handoffTopic  = $escalate ?? $topic;
     $person = $handoffIntent === 'contact' || $handoffIntent === 'cancel';
-    $gap    = $intent === 'search' && ($missed || !$data);
-    if (($person || $gap)
+    $gap    = $intent === 'search' && ($missed || !$data) && $skip === 0;
+    if (($person || $gap) && !$quiet
         && (string) ($cfg['n8n_webhook'] ?? '') !== '' && (string) ($cfg['n8n_secret'] ?? '') !== ''
         && (!function_exists('store_rate_limit_hit')
             || store_rate_limit_hit($db, $person ? 'assistant_handoff_person' : 'assistant_handoff_gap',

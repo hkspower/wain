@@ -6,22 +6,29 @@ import { phpBase } from '../lib/backend'
 import { formatKWD } from '../lib/format'
 import { photoFit } from '../lib/productImage'
 import OrderSheet, { cleanLines } from './AssistantOrder'
-import { IconArrowUp, IconClose, IconMic, IconRetry, IconStop, IconVolume } from './icons'
+import { IconArrowRight, IconArrowUp, IconClose, IconGlobe, IconMic, IconRetry, IconStop, IconVolume, IconVolumeOff } from './icons'
 import { MIN_UNITS, revealPlan, unitsOf } from '../lib/replyUnits'
+import { giveWay, hush, play, rest, setSounds, soundsOn, typeSounds, wake } from '../lib/aiSounds'
 
 // REPLY 1218 (owner, 2026-12-16: "make typing effects use .... and make thinking focus then reply"). An answer now
 // arrives in three steps, in this order, and each one is a state the shopper can see:
 //
 //   1. THINKING. The question is sent and a row with one word and four dots stands where the answer will be, brought
-//      into view inside the conversation. The dots light one after another and stay lit, the way "...." is typed. The
-//      row is held for at least THINK_MIN: the shop answers in a few milliseconds, and a state that lasts one frame is
-//      a flash, not a state (700ms is also what it takes for all four dots to be lit before the answer takes over).
-//      After STILL_AFTER the word says so, and after TIMEOUT the question is given up with a sentence and "Try again":
-//      before this a request that never came back showed its dots for ever.
+//      into view inside the conversation. The dots light one after another and stay lit, the way "...." is typed, and a
+//      light runs over the word. THINKING 1222 (owner, 2026-12-22: "make sporta ai with typing .. and thinking behavior"):
+//      the row now has TWO steps, and both are true. "Thinking" while the question is with the shop, then what the shop
+//      really looked at to answer it, read from the answer itself: "Looking in the shop" when products came back,
+//      "Checking your order" when an order did, "Checking the shop's details" for everything else (STEP_AT). The row is
+//      held for at least THINK_MIN in all: the shop answers in a few milliseconds, and a state that lasts one frame is a
+//      flash, not a state. A slow answer is not held any longer than it took, and a failure has no second step (nothing
+//      was looked up). After STILL_AFTER the word says it is still thinking, and after TIMEOUT the question is given up
+//      with a sentence and "Try again": before this a request that never came back showed its dots for ever.
 //   2. TYPING. The answer is put into its bubble WHOLE, with every word still transparent, so the bubble has its final
 //      size from the first frame: nothing under it moves and the conversation does not creep while the words appear.
-//      The words then come in one after another, each at its own delay, with "...." standing ahead of them. A tap on
-//      the bubble, a new question, a hidden tab, a change of size or "reduce motion" ends it at once. Nothing is
+//      The words then come in one after another, each at its own delay, with "...." standing ahead of them, still being
+//      typed. What stands under the answer (the order, the products, the "helpful?" row) has its place from the first
+//      frame and fades in when the last word is in. A tap on the bubble, a new question, a hidden tab, a change of size
+//      or "reduce motion" ends it at once. Nothing is
 //      written to the page while it runs: the delays are in the stylesheet's hands, so an answer cannot be left half
 //      shown by a slow or stopped script.
 //   3. The plain answer, the same markup as before this change.
@@ -29,7 +36,10 @@ import { MIN_UNITS, revealPlan, unitsOf } from '../lib/replyUnits'
 // What a screen reader hears is kept APART from what is drawn: one hidden status line gets the thinking word and then
 // the complete answer, once each. The drawn conversation is not a live region any more, so the dots and the
 // uncovering of words are never read out.
-const THINK_MIN = 700          // ms: the least the thinking row is shown after a typed question
+const THINK_MIN = 1400         // ms: the least the thinking row is shown after a typed question, both steps together
+const STEP_AT = 650            // ms: when the second step takes over from "Thinking" (all four dots are lit by then)
+const STEP_MIN = 350           // ms: with less time than this left the second step is not shown (it would be a flash)
+const THINK_MIN_SHORT = 700    // ms: the same for a failure, and with "reduce motion" (one step)
 const THINK_MIN_SPOKEN = 250   // ms: after a spoken one (its answer is read aloud; not 0, which is a one-frame flash)
 const STILL_AFTER = 4000       // ms: the word becomes "Still thinking"
 const TIMEOUT = 25000          // ms: the question is given up
@@ -42,7 +52,9 @@ const MARK = '/favicon-192.png'   // the Sporta mark: the panel header and the a
 // 20px from 640px. The header used to be 16px and the conversation 12px, so the two edges did not meet.
 // Whole class strings, not built ones: Tailwind only keeps a class it can read in the source.
 const GUTTER = 'px-4 sm:px-5'
-const GUTTER_X = 'mx-4 sm:mx-5'
+// AI FULL SCREEN 1222: on a wide screen the chat is the whole window, and what is read stands in one column in the middle of it
+// (the conversation, the order button, the starters and the question box share these two classes, so their edges are one line).
+const COLUMN = `mx-auto w-full max-w-3xl ${GUTTER}`
 
 // Is some of the text inside `el` selected right now? (A drag across an answer ends with a click on it: that click is
 // the end of a selection, not a tap to show the answer.)
@@ -80,7 +92,7 @@ const keyboardUp = () => {
 // `page` = the full-page version at /ai: the same conversation, laid out in the page instead of floating over it. There is
 // no close control or Escape there (nothing to close; the page is the whole screen), and the header says the same title.
 export default function AssistantPanel({ onClose = () => {}, page = false }) {
-  const { t, lang } = useLang()
+  const { t, lang, toggle } = useLang()
   const T = t.assistant
   const ar = lang === 'ar'
   const cart = useCart()
@@ -95,6 +107,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // `slow` is the same step after STILL_AFTER: the word beside the dots says the shop is still being asked.
   const [busy, setBusy] = useState(false)
   const [slow, setSlow] = useState(false)
+  // The second step of the thinking row: 'products', 'order' or 'info', or null while the question is with the shop.
+  const [step, setStep] = useState(null)
   // The id of the answer whose words are being uncovered, or null. One at a time: a new question ends it.
   const [revealing, setRevealing] = useState(null)
   // What a screen reader is told, and how many times it has been told something (the count is the key of the node, so
@@ -119,6 +133,19 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       try { request.current?.abort() } catch { /* already over */ }
     }
   }, [])
+  // SOUNDS 1222 (lib/aiSounds.js): a note when a question is sent, soft taps while the answer is typed, two notes when it
+  // is complete. On until the shopper turns them off, and that is remembered. This is the one place that asks.
+  const [sound, setSound] = useState(soundsOn)
+  const loud = useRef(sound)
+  loud.current = sound
+  const fx = (name) => { if (loud.current) play(name) }
+  const flipSound = () => {
+    const on = !sound
+    setSound(on)
+    setSounds(on)
+    if (on) { wake(); play('answer'); rest() }
+  }
+  useEffect(() => () => { hush(); rest() }, [])
   // Hands-free: the reply is READ ALOUD when the question was ASKED ALOUD.
   // It is deliberately not a setting the visitor has to find and turn on —
   // speaking to a shop and being answered in silent text is the wrong shape,
@@ -159,45 +186,28 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // for the same reason on a small laptop window.
   useEffect(() => { if (fine()) inputRef.current?.focus({ preventScroll: true }) }, [])
 
-  // ON ITS OWN PAGE (/ai) THE CONVERSATION FILLS THE SCREEN under the shop's header, whatever height that header has.
-  // The height used to be a guess, 100dvh - 10.5rem: the header is 118px to 134px on a phone (its top line wraps in
-  // some languages and widths), so the question box stopped up to 50px short of the bottom of the screen. The panel's
-  // own distance from the top of the page is measured instead (plus the padding under it, so the desktop card keeps
-  // its margin), written into --ai-top before the first paint, and measured again when the window or the header
-  // changes size.
-  //
-  // ON A PHONE THE CHAT IS THE WHOLE SCREEN (owner, 2026-12-18: "make sporta ai layout full mobile"). Its height is the
-  // part of the screen the shopper can see (--ai-h), which is the visual viewport: the on-screen keyboard takes the
-  // bottom of it, so the question box stays above the keyboard instead of under it. The page does not scroll behind it
-  // on a phone unless the floor needs the room (the footer is out of the way; see AI PAGE MOBILE 1218 in index.css).
+  // ON ITS OWN PAGE (/ai) THE CHAT IS THE WHOLE SCREEN (owner, 2026-12-18: "make sporta ai layout full mobile"; 2026-12-22:
+  // "make sporta ai full screen"), at every size. Its height is the part of the window the shopper can see (--ai-h), which is
+  // the visual viewport: an on-screen keyboard, of a phone or a tablet, takes the bottom of it, so the question box stays above
+  // the keyboard instead of under it. A pinch zoom makes the visual viewport small as well and must not squeeze the chat: while
+  // the page is zoomed the last height stands. The page does not scroll behind it unless the floor needs the room.
   useLayoutEffect(() => {
     const el = panelRef.current
     if (!page || !el) return undefined
     const vv = window.visualViewport
     const fit = () => {
-      const under = parseFloat(getComputedStyle(el.parentElement).paddingBottom) || 0
-      const box = el.getBoundingClientRect()
-      el.style.setProperty('--ai-top', `${Math.round(box.top + window.scrollY + under)}px`)
-      // Both edges in the layout viewport's coordinates (the visual viewport's offset is measured from its top).
-      const seenBottom = vv ? vv.offsetTop + vv.height : window.innerHeight
-      el.style.setProperty('--ai-h', `${Math.max(0, Math.round(seenBottom - under - box.top))}px`)
+      if (vv && vv.scale > 1.01) return
+      const seen = vv ? vv.offsetTop + vv.height : window.innerHeight
+      el.style.setProperty('--ai-h', `${Math.max(0, Math.round(seen - el.getBoundingClientRect().top - (window.scrollY < 0 ? window.scrollY : 0)))}px`)
     }
-    // The visual viewport's own events only matter on a phone (the keyboard); on a desktop a page scroll fires them too,
-    // and measuring the layout on every scroll frame would be wasted work there.
-    const phone = window.matchMedia?.('(max-width: 639px)')
-    const onVisual = () => { if (phone?.matches) fit() }
     fit()
     window.addEventListener('resize', fit)
-    vv?.addEventListener('resize', onVisual)
-    vv?.addEventListener('scroll', onVisual)
-    const head = document.querySelector('.app-header')
-    const watch = head && typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
-    watch?.observe(head)
+    vv?.addEventListener('resize', fit)
+    vv?.addEventListener('scroll', fit)
     return () => {
       window.removeEventListener('resize', fit)
-      vv?.removeEventListener('resize', onVisual)
-      vv?.removeEventListener('scroll', onVisual)
-      watch?.disconnect()
+      vv?.removeEventListener('resize', fit)
+      vv?.removeEventListener('scroll', fit)
     }
   }, [page])
 
@@ -209,8 +219,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   //          by its first line, so the shopper starts reading at the start instead of landing on the last card and
   //          scrolling back.
   // "Can be seen" is not the scroller's own height on a short screen or with the keyboard up: its top can be above
-  // the screen or under the shop's header and its foot under the keyboard, so the band between the two is measured
-  // (the browser's visual viewport where it has one).
+  // the screen and its foot under the keyboard, so the band between the two is measured (the browser's visual viewport
+  // where it has one).
   // THE MOVE IS A GLIDE, NOT A JUMP. The final scrollTop is written first, in the layout pass, so every measurement
   // after it is already true; then the rows are drawn from where they WERE and slide to where they are, as one
   // transform. Not a native smooth scroll: a second write during one cannot be relied on to land (and "reduce
@@ -245,10 +255,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     const last = all[all.length - 1]
     const r = sc.getBoundingClientRect()
     const vv = window.visualViewport
-    // the shop's header stays at the top of the screen when the page is scrolled: what is under it cannot be seen
-    const head = document.querySelector('.app-header')
-    const under = head && /sticky|fixed/.test(getComputedStyle(head).position) ? head.getBoundingClientRect().bottom : 0
-    const seenTop = Math.max(r.top, vv ? vv.offsetTop : 0, under, 0)
+    const seenTop = Math.max(r.top, vv ? vv.offsetTop : 0, 0)
     const seenFoot = Math.min(r.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight)
     const seen = seenFoot - seenTop > 48 ? seenFoot - seenTop : sc.clientHeight
     const tall = last && last.getAttribute('data-ai-row') === 'ai' && all.length > 1 && !busy
@@ -318,9 +325,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // (a three-line draft came back as one clipped line until the next keystroke).
   useLayoutEffect(fitBox, [draft, reviewing])
 
-  // THE PANEL'S FLOOR (page variant). The panel is as tall as the screen under the shop's header, and everything that is
-  // not the conversation (the panel's header, the bag and order buttons, the starter questions, the question box and its
-  // counter) is fixed in height, so on a short screen the conversation was what was squeezed: a landscape phone, or a
+  // THE PANEL'S FLOOR (page variant). The panel is as tall as the screen, and everything that is not the conversation (its
+  // bar, the bag and order buttons, the starter questions, the question box and its counter) is fixed in height, so on a short screen the conversation was what was squeezed: a landscape phone, or a
   // small phone with something in the bag, left it 0-40px high and the panel (which clips) cut the question box off,
   // where no scrolling can reach it. The panel now never gets shorter than that chrome plus a readable conversation
   // (9rem): on a screen that is too short the PAGE scrolls instead. Measured from the elements, not guessed, because
@@ -418,6 +424,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     }
     flying.current = true
     nearEnd.current = true
+    // In the handler of the tap or key itself: that is the only place a browser lets a page start its sound. A question
+    // asked aloud is answered aloud, and nothing of ours plays over the voice.
+    if (opts?.spoken) giveWay()
+    else if (loud.current) { wake(); play('sent') }
     try { await ask(msg, opts) } finally { flying.current = false }
   }
   // the newest send, for callers that outlive a render (the speech recogniser)
@@ -436,6 +446,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       return mine ? [...kept, mine] : kept
     })
     setSlow(false)
+    setStep(null)
     setBusy(true)
     say(T.thinking)
     const asked = nowMs()
@@ -484,8 +495,17 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     // The thinking row is held for its least time, counted from the send (a slow answer is not held any longer).
     // THIS question's own `spoken`, not the hands-free state: that one never goes back to off, so one use of the
     // microphone would take the thinking step away from every typed question after it.
-    const left = (spoken ? THINK_MIN_SPOKEN : THINK_MIN) - (nowMs() - asked)
-    if (left > 0) await new Promise((r) => setTimeout(r, left))
+    const steps = !spoken && !answer.retry && !calm()
+    const least = spoken ? THINK_MIN_SPOKEN : steps ? THINK_MIN : THINK_MIN_SHORT
+    const wait = (until) => { const ms = until - (nowMs() - asked); return ms > 0 ? new Promise((r) => setTimeout(r, ms)) : null }
+    if (steps && nowMs() - asked < THINK_MIN - STEP_MIN) {
+      await wait(STEP_AT)
+      if (!alive.current) return
+      // named after what came back, never guessed from the question
+      const kind = answer.data?.kind
+      setStep(kind === 'products' || kind === 'order' ? kind : 'info')
+    }
+    await wait(least)
     if (!alive.current) return
     const reply = line({ from: 'ai', ...answer })
     setLog((l) => [...l, reply])
@@ -495,7 +515,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     const hidden = typeof document !== 'undefined' && document.hidden
     setRevealing(calm() || hidden || answer.retry || spoken ? null : reply.id)
     setSlow(false)
+    setStep(null)
     setBusy(false)
+    // An answer that is typed has its taps and its last two notes from Reveal and finish(); the others get theirs here.
+    if (answer.retry) { fx('failed'); rest() } else if (!spoken && calm()) { fx('answer'); rest() }
     // Heard once: the answer, and what stands under it. An answer that the shop's own voice is about to read is not
     // also handed to the screen reader (two voices at once); if that voice cannot play, the Speaker hands it over.
     if (!(answer.auto && answer.speak)) say(heardOf(reply))
@@ -508,7 +531,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   }
   // The same for a line the panel says by itself (the microphone was refused): it is drawn and it is read out.
   const tell = (text) => { const m = line({ from: 'ai', text }); setLog((l) => [...l, m]); say(text) }
-  const finish = () => setRevealing(null)
+  // The answer is complete: its last word is in, or the shopper tapped it to see all of it.
+  const finish = () => { setRevealing(null); fx('answer'); rest() }
+  const typeAloud = (delays) => (loud.current ? typeSounds(delays) : null)
   // One vote on an answer: counted, and a "not helpful" one keeps the question for the owner. Fire and forget: a vote that
   // does not arrive is not worth an error in the conversation.
   const rate = (m, helpful) => {
@@ -526,10 +551,17 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // mark, one line and the greeting in the middle of the room, the starter questions and the box under them. The same row
   // of the conversation, drawn differently; it becomes an ordinary answer bubble when a question goes out.
   const fresh = log.length < 2 && !busy
+  // Back to where the shopper came from when that was a page of this shop (the router keeps count in the history), else home.
+  const goBack = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(window.history.state?.idx > 0)) return
+    e.preventDefault()
+    navigate(-1)
+  }
   // A tap on "Add to order" changes only the words on the button and the tray: it is said as well.
   const add = (p, size, qty) => {
     const had = lines.filter((l) => l.slug === p.slug).reduce((n, l) => n + l.qty, 0)
     addLine(p, size, qty)
+    if (loud.current) { wake(); play('sent'); rest() }
     say(`${p.name}. ${T.order.inOrder(had + qty)}`)
   }
 
@@ -545,23 +577,42 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // fold of a 568px screen, and far under it on a phone held sideways.
       data-ai-page={page ? '' : undefined}
       className={page
-        ? 'mx-auto flex h-[calc(100dvh_-_var(--ai-top,10.5rem))] min-h-[max(16rem,var(--ai-floor,0px))] w-full max-w-4xl flex-col overflow-hidden bg-white sm:rounded-3xl sm:border sm:border-white/10 dark:bg-slate-900'
+        ? 'flex h-dvh min-h-[max(16rem,var(--ai-floor,0px))] w-full flex-col overflow-hidden bg-white dark:bg-slate-900'
         : 'fixed bottom-24 z-50 flex max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl end-4 dark:border-slate-700 dark:bg-slate-900'}
     >
-      {/* On its own page on a phone there is no title bar: the shop's header and the lit menu tab above it already say
-          where the shopper is, and its 58px are worth more to the conversation. */}
-      <header className={`items-center gap-3 border-b border-slate-200 bg-ink py-3.5 dark:border-slate-700 ${page ? 'hidden sm:flex' : 'flex'} ${GUTTER}`}>
-        <img src={MARK} alt="" width="192" height="192" className="h-7 w-7" />
-        <span className="min-w-0 flex-1">
-          <span lang={ar ? undefined : 'ar'} className="block text-sm font-bold text-white">{T.title}</span>
-          <span className="block text-xs text-white/60">{T.subtitle}</span>
-        </span>
-        {!page && (
-          <button type="button" onClick={() => onClose({ focus: true })} aria-label={T.close}
-            className="-me-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white/70 hover:text-white">
-            <IconClose size={20} />
-          </button>
-        )}
+      {/* THE BAR. On its own page it is all there is above the conversation: the way back to the shop, who is answering and
+          what it is doing, the sound and the language. The sides of the bar follow the screen, not the column under it. */}
+      <header className="ai-bar shrink-0 border-b border-slate-200 bg-ink dark:border-slate-700">
+        <div className={`flex min-h-14 items-center gap-1 ${page ? 'px-2 sm:px-3' : GUTTER}`}>
+          {page && (
+            <Link to="/" onClick={goBack} aria-label={T.back} title={T.back}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white hover:text-brand-bright">
+              <IconArrowRight size={22} className="rotate-180 rtl:rotate-0" />
+            </Link>
+          )}
+          <img src={MARK} alt="" width="192" height="192" className={`h-8 w-8 shrink-0 rounded-lg ${page ? '' : '-ms-1'}`} />
+          <span className="ms-2 min-w-0 flex-1">
+            <span lang={ar ? undefined : 'ar'} className="block text-[0.9375rem] font-bold leading-tight text-white">{T.title}</span>
+            {/* What it is doing, the way a chat app says it under a name; the status line at the end of the panel carries the
+                same for a screen reader. */}
+            <span data-ai-state className={`block truncate text-xs leading-snug ${busy || revealing !== null ? 'text-brand-bright' : 'text-white/60'}`}>
+              {busy ? `${T.thinking}…` : revealing !== null ? `${T.typing}…` : T.subtitle}
+            </span>
+          </span>
+          <SoundButton on={sound} flip={flipSound} T={T} />
+          {page && (
+            <button type="button" onClick={toggle} aria-label={t.a11y.switchLang}
+              className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-bold text-white/80 hover:text-brand-bright">
+              <IconGlobe size={18} /> {lang === 'en' ? 'AR' : 'EN'}
+            </button>
+          )}
+          {!page && (
+            <button type="button" onClick={() => onClose({ focus: true })} aria-label={T.close}
+              className="-me-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white/70 hover:text-white">
+              <IconClose size={20} />
+            </button>
+          )}
+        </div>
       </header>
 
       {reviewing ? (
@@ -580,9 +631,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           `overscroll` so reaching its end does not start scrolling the page behind it; no scroll anchoring, because
           the panel sets scrollTop itself. */}
       <div ref={listRef} data-ai-log role="group" aria-label={T.conversation} onScroll={watchEnd}
-        className={`relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none] ${GUTTER}`}>
-        {/* The rows have a box of their own: it is what the glide moves (the scroller itself is never transformed). */}
-        <div ref={rowsRef} data-ai-rows className={fresh ? 'relative flex min-h-full flex-col justify-center' : 'relative space-y-4'}>
+        className="relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none]">
+        {/* The rows have a box of their own: it is what the glide moves (the scroller itself is never transformed), and it is
+            the column. The scroller is as wide as the window, so a wheel works wherever the pointer is. */}
+        <div ref={rowsRef} data-ai-rows className={`relative ${COLUMN} ${fresh ? 'flex min-h-full flex-col justify-center' : 'space-y-4'}`}>
         {log.map((m, i) => {
           const typing = m.id === revealing
           if (m.from === 'me') {
@@ -632,12 +684,13 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                       was 110 characters a line. */}
                   <div dir={ar ? 'rtl' : 'ltr'} data-ai-bubble onClick={typing ? (e) => { if (!selectedIn(e.currentTarget)) finish() } : undefined}
                     className="inline-block max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-es-md bg-slate-100 px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-slate-800 sm:max-w-[min(75%,36rem)] dark:bg-slate-800 dark:text-slate-100">
-                    {typing ? <Reveal text={m.text} rtl={ar} onDone={finish} /> : m.text}
+                    {typing ? <Reveal text={m.text} rtl={ar} onDone={finish} onType={typeAloud} /> : m.text}
                   </div>
                 </div>
               </div>
               {/* Text and the order card keep the answer's 36rem line; product cards take the width, two to a row. */}
-              <div className={m.data?.kind === 'products' ? 'sm:ms-9' : 'sm:ms-9 sm:max-w-[min(100%,36rem)]'}>
+              <div data-ai-under className={`${m.data?.kind === 'products' ? 'sm:ms-9' : 'sm:ms-9 sm:max-w-[min(100%,36rem)]'}${typing ? ' ai-after' : ''}`}
+                style={typing ? { '--after': `${revealPlan(unitsOf(m.text, ar)).total}ms` } : undefined}>
                 {m.speak && <Speaker text={m.text} sig={m.speak} lang={lang} T={T} auto={m.auto} onSilent={() => say(heardOf(m))}
                   onAutoUsed={() => setLog((l) => l.map((x) => (x.id === m.id && x.auto ? { ...x, auto: false } : x)))} />}
                 {/* Only under the LAST line, and never while a question is on its way: an old failure is not something
@@ -653,9 +706,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                 )}
                 {m.data?.kind === 'order' && <OrderCard d={m.data} T={T} ar={ar} />}
                 {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} ar={ar} lines={lines} onAdd={add} />}
-                {/* Only under the latest answer. Its place is held while the words are being uncovered, so showing it moves
-                    nothing: drawn after them it pushed the end of the answer under the question box. */}
-                {m.q && i === log.length - 1 && !busy && <div className={typing ? 'invisible' : undefined}><Rate m={m} T={T} onRate={rate} /></div>}
+                {/* Only under the latest answer. Its place is held while the words are being uncovered (.ai-after), so showing
+                    it moves nothing: drawn after them it pushed the end of the answer under the question box. */}
+                {m.q && i === log.length - 1 && !busy && <Rate m={m} T={T} onRate={rate} />}
               </div>
             </div>
           )
@@ -670,7 +723,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             <div className="ai-think inline-flex min-h-11 items-center rounded-2xl rounded-es-md bg-slate-100 px-4 py-3 text-[0.9375rem] font-semibold leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {/* the dots stand on the line of the word, the way "...." is written after it */}
               <span className="inline-flex items-baseline gap-1.5">
-                <span data-ai-thinking-word>{slow ? T.stillThinking : T.thinking}</span>
+                <span key={slow ? 'still' : step ?? 'think'} data-ai-thinking-word className="ai-think-word">
+                  {slow ? T.stillThinking : step ? T.steps[step] : T.thinking}
+                </span>
                 <Dots />
               </span>
             </div>
@@ -687,24 +742,21 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           order only through startCheckout() with the total the shopper saw.
           The server prices every line itself either way. */}
       {lines.length > 0 && (
-        <button
-          ref={trayRef}
-          type="button"
-          onClick={() => setReviewing(true)}
-          className={`btn btn-primary my-1.5 flex min-h-[44px] items-center justify-center gap-2 py-2 text-sm ${GUTTER_X}`}
-        >
-          {t.assistant.order.review} · {lines.reduce((n, l) => n + l.qty, 0)}
-        </button>
+        <div className={`py-1.5 ${COLUMN}`}>
+          <button ref={trayRef} type="button" onClick={() => setReviewing(true)}
+            className="btn btn-primary flex min-h-[44px] w-full items-center justify-center gap-2 py-2 text-sm">
+            {t.assistant.order.review} · {lines.reduce((n, l) => n + l.qty, 0)}
+          </button>
+        </div>
       )}
 
       {cart.count > 0 && (
-        <button
-          type="button"
-          onClick={() => { onClose(); navigate('/checkout') }}
-          className={`btn btn-primary my-1.5 flex min-h-11 items-center justify-center gap-2 py-2 text-sm ${GUTTER_X}`}
-        >
-          {T.reviewBag.replace('{n}', cart.count)}
-        </button>
+        <div className={`py-1.5 ${COLUMN}`}>
+          <button type="button" onClick={() => { onClose(); navigate('/checkout') }}
+            className="btn btn-primary flex min-h-11 w-full items-center justify-center gap-2 py-2 text-sm">
+            {T.reviewBag.replace('{n}', cart.count)}
+          </button>
+        </div>
       )}
 
       {/* The starters exist because an empty box invites nothing. They are the
@@ -712,7 +764,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           as wide as its half and 44px tall, so the four read as one block and none
           is a sliver beside a long one. */}
       {fresh && (
-        <div className={`grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-4 ${GUTTER}`}>
+        <div className={`grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-4 ${COLUMN}`}>
           {T.starters.map((s) => (
             <button key={s} type="button" onClick={() => send(s, { from: 'chip' })}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-slate-100 px-3 py-2.5 text-center text-[0.8125rem] font-semibold leading-snug text-slate-800 transition-colors hover:border-brand-bright hover:text-brand-bright dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
@@ -730,7 +782,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           Send buttons ~20px below the box they belong to, exactly when the
           shopper was at 450 characters and most likely to reach for Send. */}
       <form onSubmit={(e) => { e.preventDefault(); send(undefined, { from: 'button' }) }}
-        className={`pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 ${fresh ? '' : 'border-t border-slate-200 dark:border-slate-700/60'} ${GUTTER}`}>
+        className={`pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 ${COLUMN}`}>
         <div data-ai-box className="flex items-end gap-1 rounded-2xl border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-800">
           <textarea
             ref={inputRef}
@@ -850,6 +902,16 @@ function Rate({ m, T, onRate }) {
   )
 }
 
+// Sound effects on or off. A switch with one name: the crossed speaker and `aria-pressed` say which it is.
+function SoundButton({ on, flip, T }) {
+  return (
+    <button type="button" data-ai-sound aria-pressed={on} aria-label={T.sound} title={T.sound} onClick={flip}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/80 hover:text-brand-bright">
+      {on ? <IconVolume size={20} /> : <IconVolumeOff size={20} />}
+    </button>
+  )
+}
+
 function Thumb({ down }) {
   return (
     <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={down ? { transform: 'rotate(180deg)' } : undefined}>
@@ -893,13 +955,16 @@ function Dots() {
 //   Every place is measured here and handed to ONE animation that steps through them at the pieces' own delays.
 // `onDone` puts the plain answer back: when the last piece is in, when the tab is hidden, when the bubble changes
 // size (the places measured for the tail are stale then), or at once when there is nothing to uncover.
-function Reveal({ text, rtl, onDone }) {
+// `onType` is handed the moments the pieces start (for the taps that go with them) and returns what stops them.
+function Reveal({ text, rtl, onDone, onType }) {
   const units = useMemo(() => unitsOf(text, rtl), [text, rtl])
   const plan = useMemo(() => revealPlan(units), [units])
   const box = useRef(null)
   const tail = useRef(null)
   const done = useRef(onDone)
   done.current = onDone
+  const type = useRef(onType)
+  type.current = onType
   // The answer is shown in full by taking the effect off the words that are already in the page, not by swapping them
   // for one piece of text, while some of it is selected: a swap destroys the selection (and the place of a screen
   // reader's cursor inside it). The plain text comes back when the next question goes out or the bubble is tapped.
@@ -925,6 +990,7 @@ function Reveal({ text, rtl, onDone }) {
 
     let steps = null
     try { steps = tailSteps(el, tail.current, plan.delays, rtl) } catch { /* no tail: the words still come in */ }
+    const still = type.current?.(plan.delays)
     const timer = setTimeout(end, plan.total + 60)
     const onHide = () => { if (document.hidden) end() }
     document.addEventListener('visibilitychange', onHide)
@@ -940,6 +1006,7 @@ function Reveal({ text, rtl, onDone }) {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onHide)
       watch?.disconnect()
+      still?.()
       try { steps?.cancel() } catch { /* already over */ }
     }
   }, [units, plan, text, rtl])

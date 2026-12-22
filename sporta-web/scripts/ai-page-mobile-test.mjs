@@ -1,23 +1,20 @@
-// AI PAGE MOBILE 1218 (2026-12-18, owner: "make sporta ai layout full mobile"): /ai is one screen on a phone.
+// AI FULL SCREEN 1222 (2026-12-22, owner: "make sporta ai full screen"; before it AI PAGE MOBILE 1218, 2026-12-18, "make sporta
+// ai layout full mobile"): /ai is one screen, at every size.
 //
 //   npm run test:ai-page-mobile        (needs the rig: bash scripts/sandbox.sh, or BASE= any server of the build)
 //
-// Before this change the footer sat under the chat on a phone, so the page scrolled and the question box went off the
-// bottom of the screen (measured: the box at 767-844 on a 390x844 screen, at 444-521 after a 400px scroll). Now, under 640px
-// wide and in portrait:
-//   - the page does not scroll (its height is the screen's) and the footer is out of the way on this page only;
-//   - the chat ends at the bottom edge of the screen, its question box with it, and the conversation gives way to the rest;
-//   - the chat's height is what the shopper can see (--ai-h, the visual viewport). Where the chat's floor (the room the
-//     bar, the bag, the order tray and a readable conversation need) is taller than the screen, the PAGE moves by that
-//     difference and no more, so the question box is never cut off.
-// Desktop (1280 px) keeps its card and its footer; a landscape phone (844 px wide) keeps the footer too, because its screen
-// is too short for a full-screen chat, and the page scrolls there as it always did.
+//   - the chat is the whole window, edge to edge: no shop header, no menu and no footer on this page only, and the page does not
+//     scroll (its height is the screen's);
+//   - its question box stands at the bottom edge, and the conversation gives way to the rest;
+//   - above it one slim bar: the way back (to the page the shopper came from, or home), who is answering, the sound, the language;
+//   - the chat's height is what the shopper can see (--ai-h, the visual viewport): an on-screen keyboard shortens it, a pinch zoom
+//     does not. Where the chat's floor (the room the bar, the bag, the order tray and a readable conversation need) is taller than
+//     the screen, the PAGE moves by that difference and no more, so the question box is never cut off;
+//   - on a wide screen what is read stands in one column in the middle.
 //
-// MUTATION: the footer rule, cut from the REAL built stylesheet, turns the phone checks red. Two rules are not mutated
-// on purpose: the `min-height: 0` of `.min-h-screen` is for iOS, where 100vh is taller than the visible screen (this
-// headless Chromium has no such toolbar), and the `height` that follows the visual viewport needs the on-screen keyboard,
-// which a script cannot raise (the 390x500 screen has the same visible height as a keyboard-up phone, but not the same
-// visual viewport). Both rules are checked for presence in the built CSS.
+// MUTATION: the footer rule, cut from the REAL built stylesheet, turns the checks red. The `min-height: 0` of `.min-h-screen` is
+// for iOS, where 100vh is taller than the visible screen (this headless Chromium has no such toolbar): it is checked for presence
+// in the built CSS. The on-screen keyboard is a stand-in (a visual viewport made 300px shorter).
 import { chromium } from 'playwright'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8096'
@@ -25,7 +22,7 @@ const REPLY = 'Delivery is within 24 hours for 1 KWD. Returns are accepted withi
 const RULE = {
   footer: 'body:has([data-ai-page]) .app-footer{display:none}',
   wrap: '.min-h-screen:has([data-ai-page]){min-height:0}',
-  height: '[data-ai-page]{height:var(--ai-h,calc(100dvh - var(--ai-top,10.5rem)))!important}',
+  height: '[data-ai-page]{height:var(--ai-h,100dvh)!important}',
 }
 
 let pass = 0, fail = 0
@@ -38,14 +35,15 @@ if (!cssHref) { console.log('FAIL no built stylesheet at ' + BASE + ' (start the
 const CSS = await (await fetch(BASE + '/' + cssHref)).text()
 for (const [name, rule] of Object.entries(RULE)) {
   const n = CSS.split(rule).length - 1
-  if (n !== 1) { console.log(`FAIL the AI PAGE MOBILE 1218 rule "${name}" is in the built CSS exactly once (found ${n})`); process.exit(1) }
+  if (n !== 1) { console.log(`FAIL the AI FULL SCREEN 1222 rule "${name}" is in the built CSS exactly once (found ${n})`); process.exit(1) }
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 
-async function open(w, h, lang, { css } = {}) {
+async function open(w, h, lang, { css, init, from } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800 })
   const page = await ctx.newPage()
+  if (init) await page.addInitScript(init)
   const errs = []
   page.on('pageerror', (e) => errs.push(e.message.slice(0, 140)))
   await page.route(/typekit|fonts\.googleapis|gstatic/, (r) => r.abort())
@@ -57,7 +55,7 @@ async function open(w, h, lang, { css } = {}) {
   }
   // a fixed answer, so the words on the screen do not depend on what the rule engine says today
   await page.route('**/api/api.php?r=assistant*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: REPLY, products: [] }) }))
-  await page.goto(`${BASE}/ai?lang=${lang}`, { waitUntil: 'networkidle' })
+  if (from) { await page.goto(`${BASE}${from}?lang=${lang}`, { waitUntil: 'networkidle' }); await page.locator('.app-header a[href="/ai"]').first().click() } else await page.goto(`${BASE}/ai?lang=${lang}`, { waitUntil: 'networkidle' })
   await page.waitForSelector('[data-ai-page] textarea', { timeout: 20000 })
   await page.waitForTimeout(400)
   return { ctx, page, errs }
@@ -69,6 +67,8 @@ const measure = (page) => page.evaluate(() => {
   const foot = document.querySelector('.app-footer')
   return {
     vh: window.innerHeight,
+    vw: window.innerWidth,
+    sideways: document.documentElement.scrollWidth > window.innerWidth,
     docH: document.documentElement.scrollHeight,
     sy: Math.round(window.scrollY),
     header: box(document.querySelector('.app-header')),
@@ -85,34 +85,82 @@ const measure = (page) => page.evaluate(() => {
   }
 })
 
-// What a phone screen must show, returned as the list of things that are wrong (empty = all right).
-const phoneFaults = (m) => {
+// What the screen must show, returned as the list of things that are wrong (empty = all right).
+const faults = (m) => {
   const bad = []
   if (m.docH > m.vh + 1) bad.push(`page is ${m.docH}px tall on a ${m.vh}px screen`)
   if (m.sy !== 0) bad.push(`page scrolled to ${m.sy}`)
-  if (!m.panel || Math.abs(m.panel.bottom - m.vh) > 1.5) bad.push(`chat ends at ${m.panel && Math.round(m.panel.bottom)}, not ${m.vh}`)
+  if (m.sideways) bad.push('it scrolls sideways')
+  if (!m.panel || Math.abs(m.panel.top) > 1 || Math.abs(m.panel.left) > 1 || Math.abs(m.panel.right - m.vw) > 1 || Math.abs(m.panel.bottom - m.vh) > 1.5) bad.push(`chat is ${m.panel && [m.panel.left, m.panel.top, m.panel.right, m.panel.bottom].map(Math.round)} on ${m.vw}x${m.vh}`)
   if (!m.form || Math.abs(m.form.bottom - m.vh) > 1.5) bad.push(`question box ends at ${m.form && Math.round(m.form.bottom)}, not ${m.vh}`)
-  if (!m.header || Math.abs(m.header.top) > 1.5) bad.push(`header at ${m.header && Math.round(m.header.top)}`)
+  if (m.header) bad.push(`the shop's header is there, ${Math.round(m.header.h)}px`)
   if (m.footer !== 'none' && m.footer !== 'absent') bad.push(`footer shown (${m.footer})`)
   return bad
 }
 
-// ---- phones, portrait: the page is one screen
-for (const [w, h, lang] of [[390, 844, 'ar'], [390, 844, 'en'], [360, 640, 'ar'], [320, 568, 'en']]) {
+// ---- every screen: phones, tablets, a phone on its side, laptops and a wide monitor
+for (const [w, h, lang] of [[390, 844, 'ar'], [390, 844, 'en'], [360, 640, 'ar'], [320, 568, 'en'], [768, 1024, 'ar'], [844, 390, 'en'], [1280, 800, 'ar'], [1280, 800, 'en'], [1920, 1080, 'en']]) {
   const tag = `${w}x${h} ${lang}`
   const { ctx, page, errs } = await open(w, h, lang)
   const m = await measure(page)
-  const bad = phoneFaults(m)
-  is(bad.length === 0, `${tag}: the chat fills the screen, the question box at its bottom edge, no scroll`, bad.join('; '))
-  is(m.header && m.panel && Math.abs(parseFloat(m.aiH) - m.panel.h) < 1.5, `${tag}: the chat's height is the one the page measured (--ai-h ${m.aiH})`, `panel ${m.panel && Math.round(m.panel.h)}`)
-  // the chat's own title row stays small on a phone (it was 65px before the compact row)
-  is(m.panelHeader && m.panelHeader.h <= 60, `${tag}: the chat's title row is 60px or less (${m.panelHeader && Math.round(m.panelHeader.h)}px)`)
+  const bad = faults(m)
+  is(bad.length === 0, `${tag}: the chat is the whole screen, the question box at its bottom edge, no scroll`, bad.join('; '))
+  is(m.panel && Math.abs(parseFloat(m.aiH) - m.panel.h) < 1.5, `${tag}: the chat's height is the one the page measured (--ai-h ${m.aiH})`, `panel ${m.panel && Math.round(m.panel.h)}`)
+  is(m.panelHeader && m.panelHeader.h <= 3.5 * m.rem + 1.5 && Math.abs(m.panelHeader.right - m.vw) <= 1, `${tag}: the bar is as wide as the screen and one row high (${m.panelHeader && Math.round(m.panelHeader.h)}px)`)
+  is(m.form.right - m.form.left <= 48 * m.rem + 1 && Math.abs((m.form.left + m.form.right) / 2 - m.vw / 2) <= 1, `${tag}: the question box is in the middle, 48rem wide at most`, `${Math.round(m.form.left)}-${Math.round(m.form.right)}`)
   // a wheel over the page moves nothing: there is no room behind the screen
   await page.mouse.wheel(0, 400)
-  await page.waitForTimeout(350)
+  await page.waitForTimeout(250)
   const after = await measure(page)
   is(after.sy === 0 && after.form && Math.abs(after.form.bottom - after.vh) < 1.5, `${tag}: a scroll over the page leaves the question box where it was`, `sy ${after.sy}, box ${after.form && Math.round(after.form.bottom)}`)
   is(errs.length === 0, `${tag}: no page errors`, errs.join(' | '))
+  await ctx.close()
+}
+
+// ---- the bar: back to where the shopper came from, home on a direct visit, and the language in place
+{
+  const { ctx, page, errs } = await open(390, 844, 'en', { from: '/shop' })
+  const back = page.locator('[data-ai-page] > header a')
+  is((await back.getAttribute('aria-label')) === 'Back to the shop', 'the way back is named')
+  await back.click()
+  await page.waitForTimeout(600)
+  is(new URL(page.url()).pathname === '/shop' && (await page.locator('.app-header').count()) === 1, 'from the shop it goes back to the shop, with its header', page.url())
+  is(errs.length === 0, 'no page errors on the way', errs.join(' | '))
+  await ctx.close()
+  const d = await open(390, 844, 'ar')
+  await d.page.locator('[data-ai-page] > header a').click()
+  await d.page.waitForTimeout(600)
+  is(new URL(d.page.url()).pathname === '/', 'from a direct visit it goes home', d.page.url())
+  await d.ctx.close()
+  const l = await open(390, 844, 'ar')
+  await l.page.fill('[data-ai-page] textarea', 'half a question')
+  await l.page.locator('[data-ai-page] > header button').last().click()
+  await l.page.waitForTimeout(300)
+  const got = await l.page.evaluate(() => ({ dir: document.documentElement.dir, path: location.pathname, draft: document.querySelector('[data-ai-page] textarea').value }))
+  is(got.dir === 'ltr' && got.path === '/ai' && got.draft === 'half a question', 'the language changes in place: the same page, with what was being typed', JSON.stringify(got))
+  await l.ctx.close()
+}
+
+// ---- the visual viewport: a keyboard shortens the chat, a pinch zoom does not
+{
+  const init = () => {
+    const real = window.visualViewport
+    const on = {}
+    const v = { cut: 0, scale: 1, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, get height() { return (window.innerHeight - v.cut) / v.scale }, get width() { return window.innerWidth / v.scale }, addEventListener: (t, f) => { (on[t] ||= []).push(f) }, removeEventListener() {} }
+    window.__vv = { set: (o) => { Object.assign(v, o); (on.resize || []).forEach((f) => f()) } }
+    if (real) Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => v })
+  }
+  const { ctx, page } = await open(768, 1024, 'en', { init })
+  await page.evaluate(() => window.__vv.set({ cut: 300 }))
+  await page.waitForTimeout(150)
+  const up = await measure(page)
+  is(up.form && Math.abs(up.form.bottom - 724) < 1.5, 'a tablet with its keyboard up (300px of 1024): the question box stands on the keyboard, not under it', `box ends at ${up.form && Math.round(up.form.bottom)}`)
+  await page.evaluate(() => window.__vv.set({ cut: 0 }))
+  await page.waitForTimeout(100)
+  await page.evaluate(() => window.__vv.set({ scale: 2 }))
+  await page.waitForTimeout(150)
+  const zoomed = await measure(page)
+  is(zoomed.panel && Math.abs(zoomed.panel.h - 1024) < 1.5, 'a page zoomed in with two fingers keeps the chat at its size', `${zoomed.panel && Math.round(zoomed.panel.h)}px`)
   await ctx.close()
 }
 
@@ -145,44 +193,30 @@ for (const [w, h, lang] of [[390, 844, 'ar'], [390, 844, 'en'], [360, 640, 'ar']
   await page.waitForFunction((t) => (document.querySelector('[data-ai-log]')?.textContent || '').includes(t), 'Delivery is within 24 hours', { timeout: 10000 })
   await page.waitForTimeout(900)
   const m = await measure(page)
-  const bad = phoneFaults(m)
+  const bad = faults(m)
   is(bad.length === 0, `${tag}: still one screen, the box at the bottom`, bad.join('; '))
   is(m.lastRow && m.log && m.lastRow.bottom <= m.log.bottom + 1 && m.lastRow.bottom > m.log.top, `${tag}: the answer is in view above the box`, JSON.stringify(m.lastRow))
   is(errs.length === 0, `${tag}: no page errors`, errs.join(' | '))
   await ctx.close()
 }
 
-// ---- where the rule does NOT apply: desktop keeps its card and footer, a landscape phone keeps the footer
-for (const [w, h, lang, why] of [[1280, 800, 'en', 'desktop'], [1280, 800, 'ar', 'desktop'], [844, 390, 'en', 'landscape phone']]) {
-  const tag = `${w}x${h} ${lang} (${why})`
-  const { ctx, page, errs } = await open(w, h, lang)
-  const m = await measure(page)
-  is(m.footer === 'block', `${tag}: the footer is shown`, m.footer)
-  is(m.docH > m.vh, `${tag}: the page scrolls to the footer as before (${m.docH}px on ${m.vh}px)`)
-  if (why === 'desktop') {
-    is(m.panel && m.panel.bottom < m.vh && m.panel.left > 0 && m.panel.right - m.panel.left <= 56 * m.rem + 1, `${tag}: the chat is the card, with its margins (${m.panel && Math.round(m.panel.left)}-${m.panel && Math.round(m.panel.right)}, bottom ${m.panel && Math.round(m.panel.bottom)})`)
-  }
-  is(errs.length === 0, `${tag}: no page errors`, errs.join(' | '))
-  await ctx.close()
-}
-
-// ---- other pages keep their footer on a phone
-{
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+// ---- every other page keeps its header and its footer
+for (const [w, h] of [[390, 844], [1280, 800]]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800 })
   const page = await ctx.newPage()
   await page.route(/typekit|fonts\.googleapis|gstatic/, (r) => r.abort())
   await page.goto(`${BASE}/shop?lang=en`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(300)
   const m = await measure(page)
-  is(m.footer === 'block', 'the shop keeps its footer on a phone (the rule is for /ai only)', m.footer)
+  is(m.footer === 'block' && m.header && m.header.h > 40, `${w}px: the shop keeps its header and its footer (this is for /ai only)`, `${m.footer} ${m.header && Math.round(m.header.h)}`)
   await ctx.close()
 }
 
-// ---- MUTATION: cut one rule from the real stylesheet; the phone checks must go red
+// ---- MUTATION: cut one rule from the real stylesheet; the checks must go red
 async function mutantFaults(cut) {
   const { ctx, page } = await open(390, 844, 'en', { css: (css) => { const n = css.split(cut).length - 1; if (n !== 1) throw new Error('rule not found once'); return css.replace(cut, '') } })
   const m = await measure(page)
-  const bad = phoneFaults(m)
+  const bad = faults(m)
   await ctx.close()
   return bad
 }

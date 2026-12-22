@@ -112,7 +112,8 @@ export default function AreaSelect({
   }
 
   return (
-    <div ref={box} className="relative">
+    // Focus that leaves the field by the Tab key closes the list as well: it stayed open over the fields under it.
+    <div ref={box} className="relative" onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget)) { setOpen(false); setActive(-1) } }}>
       <input
         id={id}
         name="address-level2"
@@ -170,7 +171,10 @@ export default function AreaSelect({
               data-i={i}
               role="option"
               aria-selected={a[lang] === value}
-              onPointerDown={(e) => { e.preventDefault(); choose(a) }}
+              // The PRESS only keeps the focus in the box; the area is chosen by the click that ends it. Choosing on the press
+              // meant that a finger put on the list to scroll it had already chosen whatever was under it.
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => choose(a)}
               onPointerEnter={() => setActive(i)}
               className={`flex cursor-pointer items-baseline justify-between gap-2 px-3 py-2 text-sm
                 ${i === active ? 'bg-brand-bright/10 text-brand-dark' : 'text-slate-700'}`}

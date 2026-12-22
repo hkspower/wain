@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n/LanguageContext'
 import { phpCheckoutConfig, phpDiscountCheck } from '../lib/backend'
 import { startCheckout } from '../lib/checkout'
-import { BLANK, loadDelivery, validateDelivery } from '../lib/delivery'
-import { GOVERNORATES, normalisePhone } from '../lib/kuwait'
+import { addressLines, BLANK, loadDelivery, remembering, saveDelivery, validateDelivery } from '../lib/delivery'
+import { GOVERNORATES, governorateOfArea, normalisePhone, toAsciiDigits } from '../lib/kuwait'
 import { formatKWD } from '../lib/format'
 import { photoFit } from '../lib/productImage'
+import AreaSelect from './AreaSelect'
+import { IconMinus, IconPlus } from './icons'
 
 // SPORTA AI ORDERS (owner, 2026-12-17: "make to create orders for customers").
 //
@@ -72,6 +74,10 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
   const nameOf = (l) => (ar ? (l.name_ar || l.name_en) : (l.name_en || l.name_ar))
 
   const [form, setForm] = useState(() => ({ ...BLANK, ...loadDelivery() }))
+  // The form is open when something is missing, and once it is open it stays open: a field that has just been completed must not
+  // fold the form away under the shopper's finger.
+  const [editing, setEditing] = useState(() => Object.keys(validateDelivery({ ...BLANK, ...loadDelivery() })).length > 0)
+  const [remember, setRemember] = useState(() => remembering())
   const [touched, setTouched] = useState({})
   const [serverField, setServerField] = useState({})   // field => message, from a refusal that names the field
   const [config, setConfig] = useState(null)
@@ -118,11 +124,21 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
     if (serverField[k]) return serverField[k]
     return touched[k] && errors[k] ? (t.checkout.err[errors[k]] ?? '') : ''
   }
+  // The checkout's own rules: an Arabic keypad types ٤ for four; a governorate and its area belong together, in either order.
   const set = (k) => (e) => {
-    const v = e.target.value
-    setForm((f) => ({ ...f, [k]: v }))
+    const v = k === 'phone' || k === 'block' || k === 'building' ? toAsciiDigits(e.target.value) : e.target.value
+    setForm((f) => {
+      const next = { ...f, [k]: v }
+      if (k === 'governorate' && v !== f.governorate) next.area = ''
+      if (k === 'area' && !next.governorate) {
+        const g = governorateOfArea(v)
+        if (g) next.governorate = g.id
+      }
+      return next
+    })
     setServerField((s) => (s[k] ? { ...s, [k]: '' } : s))
   }
+  const focusSoon = (id) => requestAnimationFrame(() => document.getElementById(id)?.focus())
   const blur = (k) => () => setTouched((x) => ({ ...x, [k]: true }))
 
   const deliveryAvailable = quote ? quote.delivery_available !== false : true
@@ -140,7 +156,8 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
     if (!deliveryAvailable) { setErr(T.notDelivering); return }
     if (Object.keys(errors).length) {
       setErr(T.needDetails)
-      document.getElementById(FIELD_ID[Object.keys(errors)[0]])?.focus()
+      setEditing(true)
+      focusSoon(FIELD_ID[Object.keys(errors)[0]])
       return
     }
     setErr(T.noQuote)
@@ -165,6 +182,7 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
       // A cash order is handed to its result page and a KNET order to the bank: the browser is already leaving. The saved draft goes
       // now, so coming back to this tab does not offer the same order twice. The lines stay on screen until the page changes.
       try { window.sessionStorage.removeItem('sporta.ai.order') } catch { /* private window */ }
+      saveDelivery(form, remember)
       onPlaced?.()
     } catch (e) {
       placingRef.current = false
@@ -178,7 +196,8 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
       } else if (named && FIELD_ID[named[1]]) {
         setServerField({ [named[1]]: t.checkout.err[token] ?? t.checkout.err.tooLong })
         setErr(T.needDetails)
-        document.getElementById(FIELD_ID[named[1]])?.focus()
+        setEditing(true)
+        focusSoon(FIELD_ID[named[1]])
       } else if (token === 'previous_order_pending') {
         setErr(T.cooldown)
       } else if (token.startsWith('out_of_stock')) {
@@ -201,171 +220,238 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
   const money = (fils) => formatKWD((fils ?? 0) / 1000, lang)
   const count = lines.reduce((n, l) => n + l.qty, 0)
 
+  // The delivery details are complete and nothing is wrong with them: they are shown as an address, the way the driver will read
+  // it, with a way to change them. A shopper whose details this device remembers orders without a form.
+  const known = !editing && Object.keys(errors).length === 0 && !Object.values(serverField).some(Boolean)
+
   return (
     <section aria-label={T.title} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-3.5">
-        <h3 ref={headingRef} tabIndex={-1} className="text-sm font-bold text-slate-800 focus:outline-none dark:text-slate-100">
-          {T.title}{count ? ` · ${count}` : ''}
-        </h3>
-        <button type="button" onClick={onBack}
-          className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-900 dark:text-slate-300">
-          {T.back}
-        </button>
-      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-2 sm:px-5">
+          <div className="flex items-center justify-between gap-2 pb-2">
+            <h2 ref={headingRef} tabIndex={-1} className="text-lg font-black text-slate-900 focus:outline-none dark:text-white">
+              {T.title}{count ? <span className="ms-2 text-sm font-semibold text-slate-500 dark:text-slate-400">{T.pieces(count)}</span> : null}
+            </h2>
+            <button type="button" onClick={onBack}
+              className="-me-2 min-h-11 rounded-xl px-2 text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-brand-bright dark:text-slate-300">
+              {T.back}
+            </button>
+          </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-5">
-        {/* The lines: a photograph, the name and size in the shopper's language, a quantity, and a way out of the line. */}
-        {lines.length === 0 ? (
-          <p className="text-sm text-slate-600 dark:text-slate-300">{T.empty}</p>
-        ) : (
-          <ul className="space-y-2">
-            {lines.map((l) => {
-              const what = `${nameOf(l)}${l.size ? ` ${l.size}` : ''}`
-              return (
-                <li key={`${l.slug}|${l.size ?? ''}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 dark:border-slate-700">
-                  {l.image ? (
-                    <img src={l.image} alt="" loading="lazy" decoding="async" width="56" height="56"
-                      className={`h-14 w-14 shrink-0 rounded-lg bg-slate-100 ${photoFit(l.image)} dark:bg-slate-800`}
-                      onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                  ) : null}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{nameOf(l)}</p>
-                    {l.size && <p className="text-xs text-slate-600 dark:text-slate-300">{ar ? 'المقاس' : 'Size'} {l.size}</p>}
-                    <div className="mt-1 flex items-center gap-1">
-                      <button type="button" aria-label={`${T.qty}: ${what} −`} disabled={l.qty <= 1}
-                        onClick={() => setQty(l, l.qty - 1)}
-                        className="h-11 w-11 rounded-lg border border-slate-300 text-base font-bold disabled:opacity-40 dark:border-slate-600">−</button>
-                      <span className="w-8 text-center text-sm font-bold tabular-nums" aria-live="polite">{l.qty}</span>
-                      <button type="button" aria-label={`${T.qty}: ${what} +`} disabled={l.qty >= MAX_QTY}
-                        onClick={() => setQty(l, l.qty + 1)}
-                        className="h-11 w-11 rounded-lg border border-slate-300 text-base font-bold disabled:opacity-40 dark:border-slate-600">+</button>
+          {/* ORDER SHEET 1222 (owner, 2026-12-22: "improve order page"). Three steps in the order they are done: what, where, how it
+              is paid. On a wide screen what is ordered and its total stand beside where it goes. */}
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+            <Step n={1} title={T.pieceStep}>
+              {/* The lines: a photograph, the name and size in the shopper's language, a quantity, and a way out of the line. */}
+              {lines.length === 0 ? (
+                <p className="text-sm text-slate-600 dark:text-slate-300">{T.empty}</p>
+              ) : (
+                <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+                  {lines.map((l) => {
+                    const what = `${nameOf(l)}${l.size ? ` ${l.size}` : ''}`
+                    return (
+                      <li key={`${l.slug}|${l.size ?? ''}`} className="flex gap-3 py-3 first:pt-0">
+                        {l.image ? (
+                          <img src={l.image} alt="" loading="lazy" decoding="async" width="72" height="90"
+                            className={`h-[5.625rem] w-[4.5rem] shrink-0 rounded-xl bg-slate-100 ${photoFit(l.image)} dark:bg-slate-700`}
+                            onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                        ) : null}
+                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+                          <div>
+                            <p className="line-clamp-2 text-[0.9375rem] font-bold leading-snug text-slate-900 dark:text-white">{nameOf(l)}</p>
+                            {l.size && <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{T.size} <bdi>{l.size}</bdi></p>}
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-600">
+                              <button type="button" aria-label={`${T.qty}: ${what} −`} disabled={l.qty <= 1} onClick={() => setQty(l, l.qty - 1)}
+                                className="grid h-11 w-11 place-items-center rounded-xl hover:text-brand-bright disabled:opacity-40"><IconMinus size={18} /></button>
+                              <span className="min-w-7 text-center text-[0.9375rem] font-bold tabular-nums" aria-live="polite">{l.qty}</span>
+                              <button type="button" aria-label={`${T.qty}: ${what} +`} disabled={l.qty >= MAX_QTY} onClick={() => setQty(l, l.qty + 1)}
+                                className="grid h-11 w-11 place-items-center rounded-xl hover:text-brand-bright disabled:opacity-40"><IconPlus size={18} /></button>
+                            </div>
+                            <button type="button" onClick={() => remove(l)} aria-label={`${T.remove}: ${what}`}
+                              className="min-h-11 shrink-0 px-2 text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-brand-bright dark:text-slate-300">
+                              {T.remove}
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+
+              {/* The total, as the shop works it out. Until a governorate is chosen the delivery fee is not known, so the sheet
+                  says so instead of showing a figure that reads as the price to pay. */}
+              {lines.length > 0 && (
+                <dl className="mt-1 space-y-1.5 border-t border-slate-200 pt-3 text-sm dark:border-slate-700" aria-live="polite">
+                  {quote && (
+                    <>
+                      <div className="flex justify-between"><dt>{T.subtotal}</dt><dd className="tabular-nums">{money(quote.subtotal * 1000)}</dd></div>
+                      {quote.discount > 0 && (
+                        <div className="flex justify-between"><dt>{T.discount}</dt><dd className="tabular-nums">−{money(quote.discount * 1000)}</dd></div>
+                      )}
+                      {hasGov ? (
+                        <>
+                          <div className="flex justify-between">
+                            <dt>{T.delivery}</dt>
+                            <dd className="tabular-nums">{quote.delivery_free || !quote.delivery ? T.deliveryFree : money(quote.delivery * 1000)}</dd>
+                          </div>
+                          <div className="flex items-baseline justify-between border-t border-slate-200 pt-2.5 dark:border-slate-700">
+                            <dt className="text-base font-bold">{T.total}</dt><dd className="text-xl font-black tabular-nums text-brand-bright">{money(quote.total_fils)}</dd>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="pt-1 text-sm text-slate-600 dark:text-slate-300">{T.itemsNote}</p>
+                      )}
+                    </>
+                  )}
+                  {quoting && !quote && <p className="text-slate-600 dark:text-slate-300">{T.working}</p>}
+                  {quoteErr && !quoting && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p role="alert" className="text-brand-bright">{T.noQuote}</p>
+                      <button type="button" onClick={() => setRound((r) => r + 1)}
+                        className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-semibold dark:border-slate-600">{T.retry}</button>
                     </div>
+                  )}
+                </dl>
+              )}
+            </Step>
+
+            <div className="grid gap-4 lg:gap-6">
+              <Step n={2} title={T.details}>
+                {known ? (
+                  <div className="flex items-start justify-between gap-3" data-ao-address>
+                    <address className="min-w-0 text-[0.9375rem] not-italic leading-relaxed text-slate-800 dark:text-slate-100">
+                      <span className="block font-bold">{form.name}</span>
+                      <span className="block" dir="ltr" style={{ textAlign: ar ? 'right' : 'left' }}>{form.phone}</span>
+                      {addressLines(form, lang, t).map((line) => <span key={line} className="block text-slate-600 dark:text-slate-300">{line}</span>)}
+                      {form.note && <span className="mt-1 block break-words text-sm text-slate-600 dark:text-slate-300">{form.note}</span>}
+                    </address>
+                    <button type="button" onClick={() => { setEditing(true); focusSoon('ao-name') }}
+                      className="min-h-11 shrink-0 rounded-xl border border-slate-300 px-3.5 text-sm font-semibold hover:border-brand-bright hover:text-brand-bright dark:border-slate-600">
+                      {T.edit}
+                    </button>
                   </div>
-                  <button type="button" onClick={() => remove(l)} aria-label={`${T.remove}: ${what}`}
-                    className="min-h-[44px] shrink-0 px-2 text-sm font-semibold text-brand-bright underline underline-offset-4">
-                    {T.remove}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-
-        {/* The total, as the shop works it out. Until a governorate is chosen the delivery fee is not known, so the sheet says
-            so instead of showing a figure that reads as the price to pay. */}
-        {lines.length > 0 && (
-          <dl className="space-y-1 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/60" aria-live="polite">
-            {quote && (
-              <>
-                <div className="flex justify-between"><dt>{T.subtotal}</dt><dd className="tabular-nums">{money(quote.subtotal * 1000)}</dd></div>
-                {quote.discount > 0 && (
-                  <div className="flex justify-between"><dt>{T.discount}</dt><dd className="tabular-nums">−{money(quote.discount * 1000)}</dd></div>
-                )}
-                {hasGov ? (
-                  <>
-                    <div className="flex justify-between">
-                      <dt>{T.delivery}</dt>
-                      <dd className="tabular-nums">{quote.delivery_free || !quote.delivery ? T.deliveryFree : money(quote.delivery * 1000)}</dd>
-                    </div>
-                    <div className="flex justify-between border-t border-slate-200 pt-1 text-base font-bold dark:border-slate-700">
-                      <dt>{T.total}</dt><dd className="tabular-nums">{money(quote.total_fils)}</dd>
-                    </div>
-                  </>
                 ) : (
-                  <p className="pt-1 text-xs text-slate-600 dark:text-slate-300">{T.itemsNote}</p>
+                  /* The fields are the checkout's own, with the checkout's own messages, limits and area list. */
+                  <fieldset className="space-y-3">
+                    <legend className="sr-only">{T.details}</legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input id="ao-name" label={T.name} value={form.name} onChange={set('name')} onBlur={blur('name')} error={fieldError('name')} maxLength={LIMITS.name} autoComplete="name" />
+                      <Input id="ao-phone" label={T.phone} value={form.phone} onChange={set('phone')} onBlur={blur('phone')} error={fieldError('phone')} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="5000 0000" />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Labelled id="ao-gov" label={T.governorate} error={fieldError('governorate')}>
+                        <select id="ao-gov" value={form.governorate} onChange={set('governorate')} onBlur={blur('governorate')}
+                          aria-invalid={fieldError('governorate') ? 'true' : undefined}
+                          aria-describedby={fieldError('governorate') ? 'ao-gov-err' : undefined}
+                          className={box(fieldError('governorate'))}>
+                          <option value="">{T.pickGovernorate}</option>
+                          {GOVERNORATES.map((g) => <option key={g.id} value={g.id}>{ar ? g.name.ar : g.name.en}</option>)}
+                        </select>
+                      </Labelled>
+                      <Labelled id="ao-area" label={T.area} error={fieldError('area')}>
+                        <AreaSelect id="ao-area" value={form.area} governorateId={form.governorate} invalid={!!fieldError('area')}
+                          describedBy={fieldError('area') ? 'ao-area-err' : undefined} placeholder={t.checkout.areaPh}
+                          onPick={(v) => set('area')({ target: { value: v } })} />
+                      </Labelled>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input id="ao-block" label={T.block} value={form.block} onChange={set('block')} onBlur={blur('block')} error={fieldError('block')} maxLength={LIMITS.block} inputMode="numeric" />
+                      <Input id="ao-street" label={T.street} value={form.street} onChange={set('street')} onBlur={blur('street')} error={fieldError('street')} maxLength={LIMITS.street} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
+                      <Input id="ao-building" label={T.building} value={form.building} onChange={set('building')} onBlur={blur('building')} error={fieldError('building')} maxLength={LIMITS.building} className="col-span-2 sm:col-span-1" />
+                      <Input id="ao-floor" label={T.floor} value={form.floor} onChange={set('floor')} error={fieldError('floor')} maxLength={LIMITS.floor} />
+                      <Input id="ao-flat" label={T.flat} value={form.flat} onChange={set('flat')} error={fieldError('flat')} maxLength={LIMITS.flat} />
+                    </div>
+                    <Input id="ao-note" label={T.note} value={form.note} onChange={set('note')} error={fieldError('note')} maxLength={LIMITS.note} />
+                    <label className="flex min-h-11 items-center gap-3 text-sm text-slate-700 dark:text-slate-200">
+                      <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 accent-[#ff7b17]" />
+                      {t.checkout.remember}
+                    </label>
+                  </fieldset>
                 )}
-              </>
-            )}
-            {quoting && !quote && <p className="text-slate-600 dark:text-slate-300">{T.working}</p>}
-            {quoteErr && !quoting && (
-              <div className="flex flex-wrap items-center gap-2">
-                <p role="alert" className="text-brand-bright">{T.noQuote}</p>
-                <button type="button" onClick={() => setRound((r) => r + 1)}
-                  className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm font-semibold dark:border-slate-600">{T.retry}</button>
-              </div>
-            )}
-          </dl>
-        )}
+              </Step>
 
-        {/* Where it goes and how it is paid. The fields are the checkout's own, with the checkout's own messages and limits. */}
-        <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-bold text-slate-800 dark:text-slate-100">{T.details}</legend>
-          <Input id="ao-name" label={T.name} value={form.name} onChange={set('name')} onBlur={blur('name')} error={fieldError('name')} maxLength={LIMITS.name} autoComplete="name" />
-          <Input id="ao-phone" label={T.phone} value={form.phone} onChange={set('phone')} onBlur={blur('phone')} error={fieldError('phone')} type="tel" inputMode="tel" autoComplete="tel" />
-          <div className="block text-sm">
-            <label htmlFor="ao-gov" className="font-semibold text-slate-700 dark:text-slate-200">{T.governorate}</label>
-            <select id="ao-gov" value={form.governorate} onChange={set('governorate')} onBlur={blur('governorate')}
-              aria-invalid={fieldError('governorate') ? 'true' : undefined}
-              aria-describedby={fieldError('governorate') ? 'ao-gov-err' : undefined}
-              className={`mt-1 min-h-[44px] w-full rounded-lg border bg-white px-3 dark:bg-slate-800 ${fieldError('governorate') ? 'border-brand-bright' : 'border-slate-300 dark:border-slate-600'}`}>
-              <option value="">{T.pickGovernorate}</option>
-              {GOVERNORATES.map((g) => <option key={g.id} value={g.id}>{ar ? g.name.ar : g.name.en}</option>)}
-            </select>
-            {fieldError('governorate') && <span id="ao-gov-err" className="text-xs text-brand-bright">{fieldError('governorate')}</span>}
+              <Step n={3} title={T.pay}>
+                {config?.methods && (
+                  <fieldset className="space-y-2">
+                    <legend className="sr-only">{T.pay}</legend>
+                    {config.methods.map((m) => (
+                      <label key={m} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-[0.9375rem] font-semibold ${pay === m ? 'border-brand-bright' : 'border-slate-300 dark:border-slate-600'}`}>
+                        <input type="radio" name="ao-pay" value={m} checked={pay === m} onChange={() => setPay(m)} className="h-5 w-5 accent-[#ff7b17]" />
+                        {m === 'cod' ? T.cod : T.knet}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                {configErr && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <p role="alert" className="text-brand-bright">{T.noPayment}</p>
+                    <button type="button" onClick={loadConfig} className="min-h-11 rounded-xl border border-slate-300 px-3 font-semibold dark:border-slate-600">{T.retry}</button>
+                  </div>
+                )}
+                <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{T.sentence}</p>
+              </Step>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Input id="ao-area" label={T.area} value={form.area} onChange={set('area')} onBlur={blur('area')} error={fieldError('area')} maxLength={LIMITS.area} />
-            <Input id="ao-block" label={T.block} value={form.block} onChange={set('block')} onBlur={blur('block')} error={fieldError('block')} maxLength={LIMITS.block} />
-          </div>
-          <Input id="ao-street" label={T.street} value={form.street} onChange={set('street')} onBlur={blur('street')} error={fieldError('street')} maxLength={LIMITS.street} />
-          <div className="grid grid-cols-3 gap-2">
-            <Input id="ao-building" label={T.building} value={form.building} onChange={set('building')} onBlur={blur('building')} error={fieldError('building')} maxLength={LIMITS.building} />
-            <Input id="ao-floor" label={T.floor} value={form.floor} onChange={set('floor')} error={fieldError('floor')} maxLength={LIMITS.floor} />
-            <Input id="ao-flat" label={T.flat} value={form.flat} onChange={set('flat')} error={fieldError('flat')} maxLength={LIMITS.flat} />
-          </div>
-          <Input id="ao-note" label={T.note} value={form.note} onChange={set('note')} error={fieldError('note')} maxLength={LIMITS.note} />
-        </fieldset>
-
-        {config?.methods && (
-          <fieldset className="space-y-2">
-            <legend className="mb-1 text-sm font-bold text-slate-800 dark:text-slate-100">{T.pay}</legend>
-            {config.methods.map((m) => (
-              <label key={m} className="flex min-h-[44px] items-center gap-3 rounded-lg border border-slate-300 px-3 text-sm dark:border-slate-600">
-                <input type="radio" name="ao-pay" value={m} checked={pay === m} onChange={() => setPay(m)} className="h-4 w-4 accent-brand" />
-                {m === 'cod' ? T.cod : T.knet}
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {configErr && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <p role="alert" className="text-brand-bright">{T.noPayment}</p>
-            <button type="button" onClick={loadConfig} className="min-h-[44px] rounded-lg border border-slate-300 px-3 font-semibold dark:border-slate-600">{T.retry}</button>
-          </div>
-        )}
-
-        <p className="text-xs text-slate-600 dark:text-slate-300">{T.sentence}</p>
-        {err && (
-          <p role="alert" className="rounded-lg border border-brand-bright/40 p-2.5 text-sm text-brand-bright">
-            {err === 'changed' ? T.changed : err}
-          </p>
-        )}
-        {placing && <p role="status" className="text-sm font-semibold text-slate-700 dark:text-slate-200">{T.placing}</p>}
+        </div>
       </div>
 
-      <div className="border-t border-slate-200 px-4 py-3.5 dark:border-slate-700">
-        {/* aria-disabled, not disabled: a disabled button cannot take focus, so the reason it is not ready could never be read out.
-            A click when the order is not ready says what is missing; a click when it is ready places it. */}
-        <button type="button" onClick={() => (ready ? place() : explain())} aria-disabled={!ready || placing}
-          className={`${ready && !placing ? 'btn btn-primary' : 'flex items-center justify-center rounded-xl bg-white/10 font-bold text-slate-200'} min-h-[48px] w-full text-sm`}>
-          {total != null && hasGov ? T.place(money(total)) : T.review}
-        </button>
+      {/* What went wrong, the total and the button stand together at the foot of the screen, in view whatever is scrolled. */}
+      <div className="border-t border-slate-200 bg-white pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 dark:border-slate-700 dark:bg-slate-900">
+        <div className="mx-auto w-full max-w-5xl px-4 sm:px-5">
+          {err && (
+            <p role="alert" className="mb-2.5 rounded-xl border border-brand-bright/50 px-3 py-2 text-sm font-semibold text-brand-bright">
+              {err === 'changed' ? T.changed : err}
+            </p>
+          )}
+          {placing && <p role="status" className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">{T.placing}</p>}
+          {/* aria-disabled, not disabled: a disabled button cannot take focus, so the reason it is not ready could never be read out.
+              A click when the order is not ready says what is missing; a click when it is ready places it. */}
+          <button type="button" onClick={() => (ready ? place() : explain())} aria-disabled={!ready || placing}
+            className={`flex items-center justify-center ${ready && !placing ? 'btn btn-primary' : 'rounded-xl bg-white/10 font-bold text-slate-200'} min-h-[3.25rem] w-full text-base lg:ms-auto lg:max-w-[calc(50%-0.75rem)]`}>
+            {total != null && hasGov ? T.place(money(total)) : T.review}
+          </button>
+        </div>
       </div>
     </section>
   )
 }
 
-// One labelled text box in the checkout's look: a 44px target, the field's limit, and the message under it, tied to the box so a
-// screen reader reads the message with the field. The label holds only the label's own words.
-function Input({ id, label, error = '', ...rest }) {
-  const errId = `${id}-err`
+// One step of the order: a number, a name, and what it asks.
+function Step({ n, title, children }) {
   return (
-    <div className="block text-sm">
-      <label htmlFor={id} className="font-semibold text-slate-700 dark:text-slate-200">{label}</label>
-      <input id={id} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? errId : undefined}
-        className={`mt-1 min-h-[44px] w-full rounded-lg border bg-white px-3 dark:bg-slate-800 ${error ? 'border-brand-bright' : 'border-slate-300 dark:border-slate-600'}`}
-        {...rest} />
-      {error && <span id={errId} className="text-xs text-brand-bright">{error}</span>}
+    <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+      <h3 className="mb-3 flex items-center gap-2.5 text-base font-bold text-slate-900 dark:text-white">
+        <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-bright text-sm font-black text-ink">{n}</span>
+        {title}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+const box = (error) => `min-h-12 w-full rounded-xl border bg-white px-3 text-[0.9375rem] outline-none focus:border-brand-bright dark:bg-slate-900 ${error ? 'border-brand-bright' : 'border-slate-300 dark:border-slate-600'}`
+
+// A name over a control and the message under it, tied to it so a screen reader reads the message with the field.
+function Labelled({ id, label, error = '', className = '', children }) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200">{label}</label>
+      {children}
+      {error && <span id={`${id}-err`} className="mt-1 block text-sm font-semibold text-brand-bright">{error}</span>}
     </div>
+  )
+}
+
+// One text box with the field's own limit. The label holds only the label's own words.
+function Input({ id, label, error = '', className = '', ...rest }) {
+  return (
+    <Labelled id={id} label={label} error={error} className={className}>
+      <input id={id} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-err` : undefined} className={box(error)} {...rest} />
+    </Labelled>
   )
 }

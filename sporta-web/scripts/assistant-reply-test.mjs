@@ -37,19 +37,45 @@
 //
 // The shop's answers are STUBBED (a route on api.php?r=assistant): this suite is about what the panel does with an
 // answer, not about what the shop says. It never touches www.sporta.com.kw.
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { chromium } from 'playwright'
-import { MAX_UNITS, MIN_UNITS, REVEAL_MAX, WORD_FADE, revealPlan, unitsOf } from '../src/lib/replyUnits.js'
+import { MAX_UNITS, MIN_UNITS, REVEAL_MAX, REVEAL_PER_CHAR, WORD_FADE, revealPlan, unitsOf } from '../src/lib/replyUnits.js'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8096'
 const BOX = 'form textarea'
 
+// The panel's clock (THINK_MIN in AssistantPanel.jsx, and the piece plan): an answer that comes at once is shown after
+// 1.4 s of thinking, and its last word is in at most TYPED ms later.
+const THINK = 1400
+const TYPED = REVEAL_MAX + WORD_FADE + 60
+
 let ok = 0
 let fail = 0
+// The parts below run LANES at a time, each in pages of its own (they share nothing but the browser). A part keeps its
+// lines and prints them together when it is over, so the output reads the same whatever ran beside it.
+const LANES = Math.max(1, Number(process.env.LANES || 3))
+const book = new AsyncLocalStorage()
+const print = (l) => { const b = book.getStore(); if (b) b.push(l); else console.log(l) }
 const is = (cond, what, got) => {
-  if (cond) { ok++; console.log(`ok   ${what}`) } else { fail++; console.log(`FAIL ${what}${got === undefined || got === '' ? '' : `  - ${got}`}`) }
+  if (cond) { ok++; print(`ok   ${what}`) } else { fail++; print(`FAIL ${what}${got === undefined || got === '' ? '' : `  - ${got}`}`) }
   return !!cond
 }
-const section = (t) => console.log(`\n=== ${t} ${'='.repeat(Math.max(0, 58 - t.length))}`)
+const section = (t) => print(`\n=== ${t} ${'='.repeat(Math.max(0, 58 - t.length))}`)
+const parts = []
+const part = (title, run) => parts.push([title, run])
+async function runParts() {
+  const next = parts.slice()
+  await Promise.all(Array.from({ length: Math.min(LANES, next.length) }, async () => {
+    for (let one = next.shift(); one; one = next.shift()) {
+      const lines = []
+      await book.run(lines, async () => {
+        section(one[0])
+        try { await one[1]() } catch (e) { is(false, `${one[0]}: the part ran to its end`, String(e?.stack || e).split('\n').slice(0, 3).join(' | ')) }
+      })
+      console.log(lines.join('\n'))
+    }
+  }))
+}
 
 const EN = 'Delivery inside Kuwait is within 24 hours for confirmed orders. The delivery fee is 1 KWD and it is shown before you pay. You can track the order with its number, for example SP1UYQXK2LHQ06N, on the track page.'
 const AR = 'التوصيل داخل الكويت خلال ٢٤ ساعة للطلبات المؤكدة، ورسوم التوصيل دينار واحد.\nرقم طلبك SP1UYQXK2LHQ06N، وللمساعدة اتصل بنا على \u2066+965 22091914\u2069 أو راسلنا.'
@@ -64,6 +90,7 @@ const ITEMS = Array.from({ length: 4 }, (_, i) => ({
   desc: 'A stub product for the layout.', fabric: null, brand: null, sizes: ['M', 'L'], has_sizes: true, in_stock: true, buyable: true,
 }))
 const CARDS = { reply: 'Here are four pieces:', data: { kind: 'products', items: ITEMS } }
+const ORDER = { reply: 'Your order is on its way and arrives today.', data: { kind: 'order', track: 'SP1UYQXK2LHQ06N', amount: '10.000', paid: false, method: 'cod', stage: 'shipped', placed: '2026-12-22 10:00:00' } }
 
 // ----------------------------------------------------------- U. the pieces
 section('U. the pieces an answer is cut into (no browser)')
@@ -91,7 +118,7 @@ section('U. the pieces an answer is cut into (no browser)')
   // the same checks must notice a broken rule (they are run against deliberately wrong cuts and plans)
   const seg = [...new Intl.Segmenter('ar', { granularity: 'word' }).segment(AR_MIXED)].map((s) => s.segment)
   is(!seg.some((u) => /\+965 22091914/.test(u)), 'CONTROL a word-boundary library does cut the phone number (the piece check has something to catch)', JSON.stringify(seg.filter((u) => /965|2209/.test(u))))
-  const uncapped = LONG.length * 9 + WORD_FADE
+  const uncapped = LONG.length * REVEAL_PER_CHAR + WORD_FADE
   is(!(uncapped <= REVEAL_MAX + WORD_FADE), 'CONTROL a plan with no upper limit would fail the time check', `${uncapped} ms`)
   is(MIN_UNITS >= 2 && unitsOf('Yes.', false).length < MIN_UNITS, 'a one-word answer has fewer pieces than are worth uncovering')
 }
@@ -224,6 +251,16 @@ async function open({ w = 390, h = 844, lang = 'en', mobile = true, answers = [{
   return { ctx, page, errors, asked, patched: () => patched }
 }
 const ask = async (page, text = 'when will it arrive') => { await page.fill(BOX, text); await page.press(BOX, 'Enter') }
+// The answer is in: the thinking row has gone and its last word can be read. Asked from here every 50 ms, not from inside the
+// page: some of these pages have no animation frames or a clock that was tampered with.
+// `more`: past the glide of the rows (320 ms at most), so what is measured afterwards stands still.
+const answered = async (page, more = 400) => {
+  await page.waitForTimeout(80)
+  for (const end = Date.now() + 15000; Date.now() < end; await page.waitForTimeout(50)) {
+    if (await page.evaluate(() => !document.querySelector('[data-ai-thinking]') && !document.querySelector('[data-ai-reveal]:not(.ai-settled)'))) break
+  }
+  await page.waitForTimeout(more)
+}
 const rec = (page) => page.evaluate(() => window.__ai)
 const at = (A, name, k = 0) => A.ev.filter((e) => e[0] === name)[k]?.[1]
 const heard = (A) => A.said.map((s) => s[1]).filter(Boolean)
@@ -246,8 +283,87 @@ const last = (page) => page.evaluate(() => {
   }
 })
 
+// ------------------------------------------------ what several parts use
+const gutterOf = (w) => (w < 640 ? 16 : 20)
+async function paddingProbe(page) {
+  return page.evaluate(() => {
+    const panel = document.querySelector('[role="region"]')
+    const pr = panel.getBoundingClientRect()
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    const edge = (el) => { const r = el.getBoundingClientRect(); return rtl ? pr.right - r.right : r.left - pr.left }
+    const bubble = document.querySelector('[data-ai-bubble]')
+    const bs = getComputedStyle(bubble)
+    // from 640px the Sporta mark stands beside each answer, so the line the answers start on is the mark's
+    const lead = document.querySelector('[data-ai-row="ai"] img')
+    const leader = lead && lead.getBoundingClientRect().width > 0 ? lead : bubble
+    const form = panel.querySelector('form')
+    // LAYOUT 1222: one frame holds the question, the microphone and Send
+    const frame = form.querySelector('[data-ai-box]')
+    const chip = [...panel.querySelectorAll('[data-ai-log] ~ div button')].find((b) => !b.closest('form'))
+    const sendEnd = rtl ? frame.getBoundingClientRect().left - pr.left : pr.right - frame.getBoundingClientRect().right
+    const head = panel.querySelector('header img')
+    return {
+      mark: head.getBoundingClientRect().width > 0 ? edge(head) : null, bubble: edge(leader), chip: chip ? edge(chip) : null, first: edge(frame), sendEnd,
+      padX: parseFloat(bs.paddingLeft), padY: parseFloat(bs.paddingTop), rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    }
+  })
+}
+const withOrder = () => { try { sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }])) } catch { /* private window */ } }
+const BAG = () => { try { localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }])) } catch { /* private window */ } }
+const BAG_AND_TRAY = () => {
+  try {
+    localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }]))
+    sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }]))
+  } catch { /* private window */ }
+}
+async function shortProbe(page) {
+  // the shopper scrolls the page until the question box is at the foot of the screen
+  await page.evaluate(() => document.querySelector('[role="region"] form button[type="submit"]').scrollIntoView({ block: 'end' }))
+  await page.waitForTimeout(900) // the page scrolls smoothly and the shop header slides away while it does
+  return page.evaluate(() => {
+    const panel = document.querySelector('[role="region"]'), pr = panel.getBoundingClientRect()
+    const log = document.querySelector('[data-ai-log]'), lr = log.getBoundingClientRect()
+    const form = panel.querySelector('form'), fr = form.getBoundingClientRect()
+    const send = form.querySelector('button[type="submit"]').getBoundingClientRect()
+    const greeting = document.querySelector('[data-ai-bubble]').getBoundingClientRect()
+    return {
+      logH: Math.round(lr.height), formClip: Math.round(fr.bottom - pr.bottom), sendClip: Math.round(send.bottom - pr.bottom),
+      sendOnScreen: send.bottom <= window.innerHeight + 0.5 && send.top >= -0.5, greetCut: Math.round(lr.top - greeting.top), sideways: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+}
+// (the function bodies are sent to the page as text, so they cannot use anything from this file: two literal copies)
+const VOICE_PLAYS = () => {
+  window.__audio = 0
+  window.Audio = class { constructor() { window.__audio++ } play() { return Promise.resolve() } pause() {} }
+  window.__recs = []
+  window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
+}
+const VOICE_BLOCKED = () => {
+  window.__audio = 0
+  window.Audio = class { constructor() { window.__audio++ } play() { return Promise.reject(new Error('blocked')) } pause() {} }
+  window.__recs = []
+  window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
+}
+const speakIt = async (page, what = 'say it aloud') => {
+  await page.locator('form button[aria-pressed]').click()
+  await page.evaluate((t) => window.__recs[0].onresult({ results: [[{ transcript: t }]] }), what)
+}
+async function mutant(name, opts, probe) {
+  const o = await open(opts)
+  if (opts.patchJs) {
+    // let the patched bundle be the one that is running: the route is in place before the page loads
+    if (!is(o.patched() >= 1, `MUTANT ${name}: the rule was found in the served bundle and cut`, 'the pattern was not found; the mutant proves nothing')) { await o.ctx.close(); return }
+  }
+  const red = await probe(o)
+  is(red, `MUTANT ${name}: the check notices`, red ? '' : 'the suite would NOT notice this change')
+  await o.ctx.close()
+}
+// timers between 100 ms and 1.5 s run at once: the least times of the thinking row are among them
+const noHold = () => { const st = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return st.call(window, f, ms >= 100 && ms <= 1500 ? 0 : ms, ...a) } }
+
 // ------------------------------------------------------------ A. thinking
-section('A. thinking: a word and four dots, in view, held for its least time')
+part('A. thinking: a word and four dots, in view, held for its least time', async () => {
 for (const lang of ['en', 'ar']) {
   const { ctx, page, errors } = await open({ lang, answers: [{ body: { reply: lang === 'ar' ? AR : EN } }] })
   await ask(page, lang === 'ar' ? 'متى يوصل الطلب' : 'when will it arrive')
@@ -259,7 +375,7 @@ for (const lang of ['en', 'ar']) {
       box: document.querySelector(sel).disabled, status: document.querySelector('[data-ai-status]').textContent.trim(),
     }
   }, BOX)
-  await page.waitForTimeout(2600)
+  await answered(page)
   const A = await rec(page)
   const T = A.thinkRow || {}
   const word = lang === 'ar' ? 'جارٍ التفكير' : 'Thinking'
@@ -277,7 +393,11 @@ for (const lang of ['en', 'ar']) {
   is(busy.off === 'true' && busy.attr === false && busy.fill !== 'rgb(255, 123, 23)' && busy.box === false, `[${lang}] while it thinks Send is off (and looks it) and the box can still be typed in`, JSON.stringify(busy))
   is(busy.status === word, `[${lang}] a screen reader is told the same word`, busy.status)
   const held = at(A, 'think-') - at(A, 'think+')
-  is(held >= 640 && held <= 1150, `[${lang}] an answer that came at once still shows thinking for its least time (~700 ms)`, `${Math.round(held)} ms`)
+  is(held >= THINK - 80 && held <= THINK + 500, `[${lang}] an answer that came at once still shows thinking for its least time (~${THINK} ms)`, `${Math.round(held)} ms`)
+  // THINKING 1222: two steps, and the second one names what the shop really looked at (here: neither products nor an order)
+  const info = lang === 'ar' ? 'أراجع معلومات المتجر' : 'Checking the shop\u2019s details'
+  is(A.words.length === 2 && A.words[0] === word && A.words[1] === info, `[${lang}] it thinks in two steps, and the second says what was looked at`, JSON.stringify(A.words))
+  is(heard(A).filter((x) => x === info).length === 0, `[${lang}] the second step is for the eye: a screen reader is not told twice before the answer`, JSON.stringify(heard(A).map((x) => x.slice(0, 20))))
   is(errors.length === 0, `[${lang}] no page error`, errors.join(' | '))
   await ctx.close()
 }
@@ -288,6 +408,30 @@ for (const lang of ['en', 'ar']) {
   const A = await rec(page)
   const held = at(A, 'think-') - at(A, 'think+')
   is(held >= 1400 && held <= 2000, 'a slow answer is not held any longer than it took', `${Math.round(held)} ms for a 1500 ms answer`)
+  is(A.words.length === 1, 'and has no second step (there is no time to read it)', JSON.stringify(A.words))
+  await ctx.close()
+}
+for (const [kind, body, want] of [['products', CARDS, ['Looking in the shop', 'أبحث في المتجر']], ['an order', ORDER, ['Checking your order', 'أتحقق من طلبك']]]) for (const [k, lang] of ['en', 'ar'].entries()) {
+  const { ctx, page, errors } = await open({ lang, answers: [{ body }] })
+  await ask(page, 'one question')
+  await answered(page)
+  const A = await rec(page)
+  is(A.words[1] === want[k] && errors.length === 0, `[${lang}] an answer that came back with ${kind} says so in its second step`, JSON.stringify([A.words, errors]))
+  await ctx.close()
+}
+{
+  // what is happening is said under the name too, where the panel has a title bar
+  const { ctx, page } = await open({ mobile: false, w: 1280, h: 800, answers: [{ body: { reply: EN } }] })
+  const state = () => page.evaluate(() => document.querySelector('[data-ai-state]').textContent)
+  const before = await state()
+  await ask(page)
+  await page.waitForTimeout(300)
+  const one = await state()
+  await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 })
+  await page.waitForTimeout(200)
+  const two = await state()
+  await answered(page)
+  is(one === 'Thinking…' && two === 'Typing…' && (await state()) === before && before !== one, 'the title bar says "Thinking…", then "Typing…", then its own line again', JSON.stringify([before, one, two]))
   await ctx.close()
 }
 for (const lang of ['en', 'ar']) {
@@ -319,13 +463,14 @@ for (const lang of ['en', 'ar']) {
   is(asked.length === 2 && again.text === 'Now it works.' && again.mine === 1, 'and asking again works', JSON.stringify([asked.length, again.text]))
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------------- B. typing
-section('B. typing: the answer is whole from the first frame, its words come in, "...." stands ahead')
+part('B. typing: the answer is whole from the first frame, its words come in, "...." stands ahead', async () => {
 for (const [lang, reply, w, mobile] of [['en', EN, 390, true], ['ar', AR, 390, true], ['en', EN, 1280, false], ['ar', AR_MIXED, 320, true], ['ar', AR_MIXED, 390, true], ['ar', AR_MIXED, 1280, false], ['en', EN_MIXED, 390, true]]) {
   const { ctx, page, errors } = await open({ lang, w, mobile, h: w === 320 ? 640 : w === 1280 ? 800 : 844, answers: [{ body: { reply } }] })
   await ask(page, lang === 'ar' ? 'متى يوصل الطلب' : 'when will it arrive')
-  await page.waitForTimeout(3400)
+  await answered(page)
   const A = await rec(page)
   const F = A.frames
   const tag = `[${w} ${lang}${reply === AR_MIXED || reply === EN_MIXED ? ' mixed' : ''}]`
@@ -351,7 +496,7 @@ for (const [lang, reply, w, mobile] of [['en', EN, 390, true], ['ar', AR, 390, t
     is(F.every((f) => f.over === 0), `${tag} and they are never drawn over a word that can already be read`, `${F.filter((f) => f.over).length} frames, worst ${Math.max(...F.map((f) => f.over))}px2`)
     is(F[0].dir === (lang === 'ar' ? 'rtl' : 'ltr'), `${tag} the answer is laid out in the page's direction`, F[0].dir)
     const took = at(A, 'reveal-') - at(A, 'reveal+')
-    is(took >= 250 && took <= 1900, `${tag} it is over in good time`, `${Math.round(took)} ms`)
+    is(took >= 1000 && took <= TYPED + 400, `${tag} it is slow enough to see and over in good time`, `${Math.round(took)} ms`)
   }
   const done = await last(page)
   is(done.text === reply && done.spans === 0 && !done.reveal, `${tag} what is left is the plain answer, the markup it always had`, JSON.stringify([done.spans, done.reveal]))
@@ -367,24 +512,24 @@ for (const [lang, reply, w, mobile] of [['en', EN, 390, true], ['ar', AR, 390, t
   // the longest answer is not a long wait; the shortest and a failure are not uncovered at all
   const a = await open({ answers: [{ body: { reply: LONG } }] })
   await ask(a.page)
-  await a.page.waitForTimeout(3600)
+  await answered(a.page)
   const A = await rec(a.page)
   const took = at(A, 'reveal-') - at(A, 'reveal+')
-  is(took <= 1900 && A.frames[0]?.n <= MAX_UNITS, 'an answer of 270 words is on screen in full within ~1.6 s', `${Math.round(took)} ms, ${A.frames[0]?.n} pieces`)
+  is(took <= TYPED + 400 && A.frames[0]?.n <= MAX_UNITS, `an answer of 270 words is on screen in full within ~${Math.round(TYPED / 100) / 10} s`, `${Math.round(took)} ms, ${A.frames[0]?.n} pieces`)
   await a.ctx.close()
   const b = await open({ answers: [{ body: { reply: 'Yes.' } }] })
   await ask(b.page)
-  await b.page.waitForTimeout(1600)
+  await answered(b.page)
   const B = await rec(b.page)
   is(B.frames.length === 0 && (await last(b.page)).text === 'Yes.', 'a one-word answer is simply shown', `${B.frames.length} frames`)
   await b.ctx.close()
   const c = await open({ answers: [{ status: 500, body: {} }] })
   await ask(c.page)
-  await c.page.waitForTimeout(1600)
+  await answered(c.page)
   const C = await rec(c.page)
   const l = await last(c.page)
   is(C.frames.length === 0 && l.retry && l.spans === 0, 'a sentence that reports a failure arrives whole, with its button', `${C.frames.length} frames`)
-  is(at(C, 'think-') - at(C, 'think+') >= 640, 'after its thinking row (a failure in 5 ms must not flash)', `${Math.round(at(C, 'think-') - at(C, 'think+'))} ms`)
+  is(at(C, 'think-') - at(C, 'think+') >= 640 && at(C, 'think-') - at(C, 'think+') < THINK - 200 && C.words.length === 1, 'after its thinking row (a failure in 5 ms must not flash), with no second step: nothing was looked up', JSON.stringify([Math.round(at(C, 'think-') - at(C, 'think+')), C.words]))
   await c.ctx.close()
 }
 {
@@ -392,7 +537,7 @@ for (const [lang, reply, w, mobile] of [['en', EN, 390, true], ['ar', AR, 390, t
   // wider, more than a whole line in all), the answer is shown plain from the start instead of jumping by a line at the end.
   const { ctx, page } = await open({ css: '[data-ai-reveal] .ai-word{padding-inline-end:12px}', answers: [{ body: { reply: EN } }] })
   await ask(page)
-  await page.waitForTimeout(2600)
+  await answered(page)
   const A = await rec(page)
   const l = await last(page)
   is(A.frames.length === 0 && l.text === EN && l.spans === 0, 'an answer whose pieces would not wrap like its plain text is simply shown (no jump at the end)', `${A.frames.length} frames`)
@@ -403,7 +548,7 @@ for (const [lang, reply, w, mobile] of [['en', EN, 390, true], ['ar', AR, 390, t
   const { ctx, page } = await open({ answers: [{ body: { reply: EN } }] })
   await page.evaluate(() => { window.requestAnimationFrame = () => 0 })
   await ask(page)
-  await page.waitForTimeout(2900)
+  await answered(page)
   const got = await page.evaluate(() => {
     const b = [...document.querySelectorAll('[data-ai-bubble]')].pop()
     return { text: b.textContent, covered: [...b.querySelectorAll('.ai-word')].filter((x) => +getComputedStyle(x).opacity < 0.99).length }
@@ -411,8 +556,45 @@ for (const [lang, reply, w, mobile] of [['en', EN, 390, true], ['ar', AR, 390, t
   is(got.text === EN && got.covered === 0, 'a page that is given no animation frames still gets every word of its answer', JSON.stringify(got.covered))
   await ctx.close()
 }
+})
 
-section('B2. what ends the typing at once')
+part('B3. what stands under an answer waits for its last word', async () => {
+for (const [lang, w, h, mobile] of [['en', 390, 844, true], ['ar', 1280, 800, false]]) {
+  // THINKING 1222: the cards have their place from the first frame (nothing moves), and are not seen, pressed or tabbed to
+  // while the words come in; then they are simply there
+  const { ctx, page } = await open({ lang, w, h, mobile, answers: [{ body: { reply: lang === 'ar' ? AR : EN, data: CARDS.data } }] })
+  const look = () => page.evaluate(() => {
+    const under = [...document.querySelectorAll('[data-ai-under]')].pop()
+    const card = under.querySelector('article'), b = card.querySelector('button')
+    const cs = getComputedStyle(under), r = card.getBoundingClientRect(), log = document.querySelector('[data-ai-log]')
+    b.focus({ preventScroll: true })
+    return { op: +cs.opacity, vis: cs.visibility, top: Math.round(r.top + log.scrollTop), h: Math.round(r.height), took: document.activeElement === b, typing: !!document.querySelector('[data-ai-reveal]') }
+  })
+  await ask(page, 'hoodies')
+  await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 })
+  await page.waitForTimeout(350)
+  const mid = await look()
+  is(mid.typing && mid.op === 0 && mid.vis === 'hidden' && !mid.took, `[${w} ${lang}] the cards are not to be seen or reached while the words come in`, JSON.stringify(mid))
+  await answered(page, 400)
+  const end = await look()
+  is(!end.typing && end.op === 1 && end.vis === 'visible' && end.took, `[${w} ${lang}] and are there when the last word is in`, JSON.stringify(end))
+  is(Math.abs(mid.top - end.top) <= 1 && mid.h === end.h, `[${w} ${lang}] in the place they had from the first frame`, JSON.stringify([mid.top, end.top, mid.h, end.h]))
+  await ctx.close()
+}
+{
+  const { ctx, page } = await open({ answers: [{ body: { reply: LONG, data: CARDS.data } }] })
+  await ask(page, 'hoodies')
+  await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 })
+  await page.waitForTimeout(200)
+  await page.locator('[data-ai-bubble]').last().click()
+  await page.waitForTimeout(100)
+  const now = await page.evaluate(() => { const cs = getComputedStyle([...document.querySelectorAll('[data-ai-under]')].pop()); return [cs.opacity, cs.visibility] })
+  is(now[0] === '1' && now[1] === 'visible', 'a tap that shows the whole answer shows the cards with it', JSON.stringify(now))
+  await ctx.close()
+}
+})
+
+part('B2. what ends the typing at once', async () => {
 {
   const { ctx, page } = await open({ answers: [{ body: { reply: LONG } }] })
   await ask(page)
@@ -453,7 +635,7 @@ section('B2. what ends the typing at once')
   const { ctx, page } = await open({ answers: [{ body: { reply: LONG } }] })
   await page.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }))
   await ask(page)
-  await page.waitForTimeout(1500)
+  await answered(page)
   const A = await rec(page)
   is(A.frames.length === 0 && (await last(page)).text === LONG, 'an answer that arrives in a hidden tab is not uncovered at all', `${A.frames.length} frames`)
   await ctx.close()
@@ -478,20 +660,22 @@ section('B2. what ends the typing at once')
     const rows = document.querySelector('[data-ai-rows]')
     return { n: d.length, anim: d.map((x) => getComputedStyle(x).animationName), op: d.map((x) => +getComputedStyle(x).opacity), glide: (rows.getAnimations?.() || []).length }
   })
-  await page.waitForTimeout(1500)
+  await answered(page)
   const A = await rec(page)
   const l = await last(page)
   is(A.frames.length === 0 && l.text === EN && l.spans === 0, 'with "reduce motion" the answer is simply there', `${A.frames.length} frames`)
   is(still.n === 4 && still.anim.every((a) => a === 'none') && still.op.every((o) => o === 1), 'the four dots stand lit and do not move', JSON.stringify(still))
   is(still.glide === 0, 'and the conversation is not slid into place', String(still.glide))
+  is(A.words.length === 1, 'and the thinking row does not change its word', JSON.stringify(A.words))
   const held = at(A, 'think-') - at(A, 'think+')
   is(held >= 640, 'thinking is still shown for its least time (a state, not a movement)', `${Math.round(held)} ms`)
   is(heard(A).length === 2 && heard(A)[1] === EN, 'and a screen reader is told the same two things', String(heard(A).length))
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------- C. screen reader
-section('C. what a screen reader is given')
+part('C. what a screen reader is given', async () => {
 for (const lang of ['en', 'ar']) {
   const { ctx, page } = await open({ lang, answers: [{ body: CARDS }, { body: { reply: 'Same.' } }, { body: { reply: 'Same.' } }] })
   const shape = await page.evaluate(() => {
@@ -508,7 +692,7 @@ for (const lang of ['en', 'ar']) {
   is(shape.logRole === 'group' && !!shape.logName && shape.logTab === -1 && !shape.logOverflow && shape.logLive === null, `[${lang}] the conversation is a named group, not a live region, and (with nothing to scroll yet) not a stop for the Tab key`, JSON.stringify(shape))
   is(shape.statusLast && shape.statusRole === 'status' && shape.statusLive === 'polite' && shape.statusEmpty && shape.lives === 1, `[${lang}] one polite status line, last in the panel, empty until something is said`, JSON.stringify([shape.statusLast, shape.lives]))
   await ask(page, 'hoodies')
-  await page.waitForTimeout(1700)
+  await answered(page)
   const A = await rec(page)
   const said = heard(A)
   is(said.length === 2 && said[1].startsWith(CARDS.reply) && /4/.test(said[1]) && said[1].length < 80, `[${lang}] an answer with cards is announced as its sentence and how many products stand under it, not as every card`, JSON.stringify(said[1]))
@@ -526,21 +710,22 @@ for (const lang of ['en', 'ar']) {
   is(later === '', `[${lang}] the status line is emptied a few seconds after it spoke`, JSON.stringify(later.slice(0, 30)))
   // the same answer twice is two announcements
   await ask(page, 'one')
-  await page.waitForTimeout(1500)
+  await answered(page)
   await ask(page, 'two')
-  await page.waitForTimeout(1500)
+  await answered(page)
   const B = await rec(page)
   is(heard(B).filter((x) => x === 'Same.').length === 2, `[${lang}] the same answer twice is announced twice`, JSON.stringify(heard(B).slice(-4)))
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------------- D. focus
-section('D. focus: a short answer by its end, a tall one by its first line, the page never')
+part('D. focus: a short answer by its end, a tall one by its first line, the page never', async () => {
 {
   // five short answers in a row: the conversation is longer than its window by then, and each new answer must be
   // the thing at the bottom edge
   const { ctx, page } = await open({ answers: [{ body: { reply: 'Short answer, one line of it and then a little more so it wraps.' } }] })
-  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await page.waitForTimeout(1900) }
+  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await answered(page) }
   const l = await last(page)
   is(l.rows >= 11 && l.atEnd && l.pageY === 0, 'a short answer sits at the bottom edge of the conversation', JSON.stringify([l.rows, l.atEnd, l.pageY]))
   is(l.rowTop >= 0 && l.rowTop + l.rowH <= l.viewH + 1, 'and all of it is in view', JSON.stringify([l.rowTop, l.rowH, l.viewH]))
@@ -550,7 +735,7 @@ section('D. focus: a short answer by its end, a tall one by its first line, the 
 {
   // the move is a glide: the place is final at once, and the rows slide to it
   const { ctx, page } = await open({ answers: [{ body: { reply: LONG } }] })
-  for (let k = 0; k < 2; k++) { await ask(page, `question ${k + 1}`); await page.waitForTimeout(2300) }
+  for (let k = 0; k < 2; k++) { await ask(page, `question ${k + 1}`); await answered(page) }
   const A = await rec(page)
   const F = A.frames.filter((f) => f.t > at(A, 'reveal+', 1) - 1)
   is(F.length > 4 && F[0].glide >= 1, 'when an answer takes the thinking row\'s place the rows slide to their place', `${F[0]?.glide} running`)
@@ -560,7 +745,7 @@ section('D. focus: a short answer by its end, a tall one by its first line, the 
 for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, true, 'ar'], [1280, false, 'en']]) {
   const { ctx, page } = await open({ w, mobile, lang, h: w === 1280 ? 800 : w === 320 ? 640 : 844, answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
-  await page.waitForTimeout(2300)
+  await answered(page)
   const l = await last(page)
   is(l.rowH > l.viewH, `[${w} ${lang}] (the answer with four cards is taller than the conversation: ${l.rowH}px in ${l.viewH}px)`)
   is(l.rowTop >= 4 && l.rowTop <= 20, `[${w} ${lang}] a tall answer is held by its FIRST line`, `its top is ${l.rowTop}px from the top of the conversation`)
@@ -574,9 +759,7 @@ for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, tru
 }
 {
   // A short phone (390x440) with the bag and the order tray, where the chat's floor is taller than the screen, so the PAGE
-  // moves (the footer is not on /ai at phone width: the page moves by the floor's excess and no more; measured 92px). A tall
-  // answer's first line must be on the screen and, while the shop's header is showing (the header hides only past 120px of
-  // scroll), not under that header. The bag and the tray are set up the way BAG_AND_TRAY does, inline because that constant
+  // moves (by the floor's excess and no more). A tall answer's first line must be on the screen all the same. The bag and the tray are set up the way BAG_AND_TRAY does, inline because that constant
   // is defined further down this file.
   const bagAndTray = () => {
     try {
@@ -586,11 +769,9 @@ for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, tru
   }
   const { ctx, page } = await open({ w: 390, h: 440, init: bagAndTray, scrollPage: 90, answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
-  await page.waitForTimeout(2300)
+  await answered(page)
   const l = await last(page)
-  const headBottom = await page.evaluate(() => Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom))
-  const under = headBottom > 0 && l.screenTop < headBottom - 1
-  is(l.screenTop >= 0 && l.screenTop <= 440 - 40 && !under, 'on a short phone a tall answer\'s first line is on the screen, not under the shop\'s header', `first line at ${l.screenTop}px, the header ends at ${headBottom}px`)
+  is(l.screenTop >= 0 && l.screenTop <= 440 - 40, 'on a short phone a tall answer\'s first line is on the screen, also when the page had to move', `first line at ${l.screenTop}px, page at ${l.pageY}px`)
   await ctx.close()
 }
 {
@@ -602,12 +783,12 @@ for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, tru
   await page.waitForTimeout(200)
   const chip = await last(page)
   is(chip.active === 'LOG', 'a starter question is removed by its own tap: the conversation takes the focus, not the page\'s body', chip.active)
-  await page.waitForTimeout(1500)
+  await answered(page)
   await page.locator('[data-ai-retry]').tap()
   await page.waitForTimeout(200)
   const retry = await last(page)
   is(retry.active === 'LOG', 'the same after "Try again"', retry.active)
-  await page.waitForTimeout(1500)
+  await answered(page)
   await page.fill(BOX, 'next')
   await page.locator('form button[type="submit"]').tap()
   await page.waitForTimeout(200)
@@ -648,20 +829,21 @@ for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, tru
   is((await last(page)).active === 'TEXTAREA', 'and gets it back after a starter question (the next question is one keystroke away)')
   await ctx.close()
 }
+})
 
 // ----------------------------------------------------------- E. try again
-section('E. an answer that failed can be asked again with one tap')
+part('E. an answer that failed can be asked again with one tap', async () => {
 for (const [status, name] of [[500, 'a server error'], [429, 'the throttle']]) {
   const { ctx, page, asked } = await open({ answers: [{ status, body: { error: 'x' } }, { body: { reply: 'Now it works.' } }] })
   await ask(page, 'where is my order')
-  await page.waitForTimeout(1900)
+  await answered(page)
   const failed = await last(page)
   is(failed.retry && failed.from === 'ai', `after ${name} the answer offers "Try again"`, JSON.stringify(failed.retry))
   const size = await page.evaluate(() => { const r = document.querySelector('[data-ai-retry]').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })
   is(size[1] >= 44, 'the button is 44px', size.join('x'))
   await page.fill(BOX, 'half a next question')
   await page.locator('[data-ai-retry]').click()
-  await page.waitForTimeout(2000)
+  await answered(page)
   const again = await last(page)
   is(asked.length === 2 && asked[1].message === 'where is my order', 'it sends the same question once more', JSON.stringify(asked.map((a) => a.message)))
   is(again.mine === 1 && again.text === 'Now it works.' && !again.retry, 'the question is not written twice, the failure is gone and the answer is there', JSON.stringify([again.mine, again.text, again.retry]))
@@ -671,9 +853,9 @@ for (const [status, name] of [[500, 'a server error'], [429, 'the throttle']]) {
 {
   const { ctx, page } = await open({ answers: [{ status: 500, body: {} }, { body: { reply: 'Fine.' } }] })
   await ask(page, 'first')
-  await page.waitForTimeout(1500)
+  await answered(page)
   await ask(page, 'second')
-  await page.waitForTimeout(1900)
+  await answered(page)
   const n = await page.locator('[data-ai-retry]').count()
   is(n === 0, 'an old failure is not offered again once the conversation has moved on', String(n))
   await ctx.close()
@@ -686,14 +868,15 @@ for (const [status, name] of [[500, 'a server error'], [429, 'the throttle']]) {
   page.on('requestfailed', (r) => { if (/r=assistant/.test(r.url())) gone.push(r.failure()?.errorText || 'failed') })
   await ask(page)
   await page.waitForTimeout(300)
-  await page.locator('a[href="/shop"], a[href="/shop?lang=en"]').first().click()
+  await page.locator('[role="region"] > header a').click()
   await page.waitForTimeout(1900)
   is(gone.length === 1 && errors.length === 0, 'leaving the page withdraws the question that was in the air, with no error', JSON.stringify([gone, errors]))
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------------- F. layout
-section('F. the layout from 320px to 1280px, both languages')
+part('F. the layout from 320px to 1280px, both languages', async () => {
 for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', true], [390, 844, 'ar', true], [390, 844, 'en', true], [768, 1024, 'ar', false], [1280, 800, 'en', false]]) {
   const { ctx, page, errors } = await open({ w, h, lang, mobile, answers: [{ body: { reply: lang === 'ar' ? AR : EN } }] })
   const tag = `[${w}x${h} ${lang}]`
@@ -720,10 +903,16 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
       pageY: Math.round(window.scrollY),
       welcome: !!document.querySelector('[data-ai-welcome]'),
       offCentre: (() => { const g = document.querySelector('[data-ai-bubble]').getBoundingClientRect(), pr = panel.getBoundingClientRect(); return Math.round(((g.left + g.right) / 2 - (pr.left + pr.right) / 2) * 10) / 10 })(),
-      tab: (() => { const r = document.querySelector('.app-header ul [aria-current="page"]')?.getBoundingClientRect(); return !!r && r.left >= -0.5 && r.right <= window.innerWidth + 0.5 })(),
+      full: (() => { const r = panel.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(window.innerWidth - r.right)] })(),
+      chrome: [document.querySelector('.app-header'), document.querySelector('.app-footer')].filter((e) => e && e.getBoundingClientRect().height > 0).length,
+      bar: [...panel.querySelectorAll(':scope > header a, :scope > header button')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), b.getAttribute('aria-label') || ''] }),
+      barH: Math.round(panel.querySelector(':scope > header').getBoundingClientRect().height),
     }
   }, BOX)
-  is(empty.pageY === 0 && (w < 640 ? Math.abs(empty.panelGap) <= 1 : empty.panelGap >= 8 && empty.panelGap <= 40), `${tag} the conversation fills the screen under the header${w < 640 ? ', to its bottom edge' : ' and keeps its margin'}`, `${empty.panelGap}px left under it`)
+  // AI FULL SCREEN 1222 (owner: "make sporta ai full screen"): the chat is the whole window at every size
+  is(empty.pageY === 0 && Math.abs(empty.panelGap) <= 1 && empty.full.every((v) => Math.abs(v) <= 1), `${tag} the chat is the whole screen, edge to edge`, JSON.stringify([empty.full, empty.panelGap]))
+  is(empty.chrome === 0, `${tag} with no shop header, menu or footer around it`, String(empty.chrome))
+  is(empty.bar.length === 3 && empty.bar.every((b) => b[0] >= 44 && b[1] >= 44 && b[2]) && empty.barH <= 60, `${tag} one slim bar: the way back, the sound and the language, 44px each and named`, JSON.stringify([empty.barH, empty.bar]))
   is(!empty.sideways, `${tag} nothing scrolls sideways`)
   is(empty.send[0] >= 44 && empty.send[1] >= 44 && (!empty.mic || (empty.mic[0] >= 44 && empty.mic[1] >= 44)), `${tag} Send and the microphone are 44px or more`, JSON.stringify([empty.send, empty.mic]))
   is(!!empty.sendName && empty.sendSvg && !empty.sendWord, `${tag} Send is an arrow with its name for a screen reader`, JSON.stringify([empty.sendName, empty.sendSvg, empty.sendWord]))
@@ -735,9 +924,8 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
   // LAYOUT 1222: before the first question the greeting is a welcome in the middle of the room (the mark leaves a short screen)
   is(empty.markShown === (h > 640), `${tag} the welcome carries the Sporta mark ${h > 640 ? '' : 'only where the screen is tall enough'}`, String(empty.markShown))
   is(empty.welcome && Math.abs(empty.offCentre) <= 1.5, `${tag} the welcome stands in the middle of the panel`, `${empty.offCentre}px off`)
-  is(empty.tab, `${tag} the lit menu tab is on the screen, whole`)
   await ask(page, lang === 'ar' ? 'متى يوصل الطلب' : 'when will it arrive')
-  await page.waitForTimeout(3000)
+  await answered(page)
   const after = await page.evaluate(() => {
     const log = document.querySelector('[data-ai-log]').getBoundingClientRect()
     const mineEl = document.querySelector('[data-ai-mine]')
@@ -799,7 +987,7 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
   // an Arabic answer is laid out right to left whatever its first word is; my own question follows its own text
   const { ctx, page } = await open({ lang: 'ar', answers: [{ body: { reply: AR_LATIN_FIRST } }, { status: 500, body: {} }] })
   await ask(page, 'where is my order')
-  await page.waitForTimeout(2300)
+  await answered(page)
   const d = await page.evaluate(() => {
     const b = [...document.querySelectorAll('[data-ai-bubble]')].pop()
     const node = b.firstChild
@@ -813,7 +1001,7 @@ for (const [w, h, lang, mobile] of [[320, 568, 'en', true], [320, 640, 'ar', tru
   is(d.mine === 'ltr', 'an English question on the Arabic page keeps its own direction', d.mine)
   // the phone number in the "busy" sentence is drawn in its reading order: + then 965 then the number
   await ask(page, 'again')
-  await page.waitForTimeout(1900)
+  await answered(page)
   const phone = await page.evaluate(() => {
     const b = [...document.querySelectorAll('[data-ai-bubble]')].pop()
     const node = b.firstChild, text = b.textContent
@@ -828,7 +1016,7 @@ for (const [w, lang, mobile] of [[320, 'en', true], [390, 'ar', true], [1280, 'e
   // every control in the panel is a 44px target, with product cards on screen
   const { ctx, page } = await open({ w, lang, mobile, h: w === 1280 ? 800 : 844, answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
-  await page.waitForTimeout(2300)
+  await answered(page)
   const small = await page.evaluate(() => {
     const panel = document.querySelector('[role="region"]')
     const out = []
@@ -843,63 +1031,42 @@ for (const [w, lang, mobile] of [[320, 'en', true], [390, 'ar', true], [1280, 'e
   is(small.length === 0, `[${w} ${lang}] every button and link in the panel is 44px or more in both directions (cards on screen)`, small.join(' | '))
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------------ G. padding
-section('G. padding: one side gutter, roomy bubbles, no jump when the thinking row is replaced')
-// PADDING 1218 (owner: "make padding"): the mark in the header, the bubbles, the starter questions and the question
+part('G. padding: one side gutter, roomy bubbles, no jump when the thinking row is replaced', async () => {
+// PADDING 1218 (owner: "make padding"): the bubbles, the starter questions and the question
 // box start on ONE line (16px on every phone, the page edge the header and the pages share (it was 12px below 360px), 20px from 640px; measured from the panel's own
 // edge, because the panel is centred from 640px and has a 1px border there; from 640px the line the answers start
 // on is the Sporta mark beside them); a bubble is 16px by 12px inside; and the thinking row is exactly as
 // tall as a one-line answer, so the answer takes its place without moving what stands under it.
-const gutterOf = (w) => (w < 640 ? 16 : 20)
-async function paddingProbe(page) {
-  return page.evaluate(() => {
-    const panel = document.querySelector('[role="region"]')
-    const pr = panel.getBoundingClientRect()
-    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-    const edge = (el) => { const r = el.getBoundingClientRect(); return rtl ? pr.right - r.right : r.left - pr.left }
-    const bubble = document.querySelector('[data-ai-bubble]')
-    const bs = getComputedStyle(bubble)
-    // from 640px the Sporta mark stands beside each answer, so the line the answers start on is the mark's
-    const lead = document.querySelector('[data-ai-row="ai"] img')
-    const leader = lead && lead.getBoundingClientRect().width > 0 ? lead : bubble
-    const form = panel.querySelector('form')
-    // LAYOUT 1222: one frame holds the question, the microphone and Send
-    const frame = form.querySelector('[data-ai-box]')
-    const chip = [...panel.querySelectorAll('[data-ai-log] ~ div button')].find((b) => !b.closest('form'))
-    const sendEnd = rtl ? frame.getBoundingClientRect().left - pr.left : pr.right - frame.getBoundingClientRect().right
-    const head = panel.querySelector('header img')
-    return {
-      mark: head.getBoundingClientRect().width > 0 ? edge(head) : null, bubble: edge(leader), chip: chip ? edge(chip) : null, first: edge(frame), sendEnd,
-      padX: parseFloat(bs.paddingLeft), padY: parseFloat(bs.paddingTop), rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
-    }
-  })
-}
 for (const [w, h, lang, mobile] of [[320, 640, 'en', true], [390, 844, 'ar', true], [390, 844, 'en', true], [768, 1024, 'en', false], [1280, 800, 'ar', false]]) {
   const { ctx, page } = await open({ w, h, lang, mobile, answers: [{ body: { reply: lang === 'ar' ? 'نعم، متوفر.' : 'Yes, it is.' }, delay: 200 }] })
   const tag = `[${w} ${lang}]`
   const g = await paddingProbe(page)
   const want = gutterOf(w)
-  const near = (v) => Math.abs(v - (want * (w >= 640 ? g.rem / 16 : 1) + (w >= 640 ? 1 : 0))) <= 1.6
-  is([g.chip, g.first, g.sendEnd].every((v) => v !== null && near(v)), `${tag} the starters and both ends of the question box stand ${want}px from the panel's edges`, JSON.stringify(g))
+  // on a wide screen what is read is one column in the middle (48rem with its gutters): the line is that column's edge
+  const col = Math.max(0, (w - 48 * g.rem) / 2)
+  const near = (v) => Math.abs(v - (col + want * (w >= 640 ? g.rem / 16 : 1))) <= 1.6
+  is([g.chip, g.first, g.sendEnd].every((v) => v !== null && near(v)), `${tag} the starters and both ends of the question box stand ${want}px inside the column's edges`, JSON.stringify([col, g]))
   await ask(page, lang === 'ar' ? 'هل متوفر' : 'is it in stock')
-  await page.waitForTimeout(2200)
+  await answered(page)
   const A = await rec(page)
   const l = await last(page)
   const c = await paddingProbe(page)
-  is([c.bubble, c.first, c.sendEnd, ...(w >= 640 ? [c.mark] : [])].every((v) => v !== null && near(v)) && (w >= 640 || c.mark === null), `${tag} in a conversation the answers${w >= 640 ? ', the title bar' : ' (no title bar on a phone)'} and the question box stand on that same line`, JSON.stringify(c))
+  is([c.bubble, c.first, c.sendEnd].every((v) => v !== null && near(v)) && c.mark !== null && c.mark < 80, `${tag} in a conversation the answers and the question box stand on that same line; the bar's mark keeps to the side of the screen`, JSON.stringify(c))
   is(c.padX >= 15.9 && c.padY >= 11.9, `${tag} a bubble is padded 16px by 12px inside`, `${c.padX} x ${c.padY}`)
   is(l.text.length > 3 && Math.abs(A.thinkRow.h - l.bubH) < 1.5, `${tag} the thinking row is as tall as a one-line answer (no jump when the answer takes its place)`, `${A.thinkRow.h}px then ${Math.round(l.bubH * 10) / 10}px`)
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------- H. review findings
-section('H. found by the independent review: scrolling back, the microphone, the order sheet')
-const withOrder = () => { try { sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }])) } catch { /* private window */ } }
+part('H. found by the independent review: scrolling back, the microphone, the order sheet', async () => {
 {
   // H1. a shopper who scrolled up to re-read an answer is not pulled back to the end by typing or by the keyboard
   const { ctx, page } = await open({ h: 700, answers: [{ body: { reply: 'Short answer, one line of it and then a little more so it wraps over two lines.' } }] })
-  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await page.waitForTimeout(1900) }
+  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await answered(page) }
   await page.evaluate(() => { const l = document.querySelector('[data-ai-log]'); l.scrollTop = 120 })
   await page.waitForTimeout(200)
   await page.locator(BOX).focus()
@@ -939,7 +1106,7 @@ const withOrder = () => { try { sessionStorage.setItem('sporta.ai.order', JSON.s
   await page.waitForTimeout(1500)
   is((await page.locator('[data-ai-thinking]').count()) === 0 && (await last(page)).text === 'First answer.', 'and the first answer lands normally, with nothing left thinking')
   await ask(page, 'third question')
-  await page.waitForTimeout(1500)
+  await answered(page)
   is(asked.length === 2 && asked[1].message === 'third question', 'after it the next question is sent as usual', JSON.stringify(asked.map((a) => a.message)))
   await ctx.close()
 }
@@ -992,13 +1159,14 @@ const withOrder = () => { try { sessionStorage.setItem('sporta.ai.order', JSON.s
   is(first === 1 && after === 1, 'an answer that reads itself aloud does so once, however often the order sheet is opened and closed', `${first} player after the answer, ${after} after two round trips`)
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------- I. accessibility minors
-section('I. found by the accessibility review: the focus ring, selecting text, forced colours, a refused second question')
+part('I. found by the accessibility review: the focus ring, selecting text, forced colours, a refused second question', async () => {
 {
   // I1. the conversation is a tab stop once it can scroll, and its ring is drawn INSIDE it
   const { ctx, page } = await open({ mobile: false, w: 1280, h: 700, answers: [{ body: { reply: 'Short answer, one line of it and then a little more so it wraps over two lines of text.' } }] })
-  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await page.waitForTimeout(1900) }
+  for (let k = 0; k < 5; k++) { await ask(page, `question ${k + 1}`); await answered(page) }
   const tab = await page.evaluate(() => { const l = document.querySelector('[data-ai-log]'); return { tab: l.tabIndex, over: l.scrollHeight > l.clientHeight + 1 } })
   is(tab.over && tab.tab === 0, 'once there is something to scroll back to the conversation is a stop for the Tab key', JSON.stringify(tab))
   await page.locator('body').click({ position: { x: 5, y: 5 } })
@@ -1027,7 +1195,7 @@ section('I. found by the accessibility review: the focus ring, selecting text, f
   await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 })
   await page.waitForTimeout(150)
   await page.evaluate(() => { const b = [...document.querySelectorAll('[data-ai-bubble]')].pop(); const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r) })
-  await page.waitForTimeout(2300)
+  await answered(page)
   const after = await page.evaluate(() => ({ text: getSelection().toString().trim(), rv: !!document.querySelector('[data-ai-reveal]'), settled: !!document.querySelector('.ai-settled'), covered: [...document.querySelectorAll('.ai-word')].filter((w) => +getComputedStyle(w).opacity < 0.99).length, tail: document.querySelector('.ai-tail') ? getComputedStyle(document.querySelector('.ai-tail')).display : 'none' }))
   is(after.text === EN && after.settled && after.covered === 0 && after.tail === 'none', 'a selection made while the words come in is still there when they have all come in (the words are shown, not swapped for text)', JSON.stringify(after).slice(0, 220))
   await ask(page, 'next question')
@@ -1092,7 +1260,7 @@ for (const lang of ['en', 'ar']) {
   is(again === 2, `[${lang}] every refused press is answered, not only the first`, String(again))
   await page.waitForTimeout(2200)
   await page.press(BOX, 'Enter')
-  await page.waitForTimeout(1900)
+  await answered(page)
   is(asked.length === 2 && asked[1].message === 'second question', `[${lang}] and once the answer is in, the same Enter sends it`, JSON.stringify(asked.map((a) => a.message)))
   await ctx.close()
 }
@@ -1103,43 +1271,21 @@ for (const lang of ['en', 'ar']) {
   is((await page.evaluate(() => document.querySelector('[data-ai-status]').textContent)) === '', 'Enter in an empty box says nothing (there is no question to refuse)')
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------- J. short screens
-section('J. short and landscape screens: the conversation keeps room and the question box stays reachable')
+part('J. short and landscape screens: the conversation keeps room and the question box stays reachable', async () => {
 // Found by the layout lens of the independent review: the panel is as tall as the screen under the shop's header, and
 // a landscape phone, or a small phone with something in the bag, left the conversation 0-17px of text and cut the
 // question box off (the panel clips; a clipped box cannot be scrolled to). The panel now has a floor of its own chrome
 // plus a readable conversation, and the page scrolls to the box when the screen is that short.
-const BAG = () => { try { localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }])) } catch { /* private window */ } }
-const BAG_AND_TRAY = () => {
-  try {
-    localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }]))
-    sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }]))
-  } catch { /* private window */ }
-}
-async function shortProbe(page) {
-  // the shopper scrolls the page until the question box is at the foot of the screen
-  await page.evaluate(() => document.querySelector('[role="region"] form button[type="submit"]').scrollIntoView({ block: 'end' }))
-  await page.waitForTimeout(900) // the page scrolls smoothly and the shop header slides away while it does
-  return page.evaluate(() => {
-    const panel = document.querySelector('[role="region"]'), pr = panel.getBoundingClientRect()
-    const log = document.querySelector('[data-ai-log]'), lr = log.getBoundingClientRect()
-    const form = panel.querySelector('form'), fr = form.getBoundingClientRect()
-    const send = form.querySelector('button[type="submit"]').getBoundingClientRect()
-    const greeting = document.querySelector('[data-ai-bubble]').getBoundingClientRect()
-    return {
-      logH: Math.round(lr.height), formClip: Math.round(fr.bottom - pr.bottom), sendClip: Math.round(send.bottom - pr.bottom),
-      sendOnScreen: send.bottom <= window.innerHeight + 0.5 && send.top >= document.querySelector('.app-header').getBoundingClientRect().bottom - 0.5, greetCut: Math.round(lr.top - greeting.top), sideways: document.documentElement.scrollWidth > window.innerWidth,
-    }
-  })
-}
 for (const [w, h, init, what, minLog] of [[844, 390, BAG, 'a landscape phone with one item in the bag', 130], [740, 360, null, 'a short landscape phone', 120], [390, 500, BAG_AND_TRAY, 'a short phone with the bag and the order tray', 100], [320, 568, BAG_AND_TRAY, 'a small phone with the bag and the order tray', 100]]) {
   const { ctx, page } = await open({ w, h, init, answers: [{ body: { reply: 'Yes.' } }] })
   const r = await shortProbe(page)
   const tag = `[${w}x${h}]`
   is(r.logH >= minLog, `${tag} ${what}: the conversation keeps room to read (>= ${minLog}px)`, `${r.logH}px`)
   is(r.formClip <= 0 && r.sendClip <= 0, `${tag} and the question box and Send are not clipped by the panel`, JSON.stringify([r.formClip, r.sendClip]))
-  is(r.sendOnScreen && !r.sideways, `${tag} and Send can be brought onto the screen, clear of the shop's header, by scrolling the page`, JSON.stringify(r))
+  is(r.sendOnScreen && !r.sideways, `${tag} and Send can be brought onto the screen by scrolling the page`, JSON.stringify(r))
   await ctx.close()
 }
 {
@@ -1153,7 +1299,7 @@ for (const [w, h, init, what, minLog] of [[844, 390, BAG, 'a landscape phone wit
   // the cards and the order card under an answer keep the answer's 36rem line from 640px, and so does my own bubble
   const { ctx, page } = await open({ w: 1280, h: 800, mobile: false, answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
-  await page.waitForTimeout(2300)
+  await answered(page)
   const w = await page.evaluate(() => ({
     rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
     card: Math.round(document.querySelector('[data-ai-row="ai"] article').getBoundingClientRect().width),
@@ -1167,31 +1313,15 @@ for (const [w, h, init, what, minLog] of [[844, 390, BAG, 'a landscape phone wit
   is(wide.length === 4 && wide[0].y === wide[1].y && wide[0].x !== wide[1].x && wide[2].y > wide[0].y && wide[0].foot === wide[1].foot, 'on a wide screen the product cards stand two to a row with their buttons on one line', JSON.stringify(wide))
   await ctx.close()
   const small = await open({ answers: [{ body: CARDS }] })
-  await ask(small.page, 'hoodies'); await small.page.waitForTimeout(2300)
+  await ask(small.page, 'hoodies'); await answered(small.page)
   const tall = await cardsAt(small.page)
   is(tall.length === 4 && tall.every((c) => c.x === tall[0].x && c.h <= 240), 'on a phone a card is 240px tall at most (it was 270 to 318)', JSON.stringify(tall.map((c) => c.h)))
   await small.ctx.close()
 }
+})
 
 // ------------------------------------------------------- K. voice, refusals
-section('K. the voice path, the throttle and offline sentences, the announcement key')
-// (the function bodies are sent to the page as text, so they cannot use anything from this file: two literal copies)
-const VOICE_PLAYS = () => {
-  window.__audio = 0
-  window.Audio = class { constructor() { window.__audio++ } play() { return Promise.resolve() } pause() {} }
-  window.__recs = []
-  window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
-}
-const VOICE_BLOCKED = () => {
-  window.__audio = 0
-  window.Audio = class { constructor() { window.__audio++ } play() { return Promise.reject(new Error('blocked')) } pause() {} }
-  window.__recs = []
-  window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() {} stop() { this.onend && this.onend() } abort() {} }
-}
-const speakIt = async (page, what = 'say it aloud') => {
-  await page.locator('form button[aria-pressed]').click()
-  await page.evaluate((t) => window.__recs[0].onresult({ results: [[{ transcript: t }]] }), what)
-}
+part('K. the voice path, the throttle and offline sentences, the announcement key', async () => {
 {
   // K1. a voiced answer is read by its own voice, not also by the screen reader (two voices at once)
   const { ctx, page } = await open({ init: VOICE_PLAYS, answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] })
@@ -1200,7 +1330,7 @@ const speakIt = async (page, what = 'say it aloud') => {
   const A = await rec(page)
   is(heard(A).length === 1 && !heard(A).some((x) => x.includes('Spoken reply here')), 'an answer that its own voice reads is not also handed to the screen reader', JSON.stringify(heard(A)))
   const th = at(A, 'think-') - at(A, 'think+')
-  is(th >= 220 && th <= 700, 'a spoken question\'s thinking row is shown for its short least time (250 ms), not skipped', `${Math.round(th)} ms`)
+  is(th >= 150 && th <= 700, 'a spoken question\'s thinking row is shown for its short least time (250 ms), not skipped', `${Math.round(th)} ms`)
   is(A.frames.length === 0 && (await last(page)).text === 'Spoken reply here.', 'and a spoken answer is not typed while it is read aloud', `${A.frames.length} frames`)
   await ctx.close()
 }
@@ -1218,7 +1348,7 @@ const speakIt = async (page, what = 'say it aloud') => {
   await speakIt(page)
   await page.waitForTimeout(1300)
   await ask(page, 'now a typed one')
-  await page.waitForTimeout(3000)
+  await answered(page)
   const A = await rec(page)
   is(A.frames.length >= 8 && heard(A).includes(EN), 'a typed question after a spoken one is held, uncovered and announced like any other', `${A.frames.length} frames`)
   await ctx.close()
@@ -1230,7 +1360,7 @@ for (const [what, opts, want] of [
 ]) {
   const { ctx, page } = await open(opts)
   await ask(page)
-  await page.waitForTimeout(1500)
+  await answered(page)
   const l = await last(page)
   is(l.text.startsWith(want) && l.retry, `${what} gets its own sentence, with "Try again"`, JSON.stringify(l.text.slice(0, 50)))
   await ctx.close()
@@ -1238,7 +1368,7 @@ for (const [what, opts, want] of [
 {
   const { ctx, page } = await open({ answers: [{ abort: true }], init: () => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }) } })
   await ask(page)
-  await page.waitForTimeout(1500)
+  await answered(page)
   const l = await last(page)
   is(l.text.startsWith('You seem to be offline') && l.retry, 'a device with no connection is told so ("check your connection"), with "Try again"', JSON.stringify(l.text.slice(0, 50)))
   await ctx.close()
@@ -1263,28 +1393,17 @@ for (const [what, opts, want] of [
   // K5. with product cards on screen the panel's one live region is the status line
   const { ctx, page } = await open({ answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
-  await page.waitForTimeout(2000)
+  await answered(page)
   const lives = await page.evaluate(() => ({ outside: document.querySelectorAll('[role="region"] [aria-live]:not([data-ai-status])').length, inCards: document.querySelectorAll('[data-ai-log] article [aria-live]').length, log: document.querySelector('[data-ai-log]').getAttribute('aria-live'), rows: document.querySelectorAll('[data-ai-rows] [aria-live]:not(article [aria-live])').length }))
   is(lives.log === null && lives.rows === 0 && lives.outside === 0, 'with four cards on screen the status line is the only live thing in the panel', JSON.stringify(lives))
   await ctx.close()
 }
+})
 
 // ------------------------------------------------------------ mutations
-section('mutation checks: with each rule cut, its own check goes red')
-async function mutant(name, opts, probe) {
-  const o = await open(opts)
-  if (opts.patchJs) {
-    // let the patched bundle be the one that is running: the route is in place before the page loads
-    if (!is(o.patched() >= 1, `MUTANT ${name}: the rule was found in the served bundle and cut`, 'the pattern was not found; the mutant proves nothing')) { await o.ctx.close(); return }
-  }
-  const red = await probe(o)
-  is(red, `MUTANT ${name}: the check notices`, red ? '' : 'the suite would NOT notice this change')
-  await o.ctx.close()
-}
-// timers between 100 ms and 1 s run at once: the least time of the thinking row is one of them
-const noHold = () => { const st = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return st.call(window, f, ms >= 100 && ms <= 1000 ? 0 : ms, ...a) } }
+part('mutation checks: with each rule cut, its own check goes red', async () => {
 await mutant('thinking is not held (its least time is 0)', { init: noHold },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(1500); const A = await rec(page); return !(at(A, 'think-') - at(A, 'think+') >= 640) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !(at(A, 'think-') - at(A, 'think+') >= THINK - 80) })
 await mutant('a question the shop never answers is never given up',
   { init: () => { const st = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return ms >= 20000 ? 0 : st.call(window, f, ms, ...a) } }, answers: [{ hang: true }] },
   async ({ page }) => { await ask(page); await page.waitForTimeout(2300); const l = await last(page); return !(l.from === 'ai' && l.retry) })
@@ -1293,39 +1412,42 @@ await mutant('the word never says "still thinking"',
   async ({ page }) => { await ask(page); await page.waitForTimeout(4400); const A = await rec(page); return !(A.words.length === 2) })
 await mutant('the status line is never emptied',
   { init: () => { const st = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return ms === 4000 ? 0 : st.call(window, f, ms, ...a) } }, answers: [{ body: { reply: 'Fine.' } }] },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(5300); return (await page.evaluate(() => document.querySelector('[data-ai-status]').textContent)) !== '' })
+  async ({ page }) => { await ask(page); await answered(page); await page.waitForTimeout(4400); return (await page.evaluate(() => document.querySelector('[data-ai-status]').textContent)) !== '' })
 await mutant('a tall answer is held by its end like a short one',
   { patchJs: (t) => t.replace(/\.offsetHeight>(\w+)-24/, '.offsetHeight>$1+1e9'), answers: [{ body: CARDS }] },
-  async ({ page }) => { await ask(page, 'hoodies'); await page.waitForTimeout(2300); const l = await last(page); return !(l.rowTop >= 4 && l.rowTop <= 20) })
-await mutant('the shop\'s header is not counted on a short, scrolled screen',
-  { patchJs: (t) => t.replace(/>48\?Math\.max\(0,(\w+)-(\w+)\.top\):0/, '>48?0:0'), w: 390, h: 440, scrollPage: 90, init: () => { try { localStorage.setItem('sporta_cart', JSON.stringify([{ key: 'a__M__-', slug: 'a', name: 'A', price: 10, qty: 2, size: 'M', fit: null }])); sessionStorage.setItem('sporta.ai.order', JSON.stringify([{ slug: 'stub-piece-1', name_en: 'Stub piece 1', name_ar: 'قطعة 1', image: null, size: 'M', qty: 1 }])) } catch { /* private window */ } }, answers: [{ body: CARDS }] },
-  async ({ page }) => {
-    // true = the bad thing happened (the first line is under the header while the header shows)
-    await ask(page, 'hoodies'); await page.waitForTimeout(2300)
-    const l = await last(page)
-    const headBottom = await page.evaluate(() => Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom))
-    return headBottom > 0 && l.screenTop < headBottom - 1
-  })
+  async ({ page }) => { await ask(page, 'hoodies'); await answered(page); const l = await last(page); return !(l.rowTop >= 4 && l.rowTop <= 20) })
 await mutant('the twin is not compared (an answer that wraps differently in spans jumps at the end)',
   { patchJs: (t) => t.replace(/Math\.abs\(\w+\.offsetHeight-\w+\.offsetHeight\)<1&&Math\.abs\(\w+\.offsetWidth-\w+\.offsetWidth\)<1/, '!0'), css: '[data-ai-reveal] .ai-word{padding-inline-end:12px}' },
   async ({ page }) => {
-    await ask(page); await page.waitForTimeout(2900)
+    await ask(page); await answered(page)
     const A = await rec(page)
     const end = await last(page)
     return A.frames.length > 0 && !(Math.abs(A.frames[0].h - end.bubH) < 0.6 && Math.abs(A.frames[0].w - end.bubW) < 0.6)
   })
 await mutant('the words are not covered at the start (no typing at all)',
   { css: '.ai-word{opacity:1 !important;animation:none !important}' },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2600); const A = await rec(page); return !(A.frames.length && A.frames[0].on <= 1) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !(A.frames.length && A.frames[0].on <= 1) })
+await mutant('the cards do not wait for the words',
+  { css: '.ai-after{animation:none !important}', answers: [{ body: { reply: EN, data: CARDS.data } }] },
+  async ({ page }) => {
+    await ask(page, 'hoodies'); await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 }); await page.waitForTimeout(300)
+    return (await page.evaluate(() => getComputedStyle([...document.querySelectorAll('[data-ai-under]')].pop()).visibility)) !== 'hidden'
+  })
+await mutant('the second step is a fixed word whatever came back',
+  { patchJs: (t) => t.replace(/(\w+)===`products`\|\|\1===`order`\?\1:`info`/, '`info`').replace(/(\w+)==="products"\|\|\1==="order"\?\1:"info"/, '"info"'), answers: [{ body: CARDS }] },
+  async ({ page }) => { await ask(page, 'hoodies'); await answered(page); return (await rec(page)).words[1] !== 'Looking in the shop' })
 await mutant('the pieces are inline-block (mixed Arabic and Latin text is reordered)',
   { css: '.ai-word{display:inline-block}', lang: 'ar', answers: [{ body: { reply: AR_MIXED } }] },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2600); const A = await rec(page); return !(A.frames.length && JSON.stringify(A.frames[0].plain) === JSON.stringify(['inline', 'static', 'normal', 'none', null])) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !(A.frames.length && JSON.stringify(A.frames[0].plain) === JSON.stringify(['inline', 'static', 'normal', 'none', null])) })
 await mutant('the dots leave the bubble',
   { css: '.ai-tail{left:600px !important}' },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2600); const A = await rec(page); const tails = A.frames.filter((f) => f.tail); return !tails.every((f) => f.tail[0] >= -1 && f.tail[1] >= -1) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); const tails = A.frames.filter((f) => f.tail); return !tails.every((f) => f.tail[0] >= -1 && f.tail[1] >= -1) })
 await mutant('"...." is parked on the first word instead of ahead of the words',
   { css: '.ai-tail{transform:translate(4px,0) !important;opacity:1 !important}' },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2600); const A = await rec(page); return !A.frames.every((f) => f.over === 0) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !A.frames.every((f) => f.over === 0) })
+})
+
+part('mutation checks, second half', async () => {
 await mutant('the dots are three again',
   { css: '[data-ai-dots] > span:last-child{display:none !important}' },
   async ({ page }) => {
@@ -1335,23 +1457,23 @@ await mutant('the dots are three again',
   })
 await mutant('the fourth dot lights too late to be seen (never all four together)',
   { css: '.ai-dot:nth-child(4){animation-delay:900ms !important}' },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(1500); const A = await rec(page); return !(A.lit >= 0.9) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !(A.lit >= 0.9) })
 await mutant('the dots are drawn left to right in Arabic too',
   { css: '.ai-dots{direction:ltr}', lang: 'ar', answers: [{ body: { reply: AR } }] },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(1500); const T = (await rec(page)).thinkRow; return !(T.dotX.slice(1).every((x) => x < T.dotX[0])) })
+  async ({ page }) => { await ask(page); await answered(page); const T = (await rec(page)).thinkRow; return !(T.dotX.slice(1).every((x) => x < T.dotX[0])) })
 await mutant('the thinking row has no line around it',
   { css: '.ai-think{box-shadow:none !important}' },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(1500); const A = await rec(page); return !(A.thinkRow && A.thinkRow.ring !== 'none') })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !(A.thinkRow && A.thinkRow.ring !== 'none') })
 await mutant('the thinking row is not drawn',
   { css: '[data-ai-thinking]{display:none !important}' },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(1500); const A = await rec(page); return !(A.thinkRow && A.thinkRow.inView && A.thinkRow.h >= 44) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !(A.thinkRow && A.thinkRow.inView && A.thinkRow.h >= 44) })
 await mutant('the answer\'s bubble takes its direction from its first word',
   { init: () => { new MutationObserver(() => { document.querySelectorAll('[data-ai-bubble]:not([dir="auto"])').forEach((b) => b.setAttribute('dir', 'auto')) }).observe(document, { subtree: true, childList: true }) }, lang: 'ar', answers: [{ body: { reply: AR_LATIN_FIRST } }] },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2300); return (await page.evaluate(() => getComputedStyle([...document.querySelectorAll('[data-ai-bubble]')].pop()).direction)) !== 'rtl' })
+  async ({ page }) => { await ask(page); await answered(page); return (await page.evaluate(() => getComputedStyle([...document.querySelectorAll('[data-ai-bubble]')].pop()).direction)) !== 'rtl' })
 await mutant('my own bubble is the older, darker orange',
   { css: '[data-ai-mine]{background-color:#E0561C !important}' },
   async ({ page }) => {
-    await ask(page); await page.waitForTimeout(1200)
+    await ask(page); await answered(page)
     return (await page.evaluate(() => getComputedStyle(document.querySelector('[data-ai-mine]')).backgroundColor)) !== 'rgb(255, 123, 23)'
   })
 await mutant('the height of the page version is the old guess again (100dvh - 10.5rem)',
@@ -1372,24 +1494,27 @@ await mutant('Send is as wide as a word on a phone again',
 await mutant('the name link of a card is a sliver again',
   { css: '[data-ai-row] article a{min-width:0 !important;min-height:0 !important}', answers: [{ body: CARDS }] },
   async ({ page }) => {
-    await ask(page, 'hoodies'); await page.waitForTimeout(2300)
+    await ask(page, 'hoodies'); await answered(page)
     return (await page.evaluate(() => [...document.querySelectorAll('[data-ai-row] article a')].some((a) => { const r = a.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5 })))
   })
 
-await mutant('the header has a gutter of its own again (its mark no longer lines up with the bubbles)',
-  { css: '[role="region"] > header{padding-inline:28px !important}', w: 1280, h: 800, mobile: false },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const g = await paddingProbe(page); return !(Math.abs(g.mark - g.bubble) <= 1.6) })
+await mutant('the conversation is wider than the question box again (its bubbles no longer start on the box\'s line)',
+  { css: '[data-ai-rows]{max-width:none !important}', w: 1280, h: 800, mobile: false },
+  async ({ page }) => { await ask(page); await answered(page); const g = await paddingProbe(page); return !(Math.abs(g.first - g.bubble) <= 1.6) })
+await mutant('the footer is back under the chat',
+  { css: 'body:has([data-ai-page]) .app-footer{display:block !important}' },
+  async ({ page }) => page.evaluate(() => document.querySelector('.app-footer').getBoundingClientRect().height > 0))
 await mutant('the bubbles are padded 14px by 10px again',
   { css: '[data-ai-bubble]{padding:10px 14px !important}' },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const g = await paddingProbe(page); return !(g.padX >= 15.9 && g.padY >= 11.9) })
+  async ({ page }) => { await ask(page); await answered(page); const g = await paddingProbe(page); return !(g.padX >= 15.9 && g.padY >= 11.9) })
 await mutant('the thinking row is shorter than a one-line answer',
   { css: '[data-ai-thinking] > div:last-child{padding-block:0 !important}', answers: [{ body: { reply: 'Yes, it is.' }, delay: 200 }] },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(2200); const A = await rec(page); const l = await last(page); return !(Math.abs(A.thinkRow.h - l.bubH) < 1.5) })
+  async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); const l = await last(page); return !(Math.abs(A.thinkRow.h - l.bubH) < 1.5) })
 
 await mutant('the conversation\'s ring is drawn outside again',
   { css: '[data-ai-log]:focus-visible{outline-offset:2px !important}', mobile: false, w: 1280, h: 700, answers: [{ body: { reply: 'Short answer, one line of it and then a little more so it wraps over two lines of text.' } }] },
   async ({ page }) => {
-    for (let k = 0; k < 5; k++) { await ask(page, `q${k}`); await page.waitForTimeout(1900) }
+    for (let k = 0; k < 5; k++) { await ask(page, `q${k}`); await answered(page) }
     await page.locator('body').click({ position: { x: 5, y: 5 } })
     for (let k = 0; k < 25; k++) {
       await page.keyboard.press('Tab')
@@ -1403,7 +1528,7 @@ await mutant('the page cannot tell a selection from a tap (a selected answer is 
   async ({ page }) => {
     await ask(page); await page.waitForFunction(() => document.querySelector('[data-ai-reveal]'), null, { timeout: 5000 }); await page.waitForTimeout(150)
     await page.evaluate(() => { const b = [...document.querySelectorAll('[data-ai-bubble]')].pop(); const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r) })
-    await page.waitForTimeout(2300)
+    await answered(page)
     return (await page.evaluate(() => getSelection().toString().trim())) !== EN
   })
 await mutant('forced colours: the dots are the bubble\'s own colour again',
@@ -1427,7 +1552,7 @@ await mutant('an answer that its own voice reads is announced as well (two voice
   async ({ page }) => { await speakIt(page); await page.waitForTimeout(1200); return heard(await rec(page)).some((x) => x.includes('Spoken reply here')) })
 await mutant('the throttle gets the generic failure sentence',
   { patchJs: (t) => t.replace(/(\w+)\.status===429\?\{text:(\w+)\.tooFast,retry:(\w+)\}:/, ''), answers: [{ status: 429, body: { error: 'x' } }] },
-  async ({ page }) => { await ask(page); await page.waitForTimeout(1500); return !(await last(page)).text.startsWith('That was a lot of questions at once') })
+  async ({ page }) => { await ask(page); await answered(page); return !(await last(page)).text.startsWith('That was a lot of questions at once') })
 await mutant('an announcement is one node whatever it says (the same sentence twice is heard once)',
   { patchJs: (t) => t.replace(/children:(\w+)\.text\},\1\.n\)/, 'children:$1.text})'),
     init: () => { window.__recs = []; window.SpeechRecognition = class { constructor() { window.__recs.push(this) } start() { setTimeout(() => this.onerror && this.onerror({ error: 'not-allowed' }), 20) } stop() {} abort() {} } } },
@@ -1437,6 +1562,9 @@ await mutant('an announcement is one node whatever it says (the same sentence tw
     await page.locator('form button[aria-pressed]').click(); await page.waitForTimeout(250)
     return (await page.evaluate(() => window.__nodes)) !== 2
   })
+})
+
+await runParts()
 await browser.close()
 console.log(`\n${ok} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

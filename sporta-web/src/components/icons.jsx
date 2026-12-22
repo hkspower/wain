@@ -269,6 +269,13 @@ export const IconVolume = (p) => (
   </Svg>
 )
 
+export const IconVolumeOff = (p) => (
+  <Svg {...p}>
+    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+    <path d="m21.5 9.5-5 5M16.5 9.5l5 5" />
+  </Svg>
+)
+
 export const IconStop = (p) => (
   <Svg {...p}>
     <rect x="6" y="6" width="12" height="12" rx="2" />
