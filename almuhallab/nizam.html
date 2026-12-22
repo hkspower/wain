@@ -326,10 +326,11 @@
 
     .status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800;
       --cut: 6px; --edge: currentColor; padding: 4px 12px; }
-    /* five states told apart: outlined, grey, amber, green, red. New and on the
-       way were two browns nobody could tell from each other */
+    /* five states told apart: black edge, grey fill, amber edge, green, red. New and
+       on the way were two browns nobody could tell from each other; solid amber is
+       kept for the button beside them */
     .st-0{color:var(--text)} .st-1{color:var(--text);--edge:var(--panel-3);--fill:var(--panel-3)}
-    .st-2{color:var(--tint-strong);--edge:var(--sand-vivid);--fill:var(--sand-vivid)} .st-3{color:var(--good)}
+    .st-2{color:var(--text);--line:2px;--edge:var(--sand-vivid)} .st-3{color:var(--good)}
     .st-4{color:var(--danger)}
     .btn.sm.on { --fill: var(--tint-strong); --edge: var(--tint-strong); --ring: var(--sand-vivid); color: var(--sand-vivid); }
     .orders { display: flex; flex-direction: column; margin-top: 16px; }
