@@ -802,7 +802,7 @@
       ["حسابات موقوفة", suspended.length, "", u.length ? Math.round(suspended.length / u.length * 100) + "% من العملاء" : "—"],
       ["الطلبات", o.length, "", ar(delivered.length, "طلب مُسلَّم", "طلبان مُسلَّمان", "طلبات مُسلَّمة")],
       ["إيراد التوصيل (د.ك)", kwd(rev), "", "من الطلبات المسلّمة"],
-      ["قيمة المحفظة (د.ك)", kwd(aum), "", (pl >= 0 ? "+" : "−") + kwd(Math.abs(pl)) + " د.ك"]
+      ["قيمة المحفظة (د.ك)", kwd(aum), "", "\u2066" + (pl >= 0 ? "+" : "−") + kwd(Math.abs(pl)) + "\u2069 د.ك"]
     ]);
 
     /* signups over the last 8 weeks */
