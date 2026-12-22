@@ -27,6 +27,8 @@ import { IconArrowUpRight } from './icons'
 // — a file that is deliberately not shipped.
 const PHOTO_DIR = '/cats'
 const PHOTO_EXT = '.jpg'
+// The artwork keeps its file names, and images are cached for a month: the version is what makes a browser fetch a new picture.
+const ART_V = '?v=white-1'
 
 // ---------------------------------------------------------------------------
 // mobile/ and desktop/, chosen by <source media> and never by device pixels.
@@ -44,7 +46,7 @@ const PHOTO_EXT = '.jpg'
 // It also lets the two files be composed at the ratio each layout displays
 // (1.58:1 mobile, 1.72:1 desktop for the tall tiles), instead of one 1.60:1
 // master that object-cover trimmed to fit both.
-const DESKTOP_AT = '(min-width: 768px)' // Tailwind md — where the grid goes 2-up
+const DESKTOP_AT = '(min-width: 768px)' // Tailwind md — where the banners take the wide artwork
 const MOBILE = `${PHOTO_DIR}/mobile`
 const DESKTOP = `${PHOTO_DIR}/desktop`
 
@@ -56,6 +58,10 @@ const LAYER =
 export default function CategoryTile({ id, to, kicker, title, brief, badge, tone, tall = false, rtlArt = false }) {
   const { lang } = useLang()
   const [photoOk, setPhotoOk] = useState(true)
+  // The shipped artwork is on white, so the tile is light (dark words) until the owner's photograph has actually arrived; a
+  // photograph's brightness is unknown, so it gets white words and the dark scrim.
+  const [photoShown, setPhotoShown] = useState(false)
+  const light = !(photoOk && photoShown)
   const [artOk, setArtOk] = useState(true)
   // A photograph must never be mirrored, so categories whose model would sit
   // under the Arabic copy ship a second COMPOSITION instead: the same
@@ -73,12 +79,16 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
   const photoD = `${DESKTOP}/${id}${PHOTO_EXT}`
   const artM = `${MOBILE}/art-${id}${variant}`
   const artD = `${DESKTOP}/art-${id}${variant}`
+  // On a phone the tile is narrower than the artwork: the crop keeps the subject's side, the right of the picture or the left of
+  // the mirrored one.
+  const artSide = variant ? ' max-sm:object-left' : ' max-sm:object-right'
 
   return (
     <Link
       to={to}
-      className={`${tone} group relative isolate flex flex-col justify-center overflow-hidden rounded-3xl p-6 text-white md:p-8 ${
-        tall ? 'h-60 md:h-[22rem]' : 'h-48 md:h-52'
+      className={`${tone} ${light ? 'cat-tile--light' : 'text-white'} group relative isolate flex flex-col justify-center overflow-hidden rounded-3xl p-6 md:p-8 ${
+        // from 768 px the banner has the artwork's own shape, so nothing of the picture is cropped away at any width
+        tall ? 'h-60 md:h-auto md:aspect-[1216/706]' : 'h-48 md:h-auto md:aspect-[1216/418]'
       }`}
     >
       {/* Owner photo. Never mirrored: a photograph can contain print, logos,
@@ -92,6 +102,7 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
             alt=""
             loading="lazy"
             decoding="async"
+            onLoad={() => setPhotoShown(true)}
             onError={() => setPhotoOk(false)}
             className={LAYER}
           />
@@ -108,16 +119,16 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
           breakpoint to the other layout's picture. */}
       {!photoOk && artOk && (
         <picture>
-          <source media={DESKTOP_AT} type="image/webp" srcSet={`${artD}.webp`} />
-          <source media={DESKTOP_AT} type="image/jpeg" srcSet={`${artD}.jpg`} />
-          <source type="image/webp" srcSet={`${artM}.webp`} />
+          <source media={DESKTOP_AT} type="image/webp" srcSet={`${artD}.webp${ART_V}`} />
+          <source media={DESKTOP_AT} type="image/jpeg" srcSet={`${artD}.jpg${ART_V}`} />
+          <source type="image/webp" srcSet={`${artM}.webp${ART_V}`} />
           <img
-            src={`${artM}.jpg`}
+            src={`${artM}.jpg${ART_V}`}
             alt=""
             loading="lazy"
             decoding="async"
             onError={() => (variant ? setRtlFailed(true) : setArtOk(false))}
-            className={LAYER}
+            className={LAYER.replace(' object-center', '') + artSide}
           />
         </picture>
       )}
@@ -127,29 +138,28 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
           same treatment so the two states are typographically identical. */}
       {(photoOk || artOk) && <span aria-hidden="true" className="cat-scrim absolute inset-0 -z-10" />}
 
-      {/* The 58% cap exists so desktop copy never runs into the artwork beside
-          it. On mobile the art is full-bleed BEHIND the text, so the same cap
-          only forces wrapping — it clipped the second line of «سبورتا أوتلت»
-          straight out of the tile. */}
-      <div className="relative max-w-[76%] sm:max-w-[62%] md:max-w-[76%] lg:max-w-[58%]">
+      {/* The words keep to their own side; the artwork keeps the other side of the banner. */}
+      <div className="relative max-w-[62%] sm:max-w-[50%] lg:max-w-[58%]">
         {badge ? (
           <span className="mb-2 inline-block rounded-full bg-brand-bright px-3 py-1 text-xs font-bold text-ink">
             {badge}
           </span>
         ) : (
-          <p className="eyebrow text-white/70">
+          <p className="eyebrow cat-kicker text-white/70">
             {kicker}
           </p>
         )}
         <h3
-          className={`mt-1.5 font-black leading-[0.95] ${
-            tall ? 'text-4xl md:text-6xl' : 'text-3xl md:text-4xl'
+          className={`mt-1.5 font-black leading-[0.95] rtl:leading-[1.25] ${
+            // the short tiles keep their long titles off the picture on a phone
+            tall ? 'text-4xl md:text-6xl' : 'text-2xl max-[359px]:text-xl sm:text-3xl md:text-4xl lg:max-xl:text-3xl'
           }`}
         >
           {title}
         </h3>
+        {/* Arabic letters hang well below a big title's line, so there the brief starts lower. */}
         {brief && (
-          <p className="mt-2.5 hidden text-sm leading-snug text-white/75 sm:block md:mt-3 md:max-w-xs">
+          <p className={`cat-brief mt-2.5 hidden text-sm leading-snug text-white/75 sm:block md:mt-3 md:max-w-xs ${tall ? 'rtl:mt-5 rtl:md:mt-7' : 'rtl:md:mt-4'}`}>
             {brief}
           </p>
         )}
@@ -157,7 +167,7 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
 
       {/* Bottom-END corner — the artwork keeps that corner free of critical
           detail by construction. */}
-      <span className="absolute bottom-5 end-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand-bright shadow-lg shadow-black/30 transition group-hover:scale-110 rtl:-scale-x-100 md:bottom-6 md:end-6">
+      <span className="absolute bottom-5 end-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand-bright text-white shadow-md shadow-black/10 transition group-hover:scale-110 rtl:-scale-x-100 md:bottom-6 md:end-6">
         <IconArrowUpRight size={18} />
       </span>
     </Link>

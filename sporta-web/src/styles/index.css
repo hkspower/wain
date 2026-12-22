@@ -495,63 +495,42 @@ article p.card-desc { display: none; }
     radial-gradient(55% 110% at 20% 100%, rgba(255, 123, 23, 0.28) 0%, transparent 60%),
     linear-gradient(-112deg, #131519 0%, #171d26 46%, #2c1c10 100%);
 }
-/* Men/women fallback backgrounds, used when the server has no photo for the
-   category. Charcoal under the START edge where the copy sits, with a warm
-   ember at the END edge under the silhouette — never flat orange under orange
-   art. Both radial positions are mirrored under [dir='rtl'] so the ember keeps
-   following the artwork when the start and end sides flip.
-
-   The two are deliberately NOT the same gradient. They sit side by side in the
-   grid, and when they shared one background the pair read as a single tile
-   repeated rather than two categories: men keeps a cool steel cast, women a
-   deeper plum-warm one, both resolving to the same ember at the figure. */
-.tile-men {
-  background:
-    radial-gradient(55% 120% at 80% 100%, rgba(255, 123, 23, 0.3) 0%, transparent 62%),
-    linear-gradient(118deg, #171a1e 0%, #1d2229 45%, #33200f 100%);
-}
-.tile-women {
-  background:
-    radial-gradient(55% 120% at 80% 100%, rgba(255, 123, 23, 0.26) 0%, transparent 62%),
-    linear-gradient(118deg, #1a1620 0%, #221c2a 45%, #3a2213 100%);
-}
-[dir='rtl'] .tile-men {
-  background:
-    radial-gradient(55% 120% at 20% 100%, rgba(255, 123, 23, 0.3) 0%, transparent 62%),
-    linear-gradient(-118deg, #171a1e 0%, #1d2229 45%, #33200f 100%);
-}
-[dir='rtl'] .tile-women {
-  background:
-    radial-gradient(55% 120% at 20% 100%, rgba(255, 123, 23, 0.26) 0%, transparent 62%),
-    linear-gradient(-118deg, #1a1620 0%, #221c2a 45%, #3a2213 100%);
-}
-
-/* Accessories and the outlet carry no silhouette, so they lean on colour —
-   but they stay charcoal at the START edge where the copy is. An earlier pass
-   made accessories orange end to end, which forced near-black text and an
-   inverted chip; once these tiles take a photo they get the same white-on-dark
-   scrim as the others, and having one tile flip its text colour depending on
-   whether a photo had been uploaded yet was a trap. Charcoal under the copy,
-   brand orange at the far edge, white text correct in every state. */
-.tile-acc {
-  background:
-    radial-gradient(60% 130% at 88% 100%, rgba(255, 123, 23, 0.75) 0%, transparent 62%),
-    linear-gradient(118deg, #171a1e 0%, #201a17 55%, #3d1f0c 100%);
-}
-[dir='rtl'] .tile-acc {
-  background:
-    radial-gradient(60% 130% at 12% 100%, rgba(255, 123, 23, 0.75) 0%, transparent 62%),
-    linear-gradient(-118deg, #171a1e 0%, #201a17 55%, #3d1f0c 100%);
-}
+/* THE CATEGORY TILES ARE WHITE WITH A LITTLE ORANGE PATTERN (owner, 2026-12-22: "improve background make plain white color with little
+   orange pattern sporty style"). The artwork carries the pattern itself; this is what shows while it loads, or if the file is gone:
+   white with the same slanted orange stripes on the artwork's side (the end side, mirrored for Arabic). */
+.tile-men,
+.tile-women,
+.tile-acc,
 .tile-outlet {
-  background:
-    radial-gradient(60% 130% at 88% 0%, rgba(179, 77, 0, 0.5) 0%, transparent 60%),
-    linear-gradient(118deg, #171a1e 0%, #20252c 60%, #2b1a12 100%);
+  background: linear-gradient(115deg, #fff 62%, #fff0e3 62% 74%, #fff 74% 78%, #ffdcc0 78% 82%, #fff 82%);
 }
+[dir='rtl'] .tile-men,
+[dir='rtl'] .tile-women,
+[dir='rtl'] .tile-acc,
 [dir='rtl'] .tile-outlet {
-  background:
-    radial-gradient(60% 130% at 12% 0%, rgba(179, 77, 0, 0.5) 0%, transparent 60%),
-    linear-gradient(-118deg, #171a1e 0%, #20252c 60%, #2b1a12 100%);
+  background: linear-gradient(-115deg, #fff 62%, #fff0e3 62% 74%, #fff 74% 78%, #ffdcc0 78% 82%, #fff 82%);
+}
+/* Words on a light tile: ink, with the kicker in the dark orange step (5.28:1 on white). The soft white wash keeps the words readable
+   where a narrow tile puts them over a dark garment. */
+.cat-tile--light { color: #171a1e; }
+.cat-tile--light h3 { color: #171a1e; }
+.cat-tile--light .cat-kicker { color: #b34d00; }
+.cat-tile--light .cat-brief { color: #3b4149; }
+.cat-tile--light .cat-scrim {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.6) 40%, rgba(255, 255, 255, 0) 62%);
+}
+[dir='rtl'] .cat-tile--light .cat-scrim {
+  background: linear-gradient(-100deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.6) 40%, rgba(255, 255, 255, 0) 62%);
+}
+/* On the smallest phones the words reach the picture: the label is set tighter and the white wash carried a little further. */
+@media (max-width: 359px) {
+  [dir='ltr'] .cat-tile--light .cat-kicker { letter-spacing: 0.04em; }
+  .cat-tile--light .cat-scrim {
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.72) 46%, rgba(255, 255, 255, 0) 68%);
+  }
+  [dir='rtl'] .cat-tile--light .cat-scrim {
+    background: linear-gradient(-100deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.72) 46%, rgba(255, 255, 255, 0) 68%);
+  }
 }
 
 /* Scrim laid over a category PHOTO only. The photos are supplied by the shop

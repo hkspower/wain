@@ -86,7 +86,8 @@ export default function Home() {
           {t.cats.title}
         </h2>
 
-        <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+        {/* Two up from 1024 px. On a tablet half a row is too narrow to keep the words off the picture, so each banner takes the row. */}
+        <div className="grid gap-4 md:gap-5 lg:grid-cols-2">
           {cats.map((c) => (
             <CategoryTile
               key={c.id}
