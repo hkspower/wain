@@ -399,6 +399,7 @@ const M = {
     whatsapp_api_base: { def: "'https://graph.facebook.com/v21.0'" },
     whatsapp_app_secret: { def: "'' → the WhatsApp webhook answers 404", secret: true, dynamic: true }, whatsapp_verify_token: { def: "'' → Meta's check is refused", secret: true, dynamic: true },
     whatsapp_ai_api_base: { def: "'https://graph.facebook.com/v25.0'" },
+    instagram_api_base: { def: "IG_API 'https://graph.instagram.com/v25.0'" }, instagram_media_base: { def: "IG_SHOP_API 'https://www.sporta.com.kw/api' (where Meta fetches a post's pictures)" },
     warehouse_retry_window_minutes: { def: '10; 0..60' },
     db_backup_status_file: { def: "'' → /var/lib/sporta/backup-status (Database center backup line; absent file = not reported)", bare: "admin.php hands it to dbcenter_backup(), which treats '' as the default path" },
     // Sign in with Apple (apple-lib.php, apple-auth.php): OFF until the owner sets the keys; apple_enabled() is the one gate every route passes first.

@@ -120,6 +120,7 @@ $STORE_LIMITS = [
                                   // browser asks once, but a page legitimately
                                   // asks for five slides at once and a cold
                                   // cache would trip any sane ceiling.
+    'instagram_image' => null,    // immutable, by content hash, like slide_image
     'discount'    => null,        // counted inside the route, on FAILED lookups
                                   // only — re-checking a basket is not guessing.
     'say'         => null,        // counted inside the route, AFTER the
@@ -341,6 +342,27 @@ if ($r === 'slide_image') {
     header('X-Content-Type-Options: nosniff');
     // .htaccess sets no-store for this whole folder, which is right for the
     // JSON endpoints and wrong for an immutable image. Replace it explicitly.
+    header_remove('Pragma');
+    echo $bytes;
+    exit;
+}
+
+// ---------------------------------------------------- Instagram post picture
+// The picture of an Instagram post (instagram.php), where Meta fetches it: ?r=instagram_image&f=<post>-<n>-<hash>.jpg.
+// The hash is part of the name, so a picture is found only by whoever was given its address, and a changed one has another.
+if ($r === 'instagram_image') {
+    $bytes = false;
+    if (preg_match('/^(\d{1,10})-(\d{1,2})-([0-9a-f]{16})\.jpg$/D', store_text_arg($_GET['f'] ?? null), $m) === 1) {
+        $q = $db->prepare('select image from instagram_images where post_id = ? and position = ? and left(hash, 16) = ?');
+        $q->execute([(int)$m[1], (int)$m[2], $m[3]]);
+        $data = (string)($q->fetchColumn() ?: '');
+        if (str_starts_with($data, 'data:image/jpeg;base64,')) $bytes = base64_decode(substr($data, 23), true);
+    }
+    if ($bytes === false) { http_response_code(404); exit; }
+    header('Content-Type: image/jpeg');
+    header('Content-Length: ' . strlen($bytes));
+    header('Cache-Control: public, max-age=31536000, immutable');
+    header('X-Content-Type-Options: nosniff');
     header_remove('Pragma');
     echo $bytes;
     exit;

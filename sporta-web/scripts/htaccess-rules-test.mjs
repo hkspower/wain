@@ -492,7 +492,7 @@ const DENY_SUB = ['/sub/.env', '/sub/x.log', '/sub/package.json', '/sub/notes.md
   '/pay/x.log', '/pay/data.json', '/pay/notes.md', '/pay/dump.sql', '/pay/.cbk_token.json', '/pay/cbk-payments.log', '/pay/config.php', '/pay/config.php.bak', '/pay/package.json', '/pay/backup.zip',
   '/api/backup.zip', '/images/products/x.log', '/images/products/dump.sql', '/images/products/data.json', '/hero/x.log', '/hero/data.json',
   '/api/preflight.php', '/api/setup-admin.php', '/api/store.php', '/api/crm.php', '/api/returns.php', '/api/cron-auth.php', '/api/customer-auth.php', '/api/seo-config.php',
-  '/api/cron-stock.php', '/api/cron-fulfilment.php', '/api/cron-voice.php', '/api/cron-whatsapp.php', '/api/cron-birthday.php',
+  '/api/cron-stock.php', '/api/cron-fulfilment.php', '/api/cron-voice.php', '/api/cron-whatsapp.php', '/api/cron-birthday.php', '/api/cron-instagram.php',
   '/api/seo-runtime.php', '/api/config-path.php', '/api/birthday-lib.php', '/knet/knet.php', '/knet/selftest.php', '/knet/setup-config.php', '/knet/config.example.php',
   '/pay/cbk.php', '/pay/config.example.php',
   '/knet/keystore.bin', '/knet/resource.cgn', '/knet/resource.cgz', '/pay/keystore.bin', '/api/resource.cgn', '/sub/keystore.bin', '/images/products/resource.cgz']
@@ -502,7 +502,7 @@ const DENY_INCLUDES = []
 // support, assistant, and the rest of the include-only files) answered 200 with an empty body before the FilesMatch block.
 const DENY_INCLUDES_FIXED = ['api/catalogue.php', 'api/site-icon.php', 'api/product-listable.php',
   'api/profiles.php', 'api/support.php', 'api/assistant.php', 'api/apple-lib.php', 'api/fabric.php', 'api/payment-records.php',
-  'api/seo-runtime.php', 'api/xbrl.php', 'api/dbcenter.php', 'api/photo-limits.php', 'api/assistant-faq.php']
+  'api/seo-runtime.php', 'api/xbrl.php', 'api/dbcenter.php', 'api/photo-limits.php', 'api/assistant-faq.php', 'api/instagram.php']
 // A file named config*.php is never an endpoint. Outside api/ knet/ pay/ no rule names it.
 const DENY_CONFIG_ANYWHERE = ['/config.php', '/sub/config.php', '/config.inc.php']
 

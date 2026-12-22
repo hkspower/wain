@@ -30,6 +30,8 @@
 --   13. fabric.mysql.sql   the fabric a product is made of, with optional percentages
 --   14. loyalty.mysql.sql  loyalty points earned on paid orders (phase 1: earning only)
 --   15. fit.mysql.sql      the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic
+--   16. instagram.mysql.sql Instagram auto-post: the posts prepared in /backends and their pictures
+--   17. live-drift.mysql.sql columns the live database already had but the repository did not define (nothing reads them yet)
 
 
 -- ========================================================================
@@ -1635,3 +1637,90 @@ create table if not exists loyalty_points (
 -- No `after` clause, on purpose: the column is appended, so every database that runs this (or install.mysql.sql) ends up
 -- with the same column order, and the schema records (ops/db/expected-schema.json) do not shift the columns after it.
 alter table products add column if not exists fit_cut varchar(10) null;
+
+
+-- ========================================================================
+-- instagram.mysql.sql — Instagram auto-post: the posts prepared in /backends and their pictures
+-- ========================================================================
+
+-- Instagram auto-post (instagram.php): the posts prepared in /backends, and the pictures each one carries.
+-- Two new tables; nothing that exists is touched. Re-running this file is safe. Times are UTC, like every time in this database.
+--   status: waiting (for the owner's approval), approved (has a time), posting (a run is sending it), posted, held (what the
+--           picture says is no longer true), failed (Instagram refused it)
+--   checks: what the pictures say, as JSON [{slug, price_fils, sizes}]; compared with the shop again just before posting
+--   container_id: Meta's id of the prepared post, saved before it is published, so a cut-off run can ask what became of it
+create table if not exists instagram_posts (
+  id            bigint unsigned auto_increment primary key,
+  kind          varchar(8) not null default 'feed',
+  title         varchar(80) not null default '',
+  caption       text not null,
+  checks        text null,
+  status        varchar(10) not null default 'waiting',
+  post_at       datetime null,
+  approved_by   int unsigned null,
+  approved_at   datetime null,
+  started_at    datetime null,
+  container_id  varchar(40) null,
+  attempts      tinyint unsigned not null default 0,
+  note          varchar(255) null,
+  media_id      varchar(40) null,
+  permalink     varchar(255) null,
+  posted_at     datetime null,
+  version       int unsigned not null default 1,
+  created_at    timestamp not null default current_timestamp,
+  updated_at    timestamp not null default current_timestamp on update current_timestamp,
+  key idx_instagram_due (status, post_at),
+  constraint instagram_kind_ck check (kind in ('feed', 'story')),
+  constraint instagram_status_ck check (status in ('waiting', 'approved', 'posting', 'posted', 'held', 'failed'))
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+
+create table if not exists instagram_images (
+  post_id   bigint unsigned not null,
+  position  tinyint unsigned not null,
+  alt       varchar(500) not null default '',
+  width     smallint unsigned not null,
+  height    smallint unsigned not null,
+  hash      char(64) not null,
+  image     mediumtext not null,
+  primary key (post_id, position),
+  constraint fk_instagram_images_post foreign key (post_id) references instagram_posts (id) on delete cascade
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+
+
+-- ========================================================================
+-- live-drift.mysql.sql — columns the live database already had but the repository did not define (nothing reads them yet)
+-- ========================================================================
+
+-- ===========================================================================
+-- Sporta — columns that exist on the live database but were never written down in this repository.
+--
+-- Found by the read-only live schema diff (2026-12-19): the live database has these, the repository's SQL does not
+-- define them, and no PHP file in this repository reads or writes them. Recording them here means a database built
+-- from the repository (install.mysql.sql, or the migrations) matches the live one, and the schema records
+-- (ops/db/expected-schema.json) stop reporting them as unexplained extras.
+--
+-- Additive and idempotent: `if not exists`, so importing it twice changes nothing. Every column is NULL-able or has a
+-- default, so existing rows are not touched. No CHECK, no foreign key, no row is written.
+--
+-- Nothing reads these yet. If the owner wants them removed instead, that is a separate, backed-up change.
+-- ===========================================================================
+
+-- No `after` clause: the columns are appended, so every database that runs this ends with the same column order.
+alter table orders add column if not exists courier varchar(24) null;
+alter table orders add column if not exists courier_ref varchar(80) null;
+alter table orders add column if not exists customer_id int unsigned null;
+alter table orders add column if not exists packed_at timestamp null;
+alter table orders add column if not exists shipped_at timestamp null;
+create index if not exists orders_customer_idx on orders (customer_id);
+
+alter table admin_users add column if not exists email_otp_enabled tinyint(1) not null default 0;
+alter table admin_users add column if not exists email_otp_hash char(64) null;
+alter table admin_users add column if not exists email_otp_expires timestamp null;
+alter table admin_users add column if not exists email_otp_sent_at timestamp null;
+alter table admin_users add column if not exists email_otp_attempts int not null default 0;
+alter table admin_users add column if not exists phone varchar(20) null;
+
+alter table hero_slides add column if not exists image_mobile longtext null;
+alter table hero_slides add column if not exists image_mobile_hash char(64) null;
+alter table hero_slides add column if not exists image_mobile_w int null;
+alter table hero_slides add column if not exists image_mobile_h int null;

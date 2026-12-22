@@ -86,6 +86,11 @@ GRANT SELECT, INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_web'@'@@APP_HOST
 GRANT UPDATE (attempts, last_error, payload, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_web'@'@@APP_HOST@@';
 -- hero_slides: written by admin#(top)
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`hero_slides` TO 'sporta_web'@'@@APP_HOST@@';
+-- instagram_images: written by instagram#ig_run, instagram#ig_save
+GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`instagram_images` TO 'sporta_web'@'@@APP_HOST@@';
+-- instagram_posts: written by instagram#ig_delete, instagram#ig_disconnect, instagram#ig_done, instagram#ig_run, instagram#ig_save, instagram#ig_stop
+GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`instagram_posts` TO 'sporta_web'@'@@APP_HOST@@';
+GRANT UPDATE (approved_at, approved_by, attempts, caption, checks, container_id, kind, media_id, note, permalink, post_at, posted_at, started_at, status, title, version) ON `@@DB@@`.`instagram_posts` TO 'sporta_web'@'@@APP_HOST@@';
 -- inventory_movements: written by admin#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`inventory_movements` TO 'sporta_web'@'@@APP_HOST@@';
 -- loyalty_points: written by loyalty#store_loyalty_earn
@@ -120,7 +125,7 @@ GRANT UPDATE (reviewed_by, status) ON `@@DB@@`.`return_requests` TO 'sporta_web'
 -- reviews: written by store#store_review_submit
 GRANT SELECT, INSERT ON `@@DB@@`.`reviews` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (reward_code) ON `@@DB@@`.`reviews` TO 'sporta_web'@'@@APP_HOST@@';
--- settings: written by admin#(top), assistant-feedback#assistant_feedback_record, site-icon#store_site_icon_reset
+-- settings: written by admin#(top), assistant-feedback#assistant_feedback_record, site-icon#store_site_icon_reset, store#store_setting_save
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`settings` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (name, value) ON `@@DB@@`.`settings` TO 'sporta_web'@'@@APP_HOST@@';
 -- support_messages: written by support#support_admin_reply, support#support_create
@@ -159,6 +164,7 @@ GRANT UPDATE (used_count) ON `@@DB@@`.`discounts` TO 'sporta_shop'@'@@APP_HOST@@
 -- fulfilment_outbox: written by store#store_queue_fulfilment
 GRANT INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`hero_slides` TO 'sporta_shop'@'@@APP_HOST@@';
+GRANT SELECT ON `@@DB@@`.`instagram_images` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`loyalty_points` TO 'sporta_shop'@'@@APP_HOST@@';
 -- order_items: written by api#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`order_items` TO 'sporta_shop'@'@@APP_HOST@@';
@@ -232,6 +238,11 @@ GRANT SELECT, INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_admin'@'@@APP_HO
 GRANT UPDATE (attempts, last_error, payload, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_admin'@'@@APP_HOST@@';
 -- hero_slides: written by admin#(top)
 GRANT SELECT, INSERT, DELETE, UPDATE ON `@@DB@@`.`hero_slides` TO 'sporta_admin'@'@@APP_HOST@@';
+-- instagram_images: written by instagram#ig_save
+GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`instagram_images` TO 'sporta_admin'@'@@APP_HOST@@';
+-- instagram_posts: written by instagram#ig_delete, instagram#ig_disconnect, instagram#ig_save
+GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`instagram_posts` TO 'sporta_admin'@'@@APP_HOST@@';
+GRANT UPDATE (approved_at, approved_by, attempts, caption, checks, container_id, kind, note, post_at, status, title, version) ON `@@DB@@`.`instagram_posts` TO 'sporta_admin'@'@@APP_HOST@@';
 -- inventory_movements: written by admin#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`inventory_movements` TO 'sporta_admin'@'@@APP_HOST@@';
 -- loyalty_points: written by loyalty#store_loyalty_earn
@@ -276,7 +287,7 @@ GRANT INSERT ON `@@DB@@`.`whatsapp_outbox` TO 'sporta_admin'@'@@APP_HOST@@';
 -- BEGIN ACCOUNT cron
 -- ------------------------------------------------------------------------
 -- sporta_cron   (tier 2: needs the store_db() role patch, ops/db/php-roles.patch)
--- host cron: cron-stock, cron-fulfilment, cron-whatsapp, cron-birthday, cron-voice.
+-- host cron: cron-stock, cron-fulfilment, cron-whatsapp, cron-birthday, cron-voice, cron-instagram.
 -- code roles: cron
 CREATE USER IF NOT EXISTS 'sporta_cron'@'@@APP_HOST@@' IDENTIFIED VIA mysql_native_password USING '@@HASH_CRON@@'
   WITH MAX_USER_CONNECTIONS 10 ACCOUNT LOCK;
@@ -293,6 +304,11 @@ GRANT UPDATE (used_count) ON `@@DB@@`.`discounts` TO 'sporta_cron'@'@@APP_HOST@@
 -- fulfilment_outbox: written by cron-fulfilment#(top), store#store_queue_fulfilment
 GRANT SELECT, INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_cron'@'@@APP_HOST@@';
 GRANT UPDATE (attempts, last_error, sent_at) ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_cron'@'@@APP_HOST@@';
+-- instagram_images: written by instagram#ig_run
+GRANT SELECT, DELETE ON `@@DB@@`.`instagram_images` TO 'sporta_cron'@'@@APP_HOST@@';
+-- instagram_posts: written by instagram#ig_done, instagram#ig_run, instagram#ig_stop
+GRANT SELECT ON `@@DB@@`.`instagram_posts` TO 'sporta_cron'@'@@APP_HOST@@';
+GRANT UPDATE (attempts, container_id, media_id, note, permalink, post_at, posted_at, started_at, status, version) ON `@@DB@@`.`instagram_posts` TO 'sporta_cron'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_items` TO 'sporta_cron'@'@@APP_HOST@@';
 -- order_tracking_events: written by store#store_tracking_event
 GRANT INSERT ON `@@DB@@`.`order_tracking_events` TO 'sporta_cron'@'@@APP_HOST@@';
@@ -303,7 +319,9 @@ GRANT UPDATE (discount_released, fulfilment_status, stock_released) ON `@@DB@@`.
 GRANT SELECT ON `@@DB@@`.`product_variants` TO 'sporta_cron'@'@@APP_HOST@@';
 GRANT UPDATE (inventory_version, stock) ON `@@DB@@`.`product_variants` TO 'sporta_cron'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`products` TO 'sporta_cron'@'@@APP_HOST@@';
-GRANT SELECT ON `@@DB@@`.`settings` TO 'sporta_cron'@'@@APP_HOST@@';
+-- settings: written by store#store_setting_save
+GRANT SELECT, INSERT ON `@@DB@@`.`settings` TO 'sporta_cron'@'@@APP_HOST@@';
+GRANT UPDATE (name, value) ON `@@DB@@`.`settings` TO 'sporta_cron'@'@@APP_HOST@@';
 -- whatsapp_outbox: written by cron-whatsapp#(top)
 GRANT SELECT ON `@@DB@@`.`whatsapp_outbox` TO 'sporta_cron'@'@@APP_HOST@@';
 GRANT UPDATE (attempts, last_error, sent_at, wa_message_id) ON `@@DB@@`.`whatsapp_outbox` TO 'sporta_cron'@'@@APP_HOST@@';
@@ -400,6 +418,8 @@ GRANT SELECT ON `@@DB@@`.`customer_password_resets` TO 'sporta_migrate'@'@@JOB_H
 GRANT SELECT ON `@@DB@@`.`discounts` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`hero_slides` TO 'sporta_migrate'@'@@JOB_HOST@@';
+GRANT SELECT ON `@@DB@@`.`instagram_images` TO 'sporta_migrate'@'@@JOB_HOST@@';
+GRANT SELECT ON `@@DB@@`.`instagram_posts` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`inventory_movements` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`loyalty_points` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_items` TO 'sporta_migrate'@'@@JOB_HOST@@';

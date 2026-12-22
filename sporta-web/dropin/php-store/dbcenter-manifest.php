@@ -3,7 +3,7 @@
 // `node scripts/make-dbcenter-manifest.mjs` rewrites it, `--check` (and npm run test:db-center) fails when it is stale.
 // Names only. dbcenter.php compares these with information_schema to say which migrations a database carries.
 return [
-    'tables' => ['abandoned_followup', 'admin_activity_log', 'admin_password_resets', 'admin_recovery_codes', 'admin_users', 'blocked_customers', 'brands', 'crm_contacts', 'crm_notes', 'customer_accounts', 'customer_email_verifications', 'customer_password_resets', 'discounts', 'fulfilment_outbox', 'hero_slides', 'inventory_movements', 'loyalty_points', 'order_items', 'order_refunds', 'order_tracking_events', 'orders', 'payment_alerts', 'product_variants', 'products', 'rate_limit', 'return_request_events', 'return_request_items', 'return_requests', 'reviews', 'settings', 'support_messages', 'support_tickets', 'whatsapp_outbox'],
+    'tables' => ['abandoned_followup', 'admin_activity_log', 'admin_password_resets', 'admin_recovery_codes', 'admin_users', 'blocked_customers', 'brands', 'crm_contacts', 'crm_notes', 'customer_accounts', 'customer_email_verifications', 'customer_password_resets', 'discounts', 'fulfilment_outbox', 'hero_slides', 'instagram_images', 'instagram_posts', 'inventory_movements', 'loyalty_points', 'order_items', 'order_refunds', 'order_tracking_events', 'orders', 'payment_alerts', 'product_variants', 'products', 'rate_limit', 'return_request_events', 'return_request_items', 'return_requests', 'reviews', 'settings', 'support_messages', 'support_tickets', 'whatsapp_outbox'],
     'migrations' => [
         'abandoned.mysql.sql' => [
             'tables' => ['abandoned_followup'],
@@ -69,6 +69,14 @@ return [
             'tables' => [],
             'columns' => ['products.fabric'],
         ],
+        'fit.mysql.sql' => [
+            'tables' => [],
+            'columns' => ['products.fit_cut'],
+        ],
+        'instagram.mysql.sql' => [
+            'tables' => ['instagram_images', 'instagram_posts'],
+            'columns' => ['instagram_images.alt', 'instagram_images.hash', 'instagram_images.height', 'instagram_images.image', 'instagram_images.position', 'instagram_images.post_id', 'instagram_images.width', 'instagram_posts.approved_at', 'instagram_posts.approved_by', 'instagram_posts.attempts', 'instagram_posts.caption', 'instagram_posts.checks', 'instagram_posts.container_id', 'instagram_posts.created_at', 'instagram_posts.id', 'instagram_posts.kind', 'instagram_posts.media_id', 'instagram_posts.note', 'instagram_posts.permalink', 'instagram_posts.post_at', 'instagram_posts.posted_at', 'instagram_posts.started_at', 'instagram_posts.status', 'instagram_posts.title', 'instagram_posts.updated_at', 'instagram_posts.version'],
+        ],
         'inventory.mysql.sql' => [
             'tables' => ['inventory_movements'],
             'columns' => ['inventory_movements.actor_admin_id', 'inventory_movements.actor_email', 'inventory_movements.after_low_stock_threshold', 'inventory_movements.after_stock', 'inventory_movements.after_unit_cost_kwd', 'inventory_movements.before_low_stock_threshold', 'inventory_movements.before_stock', 'inventory_movements.before_unit_cost_kwd', 'inventory_movements.created_at', 'inventory_movements.delta', 'inventory_movements.id', 'inventory_movements.inventory_version', 'inventory_movements.note', 'inventory_movements.sku', 'inventory_movements.type', 'product_variants.inventory_version', 'product_variants.low_stock_threshold', 'product_variants.unit_cost_kwd', 'product_variants.updated_at'],
@@ -80,6 +88,10 @@ return [
         'knet-stock.mysql.sql' => [
             'tables' => [],
             'columns' => ['orders.stock_released'],
+        ],
+        'live-drift.mysql.sql' => [
+            'tables' => [],
+            'columns' => ['admin_users.email_otp_attempts', 'admin_users.email_otp_enabled', 'admin_users.email_otp_expires', 'admin_users.email_otp_hash', 'admin_users.email_otp_sent_at', 'admin_users.phone', 'hero_slides.image_mobile', 'hero_slides.image_mobile_h', 'hero_slides.image_mobile_hash', 'hero_slides.image_mobile_w', 'orders.courier', 'orders.courier_ref', 'orders.customer_id', 'orders.packed_at', 'orders.shipped_at'],
         ],
         'loyalty.mysql.sql' => [
             'tables' => ['loyalty_points'],

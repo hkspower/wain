@@ -53,6 +53,7 @@ const PARTS = [
   ['fabric.mysql.sql', 'the fabric a product is made of, with optional percentages'],
   ['loyalty.mysql.sql', 'loyalty points earned on paid orders (phase 1: earning only)'],
   ['fit.mysql.sql', 'the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic'],
+  ['instagram.mysql.sql', 'Instagram auto-post: the posts prepared in /backends and their pictures'],
   ['live-drift.mysql.sql', 'columns the live database already had but the repository did not define (nothing reads them yet)'],
 ]
 

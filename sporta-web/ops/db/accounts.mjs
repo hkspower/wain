@@ -24,7 +24,7 @@ export const ACCOUNTS = {
   admin: { user: 'sporta_admin', host: 'app', maxConn: 20, from: ['admin'], tier: 2,
            what: '/backends API, Google sign-in callback, preflight.' },
   cron: { user: 'sporta_cron', host: 'app', maxConn: 10, from: ['cron'], tier: 2,
-          what: 'host cron: cron-stock, cron-fulfilment, cron-whatsapp, cron-birthday, cron-voice.' },
+          what: 'host cron: cron-stock, cron-fulfilment, cron-whatsapp, cron-birthday, cron-voice, cron-instagram.' },
   knet: { user: 'sporta_knet', host: 'app', maxConn: 15, from: ['knet'], tier: 1,
           what: 'KNET start and callback. May update only the bank-result columns of an order.' },
   tpay: { user: 'sporta_tpay', host: 'app', maxConn: 15, from: ['tpay'], tier: 1,

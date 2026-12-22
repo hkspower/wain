@@ -51,6 +51,8 @@ export const SETS = {
   'outbox-update': { files: ['outbox-kinds.mysql.sql'], backedUp: ['fulfilment_outbox'] },
   // 2026-12-17 (owner: "yes" to the database change): the product cut (products.fit_cut), one new nullable column; products is backed up first.
   'fit-cut': { files: ['fit.mysql.sql'], backedUp: ['products'] },
+  // Instagram auto-post: two new tables, nothing that exists is touched, so there is no table to back up first.
+  'instagram': { files: ['instagram.mysql.sql'], backedUp: [] },
 }
 export const FILES = SETS['customers-refunds'].files
 // The only constraints this may drop (each is re-added by the next statement of the same file).
@@ -65,8 +67,8 @@ export class Refused extends Error {}
 /** One statement -> what it is, or Refused. The allow-list is the whole safety of this tool. */
 export function classify(text) {
   const s = text.replace(/\s+/g, ' ').trim()
-  // a foreign key's own ON DELETE / ON UPDATE action is not a write
-  const bare = s.replace(/on (delete|update) (cascade|set null|restrict|no action)/ig, ' ')
+  // a foreign key's own ON DELETE / ON UPDATE action is not a write, nor is a column that keeps its own last-changed time
+  const bare = s.replace(/on (delete|update) (cascade|set null|restrict|no action|current_timestamp)\b/ig, ' ')
   if (/\b(truncate|delete\s+from|insert\s|update\s|replace\s|rename\s|grant\s|revoke\s|drop\s+(table|column|index|database|schema|primary|foreign|key|view|trigger|event|procedure|function)|alter\s+table\s+\S+\s+(modify|change|drop\s+column|drop\s+index|drop\s+primary|drop\s+foreign))\b/i.test(bare)) {
     throw new Refused(`refused: a write or a drop that is not on the allow-list: ${s.slice(0, 80)}`)
   }
@@ -163,8 +165,8 @@ export async function run(q, { apply = false, backupDir = null, log = console.lo
   if (!cfg) return { ok: false, reason: `unknown set ${set}` }
   const items = loadStatements(DIR, cfg.files)
   const pre = await preflight(q, cfg.backedUp)
-  log(`set ${set}: ${cfg.files.join(', ')}; backing up ${cfg.backedUp.join(', ')}`)
-  log(`database: ${pre.version}; ${cfg.backedUp.map((t) => `${t} ${pre.counts[t] ?? '?'} rows`).join(', ')}`)
+  log(`set ${set}: ${cfg.files.join(', ')}; ${cfg.backedUp.length ? `backing up ${cfg.backedUp.join(', ')}` : 'only new tables, no row to back up'}`)
+  log(`database: ${[pre.version, ...cfg.backedUp.map((t) => `${t} ${pre.counts[t] ?? '?'} rows`)].join('; ')}`)
   if (pre.problems.length) { for (const p of pre.problems) log(`PREFLIGHT FAIL ${p}`); return { ok: false, reason: 'preflight' } }
   log('preflight ok: the id columns the new foreign keys point at have the right types')
 

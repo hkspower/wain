@@ -42,7 +42,7 @@ export const ENTRY = {
   // account's; that is why only store files are walked for this role. A KNET config that BORROWS
   // db_* would use whatever account the cron's store config names: give it its own mysql_*
   // before switching the inquiry on under split accounts (KNET.md 3d).
-  cron: ['cron-stock', 'cron-fulfilment', 'cron-voice', 'cron-birthday', 'cron-whatsapp'].map((e) => `php-store/${e}.php`),
+  cron: ['cron-stock', 'cron-fulfilment', 'cron-voice', 'cron-birthday', 'cron-whatsapp', 'cron-instagram'].map((e) => `php-store/${e}.php`),
   knet: ['php-knet/pay.php', 'php-knet/callback.php'],
   tpay: ['php-cbk/pay.php', 'php-cbk/callback.php'],
 }

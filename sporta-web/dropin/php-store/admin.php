@@ -435,6 +435,8 @@ $activityActions = [
     'categories_save', 'categories_move',
     // A photograph renamed or removed from the shop's folder is an administrator change.
     'photo_rename', 'photo_delete',
+    // Instagram auto-post (instagram.php): the account, the schedule, and every post added, changed, approved or removed.
+    'instagram_connect', 'instagram_disconnect', 'instagram_schedule', 'instagram_save', 'instagram_approve', 'instagram_unapprove', 'instagram_delete',
 ];
 if ($method === 'POST' && in_array($r, $activityActions, true)) {
     register_shutdown_function(static function () use ($db, $admin, $r): void {
@@ -514,6 +516,31 @@ if (($r === 'whatsapp_ai_save' || $r === 'whatsapp_ai_test') && $method === 'POS
     if ($r === 'whatsapp_ai_save') store_out(wa_ai_save($db, store_config(), store_body(8192)));
     store_throttle($db, 'wa_ai_test', 10, 60);
     store_out(wa_ai_test($db, store_config()));
+}
+
+// Instagram auto-post (instagram.php). Every write answers with the whole screen again. The key is written and never sent back.
+if ($r === 'instagram' && $method === 'GET') {
+    require_once __DIR__ . '/instagram.php';
+    store_out(ig_view($db, store_config()));
+}
+if (in_array($r, ['instagram_connect', 'instagram_disconnect', 'instagram_schedule', 'instagram_save', 'instagram_approve', 'instagram_unapprove', 'instagram_delete'], true) && $method === 'POST') {
+    if (($_SERVER['HTTP_X_SPORTA_ADMIN'] ?? '') !== '1'
+        || strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json'
+        || ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') store_fail('bad_request', 403);
+    require_once __DIR__ . '/instagram.php';
+    $cfg = store_config();
+    $in = store_body($r === 'instagram_save' ? IG_BODY : 16384);
+    if ($r === 'instagram_connect') {
+        store_throttle($db, 'instagram_connect', 10, 60);
+        store_out(ig_connect($db, $cfg, $in));
+    }
+    if ($r === 'instagram_disconnect') store_out(ig_disconnect($db, $cfg));
+    if ($r === 'instagram_schedule') store_out(ig_schedule($db, $cfg, $in));
+    if ($r === 'instagram_save') ig_save($db, $in);
+    if ($r === 'instagram_approve') ig_approve($db, $cfg, (int)$admin['id'], $in);
+    if ($r === 'instagram_unapprove') ig_unapprove($db, $in);
+    if ($r === 'instagram_delete') ig_delete($db, $in);
+    store_out(ig_view($db, $cfg));
 }
 
 // ----------------------------------------------------- sign-in passcode setup

@@ -191,6 +191,23 @@ try {
     is(cli8.status === 0 && /set outbox-update: outbox-kinds\.mysql\.sql; backing up fulfilment_outbox/.test(cli8.stdout) && /PLAN_OK/.test(cli8.stdout), '--set outbox-update through the command line: plan, exit 0', cli8.stdout.slice(-250))
   }
 
+  head("the set 'instagram': two new tables, nothing else (2026-12-22)")
+  {
+    const stmts = M.loadStatements(M.DIR, M.SETS.instagram.files)
+    is(stmts.length === 2 && stmts.every((s) => s.c.kind === 'table') && stmts.map((s) => s.c.table).join() === 'instagram_posts,instagram_images', 'the file creates two tables and touches no other', stmts.map((s) => s.c.label).join(' | '))
+    is(refuse('update orders set updated_at = current_timestamp') && refuse('create table if not exists t (a int); update orders set amount = 0'), 'a column that keeps its own last-changed time is allowed, an update still is not')
+    await liveLike('live9')
+    const before9 = [await fingerprint('live9'), await shape('live9')]
+    const go = async (o) => { const c9 = await conn('live9'); if (!o.apply) await c9.query('set session transaction read only'); const [l9, log9] = logs(); const r9 = await M.run((s) => c9.query(s), { set: 'instagram', log: log9, ...o }); c9.end(); return [r9, l9.join('\n')] }
+    let [r9, l9] = await go({})
+    is(r9.ok && r9.plan && r9.todo === 2 && /only new tables, no row to back up/.test(l9) && (await shape('live9')) === before9[1], 'plan: two tables to create, nothing changed', l9)
+    ;[r9, l9] = await go({ apply: true, backupDir: join(tmp, 'backup-ig') })
+    is(r9.ok && r9.applied === 2 && existsSync(join(tmp, 'backup-ig', 'schema.txt')), 'apply: both are there', l9)
+    is((await fingerprint('live9')) === before9[0] && Number((await inst.sql(`select count(*) from instagram_posts`, 'live9')).trim()) === 0, 'every order is what it was, and the new tables are empty')
+    ;[r9] = await go({ apply: true, backupDir: join(tmp, 'backup-ig-2') })
+    is(r9.ok && r9.todo === 0 && !existsSync(join(tmp, 'backup-ig-2')), 'a second run finds nothing to do')
+  }
+
   head('through the command line (what the VPS job runs)')
   await liveLike('live5')
   const cli = (extra) => spawnSync('node', ['scripts/db-apply-migrations.mjs', ...extra], { cwd: WEB, encoding: 'utf8', env: { ...process.env, DB_SOCKET: inst.sock, DB_USER: 'root', DB_NAME: 'live5', DB_PASSWORD: '' } })

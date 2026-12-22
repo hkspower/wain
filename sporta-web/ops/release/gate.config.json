@@ -359,6 +359,7 @@
       "assistant-feedback",
       "account-page",
       "whatsapp-ai",
+      "instagram",
       "app-feel-1220",
       "brand-plate-1220",
       "tile-label-1211",
@@ -2387,6 +2388,26 @@
         "src/admin/Products.jsx",
         "src/admin/api.js",
         "scripts/product-material-test.mjs"
+      ]
+    },
+    {
+      "name": "instagram",
+      "needs": "none",
+      "parallelSafe": false,
+      "timeoutSec": 240,
+      "minOk": 99,
+      "parse": "auto",
+      "measuredSec": 12,
+      "quick": false,
+      "note": "its own private MariaDB and PHP (race-rig) and a stand-in for Meta",
+      "triggers": [
+        "dropin/php-store/instagram.php",
+        "dropin/php-store/instagram.mysql.sql",
+        "dropin/php-store/cron-instagram.php",
+        "dropin/php-store/product-listable.php",
+        "dropin/php-store/admin.php",
+        "dropin/php-store/api.php",
+        "scripts/instagram-test.mjs"
       ]
     },
     {

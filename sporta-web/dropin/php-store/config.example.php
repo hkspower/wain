@@ -283,6 +283,10 @@ return [
     'whatsapp_app_secret' => '',
     'whatsapp_verify_token' => '',
     'whatsapp_ai_api_base' => 'https://graph.facebook.com/v25.0',
+    // Instagram auto-post (instagram.php). The account's key is given in /backends -> Instagram, never here. These two are
+    // Meta's address and the public address Meta fetches the pictures from; only a test changes them.
+    'instagram_api_base' => 'https://graph.instagram.com/v25.0',
+    'instagram_media_base' => 'https://www.sporta.com.kw/api',
     // The approved TEMPLATE names. Every message this shop sends is
     // business-initiated — the customer has not messaged us — so freeform text
     // is not an option and a template is required. Register each name in Meta
