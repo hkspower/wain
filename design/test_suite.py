@@ -384,6 +384,30 @@ def static_checks():
     check(S, "manifest has the required fields",
           all(k in mf for k in ("name", "start_url", "display", "icons")))
 
+    # one face, declared wherever Arabic is shown. Eleven pages once carried the
+    # retired Tajawal rules (their files were never shipped) or no faces at all
+    names_tajawal = [str(p.relative_to(ROOT)) for p in ROOT.rglob("*")
+                     if p.is_file() and p.suffix in (".html", ".css", ".js", ".json", ".webmanifest")
+                     and "Tajawal" in p.read_text(encoding="utf-8", errors="ignore")]
+    check(S, "no file names the retired Tajawal face", not names_tajawal, str(names_tajawal))
+    pages = sorted(ROOT.rglob("*.html"))
+    dead_fonts = []
+    for p in pages:
+        for u in re.findall(r'url\("([^"]+\.woff2)"\)', p.read_text(encoding="utf-8")):
+            target = ROOT / u.lstrip("/") if u.startswith("/") else p.parent / u
+            if not target.exists():
+                dead_fonts.append(f"{p.relative_to(ROOT)} -> {u}")
+    check(S, "every font file a page names exists", not dead_fonts, str(dead_fonts[:4]))
+    unfaced = []
+    for p in pages:
+        src = p.read_text(encoding="utf-8")
+        if 'lang="ar"' not in src:
+            continue
+        weights = set(re.findall(r'font-family:"Cairo";[^}]*?font-weight:(\d+)', src))
+        if not {"400", "500", "600", "700", "800"} <= weights:
+            unfaced.append(str(p.relative_to(ROOT)))
+    check(S, "every Arabic page declares the five Cairo faces", not unfaced, str(unfaced))
+
 # ═══════════════════════════════════════════ 1c. SEO — what a crawler and a share see
 def seo_checks():
     """A brochure site that no one can find, and whose links paste as bare URLs,

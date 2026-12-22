@@ -18,6 +18,21 @@
 <script>
   location.replace("../admin.html" + location.search + location.hash);
 </script>
+  <style>
+    /* Cairo (SIL OFL): bundled, never fetched from a CDN. The strict CSP forbids
+       external origins. Arabic subset; Latin and digits use the device's own sans. */
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:400;
+      font-display:swap; src:url("/fonts/cairo-400.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:500;
+      font-display:swap; src:url("/fonts/cairo-500.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:600;
+      font-display:swap; src:url("/fonts/cairo-500.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:700;
+      font-display:swap; src:url("/fonts/cairo-700.woff2") format("woff2"); }
+    @font-face { font-family:"Cairo"; font-style:normal; font-weight:800;
+      font-display:swap; src:url("/fonts/cairo-800.woff2") format("woff2"); }
+    body { margin: 0; font-family: Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", sans-serif; }
+  </style>
 </head>
 <body>
   <p><a href="../admin.html">لوحة الإدارة — المهلب كود</a></p>
