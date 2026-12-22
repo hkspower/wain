@@ -14,7 +14,6 @@ var ASSETS = [
   "safi.html",
   "xbrl.html",
   "delivery.html",
-  "admin.html",
   "%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/",
   "%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/",
   "%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/",
@@ -34,7 +33,14 @@ var ASSETS = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(ASSETS);
+      // One entry that cannot be fetched (a page behind sign-in answers 401) must not
+      // stop the rest. addAll() rejects the whole install on any single failure, and
+      // the service worker then never activated on the live site.
+      return Promise.all(ASSETS.map(function (url) {
+        return fetch(url, { cache: "reload" }).then(function (res) {
+          if (res && res.ok) return cache.put(url, res);
+        }).catch(function () {});
+      }));
     }).then(function () {
       return self.skipWaiting();
     })

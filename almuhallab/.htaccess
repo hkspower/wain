@@ -55,6 +55,19 @@ AddType font/woff2               .woff2
   <FilesMatch "\.(svg|webmanifest)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
+
+  <FilesMatch "\.(png|jpe?g|webp)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+</IfModule>
+
+# ---- Clean addresses beat the folder stubs ----
+# Apache adds a trailing slash to a directory name before any rewrite runs, so
+# /nokhatha became a 301 to /nokhatha/ and the stub's script. Off, the rewrite
+# below serves nokhatha.html at the clean address; the folders still serve their
+# own index.html wherever they are asked for by name with a slash.
+<IfModule mod_dir.c>
+  DirectorySlash Off
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -67,10 +80,12 @@ AddType font/woff2               .woff2
 
   # ---- Extensionless URLs for the products living inside the company site ----
   # /nokhatha -> nokhatha.html, /nizam -> nizam.html, /admin -> admin.html.
-  # Rewritten, not redirected, so the address bar keeps the clean form.
-  # The retired name keeps only its stub file (nokha1.html); it has no clean URL.
+  # Rewritten, not redirected, so the address bar keeps the clean form. The folders
+  # of the same names (the stubs for GitHub Pages) are NOT excluded: a directory
+  # match sent every clean URL through a 301 to an http:// address, a second hop
+  # and then the stub's script. The retired name keeps only its stub file
+  # (nokha1.html); it has no clean URL.
   RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^(nokhatha|nizam|admin|safi|xbrl|delivery)/?$ $1.html [L]
 
   # ---- Canonical host: send the bare domain to www ----
@@ -89,4 +104,16 @@ ErrorDocument 404 /404.html
 # ---- Don't serve repo docs from the web root ----
 <FilesMatch "\.(md|yml)$">
   Require all denied
+</FilesMatch>
+
+# ═══════════ BASIC AUTH ON INTERNAL TOOLS ═══════════
+# The password file lives ABOVE the web root, so it can never be served.
+# User: almuhallab
+# nizam.html is NOT here: it is النوخذة's free system, open to every visitor
+# (owner's request 2026-10-02 — a password box met everyone who registered).
+<FilesMatch "^(admin|mcp-admin|editor)\.html$">
+AuthType Basic
+AuthName "Almuhallab - Restricted"
+AuthUserFile /var/www/.htpasswd
+Require valid-user
 </FilesMatch>

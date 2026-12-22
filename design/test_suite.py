@@ -358,9 +358,32 @@ def static_checks():
         if not (ROOT / m.group(1)).exists(): broken.append(f"sw.js -> {m.group(1)}")
     check(S, "every internal link and precache entry resolves", not broken, str(broken[:4]))
 
-    # every page must be precached, or it breaks offline
-    missing = [p for p in list(PAGES) + list(STUBS) if f'"{p}"' not in sw]
-    check(S, "service worker precaches every page", not missing, str(missing))
+    # the pages the server puts behind sign-in come from the repo's own .htaccess
+    ht_text = (ROOT / ".htaccess").read_text()
+    auth = re.search(r'<FilesMatch "([^"]+)">\s*AuthType Basic', ht_text)
+    protected = {p for p in list(PAGES) + list(STUBS) if auth and re.fullmatch(auth.group(1), p)}
+    check(S, "the sign-in pages are protected by the repo's own .htaccess", "admin.html" in protected,
+          str(sorted(protected)))
+    # every public page must be precached, or it breaks offline. A sign-in page answers
+    # 401 to a visitor, and addAll() rejects the whole install on one such entry, so the
+    # worker must not list one: the live site never had a worker because of it
+    missing = [p for p in list(PAGES) + list(STUBS) if p not in protected and f'"{p}"' not in sw]
+    check(S, "service worker precaches every public page", not missing, str(missing))
+    private = [p for p in protected if f'"{p}"' in sw]
+    check(S, "service worker never precaches a page behind sign-in", not private, str(private))
+    # the clean addresses are rewritten. A folder of the same name (the GitHub Pages
+    # stub) must not divert them through a 301 to an http:// address
+    lines = ht_text.splitlines()
+    rule = [i for i, l in enumerate(lines) if l.strip().startswith("RewriteRule ^(nokhatha|nizam|admin|safi|xbrl|delivery)")]
+    conds = lines[max(0, rule[0] - 3):rule[0]] if rule else ["<no clean-address rule>"]
+    check(S, "clean addresses are rewritten, not sent through a folder of the same name",
+          bool(rule) and not any("!-d" in c for c in conds), str(conds))
+    # Apache adds the trailing slash to a folder name before any rewrite runs, which
+    # made /nokhatha a 301 to /nokhatha/. This directive turns that redirect off
+    check(S, "clean addresses are not redirected to a folder's slash (DirectorySlash Off)",
+          "DirectorySlash Off" in ht_text)
+    check(S, "images carry a cache lifetime too",
+          r'<FilesMatch "\.(png|jpe?g|webp)$">' in ht_text)
 
     # each retired page must still send visitors to its tab
     for stub, dest in STUBS.items():
@@ -1753,7 +1776,11 @@ def scan_checks(pg, br):
     # every shipped page belongs in the offline shell — 404.html did not
     sw = (ROOT / "sw.js").read_text()
     for f in list(PAGES) + list(STUBS):
-        check(S, f"{f}: is precached for offline", f'"{f}"' in sw)
+        if f == "admin.html":
+            # behind sign-in on the server: the worker must not list it (see static_checks)
+            check(S, f"{f}: is kept out of the offline shell, it is behind sign-in", f'"{f}"' not in sw)
+        else:
+            check(S, f"{f}: is precached for offline", f'"{f}"' in sw)
 
 # ───────────── النوخذة is free: one plan, no price, nothing to upgrade to
 def pricing_checks(pg):
@@ -2732,8 +2759,11 @@ def offline_checks(ctx, br):
     cached = pg.evaluate("""caches.keys().then(ks => ks.length
         ? caches.open(ks[0]).then(c => c.keys().then(rs => rs.map(r => new URL(r.url).pathname)))
         : [])""")
-    for want in ("/index.html", "/nokhatha.html", "/nizam.html", "/safi.html", "/delivery.html", "/admin.html"):
+    for want in ("/index.html", "/nokhatha.html", "/nizam.html", "/safi.html", "/delivery.html"):
         check(S, f"precached {want}", any(p.endswith(want) for p in cached))
+    # the sign-in page must not be cached: a 401 would have failed the whole install
+    check(S, "the sign-in page is not in the offline cache",
+          not any(p.endswith("/admin.html") for p in cached))
 
     ctx.set_offline(True)
     ok = True; detail = ""
