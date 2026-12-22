@@ -47,9 +47,16 @@ await Promise.all(slugs.flatMap((slug) => [['', 390, 3], ['?lang=en', 1280, 2]].
 })))
 for (const [path, width, scale] of [['/shop', 390, 3], ['/shop?lang=en', 1280, 2]]) {
   const { page, errors, ctx } = await open(path, width, scale)
+  // the grid adds twelve products at a time as the end of it comes into view
+  await page.waitForSelector('article[data-slug]', { timeout: 30000 }).catch(() => {})
+  for (let n = 0; n < 30; n++) {
+    const missing = await page.evaluate((all) => { window.scrollTo(0, document.body.scrollHeight); return all.filter((x) => !document.querySelector('article[data-slug="' + x + '"]')).length }, slugs)
+    if (!missing) break
+    await page.waitForTimeout(300)
+  }
   for (const slug of slugs) {
     const card = page.locator('article[data-slug="' + slug + '"]').first()
-    await card.waitFor({ timeout: 30000 }).catch(() => {})
+    await card.waitFor({ timeout: 3000 }).catch(() => {})
     await card.scrollIntoViewIfNeeded().catch(() => {})
     const got = await card.evaluate(async (el) => { const i = el.querySelector('img'); for (let n = 0; n < 60 && !(i && i.complete && i.naturalWidth); n++) await new Promise((r) => setTimeout(r, 100)); return i ? { src: i.currentSrc.split('/').pop(), w: i.naturalWidth } : null }).catch(() => null)
     check(!!got && got.w > 0 && got.src.startsWith(slug), 'shop card ' + slug + ' ' + width + ' px: ' + (got ? got.src : 'no card'))
