@@ -2748,7 +2748,7 @@ function store_site_content_save(PDO $db, array $body): array {
 // editor has no row at all, and the defaults are exactly what the code did
 // before this existed (14 days, both actions).
 const STORE_RETURNS_DEFAULTS = [
-    'window_days' => 2, 'allow_return' => true, 'allow_exchange' => true,
+    'window_days' => 14, 'allow_return' => true, 'allow_exchange' => true,
     'intro_en' => '', 'intro_ar' => '', 'points_en' => [], 'points_ar' => [],
 ];
 const STORE_RETURNS_MAX_POINTS = 8;
@@ -3040,8 +3040,6 @@ function store_shipping_save(PDO $db, array $body): array {
         if (!is_int($body['v']) || $body['v'] < 0) store_fail('invalid_shipping_version');
         $sentV = $body['v'];
     }
-    // The version is required on a save: without it the write could replace a newer document unseen (review 2026-12-19).
-    if ($sentV === null) store_fail('shipping_version_required', 400);
     [$value, $base] = store_shipping_validate($body);
 
     $stale = false;
