@@ -34,9 +34,20 @@ for (const [width, lang] of [[390, 'ar'], [390, 'en'], [768, 'en'], [1280, 'ar']
   const page = await browser.newPage({ viewport: { width, height: 900 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.route('**/*', (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()))
+  const aborted = []
+  await page.route('**/*', (route) => {
+    const r = route.request()
+    if (r.method() === 'GET') return route.continue()
+    aborted.push(r.method() + ' ' + new URL(r.url()).pathname)
+    return route.abort()
+  })
   await page.goto(SITE + '/?lang=' + lang, { waitUntil: 'networkidle' })
-  for (const tone of ['men', 'women', 'acc', 'outlet']) await page.locator('a.tile-' + tone).scrollIntoViewIfNeeded()
+  if (!(await page.waitForSelector('a.tile-outlet', { state: 'attached', timeout: 20000 }).catch(() => null))) {
+    check(false, width + ' ' + lang + ' no tiles: ' + JSON.stringify(await page.evaluate(() => ({ url: location.pathname + location.search, lang: document.documentElement.lang, h: [...document.querySelectorAll('h1,h2')].map((e) => e.textContent.trim().slice(0, 40)), text: document.body.innerText.slice(0, 200) }))) + ' errors ' + errors.join(' | ').slice(0, 300) + ' aborted ' + aborted.join(' '))
+    await page.close()
+    continue
+  }
+  for (const tone of ['men', 'women', 'acc', 'outlet']) await page.evaluate((t) => document.querySelector('a.tile-' + t).scrollIntoView({ block: 'center' }), tone)
   await page.waitForTimeout(2500)
   const seen = await page.evaluate(() => ({
     wide: document.documentElement.scrollWidth - window.innerWidth,
@@ -54,6 +65,7 @@ for (const [width, lang] of [[390, 'ar'], [390, 'en'], [768, 'en'], [1280, 'ar']
   check(good, width + ' ' + lang + ' four light tiles with the new artwork: ' + seen.tiles.map((t) => t.file + (t.loaded ? '' : ' NOT LOADED')).join(' '))
   check(seen.wide <= 0, width + ' ' + lang + ' no sideways scroll (' + seen.wide + ')')
   check(errors.length === 0, width + ' ' + lang + ' no page error ' + errors.join(' | ').slice(0, 200))
+  if (aborted.length) console.log('note ' + width + ' ' + lang + ' aborted ' + aborted.join(' '))
   await page.close()
 }
 await browser.close()
