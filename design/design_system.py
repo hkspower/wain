@@ -261,8 +261,8 @@ code {{ font-family: var(--mono); font-size: 12.5px;
       <tr><th>الرمز</th><th></th><th>القيمة</th><th>الدور</th><th>التباين على الأبيض</th></tr>
       {rows}
     </table>
-    <p class="ds-note"><b>لا بيج ولا كريم.</b> الصفحة والبطاقات بيضاء، والأسطح
-      الغائرة رمادية باردة. البني حِبر لا ورق — باستثناء شريط الترويسة وحده.</p>""")
+    <p class="ds-note"><b>لا بيج ولا كريم ولا بني.</b> الصفحة بيضاء، والأسطح الغائرة
+      رمادية باردة، والأسود لشريط الترويسة وحده.</p>""")
 
     # ── spacing ────────────────────────────────────────────────────────────
     scale = [4, 6, 8, 12, 16, 20, 24, 32, 40, 56]
@@ -309,41 +309,37 @@ code {{ font-family: var(--mono); font-size: 12.5px;
         """    <div class="ds-panel ds-row">
       <a class="btn primary" href="#">ابدأ مشروعك</a>
       <a class="btn" href="#">شاهد أعمالنا</a>
-      <a class="btn outline" href="#">خروج</a>
+      <a class="btn ink" href="#">اطلب هذه الخدمة</a>
+      <a class="btn outline" href="#">التفاصيل والأسئلة</a>
       <a class="btn danger" href="#">حذف</a>
     </div>
-    <div class="ds-panel ds-row on-brown" style="background:var(--tint-strong)">
-      <a class="btn primary" href="#">النوخذة</a>
+    <div class="ds-panel ds-row on-bar" style="background:var(--tint-strong)">
+      <a class="btn primary" href="#">تواصل معنا</a>
       <a class="btn outline" href="#">خروج</a>
     </div>
-    <p class="ds-note">على الشريط البني ينقلب الحبر: قرص أبيض للنداء الأساسي،
-      ومحدَّد أبيض للخروج. <b>الأحمر ممنوع هناك</b> — يقيس 1.6:1 على هذا البني.</p>""",
-        css_rules(".btn", ".btn.primary", ".btn.outline", ".btn:hover")
+    <p class="ds-note">العنبر المصمت يعني «اضغط هنا»، والحبر الأسود لنفس الطلب من
+      داخل قائمة. على الشريط الأسود يُحدَّد الزر الثانوي بالأبيض، ولا أحمر هناك.</p>""",
+        css_rules(".btn", ".btn.primary", ".btn.ink", ".btn.outline", ".btn:hover")
         # the danger variant lives in the admin console, not on the company
         # page — take it from where it is actually defined
         + "\n" + admin_rule(".btn.danger")
-        # on the brown bar the fill is dropped and the outline goes white; the
-        # company page's own .btn.outline is a light chip for white surfaces
-        + "\n.on-brown .btn.outline { background: transparent; border-color: #fff;"
-          " color: #fff; }\n.on-brown .btn.primary { background: #fff;"
-          " color: var(--tint-strong); }")
+        # on the black bar the fill is dropped and the outline goes white
+        + "\n.on-bar .btn.outline { --fill: transparent; --edge: #fff; color: #fff; }")
 
-    files["components/card.html"] = card(
-        "Components", "البطاقة",
-        "بطاقة موحّدة برأس أيقوني ورقاقات. هي وحدة البناء في كل شريط شرائح.",
-        """    <div class="ds-row" style="align-items:stretch">
-      <div class="card" style="max-width:280px">
-        <h3>تطوير المواقع</h3>
-        <p>مواقع تُبنى للسرعة ولمحركات البحث.</p>
-        <ul class="feats"><li>مواقع شركات</li><li>متاجر إلكترونية</li></ul>
+    files["components/route.html"] = card(
+        "Components", "المسار",
+        "خط عنبري واحد يصل الفكرة بالنظام. المحطة دائرة على الخط، تمتلئ حين تُفتح.",
+        """    <div style="--x:22px;--rail:72px;max-width:460px">
+      <div class="leg" style="padding-block:8px">
+        <details class="row" open><summary class="stop"><h3>تطوير المواقع</h3></summary>
+          <div class="body"><p>مواقع تُبنى للسرعة ولمحركات البحث.</p></div></details>
+        <details class="row"><summary class="stop"><h3>تطبيقات الجوال</h3></summary></details>
+        <details class="row"><summary class="stop"><h3>برمجيات مخصّصة</h3></summary></details>
       </div>
-      <div class="card" style="max-width:280px">
-        <h3>تطوير الألعاب</h3>
-        <p>ألعاب تُبنى لأجهزة الحاسوب.</p>
-        <ul class="feats"><li>ويندوز</li><li>2D</li><li>3D</li></ul>
-      </div>
-    </div>""",
-        css_rules(".card", ".card h3", ".card p", ".feats", ".feats li"))
+    </div>
+    <p class="ds-note">العنبر <b>خط لا كلمة</b>: على الأبيض يقيس 1.9:1، فلا يُكتب به نص.
+      الزوايا التي ينعطف عندها الخط 45 درجة، زاوية حروف الشعار.</p>""",
+        css_rules(".leg", ".leg::before", ".leg::after", ".stop", ".stop::before", ".row summary", ".row h3", ".row .body", ".row .body p"))
 
     # ── the statement row: the rule the filing depends on ──────────────────
     files["components/statement.html"] = card(

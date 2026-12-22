@@ -180,7 +180,8 @@
     .tile { --round: 50%; }
     body { --x: 22px; --rail: 72px; }
     .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
-    .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px; inset-inline-start: calc(var(--x) - 4px); background: var(--viz-grid); }
+    .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px; inset-inline-start: calc(var(--x) - 4px); }
+    .leg::before { margin-top: 1px; background: var(--viz-grid); }
     .leg::after { background: var(--sand-vivid); clip-path: inset(0 0 calc(100% - var(--go, 1) * 100%) 0); transition: clip-path .35s ease-out; }
     .leg.last::before, .leg.last::after { bottom: 36px; }
     @media print {

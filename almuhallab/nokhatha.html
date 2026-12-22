@@ -160,16 +160,13 @@
        field with soft corners is filled in, a circle is a place on the line. A
        shape asks for what it wants through the variables and never declares a
        border, a background or a radius of its own. */
-    nav.site a, .btn, input, .plan-badge, .demo-banner, .ico, .avatar, .toast {
+    nav.site a, .btn, input, .plan-badge, .demo-banner, .avatar, .toast {
       --round: 14px; border-radius: var(--round); }
     nav.site a, .btn, input, .plan-badge, .demo-banner {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     nav.site a, .btn { --round: 999px; }
-    .ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; --round: 50%;
-      background: var(--tint-strong); color: var(--sand-vivid); }
-    .ico .ic { width: 20px; height: 20px; }
 
     /* ═══════ the route: the company page's line, on the product's screens ═══════
        A leg is a stretch of the line down one side of its section; a stop is a

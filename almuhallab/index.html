@@ -337,7 +337,10 @@
     body { --x: 22px; --rail: 72px; }
     .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
     .leg::before, .leg::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: -1px; width: 8px;
-      inset-inline-start: calc(var(--x) - 4px); background: var(--viz-grid); }
+      inset-inline-start: calc(var(--x) - 4px); }
+    /* the grey starts a pixel late: sections meet between two pixels, and grey laid
+       over the last leg's amber there showed as a pale hairline */
+    .leg::before { margin-top: 1px; background: var(--viz-grid); }
     .leg::after { background: var(--sand-vivid); clip-path: inset(0 0 calc(100% - var(--go, 1) * 100%) 0); transition: clip-path .35s ease-out; }
     /* the last leg stops inside the button it runs into */
     .leg.last::before, .leg.last::after { bottom: 36px; }
@@ -546,16 +549,18 @@
     .branch > .knee { position: absolute; top: 0; inset-inline-start: 18px; }
     .branch > .knee.from { inset-inline: auto 18px; }
     .bar-line { position: absolute; top: 20px; inset-inline: 54px; height: 8px; background: currentColor; }
-    .proj { --drop: 88px; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
-      padding: calc(var(--drop) + 20px) 0 0; color: var(--text); white-space: nowrap; }
-    .proj:nth-child(odd) { --drop: 168px; }
+    /* the column is held at 100%: left to size itself, a name wider than it grew the
+       column to one side and hung off centre, onto the next branch */
+    .proj { --drop: 88px; position: relative; display: grid; grid-template: calc(var(--drop) + 20px) / 100%; align-content: start; justify-items: center;
+      text-align: center; color: var(--text); white-space: nowrap; }
+    .proj:nth-child(2n+1) { --drop: 168px; }
     .proj .knee { position: absolute; top: 0; left: calc(50% - 32px); }
     .drop { position: absolute; top: 47px; left: calc(50% - 4px); width: 8px; height: calc(var(--drop) - 47px); background: currentColor; }
     .proj::after { content: ""; position: absolute; top: calc(var(--drop) - 11px); left: calc(50% - 11px); box-sizing: border-box; width: 22px; height: 22px;
       border-radius: 50%; border: 4px solid var(--text); background: var(--text); transition: background .18s ease; }
-    .proj h3 { margin: 0; font-size: 20px; font-weight: 800; }
-    .proj p { margin: 0; color: var(--muted); font-size: 14px; text-wrap: nowrap; }
-    .proj .dom { margin-top: 4px; font-size: 14px; font-weight: 700; unicode-bidi: isolate; text-decoration: underline;
+    .proj h3 { grid-row: 2; margin: 0; font-size: 20px; font-weight: 800; }
+    .proj p { grid-row: 3; margin: 0; color: var(--muted); font-size: 14px; text-wrap: nowrap; }
+    .proj .dom { grid-row: 4; margin-top: 4px; font-size: 14px; font-weight: 700; unicode-bidi: isolate; text-decoration: underline;
       text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
     /* real numbers only, all verifiable, each said once */
@@ -581,6 +586,9 @@
     .qform input, .qform select, .qform textarea {
       width: 100%; font-family: var(--sans); font-size: 16px; color: var(--text);
       --fill: var(--panel-2); --edge: var(--border-input); padding: 24px 16px 6px; }
+    /* a set height: a select measured itself 10px shorter until its first repaint, and
+       the form jumped under the thumb */
+    .qform input, .qform select { height: 60px; }
     .qform textarea { min-height: 96px; resize: vertical; }
     /* a native select draws its arrow mid-field, between the label and the value,
        in the system's own style. The site's chevron sits on the value's line, and
@@ -784,7 +792,8 @@
       .svc summary .chev { grid-column: 2; grid-row: 1 / 3; }
       .row summary small { grid-row: 2; text-align: right; line-height: 1.4; }
       .stats { grid-template-columns: repeat(2, 1fr); }
-      .branch { padding-inline: 38px 44px; min-height: 296px; }
+      .branch { padding-inline: 48px 36px; min-height: 312px; }
+      .proj:nth-child(2n+1) { --drop: 192px; }   /* clear of the neighbour's address */
       .proj h3 { font-size: 16px; }
       .proj p, .proj .dom { font-size: 12px; }
       .channels { flex-direction: column; }
@@ -818,7 +827,9 @@
       .brand .logo, html.scrolled .brand .logo { width: 124px; }
       .bar-actions .btn { padding: 12px 16px; }
       /* four columns of 50px: a description takes two lines, clear of the line */
-      .proj p { max-width: 72px; text-wrap: balance; white-space: normal; line-height: 1.5; }
+      .branch { padding-inline-end: 44px; min-height: 340px; }
+      .proj:nth-child(2n+1) { --drop: 216px; }
+      .proj p { width: max-content; max-width: 80px; text-wrap: balance; white-space: normal; line-height: 1.5; }
     }
 
     /* A visitor who asks the OS for less motion gets none of it, and the whole
@@ -1116,7 +1127,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">أربعة يمكنك التحقق منها.</p>
       <div class="stats">
-        <div class="stat"><b class="num" data-count="733">733</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="731">731</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b>RTL</b><span>عربي أولاً، لا مُعرَّب</span></div>
