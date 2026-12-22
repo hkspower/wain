@@ -21,7 +21,7 @@ export default function ComingSoonAr() {
       <div className="mx-auto flex min-h-[80vh] max-w-2xl flex-col items-center justify-center px-6 py-24 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={assetUrl("/images/brand/night-racers-mark.svg")} alt="" width={72} height={72} className="size-18" />
-        <p className="grn-label mt-8 text-xs tracking-[0.45em] text-accent-400">متسابقو الليل</p>
+        <p className="grn-label mt-8 text-xs tracking-[0.45em] text-accent-400"><span className="grn-ar" lang="ar">متسابقو الليل</span></p>
         <h1 className="site-h mt-3 text-4xl font-bold tracking-tight text-white sm:text-5xl">قريباً</h1>
         <p className="mt-5 text-lg leading-relaxed text-white/80">
           طريق الخليج بعد الظلام. أضواء الشوارع، أبراج الكويت، وثماني سيارات تنتظر خط البداية.
