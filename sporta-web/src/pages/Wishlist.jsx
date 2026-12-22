@@ -3,6 +3,7 @@ import { useLang } from '../i18n/LanguageContext'
 import { useWishlist } from '../lib/wishlist'
 import { PRODUCTS } from '../lib/products'
 import ProductCard from '../components/ProductCard'
+import ProductGrid from '../components/ProductGrid'
 import { usePageMeta } from '../lib/seo'
 import { IconHeart } from '../components/icons'
 
@@ -22,9 +23,9 @@ export default function Wishlist() {
           <Link to="/shop" className="btn btn-primary">{t.shop.backToShop}</Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6">
+        <ProductGrid>
           {items.map((p) => <ProductCard key={p.slug} product={p} />)}
-        </div>
+        </ProductGrid>
       )}
     </section>
   )

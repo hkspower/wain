@@ -414,6 +414,15 @@ p, li, dd, figcaption {
 /* The grid card's description belongs to the large view (see [data-card-layout="large"] below). */
 article p.card-desc { display: none; }
 
+/* PRODUCT GRID 1222: one grid for every page (components/ProductGrid.jsx). rowFit (the home page) draws exactly one row: as many
+   cards as there are columns at each width, 2 / 3 / 4 / 5 / 6. Cumulative: each wider breakpoint shows more. */
+.universal-grid[data-row-fit] > * { display: none; }
+.universal-grid[data-row-fit] > :nth-child(-n+2) { display: flex; }
+@media (min-width: 48rem) { .universal-grid[data-row-fit] > :nth-child(-n+3) { display: flex; } }
+@media (min-width: 64rem) { .universal-grid[data-row-fit] > :nth-child(-n+4) { display: flex; } }
+@media (min-width: 96rem) { .universal-grid[data-row-fit] > :nth-child(-n+5) { display: flex; } }
+@media (min-width: 112.5rem) { .universal-grid[data-row-fit] > :nth-child(-n+6) { display: flex; } }
+
 /* THE CARD'S CONTROLS (save, add, the counter). Quiet outlines at rest: a solid orange bar on every card out-shouted the photographs and
    the prices, and nothing on the page led. Orange marks what matters: the bag icon, a saved heart, and the button under the pointer.
    Unlayered, because the dark theme's own remaps are, and they beat a hover utility. The outline is mixed from the text colour, so it

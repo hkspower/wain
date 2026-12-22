@@ -5,6 +5,7 @@ import { byCategory } from '../lib/products'
 import { useCategories } from '../lib/useCategories'
 import { useCatalogue } from '../lib/useCatalogue'
 import ProductCard from '../components/ProductCard'
+import ProductGrid from '../components/ProductGrid'
 import { IconViewGrid, IconViewLarge } from '../components/icons'
 import { useGridLayout } from '../lib/useGridLayout'
 import { playFlip, readPositions } from '../lib/flip'
@@ -233,11 +234,7 @@ export default function Shop({ landing = null } = {}) {
 
       {landing && <p className="mx-auto -mt-2 mb-8 max-w-2xl text-center text-base leading-relaxed text-slate-600">{landing[lang].intro}</p>}
       <h2 className="sr-only">{t.shop.gridHeading}</h2>
-      <div
-        ref={gridRef}
-        data-card-layout={layout}
-        className={`relative grid gap-x-4 gap-y-10 ${large ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6'}`}
-      >
+      <ProductGrid ref={gridRef} layout={layout}>
         {/* Until the live list has answered, the grid holds empty cards of the card's own size instead of the bundled list: the bundled
             products differ from the live ones (order, how many, which have photos), so painting them first and swapping moved every card
             (measured on the live /shop: layout shift 0.26, on /shop?category=men 0.39). The swap is now box for box. */}
@@ -264,7 +261,7 @@ export default function Shop({ landing = null } = {}) {
           : visible.map((p, i) => (
               <ProductCard key={p.slug} product={p} priority={i < 2 ? 2 : i < 4 ? 1 : 0} />
             ))}
-      </div>
+      </ProductGrid>
 
       {remaining > 0 && (
         <div className="mt-10 flex flex-col items-center gap-3">

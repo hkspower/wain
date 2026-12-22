@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { PRODUCTS, loadProducts } from '../lib/products'
 import ProductCard from '../components/ProductCard'
+import ProductGrid from '../components/ProductGrid'
 import CategoryTile from '../components/CategoryTile'
 import HeroSlider from '../components/HeroSlider'
 import BrandStrip from '../components/BrandStrip'
@@ -155,13 +156,13 @@ export default function Home() {
           <p className="eyebrow text-accent">{t.ess.kicker}</p>
           <h2 className="text-3xl font-extrabold text-slate-900">{t.ess.title}</h2>
         </div>
-        {/* One full row: four products, five from 1536 px, six from 1800 px (the shop grid's own columns). The ones that do
-            not fit are not drawn, so their photographs are not downloaded either. */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6 max-2xl:[&>:nth-child(n+5)]:hidden max-[112.5rem]:[&>:nth-child(n+6)]:hidden">
+        {/* One full row at every width, the same grid as the shop (components/ProductGrid.jsx). rowFit: the cards that do not fit
+            the row are not drawn, so their photographs are not downloaded either. */}
+        <ProductGrid rowFit>
           {featured.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
-        </div>
+        </ProductGrid>
       </section>
     </>
   )

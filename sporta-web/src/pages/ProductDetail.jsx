@@ -8,6 +8,7 @@ import { formatKWD } from '../lib/format'
 import { discountPercent } from '../lib/discount'
 import { usePageMeta, productJsonLd, breadcrumbJsonLd, graph, absolutePhotoUrl } from '../lib/seo'
 import ProductCard from '../components/ProductCard'
+import ProductGrid from '../components/ProductGrid'
 import SizeGuide from '../components/SizeGuide'
 import AhedSpec from '../components/AhedSpec'
 import ProductGallery from '../components/ProductGallery'
@@ -504,11 +505,11 @@ export default function ProductDetail() {
       {/* Cross-sell — complete the look */}
       <div className="mt-16">
         <h2 className="mb-6 text-2xl font-extrabold text-slate-900">{t.cross.title}</h2>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
+        <ProductGrid>
           {related.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
-        </div>
+        </ProductGrid>
       </div>
 
       {/* Sticky mobile buy bar */}
