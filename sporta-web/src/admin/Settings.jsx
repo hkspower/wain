@@ -802,7 +802,7 @@ function InstallSettings() {
         ? tx('Installed. Open Sporta Admin from your home screen.', 'تم التثبيت. افتح Sporta Admin من الشاشة الرئيسية.')
         : result === 'dismissed'
           ? tx('Not installed.', 'لم يتم التثبيت.')
-          : tx('The browser did not show its install dialog. Use its menu instead.', 'لم يعرض المتصفح نافذة التثبيت. استخدم قائمته بدلاً من ذلك.'),
+          : tx('The browser did not show its install dialog. Use its menu instead.', 'لم يعرض المتصفح نافذة التثبيت. استخدم قائمته بدلًا من ذلك.'),
     )
   }
   if (state.installed) {
@@ -877,7 +877,7 @@ export default function Settings() {
           {lang === 'ar' ? (
             <>
               البريد الإلكتروني وكلمة المرور، ينشئهما الخادم. خمس محاولات بكلمة مرور خاطئة تقفل الحساب لمدة خمس عشرة دقيقة.
-              إعادة البدء الكامل هي الملاذ الأخير: خذ نسخة احتياطية من قاعدة البيانات أولاً، لأن تفريغ جدول{' '}
+              إعادة البدء الكامل هي الملاذ الأخير: خذ نسخة احتياطية من قاعدة البيانات أولًا، لأن تفريغ جدول{' '}
               <code className="rounded bg-slate-100 px-1.5 py-0.5">admin_users</code> يحذف كل حسابات الإدارة مع رمز المرور
               وخطوة التحقق الثانية وربط حساب Google. ثم أفرغ هذا الجدول من phpMyAdmin وشغّل{' '}
               <code className="rounded bg-slate-100 px-1.5 py-0.5">api/setup-admin.php</code> من جديد. الصفحة تطلب{' '}
@@ -905,7 +905,7 @@ export default function Settings() {
         <p className="mt-2">
           {tx(
             'Product photos are uploaded one file at a time with the photo uploader in the admin: PNG, JPEG or WebP, up to 10 MB. The file is saved exactly as sent, with no resizing or re-encoding, and the product is pointed at the new path, for example /images/products/name.jpg. Brand logos and hero slides are stored in the database and are uploaded on the Brands and Slides tabs.',
-            'ترفع صور المنتجات ملفاً تلو الآخر من أداة رفع الصور في لوحة الإدارة: PNG أو JPEG أو WebP، بحد أقصى 10 ميغابايت. يُحفظ الملف كما أُرسل تماماً، دون تصغير أو إعادة ترميز، ويُربط المنتج بالمسار الجديد، مثل /images/products/name.jpg. شعارات العلامات التجارية وشرائح الصفحة الرئيسية تُخزَّن في قاعدة البيانات، وتُرفع من تبويبي العلامات التجارية والشرائح.',
+            'ترفع صور المنتجات ملفًا تلو الآخر من أداة رفع الصور في لوحة الإدارة: PNG أو JPEG أو WebP، بحد أقصى 10 ميغابايت. يُحفظ الملف كما أُرسل تمامًا، دون تصغير أو إعادة ترميز، ويُربط المنتج بالمسار الجديد، مثل /images/products/name.jpg. شعارات العلامات التجارية وشرائح الصفحة الرئيسية تُخزَّن في قاعدة البيانات، وتُرفع من تبويبي العلامات التجارية والشرائح.',
           )}
         </p>
       </div>

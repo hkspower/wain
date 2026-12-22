@@ -41,14 +41,14 @@ const COPY = {
     en: 'Write the price in figures with a dot before the fils, like 12.500 (up to three decimals, no thousands separator).',
     ar: 'اكتب السعر بالأرقام مع نقطة قبل الفلس، مثل 12.500 (حتى ثلاث خانات عشرية، دون فاصل للآلاف).',
   },
-  priceZero: { en: 'Enter a price greater than zero.', ar: 'أدخل سعراً أكبر من صفر.' },
+  priceZero: { en: 'Enter a price greater than zero.', ar: 'أدخل سعرًا أكبر من صفر.' },
   salePriceFormat: {
     en: 'The sale price must be figures with a dot before the fils, like 9.500 (up to three decimals), or left empty.',
-    ar: 'يجب أن يكون سعر التخفيض أرقاماً مع نقطة قبل الفلس، مثل 9.500 (حتى ثلاث خانات عشرية)، أو يُترك فارغاً.',
+    ar: 'يجب أن يكون سعر التخفيض أرقامًا مع نقطة قبل الفلس، مثل 9.500 (حتى ثلاث خانات عشرية)، أو يُترك فارغًا.',
   },
   salePriceZero: {
     en: 'The sale price must be above zero, or left empty.',
-    ar: 'يجب أن يكون سعر التخفيض أكبر من صفر، أو يُترك فارغاً.',
+    ar: 'يجب أن يكون سعر التخفيض أكبر من صفر، أو يُترك فارغًا.',
   },
   slugChanging: {
     en: 'Changing the web name moves this product to a new address. Old links, shared links and search results stop opening, and a cart that still has the old name is refused at checkout.',

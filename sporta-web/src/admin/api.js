@@ -137,13 +137,13 @@ export async function setFulfilment(orderId, status) {
   // back as unfulfilled. Packed keeps it.
   if (m.includes('cod_hold_expired')) return { error: say(
     'This cash order is past its hold, so it cannot go back as unfulfilled: the sweeper would cancel it again. Mark it packed instead.',
-    'انتهت مهلة حجز هذا الطلب النقدي، لذلك لا يمكن إعادته إلى "غير منفّذ"، لأن المنظّف سيلغيه من جديد. ضع عليه علامة "مُعبّأ" بدلاً من ذلك.',
+    'انتهت مهلة حجز هذا الطلب النقدي، لذلك لا يمكن إعادته إلى "غير منفّذ"، لأن المنظّف سيلغيه من جديد. ضع عليه علامة "مُعبّأ" بدلًا من ذلك.',
   ) }
   // A card order the bank has not confirmed cannot leave the shop: admin.php
   // refuses it until the payment is recorded on the order.
   if (m.includes('payment_required_before_dispatch')) return { error: say(
     'This card order is not paid yet, so it cannot be marked shipped or delivered. Record the payment on the order first, with the payment ID from the KNET portal.',
-    'طلب البطاقة هذا غير مدفوع بعد، لذلك لا يمكن تعليمه مشحوناً أو مُسلَّماً. سجّل الدفعة على الطلب أولاً، بمعرّف الدفع من بوابة KNET.',
+    'طلب البطاقة هذا غير مدفوع بعد، لذلك لا يمكن تعليمه مشحونًا أو مُسلَّمًا. سجّل الدفعة على الطلب أولًا، بمعرّف الدفع من بوابة KNET.',
   ) }
   // A payment refunded or voided is closed: putting the order back would ship
   // goods the customer has been paid back for.
@@ -165,7 +165,7 @@ export async function setCodPaid(orderId, paid = true) {
   const m = r.token ?? ''
   if (m.includes('not_a_cash_order')) return { error: say(
     'That is not a cash order — card payments are confirmed by the bank, not here.',
-    'هذا ليس طلباً نقدياً. مدفوعات البطاقة يؤكدها البنك، وليس من هذه الشاشة.',
+    'هذا ليس طلبًا نقديًا. مدفوعات البطاقة يؤكدها البنك، وليس من هذه الشاشة.',
   ) }
   if (m.includes('order_not_pending')) return { error: say(
     'Only a pending cash order can be marked paid.',
@@ -182,7 +182,7 @@ export async function setCodPaid(orderId, paid = true) {
   // A cancelled order holds no garment, so it cannot be paid for as a sale.
   if (m.includes('order_cancelled')) return { error: say(
     'This order is cancelled, so it cannot be marked paid. Put it back on first.',
-    'هذا الطلب ملغى، لذلك لا يمكن تعليمه مدفوعاً. أعده إلى النشط أولاً.',
+    'هذا الطلب ملغى، لذلك لا يمكن تعليمه مدفوعًا. أعده إلى النشط أولًا.',
   ) }
   return r
 }
@@ -199,12 +199,12 @@ export async function settleCard(orderId, bankReference) {
   if (m.includes('bank_reference_required')) {
     return { error: say(
       'Enter the payment ID exactly as the KNET portal shows it (at least 6 characters).',
-      'أدخل معرّف الدفع كما يظهر في بوابة KNET تماماً (6 أحرف على الأقل).',
+      'أدخل معرّف الدفع كما يظهر في بوابة KNET تمامًا (6 أحرف على الأقل).',
     ) }
   }
   if (m.includes('not_a_card_order')) return { error: say(
     'That is a cash order — use "Cash collected" instead.',
-    'هذا طلب نقدي. استخدم "Cash collected" بدلاً من ذلك.',
+    'هذا طلب نقدي. استخدم "Cash collected" بدلًا من ذلك.',
   ) }
   if (m.includes('order_already_paid')) return { error: say(
     'That order is already paid.',
@@ -217,7 +217,7 @@ export async function settleCard(orderId, bankReference) {
   // Cancelled by hand or by the sweeper: put it back first, then settle it.
   if (m.includes('order_cancelled')) return { error: say(
     'This order is cancelled, so the payment cannot be recorded here. Put the order back on first, then settle it.',
-    'هذا الطلب ملغى، لذلك لا يمكن تسجيل الدفعة هنا. أعد الطلب إلى النشط أولاً، ثم سجّل الدفعة.',
+    'هذا الطلب ملغى، لذلك لا يمكن تسجيل الدفعة هنا. أعد الطلب إلى النشط أولًا، ثم سجّل الدفعة.',
   ) }
   // A payment the owner refunded or voided is closed: settling it here would
   // put it back in revenue and mail "ship it".
@@ -270,7 +270,7 @@ function brandError(m = '') {
   if (s.includes('brand_in_use')) {
     return say(
       'Products still use this brand. Move or remove them first, or hide the brand instead.',
-      'ما زالت منتجات تستخدم هذه العلامة. انقلها أو احذفها أولاً، أو أخفِ العلامة بدلاً من ذلك.',
+      'ما زالت منتجات تستخدم هذه العلامة. انقلها أو احذفها أولًا، أو أخفِ العلامة بدلًا من ذلك.',
     )
   }
   if (s.includes('brand_not_found')) {
@@ -282,7 +282,7 @@ function brandError(m = '') {
   if (s.includes('logo_too_large') || s.includes('brands_logo_ck')) {
     return say(
       'That logo is too large or not a PNG/JPEG/WebP. Try a smaller image.',
-      'هذا الشعار كبير جداً أو ليس بصيغة PNG أو JPEG أو WebP. جرّب صورة أصغر.',
+      'هذا الشعار كبير جدًا أو ليس بصيغة PNG أو JPEG أو WebP. جرّب صورة أصغر.',
     )
   }
   if (s.includes('logo_bad_format') || s.includes('logo_not_an_image')) {
@@ -300,7 +300,7 @@ function brandError(m = '') {
   if (s.includes('missing_name_en') || s.includes('missing_name_ar')) {
     return say(
       'Both the English and Arabic names are required.',
-      'الاسمان بالإنجليزية وبالعربية مطلوبان معاً.',
+      'الاسمان بالإنجليزية وبالعربية مطلوبان معًا.',
     )
   }
   if (s.includes('invalid_slug') || s.includes('brands_slug_ck')) {
@@ -314,7 +314,7 @@ function brandError(m = '') {
   if (s.includes('brand_slug_too_long')) {
     return say(
       'That web name is too long for the products that use this brand. Use a shorter one.',
-      'اسم الموقع هذا طويل جداً على المنتجات التي تستخدم هذه العلامة. استخدم اسماً أقصر.',
+      'اسم الموقع هذا طويل جدًا على المنتجات التي تستخدم هذه العلامة. استخدم اسمًا أقصر.',
     )
   }
   return ''
@@ -448,7 +448,7 @@ export async function saveProduct(product) {
   ) }
   if (m.includes('invalid_price')) return { error: say(
     'Enter a price greater than zero.',
-    'أدخل سعراً أكبر من صفر.',
+    'أدخل سعرًا أكبر من صفر.',
   ) }
   if (m.includes('invalid_slug')) return { error: say(
     'The web name may only contain letters, numbers and dashes.',
@@ -456,13 +456,13 @@ export async function saveProduct(product) {
   ) }
   if (m.includes('missing_name')) return { error: say(
     'Both the English and Arabic names are required.',
-    'الاسمان بالإنجليزية وبالعربية مطلوبان معاً.',
+    'الاسمان بالإنجليزية وبالعربية مطلوبان معًا.',
   ) }
   // The server compares the sale with the price it stores, so a sale at or
   // above the price is refused rather than saved and ignored.
   if (m.includes('sale_not_lower')) return { error: say(
     'The sale price must be lower than the price. Leave the sale price empty to take the product off sale.',
-    'يجب أن يكون سعر التخفيض أقل من السعر. اترك حقل سعر التخفيض فارغاً لإيقاف التخفيض.',
+    'يجب أن يكون سعر التخفيض أقل من السعر. اترك حقل سعر التخفيض فارغًا لإيقاف التخفيض.',
   ) }
   if (m.includes('sale_dates_backwards')) return { error: say(
     'The sale ends before it starts. Check the sale start and end dates.',
@@ -470,17 +470,17 @@ export async function saveProduct(product) {
   ) }
   if (m.includes('unknown_brand')) return { error: say(
     'That brand is not in the Brands list. Pick one from the list, or leave the brand empty.',
-    'هذه العلامة غير موجودة في قائمة العلامات. اختر علامة من القائمة، أو اترك حقل العلامة فارغاً.',
+    'هذه العلامة غير موجودة في قائمة العلامات. اختر علامة من القائمة، أو اترك حقل العلامة فارغًا.',
   ) }
   if (m.includes('brand_slug_too_long')) return { error: say(
     "The brand's web name is too long to put on a product. Shorten it under Brands.",
-    'اسم الموقع لهذه العلامة طويل جداً ليُوضع على المنتج. اختصره من قسم العلامات.',
+    'اسم الموقع لهذه العلامة طويل جدًا ليُوضع على المنتج. اختصره من قسم العلامات.',
   ) }
   // The sale price is read as money: a number above zero with at most three
   // decimals (store_product_money). Empty is not an error: it takes the sale off.
   if (m.includes('invalid_sale_price')) return { error: say(
     'The sale price must be a number greater than zero, with at most three decimals. Leave it empty to take the product off sale.',
-    'يجب أن يكون سعر التخفيض رقماً أكبر من صفر، وبثلاث منازل عشرية كحد أقصى. اترك الحقل فارغاً لإيقاف التخفيض.',
+    'يجب أن يكون سعر التخفيض رقمًا أكبر من صفر، وبثلاث منازل عشرية كحد أقصى. اترك الحقل فارغًا لإيقاف التخفيض.',
   ) }
   // The sale start and end (store_datetime) must read as a date and a time.
   if (m.includes('invalid_date')) return { error: say(
@@ -490,7 +490,7 @@ export async function saveProduct(product) {
   // invalid_featured_sort is checked before invalid_featured, which is its prefix.
   if (m.includes('invalid_featured_sort')) return { error: say(
     'The featured order must be a whole number from 0 to 100,000.',
-    'ترتيب الظهور في المنتجات المميزة يجب أن يكون رقماً صحيحاً من 0 إلى 100,000.',
+    'ترتيب الظهور في المنتجات المميزة يجب أن يكون رقمًا صحيحًا من 0 إلى 100,000.',
   ) }
   if (m.includes('invalid_featured')) return { error: say(
     'The featured setting could not be read. Reload the page and try again.',
@@ -499,12 +499,12 @@ export async function saveProduct(product) {
   // A product may open a new category, but its name is capped at 40 characters (admin.php).
   if (m.includes('too_long_category')) return { error: say(
     'A category name can be at most 40 characters. Shorten it, or pick a category the shop already uses.',
-    'اسم الفئة يمكن أن يكون 40 حرفاً كحد أقصى. اختصره، أو اختر فئة يستخدمها المتجر.',
+    'اسم الفئة يمكن أن يكون 40 حرفًا كحد أقصى. اختصره، أو اختر فئة يستخدمها المتجر.',
   ) }
   // Photos are paths on this site (store.php): a link to another host is refused.
   if (m.includes('invalid_link')) return { error: say(
     'A photo link must be a path on this site, like /photos/jacket.jpg. Links to other sites are not allowed.',
-    'رابط الصورة يجب أن يكون مساراً على هذا الموقع، مثل /photos/jacket.jpg. الروابط إلى مواقع أخرى غير مسموحة.',
+    'رابط الصورة يجب أن يكون مسارًا على هذا الموقع، مثل /photos/jacket.jpg. الروابط إلى مواقع أخرى غير مسموحة.',
   ) }
   return r
 }
@@ -537,7 +537,7 @@ export async function setStock(sku, stock) {
   ) }
   if (m.includes('stock_must_be_whole_number')) return { error: say(
     'Stock must be a whole number.',
-    'يجب أن يكون المخزون رقماً صحيحاً.',
+    'يجب أن يكون المخزون رقمًا صحيحًا.',
   ) }
   if (m.includes('sku_not_found')) return { error: say(
     'That item code is not in the inventory — refresh.',
@@ -579,17 +579,17 @@ export async function saveSlide(slide) {
   ) }
   if (m.includes('logo_too_large')) return { error: say(
     'That image is too large even after downscaling. Try a smaller one.',
-    'هذه الصورة كبيرة جداً حتى بعد تصغيرها. جرّب صورة أصغر.',
+    'هذه الصورة كبيرة جدًا حتى بعد تصغيرها. جرّب صورة أصغر.',
   ) }
   if (m.includes('logo_bad_format') || m.includes('logo_not_an_image')) {
     return { error: say(
       'That file is not a PNG, JPEG or WebP image. (SVG is refused — it can carry script.)',
-      'هذا الملف ليس صورة PNG أو JPEG أو WebP. (صيغة SVG مرفوضة لأنها قد تحمل نصاً برمجياً.)',
+      'هذا الملف ليس صورة PNG أو JPEG أو WebP. (صيغة SVG مرفوضة لأنها قد تحمل نصًا برمجيًا.)',
     ) }
   }
   if (m.includes('invalid_link')) return { error: say(
     'The button link must be a path on this site, like /shop.',
-    'رابط الزر يجب أن يكون مساراً على هذا الموقع، مثل /shop.',
+    'رابط الزر يجب أن يكون مسارًا على هذا الموقع، مثل /shop.',
   ) }
   return r
 }
@@ -604,18 +604,18 @@ export async function saveSettings(name, value) {
   if (m.includes('invalid_link')) {
     return { error: say(
       'The link must be a path on this site, like /shop.',
-      'الرابط يجب أن يكون مساراً على هذا الموقع، مثل /shop.',
+      'الرابط يجب أن يكون مسارًا على هذا الموقع، مثل /shop.',
     ) }
   }
   // Only the promo bar sends these (name 'promo_bar', admin.php). The server
   // refuses a bar switched on without both texts, and one that ends before it starts.
   if (m.includes('topbar_text_required')) return { error: say(
     'The bar cannot be switched on until both its English and Arabic texts are filled in.',
-    'لا يمكن تفعيل شريط الإعلان قبل ملء نصيه بالإنجليزية والعربية معاً.',
+    'لا يمكن تفعيل شريط الإعلان قبل ملء نصيه بالإنجليزية والعربية معًا.',
   ) }
   if (m.includes('too_long_topbar_text')) return { error: say(
     'The bar text is too long. Use at most 160 characters in each language.',
-    'نص الشريط طويل جداً. استخدم 160 حرفاً كحد أقصى في كل لغة.',
+    'نص الشريط طويل جدًا. استخدم 160 حرفًا كحد أقصى في كل لغة.',
   ) }
   if (m.includes('invalid_topbar_schedule')) return { error: say(
     'The bar must end after it starts. Check its start and end dates.',
@@ -647,7 +647,7 @@ export async function saveDiscount(d) {
   ) }
   if (m.includes('invalid_code')) return { error: say(
     'A code needs 3–24 letters or numbers.',
-    'الكود يحتاج إلى ما بين 3 و24 حرفاً أو رقماً.',
+    'الكود يحتاج إلى ما بين 3 و24 حرفًا أو رقمًا.',
   ) }
   if (m.includes('invalid_percent')) return { error: say(
     'A percentage must be between 1 and 90.',
@@ -655,7 +655,7 @@ export async function saveDiscount(d) {
   ) }
   if (m.includes('invalid_amount')) return { error: say(
     'Enter an amount greater than zero.',
-    'أدخل مبلغاً أكبر من صفر.',
+    'أدخل مبلغًا أكبر من صفر.',
   ) }
   if (m.includes('sale_dates_backwards')) return { error: say(
     'The end date is before the start date.',
@@ -663,7 +663,7 @@ export async function saveDiscount(d) {
   ) }
   if (m.includes('missing_label')) return { error: say(
     'Give it a name — the customer sees it at checkout.',
-    'أعطِه اسماً، فالعميل يراه عند الدفع.',
+    'أعطِه اسمًا، فالعميل يراه عند الدفع.',
   ) }
   if (m.includes('invalid_date')) return { error: say(
     'Check the dates.',
@@ -672,12 +672,12 @@ export async function saveDiscount(d) {
   // The label is 2 to 80 characters (admin.php, store_text); missing_label is above.
   if (m.includes('too_long_label')) return { error: say(
     'The name is too long. Use at most 80 characters: the customer sees it at checkout.',
-    'الاسم طويل جداً. استخدم 80 حرفاً كحد أقصى، فالعميل يراه عند الدفع.',
+    'الاسم طويل جدًا. استخدم 80 حرفًا كحد أقصى، فالعميل يراه عند الدفع.',
   ) }
   // A discount names a category no product carries, it would never apply (store_admin_category).
   if (m.includes('unknown_category')) return { error: say(
     'No product is in that category, so the rule would never apply. Pick a category the shop already uses, or leave it empty.',
-    'لا يوجد أي منتج في هذه الفئة، لذلك لن تُطبَّق القاعدة أبداً. اختر فئة يستخدمها المتجر، أو اترك الحقل فارغاً.',
+    'لا يوجد أي منتج في هذه الفئة، لذلك لن تُطبَّق القاعدة أبدًا. اختر فئة يستخدمها المتجر، أو اترك الحقل فارغًا.',
   ) }
   return r
 }
@@ -690,7 +690,7 @@ export async function deleteDiscount(id) {
   if ((r.token ?? '').includes('discount_in_use')) {
     return { error: say(
       'Orders were placed with this code, so it cannot be deleted. Switch it off instead.',
-      'وُضعت طلبات بهذا الكود، لذلك لا يمكن حذفه. أوقفه بدلاً من ذلك.',
+      'وُضعت طلبات بهذا الكود، لذلك لا يمكن حذفه. أوقفه بدلًا من ذلك.',
     ) }
   }
   return r

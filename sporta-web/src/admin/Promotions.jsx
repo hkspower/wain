@@ -132,7 +132,7 @@ export default function Promotions() {
           <p className="mt-0.5 text-sm text-slate-500">
             {tx(
               'Seen on every page, in both languages. Showing the bar needs both lines filled in.',
-              'يظهر في كل صفحة بالعربية والإنجليزية. إظهار الشريط يتطلب ملء النصين معاً.',
+              'يظهر في كل صفحة بالعربية والإنجليزية. إظهار الشريط يتطلب ملء النصين معًا.',
             )}
           </p>
 
@@ -333,7 +333,7 @@ function SaleButton({ p, onPatch }) {
       <button onClick={() => setOpen(false)} className="px-1 text-xs text-slate-500">Cancel</button>
       {!hasPrice && (
         <span className="basis-full text-xs text-amber-800">
-          {tx('Type the sale price first.', 'اكتب سعر التخفيض أولاً.')}
+          {tx('Type the sale price first.', 'اكتب سعر التخفيض أولًا.')}
         </span>
       )}
     </span>

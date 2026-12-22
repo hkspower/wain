@@ -37,7 +37,7 @@ const COPY = {
   passcodeLabel: { ar: 'رمز المرور المكوّن من ستة أرقام', en: 'Six-digit passcode' },
   unlock: { ar: 'فتح', en: 'Unlock' },
   unlocking: { ar: 'جارٍ الفتح…', en: 'Unlocking…' },
-  usePasswordInstead: { ar: 'استخدم كلمة المرور بدلاً من ذلك', en: 'Use my password instead' },
+  usePasswordInstead: { ar: 'استخدم كلمة المرور بدلًا من ذلك', en: 'Use my password instead' },
   // The second step for an account with two-step sign-in (an authenticator code). The server answers the password with 202
   // need_code, then takes the code at login_code.
   codeTitle: { ar: 'رمز التحقق', en: 'Verification code' },

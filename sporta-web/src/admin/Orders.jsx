@@ -82,9 +82,9 @@ const FUL_CONFIRM = {
 // cash mark on a cancelled order, and a card settlement on a cancelled,
 // refunded or voided one, so offering the button only invites a refusal.
 const CLOSED_REASON = {
-  refunded: 'Refunded: the payment was returned to the customer, so it cannot be confirmed as paid. / مُستردّ: أُعيد المبلغ إلى العميل، لذلك لا يمكن تأكيده مدفوعاً.',
-  voided: 'Voided: this payment was closed, so it cannot be confirmed as paid. / مُلغى: أُغلق هذا الدفع، لذلك لا يمكن تأكيده مدفوعاً.',
-  cancelled: 'Cancelled: the order is closed, so its payment cannot be confirmed. Move fulfilment off cancelled first to reopen it. / ملغى: الطلب مغلق، لذلك لا يمكن تأكيد دفعه. غيّر حالة التنفيذ عن “ملغى” لإعادته أولاً.',
+  refunded: 'Refunded: the payment was returned to the customer, so it cannot be confirmed as paid. / مُستردّ: أُعيد المبلغ إلى العميل، لذلك لا يمكن تأكيده مدفوعًا.',
+  voided: 'Voided: this payment was closed, so it cannot be confirmed as paid. / مُلغى: أُغلق هذا الدفع، لذلك لا يمكن تأكيده مدفوعًا.',
+  cancelled: 'Cancelled: the order is closed, so its payment cannot be confirmed. Move fulfilment off cancelled first to reopen it. / ملغى: الطلب مغلق، لذلك لا يمكن تأكيد دفعه. غيّر حالة التنفيذ عن “ملغى” لإعادته أولًا.',
 }
 
 export default function Orders({ initialPayment = 'all' }) {
@@ -203,7 +203,7 @@ export default function Orders({ initialPayment = 'all' }) {
           There may be more. This list cannot page yet, so Export CSV is off: a sheet with orders missing
           would look complete. Narrow the filter or the search to reach the rest.
           <span className="mt-1 block" dir="rtl" lang="ar">
-            قد توجد طلبات أخرى. القائمة لا تُقسَّم إلى صفحات بعد، لذلك أُوقف تصدير CSV حتى لا يبدو ملف ناقص كاملاً.
+            قد توجد طلبات أخرى. القائمة لا تُقسَّم إلى صفحات بعد، لذلك أُوقف تصدير CSV حتى لا يبدو ملف ناقص كاملًا.
             ضيّق الفلتر أو البحث للوصول إلى البقية.
           </span>
         </Notice>
@@ -464,7 +464,7 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
     // Marking cash collected is what moves the money into the books, and undoing
     // it moves it back out. Both are one tap, so both ask first.
     if (!window.confirm(paid
-      ? `Mark ${kwd(order.amount)} as collected in cash? The order is recorded as paid. / تأكيد تحصيل ${kwd(order.amount)} نقداً؟ سيُسجَّل الطلب مدفوعاً.`
+      ? `Mark ${kwd(order.amount)} as collected in cash? The order is recorded as paid. / تأكيد تحصيل ${kwd(order.amount)} نقدًا؟ سيُسجَّل الطلب مدفوعًا.`
       : 'Undo: record that the cash was not collected? / تراجع: تسجيل أن النقد لم يُحصَّل؟')) return
     setBusy(true); setErr('')
     const r = await setCodPaid(order.id, paid)
@@ -732,7 +732,7 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
                 )}
                 {phoneEdited && (
                   <p className="mt-2 text-xs text-slate-500">
-                    Blocks the number saved on this order. Save the details first to block a changed number. / يُحظر الرقم المحفوظ على هذا الطلب. احفظ التفاصيل أولاً لحظر رقم معدّل.
+                    Blocks the number saved on this order. Save the details first to block a changed number. / يُحظر الرقم المحفوظ على هذا الطلب. احفظ التفاصيل أولًا لحظر رقم معدّل.
                   </p>
                 )}
               </div>
