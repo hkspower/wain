@@ -159,6 +159,7 @@ export async function startMockAdmin({ distDir }) {
         paid_today: 1, revenue_today: '9.000', paid_7d: 4, revenue_7d: '38.000', cod_awaiting_count: 2, cod_awaiting_amount: '13.000' })
     }
     if (r === 'revenue') return json(res, 200, Array.from({ length: 14 }, (_, i) => ({ day: `2026-10-${String(17 + i).padStart(2, '0')}`, revenue: String(5 + ((i * 7) % 23)) })))
+    if (r === 'instagram') return json(res, 200, { connected: false, broken: false, username: '', key_until: null, on: false, days: [0, 2, 4], time: '20:00', stalled: false, posts: [], products: [], next_time: '2026-12-24T17:00:00Z' })
     if (r === 'slides') return json(res, 200, { slides: [], hero: { speed_ms: 6500, shuffle: false, size: 'tall', autoplay: true } })
     if (['orders', 'items', 'products_state', 'products_all', 'variants', 'brands', 'discounts', 'blocked'].includes(r)) return json(res, 200, [])
     return json(res, 404, { error: 'unknown_route' })

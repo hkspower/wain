@@ -151,10 +151,11 @@ const SCREENS = [
   ['slides', 'Slides', 'Home slides', 'click'],
   ['promos', 'Promotions', 'Promotions', 'click'],
   ['discounts', 'Discounts', 'Discounts', 'click'],
+  ['instagram', 'Instagram', 'Instagram', 'click'],
   ['stock', 'Inventory', 'Inventory', 'click'],
   ['settings', 'Settings', 'Settings', 'click'],
 ]
-const CHUNK_OF = { overview: 'Overview', orders: 'Orders', profiles: 'Profiles', catalog: 'Catalog', brands: 'Brands', slides: 'Slides', promos: 'Promotions', discounts: 'Discounts', stock: 'Inventory', settings: 'Settings' }
+const CHUNK_OF = { overview: 'Overview', orders: 'Orders', profiles: 'Profiles', catalog: 'Catalog', brands: 'Brands', slides: 'Slides', promos: 'Promotions', discounts: 'Discounts', instagram: 'Instagram', stock: 'Inventory', settings: 'Settings' }
 const SCREEN_CHUNKS = Object.values(CHUNK_OF)
 const byName = (chunks, name) => Object.values(chunks).filter((c) => c.name === name)
 

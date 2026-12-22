@@ -167,6 +167,7 @@
     "test:account-1120": "node scripts/account-1120-test.mjs",
     "test:whatsapp-ai": "node scripts/whatsapp-ai-test.mjs",
     "test:instagram": "node scripts/instagram-test.mjs",
+    "test:admin-instagram": "node scripts/admin-instagram-test.mjs",
     "test:account-page": "node scripts/account-page-test.mjs",
     "test:grid-style": "node scripts/grid-style-test.mjs",
     "test:admin-css-full": "node scripts/admin-css-full-test.mjs",

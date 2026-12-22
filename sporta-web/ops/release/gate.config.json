@@ -360,6 +360,7 @@
       "account-page",
       "whatsapp-ai",
       "instagram",
+      "admin-instagram",
       "app-feel-1220",
       "brand-plate-1220",
       "tile-label-1211",
@@ -2408,6 +2409,26 @@
         "dropin/php-store/admin.php",
         "dropin/php-store/api.php",
         "scripts/instagram-test.mjs"
+      ]
+    },
+    {
+      "name": "admin-instagram",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 36,
+      "parse": "auto",
+      "measuredSec": 25,
+      "quick": false,
+      "note": "builds the admin into a folder of its own; private MariaDB and PHP (race-rig) and a stand-in for Meta",
+      "triggers": [
+        "src/admin/Instagram.jsx",
+        "src/admin/lib/instagramPicture.js",
+        "src/admin/api.js",
+        "src/admin/AdminApp.jsx",
+        "src/admin/useDialog.js",
+        "dropin/php-store/instagram.php",
+        "scripts/admin-instagram-test.mjs"
       ]
     },
     {

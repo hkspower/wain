@@ -31,6 +31,7 @@ const IG_IMAGE_CHARS = 1400000;     // of base64, about 1 MB of picture (Meta ta
 const IG_BODY = 15728640;
 const IG_KEY_DAY = 90000;           // Meta renews a key that is at least a day old
 const IG_KEY_WEEK = 604800;
+const IG_STALL = 1200;              // the cron runs every five minutes; twenty without it and the screen says so
 const IG_KEEP = 2592000;            // a month after a post went out only its first picture stays here (the list shows it)
 
 // ------------------------------------------------------------------ settings
@@ -50,6 +51,7 @@ function ig_settings(PDO $db, array $cfg): array
         'key_at'    => (int) ($row['key_at'] ?? 0),             // when it was given or last renewed
         'key_until' => (int) ($row['key_until'] ?? 0),          // 0 until Meta has said
         'key_tried' => (int) ($row['key_tried'] ?? 0),
+        'run_at'    => (int) ($row['run_at'] ?? 0),             // when the cron last looked
         'days'      => $days ?: IG_DAYS,
         'time'      => preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $str('time')) === 1 ? $str('time') : IG_TIME,
         'api'       => rtrim((string) ($cfg['instagram_api_base'] ?? IG_API), '/'),
@@ -217,6 +219,8 @@ function ig_view(PDO $db, array $cfg): array
         'connected' => $s['token'] !== '' && !$s['broken'], 'broken' => $s['broken'], 'username' => $s['username'],
         'key_until' => $s['key_until'] > 0 ? gmdate('Y-m-d\TH:i:s\Z', $s['key_until']) : null,
         'on' => $s['on'], 'days' => $s['days'], 'time' => $s['time'], 'posts' => $posts,
+        // The host's timer is set up by hand; without it approved posts would wait for ever and nothing would say why.
+        'stalled' => $s['on'] && $s['token'] !== '' && max($s['run_at'], $s['key_at']) < time() - IG_STALL,
         'products' => array_values($products), 'next_time' => $iso(ig_next_slot($db, $s)),
     ];
 }
@@ -507,6 +511,7 @@ function ig_run(PDO $db, array $cfg): array
     if ((string) $lock->fetchColumn() !== '1') return ['result' => 'busy'];
     $s = ig_settings($db, $cfg);
     if ($s['token'] === '') return ['result' => 'not_connected'];
+    ig_patch($db, ['run_at' => time()]);
     $s = ig_renew($db, $cfg, $s);
     if ($s['broken']) return ['result' => 'reconnect'];
 

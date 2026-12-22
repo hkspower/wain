@@ -108,6 +108,38 @@ export const fetchWhatsappAi = () => wa('whatsapp_ai')
 export const saveWhatsappAi = (form) => wa('whatsapp_ai_save', form)
 export const testWhatsappAi = () => wa('whatsapp_ai_test', {})
 
+// Instagram auto-post (instagram.php). Every answer is the whole screen; the account's key goes one way and never comes back.
+const IG_ERRORS = {
+  invalid_token: ['That key is not complete. Copy all of it.', 'المفتاح غير مكتمل. انسخه كاملًا.'],
+  not_connected: ['Connect the account first.', 'اربط الحساب أولًا.'],
+  invalid_days: ['Choose at least one day.', 'اختر يومًا واحدًا على الأقل.'],
+  invalid_time: ['Choose a time that has not passed.', 'اختر وقتًا لم يمضِ بعد.'],
+  picture_needed: ['Add a picture.', 'أضف صورة.'],
+  too_many_pictures: ['Instagram takes at most 10 pictures in a post, and one in a story.', 'يقبل إنستغرام 10 صور كحد أقصى في المنشور، وصورة واحدة في القصة.'],
+  invalid_picture: ['That file is not a picture Instagram takes.', 'هذا الملف ليس صورة يقبلها إنستغرام.'],
+  picture_too_large: ['One picture is too large. Choose a smaller one.', 'إحدى الصور كبيرة جدًا. اختر صورة أصغر.'],
+  request_too_large: ['The pictures are too large together. Use fewer.', 'الصور كبيرة جدًا مجتمعة. قلّل عددها.'],
+  picture_size: ['One picture is too small for Instagram.', 'إحدى الصور صغيرة على إنستغرام.'],
+  picture_shape: ['One picture is too tall or too wide for a post.', 'إحدى الصور أطول أو أعرض مما يقبله المنشور.'],
+  story_shape: ['A story picture fills a phone screen (9:16).', 'صورة القصة تملأ شاشة الهاتف (9:16).'],
+  mixed_shapes: ['All pictures of one post must have the same shape.', 'يجب أن تكون صور المنشور الواحد بالأبعاد نفسها.'],
+  caption_too_long: ['The text is longer than the 2,200 characters Instagram takes.', 'النص أطول من 2200 حرف، وهو حد إنستغرام.'],
+  too_long_caption: ['The text is longer than the 2,200 characters Instagram takes.', 'النص أطول من 2200 حرف، وهو حد إنستغرام.'],
+  too_many_hashtags: ['Instagram takes at most 30 hashtags.', 'يقبل إنستغرام 30 وسمًا كحد أقصى.'],
+  too_many_mentions: ['Instagram takes at most 20 mentions.', 'يقبل إنستغرام 20 إشارة كحد أقصى.'],
+  invalid_products: ['Check the products, prices and sizes of this post.', 'راجع المنتجات والأسعار والمقاسات في هذا المنشور.'],
+  not_true: ['The picture says something that is no longer true, so it cannot be approved.', 'في الصورة معلومة لم تعد صحيحة، لذلك لا يمكن اعتمادها.'],
+  changed: ['This post changed a moment ago. The list is up to date again: look at it and try once more.', 'تغيّر هذا المنشور قبل لحظات. القائمة محدّثة الآن، راجعها ثم حاول من جديد.'],
+}
+async function ig(route, body) {
+  const r = await php(route, body === undefined ? undefined : { method: 'POST', body })
+  if (r.data?.posts) return { ...r.data, posts: r.data.posts.map((p) => ({ ...p, images: p.images.map((i) => ({ ...i, src: `${phpBase()}/${i.src}` })) })) }
+  if (r.data) return r.data
+  return IG_ERRORS[r.token] ? { ...r, error: say(...IG_ERRORS[r.token]) } : r
+}
+export const fetchInstagram = () => ig('instagram')
+export const instagramAction = (name, body) => ig(`instagram_${name}`, body)
+
 export async function fetchAhedCost() {
   const r = await php('ahed_cost')
   return r.data ? r.data : r

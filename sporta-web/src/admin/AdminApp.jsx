@@ -3,7 +3,7 @@ import { useAdminMeta } from './useAdminMeta'
 import ScreenHost from './ScreenHost'
 import { loadScreen, warmAllScreens, warmProps } from './screens'
 import { IconGrid, IconHome, IconMegaphone, IconPercent, IconSliders, IconTag, IconUsers } from './icons'
-import { IconBag, IconBox, IconImage } from '../components/icons'
+import { IconBag, IconBox, IconImage, IconInstagram } from '../components/icons'
 import { phpAdmin, phpBase } from '../lib/backend'
 import { useLang } from '../i18n/LanguageContext'
 // Admin-only styles. Imported here so they ship with the /backends chunk and
@@ -744,6 +744,7 @@ const ADMIN_TABS = [
   { id: 'slides', group: 'marketing', label: { ar: 'الشرائح', en: 'Slides' }, Icon: IconImage },
   { id: 'promos', group: 'marketing', label: { ar: 'العروض', en: 'Promotions' }, Icon: IconMegaphone },
   { id: 'discounts', group: 'marketing', label: { ar: 'الخصومات', en: 'Discounts' }, Icon: IconPercent },
+  { id: 'instagram', group: 'marketing', label: { ar: 'إنستغرام', en: 'Instagram' }, Icon: IconInstagram },
   { id: 'settings', group: 'store', label: { ar: 'الإعدادات', en: 'Settings' }, Icon: IconSliders },
 ]
 // The menu's group headings, in Arabic and English like every other string.
