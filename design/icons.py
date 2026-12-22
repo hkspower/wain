@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Draw the site's icons: one family, made the way the line is made.
 
-The pages are a line with round stations, pills, soft fields and Cairo's round letters,
-so the icons are drawn the same way (owner's request, 2026-12-22, «make full icons
-improve»): one even line on a 24-unit grid, round ends, round corners, and a ring where
-the thing has a middle. The set before this one had the logo's cut corners and a heavy
-stroke, and beside round stations it read as noise.
+The pages are pills, soft cards, round discs and Cairo's round letters, so the icons are
+drawn the same way (owner's request, 2026-12-22, «make full icons improve»): one even
+line on a 24-unit grid, round ends, round corners, and a ring where the thing has a
+middle. The set before this one had the logo's cut corners and a heavy stroke, and it
+read as noise.
 
 An icon carries no weight of its own. A page gives it a size (`--s`) and its line comes
 out 1.75px on the screen whatever that size is, so the mark in a button and the mark in
-a station are drawn by the same hand. There is no small form to keep in step.
+a disc are drawn by the same hand. There is no small form to keep in step.
 
 Which icons a page carries is found, not listed: whatever it uses and nothing else. The
 company page used to ship seventeen that only other scripts read.
@@ -103,7 +103,7 @@ ICONS = {
     "code": path("M7.5 7l-5 5 5 5") + path("M16.5 7l5 5-5 5") + path("M13.7 4.5l-3.4 15"),
     "cloud": path("M7.2 19a4.7 4.7 0 0 1-.7-9.3 6 6 0 0 1 11.4 1.6A3.9 3.9 0 0 1 17.6 19Z"),
     "blocks": box(3.5, 3.5, 7, 7, 2) + box(13.5, 3.5, 7, 7, 2) + box(3.5, 13.5, 7, 7, 2) + ring(17, 17, 3.5),
-    # two stations and the line between them
+    # two points and the way between them
     "flow": ring(5, 6, 2.4) + ring(19, 18, 2.4) + path("M7.4 6h7.1a3 3 0 0 1 0 6h-5a3 3 0 0 0 0 6h7.1"),
     # ── moving about ──
     "menu": path("M4 6.5h16") + path("M4 12h16") + path("M12 17.5h8"),
@@ -117,6 +117,9 @@ ICONS = {
     # the van drives to the left, the way an order moves along its stops
     "delivery": path("M9.5 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-.3") + path("M14.8 17H9.2")
                 + path("M9.5 9H6.6a2 2 0 0 0-1.6.8l-2.1 2.8a2 2 0 0 0-.4 1.2v1.7A1.5 1.5 0 0 0 4 17h.8") + ring(7, 17.4, 2.2) + ring(17, 17.4, 2.2),
+    "chat": path(bubble(12.3, 11.7, 8.7, (3.6, 20.4), 158, 112)) + path("M8.6 10h7.4") + path("M8.6 13.6h4.8"),
+    "people": ring(9, 8, 3.3) + path("M3 19.6a6 6 0 0 1 12 0") + path("M15.4 4.9a3.3 3.3 0 0 1 0 6.2") + path("M17.6 14.2a6 6 0 0 1 3.4 5.4"),
+    "sliders": path("M4 7.5h8.2") + ring(14.8, 7.5, 2.6) + path("M17.4 7.5H20") + path("M4 16.5h2.6") + ring(9.2, 16.5, 2.6) + path("M11.8 16.5H20"),
     "plus": path("M12 5v14") + path("M5 12h14"),
     "check": path("M4.5 12.8l5 5L19.5 7"),
     "download": path("M12 4v11.5") + path("M7 10.6l5 5 5-5") + TRAY,
@@ -138,7 +141,7 @@ ICONS = {
 }
 
 # names a script puts together while the page runs, which no search of the text can see
-BUILT = {"nizam.html": {"whatsapp", "instagram", "mail"}}
+BUILT = {"nizam.html": {"whatsapp", "instagram", "mail"}, "nokhatha.html": {"blocks", "chart", "delivery", "report"}}
 START, END = "<!-- icons:start (design/icons.py) -->", "<!-- icons:end -->"
 
 

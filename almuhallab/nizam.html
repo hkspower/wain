@@ -118,19 +118,18 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
 
-    /* ═══════ shape: a pill, a field, a station, a card ═══════
-       Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
-       field with soft corners is filled in, a circle is a place on the line, and a
-       card holds what belongs together (owner's requests, the same day: «full border
-       improve», «create borders»). Every edge is 1.5px: black round what is pressed,
-       a mid grey round what is filled in, the clear grey of --border round a card. A
-       shape asks for what it wants through the variables and never declares a border,
-       a background or a radius of its own. */
-    nav.site a, .btn, input, select, .check, pre, .status, .ico, #toast,
-    .tiles, .table-wrap, .cards tr, .adder, .order, .soc, .sheet, .start, .merge, .flow, .verdict {
+    /* ═══════ shape: a pill, a field, a card, a disc ═══════
+       Design B, «اطلب» (chosen by the owner, 2026-12-22). What is pressed is a pill, what
+       is filled in is a field with soft corners, what belongs together stands in a card,
+       and a disc carries an icon. The figure a screen is for stands on the logo's black.
+       Every edge is 1.5px: black round what is pressed, a mid grey round what is filled in,
+       the clear grey of --border round a card. A shape asks for what it wants through the
+       variables and never declares a border, a background or a radius of its own. */
+    nav.site a, nav.tabs button, .btn, input, select, .check, pre, .status, .ico, #toast, .sum, .quick a,
+    .table-wrap, .cards tr, .adder, .order, .soc, .sheet, .rows, .start, .flow, .verdict, fieldset {
       --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, input, select, .check, pre, .status,
-    .tiles, .table-wrap, .cards tr, .adder, .order, .soc, .sheet, .start, .merge, .flow, .verdict {
+    nav.site a, nav.tabs button, .btn, input, select, .check, pre, .status, .sum, .quick a,
+    .table-wrap, .cards tr, .adder, .order, .soc, .sheet, .rows, .start, .flow, .verdict, fieldset {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn { --round: 999px; }
@@ -247,10 +246,9 @@
     h2.title { font-size: clamp(34px, 5vw, 52px); margin: 0 0 20px; }
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
-    .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
+    .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
     .note + .sheet, .note + .table-wrap { margin-top: 20px; }
-    .sub { font-size: var(--t-lead); margin: 0 0 24px; }
     .err, .hint { color: var(--danger); font-size: var(--t-small); font-weight: 600; margin: 0; }
     @media (max-width: 640px) {
       h2 { margin-top: 40px; }
@@ -274,16 +272,10 @@
     }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
     input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-    .tiles, .table-wrap, .adder, .order, .soc, .sheet, .start, .flow { --round: 20px; }
+    .table-wrap, .adder, .order, .soc, .sheet, .rows, .start, .flow { --round: 20px; }
     .order, .soc, .start { padding: var(--in); }
     .sheet { padding: 0 var(--in); }
     .sheet > * + * { border-top: 1px solid var(--viz-grid); }
-    .tiles { display: grid; gap: 1px; --fill: var(--viz-grid); overflow: hidden; }
-    .tile { min-width: 0; }
-    .tiles .tile { padding: 16px var(--in); background: var(--bg); }
-    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: var(--lh-head); font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; text-align: right; }
-    .tile .l { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
-    .tile .sub { max-width: none; margin: 0; font-size: var(--t-cap); line-height: var(--lh-text); unicode-bidi: plaintext; text-align: right; }
     .pos { color: var(--good); }
     .neg { color: var(--danger); }
     .table-wrap { overflow-x: auto; }
@@ -317,23 +309,51 @@
     footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
     footer a { display: inline-block; padding: 6px 4px; }
     footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
-    nav.tabs { --y: 24px; --half: .1; --pad: max(var(--side), calc((100% - var(--col)) / 2)); position: relative; display: flex; overflow-x: auto; padding: 0 var(--pad); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
-    nav.tabs::before { content: ""; position: absolute; top: calc(var(--y) - 3px); height: 6px; background: var(--sand-vivid); inset-inline: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--half)); }
-    nav.tabs button { position: relative; flex: 1; min-width: 0; min-height: 76px; padding: 42px 4px 8px; background: transparent; border: 0; color: var(--muted); font-size: var(--t-small); font-weight: 500; line-height: var(--lh-head); white-space: nowrap; }
-    nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    nav.tabs button.on { color: var(--text); font-weight: 700; }
-    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s var(--slow) var(--ease); }
-    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, var(--half))); width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start var(--slow) var(--ease); }
-    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
+    nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px max(var(--side), calc((100% - var(--col)) / 2)); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
+    nav.tabs button { --round: 999px; --edge: transparent; --fill: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; color: var(--muted); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
+    nav.tabs button.on { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--on-bar); font-weight: 700; }
+    nav.tabs button.on .ic { color: var(--sand-vivid); }
+    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) {
-      nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); }
+      nav.tabs button:not(.on):hover { --fill: var(--panel-2); color: var(--text); }
     }
+    @media (max-width: 760px) {
+      nav.tabs button { padding-inline: 12px; }
+    }
+    .plus { display: none; }
     @media (max-width: 640px) {
-      nav.tabs { --y: 20px; --pad: clamp(8px, 12.5vw - 32px, 16px); position: fixed; bottom: 0; inset-inline: 0; z-index: 30; overflow: visible; padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--viz-grid); }
-      nav.tabs button { min-height: 64px; padding: 36px 0 8px; font-size: 12px; }
+      nav.tabs { position: fixed; bottom: 0; inset-inline: 0; z-index: 30; gap: 0; overflow: visible; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); border-bottom: 0; border-top: 1px solid var(--border); -webkit-tap-highlight-color: transparent; }
+      nav.tabs button { --round: 14px; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 56px; padding: 6px 0; font-size: 12px; }
+      nav.tabs button.on { --edge: transparent; --fill: transparent; color: var(--text); font-weight: 800; }
+      nav.tabs button.on .ic { color: inherit; }
+      nav.tabs .ic { --s: 24; }
+      nav.tabs .wide { display: none; }
+      .plus { display: block; flex: 1 1 0; min-width: 0; }
+      .plus summary { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin: -26px auto 0; border: 4px solid var(--bg); --round: 50%; border-radius: var(--round); background: var(--sand-vivid); color: var(--tint-strong); cursor: pointer; list-style: none; }
+      .plus summary::-webkit-details-marker { display: none; }
+      .plus summary:focus-visible { outline: 3px solid var(--text); outline-offset: -1px; }
+      .plus summary .ic { --s: 28; transition: transform var(--fast) var(--ease); }
+      .plus[open] summary .ic { transform: rotate(45deg); }
+      .plus[open]::before { content: ""; position: fixed; inset: 0; background: rgba(0, 0, 0, .5); }
+      .plus .sheet { position: absolute; inset-inline: var(--side); bottom: calc(100% + 40px); }
+      .plus .sheet a { display: flex; align-items: center; gap: 12px; min-height: 72px; font-size: var(--t-lead); font-weight: 700; text-decoration: none; }
       body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
       body:has(nav.tabs) footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
-      body:has(nav.tabs) #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    }
+    .menu { display: none; }
+    @media (max-width: 640px) {
+      header:has(.menu) { position: relative; z-index: 40; -webkit-tap-highlight-color: transparent; }
+      header:has(.menu) nav.site { display: none; }
+      .menu { display: block; margin-inline-start: auto; }
+      .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-bar); cursor: pointer; list-style: none; border-radius: 8px; }
+      .menu summary::-webkit-details-marker { display: none; }
+      .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
+      .menu .shut, .menu[open] .open { display: none; }
+      .menu[open] .shut { display: block; }
+      .menu nav { position: absolute; top: 100%; inset-inline: 0; padding: 0 var(--side) 12px; background: var(--tint-strong); }
+      .menu a { display: flex; align-items: center; min-height: 60px; color: var(--on-bar); font-size: var(--t-name); font-weight: 700; text-decoration: none; border-top: 1px solid var(--ord-4); }
+      .menu a:focus-visible, .menu summary:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: -2px; }
     }
     .topbar { position: sticky; top: 0; z-index: 20; }
     @media (max-width: 640px) {
@@ -344,20 +364,42 @@
     }
     .tab { display: none; }
     .tab.on { display: block; }
-    body { --x: 22px; --rail: 72px; }
-    .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
-    .leg::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; width: 8px; inset-inline-start: calc(var(--x) - 4px); border-radius: 4px; background: var(--sand-vivid); }
-    .leg.last::before { bottom: 30px; }
-    .stop { position: relative; }
-    .stop::before { content: ""; position: absolute; top: var(--at, 50%); inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease); }
+    .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px 20px 8px; color: var(--on-bar); text-decoration: none; }
+    .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
+    .sum .big { font-size: 40px; font-size: min(60px, calc(172cqi / var(--n, 9))); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum dl { margin: 8px 0 0; }
+    .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
+    .sum dd { margin: 0; font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum :is(.pos, .neg) { color: inherit; }
+    @media (min-width: 700px) {
+      .sum.across { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 40px; padding: 24px 32px; }
+      .sum.across .big { grid-column: 1; }
+      .sum.across dl { grid-area: 1 / 2 / 3 / 3; display: flex; margin: 0; }
+      .sum.across dl > div { display: block; padding: 4px 24px; border-top: 0; border-inline-start: 1px solid var(--ord-4); }
+      .sum.across dl > div:last-child { padding-inline-end: 0; }
+      .sum.across dt { color: var(--on-bar-bd); font-size: var(--t-small); }
+      .sum.across dd { font-size: var(--t-name); text-align: right; }
+    }
+    .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .quick a { --round: 20px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 16px 4px 12px; font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-align: center; text-decoration: none; }
+    .ico.press { background: var(--sand-vivid); color: var(--tint-strong); }
     @media (hover: hover) {
-      a.stop:hover::before { background: var(--sand-vivid); }
+      .quick a:hover { --edge: var(--text); }
     }
-    .btn.end { display: flex; min-height: 64px; font-size: var(--t-lead); margin-top: 24px; margin-inline-start: calc(-1 * var(--rail)); width: calc(100% + var(--rail)); }
+    .rows { padding: 0 var(--in); margin: 0; list-style: none; }
+    .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
+    .rows > li + li { border-top: 1px solid var(--viz-grid); }
+    .rows .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows small { color: var(--muted); font-size: var(--t-small); }
+    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows small.pos { color: var(--good); }
+    .rows small.neg { color: var(--danger); }
+    .seg { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+    .seg i { height: 8px; border-radius: 4px; background: var(--viz-grid); }
+    .seg .past { background: var(--sand-vivid); }
+    .seg .now { background: var(--tint-strong); }
+    .btn.end { display: flex; width: 100%; min-height: 60px; margin-top: 24px; font-size: var(--t-lead); }
     .btn.end .ic { --s: 22; }
-    @media (max-width: 640px) {
-      body { --rail: 48px; }
-    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -380,62 +422,24 @@
        and then jumped as its figures arrived. The footer waits with it. */
     main:not(:has(.tab.on)) + footer { visibility: hidden; }
 
-    /* four figures to a row, always. Fitted by width, a 1020px page made five
-       tracks and kept the empty fifth open */
-    .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-    /* ═══════ two lines become one: the money's own route ═══════
-       صافي brings the portfolio, التوصيل brings the income, and they meet in the
-       total. The amber line is the portfolio's, the black one the deliveries'. */
-    .merge { --round: 20px; --fill: var(--panel-2); margin: 24px 0 0; padding: 24px 16px; display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
-    .merge .tile .n, .merge .tile .sub { text-align: center; }
-    .merge .tile .l { color: var(--text); font-weight: 600; }
-    .merge svg { grid-column: 1 / -1; width: 100%; max-width: 400px; margin: 12px auto 0; }
-    .merge .sum { grid-column: 1 / -1; }
-    .merge .sum .n { font-size: clamp(46px, 13vw, 66px); }
-    .merge .sum .l { font-size: var(--t-body); }
-    .merge .sub b { font-size: var(--t-small); font-variant-numeric: tabular-nums; }
-    /* a wide screen has room for the records beside the total they make */
-    @media (min-width: 900px) {
-      .money { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 40px; align-items: start; }
-      .money h2:first-child { margin-top: 24px; }
-      .merge { position: sticky; top: 168px; }   /* the total stays beside the records that make it */
+    /* a phone opens straight on the total: the bar under the thumb says which screen it is.
+       The filing keeps its name, since its tab carries only four letters */
+    @media (max-width: 640px) {
+      .tab:not(#tab-xbrl, #tab-social) > .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     }
-
-    /* ═══════ a share against its cost ═══════
-       The black mark is what was paid. A gain runs from it the way the page reads,
-       to the left; a loss runs back. Every share is drawn to the same scale. */
-    .axis { display: block; width: 100%; max-width: 360px; height: 24px; overflow: visible; }
-    .up .axis, .axis.up { color: var(--good); } .down .axis, .axis.down { color: var(--danger); }
-    .axis .base { stroke: var(--viz-grid); stroke-width: 4; }
-    .axis .run { stroke: currentColor; stroke-width: 7; }
-    .axis .cost { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
-    .axis circle { fill: var(--bg); stroke: currentColor; stroke-width: 4; }
-    .held, .trip { padding: 16px 0; }
-    .held .top, .trip .top { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
-    .held .top span:last-child, .trip .top span:last-child { font-variant-numeric: tabular-nums; }
-    .held .axis { max-width: none; margin-top: 6px; }
-    .held .pl { position: relative; height: 24px; font-size: var(--t-small); font-weight: 700; font-variant-numeric: tabular-nums; }
-    .held .pl bdi { position: absolute; transform: translateX(-50%); }
-    td.up, .pl.up { color: var(--good); } td.down, .pl.down { color: var(--danger); }
-    td .axis { width: clamp(112px, 16vw, 180px); }
+    /* the total stands beside the records that make it, and stays in sight as they go by */
+    @media (min-width: 900px) {
+      .money { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 40px; align-items: start; }
+      .money h2:first-child { margin-top: 0; }
+      .money > :first-child { position: sticky; top: 168px; }
+    }
+    /* a list says under its name what it comes to */
+    h2.count { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+    h2.count span { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
+    h2.count .pos { color: var(--good); } h2.count .neg { color: var(--danger); }
+    td.up { color: var(--good); } td.down { color: var(--danger); }
     .sym { font-weight: 700; }
     input[name="ticker"] { text-transform: uppercase; }
-
-    /* ═══════ an order on its route ═══════
-       Four stops, the one it has reached filled, amber as far as it has come. */
-    .track { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; margin: 0; list-style: none; }
-    .track li { position: relative; isolation: isolate; padding-top: 32px; text-align: center; font-size: var(--t-cap); line-height: var(--lh-head); color: var(--muted); }
-    .track li::before { content: ""; position: absolute; top: 5px; left: 50%; box-sizing: border-box; width: 18px; height: 18px; margin-left: -9px;
-      border-radius: 50%; border: 4px solid var(--border); background: var(--bg); }
-    .track li::after { content: ""; position: absolute; z-index: -1; top: 10px; height: 8px; inset-inline: 50% -50%; background: var(--viz-grid); }
-    .track li:last-child::after { content: none; }
-    .track .past::before { border-color: var(--text); }
-    .track .past::after { background: var(--sand-vivid); }
-    .track .now { color: var(--text); font-weight: 700; }
-    .track .now::before { top: 2px; width: 24px; height: 24px; margin-left: -12px; border-color: var(--text); background: var(--text); }
-    .trip .track { margin-top: 8px; }
 
     /* a form that is not always needed folds away under its own title: the
        records come first once there are any. Its card holds both */
@@ -453,13 +457,12 @@
     .adder[open] .ico { background: var(--sand-vivid); color: var(--tint-strong); }
     .adder .entry { margin: 4px var(--in) var(--in); }
     .adder > .row { margin: 0 var(--in) var(--in); }
-    .adder, #del-log, #safi-list { scroll-margin-top: 168px; }
+    .adder, #del-log, #safi-list, #backup { scroll-margin-top: 168px; }
     #safi-list { margin-top: 24px; }
-    @media (max-width: 640px) { .adder, #del-log, #safi-list { scroll-margin-top: calc(16px + var(--top)); } }
+    @media (max-width: 640px) { .adder, #del-log, #safi-list, #backup { scroll-margin-top: calc(16px + var(--top)); } }
 
-    .start { margin-top: 8px; }
     .start h3 { margin: 0 0 4px; font-size: var(--t-name); }
-    .start .row { margin-bottom: 0; }
+    @media (max-width: 899px) { .start { margin-top: 24px; } }
     .check .btn { margin-top: 8px; }
     .check .ic { --s: 18; margin-inline-end: 8px; }
     .who a { color: inherit; }
@@ -471,24 +474,24 @@
     #toast.act { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding-inline-end: 8px; }
 
     @media screen and (max-width: 900px) {
-      .cards td:has(code), .cards td:has(.axis), .cards td[data-label="أين يُستخدم"] { grid-column: 1 / -1; }
-      td .axis { width: 100%; max-width: none; }
-      /* a share reads as it does on the first screen: its name and its value, the line,
-         then the small figures, each beside its own name */
-      #safi-list tr { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 8px; }
-      #safi-list td { grid-column: span 3; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; overflow-wrap: break-word; }   /* its name breaks, a figure never */
-      #safi-list td[data-label="الرمز"], #safi-list td[data-label="التكلفة (فلس)"] { padding-inline-end: 6px; }
-      #safi-list td[data-label="الكمية"], #safi-list td[data-label="السعر (فلس)"] { padding-inline-start: 12px; border-inline-start: 1px solid var(--viz-grid); }
-      #safi-list td[data-label="الشركة"], #safi-list td[data-label="القيمة (د.ك)"] { order: -2; font-size: var(--t-lead); font-weight: 700; }
-      #safi-list td[data-label="الشركة"] { grid-column: span 4; }
-      #safi-list td[data-label="القيمة (د.ك)"] { grid-column: span 2; justify-content: end; }
-      #safi-list td:has(.axis) { order: -1; grid-column: 1 / -1; display: block; font-weight: 700; }
-      #safi-list td[data-label="الشركة"]::before, #safi-list td[data-label="القيمة (د.ك)"]::before, #safi-list td:has(.axis)::before, #safi-list td[data-label="%"]::before { content: none; }
-      /* the percentage sits at the other end of the gain's own line */
-      #safi-list td[data-label="%"] { order: -1; grid-column: 1 / -1; justify-content: end; margin: calc(-1.6em - 6px) 0 6px; font-weight: 700; }
-      #safi-list td:last-child { grid-column: 1 / -1; margin-top: 8px; }
+      .cards td:has(code), .cards td[data-label="أين يُستخدم"] { grid-column: 1 / -1; }
+      /* a share reads as it does on the first screen: its name and its value, how many and
+         what they made, then the small figures under a line. Twelve narrow columns, so each
+         line divides as it needs */
+      #safi-list tr { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px 0; }
+      #safi-list td { grid-column: span 4; overflow-wrap: break-word; }
+      #safi-list td:is([data-label="الشركة"], [data-label="القيمة (د.ك)"]) { order: -2; font-size: var(--t-lead); font-weight: 700; line-height: var(--lh-head); }
+      #safi-list td[data-label="الشركة"] { grid-column: span 7; }
+      #safi-list td[data-label="القيمة (د.ك)"] { grid-column: span 5; text-align: left; }
+      #safi-list td:is([data-label="الكمية"], [data-label="الربح/الخسارة (د.ك)"], [data-label="%"]) { order: -1; padding-bottom: 12px; }
+      #safi-list td[data-label="الكمية"] { grid-column: span 5; color: var(--muted); }
+      #safi-list td[data-label="الكمية"]::after { content: " سهم"; }
+      #safi-list td:is([data-label="الربح/الخسارة (د.ك)"], [data-label="%"]) { text-align: left; font-weight: 700; }
+      #safi-list td[data-label="%"] { grid-column: span 3; }
+      #safi-list td:is([data-label="الشركة"], [data-label="القيمة (د.ك)"], [data-label="الكمية"], [data-label="الربح/الخسارة (د.ك)"], [data-label="%"])::before { content: none; }
+      #safi-list td:is([data-label="الرمز"], [data-label="التكلفة (فلس)"], [data-label="السعر (فلس)"]) { padding-top: 12px; border-top: 1px solid var(--viz-grid); }
+      #safi-list td:last-child { grid-column: 1 / -1; margin-top: 12px; }
     }
-    @media screen and (max-width: 374px) { #safi-list td:is([data-label="الشركة"], [data-label="القيمة (د.ك)"]) { grid-column: span 3; font-size: var(--t-body); } }
 
     form.entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 12px; align-items: start; }
     .entry > .btn, .entry > .acts { grid-column: 1 / -1; justify-self: start; }
@@ -505,12 +508,17 @@
     @media (max-width: 500px) { .entry > label:nth-of-type(2n+1):last-of-type { grid-column: 1 / -1; } }
     input.derived { --fill: var(--panel-2); }
 
-    /* each part of the filing is a stop, and the line ends at the file itself */
-    #xbrl-form { margin-top: 32px; }
-    fieldset { min-width: 0; border: 0; padding: 0;
-      margin: 0 0 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(212px, 40%), 1fr)); gap: 16px 12px; }   /* two to a row at most */
+    /* each part of the filing is a card of its own, numbered: they are filled in in this
+       order, and the last button makes the file */
+    #xbrl-form { margin-top: 24px; counter-reset: part; }
+    .sum + .note { margin-top: 20px; }
+    fieldset { --round: 20px; counter-increment: part; min-width: 0; padding: var(--in);
+      margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(212px, 40%), 1fr)); gap: 16px 12px; }   /* two to a row at most */
     fieldset .long { grid-column: 1 / -1; }
-    legend { width: 100%; font-size: var(--t-name); font-weight: 800; padding: 0 0 12px; --at: 17px; }
+    /* floated, a legend is an ordinary child: as itself it would sit on the card's edge */
+    legend { float: right; grid-column: 1 / -1; width: 100%; display: flex; align-items: center; gap: 12px; margin-bottom: 4px; padding: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
+    legend::before { content: counter(part); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+      background: var(--tint-strong); color: var(--sand-vivid); font-size: var(--t-body); font-weight: 700; }
     /* A STATEMENT, NOT A FORM: a line to a row, its name at the start and its amount at the
        end, so the amounts stand in one column over the total they make. Two to a row left
        every third field alone, and on a phone the filing was 5,400px long */
@@ -525,7 +533,7 @@
 
     /* what the check says stands beside the fields it is about, and stays in sight as
        they go by; on a phone it comes after them */
-    .verdict { --round: 20px; padding: var(--in); margin-bottom: 24px; }
+    .verdict { --round: 20px; padding: var(--in); margin-bottom: 12px; }
     .verdict h3 { margin: 0 0 12px; font-size: var(--t-name); }
     .verdict .check { margin: 0; }
     .verdict .check:not(.ok, .bad) { --line: 0px; padding: 0; color: var(--muted); }
@@ -533,7 +541,7 @@
     .verdict .row { margin: 16px 0 0; }
     .verdict .btn { flex: 1; padding-inline: 12px; white-space: nowrap; }
     @media (min-width: 960px) {
-      #xbrl-form { display: grid; grid-template-columns: minmax(0, 1fr) 328px; column-gap: 24px; align-items: start; }
+      #xbrl-form { display: grid; grid-template-columns: minmax(0, 1fr) 328px; column-gap: 12px; align-items: start; }
       #xbrl-form fieldset { grid-column: 1; }
       .verdict { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 168px; max-height: calc(100vh - 192px); overflow-y: auto; margin: 0; }
       #xbrl-form > .end { grid-column: 1 / -1; }
@@ -549,11 +557,12 @@
     .status .btn { min-height: 32px; width: 32px; padding: 0; margin-inline: 4px -8px; }
     .status .btn.danger { --edge: transparent; }
     .orders { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
-    /* the names, the amounts, the routes and the actions each keep a column, so a
+    /* the names, the amounts, the progress and the actions each keep a column, so a
        list of orders can be read down as well as across */
-    .order { display: grid; gap: 12px 24px; align-items: center; grid-template-columns: minmax(0, 1fr) 96px 320px; }
+    .order { display: grid; gap: 12px 24px; align-items: center; grid-template-columns: minmax(0, 1fr) 96px 280px; }
     .order .who { min-width: 0; }
     .order > .status { justify-self: start; }
+    .order .at { font-size: var(--t-small); font-weight: 700; }
     .order .todo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .order .who b { display: block; font-size: var(--t-lead); }
     .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
@@ -563,7 +572,7 @@
     @media (max-width: 900px) {
       .order { grid-template-columns: minmax(0, 1fr) auto; }
       .order .amount { align-self: start; justify-self: end; }
-      .order .track, .order > .status { grid-column: 1 / -1; }
+      .order .at, .order > .status { grid-column: 1 / -1; }
     }
 
     /* social centre: a card that carries a block of copyable text. Only a
@@ -590,12 +599,11 @@
     .deck.pair { margin-top: 56px; }
     .flow { padding: var(--in); }
     .flow h3 { margin: 0 0 12px; font-size: var(--t-name); }
-    .flow .line { padding: 8px 0; }
+    .flow .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--viz-grid); }
     .flow .src { font-weight: 700; }
-    .flow .dst { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--t-small); }
+    .flow .dst { grid-column: 1; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--t-small); }
     .flow .dst .ic { --s: 16; }
-    .flow .val { font-weight: 800; font-variant-numeric: tabular-nums; }
-    .flow .line span { display: flex; }
+    .flow .val { grid-area: 1 / 2 / 3 / 3; font-weight: 800; font-variant-numeric: tabular-nums; }
     .flow .row { margin-bottom: 0; }
     .flow .btn { padding-inline: 16px; }
 
@@ -603,14 +611,17 @@
        the application: chrome, forms, filters and row actions come off the page,
        and the tables lose their scroll box so nothing is clipped. */
     @media print {
-      .topbar, nav.tabs, footer, #toast, .row, form, .adder, .start,
+      .topbar, nav.tabs, footer, #toast, .row, form, .adder, .start, .quick,
       button, .btn, .empty { display: none !important; }
+      /* black is a screen's colour: on paper the total is words in a frame */
+      .sum { --fill: transparent; --edge: var(--text); color: var(--text); }
+      .sum .l, .sum.across dt { color: var(--muted); }
       main { max-width: none; padding: 0; }
       .table-wrap { overflow: visible; }
       table { min-width: 0; }
       th, td { padding: 6px 8px; }
       #safi-list td:last-child, #safi-list th:last-child { display: none; }   /* the actions column */
-      .tile, .held, .trip, .order { break-inside: avoid; }
+      .sum, .rows > li, .order { break-inside: avoid; }
       h2 { margin: 8px 0 6px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -654,11 +665,14 @@
     <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.25" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"/></symbol>
     <symbol id="i-handset" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.68" d="M20.15 15.88L18.25 17.79C13.98 20.16 3.84 10.02 6.21 5.75L8.12 3.85L11.28 7.01L9.7 8.92C10.41 11.05 12.95 13.59 15.08 14.3L16.99 12.72Z"/></symbol>
+    <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><circle cx="17" cy="17" r="3.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M12 17.5h8"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M20 12H4.5"/><path d="M11 5.5L4.5 12l6.5 6.5"/></symbol>
     <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 7.1V21"/><path d="M7.4 11h9.2"/><path d="M3.9 13.6A8.3 8.3 0 0 0 12 21a8.3 8.3 0 0 0 8.1-7.4"/><path fill="currentColor" stroke-width="1.2" d="M3.7 11.2L2.2 14.7l3.6-.3Z"/><path fill="currentColor" stroke-width="1.2" d="M20.3 11.2l1.5 3.5-3.6-.3Z"/></symbol>
     <symbol id="i-delivery" viewBox="0 0 24 24"><path d="M9.5 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-.3"/><path d="M14.8 17H9.2"/><path d="M9.5 9H6.6a2 2 0 0 0-1.6.8l-2.1 2.8a2 2 0 0 0-.4 1.2v1.7A1.5 1.5 0 0 0 4 17h.8"/><circle cx="7" cy="17.4" r="2.2"/><circle cx="17" cy="17.4" r="2.2"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.23 14.96A8.7 8.7 0 1 1 9.04 19.77L3.6 20.4Z"/><path d="M8.6 10h7.4"/><path d="M8.6 13.6h4.8"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7 10.6l5 5 5-5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
@@ -670,6 +684,8 @@
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5c4.6-4.5 7-8.3 7-11.5a7 7 0 1 0-14 0c0 3.2 2.4 7 7 11.5Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12a1 1 0 0 1 1 .9l.9 10.4a2 2 0 0 1-2 2.2H6.1a2 2 0 0 1-2-2.2L5 8.9A1 1 0 0 1 6 8Z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/></symbol>
     <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.1 5.85A2.2 2.2 0 0 1 13.9 5.85L20.47 17.09A2.2 2.2 0 0 1 18.57 20.4L5.43 20.4A2.2 2.2 0 0 1 3.53 17.09Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r="1.25" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2.5h-6A2.5 2.5 0 0 0 5 5v14a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 19V8Z"/><path d="M13.5 2.5V8H19"/><path d="M9 13h6"/><path d="M9 17h6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3" y="14" width="4.5" height="6.5" rx="1.6" fill="currentColor" stroke="none"/><rect x="9.75" y="8.5" width="4.5" height="12.0" rx="1.6" fill="currentColor" stroke="none"/><rect x="16.5" y="3.5" width="4.5" height="17.0" rx="1.6" fill="currentColor" stroke="none"/></symbol>
   </svg>
   <!-- icons:end -->
 
@@ -683,14 +699,30 @@
         <a href="index.html" class="wide">المهلب كود</a>
         <a href="nokhatha.html">الرئيسية</a>
       </nav>
+      <details class="menu">
+        <summary aria-label="القائمة"><svg class="ic open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close"/></svg></summary>
+        <nav aria-label="القائمة">
+          <a href="nokhatha.html">الرئيسية</a>
+          <a href="#/social">قنوات الشركة</a>
+          <a href="#/position" data-show="backup">نسخة احتياطية</a>
+          <a href="index.html">موقع المهلب كود</a>
+        </nav>
+      </details>
     </header>
 
-    <nav class="tabs" id="tabs">
-    <button data-tab="position">المركز المالي</button>
-    <button data-tab="safi">صافي</button>
-    <button data-tab="xbrl">XBRL</button>
-    <button data-tab="delivery">التوصيل</button>
-    <button data-tab="social">التواصل</button>
+    <nav class="tabs" id="tabs" aria-label="الأدوات">
+    <button data-tab="position"><svg class="ic" aria-hidden="true"><use href="#i-blocks"/></svg><span>المركز<span class="wide"> المالي</span></span></button>
+    <button data-tab="safi"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>صافي</button>
+    <details class="plus" id="plus">
+      <summary aria-label="إضافة سجل"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+      <div class="sheet">
+        <a href="#/safi" data-show="safi-add"><span class="ico press"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span> سهم جديد</a>
+        <a href="#/delivery" data-show="del-add"><span class="ico press"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span> طلب جديد</a>
+      </div>
+    </details>
+    <button data-tab="delivery"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>التوصيل</button>
+    <button data-tab="xbrl"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>XBRL</button>
+    <button data-tab="social" class="wide"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>التواصل</button>
     </nav>
   </div>
 
@@ -698,23 +730,28 @@
     <!-- ═══════════ combined position ═══════════ -->
     <section class="tab" id="tab-position">
       <h2 class="title">المركز المالي <small>Financial position</small></h2>
-      <div class="start" id="pos-start" hidden>
-        <h3>ابدأ من هنا</h3>
-        <p class="note">الأرقام تظهر بعد أول سجل. أضف سهماً أو طلباً، والباقي يُحسب وحده.</p>
-        <div class="row">
-          <a class="btn primary" href="#/safi">أضف أول سهم</a>
-          <a class="btn" href="#/delivery">أضف أول طلب</a>
-        </div>
-      </div>
       <div class="money">
-        <div class="merge" id="pos-tiles"></div>
-        <div id="pos-lists"></div>
+        <div>
+          <div class="sum" id="pos-tiles"></div>
+          <div class="quick">
+            <a href="#/safi" data-show="safi-add"><span class="ico press"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>سهم جديد</a>
+            <a href="#/delivery" data-show="del-add"><span class="ico press"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span>طلب جديد</a>
+            <a href="#/xbrl"><span class="ico press"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg></span>الميزانية</a>
+          </div>
+        </div>
+        <div>
+          <div class="start" id="pos-start" hidden>
+            <h3>ابدأ من هنا</h3>
+            <p class="note">الأرقام تظهر بعد أول سجل. أضف سهماً أو طلباً، والباقي يُحسب وحده.</p>
+          </div>
+          <div id="pos-lists"></div>
+        </div>
       </div>
 
       <div class="deck pair">
       <div class="flow" id="flow">
         <h3>كيف تترابط الوحدات</h3>
-        <div class="leg" id="flow-lines"></div>
+        <div id="flow-lines"></div>
         <p class="note">
           هذه الأرقام تُشتق مباشرة من صافي والتوصيل، وتُغذّي القوائم المالية في
           تبويب XBRL عند الضغط على «احسب من النظام». يمكنك دائماً تعديلها يدوياً بعد ذلك.
@@ -737,7 +774,7 @@
     <!-- ═══════════ SAFI ═══════════ -->
     <section class="tab" id="tab-safi">
       <h2 class="title">المحفظة <small>SAFI portfolio</small></h2>
-      <div class="tiles" id="safi-tiles"></div>
+      <div class="sum across" id="safi-tiles"></div>
 
       <details class="adder" id="safi-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="safi-add-title">إضافة سهم</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -772,6 +809,7 @@
     <!-- ═══════════ XBRL — الميزانية السنوية ═══════════ -->
     <section class="tab" id="tab-xbrl">
       <h2 class="title">الميزانية السنوية <small>XBRL annual filing</small></h2>
+      <div class="sum across" id="xbrl-sum"></div>
       <p class="note">
         أدخل بنود ميزانيتك: المجاميع تُحسب وحدها، والنظام يفحصها ويقترح
         التصحيحات قبل توليد ملف XBRL وفق معايير IFRS. الاعتماد النهائي عبر
@@ -788,9 +826,9 @@
         <span class="note">تُحفظ المسودة على هذا الجهاز وأنت تكتب.</span>
         <button class="btn sm" type="button" id="xbrl-clear">ابدأ من جديد</button>
       </div>
-      <form class="leg last" id="xbrl-form">
+      <form id="xbrl-form">
         <fieldset>
-          <legend class="stop">المنشأة والفترة</legend>
+          <legend>المنشأة والفترة</legend>
           <label>اسم الشركة كما في السجل <input name="entity" required maxlength="120" placeholder="شركة المهلب القابضة" /></label>
           <label>رقم السجل التجاري <input name="crn" required maxlength="10" pattern="[0-9]{3,10}" data-say="أرقام فقط، من 3 إلى 10"
             inputmode="numeric" placeholder="123456" /></label>
@@ -814,7 +852,7 @@
         </fieldset>
 
         <fieldset class="lines">
-          <legend class="stop">الأصول المتداولة (د.ك)</legend>
+          <legend>الأصول المتداولة (د.ك)</legend>
           <label>النقد وما في حكمه <input name="cash" type="number" min="0" step="0.001" value="0" /></label>
           <label>ذمم مدينة تجارية <input name="receivables" type="number" min="0" step="0.001" value="0" /></label>
           <label>المخزون <input name="inventory" type="number" min="0" step="0.001" value="0" /></label>
@@ -823,7 +861,7 @@
         </fieldset>
 
         <fieldset class="lines">
-          <legend class="stop">الأصول غير المتداولة (د.ك)</legend>
+          <legend>الأصول غير المتداولة (د.ك)</legend>
           <label>ممتلكات ومعدات (صافي) <input name="ppe" type="number" min="0" step="0.001" value="0" /></label>
           <label>استثمارات مالية <input name="investments" type="number" min="0" step="0.001" value="0" /></label>
           <label>أصول غير متداولة أخرى <input name="otherNCA" type="number" min="0" step="0.001" value="0" /></label>
@@ -832,7 +870,7 @@
         </fieldset>
 
         <fieldset class="lines">
-          <legend class="stop">الالتزامات (د.ك)</legend>
+          <legend>الالتزامات (د.ك)</legend>
           <label>دائنون وذمم دائنة <input name="payables" type="number" min="0" step="0.001" value="0" /></label>
           <label>قروض قصيرة الأجل <input name="stBorrow" type="number" min="0" step="0.001" value="0" /></label>
           <label>التزامات متداولة أخرى <input name="otherCL" type="number" min="0" step="0.001" value="0" /></label>
@@ -844,7 +882,7 @@
         </fieldset>
 
         <fieldset class="lines">
-          <legend class="stop">حقوق الملكية (د.ك)</legend>
+          <legend>حقوق الملكية (د.ك)</legend>
           <label>رأس المال المدفوع <input name="capital" type="number" min="0" step="0.001" value="0" /></label>
           <label>الاحتياطي القانوني <input name="statRes" type="number" min="0" step="0.001" value="0" /></label>
           <label>الاحتياطي الاختياري <input name="volRes" type="number" min="0" step="0.001" value="0" /></label>
@@ -854,7 +892,7 @@
         </fieldset>
 
         <fieldset class="lines">
-          <legend class="stop">قائمة الدخل (د.ك)</legend>
+          <legend>قائمة الدخل (د.ك)</legend>
           <label>الإيرادات <input name="revenue" type="number" min="0" step="0.001" value="0" /></label>
           <label>تكلفة الإيرادات <input name="cogs" type="number" min="0" step="0.001" value="0" /></label>
           <label>مصاريف إدارية وعمومية <input name="adminExp" type="number" min="0" step="0.001" value="0" /></label>
@@ -889,7 +927,7 @@
     <!-- ═══════════ Delivery ═══════════ -->
     <section class="tab" id="tab-delivery">
       <h2 class="title">الطلبات <small>Delivery</small></h2>
-      <div class="tiles" id="del-tiles"></div>
+      <div class="sum across" id="del-tiles"></div>
 
       <details class="adder" id="del-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2>طلب جديد</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -1181,90 +1219,63 @@
   }
 
   /* ════════════════════ position tab ════════════════════ */
-  /* rows are [label, value, sub, class, id] — the id makes each figure
-     addressable, which is what the test suite asserts against. */
-  function tiles(rows) {
-    return rows.map(function (t) {
-      return '<div class="tile"><div class="n' + (t[3] ? " " + t[3] : "") + '"' +
-        (t[4] ? ' id="' + t[4] + '"' : "") + '>' + esc(t[1]) +
-        '</div><div class="l">' + esc(t[0]) + '</div>' +
-        (t[2] ? '<div class="sub">' + esc(t[2]) + '</div>' : "") + '</div>';
-    }).join("");
+  /* the black card a screen opens on: a figure, then what stands behind it. `n` is how
+     many characters it has, so the figure is set as large as the card allows */
+  function sum(label, id, value, rows) {
+    return '<p class="l">' + label + '</p><div class="big" id="' + id + '" style="--n:' + Math.max(8, String(value).length) + '">' + value + "</div><dl>" +
+      rows.map(function (x) { return "<div><dt>" + x[0] + '</dt><dd id="' + x[1] + '"' + (x[3] ? ' class="' + x[3] + '"' : "") + ">" + x[2] + "</dd></div>"; }).join("") + "</dl>";
   }
   function renderPosition() {
     var p = position();
     el("pos-start").hidden = !!(p.portfolio.count || p.delivery.total);
-    var figure = function (label, id, value, sub, cls) {
-      return '<div class="tile' + (cls || "") + '"><div class="l">' + label + '</div><div class="n" id="' + id + '">' + value + '</div>' +
-        (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
-    };
-    var t = tone(p.portfolio.pl);
-    el("pos-tiles").innerHTML =
-      figure("صافي، المحفظة", "p-value", kwd(p.portfolio.value),
-        '<b class="' + t + '"><bdi dir="ltr" id="p-pl">' + signed(p.portfolio.pl) + "</bdi></b> على " +
-        ar(p.portfolio.count, "سهم", "سهمين", "أسهم", "سهم واحد")) +
-      figure("التوصيل، الإيراد", "p-revenue", kwd(p.delivery.revenue),
-        '<b id="p-active">' + p.delivery.active + "</b> قيد التنفيذ من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد")) +
-      '<svg viewBox="0 0 400 148" aria-hidden="true"><g fill="none" stroke-width="8" stroke-linejoin="round">' +
-        '<path stroke="var(--text)" d="M100 14V42l52 52h48"/><path stroke="var(--sand-vivid)" d="M300 14V42l-52 52h-48v36"/></g>' +
-        '<g stroke="var(--text)"><circle cx="300" cy="14" r="10" fill="var(--bg)" stroke-width="4"/><circle cx="100" cy="14" r="10" fill="var(--bg)" stroke-width="4"/>' +
-        '<circle cx="200" cy="130" r="14" fill="var(--sand-vivid)" stroke-width="5"/></g></svg>' +
-      figure("إجمالي الموارد (د.ك)", "p-net", kwd(p.netWorth), "", " sum");
+    el("pos-tiles").innerHTML = sum("إجمالي الموارد (د.ك)", "p-net", kwd(p.netWorth), [
+      ["المحفظة", "p-value", kwd(p.portfolio.value)], ["إيراد التوصيل", "p-revenue", kwd(p.delivery.revenue)]]);
 
-    /* the records behind the two figures: the shares furthest from their cost and
-       the orders still on the road. Five of each; the rest are one tap away */
-    var h = holdings().map(plOf), top = scaleOf(h), road = orders().filter(function (o) { return o.status < DELIVERED; }).reverse();
-    var shares = h.slice().sort(function (a, b) { return Math.abs(b.pl) - Math.abs(a.pl); }).slice(0, 5);
+    /* the records behind the total: the largest shares, and the orders still on the road.
+       Five of each; the rest are one press away */
+    var h = holdings().map(plOf), road = orders().filter(function (o) { return o.status < DELIVERED; }).reverse();
+    var shares = h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 5);
     var more = function (n, tab, word) { return n > 5 ? '<p class="note"><a href="#/' + tab + '">' + word + " (" + n + ")</a></p>" : ""; };
     el("pos-lists").innerHTML =
-      (h.length ? '<h2>الأسهم</h2><p class="note">العلامة السوداء هي كلفتك. الربح يساراً والخسارة يميناً.</p><div class="sheet">' + shares.map(function (x) {
-        return '<div class="held"><div class="top"><span>' + esc(x.name || x.ticker) + "</span><span>" + kwd(x.value) + "</span></div>" + axis(x.pl, top) +
-          '<div class="pl ' + way(x.pl) + '"><bdi dir="ltr" style="left:' + axisAt(x.pl, top) + '">' + signed(x.pl) + "</bdi></div></div>";
-      }).join("") + "</div>" + more(h.length, "safi", "كل الأسهم") : "") +
-      (road.length ? '<h2>طلبات قيد التنفيذ</h2><div class="sheet">' + road.slice(0, 5).map(function (o) {
-        return '<div class="trip"><div class="top"><span>' + esc(o.customer) + "</span><span>" + kwd(o.amount) + "</span></div>" + track(o.status) + "</div>";
-      }).join("") + "</div>" + more(road.length, "delivery", "كل الطلبات") : "");
+      (h.length ? '<h2 class="count">الأسهم <span class="' + tone(p.portfolio.pl) + '"><bdi dir="ltr" id="p-pl">' + signed(p.portfolio.pl) + '</bdi></span></h2><ul class="rows">' + shares.map(function (x) {
+        return "<li><b>" + esc(x.name || x.ticker) + '</b><span class="v">' + kwd(x.value) + "</span><small>" + ar(x.qty, "سهم", "سهمان", "أسهم", "سهم واحد").replace(/^\d+/, function (n) { return Number(n).toLocaleString("en-US"); }) +
+          '</small><small class="' + tone(x.pl) + '"><bdi dir="ltr">' + signed(x.pl) + "</bdi></small></li>";
+      }).join("") + "</ul>" + more(h.length, "safi", "كل الأسهم") : "") +
+      (p.delivery.total ? '<h2 class="count">طلبات قيد التنفيذ <span><b id="p-active">' + p.delivery.active + "</b> من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد") + "</span></h2>" +
+        (road.length ? '<ul class="rows">' + road.slice(0, 5).map(function (o) {
+          return "<li><b>" + esc(o.customer) + '</b><span class="v">' + kwd(o.amount) + "</span><small>" + STATUSES[o.status] + "</small>" + seg(o.status) + "</li>";
+        }).join("") + "</ul>" + more(road.length, "delivery", "كل الطلبات") : '<p class="note">سُلّم كل ما عندك من طلبات.</p>') : "");
 
     el("flow-lines").innerHTML = [
       ["صافي، القيمة السوقية", "الأصول غير المتداولة", kwd(p.nonCurrentAssets)],
       ["التوصيل، الطلبات المسلّمة", "الإيرادات", kwd(p.revenue)]
     ].map(function (r) {
-      return '<div class="line stop"><span class="src">' + esc(r[0]) + '</span>' +
+      return '<div class="line"><span class="src">' + esc(r[0]) + '</span>' +
         '<span class="dst">' + ic("arrow") + esc(r[1]) + ' في XBRL</span>' +
         '<span class="val">' + esc(r[2]) + ' د.ك</span></div>';
     }).join("");
   }
 
-  /* ════════════════════ drawings the screens share ════════════════════
+  /* ════════════════════ what the screens share ════════════════════
      Numbers and fixed words only: nothing a visitor typed goes into these. */
   function way(pl) { return pl > 0 ? "up" : pl < 0 ? "down" : ""; }
-  function plOf(x) { var v = x.qty * x.price / 1000; return { ticker: x.ticker, name: x.name, value: v, pl: v - x.qty * x.cost / 1000 }; }
-  function scaleOf(list) { return list.reduce(function (m, x) { return Math.max(m, Math.abs(x.pl)); }, 0); }
-  /* how far along the line a gain or a loss ends: the cost is its middle */
-  function axisAt(pl, top) { return (top ? 50 - pl / top * 39 : 50).toFixed(1) + "%"; }
-  function axis(pl, top) {
-    var at = axisAt(pl, top);
-    return '<svg class="axis ' + way(pl) + '" aria-hidden="true"><line class="base" x1="0" x2="100%" y1="12" y2="12"/>' +
-      '<line class="run" x1="50%" x2="' + at + '" y1="12" y2="12"/><line class="cost" x1="50%" x2="50%" y1="2" y2="22"/>' +
-      '<circle cx="' + at + '" cy="12" r="7"/></svg>';
-  }
-  function track(status) {
-    return '<ol class="track">' + STATUSES.slice(0, DELIVERED + 1).map(function (name, i) {
-      return '<li' + (i < status ? ' class="past"' : i === status ? ' class="now" aria-current="step"' : "") + ">" + name + "</li>";
-    }).join("") + "</ol>";
+  function plOf(x) { var v = x.qty * x.price / 1000; return { ticker: x.ticker, name: x.name, qty: x.qty, value: v, pl: v - x.qty * x.cost / 1000 }; }
+  /* the four parts of an order. Its state is written beside them in words */
+  function seg(status) {
+    return '<span class="seg" role="img" aria-label="الخطوة ' + (status + 1) + ' من 4">' + [0, 1, 2, 3].map(function (i) {
+      return "<i" + (i < status ? ' class="past"' : i === status ? ' class="now"' : "") + "></i>";
+    }).join("") + "</span>";
   }
 
   /* ════════════════════ SAFI ════════════════════ */
   function renderSafi() {
     var h = holdings(), t = safiTotals();
-    el("safi-tiles").innerHTML = tiles([
-      ["التكلفة (د.ك)", kwd(t.cost), "", "", "s-cost"],
-      ["القيمة السوقية (د.ك)", kwd(t.value), "", "", "s-value"],
-      ["الربح/الخسارة (د.ك)", signed(t.pl), pct(t.pct), tone(t.pl), "s-pl"],
-      ["عدد الأسهم", t.count, "", "", "s-count"]
-    ]);
-    el("safi-tiles").hidden = !h.length;               // four zeros say nothing: the form comes first
-    var top = scaleOf(h.map(plOf));
+    el("safi-tiles").innerHTML = sum("القيمة السوقية (د.ك)", "s-value", kwd(t.value), [
+      ["التكلفة", "s-cost", kwd(t.cost)],
+      ["الربح/الخسارة", "s-pl", signed(t.pl), tone(t.pl)],
+      ["النسبة", "s-pct", pct(t.pct)],
+      ["عدد الأسهم", "s-count", t.count]]);
+    el("safi-tiles").hidden = !h.length;               // zeros say nothing: the form comes first
     el("safi-rows").innerHTML = h.map(function (x, i) {
       var cost = x.qty * x.cost / 1000, value = x.qty * x.price / 1000, pl = value - cost;
       var cls = way(pl);
@@ -1273,7 +1284,7 @@
         '<td data-label="الشركة">' + esc(x.name) + "</td>" +
         '<td data-label="الكمية">' + x.qty.toLocaleString("en-US") + "</td>" +
         '<td data-label="التكلفة (فلس)">' + x.cost + '</td><td data-label="السعر (فلس)">' + x.price + "</td>" +
-        '<td data-label="القيمة (د.ك)">' + kwd(value) + '</td><td data-label="الربح/الخسارة (د.ك)" class="' + cls + '">' + axis(pl, top) + '<bdi dir="ltr">' + signed(pl) + "</bdi></td>" +
+        '<td data-label="القيمة (د.ك)">' + kwd(value) + '</td><td data-label="الربح/الخسارة (د.ك)" class="' + cls + '"><bdi dir="ltr">' + signed(pl) + "</bdi></td>" +
         '<td data-label="%" class="' + cls + '"><bdi dir="ltr">' + pct(cost > 0 ? pl / cost * 100 : 0) + "</bdi></td>" +
         '<td><div class="acts"><button class="btn sm" data-edit-safi="' + i + '" aria-label="تعديل ' + esc(x.ticker) + '">تعديل</button>' +
         '<button class="btn sm danger" data-del-safi="' + i + '" aria-label="حذف ' + esc(x.ticker) + '">حذف</button></div></td></tr>';
@@ -1376,6 +1387,8 @@
     xf.netIncome.value = kwd(net);
     xf.yearResult.value = kwd(net);
     xf.equity.value = kwd(eq);
+    el("xbrl-sum").innerHTML = sum("إجمالي الأصول (د.ك)", "x-assets", kwd(ca + nca), [
+      ["الالتزامات", "x-liab", kwd(cl + ncl)], ["حقوق الملكية", "x-equity", amount(eq)], ["صافي الربح", "x-net", signed(net)]]);
     return { ca: ca, nca: nca, assets: ca + nca, cl: cl, ncl: ncl,
              liab: cl + ncl, net: net, eq: eq };
   }
@@ -1648,12 +1661,8 @@
   }
   function renderDelivery() {
     var s = deliveryStats();
-    el("del-tiles").innerHTML = tiles([
-      ["إجمالي الطلبات", s.total, "", "", "s-total"],
-      ["قيد التنفيذ", s.active, "", "", "s-active"],
-      ["تم التسليم", s.delivered, "", "", "s-done"],
-      ["الإيراد (د.ك)", kwd(s.revenue), "من الطلبات المسلّمة", "", "s-revenue"]
-    ]);
+    el("del-tiles").innerHTML = sum("إيراد الطلبات المسلّمة (د.ك)", "s-revenue", kwd(s.revenue), [
+      ["قيد التنفيذ", "s-active", s.active], ["تم التسليم", "s-done", s.delivered], ["كل الطلبات", "s-total", s.total]]);
 
     var cs = couriers();
     var sel = el("del-courier"), keep = sel.value;
@@ -1689,7 +1698,7 @@
         "<span>" + ic("handset") + '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a> · " + ic("pin") + esc(o.address) + "</span>" +
         (o.items || o.courier ? "<span>" + (o.items ? ic("bag") + esc(o.items) : "") + (o.items && o.courier ? " · " : "") +
           (o.courier ? ic("delivery") + esc(o.courier) : "") + "</span>" : "") + "</div>" +
-        '<div class="amount">' + kwd(o.amount) + "</div>" + (o.status > DELIVERED ? '<span class="status off">' + STATUSES[o.status] + "</span>" : track(o.status)) + (adv ? '<div class="todo">' + adv + can + assign(o, cs) + "</div>" : "") + "</div>";
+        '<div class="amount">' + kwd(o.amount) + "</div>" + (o.status > DELIVERED ? '<span class="status off">' + STATUSES[o.status] + "</span>" : '<div class="at">' + STATUSES[o.status] + seg(o.status) + "</div>") + (adv ? '<div class="todo">' + adv + can + assign(o, cs) + "</div>" : "") + "</div>";
     }).join("");
     el("del-empty").style.display = list.length ? "none" : "block";
     el("del-empty").textContent = all.length ? "لا توجد طلبات بهذه الحالة." : "لا توجد طلبات بعد.";
@@ -1881,7 +1890,7 @@
   });
 
   /* ════════════════════ routing + render ════════════════════ */
-  var TABS = ["position", "safi", "xbrl", "delivery", "social"];
+  var TABS = ["position", "safi", "delivery", "xbrl", "social"];
   function route() {
     var t = (location.hash || "#/position").slice(2);
     if (TABS.indexOf(t) < 0) t = "position";
@@ -1893,14 +1902,32 @@
       if (!el("toast").classList.contains("undo")) hush();     // it was said about the screen just left
     }
     TABS.forEach(function (x) { el("tab-" + x).classList.toggle("on", x === t); });
-    var tabs = el("tabs").children;
-    [].forEach.call(tabs, function (b, i) {
+    [].forEach.call(document.querySelectorAll("#tabs button"), function (b) {
       var on = b.getAttribute("data-tab") === t;
       b.classList.toggle("on", on);
-      if (on) { b.setAttribute("aria-current", "page"); el("tabs").style.setProperty("--at", (i + .5) / tabs.length); }
-      else b.removeAttribute("aria-current");
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
   }
+  /* «سهم جديد», «طلب جديد» and «نسخة احتياطية» go to a place on a screen, not only to the
+     screen: a form is opened, and its first field is ready to be typed in */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-show]"), box, form;
+    [el("plus"), document.querySelector(".menu")].forEach(function (d) {
+      if (d.open && !e.target.closest("summary") && (e.target.closest("a") || !d.querySelector("nav, .sheet").contains(e.target))) d.open = false;
+    });
+    if (!a) return;
+    e.preventDefault();
+    location.hash = a.getAttribute("href"); route();
+    box = el(a.getAttribute("data-show")); form = box.querySelector("form");
+    if (!el("safi-cancel").hidden) el("safi-form").reset();       // a share being changed is not a new one
+    if (form) box.open = true;
+    show(box.id);
+    if (form) form.querySelector("input").focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    [el("plus"), document.querySelector(".menu")].forEach(function (d) { if (d.open) { d.open = false; d.querySelector("summary").focus(); } });
+  });
   el("tabs").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-tab]"); if (!b) return;
     location.hash = "#/" + b.getAttribute("data-tab");

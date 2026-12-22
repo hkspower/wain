@@ -126,17 +126,16 @@
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
 
-    /* ═══════ shape: a pill, a field, a station, a card ═══════
-       Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
-       field with soft corners is filled in, a circle is a place on the line, and a
-       card holds what belongs together (owner's requests, the same day: «full border
-       improve», «create borders»). Every edge is 1.5px: black round what is pressed,
-       a mid grey round what is filled in, the clear grey of --border round a card. A
-       shape asks for what it wants through the variables and never declares a border,
-       a background or a radius of its own. */
-    nav.site a, .btn, input, .plan-badge, .demo-banner, .avatar, #toast {
+    /* ═══════ shape: a pill, a field, a card, a disc ═══════
+       Design B, «اطلب» (chosen by the owner, 2026-12-22). What is pressed is a pill, what
+       is filled in is a field with soft corners, what belongs together stands in a card,
+       and a disc carries an icon. The figure a screen is for stands on the logo's black.
+       Every edge is 1.5px: black round what is pressed, a mid grey round what is filled in,
+       the clear grey of --border round a card. A shape asks for what it wants through the
+       variables and never declares a border, a background or a radius of its own. */
+    nav.site a, .btn, input, .plan-badge, .demo-banner, .avatar, .ico, #toast, .sum, .rows, .card {
       --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, input, .plan-badge, .demo-banner {
+    nav.site a, .btn, input, .plan-badge, .demo-banner, .sum, .rows, .card {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn { --round: 999px; }
@@ -272,7 +271,8 @@
     }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
     input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-    .demo-banner { --round: 14px; padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
+    .rows { --round: 20px; }
+    .check, .demo-banner { --round: 14px; padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
     .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 2px; --edge: var(--sand-vivid); }
     .demo-banner .ic, .offline-banner .ic { --s: 18; margin-top: 4px; }
     .status, .plan-badge { --round: 999px; padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
@@ -282,20 +282,19 @@
     footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
     footer a { display: inline-block; padding: 6px 4px; }
     footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
-    body { --x: 22px; --rail: 72px; }
-    .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
-    .leg::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; width: 8px; inset-inline-start: calc(var(--x) - 4px); border-radius: 4px; background: var(--sand-vivid); }
-    .leg.last::before { bottom: 30px; }
-    .stop { position: relative; }
-    .stop::before { content: ""; position: absolute; top: var(--at, 50%); inset-inline-start: calc(var(--x) - var(--rail) - 11px); box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease); }
-    @media (hover: hover) {
-      a.stop:hover::before { background: var(--sand-vivid); }
-    }
-    .btn.end { display: flex; min-height: 64px; font-size: var(--t-lead); margin-top: 24px; margin-inline-start: calc(-1 * var(--rail)); width: calc(100% + var(--rail)); }
+    .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px 20px 8px; color: var(--on-bar); text-decoration: none; }
+    .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
+    .sum .big { font-size: 40px; font-size: min(60px, calc(172cqi / var(--n, 9))); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum dl { margin: 8px 0 0; }
+    .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
+    .sum dd { margin: 0; font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .rows { padding: 0 var(--in); margin: 0; list-style: none; }
+    .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
+    .rows > li + li { border-top: 1px solid var(--viz-grid); }
+    .rows small { color: var(--muted); font-size: var(--t-small); }
+    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .btn.end { display: flex; width: 100%; min-height: 60px; margin-top: 24px; font-size: var(--t-lead); }
     .btn.end .ic { --s: 22; }
-    @media (max-width: 640px) {
-      body { --rail: 48px; }
-    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -309,64 +308,74 @@
     .page { display: none; }
     .page.visible { display: block; }
 
-    /* the landing opens as the company page does: the claim, then the line. On a wide
-       screen the claim stands beside it and stays while the stations go by */
-    .hero { padding: 16px 0 32px; padding-inline-start: var(--rail); }
-    .hero h1 { margin: 0; font-size: clamp(38px, 9.6vw, 72px); }
-    .hero h1 .en { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; margin-top: 12px;
-      font-size: clamp(17px, 2.4vw, 24px); font-weight: 500; line-height: var(--lh-head); color: var(--muted); }
-    .hero p { color: var(--muted); max-width: 620px; margin: 12px 0 0; font-size: var(--t-lead); line-height: var(--lh-text); }
-    @media (min-width: 900px) {
-      #page-home.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: start; }
-      .hero { position: sticky; top: calc(104px + var(--top)); padding: 24px 0 0; }
-      #page-home > .form-note { grid-column: 2; }
-      /* the other screens open the same way: their name and a word beside the form */
-      .split.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; grid-template-rows: auto auto 1fr; column-gap: 56px; align-items: start; }
-      .split > .auth, .split > #plans { grid-column: 2; grid-row: 1 / 4; }
-      .split > .form-note { margin-top: 0; }
-      /* who you are and what to keep in mind, beside today's figures */
-      #page-dashboard.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 56px; align-items: start; }
-      #page-dashboard > .title, #page-dashboard > .leg { grid-column: 2; }
-      #page-dashboard > .title { grid-row: 1; }
-      #page-dashboard > .keep { grid-row: 2; margin-top: 0; }
-    }
+    .ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; --round: 50%;
+      background: var(--tint-strong); color: var(--sand-vivid); }
+    .ico .ic { --s: 22; }
+    .card { --round: 20px; min-width: 0; padding: var(--in); }
 
-    /* under the claim, a section's name is a size down from a screen's own title */
-    #page-home h2.title { font-size: clamp(28px, 5vw, 40px); }
+    /* the landing opens as the company page does: the claim, and beside it the black card
+       with the one amber button */
+    .hero { display: grid; gap: 24px; }
+    .hero h1 { margin: 0; font-size: clamp(38px, 11.4vw, 66px); }
+    .hero h1 .en { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; margin-top: 8px;
+      font-size: clamp(17px, 2vw, 24px); font-weight: 500; line-height: var(--lh-head); color: var(--muted); }
+    .hero .lead { max-width: 60ch; margin: 12px 0 0; color: var(--muted); font-size: var(--t-lead); line-height: var(--lh-text); }
+    .offer { padding-bottom: 20px; }
+    .offer .big { direction: rtl; font-size: clamp(42px, 13vw, 60px); }
+    .offer .btn { width: 100%; min-height: 64px; margin-top: 8px; font-size: var(--t-name); --ring: var(--on-bar); }
+    .offer dl { margin-bottom: 8px; }
+    /* the four tools, a press each */
+    .fleet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .fleet .card { display: grid; align-content: start; gap: 4px; padding: 16px; text-decoration: none; }
+    .fleet .ico { margin-bottom: 8px; }
+    .fleet h3, .unit h3 { margin: 0; font-size: var(--t-body); }
+    .fleet p { margin: 0; color: var(--muted); font-size: var(--t-small); }
+    @media (hover: hover) { .fleet .card:hover { --edge: var(--text); } a.sum:hover, .rows a:hover h3 { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 5px; } }
 
-    /* each tool is a stop you can get off at: the whole row opens it */
-    .card { --at: 35px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 20px 0; text-decoration: none; }
-    .card + .card, .unit + .unit, .plan li + li { border-top: 1px solid var(--viz-grid); }
-    .card h3 { margin: 0; font-size: var(--t-name); }
-    .card p { grid-column: 1; margin: 0; max-width: 62ch; color: var(--muted); line-height: var(--lh-text); }
-    .card .go { grid-column: 2; grid-row: 1 / 3; transition: transform var(--fast) var(--ease); }
-    @media (hover: hover) { .card:hover .go, .unit:hover .ic { transform: translateX(-4px); } }
-
-    /* one free plan: what it opens, each on the line */
-    .plan { max-width: 620px; }
+    /* one free plan: what it opens */
     .plan .name { font-weight: 700; font-size: var(--t-lead); }
-    .plan .price { font-size: clamp(46px, 13vw, 66px); font-weight: 800; line-height: var(--lh-head); }
+    .plan .price { font-size: clamp(42px, 13vw, 60px); font-weight: 800; line-height: var(--lh-head); }
     .plan .price small { font-size: var(--t-small); color: var(--muted); font-weight: 500; }
-    .plan ul { margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
-    .plan li { padding: 12px 0; }
+    .plan ul { margin: 12px 0 0; padding: 0; list-style: none; font-weight: 600; }
+    .plan li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+    .plan li + li { border-top: 1px solid var(--viz-grid); }
 
-    form.auth { max-width: 480px; }
     form.auth > label, form.auth > .field { margin-bottom: 20px; }
     .form-note { font-size: var(--t-small); color: var(--muted); line-height: var(--lh-text); margin: 20px 0 0; }
 
-    .dash-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 40px; }
-    .avatar { width: 56px; height: 56px; display: grid; place-items: center; --round: 50%; background: var(--sand-vivid);
-      color: var(--tint-strong); font-weight: 800; font-size: var(--t-head); }
-    .dash-name { font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
+    .dash-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .dash-head > div:nth-child(2) { flex: 1; min-width: 0; }
+    .avatar { width: 48px; height: 48px; display: grid; place-items: center; flex: none; --round: 50%; background: var(--sand-vivid);
+      color: var(--tint-strong); font-weight: 800; font-size: var(--t-name); }
+    .dash-name { font-size: var(--t-lead); font-weight: 800; line-height: var(--lh-head); }
     .dash-email { font-size: var(--t-small); color: var(--muted); overflow-wrap: anywhere; }
-    .plan-badge { color: var(--muted); }
-    /* a unit is one stop: its name, what is in it now, and the whole row opens it */
-    .unit { display: flex; align-items: center; gap: 16px; min-height: 88px; padding: 16px 0; text-decoration: none; }
+    .plan-badge { flex: none; color: var(--muted); }
+    a.sum { display: block; }
+    /* a tool is one row: its name, what is in it now, and the whole row opens it */
+    .rows > li.unit { display: block; padding: 0; }
+    .unit a { display: flex; align-items: center; gap: 12px; min-height: 80px; padding: 12px 0; text-decoration: none; }
     .unit .t { flex: 1; min-width: 0; }
-    .unit h3 { margin: 0; font-size: var(--t-lead); }
     .unit .now { color: var(--muted); font-size: var(--t-small); }
-    .unit .ic { transition: transform var(--fast) var(--ease); }
-    .unit .now b { color: var(--text); font-size: var(--t-head); font-variant-numeric: tabular-nums; }
+    .unit .now b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .unit .chev { --s: 18; color: var(--muted); }
+    #mcp-grid-dash .rows { margin-top: 12px; }
+
+    @media (min-width: 641px) { .fleet { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fleet .card { padding: 20px; } }
+    @media (min-width: 900px) {
+      .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 56px; align-items: center; padding-top: 16px; }
+      .hero h1 { font-size: clamp(52px, 6vw, 66px); }
+      .offer { padding: 32px; }
+      /* the other screens open the same way: their name and a word beside the form */
+      .split.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); grid-template-rows: auto auto 1fr; column-gap: 56px; align-items: start; }
+      .split > .auth, .split > #plans { grid-column: 2; grid-row: 1 / 4; padding: 32px; }
+      .split > #plans { padding: 0; }
+      .plan { padding: 32px; }
+      .split > .form-note { margin-top: 0; }
+      /* who you are and what to keep in mind, beside today's figures */
+      #page-dashboard.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); grid-template-rows: auto 1fr; column-gap: 56px; align-items: start; }
+      #page-dashboard > #mcp-grid-dash { grid-column: 2; grid-row: 1 / 3; }
+      #page-dashboard > .keep { margin-top: 0; }
+    }
 
     .pass { position: relative; display: block; }
     .pass input { width: 100%; padding-inline-end: 80px; }
@@ -374,7 +383,7 @@
       color: var(--text); font-size: var(--t-small); font-weight: 700; }
     .pass button:focus-visible { outline: 2px solid var(--text); outline-offset: -5px; border-radius: 14px; }
 
-    .keep { margin-top: 40px; }
+    .keep { margin-top: 24px; }
     .offline-banner { display: flex; gap: 8px; align-items: flex-start; justify-content: center; background: var(--sand-vivid);
       padding: 12px var(--side); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-text); }
 
@@ -413,11 +422,16 @@
 <body>
   <!-- icons:start (design/icons.py) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><circle cx="17" cy="17" r="3.5"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 7.1V21"/><path d="M7.4 11h9.2"/><path d="M3.9 13.6A8.3 8.3 0 0 0 12 21a8.3 8.3 0 0 0 8.1-7.4"/><path fill="currentColor" stroke-width="1.2" d="M3.7 11.2L2.2 14.7l3.6-.3Z"/><path fill="currentColor" stroke-width="1.2" d="M20.3 11.2l1.5 3.5-3.6-.3Z"/></symbol>
+    <symbol id="i-delivery" viewBox="0 0 24 24"><path d="M9.5 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-.3"/><path d="M14.8 17H9.2"/><path d="M9.5 9H6.6a2 2 0 0 0-1.6.8l-2.1 2.8a2 2 0 0 0-.4 1.2v1.7A1.5 1.5 0 0 0 4 17h.8"/><circle cx="7" cy="17.4" r="2.2"/><circle cx="17" cy="17.4" r="2.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7 10.6l5 5 5-5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
     <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.1 5.85A2.2 2.2 0 0 1 13.9 5.85L20.47 17.09A2.2 2.2 0 0 1 18.57 20.4L5.43 20.4A2.2 2.2 0 0 1 3.53 17.09Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r="1.25" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2.5h-6A2.5 2.5 0 0 0 5 5v14a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 19V8Z"/><path d="M13.5 2.5V8H19"/><path d="M9 13h6"/><path d="M9 17h6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3" y="14" width="4.5" height="6.5" rx="1.6" fill="currentColor" stroke="none"/><rect x="9.75" y="8.5" width="4.5" height="12.0" rx="1.6" fill="currentColor" stroke="none"/><rect x="16.5" y="3.5" width="4.5" height="17.0" rx="1.6" fill="currentColor" stroke="none"/></symbol>
   </svg>
   <!-- icons:end -->
 
@@ -446,15 +460,22 @@
     <!-- Home -->
     <section class="page" id="page-home">
       <div class="hero">
-        <h1>النوخذة يقود<br />كل خدماتك. <span class="en">One captain. Every service. One system.</span></h1>
-        <p>محفظتك وطلباتك وتقارير XBRL في مكان واحد.</p>
+        <div>
+          <h1>النوخذة يقود<br />كل خدماتك. <span class="en">One captain. Every service. One system.</span></h1>
+          <p class="lead">محفظتك وطلباتك وميزانيتك السنوية في مكان واحد، على جهازك.</p>
+        </div>
+        <div class="sum offer">
+          <p class="l">سعر النوخذة</p>
+          <div class="big">مجاني</div>
+          <dl>
+            <div><dt>الأدوات</dt><dd>كلها مفتوحة</dd></div>
+            <div><dt>الإنترنت</dt><dd>ليس شرطاً</dd></div>
+          </dl>
+          <a class="btn primary" id="home-cta" href="#/register">أنشئ حسابك مجاناً</a>
+        </div>
       </div>
-      <div class="leg last">
-        <h2 class="title">الخدمات المتصلة <small>Service fleet</small></h2>
-        <p class="sub">أربع محطات على خط واحد، وكلها مفتوحة لكل حساب.</p>
-        <div id="mcp-grid-home"></div>
-        <a class="btn primary end" id="home-cta" href="#/register">أنشئ حسابك مجاناً</a>
-      </div>
+      <h2>الأدوات</h2>
+      <div class="fleet" id="mcp-grid-home"></div>
       <p class="form-note"><a href="#/pricing">ما يشمله النظام</a></p>
     </section>
 
@@ -471,7 +492,7 @@
     <!-- Register -->
     <section class="page split" id="page-register">
       <h2 class="title">إنشاء حساب جديد <small>Create account</small></h2>
-      <form class="auth leg last" id="form-register">
+      <form class="auth card" id="form-register">
         <label>الاسم الكامل <input name="name" required maxlength="80" autocomplete="name" placeholder="مثال: محمد العلي" /></label>
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" /></label>
         <div class="field"><label for="pass-new">كلمة المرور</label>
@@ -485,7 +506,7 @@
     <!-- Login -->
     <section class="page split" id="page-login">
       <h2 class="title">تسجيل الدخول <small>Sign in</small></h2>
-      <form class="auth leg last" id="form-login">
+      <form class="auth card" id="form-login">
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" /></label>
         <div class="field"><label for="pass-in">كلمة المرور</label>
           <span class="pass"><input id="pass-in" name="password" type="password" required maxlength="128" autocomplete="current-password" /><button type="button" aria-pressed="false" aria-label="إظهار كلمة المرور">إظهار</button></span></div>
@@ -505,8 +526,7 @@
         </div>
         <span class="plan-badge" id="dash-plan">—</span>
       </div>
-      <h2 class="title">أرقامك الآن <small>Today</small></h2>
-      <div class="leg" id="mcp-grid-dash"></div>
+      <div id="mcp-grid-dash"></div>
       <div class="keep">
         <div class="demo-banner">
           <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg> <span><b>سجلاتك على هذا الجهاز فقط.</b>
@@ -537,10 +557,10 @@
       // The service fleet — one unified system. minPlan gates access per subscription tier.
       // All units unlocked while the system is being built — pricing gates come later.
       var UNITS = [
-        { id: "position", name: "المركز المالي",           desc: "الصورة الموحدة: قيمة المحفظة وربحها، إيراد التوصيل والطلبات الجارية، وإجمالي الموارد.", minPlan: 0, url: "nizam.html#/position" },
-        { id: "safi",     name: "صافي\u00a0— SAFI",          desc: "متابعة المحافظ والأرصدة وكشوفات المساهمين\u00a0— ربح/خسارة وتصدير الكشوفات.", minPlan: 0, url: "nizam.html#/safi" },
-        { id: "delivery", name: "التوصيل\u00a0— Delivery",    desc: "نظام توصيل متكامل: إنشاء الطلبات، تتبّع الحالة، وإدارة المناديب.", minPlan: 0, url: "nizam.html#/delivery" },
-        { id: "xbrl",     name: "XBRL\u00a0— الميزانية السنوية", desc: "إعداد الميزانية السنوية لشركات الكويت وفق إطار وزارة التجارة (IFRS): حساب تلقائي، كشف أخطاء باقتراحات، وملف XBRL جاهز.", minPlan: 0, url: "nizam.html#/xbrl" }
+        { id: "position", name: "المركز المالي", icon: "blocks", desc: "قيمة محفظتك وإيراد طلباتك في رقم واحد.", minPlan: 0, url: "nizam.html#/position" },
+        { id: "safi",     name: "صافي", icon: "chart", desc: "أسهمك: تكلفتها وقيمتها وربحها، وكشف تطبعه.", minPlan: 0, url: "nizam.html#/safi" },
+        { id: "delivery", name: "التوصيل", icon: "delivery", desc: "طلباتك من أول اتصال إلى التسليم، ومناديبك.", minPlan: 0, url: "nizam.html#/delivery" },
+        { id: "xbrl",     name: "الميزانية السنوية", icon: "report", desc: "تُحسب وتُفحص، ويخرج ملف XBRL لوزارة التجارة.", minPlan: 0, url: "nizam.html#/xbrl" }
       ];
 
       /* النوخذة is free. One plan, everything open — no tiers, no payment,
@@ -678,7 +698,7 @@
       var EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
       /* ---------- ui helpers ---------- */
-      /* an icon from the page's own sprite (design/icons.py); "-s" is the small solid form */
+      /* an icon from the page's own sprite (design/icons.py) */
       function ic(name, cls) {
         return '<svg class="ic' + (cls ? " " + cls : "") + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
       }
@@ -690,8 +710,8 @@
       }
 
       function unitCard(mcp) {
-        return '<a class="card stop" href="' + mcp.url + '"><h3>' + mcp.name +
-          '</h3><p>' + mcp.desc + '</p>' + ic("chev", "go") + "</a>";
+        return '<a class="card" href="' + mcp.url + '"><span class="ico">' + ic(mcp.icon) + "</span><h3>" + mcp.name +
+          "</h3><p>" + mcp.desc + "</p></a>";
       }
 
       /* What is in each unit now, read from the same records the tools write.
@@ -714,7 +734,7 @@
         var earned = orders.reduce(function (s, o) { return s + (state(o) === 3 ? num(o.amount, 1e6) : 0); }, 0);
         var money = function (n) { return "<b>" + kwd(n) + "</b> د.ك"; };
         return {
-          position: held.length || orders.length ? money(value + earned) + " إجمالي الموارد" : "يبدأ مع أول سهم أو طلب",
+          total: kwd(value + earned), value: kwd(value), earned: kwd(earned),
           safi: held.length ? money(value) + " · " + ar(held.length, "سهم", "سهمان", "أسهم", "سهم واحد") : "أضف أول سهم",
           delivery: orders.length ? "<b>" + active + "</b> قيد التنفيذ من " + ar(orders.length, "طلب", "طلبين", "طلبات", "طلب واحد") : "أضف أول طلب",
           xbrl: draft ? "مسودة محفوظة\u00a0— أكملها" : reports ? ar(reports, "تقرير محفوظ", "تقريران محفوظان", "تقارير محفوظة", "تقرير واحد محفوظ") : "جهّز أول ميزانية"
@@ -724,10 +744,13 @@
       function renderGrids() {
         document.getElementById("mcp-grid-home").innerHTML = UNITS.map(unitCard).join("");
         var now = nowIn();
-        document.getElementById("mcp-grid-dash").innerHTML = UNITS.map(function (m) {
-          return '<a class="unit stop" href="' + m.url + '"><span class="t"><h3>' + m.name +
-            '</h3><span class="now">' + now[m.id] + "</span></span>" + ic("chev") + "</a>";
-        }).join("");
+        /* the total is a tool of its own, on black; the other three are a row each */
+        document.getElementById("mcp-grid-dash").innerHTML = '<a class="sum" href="' + UNITS[0].url + '"><p class="l">إجمالي الموارد (د.ك)</p><div class="big" style="--n:' +
+          Math.max(8, now.total.length) + '">' + now.total + "</div><dl><div><dt>المحفظة</dt><dd>" + now.value + "</dd></div><div><dt>إيراد التوصيل</dt><dd>" + now.earned + "</dd></div></dl></a>" +
+          '<ul class="rows">' + UNITS.slice(1).map(function (m) {
+            return '<li class="unit"><a href="' + m.url + '"><span class="ico">' + ic(m.icon) + '</span><span class="t"><h3>' + m.name +
+              '</h3><span class="now">' + now[m.id] + "</span></span>" + ic("chev", "chev") + "</a></li>";
+          }).join("") + "</ul>";
       }
       /* back from a tool, by the back button too: the figures are read again */
       window.addEventListener("pageshow", renderGrids);
@@ -780,10 +803,10 @@
           var btn = isCurrent
             ? '<button class="btn end" disabled>مفعّل لحسابك</button>'
             : '<button class="btn primary end" data-plan="' + p.id + '">ابدأ مجاناً</button>';
-          return '<div class="plan leg last">' +
+          return '<div class="card plan">' +
             '<div class="name">' + p.name + '</div>' +
             '<div class="price">مجاناً <small>بلا رسوم شهرية</small></div>' +
-            '<ul>' + p.features.map(function (f) { return '<li class="stop">' + f + "</li>"; }).join("") + '</ul>' +
+            '<ul>' + p.features.map(function (f) { return "<li>" + ic("check") + f + "</li>"; }).join("") + '</ul>' +
             btn + '</div>';
         }).join("");
       }

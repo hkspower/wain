@@ -163,8 +163,8 @@ APP = """
     .btn .ic { --s: 18; }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
 
-    /* ── fields: white, held by a line. It turns black when you are in it, inside a ring
-       of the line's own amber. The transparent outline is what forced-colours mode paints ── */
+    /* ── fields: white, held by an edge. It turns black when you are in it, inside a ring
+       of the logo's amber. The transparent outline is what forced-colours mode paints ── */
     label { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-small); font-weight: 600; }
     input, select { height: 52px; padding: 8px 16px; color: var(--text); font-family: var(--sans); font-size: var(--t-body); text-overflow: ellipsis; }
     input:not([type="checkbox"]), select { --edge: var(--border-input); --fill: var(--bg);
@@ -185,10 +185,10 @@ APP = """
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
     input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 
-    /* ═══════ a card: what belongs together, held by one clear line ═══════
+    /* ═══════ a card: what belongs together, held by one clear edge ═══════
        The form, a record, a table, the figures of a screen. The same corner, the same
-       line and the same room inside, whatever it holds. */
-    .tiles, .table-wrap, .adder, .order, .soc, .sheet, .start, .flow, .fig, .card.box { --round: 20px; }
+       edge and the same room inside, whatever it holds. */
+    .tiles, .table-wrap, .adder, .order, .soc, .sheet, .rows, .start, .flow, .fig, .card.box { --round: 20px; }
     .order, .soc, .start, .fig, .card.box { padding: var(--in); }
     .sheet { padding: 0 var(--in); }
     .sheet > * + * { border-top: 1px solid var(--viz-grid); }
@@ -254,65 +254,110 @@ APP = """
     footer a { display: inline-block; padding: 6px 4px; }
     footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }   /* a piece wraps whole */
 
-    /* ═══════ the tabs are the line itself ═══════
-       Five stations in a row, the one you are at filled. The line is one piece, from
-       the middle of the first tab to the middle of the last: drawn a piece to a tab,
-       every joint showed on a screen that is not exactly 1x, 2x or 3x.
-         --half  half a tab, as a share of the row: change it with the number of tabs */
-    nav.tabs { --y: 24px; --half: .1; --pad: max(var(--side), calc((100% - var(--col)) / 2)); position: relative; display: flex; overflow-x: auto;
-      padding: 0 var(--pad); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
-    nav.tabs::before { content: ""; position: absolute; top: calc(var(--y) - 3px); height: 6px; background: var(--sand-vivid);
-      inset-inline: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--half)); }
-    nav.tabs button { position: relative; flex: 1; min-width: 0; min-height: 76px; padding: 42px 4px 8px;
-      background: transparent; border: 0; color: var(--muted); font-size: var(--t-small); font-weight: 500; line-height: var(--lh-head); white-space: nowrap; }
-    nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px;
-      transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    nav.tabs button.on { color: var(--text); font-weight: 700; }
-    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s var(--slow) var(--ease); }
-    /* the black station rides the line to the tab that was pressed; that tab's own
-       ring turns black only once it has arrived */
-    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, var(--half))); width: 24px; height: 24px;
-      margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start var(--slow) var(--ease); }
-    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
-    @media (hover: hover) { nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); } }
-    /* the line moves to the bottom of a phone, within thumb reach. Its names are 12px, a
-       size of their own: five to a row, as in any app's bar */
+    /* ═══════ the tabs ═══════
+       A pill each, the open one black with its icon in amber. On a phone they are the bar
+       at the foot of the screen, an icon over a name, within thumb reach. The names are
+       12px there, a size of their own: five to a row, as in any app's bar */
+    nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px max(var(--side), calc((100% - var(--col)) / 2)); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
+    nav.tabs button { --round: 999px; --edge: transparent; --fill: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px;
+      color: var(--muted); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
+    nav.tabs button.on { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--on-bar); font-weight: 700; }
+    nav.tabs button.on .ic { color: var(--sand-vivid); }
+    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    @media (hover: hover) { nav.tabs button:not(.on):hover { --fill: var(--panel-2); color: var(--text); } }
+    @media (max-width: 760px) { nav.tabs button { padding-inline: 12px; } }
+    /* the plus: from any screen, a new record in two presses. Only a phone has it */
+    .plus { display: none; }
     @media (max-width: 640px) {
-      nav.tabs { --y: 20px; --pad: clamp(8px, 12.5vw - 32px, 16px); position: fixed; bottom: 0; inset-inline: 0; z-index: 30; overflow: visible;
-        padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--viz-grid); }
-      nav.tabs button { min-height: 64px; padding: 36px 0 8px; font-size: 12px; }
+      nav.tabs { position: fixed; bottom: 0; inset-inline: 0; z-index: 30; gap: 0; overflow: visible; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+        border-bottom: 0; border-top: 1px solid var(--border); -webkit-tap-highlight-color: transparent; }
+      nav.tabs button { --round: 14px; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 56px; padding: 6px 0; font-size: 12px; }
+      nav.tabs button.on { --edge: transparent; --fill: transparent; color: var(--text); font-weight: 800; }
+      nav.tabs button.on .ic { color: inherit; }
+      nav.tabs .ic { --s: 24; }
+      nav.tabs .wide { display: none; }           /* a name's second word, and the tab the menu holds */
+      .plus { display: block; flex: 1 1 0; min-width: 0; }
+      .plus summary { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin: -26px auto 0; border: 4px solid var(--bg); --round: 50%; border-radius: var(--round);
+        background: var(--sand-vivid); color: var(--tint-strong); cursor: pointer; list-style: none; }
+      .plus summary::-webkit-details-marker { display: none; }
+      .plus summary:focus-visible { outline: 3px solid var(--text); outline-offset: -1px; }
+      .plus summary .ic { --s: 28; transition: transform var(--fast) var(--ease); }
+      .plus[open] summary .ic { transform: rotate(45deg); }
+      .plus[open]::before { content: ""; position: fixed; inset: 0; background: rgba(0, 0, 0, .5); }
+      .plus .sheet { position: absolute; inset-inline: var(--side); bottom: calc(100% + 40px); }
+      .plus .sheet a { display: flex; align-items: center; gap: 12px; min-height: 72px; font-size: var(--t-lead); font-weight: 700; text-decoration: none; }
       body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
       body:has(nav.tabs) footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
-      body:has(nav.tabs) #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    }
+    /* the rest of a phone's links, behind one button in the bar */
+    .menu { display: none; }
+    @media (max-width: 640px) {
+      header:has(.menu) { position: relative; z-index: 40; -webkit-tap-highlight-color: transparent; }
+      header:has(.menu) nav.site { display: none; }
+      .menu { display: block; margin-inline-start: auto; }
+      .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-bar); cursor: pointer; list-style: none; border-radius: 8px; }
+      .menu summary::-webkit-details-marker { display: none; }
+      .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
+      .menu .shut, .menu[open] .open { display: none; }
+      .menu[open] .shut { display: block; }
+      .menu nav { position: absolute; top: 100%; inset-inline: 0; padding: 0 var(--side) 12px; background: var(--tint-strong); }
+      .menu a { display: flex; align-items: center; min-height: 60px; color: var(--on-bar); font-size: var(--t-name); font-weight: 700; text-decoration: none; border-top: 1px solid var(--ord-4); }
+      .menu a:focus-visible, .menu summary:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: -2px; }
     }
     /* header and tabs travel together, so the tab strip needs no magic offset */
     .topbar { position: sticky; top: 0; z-index: 20; }
-    /* on a phone only the bottom bar is fixed: the header leaves with the page and
-       its height goes to the records */
+    /* on a phone only the bottom bar is fixed: the header leaves with the page and its
+       height goes to the records */
     @media (max-width: 640px) { .topbar { position: static; } }
     /* a phone on its side is 390px tall: the header leaves and the tabs stay */
     @media (min-width: 641px) and (max-height: 500px) { .topbar { top: calc(-64px - var(--top)); } }
     .tab { display: none; } .tab.on { display: block; }
 
-    /* ═══════ the route: the company page's line, on the product's screens ═══════
-       A leg is a stretch of the line down one side of its section; a stop is a
-       ring on it; the last leg runs into the button that finishes the job.
-         --x     from the side of the column to the middle of the line
-         --rail  from the side of the column to the words beside it */
-    body { --x: 22px; --rail: 72px; }
-    .leg { display: flow-root; position: relative; isolation: isolate; padding-inline-start: var(--rail); }
-    .leg::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; width: 8px;
-      inset-inline-start: calc(var(--x) - 4px); border-radius: 4px; background: var(--sand-vivid); }
-    .leg.last::before { bottom: 30px; }
-    .stop { position: relative; }
-    .stop::before { content: ""; position: absolute; top: var(--at, 50%); inset-inline-start: calc(var(--x) - var(--rail) - 11px);
-      box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%;
-      border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease); }
-    @media (hover: hover) { a.stop:hover::before { background: var(--sand-vivid); } }
-    .btn.end { display: flex; min-height: 64px; font-size: var(--t-lead); margin-top: 24px; margin-inline-start: calc(-1 * var(--rail));
-      width: calc(100% + var(--rail)); }
+    /* ═══════ the black card: the one figure a screen is for ═══════
+       Every tool opens on it, as the company page opens on the order. What the figure is
+       made of stands under it, a line each; on a wide screen, beside it. A gain or a loss
+       says so by its sign here: the green and the red are for white */
+    .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px 20px 8px; color: var(--on-bar); text-decoration: none; }
+    .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
+    /* as large as its figures allow: --n is how many there are, so a million fits too */
+    .sum .big { font-size: 40px; font-size: min(60px, calc(172cqi / var(--n, 9))); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum dl { margin: 8px 0 0; }
+    .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
+    .sum dd { margin: 0; font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum :is(.pos, .neg) { color: inherit; }
+    @media (min-width: 700px) {
+      .sum.across { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 40px; padding: 24px 32px; }
+      .sum.across .big { grid-column: 1; }
+      .sum.across dl { grid-area: 1 / 2 / 3 / 3; display: flex; margin: 0; }
+      .sum.across dl > div { display: block; padding: 4px 24px; border-top: 0; border-inline-start: 1px solid var(--ord-4); }
+      .sum.across dl > div:last-child { padding-inline-end: 0; }
+      .sum.across dt { color: var(--on-bar-bd); font-size: var(--t-small); }
+      .sum.across dd { font-size: var(--t-name); text-align: right; }
+    }
+
+    /* the first things to do, a press each. What is pressed on white is an amber disc */
+    .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .quick a { --round: 20px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 16px 4px 12px; font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-align: center; text-decoration: none; }
+    .ico.press { background: var(--sand-vivid); color: var(--tint-strong); }
+    @media (hover: hover) { .quick a:hover { --edge: var(--text); } }
+
+    /* a card of records: what it is and how much, then what stands behind them */
+    .rows { padding: 0 var(--in); margin: 0; list-style: none; }
+    .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
+    .rows > li + li { border-top: 1px solid var(--viz-grid); }
+    .rows .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows small { color: var(--muted); font-size: var(--t-small); }
+    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows small.pos { color: var(--good); } .rows small.neg { color: var(--danger); }
+    /* how far an order has come: four parts, amber behind it and black where it is */
+    .seg { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+    .seg i { height: 8px; border-radius: 4px; background: var(--viz-grid); }
+    .seg .past { background: var(--sand-vivid); } .seg .now { background: var(--tint-strong); }
+
+    /* the button that finishes a form fills its row */
+    .btn.end { display: flex; width: 100%; min-height: 60px; margin-top: 24px; font-size: var(--t-lead); }
     .btn.end .ic { --s: 22; }
-    @media (max-width: 640px) { body { --rail: 48px; } }
 
     /* a visitor who asks the device for less motion gets none of it */
     @media (prefers-reduced-motion: reduce) {

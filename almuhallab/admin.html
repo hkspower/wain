@@ -79,19 +79,18 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
 
-    /* ═══════ shape: a pill, a field, a station, a card ═══════
-       Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
-       field with soft corners is filled in, a circle is a place on the line, and a
-       card holds what belongs together (owner's requests, the same day: «full border
-       improve», «create borders»). Every edge is 1.5px: black round what is pressed,
-       a mid grey round what is filled in, the clear grey of --border round a card. A
-       shape asks for what it wants through the variables and never declares a border,
-       a background or a radius of its own. */
-    nav.site a, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip, .ico, #toast,
-    .tiles, .table-wrap, .cards tr, .fig, .card.box {
+    /* ═══════ shape: a pill, a field, a card, a disc ═══════
+       Design B, «اطلب» (chosen by the owner, 2026-12-22). What is pressed is a pill, what
+       is filled in is a field with soft corners, what belongs together stands in a card,
+       and a disc carries an icon. The figure a screen is for stands on the logo's black.
+       Every edge is 1.5px: black round what is pressed, a mid grey round what is filled in,
+       the clear grey of --border round a card. A shape asks for what it wants through the
+       variables and never declares a border, a background or a radius of its own. */
+    nav.site a, nav.tabs button, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip, .ico, #toast, .sum,
+    .table-wrap, .cards tr, .fig, .card.box, .gate form {
       --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip,
-    .tiles, .table-wrap, .cards tr, .fig, .card.box {
+    nav.site a, nav.tabs button, .btn, input:not([type="checkbox"]), select, .check, .banner, .pill, #tip, .sum,
+    .table-wrap, .cards tr, .fig, .card.box, .gate form {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn { --round: 999px; }
@@ -206,10 +205,9 @@
       main { padding-top: 24px; padding-bottom: 56px; }
     }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
-    .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
+    .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
     .note + .table-wrap { margin-top: 20px; }
-    .sub { font-size: var(--t-lead); margin: 0 0 24px; }
     .err { color: var(--danger); font-size: var(--t-small); font-weight: 600; margin: 0; }
     @media (max-width: 640px) {
       h2 { margin-top: 40px; }
@@ -233,14 +231,8 @@
     }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
     input[type="checkbox"]:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-    .tiles, .table-wrap, .start, .fig, .card.box { --round: 20px; }
+    .table-wrap, .start, .fig, .card.box { --round: 20px; }
     .start, .fig, .card.box { padding: var(--in); }
-    .tiles { display: grid; gap: 1px; --fill: var(--viz-grid); overflow: hidden; }
-    .tile { min-width: 0; }
-    .tiles .tile { padding: 16px var(--in); background: var(--bg); }
-    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: var(--lh-head); font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; text-align: right; }
-    .tile .l { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
-    .tile .sub { max-width: none; margin: 0; font-size: var(--t-cap); line-height: var(--lh-text); unicode-bidi: plaintext; text-align: right; }
     .pos { color: var(--good); }
     .neg { color: var(--danger); }
     .table-wrap { overflow-x: auto; }
@@ -276,23 +268,27 @@
     footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
     footer a { display: inline-block; padding: 6px 4px; }
     footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
-    nav.tabs { --y: 24px; --half: .1; --pad: max(var(--side), calc((100% - var(--col)) / 2)); position: relative; display: flex; overflow-x: auto; padding: 0 var(--pad); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
-    nav.tabs::before { content: ""; position: absolute; top: calc(var(--y) - 3px); height: 6px; background: var(--sand-vivid); inset-inline: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--half)); }
-    nav.tabs button { position: relative; flex: 1; min-width: 0; min-height: 76px; padding: 42px 4px 8px; background: transparent; border: 0; color: var(--muted); font-size: var(--t-small); font-weight: 500; line-height: var(--lh-head); white-space: nowrap; }
-    nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    nav.tabs button.on { color: var(--text); font-weight: 700; }
-    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s var(--slow) var(--ease); }
-    nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, var(--half))); width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start var(--slow) var(--ease); }
-    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
+    nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px max(var(--side), calc((100% - var(--col)) / 2)); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
+    nav.tabs button { --round: 999px; --edge: transparent; --fill: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; color: var(--muted); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
+    nav.tabs button.on { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--on-bar); font-weight: 700; }
+    nav.tabs button.on .ic { color: var(--sand-vivid); }
+    nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) {
-      nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); }
+      nav.tabs button:not(.on):hover { --fill: var(--panel-2); color: var(--text); }
+    }
+    @media (max-width: 760px) {
+      nav.tabs button { padding-inline: 12px; }
     }
     @media (max-width: 640px) {
-      nav.tabs { --y: 20px; --pad: clamp(8px, 12.5vw - 32px, 16px); position: fixed; bottom: 0; inset-inline: 0; z-index: 30; overflow: visible; padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--viz-grid); }
-      nav.tabs button { min-height: 64px; padding: 36px 0 8px; font-size: 12px; }
+      nav.tabs { position: fixed; bottom: 0; inset-inline: 0; z-index: 30; gap: 0; overflow: visible; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); border-bottom: 0; border-top: 1px solid var(--border); -webkit-tap-highlight-color: transparent; }
+      nav.tabs button { --round: 14px; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 56px; padding: 6px 0; font-size: 12px; }
+      nav.tabs button.on { --edge: transparent; --fill: transparent; color: var(--text); font-weight: 800; }
+      nav.tabs button.on .ic { color: inherit; }
+      nav.tabs .ic { --s: 24; }
+      nav.tabs .wide { display: none; }
       body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
       body:has(nav.tabs) footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
-      body:has(nav.tabs) #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     }
     .topbar { position: sticky; top: 0; z-index: 20; }
     @media (max-width: 640px) {
@@ -303,12 +299,24 @@
     }
     .tab { display: none; }
     .tab.on { display: block; }
-    body { --x: 22px; --rail: 72px; }
-    .btn.end { display: flex; min-height: 64px; font-size: var(--t-lead); margin-top: 24px; margin-inline-start: calc(-1 * var(--rail)); width: calc(100% + var(--rail)); }
-    .btn.end .ic { --s: 22; }
-    @media (max-width: 640px) {
-      body { --rail: 48px; }
+    .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px 20px 8px; color: var(--on-bar); text-decoration: none; }
+    .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
+    .sum .big { font-size: 40px; font-size: min(60px, calc(172cqi / var(--n, 9))); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum dl { margin: 8px 0 0; }
+    .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
+    .sum dd { margin: 0; font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum :is(.pos, .neg) { color: inherit; }
+    @media (min-width: 700px) {
+      .sum.across { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 40px; padding: 24px 32px; }
+      .sum.across .big { grid-column: 1; }
+      .sum.across dl { grid-area: 1 / 2 / 3 / 3; display: flex; margin: 0; }
+      .sum.across dl > div { display: block; padding: 4px 24px; border-top: 0; border-inline-start: 1px solid var(--ord-4); }
+      .sum.across dl > div:last-child { padding-inline-end: 0; }
+      .sum.across dt { color: var(--on-bar-bd); font-size: var(--t-small); }
+      .sum.across dd { font-size: var(--t-name); text-align: right; }
     }
+    .btn.end { display: flex; width: 100%; min-height: 60px; margin-top: 24px; font-size: var(--t-lead); }
+    .btn.end .ic { --s: 22; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -324,7 +332,7 @@
 
     /* the door: one card in the middle of the page */
     .gate { flex: 1; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px var(--side); }
-    .gate form { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+    .gate form { --round: 28px; width: 100%; max-width: 420px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
     .gate form > .btn { min-height: 56px; font-size: var(--t-body); }
     .gate .who { display: flex; align-items: center; gap: 16px; }
     .gate .who b { display: block; font-size: var(--t-name); line-height: var(--lh-head); }
@@ -336,27 +344,14 @@
 
     .shell { display: none; }
     .shell.on { display: flex; flex-direction: column; flex: 1; }
-    .banner { margin-bottom: 40px; }
-
-    /* five figures to a row. Between a phone and a wide screen they stand three over two,
-       so no cell is ever left open */
-    .tiles { grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); }
-    @media (min-width: 641px) and (max-width: 1060px) {
-      .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-      .tiles .tile { grid-column: span 2; }
-      .tiles .tile:nth-child(n+4) { grid-column: span 3; }
-    }
-    @media (max-width: 640px) {
-      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .tile:last-child:nth-child(2n+1) { grid-column: 1 / -1; }   /* an odd one out takes the row */
-    }
+    .banner { margin-bottom: 24px; }
 
     /* ---------- charts ---------- */
     /* three to a row on a wide screen. min(…, 100%): a bare minimum pushed the page
        sideways on a phone */
     .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 12px; }
     @media (min-width: 780px) and (max-width: 1151px) { .fig:nth-child(3) { grid-column: 1 / -1; } }   /* two to a row: the third takes its own */
-    .tiles + .charts { margin-top: 12px; }
+    .sum + .charts { margin-top: 12px; }
     .fig { min-width: 0; margin: 0; }
     .fig h3, .card h3 { margin: 0; font-size: var(--t-body); }
     .fig .cap { max-width: 60ch; margin: 4px 0 16px; font-size: var(--t-cap); color: var(--muted); }
@@ -435,11 +430,16 @@
 
 <!-- icons:start (design/icons.py) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><circle cx="17" cy="17" r="3.5"/></symbol>
     <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 7.1V21"/><path d="M7.4 11h9.2"/><path d="M3.9 13.6A8.3 8.3 0 0 0 12 21a8.3 8.3 0 0 0 8.1-7.4"/><path fill="currentColor" stroke-width="1.2" d="M3.7 11.2L2.2 14.7l3.6-.3Z"/><path fill="currentColor" stroke-width="1.2" d="M20.3 11.2l1.5 3.5-3.6-.3Z"/></symbol>
+    <symbol id="i-delivery" viewBox="0 0 24 24"><path d="M9.5 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-.3"/><path d="M14.8 17H9.2"/><path d="M9.5 9H6.6a2 2 0 0 0-1.6.8l-2.1 2.8a2 2 0 0 0-.4 1.2v1.7A1.5 1.5 0 0 0 4 17h.8"/><circle cx="7" cy="17.4" r="2.2"/><circle cx="17" cy="17.4" r="2.2"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.6a6 6 0 0 1 12 0"/><path d="M15.4 4.9a3.3 3.3 0 0 1 0 6.2"/><path d="M17.6 14.2a6 6 0 0 1 3.4 5.4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h8.2"/><circle cx="14.8" cy="7.5" r="2.6"/><path d="M17.4 7.5H20"/><path d="M4 16.5h2.6"/><circle cx="9.2" cy="16.5" r="2.6"/><path d="M11.8 16.5H20"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7 10.6l5 5 5-5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66L20.2 8.8"/><path d="M20.2 4v4.8h-4.8"/></symbol>
     <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.1 5.85A2.2 2.2 0 0 1 13.9 5.85L20.47 17.09A2.2 2.2 0 0 1 18.57 20.4L5.43 20.4A2.2 2.2 0 0 1 3.53 17.09Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r="1.25" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3" y="14" width="4.5" height="6.5" rx="1.6" fill="currentColor" stroke="none"/><rect x="9.75" y="8.5" width="4.5" height="12.0" rx="1.6" fill="currentColor" stroke="none"/><rect x="16.5" y="3.5" width="4.5" height="17.0" rx="1.6" fill="currentColor" stroke="none"/></symbol>
   </svg>
   <!-- icons:end -->
 
@@ -483,12 +483,12 @@
       <button class="btn" id="btn-logout">خروج</button>
     </header>
 
-    <nav class="tabs" id="tabs">
-    <button data-tab="overview" class="on" aria-current="page">نظرة عامة</button>
-    <button data-tab="customers">العملاء</button>
-    <button data-tab="ops">العمليات</button>
-    <button data-tab="finance">المالية</button>
-      <button data-tab="settings">الإعدادات</button>
+    <nav class="tabs" id="tabs" aria-label="أقسام اللوحة">
+    <button data-tab="overview" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-blocks"/></svg>نظرة عامة</button>
+    <button data-tab="customers"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>العملاء</button>
+    <button data-tab="ops"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>العمليات</button>
+    <button data-tab="finance"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>المالية</button>
+    <button data-tab="settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>الإعدادات</button>
     </nav>
   </div>
 
@@ -501,7 +501,7 @@
 
     <!-- ---------------- OVERVIEW ---------------- -->
     <section class="tab on" id="tab-overview">
-      <div class="tiles" id="kpis"></div>
+      <div class="sum across" id="kpis"></div>
       <h2>الاتجاهات</h2>
       <div class="charts" id="charts"></div>
     </section>
@@ -572,7 +572,7 @@
     <!-- ---------------- FINANCE ---------------- -->
     <section class="tab" id="tab-finance">
       <h2>المحفظة&nbsp;— صافي</h2>
-      <div class="tiles" id="safi-kpis"></div>
+      <div class="sum across" id="safi-kpis"></div>
       <div class="charts" id="safi-charts"></div>
       <h2>تقارير XBRL</h2>
       <div class="table-wrap cards">
@@ -714,13 +714,10 @@
   function d2(iso) { if (!iso) return "—"; var d = new Date(iso); return isNaN(d) ? "—" : d.toISOString().slice(0, 10); }
   function el(id) { return document.getElementById(id); }
 
-  function tiles(rows) {                       // [label, value, unit, sub]
-    return rows.map(function (t) {
-      return '<div class="tile"><div class="n">' + esc(t[1]) +
-             (t[2] ? '<small>' + esc(t[2]) + '</small>' : "") +
-             '</div><div class="l">' + esc(t[0]) + '</div>' +
-             (t[3] ? '<div class="sub">' + esc(t[3]) + '</div>' : "") + '</div>';
-    }).join("");
+  /* the black card a screen opens on: a figure, then what stands behind it */
+  function sum(label, value, rows) {
+    return '<p class="l">' + esc(label) + '</p><div class="big" style="--n:' + Math.max(8, String(value).length) + '">' + esc(value) + "</div><dl>" +
+      rows.map(function (x) { return "<div><dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl>";
   }
 
   var toastT;
@@ -923,15 +920,11 @@
     var delivered = o.filter(function (a) { return a.status === 3; });
     var rev = delivered.reduce(function (s, a) { return s + a.amount; }, 0);
     var aum = h.reduce(function (s, a) { return s + a.value; }, 0);
-    var pl = aum - h.reduce(function (s, a) { return s + a.cost; }, 0);
 
-    el("kpis").innerHTML = tiles([
-      ["العملاء", u.length, "", ar(active.length, "حساب نشط", "حسابان نشطان", "حسابات نشطة", "حساب واحد نشط")],
-      ["حسابات موقوفة", suspended.length, "", u.length ? Math.round(suspended.length / u.length * 100) + "% من العملاء" : "—"],
-      ["الطلبات", o.length, "", ar(delivered.length, "طلب مُسلَّم", "طلبان مُسلَّمان", "طلبات مُسلَّمة", "طلب واحد مُسلَّم")],
-      ["إيراد التوصيل (د.ك)", kwd(rev), "", "من الطلبات المسلّمة"],
-      ["قيمة المحفظة (د.ك)", kwd(aum), "", "\u2066" + signed(pl) + "\u2069 د.ك"]
-    ]);
+    el("kpis").innerHTML = sum("العملاء", u.length, [
+      ["نشطون", active.length], ["موقوفون", suspended.length],
+      ["طلبات سُلّمت", delivered.length + " من " + o.length],
+      ["إيراد التوصيل (د.ك)", kwd(rev)], ["قيمة المحفظة (د.ك)", kwd(aum)]]);
 
     /* signups over the last 8 weeks */
     var weeks = [], now = new Date();
@@ -1051,14 +1044,9 @@
     var h = holdingsArr();
     var cost = h.reduce(function (s, a) { return s + a.cost; }, 0);
     var val = h.reduce(function (s, a) { return s + a.value; }, 0);
-    el("safi-kpis").innerHTML = tiles([
-      ["عدد الأسهم", h.length, "", ""],
-      ["التكلفة (د.ك)", kwd(cost), "", ""],
-      ["القيمة السوقية (د.ك)", kwd(val), "", ""],
-      ["الربح/الخسارة (د.ك)", signed(val - cost), "",
-       cost ? pct((val - cost) / cost * 100) : ""],
-      ["تقارير XBRL", rd(K.xbrl, []).length, "", "محفوظة على الجهاز"]
-    ]);
+    el("safi-kpis").innerHTML = sum("القيمة السوقية (د.ك)", kwd(val), [
+      ["التكلفة", kwd(cost)], ["الربح/الخسارة", signed(val - cost)], ["النسبة", pct(cost ? (val - cost) / cost * 100 : 0)],
+      ["عدد الأسهم", h.length], ["تقارير XBRL", rd(K.xbrl, []).length]]);
 
     inRow = 2;
     el("safi-charts").innerHTML =
@@ -1104,11 +1092,9 @@
   el("tabs").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-tab]"); if (!b) return;
     if (!b.classList.contains("on")) window.scrollTo(0, 0);   // another tab is another page
-    var tabs = el("tabs").children;
-    [].forEach.call(tabs, function (x, i) {
+    [].forEach.call(el("tabs").children, function (x) {
       x.classList.toggle("on", x === b);
-      if (x === b) { x.setAttribute("aria-current", "page"); el("tabs").style.setProperty("--at", (i + .5) / tabs.length); }
-      else x.removeAttribute("aria-current");
+      if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
     });
     ["overview", "customers", "ops", "finance", "settings"].forEach(function (t) {
       el("tab-" + t).classList.toggle("on", t === b.getAttribute("data-tab"));
