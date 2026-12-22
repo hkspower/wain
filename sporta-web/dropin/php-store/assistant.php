@@ -675,6 +675,9 @@ function assistant_greeting_words(): array
             'صباح الخير', 'صباح النور', 'صباح الورد', '^صباحو', 'مساء الخير', 'مساء النور', 'مساء الورد',
             // «مسا» is how «مساء» is typed; «حياك/حياكم الله» is a welcome.
             'مسا الخير', 'مسا النور', '^حياك',
+            'مساج الخير', 'مساج الله بالخير', 'مساكم الله بالخير', 'مساك الله بالخير', 'صبحكم الله بالخير',
+            'صبحك الله بالخير', 'صباحج', 'قواكم الله', 'قواك الله', 'قواج الله', 'هلا وغلا', '^شخبارج', '^شخباركم',
+            '^شحالك', '^شحالكم', '^شحالج', '^هلا$', 'halla', 'shakhbarkom', 'shakhbarich', 'shlonk', 'shlonich',
             // Kuwaiti هاي is also "this"; whole word only, and safe because a
             // greeting that carries a product question is searched anyway.
             '^هاي$', 'hala', 'marhaba',
@@ -2678,6 +2681,7 @@ function assistant_route_read(string $text): array
         $again = assistant_route_base($spelt);
         $soft = $base[1] === null && in_array($base[0], ['search', 'greeting', 'recommend', 'sizes', 'delivery', 'payment', 'location', 'order_status', 'thanks'], true)
             && !($base[0] === 'order_status' && assistant_find_track($text) !== null);
+        if (!$soft && $base[0] === 'contact' && $base[1] === null && in_array($again[0], ['order_status', 'checkout'], true)) $soft = true;
         if ($soft && ($again[0] !== 'search' || $base[0] === 'search')) { $base = $again; $read = $spelt; }
         elseif ($soft) $read = $spelt;
     }

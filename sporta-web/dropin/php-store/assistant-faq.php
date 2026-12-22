@@ -133,7 +133,7 @@ function assistant_faq_arabizi(string $text): ?string
             'اطلب' => 'atlob a6lob',
             'توصلون' => 'twsloon twslon twasloon tawsloon twsloun',
             'توصيل' => 'tawseel twseel taw9eel tawsil tw9el',
-            'يوصل' => 'yo9al yosal yosl ywsl yw9l yo9l yoosal',
+            'يوصل' => 'yo9al yosal yosl ywsl yw9l yo9l yoosal yousal yusal',
             'المندوب' => 'mandoob mandob mndoob elmandoob almandoob',
             'ارجع' => 'araje3 arja3 araj3 arajje3 arj3 aradj3',
             'ارجاع' => 'erja3 irja3 rja3',
@@ -145,11 +145,11 @@ function assistant_faq_arabizi(string $text): ?string
             'المقاسات' => 'elmaqasat almaqasat maqasat ma8asat',
             'جدول' => 'jadwal',
             'السعر' => 'else3r alse3r elsi3r',
-            'سعر' => 'se3r si3r s3r',
+            'سعر' => 'se3r si3r s3r se3er si3er s3er',
             'خصم' => '5asm khasm 5sm',
             'كود' => 'kod koud',
             'رقم' => 'raqam ra8am rqm raqm',
-            'رقمكم' => 'raqamkom raqamkum ra8amkom rqmkm',
+            'رقمكم' => 'raqamkom raqamkum ra8amkom rqmkm ragmkom ragmkum rgmkom',
             'محلكم' => 'ma7alkom ma7alkum m7lkm ma7lkom',
             'محل' => 'ma7al m7l',
             'سؤال' => 'so2al su2al soal so2aal',
@@ -163,8 +163,8 @@ function assistant_faq_arabizi(string $text): ?string
             'فلوسي' => 'flosi floosi flousi',
             'يوم' => 'yom youm',
             'بعد' => 'ba3d b3d',
-            'عنوان' => '3nwan 3inwan 3onwan',
-            'العنوان' => 'el3nwan al3nwan el3inwan',
+            'عنوان' => '3nwan 3inwan 3onwan 3enwan',
+            'العنوان' => 'el3nwan al3nwan el3inwan el3enwan al3enwan',
             'اغير' => 'a3\'ayer aghayer aghyer a3\'yr a8ayer',
             'اقدر' => 'a8dar agdar aqdar a2dar',
             'حق' => '7ag 7ag8 7agg 7aq',
@@ -173,15 +173,15 @@ function assistant_faq_arabizi(string $text): ?string
             'ولدي' => 'wldi waladi wldy',
             'ما' => 'ma',
             'مو' => 'mo mu moo',
-            'ولا' => 'wala walla',
+            'ولا' => 'wala walla wla',
             'اذا' => 'etha itha eza edha',
             'ركب' => 'rekab rkb rikab',
             'اتصل' => 'etesel etasal itasal etisal',
             'جا' => 'ja',
             'هذا' => 'hatha hada haza',
             'مصنوع' => 'masnoo3 ma9noo3 masno3 msnoo3',
-            'اصلي' => 'asli a9li asly',
-            'تقليد' => 'ta8leed taqleed taqlid',
+            'اصلي' => 'asli a9li asly a9ly',
+            'تقليد' => 'ta8leed taqleed taqlid t8leed tagleed t8lid',
             'جديد' => 'jdeed jadeed jdid',
             'موجود' => 'mawjood mawjod mojood mwjood',
             'متوفر' => 'mitwafer mtwafer metwafer mtwfr',
@@ -216,7 +216,7 @@ function assistant_faq_arabizi(string $text): ?string
             'الكويت' => 'elkuwait elkwait kwait',
             'للجهراء' => 'leljahra liljahra',
             'تاخر' => 't2a5ar ta25ar ta2akhar',
-            'وصل' => 'wesal w9l wsl wi9al',
+            'وصل' => 'wesal w9l wsl wi9al wsal',
             'ماوصل' => 'mawesal maw9l',
             'باسورد' => 'basword',
             'ايميل' => 'emeil',
@@ -232,9 +232,6 @@ function assistant_faq_arabizi(string $text): ?string
             'يعطي' => 'y3ty ya36i y36i ye36i',
             'بضاعه' => 'bda3a bdha3a b9a3a btha3a bdaa3a',
             'اصليه' => 'a9leya a9liya asleya asliya a9liyah',
-            'اصلي' => 'a9li asli a9ly',
-            'تقليد' => 't8leed ta8leed taqleed tagleed t8lid',
-            'ولا' => 'wla',
             'حولي' => '7awalli 7awally 7awali 7wally',
             'الفحيحيل' => 'fa7a7eel fa7aheel elfa7a7eel',
             'الاحمدي' => 'a7madi ela7madi',
@@ -247,6 +244,28 @@ function assistant_faq_arabizi(string $text): ?string
             'لغيت' => 'laghait la3\'ait',
             'الغي' => 'al3\'i alghi',
             'ابغي' => 'ab3\'a',
+            // Kuwaiti words typed in Latin letters (2026-12-22).
+            'يعطيك' => 'ya36eek ya36ek ya36eekom ya36ikom y3tik y3teek ya3teek',
+            'العافيه' => '3afya 3afia el3afya al3afya el3afia',
+            'يمديني' => 'ymdeni yemdeni ymdini yimdeni',
+            'ارجعه' => 'arja3a arja3ah arj3a',
+            'حريم' => '7areem 7arem el7areem el7arem al7areem',
+            'رياييل' => 'rayayel rayayl elrayayel',
+            'احلى' => 'a7la a7laa',
+            'تنصحني' => 'tansa7ni tan9a7ni tnsa7ni tnsa7oni',
+            'عطني' => '3atni 3a6ni 3tni',
+            'بنطلون' => 'bantaloon bantalon bantaloun banthaloon',
+            'فنيله' => 'fanela fanilla fanila faneela',
+            'جوتي' => 'jooti juti joty',
+            'باجر' => 'bacher bachar bacer',
+            'قماش' => 'qumash gumash 8umash',
+            'غالي' => 'ghali ghaly 3\'ali',
+            'كبيره' => 'kbera kbeera chbeera',
+            'عجبني' => '3ajabni 3jabni 3ejbni',
+            'ابدله' => 'abadla abadlah abadela',
+            'مقاسي' => 'maqasi ma8asi mqasi',
+            'اتابع' => 'atabe3 atab3',
+            'لما' => 'lama lamma',
         ];
         foreach ($groups as $arabic => $latin) foreach (explode(' ', $latin) as $w) if ($w !== '') $map[$w] = $arabic;
     }
@@ -375,7 +394,61 @@ function assistant_faq_respell(string $text): ?string
                          '/(?<![\p{L}])(?:ال)?(?:لارچ|لارغ)(?![\p{L}])/u',
                          '/(?<![\p{L}])(?:ال)?(?:سمال|صمول)(?![\p{L}])/u'],
                         ['احذيه', 'مايوه سباحه swimwear', 'مقاس', 'ميديم', 'لارج', 'سمول'], $out) ?? $out;
+    $out = assistant_faq_dialect($out);
     return $out !== $text ? $out : null;
+}
+
+/**
+ * KUWAITI SPEECH SPELLED THE WAY THE ROUTER READS IT: «شنو اليديد» is «شنو الجديد», «جم سعره» is «كم سعره», «تدزونه للبيت»
+ * is «توصلون», «طلع ضيج علي» is a size to swap. Like the rest of assistant_faq_respell, the reading that comes out only
+ * replaces one that found nothing or a general subject. The text is returned AS TYPED when no rule matches, so a message
+ * with no dialect in it is never touched.
+ */
+function assistant_faq_dialect(string $text): string
+{
+    if (preg_match('/[\x{0600}-\x{06FF}]/u', $text) !== 1) return $text;
+    // Fold the hamza, ya and ta marbuta spellings and drop the harakat, so a rule is written once.
+    $f = preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $text) ?? $text;
+    $f = strtr($f, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه']);
+    $b = '(?<![\p{L}])';
+    $e = '(?![\p{L}])';
+    $hits = 0;
+    $rules = [
+        // Words the shop vocabulary spells another way.
+        "$b((?:ال)?)يديد(ه?)$e" => '$1جديد$2',
+        "(?<![0-9٠-٩])(?<![0-9٠-٩] )$b(?:جم|شكثر|شقد)$e" => 'كم',
+        "{$b}ضيج$e" => 'ضيق',
+        "{$b}وسيع$e" => 'واسع',
+        "$b(?:باجر|باچر)$e" => 'بكرا',
+        "{$b}اشلون$e" => 'شلون',
+        // Not «تدزون لي لينك/رسالة»: that is sending a message, not delivering.
+        "$b(?:تدزونه|تدزونها|تدزون|يدزونه|يدزونها|يدزون)$e(?!\\s+(?:لي |لنا )?(?:لينك|رابط|رساي|رسال|ايميل|كود|فاتوره|صور|رقم))" => 'توصلون',
+        "{$b}ياني$e" => 'جاني',
+        "$b(?:مايا|ما يا)$e" => 'ما جا',
+        "$b(?:ال)?(?:فنيله|فانيله|فنايل|فانيلات|فنيلات)$e" => 'تيشيرت',
+        "$b(?:ال)?(?:رياييل|رجاجيل|ذكور)$e" => 'رجالي',
+        "$b(?:ال)?(?:يهال|جهال)$e" => 'اطفال',
+        "$b(?:ال)?(?:قحفيه|قحفيات)$e" => 'كاب',
+        "{$b}شكو عندكم$e" => 'شنو عندكم',
+        // Sayings.
+        "$b(?:احلي|احسن) شي$e" => 'شنو تنصحني',
+        "$b(?:بس )?ابي اشوف$e(?! (?:طلبي|الطلب|الفاتوره))" => 'وريني منتجاتكم',
+        "{$b}وين (?:اقدر )?(?:اقيس|اقيسه|اجرب المقاس)$e" => 'وين محلكم',
+        "$b(?:ابي |ابغي )?اسوي (?:ال)?(?:اوردر|order|طلبيه)$e" => 'شلون اطلب',
+        "$b(?:شلون|كيف) اتابع (?:ال)?(?:طلب|طلبي|اوردر)$e" => 'وين طلبي',
+        "$b(?:طلع|طلعت|صار) (?:(?:ال)?مقاس )?(?:ضيق|واسع)$e(?: علي$e)?" => 'استبدال المقاس',
+        "$b(?:ضيق|واسع) علي شسوي$e" => 'استبدال المقاس',
+        "{$b}يتبدل (?=(?:ال)?مقاس)" => 'استبدال ',
+        "$b(?:ابي |ابغي )?(?:اعرف |عرفني )(?:ال)?سعر$e" => 'كم السعر',
+        "$b(?:يصغر|يكش) بالغسل$e" => 'يصغر بعد الغسيل',
+        "{$b}ادفع (?:لما|وقت ما|اذا) (?:يوصل|وصل)$e" => 'الدفع عند الاستلام',
+        "$b(?:ال)?موقع (?:معلق|هنق)$e" => 'الموقع ما يشتغل',
+    ];
+    foreach ($rules as $pattern => $to) {
+        $next = preg_replace('/' . $pattern . '/u', $to, $f, -1, $n);
+        if ($next !== null && $n > 0) { $f = $next; $hits += $n; }
+    }
+    return $hits > 0 ? $f : $text;
 }
 
 // ------------------------------------------------------------------ the facts, read now
@@ -1826,7 +1899,7 @@ function assistant_faq_route(string $text, array $base): ?array
     if ($b === 'greeting') {
         // «السلام عليكم كيف حالكم»: a hello that asks after you is answered, then offered help.
         if ($has(['how are you', 'how are u', 'how r u', "how's it going", 'hows it going', 'how is it going', "what's up", 'whats up',
-                  'how do you do', 'شلونك', 'شلونكم', 'شخبارك', 'شخباركم', 'كيف حالك', 'كيف حالكم', 'كيف الحال', 'كيفك', 'كيفكم', 'اخبارك',
+                  'how do you do', 'شلونك', 'شلونكم', 'شخبارك', 'شخباركم', 'كيف حالك', 'كيف حالكم', 'كيف الحال', 'كيفك', 'كيفكم', 'اخبارك', 'شخبارج', 'شلونج', 'شحالك', 'شحالكم', 'شحالج',
                   'اخباركم', 'عامل ايه', 'عاملين ايه', 'ازيك', 'شحالك', 'شحالكم'])) {
             return ['greeting', 'how_are_you'];
         }

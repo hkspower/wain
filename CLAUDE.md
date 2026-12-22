@@ -2319,3 +2319,11 @@ React storefront build only (no add-on file, no API, no migration).
 - **Not yet live:** `dropin/php-store/seo-page.php` (the crawler head for /returns still says 14 days). It is an API file: it needs its own API release behind the review gate.
 - The copy is static text: edit it again if the window in /backends changes.
 - Not browser-rendered after the deploy (health and entry only). The scratch project `sporta-deploy` was deleted.
+
+## Session record (2026-12-22: Sporta AI, Kuwaiti slang) — built, NOT deployed
+
+- Owner: "improve sporta ai kuwait slang language words". Read as: understand Kuwaiti slang. Replies are unchanged.
+- `assistant-faq.php`: `assistant_faq_dialect()` rewrites Kuwaiti words to the spelling the router reads (اليديد, جم / شكثر, ضيج, وسيع, باجر, تدزونه, فنيله, رياييل, يهال, قحفيه, اقيس, اوردر ...), and more Arabizi words. `assistant.php`: more greetings (قواكم الله, مساج الخير, شخبارج, شحالكم, halla, shlonk) and a dialect reading may replace the generic contact line with order status or how to order.
+- Found and fixed: the Arabizi table had words written twice as PHP keys, so the first spellings were silently dropped (ولا, اصلي, تقليد were already broken). `test:assistant-faq` now fails on a repeat.
+- Proof: assistant-faq 367, assistant, regression corpus, assistant-admin 98, assistant-returns all pass; 53 slang phrases added to the question bank.
+- **Release:** API files `assistant.php` + `assistant-faq.php`, behind the review gate (independent review first; the live api is a mix of snapshots, plan before apply).
