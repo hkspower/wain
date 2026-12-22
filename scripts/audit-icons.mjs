@@ -79,6 +79,11 @@ const LINEAR = {
   Back: "horizontal arrow — height is not its business",
   Check: "a gesture, conventionally smaller than a pictorial glyph",
   Close: "a gesture, conventionally smaller than a pictorial glyph",
+  Chevron: "half an arrow — a direction, not an object",
+  Plus: "a gesture, conventionally smaller than a pictorial glyph",
+  Minus: "one stroke, with no height to measure",
+  Menu: "three lines — spacing is what it is made of",
+  EndCall: "a handset lying down is wide and low",
   Star: "a star's bounding box is not its optical centre",
 };
 

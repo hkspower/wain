@@ -215,7 +215,10 @@ void main() {
 
       expect(find.byKey(const ValueKey('order-placed')), findsOneWidget);
       expect(find.text('فتحنا لك واتساب'), findsOneWidget);
-      expect(find.textContaining(o.reference, findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining(o.reference, findRichText: true),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('order-track')), findsOneWidget);
       expect(find.byKey(const ValueKey('order-failed-text')), findsNothing);
     },
@@ -250,7 +253,7 @@ void main() {
       await t.pump();
       await t.pump();
       expect(b.copied, text);
-      expect(find.text('انتسخ ✓'), findsOneWidget);
+      expect(find.text('انتسخ'), findsOneWidget);
       b.lastWa = null;
       await t.tap(find.byKey(const ValueKey('order-open-wa')));
       await t.pump();

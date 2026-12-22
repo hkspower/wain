@@ -1,6 +1,6 @@
 # The icon set
 
-33 icons in `src/components/icons.tsx`, all on a 24-unit grid with 1.5px
+The icons are in `src/components/icons.tsx` and `icons-rare.tsx` (`npm run audit:icons` counts them), all on a 24-unit grid with 1.5px
 rounded strokes and no fill — a clean outline since 2 October. IconStar and
 IconPinSolid stay solid: a rating and a selected pin are read by their fill.
 The 52 place marks in `PlaceIcon.tsx` went outline-only the same day, and
@@ -12,6 +12,18 @@ npm run audit:icons
 
 Renders every icon in a browser, measures where each one actually sits on the
 grid, and writes a contact sheet to `docs/icons.png`.
+
+## The second half, 22 December
+
+Twenty more, approved from a sheet: WhatsApp, Share, Calendar, Copy, Filter,
+Mic, MicOff, EndCall, Menu, Open, Info, Edit, Trash, Camera, Ticket, People,
+Retry, Plus, Minus, Chevron. Six are on the pages, each on a button that had
+no icon or borrowed one: the calendar button used the clock, directions used
+the arrow every in-site link has, and hanging up was IconPhone turned 135
+degrees. The rest wait for a use, and cost the site nothing until then.
+
+`icons-rare.tsx` holds the ones only one or two pages draw, so the others do not
+download them. Its header says what may never go in it.
 
 ## One path, not two (history — the wash is gone)
 

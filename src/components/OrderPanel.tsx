@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { IconCheck, IconClock, IconClose, IconCoins, IconGo } from "@/components/icons";
+import { IconCheck, IconClock, IconClose, IconCopy, IconGo } from "@/components/icons";
+import { IconCoins, IconWhatsApp } from "@/components/icons-rare";
 import { CollectionDetails, OrderLines } from "@/components/OrderSummary";
 import { fieldClass, hintClass, labelClass } from "@/lib/form-classes";
 import { haptic } from "@/lib/haptics";
@@ -230,6 +231,7 @@ export default function OrderPanel({ place }: { place: Place }) {
                 rel="noopener noreferrer"
                 className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-palm-600 px-4 text-sm font-semibold text-white transition hover:bg-palm-700"
               >
+                <IconWhatsApp className="size-4" />
                 افتح واتساب
               </a>
               <button
@@ -237,7 +239,8 @@ export default function OrderPanel({ place }: { place: Place }) {
                 onClick={() => copyText(wa.text)}
                 className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
               >
-                {copied ? "انتسخ ✓" : "انسخ"}
+                {copied ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
+                {copied ? "انتسخ" : "انسخ"}
               </button>
             </div>
           </div>

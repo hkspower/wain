@@ -12,7 +12,7 @@ import VoiceControls from "@/components/VoiceControls";
 import SearchHub from "@/components/SearchHub";
 import PlaceCard from "@/components/PlaceCard";
 import CategoryIcon from "@/components/CategoryIcon";
-import { IconCall, IconClose, IconMap, IconSearch } from "@/components/icons";
+import { IconCall, IconClose, IconMap, IconRetry, IconSearch } from "@/components/icons";
 import { RESULTS_COUNT, categories, countAr, toArabicDigits } from "@/lib/place-kit";
 import { usePlaces } from "@/lib/usePlaces";
 import type { DocKind } from "@/lib/search";
@@ -713,8 +713,9 @@ export default function SearchClient() {
                 type="button"
                 data-engine-retry
                 onClick={() => setEngineTry((n) => n + 1)}
-                className="mt-5 inline-flex min-h-tap items-center rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-800"
+                className="mt-5 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-800"
               >
+                <IconRetry className="size-5" />
                 جرّب مرة ثانية
               </button>
             </div>

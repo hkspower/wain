@@ -8,7 +8,7 @@
  */
 import type React from "react";
 import { createRoot } from "react-dom/client";
-import * as icons from "@/components/icons";
+import * as icons from "@/components/icons-all";
 
 const ALL = Object.entries(icons as Record<string, (p: { className?: string }) => React.ReactElement>)
   .filter(([name]) => name.startsWith("Icon"))

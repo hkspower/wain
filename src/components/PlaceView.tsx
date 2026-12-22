@@ -12,13 +12,12 @@ import {
   IconBack,
   IconCheck,
   IconClock,
-  IconCoins,
-  IconGo,
+  IconOpen,
   IconPinSolid,
-  IconSparkle,
   IconStar,
-  IconSun,
+  IconSparkle,
 } from "@/components/icons";
+import { IconCoins, IconSun } from "@/components/icons-rare";
 // place-kit, never places: this is a client component, and importing the
 // catalogue here would ship all 52 records to every place page. See the header
 // of place-kit.ts. The Place TYPE is erased at compile time, so it is free.
@@ -199,7 +198,7 @@ export default function PlaceView({
         data-top-directions=""
         className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sea-700"
       >
-        <IconGo className="size-4" aria-hidden="true" />
+        <IconOpen className="size-4" aria-hidden="true" />
         الاتجاهات
       </a>
 

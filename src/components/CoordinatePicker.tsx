@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IconLocate, IconPinSolid } from "@/components/icons";
+import { IconPinSolid } from "@/components/icons";
+import { IconLocate } from "@/components/icons-rare";
 import { haptic } from "@/lib/haptics";
 import {
   embedUrl,

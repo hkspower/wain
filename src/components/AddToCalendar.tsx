@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconClock } from "@/components/icons";
+import { IconCalendar } from "@/components/icons";
 import { haptic } from "@/lib/haptics";
 import { hasCalendarEntry, type Day, type WhenId } from "@/lib/plan-date";
 import type { Place } from "@/lib/places";
@@ -70,7 +70,7 @@ export default function AddToCalendar({
           }}
           className="inline-flex min-h-tap items-center gap-1.5 rounded-2xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
         >
-          <IconClock className="size-4" />
+          <IconCalendar className="size-4" />
           أضفها للتقويم
         </button>
       )}

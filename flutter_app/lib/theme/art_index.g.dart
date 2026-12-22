@@ -10,4 +10,4 @@ const Set<String> kPlaceMarkSlugs = {'abdullah-al-salem-cultural-centre', 'al-fa
 
 const Set<String> kCategoryIconKeys = {'all', 'bag', 'burger', 'coffee', 'cutlery', 'ferris', 'masks', 'palm', 'tower'};
 
-const Set<String> kUiIconNames = {'back', 'bag', 'burger', 'call', 'car', 'check', 'clock', 'close', 'coins', 'compass', 'cutlery', 'dallah', 'ferris', 'globe', 'go', 'grid', 'home', 'instagram', 'locate', 'map', 'masks', 'palm', 'pause', 'phone', 'pinsolid', 'play', 'search', 'send', 'shouq', 'sparkle', 'speaker', 'speakeroff', 'star', 'sun', 'tower'};
+const Set<String> kUiIconNames = {'back', 'bag', 'burger', 'calendar', 'call', 'camera', 'car', 'check', 'chevron', 'clock', 'close', 'coins', 'compass', 'copy', 'cutlery', 'dallah', 'edit', 'endcall', 'ferris', 'filter', 'globe', 'go', 'grid', 'home', 'info', 'instagram', 'locate', 'map', 'masks', 'menu', 'mic', 'micoff', 'minus', 'open', 'palm', 'pause', 'people', 'phone', 'pinsolid', 'play', 'plus', 'retry', 'search', 'send', 'share', 'shouq', 'sparkle', 'speaker', 'speakeroff', 'star', 'sun', 'ticket', 'tower', 'trash', 'whatsapp'};

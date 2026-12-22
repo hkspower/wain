@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { IconGo, IconPhone } from "@/components/icons";
+import { IconOpen, IconPhone } from "@/components/icons";
 import { toArabicDigits } from "@/lib/place-kit";
 import { getPlace } from "@/lib/places";
 import { formatKwd, lineTotal, type OrderLine } from "@/lib/orders";
@@ -65,7 +65,7 @@ export function CollectionDetails({ slug }: { slug: string }) {
         rel="noopener noreferrer"
         className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
       >
-        <IconGo className="size-4 text-sea-600" />
+        <IconOpen className="size-4 text-sea-600" />
         الطريق للمكان
       </a>
       {place.phone && (

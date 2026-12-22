@@ -248,7 +248,7 @@ class _Sheet extends StatelessWidget {
                 _RoundButton(
                   key: const ValueKey('call-hangup'),
                   color: WainColors.coral600,
-                  icon: Icons.call_end,
+                  icon: 'endcall',
                   label: CallCopy.hangUp,
                   onTap: call.hangUp,
                 ),
@@ -548,7 +548,7 @@ class _OnCallBar extends StatelessWidget {
 
 class _RoundButton extends StatelessWidget {
   final Color color;
-  final IconData icon;
+  final String icon;
   final String label;
   final VoidCallback onTap;
   const _RoundButton({
@@ -573,7 +573,9 @@ class _RoundButton extends StatelessWidget {
           child: SizedBox(
             width: 68,
             height: 68,
-            child: Icon(icon, color: Colors.white, size: 30),
+            child: Center(
+              child: WainSvg.icon(icon, size: 32, color: Colors.white),
+            ),
           ),
         ),
       ),

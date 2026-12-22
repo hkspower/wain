@@ -26,43 +26,7 @@
  * over the label beside it. scripts/audit-icons.mjs measures this and knows
  * which is which.
  */
-import type { SVGProps } from "react";
-
-type IconProps = SVGProps<SVGSVGElement> & { className?: string };
-
-function base(props: IconProps) {
-  const { className = "size-5", ...rest } = props;
-  return {
-    className,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.5,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-    focusable: false,
-    ...rest,
-  };
-}
-
-/** A dot. Zero-length path plus a round cap, so it matches the stroke weight
- *  everywhere instead of being sized independently. */
-const dot = (x: number, y: number) => `M${x} ${y}h.01`;
-
-export function IconSun(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      {/* Rays pulled in to the set's 17 units. They used to reach 2.6 to 21.4,
-          nearly the full grid, which made the sun a third heavier than
-          everything it sat beside. Core and rays are struck from one pair of
-          radii — 4.3 for the disc, 6.2 to 8.5 for the rays — so the cardinals
-          and the diagonals end on the same circle. */}
-      <circle cx="12" cy="12" r="4.3" />
-      <path d="M12 3.5v2.3M12 18.2v2.3M3.5 12h2.3M18.2 12h2.3M6 6l1.6 1.6M16.4 16.4l1.6 1.6M18 6l-1.6 1.6M7.6 16.4 6 18" />
-    </svg>
-  );
-}
+import { base, dot, line, type IconProps } from "@/components/icon-kit";
 
 export function IconPhone(props: IconProps) {
   return (
@@ -89,66 +53,6 @@ export function IconCall(props: IconProps) {
     <svg {...base(props)}>
       <path d="M5 4h4l1.8 4.2-2.2 1.9a12.5 12.5 0 0 0 5.3 5.3l1.9-2.2L20 15v4a1.5 1.5 0 0 1-1.6 1.5C10.4 20 4 13.6 3.5 5.6A1.5 1.5 0 0 1 5 4Z" />
       <path data-part="waves" d="M13.5 7a3.5 3.5 0 0 1 3.5 3.5M13.5 3.5a7 7 0 0 1 7 7" />
-    </svg>
-  );
-}
-
-/**
- * شوق — the guide behind the call button, as a face.
- *
- * She was five vertical bars: a voice-wave mark, drawn ad-hoc inside
- * WainAi.tsx, which is a picture of *audio* rather than of the person the
- * whole feature is written around. She is «صوت كويتي شبابي — بنت», she
- * introduces herself by name, and the button beside her says «اضغط عشان تكلّم
- * شوق» — so the mark should be someone to talk to.
- *
- * Living here rather than in WainAi means audit:icons measures her like every
- * other glyph: same 24-unit grid, same 1.8 stroke, same optical size. As a
- * local component she was the one mark on the site nothing checked.
- *
- * The parts are separately addressable — `data-part` on the eyes and the mouth
- * — so the animation in globals.css can blink and speak without this file
- * knowing anything about when.
- */
-export function IconShouq(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      {/* Drawn against the sizes it is actually used at — 20px in the launcher,
-          24px in the call sheet. Two earlier attempts died there: a full hair
-          dome with side panels turned to mush below 40px and read as
-          headphones, and a thin fringe arc over a plain circle simply vanished,
-          leaving a generic smiley with nothing girlish left in it. A solid hair
-          mass over an open face survives the shrink, because it is a contrast
-          of areas rather than a line. */}
-      <path d="M12 4.4a7.6 7.6 0 1 1 0 15.2 7.6 7.6 0 0 1 0-15.2Z" />
-      <path
-        d="M4.6 12.4a7.6 7.6 0 0 1 14.8 0c-.9-1.4-1.9-2.1-3.2-2.5-1.4-.4-2-1.6-4.4-1.6-3.6 0-6.2 1.7-7.2 4.1Z"
-      />
-      <path data-part="eyes" d={`${dot(9.6, 13)}${dot(14.4, 13)}`} />
-      {/* The smile is the whole point, so it is the widest mark on the face. */}
-      <path data-part="mouth" d="M9.3 15.9c.7.8 1.7 1.2 2.7 1.2s2-.4 2.7-1.2" />
-    </svg>
-  );
-}
-
-export function IconInstagram(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
-      <circle cx="12" cy="12" r="3.6" />
-      {/* Drawn as a capped dot like every other dot in the set. As a stroked
-          r=0.4 circle it inherited the 1.8 stroke and rendered three times the
-          size it claimed. */}
-      <path d={dot(16.8, 7.2)} />
-    </svg>
-  );
-}
-
-export function IconGlobe(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M3.5 12h17M12 3.5c2.4 2.2 3.6 5 3.6 8.5s-1.2 6.3-3.6 8.5c-2.4-2.2-3.6-5-3.6-8.5s1.2-6.3 3.6-8.5Z" />
     </svg>
   );
 }
@@ -401,19 +305,6 @@ export function IconCompass(props: IconProps) {
   );
 }
 
-/** Crosshair target for "use my location". */
-export function IconLocate(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      {/* Was the largest box in the set at 19 units, purely because the four
-          arms reached further than anything else does. */}
-      <circle cx="12" cy="12" r="5" />
-      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
-      <path d="M12 3.5v2.5M12 18v2.5M3.5 12h2.5M18 12h2.5" />
-    </svg>
-  );
-}
-
 export function IconMap(props: IconProps) {
   return (
     <svg {...base(props)}>
@@ -445,21 +336,6 @@ export function IconCar(props: IconProps) {
       <path d="M4.5 11.4h15a1 1 0 0 1 1 1v3.4a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-3.4a1 1 0 0 1 1-1Z" />
       <path d={`${dot(7.3, 14.2)}${dot(16.7, 14.2)}`} />
       <path d="M6 16.8v2M18 16.8v2" />
-    </svg>
-  );
-}
-
-export function IconCoins(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      {/* Two coins, one in front of the other. This was a stack drawn side-on
-          — an ellipse over two banded walls — which is exactly the shape every
-          other icon set uses for a DATABASE, and at 16px beside «مستوى
-          الأسعار» that is what it read as. The back coin is only the arc left showing
-          behind the front one: its ends are where the two circles meet, so no
-          stroke crosses the front coin. */}
-      <path d="M8.88 8.14A5.9 5.9 0 1 1 15.32 15.46" />
-      <circle cx="9.6" cy="14" r="5.9" />
     </svg>
   );
 }
@@ -527,3 +403,95 @@ export function IconPlay(props: IconProps) {
     </svg>
   );
 }
+
+/** Send this to somebody. */
+export const IconShare = /* @__PURE__ */ line(
+  "M14.8 6.1a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0ZM4 12a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0ZM14.8 17.9a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0ZM8.9 10.7l6.2-3.4M8.9 13.3l6.2 3.4"
+);
+
+/** Add a date to the calendar. The clock is for a time, not for a day. */
+export const IconCalendar = /* @__PURE__ */ line(
+  "M6.3 5.2h11.4a2.5 2.5 0 0 1 2.5 2.5v10.2a2.5 2.5 0 0 1-2.5 2.5h-11.4a2.5 2.5 0 0 1-2.5-2.5v-10.2a2.5 2.5 0 0 1 2.5-2.5ZM3.8 10.2h16.4M8.4 3.4v3.4M15.6 3.4v3.4M8.4 14h.01M12 14h.01M15.6 14h.01M8.4 17h.01M12 17h.01"
+);
+
+/** Copy to the clipboard. */
+export const IconCopy = /* @__PURE__ */ line(
+  "M11.1 8.7h7a2.4 2.4 0 0 1 2.4 2.4v7a2.4 2.4 0 0 1-2.4 2.4h-7a2.4 2.4 0 0 1-2.4-2.4v-7a2.4 2.4 0 0 1 2.4-2.4ZM15.3 8.7V5.9a2.4 2.4 0 0 0-2.4-2.4h-7a2.4 2.4 0 0 0-2.4 2.4v7a2.4 2.4 0 0 0 2.4 2.4h2.8"
+);
+
+/** Three sliders, for narrowing a list. */
+export const IconFilter = /* @__PURE__ */ line(
+  "M3.5 6h9.4M17.3 6h3.2M3.5 12h3.2M11.1 12h9.4M3.5 18h9.4M17.3 18h3.2M12.9 6a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0ZM6.7 12a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0ZM12.9 18a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0Z"
+);
+
+/** The microphone. */
+export const IconMic = /* @__PURE__ */ line(
+  "M12 3a3.1 3.1 0 0 1 3.1 3.1v5.2a3.1 3.1 0 0 1-3.1 3.1a3.1 3.1 0 0 1-3.1-3.1v-5.2a3.1 3.1 0 0 1 3.1-3.1ZM5.2 11.4a6.8 6.8 0 0 0 13.6 0M12 18.2V21M8.8 21h6.4"
+);
+
+/** The microphone, muted. The slash breaks the lines it crosses, so it still
+ *  reads at 16px. */
+export const IconMicOff = /* @__PURE__ */ line(
+  "M15.1 10V6.1a3.1 3.1 0 0 0-5.9-1.4M8.9 8.9v2.4a3.1 3.1 0 0 0 4.7 2.6M5.2 11.4a6.8 6.8 0 0 0 11 5.3M18.8 11.4c0 1-.2 2-.6 2.8M12 18.2V21M8.8 21h6.4M4 4l16 16"
+);
+
+/** A menu. */
+export const IconMenu = /* @__PURE__ */ line(
+  "M4 6.3h16M4 12h16M4 17.7h16"
+);
+
+/** Opens outside wain. The arrow leaves by the top left, which is forward in
+ *  Arabic, the way IconGo points left. */
+export const IconOpen = /* @__PURE__ */ line(
+  "M9.4 3.5H3.5v5.9M3.5 3.5l9.6 9.6M13 6.2h5.1a2.4 2.4 0 0 1 2.4 2.4v9.5a2.4 2.4 0 0 1-2.4 2.4H8.6a2.4 2.4 0 0 1-2.4-2.4V13"
+);
+
+/** More about this. */
+export const IconInfo = /* @__PURE__ */ line(
+  "M3.6 12a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0-16.8 0ZM12 11.2v5M12 7.9h.01"
+);
+
+/** Change it. */
+export const IconEdit = /* @__PURE__ */ line(
+  "M3.9 20.1l1-4.4L15.8 4.8a2.1 2.1 0 0 1 3 0l.4.4a2.1 2.1 0 0 1 0 3L8.3 19.1l-4.4 1ZM13.8 6.8l3.4 3.4"
+);
+
+/** Delete it. */
+export const IconTrash = /* @__PURE__ */ line(
+  "M4.2 6.6h15.6M8.9 6.6V5.1a1.6 1.6 0 0 1 1.6-1.6h3a1.6 1.6 0 0 1 1.6 1.6v1.5M6 6.6l.8 11.9a2.1 2.1 0 0 0 2.1 2h6.2a2.1 2.1 0 0 0 2.1-2L18 6.6M10 10.6v5.8M14 10.6v5.8"
+);
+
+/** Add a photo. */
+export const IconCamera = /* @__PURE__ */ line(
+  "M3.5 9.2a2.1 2.1 0 0 1 2.1-2.1h2L9 4.9a1.6 1.6 0 0 1 1.3-.7h3.4a1.6 1.6 0 0 1 1.3.7l1.4 2.2h2a2.1 2.1 0 0 1 2.1 2.1v8.5a2.1 2.1 0 0 1-2.1 2.1H5.6a2.1 2.1 0 0 1-2.1-2.1V9.2ZM8.5 13.1a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z"
+);
+
+/** A number in the queue. */
+export const IconTicket = /* @__PURE__ */ line(
+  "M3.5 7.6a2.1 2.1 0 0 1 2.1-2.1h12.8a2.1 2.1 0 0 1 2.1 2.1v2a2.4 2.4 0 0 0 0 4.8v2a2.1 2.1 0 0 1-2.1 2.1H5.6a2.1 2.1 0 0 1-2.1-2.1v-2a2.4 2.4 0 0 0 0-4.8v-2ZM14.4 9v1.6M14.4 13.4V15"
+);
+
+/** The group a plan is sent to. */
+export const IconPeople = /* @__PURE__ */ line(
+  "M5.7 7.9a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0ZM3.2 19.6a6 6 0 0 1 12 0M15.3 4.7a3.5 3.5 0 0 1 0 6.4M17.7 14.2a6 6 0 0 1 3.1 5.4"
+);
+
+/** Try again. */
+export const IconRetry = /* @__PURE__ */ line(
+  "M20 12.8A8 8 0 1 1 18.9 8M19.4 3.7v4.5h-4.5"
+);
+
+/** One more. */
+export const IconPlus = /* @__PURE__ */ line(
+  "M12 5v14M5 12h14"
+);
+
+/** One less. */
+export const IconMinus = /* @__PURE__ */ line(
+  "M5 12h14"
+);
+
+/** Opens a section, or goes in. Points left, forward in Arabic. */
+export const IconChevron = /* @__PURE__ */ line(
+  "M15 5.8l-6.2 6.2 6.2 6.2"
+);

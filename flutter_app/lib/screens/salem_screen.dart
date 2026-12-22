@@ -1998,7 +1998,7 @@ class _Where extends StatelessWidget {
                     borderRadius: BorderRadius.circular(WainRadius.xl),
                   ),
                 ),
-                icon: WainSvg.icon('go', size: 16, color: Colors.white),
+                icon: WainSvg.icon('open', size: 16, color: Colors.white),
                 label: Text(
                   ChatCopy.directions,
                   style: wainText(

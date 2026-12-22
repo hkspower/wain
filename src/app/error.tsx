@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { IconCompass, IconGo } from "@/components/icons";
+import { IconCompass, IconGo, IconRetry } from "@/components/icons";
 
 /**
  * What a page shows when it throws — inside the layout, not instead of it.
@@ -33,6 +33,7 @@ export default function RouteError({ reset }: { reset: () => void }) {
           onClick={reset}
           className="inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-6 py-3 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-800 active:scale-[0.98]"
         >
+          <IconRetry className="size-5" />
           جرّب مرة ثانية
         </button>
         <Link

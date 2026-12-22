@@ -235,7 +235,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                     borderRadius: BorderRadius.circular(WainRadius.xl),
                   ),
                 ),
-                icon: const Icon(Icons.directions, size: 20),
+                icon: WainSvg.icon('open', size: 18, color: Colors.white),
                 label: const Text('الطريق'),
               ),
               if (invite != null)

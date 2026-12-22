@@ -72,7 +72,7 @@ class AddToCalendar extends StatelessWidget {
               borderRadius: BorderRadius.circular(WainRadius.s2xl),
             ),
           ),
-          icon: WainSvg.icon('clock', size: 16, color: WainColors.ink700),
+          icon: WainSvg.icon('calendar', size: 16, color: WainColors.ink700),
           label: Text(
             'أضفها للتقويم',
             style: wainText(

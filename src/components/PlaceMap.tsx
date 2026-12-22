@@ -1,6 +1,6 @@
 import PlaceMapFrame from "@/components/PlaceMapFrame";
 import VoiceControls, { SpeakButton } from "@/components/VoiceControls";
-import { IconMap, IconGo } from "@/components/icons";
+import { IconMap, IconOpen } from "@/components/icons";
 import type { Place } from "@/lib/places";
 import { osmLink } from "@/lib/map-frame";
 import { directionsLink, whereInEnglish } from "@/lib/directions";
@@ -54,7 +54,7 @@ export default function PlaceMap({
             rel="noopener noreferrer"
             className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
           >
-            <IconGo className="size-4" />
+            <IconOpen className="size-4" />
             الاتجاهات
           </a>
           <a

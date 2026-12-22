@@ -7,7 +7,7 @@ import PlaceCard from "@/components/PlaceCard";
 import SearchMap from "@/components/SearchMap";
 import ShareHangout from "@/components/ShareHangout";
 import ShouqCallButton from "@/components/ShouqCallButton";
-import { IconGo, IconMap, IconSend, IconSpeaker, IconSpeakerOff } from "@/components/icons";
+import { IconMap, IconOpen, IconSend, IconSpeaker, IconSpeakerOff } from "@/components/icons";
 import type { Place } from "@/lib/places";
 import { WAIN_AI_CHAT_COPY } from "@/lib/salem-copy";
 import {
@@ -1847,7 +1847,7 @@ function SalemWhere({ place }: { place: Place }) {
           className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-sea-600 px-4 text-sm font-semibold text-white transition hover:bg-sea-700"
         >
           {WAIN_AI_CHAT_COPY.directions}
-          <IconGo className="size-4" aria-hidden="true" />
+          <IconOpen className="size-4" aria-hidden="true" />
         </a>
         <Link
           href={`/places/${place.slug}/`}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import WainLogo from "@/components/WainLogo";
-import { IconBack, IconCheck, IconSearch } from "@/components/icons";
+import { IconBack, IconCheck, IconRetry, IconSearch } from "@/components/icons";
 import { getCategory, toArabicDigits } from "@/lib/place-kit";
 import {
   adminToken,
@@ -636,8 +636,9 @@ function Unreachable({ message }: { message: string }) {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="mt-6 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white"
+        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white"
       >
+        <IconRetry className="size-4" />
         جرّب مرة ثانية
       </button>
     </div>

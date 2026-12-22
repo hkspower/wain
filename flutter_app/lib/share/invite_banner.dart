@@ -216,7 +216,11 @@ class _InviteBannerState extends State<InviteBanner> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        WainSvg.icon('go', size: 16, color: WainColors.ink700),
+                        WainSvg.icon(
+                          'open',
+                          size: 16,
+                          color: WainColors.ink700,
+                        ),
                       ],
                     ),
                   ),

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { SpeakButton } from "@/components/VoiceControls";
-import { IconSend, IconShouq } from "@/components/icons";
+import { IconSend } from "@/components/icons";
+import { IconShouq } from "@/components/icons-rare";
 import { WAIN_AI_COPY, salemHandoff } from "@/lib/wain-ai";
 import type { SpeechPart } from "@/lib/voice-lines";
 

@@ -495,7 +495,7 @@ class _ShareHangoutState extends State<ShareHangout> {
               ),
             ),
             const SizedBox(height: 8),
-            OutlinedButton(
+            OutlinedButton.icon(
               key: const ValueKey('hangout-copy'),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: _sent!.text));
@@ -509,7 +509,8 @@ class _ShareHangoutState extends State<ShareHangout> {
                   borderRadius: BorderRadius.circular(WainRadius.xl),
                 ),
               ),
-              child: Text(
+              icon: WainSvg.icon('copy', size: 16, color: WainColors.ink700),
+              label: Text(
                 'انسخ',
                 style: wainText(
                   WainText.sm,

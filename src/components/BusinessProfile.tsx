@@ -1,4 +1,5 @@
-import { IconCheck, IconGlobe, IconInstagram, IconPhone, IconSparkle } from "@/components/icons";
+import { IconCheck, IconPhone, IconSparkle } from "@/components/icons";
+import { IconGlobe, IconInstagram } from "@/components/icons-rare";
 import { isHttpUrl } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 

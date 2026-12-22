@@ -676,7 +676,7 @@ class _OrderPanelState extends State<OrderPanel> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton(
+                FilledButton.icon(
                   key: const ValueKey('order-open-wa'),
                   onPressed: () => shareBackend.openWhatsApp(placed.url!),
                   style: FilledButton.styleFrom(
@@ -687,7 +687,8 @@ class _OrderPanelState extends State<OrderPanel> {
                       borderRadius: BorderRadius.circular(WainRadius.xl),
                     ),
                   ),
-                  child: Text(
+                  icon: WainSvg.icon('whatsapp', size: 16, color: Colors.white),
+                  label: Text(
                     'افتح واتساب',
                     style: wainText(
                       WainText.sm,
@@ -696,7 +697,7 @@ class _OrderPanelState extends State<OrderPanel> {
                     ),
                   ),
                 ),
-                OutlinedButton(
+                OutlinedButton.icon(
                   key: const ValueKey('order-copy'),
                   onPressed: () async {
                     final ok = await shareBackend.copy(placed.text!);
@@ -710,8 +711,13 @@ class _OrderPanelState extends State<OrderPanel> {
                       borderRadius: BorderRadius.circular(WainRadius.xl),
                     ),
                   ),
-                  child: Text(
-                    _copied ? 'انتسخ ✓' : 'انسخ',
+                  icon: WainSvg.icon(
+                    _copied ? 'check' : 'copy',
+                    size: 16,
+                    color: WainColors.ink700,
+                  ),
+                  label: Text(
+                    _copied ? 'انتسخ' : 'انسخ',
                     style: wainText(
                       WainText.sm,
                       weight: FontWeight.w600,

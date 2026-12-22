@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { IconCall, IconClose, IconPhone, IconSend, IconShouq } from "@/components/icons";
+import { IconCall, IconClose, IconPhone, IconSend } from "@/components/icons";
+import { IconEndCall, IconShouq } from "@/components/icons-rare";
 import { haptic } from "@/lib/haptics";
 import { getRecognition, isInAppBrowser, speechLang, transcriptOf, type SpeechRecognitionLike } from "@/lib/speech";
 import { primeAudio, setEnabled as setVoiceEnabled, stop as stopVoice } from "@/lib/voice";
@@ -2588,7 +2589,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                       className="group mx-auto inline-flex flex-col items-center gap-1.5 rounded-2xl px-3 py-1 text-sm font-semibold text-coral-800"
                     >
                       <span className="grid size-16 place-items-center rounded-full bg-coral-700 text-white shadow-md transition group-hover:bg-coral-800 group-active:scale-95">
-                        <IconPhone className="size-7 rotate-[135deg]" />
+                        <IconEndCall className="size-8" />
                       </span>
                       {WAIN_AI_COPY.hangUp}
                     </button>

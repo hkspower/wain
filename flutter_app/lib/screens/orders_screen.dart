@@ -168,7 +168,9 @@ class _DbOrderCard extends StatelessWidget {
     final unreachable = store.isUnreachable(order.id);
     // What the device knows outranks a status it never managed to read: an
     // order the customer cancelled here is cancelled even while offline.
-    final status = order.cancelledByMe ? 'cancelled' : (state?.status ?? 'placed');
+    final status = order.cancelledByMe
+        ? 'cancelled'
+        : (state?.status ?? 'placed');
     final cancelled = status == 'cancelled';
     final stepIndex = _kSteps.indexOf(status);
     final action = TextButton.styleFrom(
@@ -661,7 +663,7 @@ class _OrderCard extends StatelessWidget {
           Wrap(
             alignment: WrapAlignment.end,
             children: [
-              TextButton(
+              TextButton.icon(
                 key: ValueKey('order-thread-${order.id}'),
                 onPressed: () => shareBackend.openUrl(thread),
                 style: action.copyWith(
@@ -669,7 +671,12 @@ class _OrderCard extends StatelessWidget {
                     WainColors.palm700,
                   ),
                 ),
-                child: Text(
+                icon: WainSvg.icon(
+                  'whatsapp',
+                  size: 16,
+                  color: WainColors.palm700,
+                ),
+                label: Text(
                   'افتح المحادثة',
                   style: actionText.copyWith(color: WainColors.palm700),
                 ),

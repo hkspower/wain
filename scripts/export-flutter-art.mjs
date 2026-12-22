@@ -44,7 +44,7 @@ writeFileSync(
   harness,
   `
 import { createRoot } from "react-dom/client";
-import * as Icons from "${join(ROOT, "src/components/icons")}";
+import * as Icons from "${join(ROOT, "src/components/icons-all")}";
 import PlaceIcon from "${join(ROOT, "src/components/PlaceIcon")}";
 import PlaceArt from "${join(ROOT, "src/components/PlaceArt")}";
 import CategoryArt from "${join(ROOT, "src/components/CategoryArt")}";

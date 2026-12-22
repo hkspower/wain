@@ -48,7 +48,7 @@ const harness = join(ROOT, "tests/harness/_design-system.tsx");
 
 writeFileSync(harness, `
 import { createRoot } from "react-dom/client";
-import * as Icons from "${join(ROOT, "src/components/icons")}";
+import * as Icons from "${join(ROOT, "src/components/icons-all")}";
 import PlaceIcon from "${join(ROOT, "src/components/PlaceIcon")}";
 import { places } from "${join(ROOT, "src/lib/places")}";
 

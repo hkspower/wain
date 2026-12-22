@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { IconCheck, IconGo, IconLocate } from "@/components/icons";
+import { IconCheck, IconGo } from "@/components/icons";
+import { IconLocate } from "@/components/icons-rare";
 import { WAIN_AI_ANY_AGENT_ENABLED, WAIN_AI_COPY } from "@/lib/wain-ai";
 import { TTS_BRIDGE_ON } from "@/lib/tts-bridge";
 import BackButton from "@/components/BackButton";

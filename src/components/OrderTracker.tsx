@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { IconCheck, IconClock, IconClose, IconGo } from "@/components/icons";
+import { IconWhatsApp } from "@/components/icons-rare";
 import { CollectionDetails, OrderLines } from "@/components/OrderSummary";
 import { haptic } from "@/lib/haptics";
 import { HOURS_COUNT, MINUTES_COUNT, countAr, toArabicDigits } from "@/lib/place-kit";
@@ -165,6 +166,7 @@ function WhatsAppCard({ order, onForget, onChange }: { order: TrackedOrder; onFo
             rel="noopener noreferrer"
             className={`${ACTION} text-palm-700 hover:text-palm-800`}
           >
+            <IconWhatsApp className="size-4" />
             افتح المحادثة
           </a>
           {!cancelled && (

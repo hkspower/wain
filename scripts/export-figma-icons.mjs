@@ -46,7 +46,7 @@ mkdirSync(join(ROOT, "tests/harness"), { recursive: true });
 
 writeFileSync(harness, `
 import { createRoot } from "react-dom/client";
-import * as Icons from "${join(ROOT, "src/components/icons")}";
+import * as Icons from "${join(ROOT, "src/components/icons-all")}";
 import PlaceIcon from "${join(ROOT, "src/components/PlaceIcon")}";
 import { places } from "${join(ROOT, "src/lib/places")}";
 

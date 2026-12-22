@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AddToCalendar from "@/components/AddToCalendar";
-import { IconCheck, IconSend } from "@/components/icons";
+import { IconCheck, IconCopy, IconSend } from "@/components/icons";
 import { backendEnabled } from "@/lib/backend";
 import { haptic } from "@/lib/haptics";
 import type { Place } from "@/lib/places";
@@ -426,6 +426,7 @@ export default function ShareHangout({
             }}
             className="mt-2 inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
           >
+            <IconCopy className="size-4" />
             انسخ
           </button>
         </div>
