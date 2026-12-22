@@ -96,6 +96,7 @@ ICONS = {
     # the phone menu: three bars, the last one short like the logo's cursor
     "menu": [solid(rect(1, 4, 23, 7)), solid(rect(1, 10.5, 23, 13.5)), solid(rect(10, 17, 23, 20))],
     "close": [line((4, 4), (20, 20)), line((20, 4), (4, 20))],
+    "plus": [line((12, 2), (12, 22)), line((2, 12), (22, 12))],
     "chev": [line((15.5, 4.5), (8, 12), (15.5, 19.5))],
     # ── the النوخذة screens ──
     "download": [line((12, 1.5), (12, 15)), line((5.5, 9), (12, 15.5), (18.5, 9)), TRAY],
@@ -134,10 +135,10 @@ SMALL = ("mail", "send", "whatsapp", "instagram")
 # The app screens carry their own sprite (each page stands alone), written
 # between the two markers. "-s" is the small form, for 14-18px.
 APP = {
-    "nokhatha.html": ("anchor", "chart", "delivery", "report", "check-s", "warning-s", "download-s"),
+    "nokhatha.html": ("anchor", "chart", "delivery", "report", "check-s", "warning-s", "download-s", "chev"),
     "nizam.html": ("anchor", "chart", "report", "delivery", "megaphone", "whatsapp", "instagram",
                    "mail", "download-s", "print-s", "refresh-s", "search-s", "eye-s", "check-s",
-                   "warning-s", "handset-s", "pin-s", "box-s", "delivery-s"),
+                   "warning-s", "handset-s", "pin-s", "box-s", "delivery-s", "upload-s", "plus", "chev"),
     "admin.html": ("anchor", "chart", "user", "delivery", "report", "gear", "refresh-s",
                    "download-s", "upload-s", "warning-s"),
 }

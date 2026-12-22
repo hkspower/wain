@@ -204,6 +204,7 @@
     }
     a:not(.btn):not(nav.site a):focus-visible, input[type="checkbox"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
+    .field { display: flex; flex-direction: column; gap: 4px; }
     label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
     input, select { width: 100%; height: 48px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); }
     input:not([type="checkbox"]), select { --edge: var(--border-input); --fill: var(--panel-2); }
@@ -264,8 +265,6 @@
     .grid .card > .chip { margin-top: auto; }
     /* solid amber means press: a label only wears its edge */
     .chip.on { color: var(--text); --line: 2px; --edge: var(--sand-vivid); --fill: var(--panel); }
-    /* on the dashboard the whole card opens its unit */
-    .card .go::after { content: ""; position: absolute; inset: 0; }
 
     .plans { display: grid; grid-template-columns: minmax(0, 420px); gap: 16px; margin-top: 24px; }   /* one free plan */
     .plan { --cut: 10px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
@@ -285,12 +284,26 @@
     .dash-name { font-size: 20px; font-weight: 800; }
     .dash-email { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
     .plan-badge { --cut: 6px; --fill: var(--panel-2); color: var(--muted); padding: 4px 12px; font-size: 12px; font-weight: 700; }
-    .dash-head .btn { margin-inline-start: auto; }
-    .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
-      border-bottom: 1px solid var(--border); margin: 16px 0 32px; }
-    .stat { padding: 12px 0; text-align: center; }
-    .stat .n { font-size: clamp(28px, 8vw, 40px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums; }
-    .stat .l { font-size: 12px; color: var(--muted); font-weight: 700; }
+    /* a unit is one row: its name, what is in it now, and the whole row opens it */
+    .units { border-bottom: 2px solid var(--text); }
+    .unit { display: flex; align-items: center; gap: 16px; min-height: 88px; padding: 12px 0;
+      border-top: 2px solid var(--text); text-decoration: none; }
+    .unit .t { flex: 1; min-width: 0; }
+    .unit h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.5; }
+    .unit .now { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .unit .now b { color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; }
+    @media (hover: hover) {
+      .unit:hover .ico { background: var(--sand-vivid); color: var(--tint-strong); }
+    }
+
+    /* a field that is wrong says so under itself, in Arabic */
+    [aria-invalid="true"]:is(input, select) { --edge: var(--danger); --ring: var(--danger); }
+    .hint { color: var(--danger); font-size: 13px; font-weight: 600; line-height: 1.6; }
+    .pass { position: relative; display: block; }
+    .pass input { padding-inline-end: 72px; }
+    .pass button { position: absolute; inset-inline-end: 0; top: 0; height: 48px; padding: 0 16px; border: 0; background: none;
+      color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 800; cursor: pointer; }
+    .pass button:focus-visible { outline: 2px solid var(--text); outline-offset: -5px; }
 
     .demo-banner, .offline-banner { display: flex; gap: 8px; align-items: flex-start; color: var(--text);
       font-size: 13px; line-height: 1.8; }
@@ -344,6 +357,7 @@
     <symbol id="i-check-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M3 12L9.5 18.5L21 6"/></symbol>
     <symbol id="i-warning-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 3.5L21.5 20.5L2.5 20.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 9.5L13.2 9.5L13.2 14L10.8 14Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 15.5L13.2 15.5L13.2 17.5L10.8 17.5Z"/></symbol>
     <symbol id="i-download-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 1.5L12 15"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5.5 9L12 15.5L18.5 9"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 15L2.5 21.5L21.5 21.5L21.5 15"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M15.5 4.5L8 12L15.5 19.5"/></symbol>
   </svg>
   <!-- icons:end -->
 
@@ -410,10 +424,11 @@
       <form class="auth" id="form-register">
         <label>الاسم الكامل <input name="name" required maxlength="80" autocomplete="name" placeholder="مثال: محمد العلي" /></label>
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" /></label>
-        <label>كلمة المرور <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="8 أحرف على الأقل" /></label>
+        <div class="field"><label for="pass-new">كلمة المرور</label>
+          <span class="pass"><input id="pass-new" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="8 أحرف على الأقل" /><button type="button" aria-pressed="false" aria-label="إظهار كلمة المرور">إظهار</button></span></div>
         <p class="error" id="register-error"></p>
         <button class="btn primary" type="submit">إنشاء الحساب</button>
-        <p class="form-note">لديك حساب؟ <a href="#/login">سجّل الدخول</a> — تُحفظ الحسابات في متصفحك فقط (نسخة تجريبية).</p>
+        <p class="form-note">لديك حساب؟ <a href="#/login">سجّل الدخول</a> — حسابك وسجلاتك على هذا الجهاز فقط.</p>
       </form>
     </section>
 
@@ -423,7 +438,8 @@
       <h2 class="title">تسجيل الدخول</h2></div>
       <form class="auth" id="form-login">
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" /></label>
-        <label>كلمة المرور <input name="password" type="password" required maxlength="128" autocomplete="current-password" /></label>
+        <div class="field"><label for="pass-in">كلمة المرور</label>
+          <span class="pass"><input id="pass-in" name="password" type="password" required maxlength="128" autocomplete="current-password" /><button type="button" aria-pressed="false" aria-label="إظهار كلمة المرور">إظهار</button></span></div>
         <p class="error" id="login-error"></p>
         <button class="btn primary" type="submit">دخول</button>
         <p class="form-note">ليس لديك حساب؟ <a href="#/register">سجّل الآن</a></p>
@@ -439,25 +455,18 @@
           <div class="dash-email" id="dash-email">—</div>
         </div>
         <span class="plan-badge" id="dash-plan">—</span>
-        <a class="btn" href="#/pricing">ماذا تشمل الخطة المجانية</a>
       </div>
-      <div class="stat-row">
-        <div class="stat"><div class="n" id="stat-total">0</div><div class="l">وحدات النظام</div></div>
-        <div class="stat"><div class="n" id="stat-open">0</div><div class="l">مفتوحة لك</div></div>
-        <div class="stat"><div class="n" id="stat-cost">0 د.ك</div><div class="l">التكلفة</div></div>
-      </div>
-      <p class="eyebrow">Service units</p>
-      <h2 class="title">وحدات النوخذة</h2>
-      <p class="sub">كل الوحدات مفتوحة لحسابك — النوخذة مجاني بالكامل.</p>
-      <div class="grid" id="mcp-grid-dash"></div>
+      <p class="eyebrow">Today</p>
+      <h2 class="title">أرقامك الآن</h2>
+      <div class="units" id="mcp-grid-dash"></div>
       <div class="demo-banner">
-        <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span><b>نسخة تجريبية:</b> الحسابات والبيانات محفوظة في متصفحك فقط. للتشغيل الفعلي
-        (حسابات مشتركة بين الأجهزة وربط الخدمات) يلزم خادم خلفي — التفاصيل في README.</span>
+        <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> <span><b>سجلاتك على هذا الجهاز فقط.</b>
+        احفظ نسخة منها من <a href="nizam.html#/position">المركز المالي</a> قبل تغيير الجوال أو مسح المتصفح.</span>
       </div>
     </section>
   </main>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
 
   <footer>
     <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-foot" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-foot)"/></svg>
@@ -629,23 +638,89 @@
         toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1800);
       }
 
-      function unitCard(mcp, userPlan, showLock) {
-        var open = userPlan >= mcp.minPlan;
-        var chip = '<span class="chip on">' + ic("check-s") + (showLock ? "مفعّلة" : "متاحة") + '</span>';
-        var openBtn = (showLock && open && mcp.url)
-          ? '<a class="btn go" href="' + mcp.url + '">فتح الخدمة ←</a>' : '';
+      function unitCard(mcp) {
         return '<div class="card"><div class="head"><span class="ico">' + ic(mcp.icon) + '</span><h3>' + mcp.name +
-          '</h3></div><p>' + mcp.desc + '</p>' + chip + openBtn + '</div>';
+          '</h3></div><p>' + mcp.desc + '</p><span class="chip on">' + ic("check-s") + 'متاحة</span></div>';
+      }
+
+      /* What is in each unit now, read from the same records the tools write.
+         They are user-writable, so every figure is coerced before it is summed
+         and nothing but numbers and fixed words reaches the page. */
+      function kwd(n) { return n.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+      function num(v, max) { v = Number(v); return isFinite(v) && v >= 0 ? Math.min(v, max) : 0; }
+      function list(key) {
+        try { var l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter(function (x) { return x && typeof x === "object"; }) : []; }
+        catch (e) { return []; }
+      }
+      function nowIn() {
+        var held = list("nokhatha-safi-v1").filter(function (h) { return h.ticker; });
+        var orders = list("nokhatha-delivery-orders-v1").filter(function (o) { return o.id; });
+        var reports = list("nokhatha-xbrl-reports-v1").length, draft = false;
+        try { draft = !!localStorage.getItem("nokhatha-xbrl-draft-v1"); } catch (e) {}
+        var value = held.reduce(function (s, h) { return s + Math.floor(num(h.qty, 1e9)) * num(h.price, 1e7) / 1000; }, 0);
+        var state = function (o) { return Math.floor(num(o.status, 4)); };
+        var active = orders.filter(function (o) { return state(o) < 3; }).length;
+        var earned = orders.reduce(function (s, o) { return s + (state(o) === 3 ? num(o.amount, 1e6) : 0); }, 0);
+        var money = function (n) { return "<b>" + kwd(n) + "</b> د.ك"; };
+        return {
+          position: held.length || orders.length ? money(value + earned) + " إجمالي الموارد" : "يبدأ مع أول سهم أو طلب",
+          safi: held.length ? money(value) + " · " + ar(held.length, "سهم", "سهمان", "أسهم", "سهم واحد") : "أضف أول سهم",
+          delivery: orders.length ? "<b>" + active + "</b> قيد التنفيذ من " + ar(orders.length, "طلب", "طلبين", "طلبات", "طلب واحد") : "أضف أول طلب",
+          xbrl: draft ? "مسودة محفوظة — أكملها" : reports ? ar(reports, "تقرير محفوظ", "تقريران محفوظان", "تقارير محفوظة", "تقرير واحد محفوظ") : "جهّز أول ميزانية"
+        };
       }
 
       function renderGrids() {
-        var user = currentUser();
-        var plan = user ? user.plan : -1;
-        document.getElementById("mcp-grid-home").innerHTML =
-          UNITS.map(function (m) { return unitCard(m, plan, false); }).join("");
-        document.getElementById("mcp-grid-dash").innerHTML =
-          UNITS.map(function (m) { return unitCard(m, plan, true); }).join("");
+        document.getElementById("mcp-grid-home").innerHTML = UNITS.map(unitCard).join("");
+        var now = nowIn();
+        document.getElementById("mcp-grid-dash").innerHTML = UNITS.map(function (m) {
+          return '<a class="unit" href="' + m.url + '"><span class="ico">' + ic(m.icon) + '</span><span class="t"><h3>' + m.name +
+            '</h3><span class="now">' + now[m.id] + "</span></span>" + ic("chev") + "</a>";
+        }).join("");
       }
+      /* back from a tool, by the back button too: the figures are read again */
+      window.addEventListener("pageshow", renderGrids);
+      window.addEventListener("storage", renderGrids);
+
+      /* ---- fields that explain themselves ----
+         The browser's own bubble speaks the phone's language, covers the next
+         field, and names one mistake at a time. */
+      function say(i) {
+        var v = i.validity;
+        if (v.valueMissing) return "هذا الحقل مطلوب";
+        if (v.typeMismatch) return "اكتب بريداً صحيحاً مثل name@example.com";
+        if (v.tooShort) return ar(i.minLength, "حرف", "حرفان", "أحرف") + " على الأقل";
+        return "القيمة غير صحيحة";
+      }
+      function mark(i, msg) {
+        var box = i.closest("label") || i.closest(".field"), h = box.querySelector(".hint");
+        if (!msg) { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); if (h) h.remove(); return; }
+        if (!h) { h = document.createElement("span"); h.className = "hint"; h.id = "hint-" + i.form.id + "-" + i.name; box.appendChild(h); }
+        h.textContent = msg; i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", h.id);
+      }
+      function valid(f) {
+        var bad = [].filter.call(f.elements, function (i) {
+          if (!i.name || !i.willValidate) return false;
+          mark(i, i.validity.valid ? "" : say(i));
+          return !i.validity.valid;
+        });
+        if (bad[0]) bad[0].focus();
+        return !bad.length;
+      }
+      ["form-register", "form-login"].forEach(function (id) {
+        var f = document.getElementById(id);
+        f.noValidate = true;
+        f.addEventListener("input", function (e) {
+          if (e.target.getAttribute("aria-invalid")) mark(e.target, e.target.validity.valid ? "" : say(e.target));
+        });
+        /* a password typed on a phone is typed blind */
+        var b = f.querySelector(".pass button"), p = f.password;
+        b.addEventListener("click", function () {
+          var hide = p.type === "text";
+          p.type = hide ? "password" : "text"; b.textContent = hide ? "إظهار" : "إخفاء";
+          b.setAttribute("aria-pressed", String(!hide)); p.focus();
+        });
+      });
 
       function renderPlans() {
         var user = currentUser();
@@ -675,13 +750,6 @@
         var badge = document.getElementById("dash-plan");
         badge.textContent = PLANS[user.plan].name;
         badge.classList.toggle("free", user.plan === 0);
-        var openCount = UNITS.filter(function (m) { return user.plan >= m.minPlan; }).length;
-        document.getElementById("stat-total").textContent = UNITS.length;
-        document.getElementById("stat-open").textContent = openCount;
-        /* no renewal tile: النوخذة is free, so there is nothing to renew. The
-           line that stood here was doubly dead — it read user.plan > 0, which
-           cannot be true with one plan, and formatted the date as ar-KW, which
-           would have printed Arabic-Indic digits beside the Latin ones. */
       }
 
       function renderNav() {
@@ -717,8 +785,10 @@
         var f = e.target, err = document.getElementById("register-error");
         var email = f.email.value.trim().toLowerCase();
         var password = f.password.value;
-        if (!EMAIL_RE.test(email)) { err.textContent = "صيغة البريد الإلكتروني غير صحيحة."; return; }
-        if (password.length < 8) { err.textContent = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."; return; }
+        err.textContent = "";
+        if (!valid(f)) return;
+        if (!EMAIL_RE.test(email)) { mark(f.email, "اكتب بريداً صحيحاً مثل name@example.com"); f.email.focus(); return; }
+        if (password.length < 8) { mark(f.password, "8 أحرف على الأقل"); f.password.focus(); return; }
         var users = readUsers();
         if (users[email]) { err.textContent = "هذا البريد مسجّل من قبل — سجّل الدخول."; return; }
         var salt = newSalt();
@@ -746,6 +816,8 @@
         var f = e.target, err = document.getElementById("login-error");
         var email = f.email.value.trim().toLowerCase();
         var password = f.password.value;
+        err.textContent = "";
+        if (!valid(f)) return;
         var lockedFor = lockCheck(email);
         if (lockedFor) { err.textContent = "تم إيقاف المحاولات مؤقتاً — حاول بعد " + ar(lockedFor, "دقيقة", "دقيقتين", "دقائق", "دقيقة واحدة") + "."; return; }
         var users = readUsers();

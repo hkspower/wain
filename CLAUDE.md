@@ -296,6 +296,18 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   sentence under another's caption). Loudness is fixed by measuring, not by
   re-recording — the API offers no target and takes came back 4 LU apart.
   Pinned by `film_checks()`, whose checks were each proved able to fail.
+- **النوخذة's tools are built around what goes wrong** (2026-12-22, from using them
+  as a new customer on a phone; pinned by `flow_checks`). A form folds away
+  (`details.adder`) once its list has records, so records come first. Every form
+  is `noValidate` and says what is wrong itself, in Arabic, under each field: the
+  browser's bubble speaks the phone's language and names one mistake at a time.
+  Anything removed or moved on offers «تراجع» in the message, and undo puts back
+  **that one record**, never a snapshot of the list. The filing is kept as a draft
+  as it is typed (`nokhatha-xbrl-draft-v1`, read as untrusted, not in `export()`).
+  A backup downloads and restores from المركز المالي; restoring merges, so it
+  can never erase. Zero is neither a gain nor a loss and takes no colour or sign.
+  The portal's dashboard reads the same records and prints only numbers and
+  fixed words. In a test, open the folded forms with `open_forms()`.
 - **`window.Nokhatha` is the documented way in and out of the records**
   (`almuhallab/docs/API.md`) — reads, writes, export/import, change events.
   It is a wrapper over the core that is already there, never a parallel one:
@@ -350,7 +362,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 690 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 712 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

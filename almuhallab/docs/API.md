@@ -94,6 +94,7 @@ const backup = Nokhatha.export();
 
 Nokhatha.import(backup);                 // يستبدل
 Nokhatha.import(backup, {merge: true});  // يضيف ويتخطّى المتعارض
+// يستعيد كل ما يصدّره export: الأسهم والطلبات والمناديب والتقارير المحفوظة
 // → {ok, value: {added, skipped}}
 ```
 

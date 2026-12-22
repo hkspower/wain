@@ -628,6 +628,8 @@
   }
   function num(v, max) { var n = Number(v); return (isFinite(n) && n >= 0) ? Math.min(n, max) : 0; }
   function kwd(n) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+  /* zero is neither a gain nor a loss */
+  function signed(v) { var r = Math.round(v * 1000); return (r > 0 ? "+" : r < 0 ? "−" : "") + kwd(r ? Math.abs(v) : 0); }
   function d2(iso) { if (!iso) return "—"; var d = new Date(iso); return isNaN(d) ? "—" : d.toISOString().slice(0, 10); }
   function el(id) { return document.getElementById(id); }
 
@@ -831,7 +833,7 @@
       ["حسابات موقوفة", suspended.length, "", u.length ? Math.round(suspended.length / u.length * 100) + "% من العملاء" : "—"],
       ["الطلبات", o.length, "", ar(delivered.length, "طلب مُسلَّم", "طلبان مُسلَّمان", "طلبات مُسلَّمة")],
       ["إيراد التوصيل (د.ك)", kwd(rev), "", "من الطلبات المسلّمة"],
-      ["قيمة المحفظة (د.ك)", kwd(aum), "", "\u2066" + (pl >= 0 ? "+" : "−") + kwd(Math.abs(pl)) + "\u2069 د.ك"]
+      ["قيمة المحفظة (د.ك)", kwd(aum), "", "\u2066" + signed(pl) + "\u2069 د.ك"]
     ]);
 
     /* signups over the last 8 weeks */
@@ -955,7 +957,7 @@
       ["عدد الأسهم", h.length, "", ""],
       ["التكلفة (د.ك)", kwd(cost), "", ""],
       ["القيمة السوقية (د.ك)", kwd(val), "", ""],
-      ["الربح/الخسارة (د.ك)", ((val - cost) >= 0 ? "+" : "−") + kwd(Math.abs(val - cost)), "",
+      ["الربح/الخسارة (د.ك)", signed(val - cost), "",
        cost ? ((val - cost) / cost * 100).toFixed(1) + "%" : ""],
       ["تقارير XBRL", rd(K.xbrl, []).length, "", "محفوظة على الجهاز"]
     ]);
@@ -973,8 +975,8 @@
     el("xbrl-rows").innerHTML = reps.slice().reverse().map(function (r) {
       return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="الفترة">' + esc(r.period) + '</td><td data-label="نهاية الفترة" class="num">' + esc(r.periodEnd) +
         '</td><td data-label="الأصول" class="num">' + esc(kwd(num(r.assets, 1e12))) + '</td><td data-label="حقوق الملكية" class="num">' + esc(kwd(num(r.equity, 1e12))) +
-        '</td><td data-label="الإيرادات" class="num">' + esc(kwd(num(r.revenue, 1e12))) + '</td><td data-label="صافي الربح" class="num ' + (Number(r.profit) >= 0 ? "pos" : "neg") +
-        '">' + esc((Number(r.profit) >= 0 ? "+" : "−") + kwd(Math.abs(Number(r.profit) || 0))) + '</td></tr>';
+        '</td><td data-label="الإيرادات" class="num">' + esc(kwd(num(r.revenue, 1e12))) + '</td><td data-label="صافي الربح" class="num ' + ["neg", "", "pos"][Math.sign(Math.round((Number(r.profit) || 0) * 1000)) + 1] +
+        '">' + esc(signed(Number(r.profit) || 0)) + '</td></tr>';
     }).join("");
     el("xbrl-empty").hidden = reps.length > 0;
   }

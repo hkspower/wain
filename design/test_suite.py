@@ -657,6 +657,10 @@ XSS = '<img src=x onerror="window.__pwned=1">'
 # the same attack aimed at an attribute rather than at element text
 ATTR_XSS = '" onmouseover="window.__pwned=1" x="'
 
+def open_forms(pg):
+    """The tools fold a form away once its list has records in it."""
+    pg.evaluate("document.querySelectorAll('details.adder').forEach(d => { d.open = true; })")
+
 def browser_checks():
     Handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
     socketserver.TCPServer.allow_reuse_address = True
@@ -694,6 +698,7 @@ def browser_checks():
         totals_alignment_checks(br)
         mobile_checks(br)
         journey_checks(br)
+        flow_checks(br)
         colour_checks(br)
         edges_checks(br)
         app_checks(br)
@@ -1821,7 +1826,10 @@ def xbrl_checks(pg):
         pg.wait_for_timeout(150)
 
     def clear():
+        # a reload keeps the draft now, so an empty form is asked for by name
         pg.reload(wait_until="networkidle"); pg.wait_for_timeout(200)
+        if pg.is_visible("#xbrl-clear"):
+            pg.click("#xbrl-clear"); pg.wait_for_timeout(60)
 
     # ── a hand-computed annual balance sheet for a Kuwaiti WLL ──
     # CA = 3200.500+5100.250+2400+299.250        = 11000.000
@@ -1972,6 +1980,7 @@ def delivery_checks(pg):
                 "localStorage.removeItem('nokhatha-delivery-couriers-v1')")
     pg.reload(wait_until="networkidle")
 
+    open_forms(pg)
     pg.fill('#del-courier-form input[name="cname"]', "سالم")
     pg.fill('#del-courier-form input[name="cphone"]', "99012345")
     pg.click('#del-courier-form button[type="submit"]'); pg.wait_for_timeout(160)
@@ -1997,6 +2006,7 @@ def delivery_checks(pg):
     # hover: stored XSS through this very form, no tampering. Eight sites
     # interpolate esc() inside a quoted attribute, so this asks the DOM
     # whether any handler attribute EXISTS rather than checking one of them.
+    open_forms(pg)
     pg.fill('#del-courier-form input[name="cname"]', ATTR_XSS)
     pg.fill('#del-courier-form input[name="cphone"]', "99887766")
     pg.click('#del-courier-form button[type="submit"]'); pg.wait_for_timeout(200)
@@ -2534,23 +2544,22 @@ def auth_checks(pg, ctx):
     # It listed three — المركز المالي, the tab that states the whole linkage,
     # was missing from UNITS while every other surface counted it.
     dash = pg.evaluate("""(() => ({
-      cards: [...document.querySelectorAll('#mcp-grid-dash .card h3')].map(h => h.textContent.trim()),
-      total: document.getElementById('stat-total').textContent.trim(),
-      open: document.getElementById('stat-open').textContent.trim(),
-      labels: [...document.querySelectorAll('.stat-row .l')].map(l => l.textContent.trim()),
+      cards: [...document.querySelectorAll('#mcp-grid-dash .unit h3')].map(h => h.textContent.trim()),
+      open: [...document.querySelectorAll('#mcp-grid-dash a.unit')].map(a => a.getAttribute('href')),
       body: document.body.innerText
     }))()""")
     check(S, "the dashboard lists all four units", len(dash["cards"]) == 4, str(dash["cards"]))
     check(S, "المركز المالي is one of them",
           any("المركز المالي" in c for c in dash["cards"]), str(dash["cards"]))
     check(S, "the unit count matches the company page's counter",
-          dash["total"] == "4" and dash["open"] == "4", f'{dash["total"]}/{dash["open"]}')
+          dash["open"] == ["nizam.html#/position", "nizam.html#/safi", "nizam.html#/delivery", "nizam.html#/xbrl"],
+          str(dash["open"]))
     # free means free: nothing renews, nothing is gated behind a plan
     check(S, "no renewal date is promised on a free system",
           "تاريخ التجديد" not in dash["body"] and "renewAt" not in
           (ROOT / "nokhatha.html").read_text(), "renewal leftovers present")
     check(S, "the units are not described as gated by a plan",
-          "لباقتك" not in dash["body"], str(dash["labels"]))
+          "لباقتك" not in dash["body"])
 
     rec = pg.evaluate("JSON.parse(localStorage.getItem('nokhatha-users-v1'))['t@example.com']")
     check(S, "password is never stored in plaintext",
@@ -2975,6 +2984,157 @@ def colour_checks(br):
     icon = (ROOT / "icon.svg").read_text()
     check(S, "the النوخذة app icon wears the logo's black and amber",
           set(re.findall(r"#[0-9a-f]{6}", icon)) == {"#000000", "#f2b24a"}, str(set(re.findall(r"#[0-9a-f]{3,6}", icon))))
+    c.close()
+
+def flow_checks(br):
+    """النوخذة used the way a customer uses it: a mistake explained, a slip taken
+    back, a price brought up to date, a filing left half done, a phone replaced."""
+    S = "flow"
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="en-US",
+                       reduced_motion="reduce", accept_downloads=True)
+    p = c.new_page(); errs = []
+    p.on("pageerror", lambda e: errs.append(str(e)))
+
+    def go(url):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(150)
+
+    def store(key):
+        return p.evaluate("k => JSON.parse(localStorage.getItem(k) || 'null')", key)
+
+    def wrong(form):
+        return p.eval_on_selector_all(f"{form} [aria-invalid=true]",
+                                      "n=>n.map(i=>[i.name, (document.getElementById(i.getAttribute('aria-describedby'))||{}).textContent])")
+
+    # an English phone: every message must still be the site's own Arabic one
+    go("nokhatha.html#/register")
+    p.tap("#form-register button[type=submit]")
+    empty = wrong("#form-register")
+    check(S, "an empty sign-up names all three fields, in Arabic, under each",
+          [n for n, _ in empty] == ["name", "email", "password"] and all(t == "هذا الحقل مطلوب" for _, t in empty), str(empty))
+    p.fill("#form-register [name=name]", "محمد"); p.fill("#form-register [name=email]", "m@example.com")
+    p.fill("#form-register [name=password]", "123")
+    p.tap("#form-register .pass button")
+    seen = p.get_attribute("#form-register [name=password]", "type")
+    p.tap("#form-register .pass button")
+    check(S, "a password can be shown and hidden again",
+          seen == "text" and p.get_attribute("#form-register [name=password]", "type") == "password")
+    p.tap("#form-register button[type=submit]")
+    short = wrong("#form-register")
+    check(S, "and a corrected field stops complaining while the short password says how long",
+          short == [["password", "8 أحرف على الأقل"]], str(short))
+
+    go("nizam.html#/position")
+    zero = p.eval_on_selector("#p-pl", "e=>[e.textContent, e.className]")
+    check(S, "an empty portfolio shows neither a gain nor a loss", zero == ["0.000", "n"], str(zero))
+    check(S, "an empty system says where to begin", p.is_visible("#pos-start a[href='#/safi']"))
+    p.evaluate("scrollTo(0, 9999)"); p.tap("nav.tabs button[data-tab=safi]"); p.wait_for_timeout(120)
+    check(S, "a tab opens at its own top", p.evaluate("scrollY") == 0, str(p.evaluate("scrollY")))
+    check(S, "with nothing to export yet, export and print are not offered", not p.is_visible("#safi-export"))
+
+    def share(t, q, co, pr):
+        for k, v in (("ticker", t), ("name", t), ("qty", q), ("cost", co), ("price", pr)):
+            p.fill(f"#safi-form [name={k}]", str(v))
+        p.tap("#safi-form button[type=submit]"); p.wait_for_timeout(80)
+    was_open = p.eval_on_selector("#safi-add", "e=>e.open")
+    for row in (("NBK", 1000, 850, 921), ("ZAIN", 500, 452, 438), ("KFH", 200, 700, 750)):
+        share(*row)
+    go("nizam.html#/safi")
+    check(S, "the form is open while the list is empty and folded once it is not",
+          was_open and not p.eval_on_selector("#safi-add", "e=>e.open") and p.is_visible("#safi-export"))
+    p.tap("button[data-edit-safi='1']")
+    filled = p.eval_on_selector("#safi-form", "f=>[f.ticker.value, f.qty.value, f.cost.value, f.price.value, document.activeElement.name]")
+    p.fill("#safi-form [name=price]", "460"); p.tap("#safi-form button[type=submit]"); p.wait_for_timeout(80)
+    got = [(h["ticker"], h["price"]) for h in store("nokhatha-safi-v1")]
+    check(S, "a price is brought up to date without retyping the share",
+          filled == ["ZAIN", "500", "452", "438", "price"] and got == [("NBK", 921), ("ZAIN", 460), ("KFH", 750)], f"{filled} {got}")
+    p.tap("button[data-del-safi='1']"); p.wait_for_timeout(60)
+    gone = [h["ticker"] for h in store("nokhatha-safi-v1")]
+    p.tap("#toast button"); p.wait_for_timeout(60)
+    back = [h["ticker"] for h in store("nokhatha-safi-v1")]
+    check(S, "a deleted share comes back where it was",
+          gone == ["NBK", "KFH"] and back == ["NBK", "ZAIN", "KFH"], f"{gone} {back}")
+
+    go("nizam.html#/delivery")
+    for k, v in (("customer", "سارة"), ("phone", "5555"), ("address", "السالمية"), ("items", "قهوة"), ("amount", "5.525")):
+        p.fill(f"#del-form [name={k}]", v)
+    p.tap("#del-form button[type=submit]")
+    phone = wrong("#del-form")
+    p.fill("#del-form [name=phone]", "55550000"); p.tap("#del-form button[type=submit]"); p.wait_for_timeout(80)
+    check(S, "a short phone number is explained, and an amount in fils is accepted",
+          phone == [["phone", "أرقام فقط، من 7 إلى 15 رقماً"]] and store("nokhatha-delivery-orders-v1")[0]["amount"] == 5.525, str(phone))
+    p.tap("button[data-next='0']"); p.wait_for_timeout(60); moved = store("nokhatha-delivery-orders-v1")[0]["status"]
+    p.tap("#toast button"); p.wait_for_timeout(60); undone = store("nokhatha-delivery-orders-v1")[0]["status"]
+    p.tap("button[data-cancel='0']"); p.wait_for_timeout(60); cancelled = store("nokhatha-delivery-orders-v1")[0]["status"]
+    p.tap("#toast button"); p.wait_for_timeout(60)
+    check(S, "a step taken by mistake, or a cancellation, can be taken back",
+          [moved, undone, cancelled, store("nokhatha-delivery-orders-v1")[0]["status"]] == [1, 0, 4, 0])
+    p.evaluate("Nokhatha.setOrderStatus('ORD-0001', 0)")   # whatever the last check found, the next starts clean
+    open_forms(p)
+    p.fill("[name=cname]", "سالم"); p.fill("[name=cphone]", "99012345"); p.tap("#del-courier-form button"); p.wait_for_timeout(80)
+    p.select_option("select[data-assign]", "سالم"); p.wait_for_timeout(80)
+    check(S, "a courier is assigned after the order arrives",
+          store("nokhatha-delivery-orders-v1")[0]["courier"] == "سالم")
+
+    go("nizam.html#/xbrl")
+    p.fill("#xbrl-form [name=entity]", "شركة المهلب"); p.fill("#xbrl-form [name=cash]", "5000")
+    p.select_option("#xbrl-form [name=legal]", "kscc"); p.wait_for_timeout(450)
+    go("nizam.html#/xbrl")
+    kept = p.eval_on_selector("#xbrl-form", "f=>[f.entity.value, f.cash.value, f.legal.value, f.currentAssets.value]")
+    check(S, "a filing left half done is there on return, totals and all",
+          kept == ["شركة المهلب", "5000", "kscc", "5,000.000"], str(kept))
+    p.locator("#xbrl-validate").tap(); p.locator("button[data-goto=capital]").tap(); p.wait_for_timeout(150)
+    spot = p.eval_on_selector("#xbrl-form [name=capital]", "e=>[document.activeElement === e, e.getBoundingClientRect().top > 80 && e.getBoundingClientRect().bottom < 770]")
+    check(S, "a finding leads to the field it is about", spot == [True, True], str(spot))
+    p.evaluate("scrollTo(0, 0)"); p.evaluate("document.getElementById('xbrl-clear').click()"); p.wait_for_timeout(60)
+    cleared = [p.input_value("#xbrl-form [name=entity]"), store("nokhatha-xbrl-draft-v1")]
+    p.tap("#toast button"); p.wait_for_timeout(60)
+    check(S, "starting again clears the draft, and can be taken back",
+          cleared == ["", None] and p.input_value("#xbrl-form [name=entity]") == "شركة المهلب", str(cleared))
+    p.evaluate("""() => localStorage.setItem('nokhatha-xbrl-draft-v1', JSON.stringify(
+      {entity: '"><img src=x onerror=window.__hit=1>', cash: 'abc', legal: 'nope', totalAssets: '999', capital: {a: 1}, toString: 'x'}))""")
+    go("nizam.html#/xbrl")
+    bad = p.eval_on_selector("#xbrl-form", "f=>[f.cash.value, f.legal.value, f.totalAssets.value, f.capital.value, !!window.__hit, document.querySelectorAll('img[src=x]').length]")
+    check(S, "a tampered draft fills nothing it should not", bad == ["", "wll", "0.000", "0", False, 0], str(bad))
+
+    # the phone is replaced: everything out as a file, and back in on an empty one
+    p.evaluate("""() => { localStorage.removeItem('nokhatha-xbrl-draft-v1');
+      localStorage.setItem('nokhatha-xbrl-reports-v1', JSON.stringify([{entity: 'شركة المهلب', crn: '123456', legal: 'wll', period: 'FY',
+        periodEnd: '2026-12-31', assets: 10, equity: 10, revenue: 5, profit: 2, filedAt: '2026-12-20T10:00:00.000Z'}])); }""")
+    go("nizam.html#/position")
+    before = p.evaluate("(() => { const x = Nokhatha.export(); delete x.exportedAt; return JSON.stringify(x); })()")
+    with p.expect_download() as d:
+        p.locator("#backup-save").tap()
+    file = d.value.path()
+    p.evaluate("localStorage.clear()"); go("nizam.html#/position")
+    p.set_input_files("#backup-file", {"name": "b.json", "mimeType": "application/json", "buffer": pathlib.Path(file).read_bytes()})
+    p.wait_for_timeout(200)
+    after = p.evaluate("(() => { const x = Nokhatha.export(); delete x.exportedAt; return JSON.stringify(x); })()")
+    check(S, "a backup restores shares, orders, couriers and filings to an empty phone",
+          before == after and all(k in before for k in ("ZAIN", "ORD-0001", "سالم", "123456")), after[:160])
+    p.set_input_files("#backup-file", {"name": "b.json", "mimeType": "application/json", "buffer": pathlib.Path(file).read_bytes()})
+    p.wait_for_timeout(200); again = p.inner_text("#toast")
+    p.set_input_files("#backup-file", {"name": "x.json", "mimeType": "application/json", "buffer": b'{"hello": 1}'})
+    p.wait_for_timeout(200)
+    check(S, "restoring twice doubles nothing, and a foreign file is refused",
+          "موجود عندك" in again and "ليس نسخة" in p.inner_text("#toast") and p.evaluate(
+              "(() => { const x = Nokhatha.export(); delete x.exportedAt; return JSON.stringify(x); })()") == before, again)
+
+    # the dashboard states what the tools hold, and trusts none of it
+    p.evaluate("""() => { localStorage.setItem('nokhatha-users-v1', JSON.stringify({'m@example.com': {name: 'محمد', email: 'm@example.com', plan: 0, salt: 'a', hash: 'b'}}));
+      localStorage.setItem('nokhatha-session-v1', JSON.stringify({email: 'm@example.com', exp: Date.now() + 3600000})); }""")
+    want = p.evaluate("Nokhatha.totals()")
+    go("nokhatha.html#/dashboard")
+    line = p.eval_on_selector_all("#mcp-grid-dash .now", "n=>n.map(e=>e.innerText)")
+    check(S, "the dashboard's figures are the tools' own",
+          p.is_visible("#mcp-grid-dash") and len(line) == 4 and f"{want['netWorth']:,.3f}" in line[0] and f"{want['portfolio']['value']:,.3f}" in line[1]
+          and line[2].startswith("1 قيد التنفيذ") and "تقرير واحد" in line[3], str(line))
+    p.evaluate("""() => { localStorage.setItem('nokhatha-safi-v1', JSON.stringify([{ticker: '<img src=x>', qty: '<b>', price: 'Infinity'}, null, 7]));
+      localStorage.setItem('nokhatha-delivery-orders-v1', '{"a":1}'); localStorage.setItem('nokhatha-xbrl-reports-v1', 'not json'); }""")
+    go("nokhatha.html#/dashboard")
+    check(S, "tampered records neither break the dashboard nor reach it as markup",
+          p.locator("#mcp-grid-dash a.unit").count() == 4 and p.locator("#mcp-grid-dash img").count() == 0
+          and "NaN" not in p.inner_text("#mcp-grid-dash"))
+    check(S, "none of this raised an error", not errs, str(errs[:2]))
     c.close()
 
 def journey_checks(br):
