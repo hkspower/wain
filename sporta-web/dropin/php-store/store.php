@@ -2748,7 +2748,7 @@ function store_site_content_save(PDO $db, array $body): array {
 // editor has no row at all, and the defaults are exactly what the code did
 // before this existed (14 days, both actions).
 const STORE_RETURNS_DEFAULTS = [
-    'window_days' => 14, 'allow_return' => true, 'allow_exchange' => true,
+    'window_days' => 2, 'allow_return' => true, 'allow_exchange' => true,
     'intro_en' => '', 'intro_ar' => '', 'points_en' => [], 'points_ar' => [],
 ];
 const STORE_RETURNS_MAX_POINTS = 8;
