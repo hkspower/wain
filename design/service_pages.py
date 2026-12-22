@@ -30,8 +30,7 @@ OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     .bar-actions .lang { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
-    .menu .also button { min-height: 44px; padding: 8px 24px; border: 1px solid var(--on-bar-bd); border-radius: 999px;
-      background: none; color: var(--on-bar); font: 700 14px var(--sans); cursor: pointer; }
+    .menu .also .btn { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
     @media (max-width: 640px) { .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
@@ -171,7 +170,7 @@ def body(p):
             <a class="stop" href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
             <a class="btn primary end" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
           </div>
-          <p class="also"><button type="button" data-lang-swap>English</button></p>
+          <p class="also"><button class="btn" type="button" data-lang-swap>English</button></p>
         </nav>
       </details>
     </div>

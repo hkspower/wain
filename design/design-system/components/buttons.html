@@ -21,12 +21,9 @@ nav.site a:focus-visible, .btn:focus-visible, .channel:focus-visible, .callfab:f
 nav.site a, .btn, .callfab, .base .top { --round: 999px; }
 /* the bar's own links and button sit at 44px: the body's line height made them 52px,
        and the call to action set the height of the bar once it had compacted */
-    header nav.site a, header .btn { line-height: 1.4; }
-nav.site a, .btn {
-      font-size: 14px; font-weight: 700; color: var(--text);
-      padding: 12px 20px; cursor: pointer; font-family: var(--sans);
-      --edge: transparent; --fill: transparent;
-    }
+    header nav.site a, header .btn { line-height: 1.4; white-space: nowrap; }
+nav.site a, .btn { padding: 12px 20px; --edge: transparent; --fill: transparent; }
+.btn { color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700; cursor: pointer; }
 .bar-actions .btn.primary { --ring: var(--on-bar); }
 /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
@@ -43,7 +40,6 @@ nav.site a, .btn {
 /* it reaches back over the rail, so the line arrives at its middle height */
     .btn.end { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; font-size: 20px;
       margin-inline-start: calc(-1 * var(--rail)); }
-.bar-actions .btn { white-space: nowrap; }
 .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 .asks .btn { flex: 1 1 auto; justify-content: center; padding-inline: 12px; white-space: nowrap; }
 .bar-actions .btn { padding: 12px 16px; }

@@ -58,7 +58,6 @@
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
       --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
-      --on-bar-fill: #2b2b2b;
 
       --sand-vivid: #f2b24a;
       --danger: #ce1925;

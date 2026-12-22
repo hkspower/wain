@@ -157,7 +157,6 @@
       
       --on-bar: #ffffff;        
       --on-bar-bd: #b8bbc0;     
-      --on-bar-fill: #2b2b2b;
 
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
@@ -202,7 +201,8 @@
     header nav.site a, header .btn { line-height: 1.4; white-space: nowrap; }
     nav.site { display: flex; align-items: center; justify-content: center; gap: 4px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
-    nav.site a, .btn { font-size: 14px; font-weight: 700; color: var(--text); padding: 12px 20px; cursor: pointer; font-family: var(--sans); --edge: transparent; --fill: transparent; }
+    nav.site a, .btn { padding: 12px 20px; --edge: transparent; --fill: transparent; }
+    .btn { color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700; cursor: pointer; }
     nav.site a { position: relative; color: var(--on-bar); --ring: var(--sand-vivid); font-size: 16px; font-weight: 600; }
     nav.site a::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
     nav.site a[aria-current]::after { transform: scale(1); }
@@ -293,11 +293,11 @@
       .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
+    .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     @media (pointer: coarse) {
       .fcols nav a { padding: 12px 0; }
       .fcontact a { min-height: 44px; }
     }
-    .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
     @media (max-width: 640px) {
@@ -343,7 +343,7 @@
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     .bar-actions .lang { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
-    .menu .also button { min-height: 44px; padding: 8px 24px; border: 1px solid var(--on-bar-bd); border-radius: 999px; background: none; color: var(--on-bar); font: 700 14px var(--sans); cursor: pointer; }
+    .menu .also .btn { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
     @media (max-width: 640px) {
       .bar-actions .lang { display: none; }
     }
@@ -443,7 +443,7 @@
             <a class="stop" href="#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
             <a class="btn primary end" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
           </div>
-          <p class="also"><button type="button" data-lang-swap>English</button></p>
+          <p class="also"><button class="btn" type="button" data-lang-swap>English</button></p>
         </nav>
       </details>
     </div>

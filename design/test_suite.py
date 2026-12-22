@@ -348,9 +348,6 @@ def static_checks():
         check(S, f"{label}: bar control boundary >= 3:1 on the bar",
               contrast(P["on-bar-bd"], P["tint-strong"]) >= 3.0,
               f"{contrast(P['on-bar-bd'], P['tint-strong']):.2f}")
-        check(S, f"{label}: white on the bar's own fill >= 4.5",
-              contrast("#ffffff", P["on-bar-fill"]) >= 4.5,
-              f"{contrast('#ffffff', P['on-bar-fill']):.2f}")
 
     # links and the service-worker precache must resolve to real files
     broken = []
@@ -755,6 +752,8 @@ def browser_checks():
         flow_checks(br)
         colour_checks(br)
         route_checks(br)
+        topbar_checks(br)
+        screen_checks(br)
         app_checks(br)
         ux_checks(br)
         font_checks(pg)
@@ -2888,7 +2887,7 @@ def mobile_checks(br):
     check(S, "the register button meets the touch target", h >= 40, f"{h}px")
 
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
-    h = p.evaluate("[...document.querySelectorAll('.bar-actions .btn, #services summary, .qform .end, .channel')].map(e => e.getBoundingClientRect().height)")
+    h = p.evaluate("[...document.querySelectorAll('.bar-actions > .btn, #services summary, .qform .end, .channel')].map(e => e.getBoundingClientRect().height)")
     check(S, "the stations and the actions meet the touch target", len(h) == 12 and min(h) >= 44, str([round(x) for x in h]))
 
     check(S, "on a phone every service starts closed", p.locator("#services details[open]").count() == 0)
@@ -2908,7 +2907,7 @@ def old_style_checks():
     shipped, a value written only to be overridden, a stylesheet of its own."""
     S = "old style"
     pages = PAGES + ["coming-soon.html", "404.html"] + [f"{s}/index.html" for s in SERVICES]
-    dead, twice, stray, frames, fonts = [], [], [], [], []
+    dead, twice, stray, frames, fonts, undone, shared, restless = [], [], [], [], [], [], [], []
     everywhere = "".join((ROOT / f).read_text() for f in pages)
     # the company page's stylesheet is the source the four service pages are cut from, so a rule
     # it holds is in use if the page or any service page uses it
@@ -2940,8 +2939,23 @@ def old_style_checks():
         # script holds. As a bare word it is not: «tab» in a sentence kept .scene .tab alive
         words = {w for q in re.findall(r'"[^"\n]*"|\'[^\'\n]*\'', scope) for w in re.findall(r"[\w-]+", q)}
         stems = tuple(w for w in words if w.endswith("-") and len(w) > 2)
-        seen = {}
-        for ctx, head, body in rules(css):
+        seen, every = {}, list(rules(css))
+        # a rule for a phone or a finger does nothing when a plain rule for the same thing
+        # follows it: the footer's channels were 32px on tablets, and the tools' bar never
+        # left a phone's screen, each with the right rule written above the one that undid it
+        split = lambda head: [x.strip() for x in re.split(r",\s*(?![^(]*\))", head)]
+        props = lambda body: [d.split(":")[0].strip() for d in re.split(r";(?![^(]*\))", body) if ":" in d and "!important" not in d]
+        for n, (ctx, head, body) in enumerate(every):
+            for sel in (split(head) if ctx else []):
+                late = {q for c2, h2, b2 in every[n + 1:] if not c2 and sel in split(h2) for q in props(b2)}
+                undone += [f"{f}: {ctx} {sel} {{{k}}}" for k in props(body) if k in late or k.split("-")[0] in late]
+            # a browser that does not know one selector drops the whole rule it is listed in
+            if "::details-content" in head and not all("::details-content" in x for x in split(head)):
+                shared.append(f"{f}: {head}")
+        if re.search(r"(?:transition|animation)\s*:", css) and not re.search(
+                r"prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{", css):
+            restless.append(f)
+        for ctx, head, body in every:
             for sel in re.split(r",\s*(?![^(]*\))", head):
                 core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+|\[[^\]]*\]", " ", sel)
                 gone = [n for n in re.findall(r"[.#]([\w-]+)", core) if n not in words and not n.startswith(stems)]
@@ -2963,6 +2977,9 @@ def old_style_checks():
     check(S, "no rule is written for markup that is gone", not dead, " | ".join(dead[:4]))
     check(S, "no token is declared that no page reads", not unread, str(unread))
     check(S, "no value is written only to be overridden", not twice, " | ".join(twice[:4]))
+    check(S, "no rule for a phone or a finger is undone by a later one", not undone, " | ".join(undone[:4]))
+    check(S, "a selector some browsers do not know stands in a rule of its own", not shared, " | ".join(shared[:3]))
+    check(S, "every page that moves is still for a visitor who asks for less motion", not restless, str(restless))
     check(S, "every keyframe is used and every font file exists", not frames and not fonts, str(frames[:3] + fonts[:3]))
     check(S, "no page brings a stylesheet or a script file of its own", not stray, str(stray[:3]))
     r = subprocess.run([sys.executable, str(ROOT.parent / "design" / "service_pages.py"), "--check"], capture_output=True, text=True)
@@ -3117,12 +3134,17 @@ def route_checks(br):
     c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW")
     p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
     # the line follows the reader: some of it amber at the top, all of it at the foot
-    far = []
+    far, hues = [], []
     for frac in (0, .5, 1):
         p.evaluate("f => scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * f, behavior: 'instant'})", frac); p.wait_for_timeout(150)
         far.append(p.evaluate("(L => L.reduce((s, e) => s + e.offsetHeight * parseFloat(e.style.getPropertyValue('--go')), 0) / L.reduce((s, e) => s + e.offsetHeight, 0))([...document.querySelectorAll('main .leg, .hero .leg')])"))
+        p.evaluate("document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} })")
+        hues.append(p.evaluate("[...new Set([...document.querySelectorAll('.branch .knee, .branch .drop, .branch .bar-line')].map(e => getComputedStyle(e).color))]"))
     check(S, "the line fills as the page is read, and is whole at its foot",
           0 < far[0] < .4 < far[1] < .9 and far[2] == 1, str([round(x, 2) for x in far]))
+    # the crossing was grey and its four branches amber: the bend inside each was missed
+    check(S, "a crossing not reached yet is grey in every piece, and amber once it is",
+          hues[0] == ["rgb(223, 226, 230)"] and hues[2] == ["rgb(242, 178, 74)"], str(hues))
     c.close()
 
     c = br.new_context(viewport={"width": 1280, "height": 900}, locale="ar-KW", reduced_motion="reduce")
@@ -3161,6 +3183,148 @@ def route_checks(br):
           axis == [["−120.000", 92], ["+60.000", 29], ["0.000", 50]], str(axis))
     total = p.evaluate("() => ['p-value', 'p-revenue', 'p-net'].map(i => Number(document.getElementById(i).textContent.replace(/,/g, '')))")
     check(S, "the two lines meet in their sum", abs(total[0] + total[1] - total[2]) < 1e-9 and total[:2] == [1440, 8.5], str(total))
+    c.close()
+
+def topbar_checks(br):
+    """The bar (owner's request, 2026-12-22, «improve topbar ux ui»): one line at every
+    width, it says where the reader is, and the phone's menu is the page's own line."""
+    S = "top bar"
+    FIT = """() => { const h = document.querySelector('header'), out = [], seen = e => e.checkVisibility() && e.getBoundingClientRect().width;
+      const it = [...h.querySelectorAll('.brand, nav.site > a, nav.site > button, .bar-actions > .btn, .menu > summary')].filter(seen).map(e => [e.textContent.trim().slice(0, 12) || 'menu', e.getBoundingClientRect(), e]);
+      it.forEach(([n, r, e], i) => { if (r.left < -17 || r.right > innerWidth + 17) out.push(n + ' is off the bar');
+        if (!e.matches('.brand') && r.height > 50) out.push(n + ' wraps');
+        it.slice(i + 1).forEach(([m, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 17 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2) out.push(n + ' over ' + m); }); });
+      return out; }"""
+    c = br.new_context(viewport={"width": 1280, "height": 700}, locale="ar-KW", reduced_motion="reduce")
+    p, bad, seen = c.new_page(), [], 0
+    for url, lang in [("index.html", "ar"), ("nokhatha.html", "ar"), ("nizam.html", "ar")] + [(quote(s) + "/", l) for s in SERVICES for l in ("ar", "en")]:
+        p.goto(f"{BASE}/{url}", wait_until="load"); p.evaluate("l => localStorage.setItem('alm-lang', l)", lang); p.reload(wait_until="load")
+        for w in (320, 360, 390, 640, 641, 680, 740, 800, 900, 1280):
+            p.set_viewport_size({"width": w, "height": 700}); p.wait_for_timeout(20); seen += 1
+            bad += [f"{unquote(url)} {lang} {w}px: {x}" for x in p.evaluate(FIT)]
+    check(S, "the bar is one line at every width, in both languages", seen == 110 and not bad, " | ".join(bad[:4]))
+    p.evaluate("localStorage.removeItem('alm-lang')")
+
+    p.set_viewport_size({"width": 1280, "height": 800}); p.goto(f"{BASE}/index.html", wait_until="networkidle")
+    HERE = """() => [...document.querySelectorAll('nav.site a')].filter(a => new DOMMatrix(getComputedStyle(a, '::after').transform).a === 1).map(a => a.textContent.trim())"""
+    trail = []
+    for sel in (None, "#services", "#process", "#work"):
+        p.evaluate("s => scrollTo({top: s ? document.querySelector(s).getBoundingClientRect().top + scrollY - 120 : 0, behavior: 'instant'})", sel); p.wait_for_timeout(120)
+        trail.append(p.evaluate(HERE))
+    check(S, "a dot under its name marks the section being read", trail == [[], ["خدماتنا"], ["كيف نعمل"], ["أعمالنا"]], str(trail))
+    c.close()
+
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle")
+    p.evaluate("scrollTo({top: document.querySelector('#process').getBoundingClientRect().top + scrollY - 100, behavior: 'instant'})"); p.wait_for_timeout(150)
+    p.locator(".menu > summary").click(); p.wait_for_timeout(200)
+    m = p.evaluate("""() => { const box = e => e.getBoundingClientRect(), leg = document.querySelector('.menu .leg'), l = box(leg), s = getComputedStyle(leg, '::after'), b = box(leg.querySelector('.end'));
+      const stops = [...leg.querySelectorAll('.stop')], mid = e => { const r = box(e), q = getComputedStyle(e, '::before'); return r.left + parseFloat(q.left) + 11; };
+      return {icon: box([...document.querySelectorAll('.menu > summary .ic')].find(e => e.checkVisibility())).left, x: l.left + parseFloat(s.left) + 4, xs: stops.map(mid), from: l.top + parseFloat(s.top), first: box(stops[0]).top + box(stops[0]).height / 2,
+        to: l.bottom - parseFloat(s.bottom), end: [b.top, b.bottom], here: stops.filter(e => getComputedStyle(e, '::before').backgroundColor === 'rgb(242, 178, 74)').map(e => e.firstChild.textContent.trim()), low: b.bottom}; }""")
+    check(S, "the menu is the line: every station on it, and it runs into the button",
+          len(m["xs"]) == 5 and all(abs(x - m["x"]) < 1 for x in m["xs"]) and abs(m["from"] - m["first"]) < 1.5
+          and m["end"][0] < m["to"] < m["end"][1] and m["low"] < 844, str(m))
+    check(S, "the menu fills the station the reader is at", m["here"] == ["كيف نعمل"], str(m["here"]))
+    check(S, "the menu's icon ends on the page's own edge", abs(m["icon"] - 16) <= 2, f'{m["icon"]}px')
+    c.close()
+    back = {f: re.findall(r'<a class="brand" href="([^"]+)"', (ROOT / f).read_text()) for f in ("nizam.html", "admin.html")}
+    check(S, "the tools' and the console's mark leads back to the portal", all(v == ["nokhatha.html"] for v in back.values()), str(back))
+
+def screen_checks(br):
+    """What the CSS review found by looking (owner's request, 2026-12-22, «improve css»)."""
+    S = "screen"
+    seed = """() => { localStorage.setItem('nokhatha-safi-v1', JSON.stringify([{ticker: 'NBK', name: 'بنك الكويت الوطني', qty: 1200, cost: 950, price: 1020}]));
+      localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify([{id: 'N-1', customer: 'ليلى', phone: '99990004', address: 'مشرف', items: 'مجبوس ×2', amount: 7.25, status: 1, courier: ''}])); }"""
+    # ── loading: nothing shows before it is the right thing, and nothing jumps
+    c = br.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False); p = c.new_page(); p.goto(f"{BASE}/nizam.html")
+    early = [p.locator(".tab").evaluate_all("l => l.filter(e => e.checkVisibility()).map(e => e.id)"), p.locator("footer").evaluate("e => getComputedStyle(e).visibility")]
+    check(S, "the tools show no tab until the one asked for is drawn", early == [[], "hidden"], str(early)); c.close()
+    moved = {}
+    for url in ("index.html", quote(SERVICES[0]) + "/", "nizam.html", "nizam.html#/xbrl"):
+        c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", service_workers="block"); p = c.new_page(); s = c.new_cdp_session(p)
+        p.add_init_script("window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) __cls += e.value; })).observe({type: 'layout-shift', buffered: true})")
+        s.send("Network.enable"); s.send("Network.emulateNetworkConditions", {"offline": False, "latency": 150, "downloadThroughput": 2e5, "uploadThroughput": 1e5}); s.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        p.goto(f"{BASE}/{url}", wait_until="load"); p.wait_for_timeout(500); moved[unquote(url)] = round(p.evaluate("__cls"), 3); c.close()
+    check(S, "nothing jumps while a page loads on a slow phone", max(moved.values()) < .05, str(moved))
+
+    # ── the tab line
+    c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW", reduced_motion="reduce"); p = c.new_page()
+    p.goto(f"{BASE}/nizam.html"); p.evaluate(seed); p.reload(); p.wait_for_timeout(200)
+    off, tight = [], []
+    for w in (320, 360, 390, 1280):
+        p.set_viewport_size({"width": w, "height": 844})
+        for i in range(5):
+            p.locator("nav.tabs button").nth(i).click(); p.wait_for_timeout(40)
+            d, edge, gap = p.evaluate("""() => { const n = document.querySelector('nav.tabs'), r = n.getBoundingClientRect(), b = n.querySelector('.on').getBoundingClientRect();
+              const ink = [...n.children].map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+              return [Math.abs(r.right - parseFloat(getComputedStyle(n, '::after').right) - (b.left + b.width / 2)), innerWidth - ink[0].right, Math.min(...ink.slice(1).map((q, k) => ink[k].left - q.right))]; }""")
+            if d > 1: off.append(f"{w}px tab {i}: {d:.0f}px")
+            if edge < 7.5 or gap < 5: tight.append(f"{w}px tab {i}: edge {edge:.0f}, gap {gap:.0f}")
+    check(S, "the black station stops on the tab that was pressed", not off, " | ".join(off[:4]))
+    check(S, "a tab's name is clear of the screen's edge and of its neighbour", not tight, " | ".join(tight[:4]))
+    held = {}
+    for name, w, h in (("phone", 390, 844), ("phone on its side", 844, 390), ("desktop", 1280, 700)):
+        p.set_viewport_size({"width": w, "height": h}); p.locator("nav.tabs button").nth(0).click(); p.wait_for_timeout(80); p.evaluate("scrollTo({top: 400, behavior: 'instant'})"); p.wait_for_timeout(80)
+        held[name] = p.evaluate("""() => { const v = e => { const r = e.getBoundingClientRect(); return r.bottom > 1 && r.top < innerHeight - 1; }; return [v(document.querySelector('header')), v(document.querySelector('nav.tabs'))]; }""")
+    check(S, "on a phone the header leaves with the page and the tabs stay in reach",
+          held == {"phone": [False, True], "phone on its side": [False, True], "desktop": [True, True]}, str(held))
+    c.close()
+
+    # ── fingers on a tablet
+    c = br.new_context(viewport={"width": 820, "height": 1180}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce"); p = c.new_page(); small = []
+    for url in ("index.html", quote(SERVICES[1]) + "/"):
+        p.goto(f"{BASE}/{url}", wait_until="load"); small += p.evaluate("[...document.querySelectorAll('footer a')].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h < 44)")
+    check(S, "every link in the footer is 44px for a finger, on a tablet too", not small, str(small)); c.close()
+
+    # ── the words: no line opens with a mark that belongs to the one before, no hint is cut
+    OPENS = r"""() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), g = document.createRange(); let n, last = null;
+      const at = (m, i) => { g.setStart(m, i); g.setEnd(m, i + 1); return g.getClientRects()[0]; };
+      while (n = w.nextNode()) { const p = n.parentElement;
+        // on a phone a heading's dash is hidden, and the line break stands for it
+        if (/^(SCRIPT|STYLE|OPTION)$/.test(p.tagName) || !p.checkVisibility() || p.className === 'dash' && getComputedStyle(p).display === 'block') continue;
+        for (let i = 0; i < n.data.length; i++) { if (!n.data[i].trim()) continue;
+          const here = at(n, i); if (!here || !here.width) continue;
+          // the mark may sit in a tag of its own: what it belongs to is the last letter painted before it
+          if (last && '—–·،؛'.includes(n.data[i]) && last.p.closest('p, li, h1, h2, h3, span.made, footer') === p.closest('p, li, h1, h2, h3, span.made, footer') && here.top > last.r.top + last.r.height * .3) out.push(last.t + ' ' + n.data.slice(i, i + 20));
+          last = {p, r: here, t: n.data.slice(Math.max(0, i - 12), i + 1)}; } }
+      return out; }"""
+    c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW", reduced_motion="reduce"); p = c.new_page(); opens = []
+    for url, lang in [("index.html", "ar"), ("nokhatha.html", "ar")] + [(quote(s) + "/", l) for s in SERVICES for l in ("ar", "en")]:
+        p.goto(f"{BASE}/{url}", wait_until="load"); p.evaluate("l => localStorage.setItem('alm-lang', l)", lang); p.reload(wait_until="load"); p.evaluate("document.querySelectorAll('main details').forEach(d => { d.removeAttribute('name'); d.open = true; })")
+        for w in (320, 340, 360, 390, 412, 768, 1180, 1280):
+            p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); opens += [f"{unquote(url)} {lang} {w}px: {x}" for x in p.evaluate(OPENS)]
+    p.evaluate("localStorage.removeItem('alm-lang')")
+    check(S, "no line opens with a dash or a dot", not opens, " | ".join(opens[:4]))
+    CUT = r"""() => { const k = document.createElement('canvas').getContext('2d'), out = [];
+      document.querySelectorAll('input, select').forEach(e => { if (!e.checkVisibility() || /checkbox|file|date|password/.test(e.type)) return; const s = getComputedStyle(e); k.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        const room = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), t = e.tagName === 'SELECT' ? [...e.options].map(o => o.text) : [e.value || e.placeholder];
+        t.forEach(x => { const over = k.measureText(x).width - room; if (over > 2) out.push(`${e.id || e.name} «${x}» by ${Math.round(over)}px`); }); }); return out; }"""
+    p.goto(f"{BASE}/nizam.html"); p.evaluate(seed); cut = []
+    for tab in ("safi", "xbrl", "delivery"):
+        p.goto(f"{BASE}/nizam.html#/{tab}"); p.reload(); p.wait_for_timeout(150); open_forms(p)
+        for w in (360, 390, 768, 1280): p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); cut += [f"{tab} {w}px: {x}" for x in p.evaluate(CUT)]
+    p.goto(f"{BASE}/admin.html"); p.wait_for_selector(".gate input[type=password]"); [e.fill("suite-pass-1") for e in p.locator(".gate input[type=password]").all() if e.is_visible()]
+    p.click(".gate button[type=submit]"); p.wait_for_selector("#tabs button", state="visible")
+    for tab in ("customers", "ops"):
+        p.locator(f'#tabs button[data-tab="{tab}"]').evaluate("e => e.click()")
+        for w in (360, 390, 768, 1280): p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); cut += [f"console {tab} {w}px: {x}" for x in p.evaluate(CUT)]
+    check(S, "every hint and every choice shows whole in its field", not cut, " | ".join(cut[:4]))
+
+    # ── a service page starts where the company page does, and uses the width it has
+    gap = {}
+    for w in (390, 1280):
+        p.set_viewport_size({"width": w, "height": 900})
+        for url in ("index.html", quote(SERVICES[0]) + "/"):
+            p.goto(f"{BASE}/{url}", wait_until="load"); gap[w, url[:5]] = p.evaluate("(document.querySelector('main h2').getBoundingClientRect().top - document.querySelector('.start .stop').getBoundingClientRect().bottom)")
+    check(S, "the first heading stands as far below «فكرتك» on a service page as at home",
+          all(abs(gap[w, "index"] - gap[w, quote(SERVICES[0])[:5]]) < 2 for w in (390, 1280)), str(gap))
+    beside = []
+    for s in SERVICES:
+        p.goto(f"{BASE}/{quote(s)}/", wait_until="load")
+        a, b = [p.locator(x).first.bounding_box() for x in (".what .stops", ".what > .scene, .what > .chat")]
+        if not (b["x"] + b["width"] < a["x"] and abs(a["y"] - b["y"]) < 40): beside.append(s)
+    check(S, "on a wide screen the drawing stands beside its list, not over it", not beside, str(beside))
     c.close()
 
 def colour_checks(br):

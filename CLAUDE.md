@@ -171,20 +171,23 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   browser chrome continues the bar — that is not a dark theme, and the page
   below the bar stays white. The suite fails if a dark override reappears.
 - **The company page's masthead is one row in three zones** (owner's request,
-  2026-12-22, «make redisign header layout»): the brand at the start, the two
-  links centred on the page (خدماتنا · أعمالنا), and the actions (the call to action, and on phones
-  the menu) at the end. A `1fr auto 1fr` grid keeps the links on the centre line
-  whatever the other zones measure. The bar is 86px and shrinks to 62px once
-  scrolled (two thresholds — 60px down, 24px up — or a bar that changes the
-  page's height retriggers itself forever). Its links and button sit at 44px:
-  the body's line height made them 52px and set the height of the compacted bar.
-  The service pages carry the same structure, generated from
-  `design/service_pages.py`. The phone bar keeps logo, action and menu on one
-  line down to 320px. The app screens keep their own row layout so nav and tabs
-  stay in reach. On brown the
-  ink inverts: white links, a **white pill** for the one call to action, and
-  outlined white for logout — the brand red measures **1.6:1** on this brown
-  and must never appear there. Set `color:#fff` on `.brand` itself, not only
+  2026-12-22, «make redisign header layout», then «improve topbar ux ui»): the brand
+  at the start, three links centred on the page (خدماتنا · كيف نعمل · أعمالنا), and the
+  actions (the call to action, and on phones the menu) at the end. A `1fr auto 1fr`
+  grid keeps the links on the centre line whatever the other zones measure. The bar
+  is 86px and shrinks to 62px once scrolled (two thresholds: 60px down, 24px up).
+  Its links and button sit at 44px: the body's line height made them 52px and set
+  the height of the compacted bar.
+  **It says where the reader is**: an 8px amber dot under the section being read,
+  the line's own station made small (`[aria-current]`, on the portal too). **The
+  phone's menu is the page's line**: a station for each section, the one being read
+  filled, running into the WhatsApp button. The service pages carry the same bar,
+  generated from `design/service_pages.py`; from 641 to 760px its padding tightens,
+  since there it holds two buttons. The phone bar keeps logo, action and menu on one
+  line down to 320px. In the tools and the console the mark is the way back to the
+  portal. On the black bar the ink is white, the one call to action is the amber
+  pill, and logout is an outline: the brand red must never appear there. Set the
+  colour on `.brand` itself, not only
   on its children: two pages shipped a dark wordmark because their markup was
   a `<div>`/`<span>` the colour rule never named. The suite measures every
   masthead label on every page.
@@ -211,11 +214,18 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   (`.leg::before` grey, `.leg::after` amber). So a row that opens stretches its own
   piece, it needs no measuring, and it is whole with the script blocked. The script
   only fills it: `--go` is how far down each stretch the reader has come, `.ahead`
-  is a corner not reached yet; under `prefers-reduced-motion` and in print it is
-  amber from the start. No section fades in: nothing on the page waits to be shown.
+  is a corner not reached yet and `.wait` a station not reached yet (a grey ring);
+  under `prefers-reduced-motion` and in print it is amber from the start. The amber is
+  **scaled, not clipped**, and `--go` is registered as not inherited: the browser then
+  moves it without painting it again or restyling the words beside it, and a pale
+  seam at one bend went with the clipping. A corner's drawing runs 2px past its box
+  (`overflow: visible`), or the inside of the bend is cut off as a step. No section fades in: nothing on the page waits to be shown.
   Whether the pieces meet is checked **in pixels** — the suite walks from the first
   station over amber and ink, at four widths, and must reach every stop and the
   button. It caught a hairline at a fractional seam and a label lying on the line.
+- **One loop follows the scroll** (`follow` in the company page's script): every part
+  reads the boxes it needs, then every part writes. Four handlers used to read and
+  write in turn, and each write made the next read lay the page out again.
 - **Nothing animates off screen.** The page once carried 80 endless animations and
   all 80 used to run whatever was on screen; an IntersectionObserver marks
   off-screen hosts `.offscreen` and the stylesheet pauses them (applied *by*
@@ -285,7 +295,8 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - The services are **lists that open, not sliders** (design A,
   2026-12-22). A native `<details name="unit|svc">` each: it works by keyboard
   and with the script blocked, one group holds one row open at a time, and the
-  drawing inside is paused while closed like anything else off screen.
+  drawing inside is paused while closed like anything else off screen. From 900px
+  up the open one is a panel beside the list, and one is always open there.
   Each service has an address (`#svc-web` …) that opens it, and an order button
   that carries its `data-type` into the form; the order of work matters — the row
   is opened **before** the jump, because opening one closes another above it.
@@ -298,6 +309,18 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   a 22px ring with a 4px stroke measured 30 and sat off the line. And a grid column
   left to size itself grows to one side in RTL when a name is wider than it, so
   `.proj` holds its column at 100%.
+- **Three traps in the stylesheet, each found shipped** (owner's request, «improve css»,
+  2026-12-22; pinned by `old_style_checks`). A rule for a phone or a finger does nothing
+  if a plain rule for the same thing comes **after** it: the footer's channels were 32px
+  on tablets and the tools' bar never left a phone's screen. One selector a browser does
+  not know (`::details-content`) drops the **whole rule** it is listed in: it stands alone,
+  or it takes reduced motion with it. And a rule can be dead without being unused: about
+  115 declarations never changed anything, found by removing each one in every state.
+- **No line opens with a dash or a dot**, in Arabic or English. On the service pages the
+  generator ties a dash to the word before it (a no-break space), and in a heading on a
+  phone the line break takes the dash's place (`.dash`). In a footer the pieces are
+  separate and wrap whole, with a gap and no dot between them. **No hint and no choice
+  is cut off** in its field either; keep an example short («البنك الوطني», «السالمية، ق 2»).
 - Icons on the public site are a **drawn inline-SVG set** (`<symbol>` + `<use>`),
   not emoji: emoji are a different typeface, weight and colour on every platform.
   They are generated by `design/icons.py`.
@@ -323,7 +346,8 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   the owner's, Arabic and English, in `design/service_pages.json`; every rule is
   taken from `index.html`, cut down to what the markup uses, so there is no second
   look to forget. Re-run it after changing the company page's CSS — the suite
-  fails if they have drifted.
+  fails if they have drifted. From 900px up the drawing (or the chat) stands beside the
+  list it is about and stays in sight as the list goes by.
 - **No style is left behind** (owner's request, 2026-12-22, «remove old css
   style»; `old_style_checks`, where a class counts as used only if it is written as
   one, not as a word in the text): no rule for markup that is gone, no token nothing
@@ -338,7 +362,11 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   **that one record**, never a snapshot of the list. The filing is kept as a draft
   as it is typed (`nokhatha-xbrl-draft-v1`, read as untrusted, not in `export()`).
   A backup downloads and restores from المركز المالي; restoring merges, so it
-  can never erase. Zero is neither a gain nor a loss and takes no colour or sign.
+  can never erase. **No tab is marked open in the markup**: the first one used to show
+  for half a second on a slow phone before the tab asked for, and then jump (a layout
+  shift of 0.44) as its figures arrived. The black station **rides the line** to the tab
+  that was pressed (`--at`, set by the script). On a phone the header leaves with the
+  page; on its side it leaves and the tabs stay. Zero is neither a gain nor a loss and takes no colour or sign.
   The portal's dashboard reads the same records and prints only numbers and
   fixed words. In a test, open the folded forms with `open_forms()`.
 - **`window.Nokhatha` is the documented way in and out of the records**
@@ -395,7 +423,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 731 checks (the last one fails if the page's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 753 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

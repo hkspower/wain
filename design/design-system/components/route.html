@@ -12,7 +12,9 @@
 /* the grey starts a pixel late: sections meet between two pixels, and grey laid
        over the last leg's amber there showed as a pale hairline */
     .leg::before { margin-top: 1px; background: var(--viz-grid); }
-.leg::after { background: var(--sand-vivid); clip-path: inset(0 0 calc(100% - var(--go, 1) * 100%) 0); transition: clip-path .35s ease-out; }
+/* scaled rather than clipped, and --go stops at the leg: the browser moves the
+       amber without painting it again or restyling the words beside it */
+    .leg::after { --go: inherit; background: var(--sand-vivid); transform: scaleY(var(--go, 1)); transform-origin: top; }
 /* the last leg stops inside the button it runs into */
     .leg.last::before, .leg.last::after { bottom: 36px; }
 .leg.far { padding-inline: 0 var(--rail); text-align: end; }
@@ -22,6 +24,11 @@
 .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px);
       box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%;
       border: 4px solid var(--text); background: var(--bg); transition: background .18s ease, border-color .3s ease; }
+.menu .stop { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      min-height: 64px; color: var(--on-bar); font-size: 22px; font-weight: 700; line-height: 1.4; }
+.menu .leg::before, .menu .leg::after { top: 32px; }
+.menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
+.menu .stop[aria-current]::before { background: var(--sand-vivid); }
 .row summary:hover::before, a.proj:hover::after { background: var(--sand-vivid); }
 /* the line begins in the middle of its first station */
     .leg.first::before, .leg.first::after { top: 58px; }
@@ -31,13 +38,13 @@
 /* ═══════ rows: the stations you can open ═══════
        A native <details> per service: tap to open, no script, and it prints and
        reads without one. The station fills when its row is open. */
-    .row summary { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0;
+    .row summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0;
       cursor: pointer; list-style: none; border-radius: 8px; }
 .row summary::-webkit-details-marker { display: none; }
-.row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 700; }
-.row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
+.row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; }
+.row summary small { color: var(--muted); font-size: 14px; }
 .row .body { padding: 0 0 32px; display: grid; gap: 12px 32px; }
-.row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+.row .body p { margin: 0; color: var(--muted); line-height: 1.75; }
 .proc .leg { padding-inline: 0 var(--rail); text-align: end; }
 .proc .leg::before, .proc .leg::after { inset-inline: auto calc(var(--x) - 4px); }
 .row summary { min-height: 56px; }

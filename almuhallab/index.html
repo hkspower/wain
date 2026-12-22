@@ -291,7 +291,6 @@
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
       --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
-      --on-bar-fill: #2b2b2b;
 
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
@@ -356,7 +355,7 @@
     .turn { display: flex; align-items: flex-start; padding: 0 18px; }
     .turn i { flex: 1; height: 8px; margin-top: 20px; background: currentColor; }
     .turn, .knee, .bar-line, .drop { color: var(--sand-vivid); transition: color .35s ease; }
-    .ahead.turn, .ahead > .knee, .ahead > .bar-line, .ahead .drop { color: var(--viz-grid); }
+    .ahead.turn, .ahead .knee, .ahead .bar-line, .ahead .drop { color: var(--viz-grid); }
     .knee { width: 36px; height: 48px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 8; }
     @media print { .leg::after { transform: none; } .turn, .knee, .bar-line, .drop { color: var(--sand-vivid) !important; } }
     /* a station: a ring on the line, filled when it is the one you are at */
@@ -400,11 +399,8 @@
 
     nav.site { display: flex; align-items: center; justify-content: center; gap: 4px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
-    nav.site a, .btn {
-      font-size: 14px; font-weight: 700; color: var(--text);
-      padding: 12px 20px; cursor: pointer; font-family: var(--sans);
-      --edge: transparent; --fill: transparent;
-    }
+    nav.site a, .btn { padding: 12px 20px; --edge: transparent; --fill: transparent; }
+    .btn { color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700; cursor: pointer; }
     nav.site a { position: relative; color: var(--on-bar); --ring: var(--sand-vivid); font-size: 16px; font-weight: 600; }
     /* where you are: the line's own station, small, under the name */
     nav.site a::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
@@ -786,15 +782,6 @@
       .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
-    /* THE 44px RULE IS ABOUT FINGERS, so it is asked of fingers. Padding the
-       footer's twenty-one links to 44 everywhere would add a quarter of a screen
-       to a footer that a mouse hits perfectly well at 32. It comes after the rules
-       it changes: above them, the channels stayed at 32 on every tablet. */
-    @media (pointer: coarse) {
-      .fcols nav a { padding: 12px 0; }
-      .fcontact a { min-height: 44px; }
-    }
-
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px));
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     .base .made { display: inline-flex; align-items: center; gap: 6px; }
@@ -804,6 +791,15 @@
       .base .top:hover { --edge: var(--text); transform: translateY(-2px); }
     }
     .base .top .ic { width: 14px; height: 14px; stroke-width: calc(38.4px / 14); transform: rotate(90deg); }
+
+    /* THE 44px RULE IS ABOUT FINGERS, so it is asked of fingers. Padding the
+       footer's twenty-one links to 44 everywhere would add a quarter of a screen
+       to a footer that a mouse hits perfectly well at 32. It comes after the rules
+       it changes: above them, the channels stayed at 32 on every tablet. */
+    @media (pointer: coarse) {
+      .fcols nav a { padding: 12px 0; }
+      .fcontact a, .base .top { min-height: 44px; }
+    }
 
     /* The fixed bar covers whatever an in-page link jumps to, so every anchor
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
@@ -853,14 +849,13 @@
         padding: 0; width: 56px; height: 56px;
         justify-content: center; gap: 0; }
       .callfab .fabtext { display: none; }
-      .base .top { min-height: 44px; padding: 8px 20px; }
       .fcols { gap: 32px 16px; padding-block: 40px 32px; }
       /* the link groups share a row of two: a long list of links stacked into a
          footer taller than a screen. The brand keeps its full row. */
       .fcols > div { flex: 1 1 calc(50% - 16px); }
       .fcols .fbrand { flex: 1 1 100%; }
       .base { flex-direction: column; gap: 4px; text-align: center; }
-      .base .top { margin-top: 12px; }
+      .base .top { margin-top: 12px; padding: 8px 20px; }
       :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(80px + var(--top)); }
       .qform { grid-template-columns: 1fr; }
     }
@@ -1190,7 +1185,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">أربعة يمكنك التحقق منها.</p>
       <div class="stats">
-        <div class="stat"><b class="num" data-count="731">731</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="753">753</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b>RTL</b><span>عربي أولاً، لا مُعرَّب</span></div>
