@@ -13,7 +13,7 @@ import KuwaitClock from "./KuwaitClock";
 import RoadMapView from "./RoadMapView";
 import type { RoadMap } from "@/game/roadmap";
 import { RIVALS, RivalDef, rivalCar } from "@/game/rivals";
-import { HubClient, DuelInvite, loadProfile, saveProfile, formatLap, DEFAULT_HUB_URL } from "@/game/net";
+import { HubClient, DuelInvite, loadProfile, saveProfile, formatLap, DEFAULT_HUB_URL, HUB_CONFIGURED } from "@/game/net";
 import { RACE_DISTANCES, distanceById } from "@/game/distances";
 import { kuwaitTime, racingOpenNow, RACE_OPEN_H, RACE_CLOSE_H } from "@/game/clock";
 import { QUESTS, questDone, loadProgress as loadRunProgress } from "@/game/quests";
@@ -2314,7 +2314,7 @@ function raceCut(): { w: number; h: number } | null {
     try { down = sessionStorage.getItem(DOWN) === "1"; } catch {}
     const ctl = new AbortController();
     const kill = setTimeout(() => ctl.abort(), 2000);
-    if (!down) {
+    if (!down && HUB_CONFIGURED) {
       fetch(`${DEFAULT_HUB_URL.replace(/^ws/, "http")}/api/v1/status`, { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {

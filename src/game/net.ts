@@ -78,6 +78,14 @@ export const DEFAULT_HUB_URL =
   process.env.NEXT_PUBLIC_HUB_WS || "ws://localhost:8787";
 
 /**
+ * True when a hub address was set at build time, or this is a development
+ * build. A production build with no hub set falls back to localhost, which a
+ * visitor's browser cannot reach, so the menu does not probe it.
+ */
+export const HUB_CONFIGURED =
+  Boolean(process.env.NEXT_PUBLIC_HUB_WS) || process.env.NODE_ENV !== "production";
+
+/**
  * The hub's origin as an http(s) URL, for a resolution hint — or null
  * when there is nothing worth hinting at.
  *
