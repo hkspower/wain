@@ -982,6 +982,18 @@ def home_checks(pg):
     pg.fill("#q-msg", "مشروع تجريبي للاختبار الآلي فقط.")
     check(S, "a corrected email clears its mark",
           pg.eval_on_selector("#q-email", "e=>e.getAttribute('aria-invalid')") == "false")
+    # the project select draws the site's chevron on its value's line. A native
+    # arrow sat between the label and the value, in the system's own style
+    sel = pg.evaluate("""(() => {
+      const s = document.getElementById('q-type'), f = s.closest('.field');
+      const c = f.querySelector('.pick-chev'), cs = getComputedStyle(s);
+      const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      const valueMid = fr.top + parseFloat(cs.paddingTop) + parseFloat(cs.fontSize) * 0.7;
+      return {appearance: cs.appearance, icon: c.querySelector('use').getAttribute('href'),
+              drift: Math.abs(cr.top + cr.height / 2 - valueMid)};
+    })()""")
+    check(S, "the project select draws its own chevron, level with its value",
+          sel["appearance"] == "none" and sel["icon"] == "#i-chev" and sel["drift"] <= 2, str(sel))
     # the real contact channels, with the numbers the company actually publishes
     chans = pg.eval_on_selector_all(".channel", "n=>n.length")
     check(S, "all three contact channels are offered", chans == 3, f"{chans} channels")
@@ -1000,6 +1012,11 @@ def home_checks(pg):
           not re.search(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", page_words(pg, "body")))
     icons = pg.eval_on_selector_all("main use", "n=>n.length")
     check(S, "the drawn icon set is used throughout", icons >= 14, f"{icons} icons")
+    # four products, four different marks: two globes and two bolts had made two
+    # pairs of products look like one
+    tiles = pg.eval_on_selector_all(".card.proj use", "n=>n.map(u=>u.getAttribute('href'))")
+    check(S, "each project tile carries its own icon",
+          len(tiles) == 4 and len(set(tiles)) == 4, str(tiles))
     logo = pg.evaluate("""(() => { const i = document.querySelector('header .logo');
       return {src: i.getAttribute('src'), alt: i.alt, ok: i.complete && i.naturalWidth > 0}; })()""")
     check(S, "the header carries the company logo, and it loads",

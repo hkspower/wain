@@ -125,11 +125,19 @@ ICONS = {
              solid(rect(1, 10, 5.5, 14)), solid(rect(18.5, 10, 23, 14)),
              line((3.7, 3.7), (7.5, 7.5), w=3.5), line((20.3, 3.7), (16.5, 7.5), w=3.5),
              line((3.7, 20.3), (7.5, 16.5), w=3.5), line((20.3, 20.3), (16.5, 16.5), w=3.5)],
+    # the cup, its two handles and its foot: the sports platform's mark
+    "trophy": [ring([(5, 3), (19, 3), (19, 8.5), (16, 13), (8, 13), (5, 8.5)]),
+               line((5, 5), (2.5, 5), (2.5, 8.5), (5, 8.5)), line((19, 5), (21.5, 5), (21.5, 8.5), (19, 8.5)),
+               solid(rect(10.5, 13, 13.5, 17.5)), solid(rect(6.5, 17.5, 17.5, 21.5))],
+    # a checkered flag on its pole: the finish line of the racing game
+    "flag": [line((4, 2), (4, 22)), ring(rect(6, 3.5, 21.5, 14.5), 2.5),
+             solid(rect(9, 5.5, 12, 8.5)), solid(rect(15, 5.5, 18, 8.5)), solid(rect(12, 8.5, 15, 11.5))],
 }
 
 # The company page's symbols, and which of them it also needs small.
 HOME = ("globe", "phone", "cloud", "delivery", "chart", "report", "anchor", "lock", "mail",
-        "whatsapp", "instagram", "shield", "bolt", "send", "mic", "menu-s", "close-s", "chev")
+        "whatsapp", "instagram", "shield", "bolt", "send", "mic", "menu-s", "close-s", "chev",
+        "trophy", "flag")
 SMALL = ("mail", "send", "whatsapp", "instagram")
 
 # The app screens carry their own sprite (each page stands alone), written

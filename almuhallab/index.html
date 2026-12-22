@@ -738,6 +738,12 @@
       width: 100%; font-family: var(--sans); font-size: 16px; color: var(--text);
       --fill: var(--panel-2); --edge: var(--border-input); padding: 20px 12px 6px; }
     .qform textarea { min-height: 96px; resize: vertical; }
+    /* a native select draws its arrow mid-field, between the label and the value,
+       in the system's own style. The site's chevron sits on the value's line, and
+       the text keeps clear of it */
+    .qform select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; }
+    .qform .pick-chev { position: absolute; inset-inline-end: 16px; top: 31px; width: 16px; height: 16px;
+      transform: translateY(-50%) rotate(-90deg); color: var(--text); pointer-events: none; }
     /* the browser's default placeholder grey measured about 4.2:1 on these fields,
        under the 4.5:1 floor; --code-dim is 5.05:1 on --panel-2 */
     .qform ::placeholder { color: var(--code-dim); opacity: 1; }
@@ -1080,6 +1086,8 @@
     <symbol id="i-cloud" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M6 19.5L2.5 16L2.5 13.5L5.5 10.5L7 10.5L7 8L10.5 4.5L14 4.5L17.5 8L17.5 10.5L18.5 10.5L21.5 13.5L21.5 16L18 19.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 14L16 14L16 16L8 16Z"/></symbol>
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="m14.3 3.7 6 6L12 18l-7.6 2.2L6.6 12.6z"/><path d="M4.4 20.2 10 14.6"/><circle cx="11" cy="13.6" r="1.2"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14.5 1L3 13.5L10 13.5L8.5 23L21 9.5L13.5 9.5Z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5 3L19 3L19 8.5L16 13L8 13L5 8.5Z"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5 5L2.5 5L2.5 8.5L5 8.5"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M19 5L21.5 5L21.5 8.5L19 8.5"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.5 13L13.5 13L13.5 17.5L10.5 17.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.5 17.5L17.5 17.5L17.5 21.5L6.5 21.5Z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4 2L4 22"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M6 3.5L21.5 3.5L21.5 14.5L6 14.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 5.5L12 5.5L12 8.5L9 8.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M15 5.5L18 5.5L18 8.5L15 8.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 8.5L15 8.5L15 11.5L12 11.5Z"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M21 3L13.8 20.5L10.4 13.6L3.5 10.2Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M10.4 13.6L20 4"/></symbol>
     <symbol id="i-send-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M21 3L13.8 20.5L10.4 13.6L3.5 10.2Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M10.4 13.6L20 4"/></symbol>
     <!-- The AI mark: a chip with a spark inside. The services card draws its own
@@ -1142,7 +1150,7 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="726">726</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="728">728</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
@@ -1432,7 +1440,7 @@
       <p class="sub">أربعة مشاريع نديرها بأنفسنا.</p>
       <div class="tiles">
         <a class="card proj" href="https://sporta.com.kw" rel="noopener">
-          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span>
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg></span>
           <h3>سبورتا</h3>
           <p>منصة رياضية رقمية نديرها بأنفسنا.</p>
           <span class="dom" dir="ltr">sporta.com.kw</span>
@@ -1444,7 +1452,7 @@
           <span class="dom" dir="ltr">wainkw.com</span>
         </a>
         <div class="card proj">
-          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></span>
           <h3>Night Racer</h3>
           <p>لعبة سباق ليلي نديرها بأنفسنا.</p>
           <span class="dom">لعبة سباق</span>
@@ -1537,6 +1545,7 @@
             <option value="لعبة">لعبة</option>
           </select>
           <label for="q-type">نوع المشروع</label>
+          <svg class="ic pick-chev" aria-hidden="true"><use href="#i-chev"/></svg>
         </div>
         <div class="field wide">
           <textarea id="q-msg" name="msg" placeholder=" "></textarea>
