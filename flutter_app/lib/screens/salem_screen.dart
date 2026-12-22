@@ -1333,6 +1333,14 @@ class _SalemScreenState extends State<SalemScreen> {
 /// 9 December; the web's `BEAT_MS`).
 const Duration kFreeBeat = Duration(milliseconds: 400);
 
+/// What his chips are filled with: 10% white over the page, mixed here rather
+/// than left to the screen. A chip paints on a white sheet of its own, so the
+/// see-through colour came out as white under white words (22 December).
+final Color _chipFill = Color.alphaBlend(
+  Colors.white.withValues(alpha: 0.1),
+  WainColors.sea950,
+);
+
 /// A chip in the foot or under his miss line: the follow-up chips' look.
 class _SuggestChip extends StatelessWidget {
   final String label;
@@ -1342,7 +1350,7 @@ class _SuggestChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ActionChip(
     label: Text(label, style: wainText(WainText.sm, color: Colors.white)),
-    backgroundColor: Colors.white.withValues(alpha: 0.1),
+    backgroundColor: _chipFill,
     side: const BorderSide(color: Colors.white24),
     shape: const StadiumBorder(),
     materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -1918,7 +1926,7 @@ class _PlacesResultState extends State<_PlacesResult> {
                       c,
                       style: wainText(WainText.sm, color: Colors.white),
                     ),
-                    backgroundColor: Colors.white.withValues(alpha: 0.1),
+                    backgroundColor: _chipFill,
                     side: BorderSide.none,
                     shape: const StadiumBorder(),
                     materialTapTargetSize: MaterialTapTargetSize.padded,
