@@ -38,8 +38,6 @@ export interface Category {
   /** Key consumed by <CategoryIcon /> */
   icon: string;
   blurbAr: string;
-  /** Brand gradient for cards and hero panels in this category. */
-  gradient: string;
 }
 
 export const DEFAULT_PREP_MINUTES = 30;
@@ -92,7 +90,6 @@ export function isHttpUrl(value: string | undefined | null): boolean {
 export const categories: Category[] = [
   {
     id: "landmarks",
-    gradient: "from-sea-500 via-sea-600 to-sea-800",
     ar: "معالم الكويت",
     en: "Landmarks",
     icon: "tower",
@@ -100,7 +97,6 @@ export const categories: Category[] = [
   },
   {
     id: "restaurants",
-    gradient: "from-coral-500 via-coral-600 to-coral-800",
     ar: "مطاعم",
     en: "Restaurants",
     icon: "cutlery",
@@ -108,7 +104,6 @@ export const categories: Category[] = [
   },
   {
     id: "fastfood",
-    gradient: "from-sun-600 via-sun-700 to-sun-900",
     ar: "وجبات سريعة",
     en: "Fast bites",
     icon: "burger",
@@ -116,7 +111,6 @@ export const categories: Category[] = [
   },
   {
     id: "coffee",
-    gradient: "from-sand-600 via-sand-700 to-sand-900",
     ar: "قهوة",
     en: "Coffee",
     icon: "coffee",
@@ -124,7 +118,6 @@ export const categories: Category[] = [
   },
   {
     id: "outdoors",
-    gradient: "from-palm-500 via-palm-600 to-sea-700",
     ar: "شواطئ وحدائق",
     en: "Outdoors",
     icon: "palm",
@@ -132,7 +125,6 @@ export const categories: Category[] = [
   },
   {
     id: "shopping",
-    gradient: "from-sun-600 via-coral-600 to-coral-800",
     ar: "تسوّق",
     en: "Shopping",
     icon: "bag",
@@ -140,7 +132,6 @@ export const categories: Category[] = [
   },
   {
     id: "culture",
-    gradient: "from-sea-600 via-sea-800 to-ink-800",
     ar: "ثقافة",
     en: "Culture",
     icon: "masks",
@@ -148,7 +139,6 @@ export const categories: Category[] = [
   },
   {
     id: "family",
-    gradient: "from-palm-500 via-palm-600 to-palm-800",
     ar: "عائلة",
     en: "Family",
     icon: "ferris",
@@ -344,16 +334,12 @@ export function takesQueue(place: Place): boolean {
 }
 
 /* ── Moved out of places.ts ──────────────────────────────────────────────
-   Five helpers that never touch a place record: two gradient lookups, the
-   slug hash behind them, the tint table and great-circle distance. They sat
-   beside the catalogue, so a client component wanting a category tint
+   Helpers that never touch a place record: the hero gradient, the slug hash
+   behind it, the tile colours and great-circle distance. They sat beside the
+   catalogue, so a client component wanting a tile colour
    imported the module holding all 52 records and shipped them. That is the
    same edge this file was split out to close, one layer further in.
    ──────────────────────────────────────────────────────────────────────── */
-export function categoryGradient(id: CategoryId): string {
-  return getCategory(id)?.gradient ?? "from-sand-600 via-sand-700 to-sand-900";
-}
-
 /**
  * Stable 0-3 derived from the slug. Places in one category share a single
  * hand-drawn scene, so without this every تسوّق card rendered the identical
@@ -377,58 +363,16 @@ const GRADIENT_DIRECTION = [
   "bg-gradient-to-bl",
 ] as const;
 
-/**
- * The place hero: one hue per category, on the ink ramp's own lightnesses.
- *
- * The first version of this took each category's ramp directly, and the ramps
- * were not comparable — coral sits at chroma 0.21, sea at 0.086 — so the same
- * hero read twice as loud on a restaurant as on a landmark, and the heroes as
- * a group ran far more saturated than any other route. Dropping to ink fixed
- * the inconsistency by removing the variable.
- *
- * These ramps are generated instead of picked (see --color-hero-* in
- * theme.css): identical lightness and identical chroma at every step, hue
- * the only difference. So the black point and the white-stroke contrast the
- * monochrome pass established both survive, and a category is once again
- * recognisable before you have read anything.
- *
- * Written out in full because Tailwind scans for literal class names — built
- * from a template these would never be emitted.
- */
-const HERO_GRADIENT: Record<CategoryId, string> = {
-  landmarks: "from-hero-landmarks-1 via-hero-landmarks-2 to-hero-landmarks-3",
-  restaurants: "from-hero-restaurants-1 via-hero-restaurants-2 to-hero-restaurants-3",
-  fastfood: "from-hero-fastfood-1 via-hero-fastfood-2 to-hero-fastfood-3",
-  coffee: "from-hero-coffee-1 via-hero-coffee-2 to-hero-coffee-3",
-  outdoors: "from-hero-outdoors-1 via-hero-outdoors-2 to-hero-outdoors-3",
-  shopping: "from-hero-shopping-1 via-hero-shopping-2 to-hero-shopping-3",
-  culture: "from-hero-culture-1 via-hero-culture-2 to-hero-culture-3",
-  family: "from-hero-family-1 via-hero-family-2 to-hero-family-3",
-};
-
-export function placeGradient(place: Pick<Place, "slug" | "category">): string {
-  return `${GRADIENT_DIRECTION[placeVariant(place.slug)]} ${HERO_GRADIENT[place.category]}`;
+/** The place hero: one navy for every place (--color-hero-* in theme.css), its
+ *  direction the only thing that differs. */
+export function placeGradient(place: Pick<Place, "slug">): string {
+  return `${GRADIENT_DIRECTION[placeVariant(place.slug)]} from-hero-1 via-hero-2 to-hero-3`;
 }
 
-/**
- * Tile and mark colour for a place's icon, so a thumbnail carries its
- * category before the name has been read. Literal strings for the same
- * reason as HERO_GRADIENT — Tailwind only emits classes it can see.
- */
-const CATEGORY_TINT: Record<CategoryId, string> = {
-  landmarks: "bg-cat-landmarks-tint text-cat-landmarks-ink",
-  restaurants: "bg-cat-restaurants-tint text-cat-restaurants-ink",
-  fastfood: "bg-cat-fastfood-tint text-cat-fastfood-ink",
-  coffee: "bg-cat-coffee-tint text-cat-coffee-ink",
-  outdoors: "bg-cat-outdoors-tint text-cat-outdoors-ink",
-  shopping: "bg-cat-shopping-tint text-cat-shopping-ink",
-  culture: "bg-cat-culture-tint text-cat-culture-ink",
-  family: "bg-cat-family-tint text-cat-family-ink",
-};
-
-export function categoryTint(id: CategoryId): string {
-  return CATEGORY_TINT[id];
-}
+/** Tile and mark colour of a place's icon: one blue for every place. It was a
+ *  colour per category until 22 December, when the owner asked for no rainbow;
+ *  the drawing on the tile is what tells them apart. */
+export const PLACE_TINT = "bg-sea-100 text-sea-700";
 
 /** Great-circle distance in kilometres. */
 export function distanceKm(

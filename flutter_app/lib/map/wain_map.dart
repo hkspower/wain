@@ -324,7 +324,7 @@ class MapPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = catInk(place.category);
+    const ink = WainColors.sea600;
     return Semantics(
       button: true,
       selected: selected,

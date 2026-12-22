@@ -35,7 +35,7 @@ double placeCardExtent(BuildContext context) {
 /// The width from which a card names its category in a chip.
 const double kCategoryChipWidth = 640;
 
-/// The band at the top of a card: the place's mark on its category's tint, or
+/// The band at the top of a card: the place's mark on its blue tile, or
 /// one of the five landmarks' pictures — the same height either way, so no
 /// card changes height for carrying a picture.
 const double kCardBandHeight = 56;
@@ -125,7 +125,7 @@ class PlaceCard extends StatelessWidget {
                             width: double.infinity,
                             // The tint is what shows while the picture decodes.
                             child: ColoredBox(
-                              color: catTint(place.category),
+                              color: kPlaceTint,
                               child: LandmarkImage(picture, strip: true),
                             ),
                           )

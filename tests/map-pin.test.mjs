@@ -136,22 +136,22 @@ console.log('\n── hovering still selects, for the mouse ──');
   await ctx.close();
 }
 
-console.log('\n── the pins are not all the same colour any more ──');
+console.log('\n── every pin is the one Wain blue ──');
 {
-  // A map of eight kinds of place used to be one near-black dot repeated. The
-  // tint comes from the category, so a mixed result set has to show more than
-  // one — and this check is worth having because a wrong Record key would fall
-  // back to nothing and quietly return the whole map to one colour.
+  // This asked for MORE than one colour until 22 December, when each category
+  // had its own. The owner had the colours removed («remove rainbow colors»),
+  // so a mixed result set shows one now, and its picture says the kind.
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, locale: 'ar-KW' });
   const p = await ctx.newPage();
   await p.goto(B + '/search/?q=' + encodeURIComponent('الكويت'), { waitUntil: 'networkidle' });
   const map = p.locator('section[aria-labelledby="search-map-heading"]');
   await map.waitFor({ timeout: 8000 });
-  const colours = await map.locator('a[href^="/places/"]').evaluateAll(
-    (els) => [...new Set(els.map((e) => getComputedStyle(e).backgroundColor))]
+  const all = await map.locator('a[href^="/places/"]').evaluateAll(
+    (els) => els.map((e) => getComputedStyle(e).backgroundColor)
   );
-  ok('a mixed result set shows more than one pin colour', colours.length > 1, colours.join(' | '));
-  ok('and none of them is transparent — every category has a tone',
+  const colours = [...new Set(all)];
+  ok('a mixed result set shows one pin colour', all.length > 2 && colours.length === 1, `${all.length} pins: ${colours.join(' | ')}`);
+  ok('and it is not transparent',
     !colours.some((c) => /rgba\(0, 0, 0, 0\)/.test(c)), colours.join(' | '));
   await ctx.close();
 }

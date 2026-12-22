@@ -13,8 +13,8 @@ import '../theme/art_index.g.dart';
 import '../theme/colors.dart';
 import 'svg.dart';
 
-/// `placeGradient`: a direction chosen by the slug's variant over the
-/// category's three-stop hero ground.
+/// `placeGradient`: a direction chosen by the slug's variant over the one
+/// hero ground.
 ({AlignmentGeometry begin, AlignmentGeometry end}) _direction(int variant) =>
     switch (variant) {
       0 => (begin: Alignment.topLeft, end: Alignment.bottomRight),
@@ -25,11 +25,7 @@ import 'svg.dart';
 
 LinearGradient placeGradient(Place p) {
   final d = _direction(placeVariant(p.slug));
-  return LinearGradient(
-    begin: d.begin,
-    end: d.end,
-    colors: heroGround(p.category),
-  );
+  return LinearGradient(begin: d.begin, end: d.end, colors: kHeroGround);
 }
 
 /// A place's hero: gradient ground with its scene drawn over it in white. The
@@ -71,9 +67,8 @@ class PlaceHero extends StatelessWidget {
   }
 }
 
-/// The mark on a category-tinted tile: the place's own 48-grid drawing when it
-/// has one, else its category's icon. A thumbnail carries its category before
-/// the name has been read.
+/// The mark on its blue tile: the place's own 48-grid drawing when it has one,
+/// else its category's icon.
 class PlaceMark extends StatelessWidget {
   final Place place;
   final double tile;
@@ -92,20 +87,19 @@ class PlaceMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = catInk(place.category);
     final own = kPlaceMarkSlugs.contains(place.slug);
     final icon = kCategories.firstWhere((c) => c.id == place.category).icon;
     return Container(
       width: stretch ? double.infinity : tile,
       height: tile,
       alignment: Alignment.center,
-      color: catTint(place.category),
+      color: kPlaceTint,
       child: WainSvg(
         own
             ? 'assets/art/mark/${place.slug}.svg'
             : 'assets/art/cat-icon/$icon.svg',
         size: mark,
-        color: ink,
+        color: kPlaceInk,
       ),
     );
   }

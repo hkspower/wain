@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/theme/app_theme.dart';
+import 'package:wain/theme/colors.dart';
 import 'package:wain/widgets/art.dart';
 import 'package:wain/widgets/category_chip.dart';
 import 'package:wain/widgets/place_card.dart';
+import 'package:wain/widgets/svg.dart';
 
 import 'app_smoke_test.dart' show pumpAt;
 
@@ -106,6 +108,28 @@ void main() {
     );
     expect(t.getRect(page), const Rect.fromLTWH(0, 0, 390, 844));
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('every place has the one blue (22 December: no rainbow)', (
+    t,
+  ) async {
+    await open(t, '/explore');
+    final marks = find.byType(PlaceMark);
+    expect(marks.evaluate().length, greaterThan(5));
+    final tiles = {
+      for (final c in t.widgetList<Container>(
+        find.descendant(of: marks, matching: find.byType(Container)),
+      ))
+        c.color,
+    };
+    final inks = {
+      for (final m in t.widgetList<WainSvg>(
+        find.descendant(of: marks, matching: find.byType(WainSvg)),
+      ))
+        m.color,
+    };
+    expect(tiles, {WainColors.sea100});
+    expect(inks, {WainColors.sea700});
   });
 
   testWidgets('a place: back sits on the picture, clear of the rating, and on '

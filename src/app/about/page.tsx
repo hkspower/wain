@@ -40,25 +40,22 @@ export default function AboutPage() {
         {[
           {
             icon: <IconPinSolid className="size-5" />,
-            tone: "bg-coral-50 text-coral-600",
             title: "من أهل الديرة",
             text: "مختارة من ناس عايشين هني فعلاً.",
           },
           {
             icon: <IconSparkle className="size-5" />,
-            tone: "bg-sun-50 text-sun-700",
             title: "كيف مو كم",
             text: "كل مكان يستاهل مكانه بالقائمة.",
           },
           {
             icon: <IconSend className="size-5" />,
-            tone: "bg-sea-50 text-sea-700",
             title: "رسّلها للربع",
             text: "المكان بالوقت والموقع، جاهز للجروب.",
           },
         ].map((item) => (
           <div key={item.title} className="rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
-            <span className={`grid size-10 place-items-center rounded-2xl ${item.tone}`} aria-hidden="true">
+            <span className="grid size-10 place-items-center rounded-2xl bg-sea-100 text-sea-700" aria-hidden="true">
               {item.icon}
             </span>
             <h2 className="mt-2 font-display text-lg font-semibold text-ink-900">{item.title}</h2>

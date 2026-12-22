@@ -15,27 +15,9 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const _cards = [
-    (
-      'pinsolid',
-      WainColors.coral50,
-      WainColors.coral600,
-      'من أهل الديرة',
-      'مختارة من ناس عايشين هني فعلاً.',
-    ),
-    (
-      'sparkle',
-      WainColors.sun50,
-      WainColors.sun700,
-      'كيف مو كم',
-      'كل مكان يستاهل مكانه بالقائمة.',
-    ),
-    (
-      'send',
-      WainColors.sea50,
-      WainColors.sea700,
-      'رسّلها للربع',
-      'المكان بالوقت والموقع، جاهز للجروب.',
-    ),
+    ('pinsolid', 'من أهل الديرة', 'مختارة من ناس عايشين هني فعلاً.'),
+    ('sparkle', 'كيف مو كم', 'كل مكان يستاهل مكانه بالقائمة.'),
+    ('send', 'رسّلها للربع', 'المكان بالوقت والموقع، جاهز للجروب.'),
   ];
 
   @override
@@ -94,7 +76,7 @@ class AboutScreen extends StatelessWidget {
                 style: body,
               ),
               const SizedBox(height: 32),
-              for (final (icon, bg, fg, title, text) in _cards)
+              for (final (icon, title, text) in _cards)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Panel(
@@ -106,13 +88,17 @@ class AboutScreen extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: bg,
+                            color: WainColors.sea100,
                             borderRadius: BorderRadius.circular(
                               WainRadius.s2xl,
                             ),
                           ),
                           child: Center(
-                            child: WainSvg.icon(icon, size: 20, color: fg),
+                            child: WainSvg.icon(
+                              icon,
+                              size: 20,
+                              color: WainColors.sea700,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),

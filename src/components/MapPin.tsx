@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PlaceIcon from "@/components/PlaceIcon";
 import { IconGo, IconStar } from "@/components/icons";
-import { toArabicNumber, type CategoryId } from "@/lib/place-kit";
+import { toArabicNumber } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import { APPROX_PIN, PRICE_LABEL, SETTING_LABEL, pinLabel } from "@/lib/place-words";
 
@@ -28,43 +28,16 @@ import { APPROX_PIN, PRICE_LABEL, SETTING_LABEL, pinLabel } from "@/lib/place-wo
  * touchscreen has both, and the question is not "can this device be touched"
  * but "does hovering tell this person anything".
  *
- * ## Why the colour
+ * ## Why one colour
  *
- * Every pin used to be the same near-black circle, which made a map of eight
- * different kinds of place look like a map of one. The tint is the category's
- * own, taken from the middle of the gradient its cards already use, so the map
- * reads as part of the site rather than as an embed with dots on it. Colour
- * groups loosely — sea for landmarks and culture, warm for food and shopping —
- * and the icon inside says precisely which, exactly as a real map does it.
+ * Every pin was near-black once, then took its category's colour. The map read
+ * as a rainbow beside cards that did the same, and both went to one blue on 22
+ * December, on request. The icon inside says what kind of place it is.
  */
-
-/** Category tint, dark enough to carry a white glyph at 3:1. */
-const TONE: Record<CategoryId, string> = {
-  landmarks: "bg-sea-600",
-  culture: "bg-sea-800",
-  restaurants: "bg-coral-700",
-  fastfood: "bg-sun-700",
-  shopping: "bg-sun-800",
-  coffee: "bg-sand-700",
-  outdoors: "bg-palm-600",
-  family: "bg-palm-700",
-};
 
 /** The head's white outline, in px — `border-2`. Named because the nose has
  *  to compensate for it: see where the nose is positioned. */
 const HEAD_BORDER = 2;
-
-/** Matching ring for the halo around an active pin. */
-const RING: Record<CategoryId, string> = {
-  landmarks: "bg-sea-600/30",
-  culture: "bg-sea-800/30",
-  restaurants: "bg-coral-700/30",
-  fastfood: "bg-sun-700/30",
-  shopping: "bg-sun-800/30",
-  coffee: "bg-sand-700/30",
-  outdoors: "bg-palm-600/30",
-  family: "bg-palm-700/30",
-};
 
 /** How much taller a pin gets under `hover:scale-110` / `focus-visible`. */
 const HOVER_SCALE = 1.1;
@@ -232,7 +205,7 @@ export default function MapPin({
           style={{ width: size * 2, height: size * 2 }}
           className={`pointer-events-none absolute left-1/2 -translate-x-1/2 animate-ping rounded-full motion-reduce:animate-none ${
             approx ? "top-1/2 -translate-y-1/2" : "bottom-0 translate-y-1/2"
-          } ${RING[place.category]}`}
+          } bg-sea-600/30`}
         />
       )}
 
@@ -285,7 +258,7 @@ export default function MapPin({
         }}
         className={`relative grid place-items-center rounded-full border-2 border-white text-white shadow-md ring-1 ring-ink-900/10 transition duration-200 hover:scale-110 focus-visible:scale-110 active:scale-95 ${
           approx ? "border-dashed" : ""
-        } ${TONE[place.category]} ${active ? "scale-110 shadow-xl" : dim ? "opacity-80" : ""}`}
+        } bg-sea-600 ${active ? "scale-110 shadow-xl" : dim ? "opacity-80" : ""}`}
       >
         <PlaceIcon slug={place.slug} className={size >= 32 ? "size-5" : "size-4"} />
         {/* The nose. A square on its corner, tucked under the head so the two
@@ -304,9 +277,7 @@ export default function MapPin({
            * back, and names the reason so the two cannot drift apart.
            */
           style={{ width: nose, height: nose, bottom: -(nose / 2 + HEAD_BORDER) }}
-          className={`absolute left-1/2 -z-10 -translate-x-1/2 rotate-45 rounded-[3px] border-b-2 border-e-2 border-white ${
-            TONE[place.category]
-          }`}
+          className="absolute left-1/2 -z-10 -translate-x-1/2 rotate-45 rounded-[3px] border-b-2 border-e-2 border-white bg-sea-600"
         />
         )}
       </Link>

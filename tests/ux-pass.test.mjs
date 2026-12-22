@@ -281,6 +281,35 @@ for (const [width, height] of [[390, 844], [393, 740], [1280, 800]]) {
   await ctx.close();
 }
 
+console.log('\n── 7. one colour for every place (22 December: «remove rainbow colors») ──');
+{
+  const kinds = (p, sel, of) => p.evaluate(([sel, of]) => [...new Set([...document.querySelectorAll(sel)].map((e) => getComputedStyle(e)[of]))], [sel, of]);
+  let { ctx, p } = await open('/explore/');
+  const cards = await p.locator('main a[href^="/places/"]').count();
+  const bands = await kinds(p, 'main .h-14', 'backgroundColor');
+  ok('every card on /explore has the same band', cards >= 50 && bands.length === 1, `${cards} cards, ${bands.join(' ')}`);
+  ok('and the same mark on it', (await kinds(p, 'main .h-14', 'color')).length === 1);
+  await ctx.close();
+  ({ ctx, p } = await open('/search/?q=' + encodeURIComponent('الكويت')));
+  await p.waitForSelector('main span.size-11', { timeout: 8000 }).catch(() => {});
+  const tiles = await p.locator('main a[href^="/places/"] span.size-11').count();
+  const tones = await kinds(p, 'main a[href^="/places/"] span.size-11', 'backgroundColor');
+  ok('every result has the same tile', tiles >= 5 && tones.length === 1, `${tiles} tiles, ${tones.join(' ')}`);
+  await p.locator('button', { hasText: 'اعرض الخريطة' }).first().tap({ timeout: 4000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  const pins = await p.locator('[data-map-frame] a[href^="/places/"]').count();
+  const pinTones = await kinds(p, '[data-map-frame] a[href^="/places/"]', 'backgroundColor');
+  ok('every pin on the map has the same colour', pins >= 2 && pinTones.length === 1, `${pins} pins, ${pinTones.join(' ')}`);
+  await ctx.close();
+  const grounds = new Set();
+  for (const slug of ['souq-al-mubarakiya', 'grand-mosque', 'mais-alghanim', 'al-shaheed-park']) {
+    ({ ctx, p } = await open(`/places/${slug}/`));
+    grounds.add((await kinds(p, '[class*="from-hero-"]', 'backgroundImage')).join().replace(/^[^,]*,/, ''));
+    await ctx.close();
+  }
+  ok('and every place page the same ground', grounds.size === 1 && ![...grounds][0].match(/^$/), [...grounds].join(' | '));
+}
+
 await browser.close();
 console.log(fails.length ? `\n${fails.length} failed` : '\nكل شي تمام');
 console.log(`${counts.pass} passed, ${fails.length} failed`);

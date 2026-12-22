@@ -54,13 +54,6 @@ const RAMPS = [
   { id: "ink", note: "type, from hint to headline", steps: [400, 500, 600, 700, 800, 900] },
 ];
 
-/** The eight category grounds a mark has to survive being placed on. */
-const CATEGORIES = [
-  ["landmarks", "معالم"], ["restaurants", "مطاعم"], ["fastfood", "وجبات سريعة"],
-  ["coffee", "قهوة"], ["outdoors", "شواطئ وحدائق"], ["shopping", "تسوّق"],
-  ["culture", "ثقافة"], ["family", "عائلة"],
-];
-
 /** The type scale, px and leading, as the site declares it. */
 const REM = 16;
 const px = (v) => Math.round(parseFloat(v) * (v.includes("rem") ? REM : 1));
@@ -180,18 +173,18 @@ const type = sheet(940, 800,
 /* Surfaces ----------------------------------------------------------------- */
 const surfaces = sheet(1180, 730,
   [heading("Surfaces · where the mark has to survive",
-    "The eight category grounds, as the place hero paints them. A logo is judged here rather than on white: this is the ground it actually lands on, at the two sizes that matter — 40px and the navbar's 24px."),
+    "The place hero's ground and a place's tile: one of each since 22 December, where there was one per category. A logo is judged here rather than on white: this is the ground it actually lands on, at the two sizes that matter — 40px and the navbar's 24px."),
    `  <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px;">`,
-   ...CATEGORIES.map(([id, ar]) => `    <div style="border-radius:15px; overflow:hidden; border:1px solid ${colour("line")};">
-      <div style="height:104px; background:linear-gradient(160deg, ${colour(`hero-${id}-1`)}, ${colour(`hero-${id}-2`)} 55%, ${colour(`hero-${id}-3`)}); display:flex; align-items:center; justify-content:center; gap:14px;">
+   `    <div style="border-radius:15px; overflow:hidden; border:1px solid ${colour("line")};">
+      <div style="height:104px; background:linear-gradient(160deg, ${colour("hero-1")}, ${colour("hero-2")} 55%, ${colour("hero-3")}); display:flex; align-items:center; justify-content:center; gap:14px;">
         ${mark(40, colour("sea-600"), colour("coral-600"), "#ffffff")}
         ${mark(24, colour("sea-600"), colour("coral-600"), "#ffffff")}
       </div>
-      <div style="padding:9px 11px; background:${colour(`cat-${id}-tint`)}; display:flex; justify-content:space-between; align-items:center;">
-        <span dir="rtl" style="font-size:12px; font-weight:600; color:${colour(`cat-${id}-ink`)};">${ar}</span>
-        <span class="hex">${id}</span>
+      <div style="padding:9px 11px; background:${colour("sea-100")}; display:flex; justify-content:space-between; align-items:center;">
+        <span dir="rtl" style="font-size:12px; font-weight:600; color:${colour("sea-700")};">أبراج الكويت</span>
+        <span class="hex">sea-100 · sea-700</span>
       </div>
-    </div>`),
+    </div>`,
    `  </div>`,
    `  <div style="display:flex; gap:26px; align-items:center; border-top:1px solid ${colour("line")}; padding-top:18px;">
     <div style="display:flex; align-items:center; gap:14px; background:${colour("sand-50")}; border:1px solid ${colour("line")}; border-radius:15px; padding:12px 16px;">
@@ -235,6 +228,6 @@ if (CHECK) {
 } else {
   console.log(
     `gen-theme-boards: ${RAMPS.reduce((n, r) => n + r.steps.length, 0)} swatches, ` +
-    `${scale.length} type steps, ${CATEGORIES.length} category grounds ✓`,
+    `${scale.length} type steps, one place ground ✓`,
   );
 }

@@ -6,7 +6,7 @@ import { IconGo, IconPinSolid, IconSend, IconStar } from "@/components/icons";
 import { LANDMARK_CARDS } from "@/lib/landmark-cards.g";
 import { shown } from "@/lib/landmark-gate";
 import {
-  categoryTint,
+  PLACE_TINT,
   distanceAr,
   getCategory,
   toArabicDigits,
@@ -79,7 +79,7 @@ export default function PlaceCard({
           land. */}
       <div
         data-card-band={pictured ? "picture" : "icon"}
-        className={`relative flex h-14 items-center justify-center overflow-hidden border-b border-line ${categoryTint(place.category)}`}
+        className={`relative flex h-14 items-center justify-center overflow-hidden border-b border-line ${PLACE_TINT}`}
       >
         {pictured ? (
           <>
@@ -165,7 +165,7 @@ export default function PlaceCard({
               at two-up on a phone this row has about 165px for a chip, an
               area, sometimes a distance and an arrow, and the chip pushed the
               area into an ellipsis. Nothing is lost that the card does not
-              already say — the tint band and the mark on it ARE the category,
+              already say — the mark on the band is the kind of place it is,
               and /explore filters by it. It comes back at sm, where the row
               has the width for it. */}
           {category && (

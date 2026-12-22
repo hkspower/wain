@@ -6837,3 +6837,8 @@ The owner chose to switch off the live ElevenLabs calls («Live call widget»), 
 - `/find` and `/salem` are full-bleed (`bleed` in `router.dart`): cut to the safe area, سالم's page put light clock icons on a white strip.
 - Tailwind 4.3.5 (`a0bf70e0`): the stylesheet's rules are the same.
 - **شوق's recordings:** ElevenLabs refused every run for an hour (code 411), then the first line started (13 credits). The owner declined the next two calls, so nothing more was made. `npm run voice:import` is ready for the takes.
+
+## One blue for every place — 22 December, night (in the repository; not deployed)
+
+- «remove rainbow colors»: the eight colours per category are gone, on the site and in the app: cards, result tiles, map pins and the ground behind a place's picture. One light blue tile with a dark blue mark (`PLACE_TINT`, the app's `kPlaceTint`), one navy ground (`--color-hero-1..3`). The drawing tells places apart, not the colour. The result-type badges on /search (`KIND_TONE`) keep theirs: they say what kind of result it is.
+- `map-pin.test` asked for more than one pin colour, so it had to be turned around. `ux-pass` section 7 and `app_layout_test` hold the one colour (all five web checks red on the old build, the app's too).
