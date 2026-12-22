@@ -30,7 +30,7 @@ const cut = (id) => CSS.replace(new RegExp(`/\\* \\[${id}\\][\\s\\S]*?(?=/\\* \\
 
 async function measure({ css = {}, pages, langs, widths }) {
   const { base, close } = await serveLive({ css })
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
   const out = { drawer: [], clock: [], done: [], scat: [], errors: [] }
   try {
     for (const path of pages) for (const lang of langs) for (const width of widths) {

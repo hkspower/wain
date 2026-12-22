@@ -6,7 +6,7 @@ import { useCategories } from '../lib/useCategories'
 import { useCatalogue } from '../lib/useCatalogue'
 import ProductCard from '../components/ProductCard'
 import ProductGrid from '../components/ProductGrid'
-import { IconViewGrid, IconViewLarge } from '../components/icons'
+import { IconChevronDown, IconViewGrid, IconViewLarge } from '../components/icons'
 import { useGridLayout } from '../lib/useGridLayout'
 import { playFlip, readPositions } from '../lib/flip'
 import { usePageMeta, itemListJsonLd, breadcrumbJsonLd, graph, collectionPageJsonLd, SITE } from '../lib/seo'
@@ -220,15 +220,18 @@ export default function Shop({ landing = null } = {}) {
           {/* On the narrowest phones the word goes (the select says "Newest" and keeps its name for a screen reader), so the
               count, the layout switch and the sort stay on one line. */}
           <span className="max-[26rem]:sr-only">{t.sort.label}</span>
+          <span className="relative">
           <select
             value={sort}
             onChange={changeSort}
-            className="min-h-11 rounded-xl border border-black/10 bg-white px-3 py-2 text-sm max-[22rem]:w-36 outline-none focus:border-brand-dark"
+            className="min-h-11 appearance-none rounded-xl border border-black/10 bg-white py-2 pe-9 ps-3 text-sm max-[22rem]:w-36 outline-none focus:border-brand-dark"
           >
             <option value="newest">{t.sort.newest}</option>
             <option value="priceAsc">{t.sort.priceAsc}</option>
             <option value="priceDesc">{t.sort.priceDesc}</option>
           </select>
+          <IconChevronDown size={18} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-800" />
+          </span>
         </label>
       </div>
 

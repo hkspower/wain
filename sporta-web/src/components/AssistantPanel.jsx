@@ -609,7 +609,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
               <div key={m.id} data-ai-row="ai" data-ai-welcome className="flex flex-col items-center text-center">
                 {/* The mark goes first when the room is short: the words are what must be read. */}
                 <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink ring-1 ring-white/10 [@media(max-height:640px)]:hidden">
-                  <img src={MARK} alt="" width="192" height="192" className="h-10 w-10" />
+                  <img src={MARK} alt="" width="192" height="192" className="h-14 w-14" />
                 </span>
                 <p className="text-2xl font-black leading-tight text-slate-900 sm:text-3xl dark:text-white">{T.welcome}</p>
                 <span className="sr-only">{T.name}: </span>

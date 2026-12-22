@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
+import { IconCheck } from './icons'
 
 // Bag → Delivery → Payment.
 //
@@ -51,7 +52,7 @@ export default function CheckoutSteps({ current, paying = false }) {
                       : 'border border-black/15 text-slate-400'
                 }`}
               >
-                {done ? '✓' : num(i + 1)}
+                {done ? <IconCheck size={14} stroke={3} /> : num(i + 1)}
               </span>
               <span
                 className={`whitespace-nowrap font-semibold ${

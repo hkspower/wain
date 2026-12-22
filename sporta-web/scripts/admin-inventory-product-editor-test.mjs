@@ -296,7 +296,7 @@ async function runAll(js, print) {
 }
 
 // ------------------------------------------------------------------------------------------------ run
-browser = await chromium.launch()
+browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 head('the editor in the Inventory screen')
 await runAll(BLOCK, true)
 

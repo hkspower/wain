@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { phpBase } from '../lib/backend'
 import { usePageMeta } from '../lib/seo'
+import { IconStar } from '../components/icons'
 
 // "How did we do?" — reached only from a signed link the shop sent.
 //
@@ -199,11 +200,11 @@ function Stars({ value, onChange, T }) {
           onClick={() => onChange(n)}
           aria-label={T.starLabel.replace('{n}', n)}
           aria-pressed={value === n}
-          className={`tap-target rounded-xl px-1 text-4xl transition ${
+          className={`tap-target rounded-xl px-1 transition ${
             n <= value ? 'text-brand-dark' : 'text-slate-300 hover:text-brand-dark/50 dark:text-slate-600'
           }`}
         >
-          ★
+          <IconStar size={36} filled={n <= value} />
         </button>
       ))}
     </div>

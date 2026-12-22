@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useLang } from '../i18n/LanguageContext'
 import { usePageMeta, breadcrumbJsonLd, graph } from '../lib/seo'
-import { IconArrowRight, IconWhatsApp } from '../components/icons'
+import { IconArrowRight, IconMail, IconWhatsApp } from '../components/icons'
 
 // The two ways to reach the shop this page has always shown. The same values
 // appear in the footer, the terms and the meta description; change them in all
@@ -9,29 +9,6 @@ import { IconArrowRight, IconWhatsApp } from '../components/icons'
 const WHATSAPP_NUMBER = '+965 2209 1914'
 const WHATSAPP_HREF = 'https://wa.me/96522091914'
 const EMAIL = 'cs@sporta.com.kw'
-
-// An envelope in the same 24x24 stroke family as components/icons.jsx. Kept here
-// because that module has no mail icon and this page does not own it.
-function IconMail({ size = 22 }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect x="3" y="5" width="18" height="14" rx="2.5" />
-      <path d="m3.5 6.5 8.5 6 8.5-6" />
-    </svg>
-  )
-}
 
 export default function Contact() {
   const { lang, t } = useLang()

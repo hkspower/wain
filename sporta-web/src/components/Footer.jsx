@@ -36,7 +36,7 @@ export default function Footer() {
                 aria-label={s.label}
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 transition hover:border-brand-bright hover:text-brand-bright"
               >
-                <s.Icon size={18} />
+                <s.Icon size={20} />
               </a>
             ))}
           </div>

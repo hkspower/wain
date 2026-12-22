@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
-import { IconArrowRight } from './icons'
+import { IconArrowRight, SportaMark } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The home hero: three slides — strength, cardio, and the multi-sport arena
@@ -417,7 +417,7 @@ function Slide({ item, copy, size, active, first, label }) {
           <span className="flex items-center gap-3">
             {/* 36 CSS px, so the 192px file: enough for a DPR3 phone (108px) and
                 a fifth of the 512px one's bytes. */}
-            <img src="/favicon-192.png" alt="" width="192" height="192" decoding="async" className="h-9 w-9 select-none" />
+            <SportaMark size={36} className="shrink-0" />
             <span className="on-brand rounded-full bg-brand-bright px-5 py-1.5 text-sm font-black uppercase tracking-wider">
               {copy.kicker}
             </span>

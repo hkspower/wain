@@ -6,6 +6,7 @@ import { clearAttempt, clearAttemptIf } from '../lib/checkout'
 import { phpOrderStatus } from '../lib/backend'
 import { usePageMeta } from '../lib/seo'
 import { ltr } from '../lib/bidi'
+import { IconCheck, IconClock, IconClose } from '../components/icons'
 
 // Customer lands here after CBK:
 //   /payment/result?status=success|review|failed|cancelled|error&trackid=...&payid=...
@@ -73,10 +74,10 @@ export default function PaymentResult() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">
-      <div className={`mb-4 text-6xl ${
-        effective === 'success' || effective === 'cod' ? 'text-brand-dark' : 'text-rose-500'
+      <div aria-hidden="true" className={`mb-5 grid h-20 w-20 place-items-center rounded-full border-2 border-current ${
+        effective === 'success' || effective === 'cod' ? 'text-brand-bright' : 'text-rose-500'
       }`}>
-        {effective === 'success' || effective === 'cod' ? '✓' : effective === 'cancelled' ? '⏱' : '✕'}
+        {effective === 'success' || effective === 'cod' ? <IconCheck size={40} stroke={2.25} /> : effective === 'cancelled' || effective === 'review' ? <IconClock size={40} /> : <IconClose size={40} />}
       </div>
       <h1 className="text-2xl font-bold text-slate-800">{loading ? '…' : r.title}</h1>
       <p className="mt-2 text-slate-600">{r.msg}</p>

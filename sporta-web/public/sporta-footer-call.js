@@ -52,6 +52,16 @@
   }
   function labelFor(l) { var w = words(l); return w ? w + ' ' + NUMBER : LABEL[l] }
 
+  /** A telephone handset in the shop's line style (24 grid, 18 px, 1.6 px line). */
+  function handset() {
+    var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path')
+    var at = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' }
+    for (var k in at) s.setAttribute(k, at[k])
+    p.setAttribute('d', 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z')
+    s.appendChild(p)
+    return s
+  }
+
   function mount() {
     var footer = document.querySelector('footer')
     if (!footer) return
@@ -73,10 +83,11 @@
     a.setAttribute('data-lang', l)
     a.setAttribute('data-label', want)
     a.removeAttribute('aria-label')            // its name is its text, which follows contact.phone (an attribute would keep the old number)
-    a.className = 'inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 px-5 text-sm font-semibold text-slate-100 transition hover:border-brand-bright hover:text-brand-bright'
+    a.className = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-5 text-sm font-semibold text-slate-100 transition hover:border-brand-bright hover:text-brand-bright'
     var svgs = a.querySelectorAll('svg, img')
     for (var i = 0; i < svgs.length; i++) svgs[i].remove()
     a.textContent = want
+    a.insertBefore(handset(), a.firstChild)
     host.insertBefore(a, row.nextSibling)
   }
 

@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import CartDrawer from './CartDrawer'
-import { IconBag, IconGlobe } from './icons'
+import { IconArrowRight, IconBag, IconGlobe } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The bar across the top, when the admin has set one.
@@ -141,14 +141,17 @@ export default function Navbar() {
   if (pathname.startsWith('/product/')) {
     return (
       <header className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">
-        <div className="mx-auto flex max-w-page items-center justify-between gap-4 px-4 py-2">
-          <Link to="/shop" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:text-brand-bright">
-            <span aria-hidden="true">{document.documentElement.dir === 'rtl' ? '→' : '←'}</span>
-            {t.nav.shop}
-          </Link>
-          <button onClick={() => setCartOpen(true)} className="tap relative flex min-h-11 min-w-11 items-center justify-center" aria-label={t.nav.cart}>
-            <IconBag size={22} />
-          </button>
+        {/* The gutter is on the inner row: index.css sets the side padding of a header's direct child, and the arrow stood on the screen's edge. */}
+        <div className="mx-auto max-w-page">
+          <div className="flex items-center justify-between gap-4 px-4 py-2">
+            <Link to="/shop" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:text-brand-bright">
+              <IconArrowRight size={20} className="rotate-180 rtl:rotate-0" />
+              {t.nav.shop}
+            </Link>
+            <button onClick={() => setCartOpen(true)} className="tap relative -me-2.5 flex min-h-11 min-w-11 items-center justify-center" aria-label={t.nav.cart}>
+              <IconBag size={24} />
+            </button>
+          </div>
         </div>
       </header>
     )
@@ -203,12 +206,12 @@ export default function Navbar() {
           <button
             onClick={toggle}
             aria-label={t.a11y.switchLang}
-            className="tap flex min-h-11 items-center justify-center gap-1 rounded-full border border-white/20 px-3 py-1 text-sm font-bold tracking-wide text-white/90 hover:border-brand-dark hover:text-brand-bright"
+            className="tap flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-1 text-sm font-bold tracking-wide text-white/90 hover:border-brand-dark hover:text-brand-bright"
           >
-            <IconGlobe size={14} /> {lang === 'en' ? 'AR' : 'EN'}
+            <IconGlobe size={18} /> {lang === 'en' ? 'AR' : 'EN'}
           </button>
           <button onClick={() => setCartOpen(true)} className="tap relative flex min-h-11 min-w-11 items-center justify-center" aria-label={t.nav.cart}>
-            <IconBag size={22} />
+            <IconBag size={24} />
             {count > 0 && (
               <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-bright px-1 text-xs font-bold text-ink">
                 {count}

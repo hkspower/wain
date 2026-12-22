@@ -959,6 +959,8 @@ async function runChecks({ www, hashes, indexHtml }) {
     ['/api/zz/api.php?r=products', /^no-store$/, '?r=products stays no-store (stock and price must be live)'],
     ['/api/zz/api.php?r=stock', /^no-store$/, '?r=stock stays no-store'],
     ['/api/zz/api.php?r=site_icon&s=32', /^public, max-age=31536000, immutable$/, '?r=site_icon 200 keeps its year (the sibling exception is intact)'],
+    ['/api/zz/api.php?r=instagram_image&f=7-0-0123456789abcdef.jpg', /^public, max-age=31536000, immutable$/, '?r=instagram_image 200 gets the year (its name carries the content hash)'],
+    ['/api/zz/api.php?r=instagram_image&f=7-0-0123456789abcdef.jpg&code=404', /^no-store$/, '?r=instagram_image 404 stays no-store'],
     ['/api/zz/api.php?r=site_icon&code=404', /^no-store$/, '?r=site_icon 404 stays no-store'],
   ]
   for (const [p, re, why] of catTiers) {

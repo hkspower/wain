@@ -1,4 +1,5 @@
 import { useLang } from '../i18n/LanguageContext'
+import { IconCheck } from './icons'
 
 // The AHED brand block on a product page: collection, colour, features and fabric.
 // The item code of the size in hand is shown beside the size chips (ProductDetail), so it is not repeated here.
@@ -77,23 +78,4 @@ function Row({ label, value, mono }) {
 const num = (n, lang) =>
   lang === 'ar' ? String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) : String(n)
 
-function Tick() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      width="16"
-      height="16"
-      className="mt-0.5 shrink-0 text-brand-dark"
-      aria-hidden
-    >
-      <path
-        d="M4 10.5l4 4 8-9"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
+const Tick = () => <IconCheck size={16} className="mt-0.5 shrink-0 text-brand-dark" />

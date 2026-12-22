@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sporta Admin">
-  <rect width="512" height="512" rx="112" fill="#171a1e"/>
-  <path d="M334 121c-24-15-54-23-87-23-69 0-117 35-117 88 0 43 27 66 97 84l32 8c28 7 37 16 37 30 0 20-22 32-54 32-34 0-68-11-99-32l-21 55c34 24 76 37 119 37 74 0 127-36 127-95 0-44-27-69-95-87l-33-9c-29-8-39-16-39-30 0-17 19-29 49-29 27 0 53 7 76 21z" fill="#d28a69"/>
-  <circle cx="381" cy="381" r="83" fill="#f8fafc"/>
-  <path d="M354 371v-18c0-21 12-35 28-35s28 14 28 35v18" fill="none" stroke="#171a1e" stroke-width="16" stroke-linecap="round"/>
-  <rect x="342" y="365" width="80" height="62" rx="14" fill="#171a1e"/>
-  <circle cx="382" cy="393" r="7" fill="#d28a69"/>
-  <path d="M382 397v12" stroke="#d28a69" stroke-width="6" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sporta Admin"><rect width="512" height="512" rx="112" fill="#171a1e"/><path fill="#ff7b17" transform="translate(108.9 65.0) scale(1.5409)" d="M135.3 1.2C57.3 36.3 7.5 67.7 1.2 85.7C-4.9 103.1 12.4 116.9 48.8 123.6C50.9 124 53.7 124.4 58.5 125C80.9 127.9 94.7 129.9 99.5 131.1C113 134.5 116.1 140.8 108.8 149.9C98.1 163.3 62.7 185.8 12.3 211.3C6.8 214 6.6 214.1 6.2 214.9C5.3 216.8 6.5 219.3 8.4 219.3C9.6 219.3 32.5 208.6 50.6 199.6C107.7 171.2 140.8 148.1 145.7 133.5C150.6 118.6 139.2 106.7 113 99.2C105 96.9 98.9 95.7 88.1 94.3C49.9 89.4 43.1 88 38.1 84.5C29.1 78.1 35.5 67.9 58.8 51.6C76.1 39.4 105.9 22.3 136.3 7.2C140.9 4.9 141.5 4.1 140.7 1.8C140 -0.3 138.8 -0.4 135.3 1.2Z"/><circle cx="384" cy="384" r="86" fill="#f8fafc"/><path d="M357 376v-20a28 28 0 0 1 56 0v20" fill="none" stroke="#171a1e" stroke-width="16" stroke-linecap="round"/><rect x="341" y="372" width="86" height="64" rx="14" fill="#171a1e"/><path d="M384 398v13" stroke="#ff7b17" stroke-width="13" stroke-linecap="round"/></svg>

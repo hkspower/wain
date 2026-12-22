@@ -1,27 +1,8 @@
 // Admin-only icons that the storefront's set (src/components/icons.jsx) does
 // not have. That file belongs to the shop and every page imports it, so an icon
-// only the admin needs is drawn here instead: same 24x24 stroke grid, same
-// stroke width and caps, so the tab bar cannot tell them apart.
-
-const Svg = ({ children, size = 20, stroke = 1.75, className = '', ...rest }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={stroke}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-    aria-hidden="true"
-    focusable="false"
-    {...rest}
-  >
-    {children}
-  </svg>
-)
+// only the admin needs is drawn here instead: same 24x24 grid, same line weight
+// (it follows the size) and the same round corners, so the menu cannot tell them apart.
+import { Svg } from '../components/icons'
 
 // Two people: customer profiles are accounts, plural.
 export const IconUsers = (p) => (
@@ -44,10 +25,13 @@ export const IconHome = (p) => (
   </Svg>
 )
 
-// Four tiles: the catalogue, a grid of products.
-export const IconGrid = (p) => (
+// Four tiles: the catalogue, a grid of products (the shop's own grid icon).
+export { IconViewGrid as IconGrid } from '../components/icons'
+
+// A camera: Instagram, in line like the rest of the menu (the filled mark is for the shop's links).
+export const IconInstagram = (p) => (
   <Svg {...p}>
-    <path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" />
+    <path d="M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 1 0 0-7.6M17 7h.01" />
   </Svg>
 )
 

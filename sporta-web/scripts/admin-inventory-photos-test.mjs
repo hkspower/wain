@@ -215,7 +215,7 @@ async function runAll(js, print) {
   return r
 }
 
-browser = await chromium.launch()
+browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 try {
   head('the photos in the Inventory table and the phone list')
   await runAll(BLOCK, true)

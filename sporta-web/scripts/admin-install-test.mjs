@@ -69,7 +69,7 @@ const openSettings = async (page) => {
   await page.waitForSelector('#install-heading', { timeout: 15000 })
 }
 
-const browser = await chromium.launch({ args: ['--no-sandbox'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 try {
   // ---------------------------------------------------------------- HEAD
   {

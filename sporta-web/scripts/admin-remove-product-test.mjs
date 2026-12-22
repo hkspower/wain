@@ -315,7 +315,7 @@ async function mutants() {
 }
 
 // ------------------------------------------------------------------------------------------------ run
-browser = await chromium.launch()
+browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 try {
   await flowMain()
   await flowQuiet()

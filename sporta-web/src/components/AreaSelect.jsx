@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { GOVERNORATES } from '../lib/kuwait'
 import { useLang } from '../i18n/LanguageContext'
+import { IconChevronDown } from './icons'
 
 // The delivery AREA — a scrolling dropdown you can also type into.
 //
@@ -144,10 +145,7 @@ export default function AreaSelect({
         onPointerDown={(e) => { e.preventDefault(); setTyped(false); setOpen((o) => !o) }}
         className="absolute end-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
       >
-        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
-          <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2"
-                strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <IconChevronDown size={18} />
       </button>
 
       {open && (

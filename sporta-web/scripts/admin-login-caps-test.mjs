@@ -23,7 +23,7 @@ let ok = 0, bad = 0
 const check = (cond, name) => { if (cond) ok++; else { bad++; console.log('FAIL ' + name) } }
 
 async function run(script, label, expectShown) {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] })
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
   const fails0 = bad
   try {
     for (const lang of ['en', 'ar']) {
