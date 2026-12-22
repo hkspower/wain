@@ -4792,6 +4792,9 @@ function store_passcode_login(string $email, string $passcode): array {
     if (!$u || $u['passcode_hash'] === null) store_fail('passcode_unavailable', 403);
     if ((int)$u['is_locked'] === 1) store_fail('locked', 423);
     if ((int)$u['passcode_locked'] === 1) store_fail('passcode_locked', 423);
+    // The same refusal as the password path (store_admin_login): a phone-code account whose secret cannot be read is not let in by
+    // the passcode either. Checked before the attempt is counted, so it does not use up a passcode try.
+    if ((int)$u['totp_enabled'] === 1 && store_totp_decode((string)$u['totp_secret']) === '') store_fail('mfa_unavailable', 503);
 
     $id = (int)$u['id'];
 
