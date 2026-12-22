@@ -108,6 +108,7 @@ const LOANWORDS = new Map([
   ['إكسسوارات', 'accessories'],
   ['كابات', 'caps'],
   ['شنط', 'bags — Egyptian/Gulf, universal in Arabic retail'],
+  ['الكتالوج', 'catalogue — the shop\'s own nav word, borrowed as it is (كتالوج, with the article)'],
   // Typed by customers and recognised by the shop assistant.
   ['ثانكس', 'thanks — written in Arabic letters, as Kuwait types it'],
   ['تابي', 'Tabby, the instalment service — matched as a whole word, since كتابي contains it'],

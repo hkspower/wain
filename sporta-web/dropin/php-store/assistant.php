@@ -4491,7 +4491,7 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
         'stage_delivered_old' => [
             // A request made after the window is not refused by the code (returns.php sends it to manual review), so the
             // line does not say the door is shut.
-            'ar' => 'تم تسليم هذا الطلب قبل أكثر من ' . $dAr . '، يعني بعد مدة ' . ($canReturn && $canExchange ? 'الإرجاع والاستبدال' : ($canReturn ? 'الإرجاع' : 'الاستبدال')) . '. الطلب اللي يتقدم الحين ما ينرفض تلقائيًا، فريقنا يراجعه. ابدأ من صفحة الإرجاع، أو راسلنا على واتساب ' . $phoneRtl . ' مع رقم الطلب.',
+            'ar' => 'تم تسليم هذا الطلب قبل أكثر من ' . $dAr . '، يعني بعد مدة ' . ($canReturn && $canExchange ? 'الإرجاع والاستبدال' : ($canReturn ? 'الإرجاع' : 'الاستبدال')) . '. الطلب اللي يتقدم الحين ما يُرفض تلقائيًا، فريقنا يراجعه. ابدأ من صفحة الإرجاع، أو راسلنا على واتساب ' . $phoneRtl . ' مع رقم الطلب.',
             'en' => 'This order was delivered more than ' . $dEn . ' ago, which is past the ' . ($canReturn && $canExchange ? 'return and exchange' : ($canReturn ? 'return' : 'exchange')) . ' window. A request made now is not refused automatically: our team reviews it. Start on our Returns page, or message us on WhatsApp ' . $phone . ' with the order number.',
         ],
         // TRUE FOR pending, failed AND review. It used to say "try again from
