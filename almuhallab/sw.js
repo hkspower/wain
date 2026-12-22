@@ -3,7 +3,7 @@
    background. */
 "use strict";
 
-var CACHE = "nokhatha-v40";
+var CACHE = "nokhatha-v41";
 var ASSETS = [
   "./",
   "index.html",
@@ -19,6 +19,7 @@ var ASSETS = [
   "icon.svg",
   "logo.svg",
   "favicon.svg",
+  "logo-header.png",
   "fonts/cairo-400.woff2",
   "fonts/cairo-500.woff2",
   "fonts/cairo-700.woff2",

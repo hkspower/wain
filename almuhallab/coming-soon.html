@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="theme-color" content="#6f3f1c" />
+  <meta name="theme-color" content="#000000" />
   <meta name="robots" content="noindex" />
   <title>قريباً — المهلب كود | Coming soon</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -30,8 +30,8 @@
       --border: #959fab; --dot-js: #836407; --code-dim: #5e6979; --warn-bg: #ffffff; --info: #1964ce; --good: #02783d; --border-input: #7c858c; --panel-3: #e6ebf1;
       --text: #1b2430;
       --muted: #434d55;
-      --tint: #7a4418;
-      --tint-strong: #6f3f1c;
+      --tint: #8a5700;
+      --tint-strong: #000000;
       --ord-1: #c08552;
       --ord-2: #a86f42;
       --ord-3: #8f5a33;
@@ -52,7 +52,7 @@
          for a boundary you have to see in order to click. */
       --on-bar: #ffffff;        /* every visible label on the bar · 8.74:1 */
       --on-bar-bd: #b6bbbe;     /* the only boundary for a control on it · 4.51:1 */
-      --on-bar-fill: #865e40;
+      --on-bar-fill: #2b2b2b;
 
       /* FOUR RADII, AND EACH HAS A JOB. There were ten — 2, 7, 8, 9, 10, 11,
          12, 14, 16 and 50% — over seventy-seven declarations, with 7px, 9px,
@@ -64,7 +64,7 @@
          50% is gone: every element carrying it was square, where 50% and
          999px are the same curve — but on anything that later stops being
          square they stop being the same, silently. */   /* hover/active fill and the bar's hairline · white on it 5.69:1 */
-      --sand: #9e5603; --sand-vivid: #e3a556;
+      --sand: #9e5603; --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
@@ -75,12 +75,11 @@
       min-height: 100vh; display: flex; flex-direction: column; line-height: 1.6; }
     .bar { background: var(--tint-strong); color: #ffffff; padding: 16px; text-align: center; }
     .bar .brand { color: #ffffff; text-decoration: none; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
-    .bar .ar { font-weight: 800; font-size: 24px; line-height: 1.35; color: #ffffff; }
+    .bar .logo { display: block; width: 234px; max-width: 70vw; height: auto; }
     .bar .sub { font-size: 14px; color: #ffffff; }
-    .bar .en { font-size: 14px; color: #ffffff; letter-spacing: .02em; }
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 40px 16px; }
-    h1 { font-size: 40px; line-height: 1.35; font-weight: 800; color: var(--tint-strong); margin: 0 0 8px; }
+    h1 { font-size: 40px; line-height: 1.35; font-weight: 800; color: var(--text); margin: 0 0 8px; }
     .en-title { display: block; font-size: 20px; font-weight: 500; color: var(--muted); }
     p.lead { max-width: 34em; font-size: 18px; line-height: 1.7; color: var(--muted); margin: 16px 0 32px; }
     .contact { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; list-style: none; padding: 0; margin: 0; }
@@ -97,8 +96,7 @@
 <body>
   <header class="bar">
     <a class="brand" href="index.html">
-      <span class="ar">المهلب</span>
-      <span class="en">Almuhallab Code</span>
+      <img class="logo" src="logo-header.png" width="754" height="207" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
       <span class="sub">شركة برمجة وأنظمة</span>
     </a>
   </header>

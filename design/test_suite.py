@@ -7,6 +7,7 @@ Run:  python3 design/test_suite.py
 """
 import http.server, socketserver, threading, functools, time, json, re, pathlib, sys
 import ast
+import hashlib
 import subprocess
 import yaml
 import xml.etree.ElementTree as ET
@@ -543,34 +544,29 @@ def shorthand_checks():
 
 
 def identity_checks():
-    """The Almuhallab identity is the company's own and is final. These values
-    are pinned deliberately: if a change makes them fail, fix the change."""
+    """The Almuhallab identity, as the owner set it on 2026-12-22: the amber
+    terminal logo replaced the astrolabe. These values are pinned deliberately:
+    if a change makes them fail, fix the change."""
     S = "identity"
     home = (ROOT / "index.html").read_text()
     logo = (ROOT / "logo.svg").read_text()
-
-    # The mark is the astrolabe, and it lives in four places that have to stay one
-    # drawing: the page's sprite (#i-mark), the lockup (logo.svg), the favicon, and the
-    # generated lockup in the logo pack. A redraw that misses one is a second logo.
-    RING = 'cx="24" cy="29" r="17"'   # the outer ring: the one part every form keeps
     fav = (ROOT / "favicon.svg").read_text()
-    check(S, "the page carries the astrolabe as its mark (#i-mark)",
-          'id="i-mark"' in home and RING in home)
-    check(S, "the masthead and the footer both fly the astrolabe",
-          '<use href="#i-mark"/>' in home.split("<footer>")[0].split('class="brand"')[1]
-          and '<use href="#i-mark"/>' in home.split("<footer>")[1])
-    check(S, "the page no longer draws the retired boum in its masthead or footer",
-          '<use href="#i-boum"/>' not in home.split("<footer>")[0].split('class="brand"')[1]
-          and '<use href="#i-sail"/>' not in home.split("<footer>")[1])
-    check(S, "the favicon is the astrolabe, not a second ship",
-          RING in fav and "M11.6 16.15" not in fav)
-    check(S, "the wide lockup is the astrolabe beside the name المهلب (logo.svg)",
-          RING in logo and "<title>المهلب</title>" in logo
-          and logo.count("<path") >= 2)
-    check(S, "the wordmark is المهلب", '<span class="name">المهلب</span>' in home)
-    check(S, "Almuhallab Code sits on its own line beneath المهلب",
-          '<span class="en">Almuhallab&nbsp;Code</span>' in home
-          and home.index('<span class="name">المهلب</span>') < home.index('<span class="en">'))
+    head, foot = home.split("<header>")[1].split("</header>")[0], home.split("<footer>")[1]
+
+    # "dont change it never": the logo file is the owner's, byte for byte
+    check(S, "the company logo file is the owner's, byte for byte",
+          hashlib.sha256((ROOT / "banner.png").read_bytes()).hexdigest()
+          == "c36351dc458127b6ebae22f1ddf8e53aa5501e3a15f9e5112289b5931bfcd139")
+    check(S, "the masthead and the footer both fly the company logo",
+          'src="logo-header.png"' in head and 'src="logo-header.png"' in foot)
+    check(S, "the retired astrolabe is gone from the page and its icons",
+          'id="i-mark"' not in home and 'href="#i-mark"' not in home
+          and 'cx="24" cy="29" r="17"' not in home + fav + logo)
+    for label, src in (("favicon.svg", fav), ("logo.svg", logo)):
+        check(S, f"{label} is the amber >_ prompt on black",
+              'fill="#000"' in src and 'stroke="#f2b24a"' in src)
+    check(S, "the company is still named in Arabic",
+          "المهلب كود" in foot and "شركة برمجة" in head)
 
     def tok(src, name, dark=False):
         import re
@@ -579,7 +575,7 @@ def identity_checks():
         block = re.search(pat, src, re.S).group(1)
         return re.search(rf"--{name}:\s*(#[0-9a-fA-F]{{6}})", block).group(1)
 
-    PINNED = {"tint": "#7a4418", "tint-strong": "#6f3f1c"}
+    PINNED = {"tint": "#8a5700", "tint-strong": "#000000", "sand-vivid": "#f2b24a"}
     for name, want in PINNED.items():
         got = tok(home, name)
         check(S, f"--{name} is {want}", got == want, got)
@@ -587,14 +583,14 @@ def identity_checks():
     check(S, "the page and its cards stay white",
           tok(home, "bg") == "#ffffff" and tok(home, "panel") == "#ffffff")
 
-    # the masthead is brown on every page — one shell, no divergence (owner's
+    # the masthead is black on every page — one shell, no divergence (owner's
     # request, 2026-07-31). It is the only brown surface; the page stays white.
     for p in PAGES:
         t = (ROOT / p).read_text()
-        check(S, f"{p}: the masthead bar is brown",
+        check(S, f"{p}: the masthead bar is black",
               re.search(r"header\s*\{[^}]*background:\s*var\(--tint-strong\)", t, re.S) is not None)
         check(S, f"{p}: the browser chrome matches it",
-              'name="theme-color" content="#6f3f1c"' in t)
+              'name="theme-color" content="#000000"' in t)
 
     for want in ("+965 6589 4110", "@almuhallab.code", "hello@almuhallab-code.com"):
         check(S, f"contact channel kept: {want}", want in home)
@@ -924,39 +920,37 @@ def home_checks(pg):
           not pg.evaluate(r"/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u.test(document.body.innerText)"))
     icons = pg.eval_on_selector_all("main use", "n=>n.length")
     check(S, "the drawn icon set is used throughout", icons >= 14, f"{icons} icons")
-    check(S, "the header carries the Almuhallab mark",
-          pg.eval_on_selector("header .logo use", "e=>e.getAttribute('href')") == "#i-mark")
-    check(S, "the wordmark reads المهلب",
-          pg.inner_text("header .name").strip() == "المهلب")
-    centred = pg.evaluate("""(() => {
-      const mid = document.querySelector('header').getBoundingClientRect();
-      const logo = document.querySelector('header .logo').getBoundingClientRect();
-      const name = document.querySelector('header .name').getBoundingClientRect();
-      const cx = mid.left + mid.width / 2;
-      return Math.abs((logo.left + logo.width / 2) - cx) < 2
-          && Math.abs((name.left + name.width / 2) - cx) < 2
-          && name.top >= logo.bottom - 1;
+    logo = pg.evaluate("""(() => { const i = document.querySelector('header .logo');
+      return {src: i.getAttribute('src'), alt: i.alt, ok: i.complete && i.naturalWidth > 0}; })()""")
+    check(S, "the header carries the company logo, and it loads",
+          logo["src"] == "logo-header.png" and logo["ok"], str(logo))
+    check(S, "the logo names the company in both languages",
+          "المهلب كود" in logo["alt"] and "Almuhallab Code" in logo["alt"], logo["alt"])
+    beside = pg.evaluate("""(() => {
+      const b = document.querySelector('header .brand').getBoundingClientRect();
+      const n = document.querySelector('header nav').getBoundingClientRect();
+      return b.left >= n.right && b.top < n.bottom && n.top < b.bottom;
     })()""")
-    check(S, "the masthead is centred: mark above wordmark on one axis", centred)
-    # the masthead is the site's one brown surface (owner's request 2026-07-31):
-    # fixed (it used to be sticky, and a sticky bar in the flow pulled the page
-    # back as it compacted), brown, with the mark and wordmark in white
+    check(S, "on a wide screen the logo leads the row with the nav beside it", beside)
+    # the masthead is the site's one dark surface: fixed (it used to be sticky,
+    # and a sticky bar in the flow pulled the page back as it compacted), black
+    # to match the logo, with white text
     bar = pg.evaluate("""(() => {
       const h = document.querySelector('header');
       const cs = getComputedStyle(h);
       return { pos: cs.position, bg: cs.backgroundColor, top: h.getBoundingClientRect().top,
-               name: getComputedStyle(document.querySelector('header .name')).color,
-               mark: getComputedStyle(document.querySelector('header .logo')).color };
+               name: getComputedStyle(document.querySelector('header .brand small')).color,
+               mark: getComputedStyle(document.querySelector('header nav a')).color };
     })()""")
     check(S, "the masthead is fixed, so compacting it cannot move the page", bar["pos"] == "fixed", bar["pos"])
-    check(S, "the masthead is brown", bar["bg"] == "rgb(111, 63, 28)", bar["bg"])
-    check(S, "the wordmark and mark are white on it",
+    check(S, "the masthead is black", bar["bg"] == "rgb(0, 0, 0)", bar["bg"])
+    check(S, "the text on it is white",
           bar["name"] == "rgb(255, 255, 255)" and bar["mark"] == "rgb(255, 255, 255)",
           f'{bar["name"]} / {bar["mark"]}')
-    # white on the brand brown must clear the body-text bar by measurement
-    check(S, "white on the masthead brown clears 7:1",
-          round(contrast("#ffffff", "#6f3f1c"), 2) >= 7,
-          f'{contrast("#ffffff", "#6f3f1c"):.2f}:1')
+    # white on the bar must clear the body-text bar by measurement
+    check(S, "white on the masthead black clears 7:1",
+          round(contrast("#ffffff", "#000000"), 2) >= 7,
+          f'{contrast("#ffffff", "#000000"):.2f}:1')
     # it must actually stay put, and shrink rather than eat the viewport.
     # measure the full state from the top: earlier checks in this section
     # scroll the page, and the bar is compact whenever it is scrolled
@@ -1029,7 +1023,7 @@ def home_checks(pg):
 
         worst, label = 99.0, ""
         for text, colour, own in rows:
-            base = "#6f3f1c" if own.startswith("rgba(0, 0, 0, 0") else flatten(own, "#6f3f1c")
+            base = "#000000" if own.startswith("rgba(0, 0, 0, 0") else flatten(own, "#000000")
             c = contrast(flatten(colour, base), base)
             if c < worst: worst, label = c, text
         check(S, f"{page}: every masthead label clears 4.5:1",
@@ -1545,11 +1539,11 @@ def scan_checks(pg, br):
 
     # the company tab shows the company mark, not النوخذة's anchor
     home = (ROOT / "index.html").read_text()
-    check(S, "the company favicon is the sail, not the anchor",
+    check(S, "the company favicon is the company mark, not the anchor",
           'href="favicon.svg"' in home and 'href="icon.svg"' not in home)
     fav = (ROOT / "favicon.svg").read_text()
-    check(S, "the favicon file draws the astrolabe",
-          'cx="24" cy="29" r="17"' in fav)
+    check(S, "the favicon file draws the >_ prompt",
+          'stroke="#f2b24a"' in fav and fav.count("<path") == 2)
 
     # document structure: exactly one h1 per page
     for f in list(PAGES) + list(STUBS) + ["404.html"]:
@@ -1607,8 +1601,8 @@ def scan_checks(pg, br):
 
     # the installed app's colour follows the masthead, like every page's meta
     mani = json.loads((ROOT / "manifest.webmanifest").read_text())
-    check(S, "the manifest's theme colour is the masthead brown",
-          mani.get("theme_color") == "#6f3f1c", str(mani.get("theme_color")))
+    check(S, "the manifest's theme colour is the masthead black",
+          mani.get("theme_color") == "#000000", str(mani.get("theme_color")))
 
     # every shipped page belongs in the offline shell — 404.html did not
     sw = (ROOT / "sw.js").read_text()

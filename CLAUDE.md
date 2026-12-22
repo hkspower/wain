@@ -38,6 +38,10 @@ records *from* — renaming those would strand real data.
 
 ### 🔒 THE ALMUHALLAB STYLE IS FINAL — NEVER CHANGE IT
 
+**2026-12-22 — the owner replaced the identity** («remove old logo then rebuild
+ux ui»). The table below is current. Wherever an older bullet in this file still
+says boum, astrolabe, brown ink or brown bar, the table wins.
+
 This identity is the company's own, taken from the live site. It is **not** open
 to redesign, refresh, "improvement", or substitution — not by me, not on my own
 initiative, not as a side effect of another task. Change it **only** when the
@@ -47,10 +51,10 @@ Locked, exactly as they are:
 
 | | Locked value |
 |---|---|
-| Mark | a **Kuwaiti boum under sail**, in two forms of one drawing (redrawn 2026-08-12 at the owner's word, after an independent review found the previous mark was a generic dhow with bare poles). Four things make her a boum and none may change: she is **double-ended** — a raked pointed sternpost aft and a **tall, near-straight raked stem** forward, both continuous with the hull as one filled path, **never a transom** (a transom makes her a baghlah); she carries **filled lateen sails**, peak high aft and tack low forward — bare poles read as a laid-up hull, and the sail is the only mass that survives small; the **tall mainmast is forward** and the short mizzen aft; and the sheer rises into both ends. The **wide form** (2:1, `logo.svg` and `#i-boum`) is the mark wherever width allows — masthead and print. The **square form** (`favicon.svg`, `#i-sail`) is that same drawing cropped to one hull, one stem, one mast and one sail at heavier weights, because 16px is its real working size. Stroke weight is **two steps, not seven**: masts 1.0, everything else 0.6 (square: 1.3 / 0.8). Masts stop at their sail's luff with butt caps. **No stays, no pennant, no hawse hole** — hairlines die first, a pennant on a bare masthead read as a bird's head, and the hawse read as an eye, which put a whale on the masthead bar. The suite pins both forms' path signatures, and `design/logo_pack.py` generates the whole delivery pack from the sprite so nothing can drift |
-| Wordmark | **المهلب**, then `Almuhallab Code` on its own line beneath (LTR in its own bidi isolate), then «شركة برمجة وأنظمة». On the brown bar all three are white. Enlarging the lockup covers more of the page, so `scroll-margin-top` moved with it — 178px desktop, 152px phone |
-| Brand ink | `--tint` `#7a4418` · `--tint-strong` `#6f3f1c` |
-| Surfaces | **white on every device** — no dark theme; white page, white cards, cool near-neutral greys. Brown is ink, never paper — with one exception the owner asked for (2026-07-31): the **masthead bar is brown** (`--tint-strong`) with white ink on every page, and `theme-color` matches it. Everything below the bar stays white |
+| Mark | the **amber terminal logo** the owner supplied: `banner.png`, used byte for byte and never redrawn or recoloured («dont change it never»). `logo-header.png` is a crop and resize of it for the masthead and footer. The small mark is the **`>_` prompt** from that logo, amber `#f2b24a` on black (`favicon.svg`, `logo.svg`, `#i-prompt`). The astrolabe and boum are retired from the page |
+| Wordmark | the logo itself carries **ALMUHALLAB CODE · SOFTWARE & SYSTEMS**; under it on the black bar, «شركة برمجة وأنظمة», and **المهلب كود** in the footer and the logo's alt text |
+| Brand ink | `--tint` `#8a5700` (amber for text on white) · `--tint-strong` `#000000` (bar and dark fills) · `--sand-vivid` `#f2b24a` (logo amber: fills with black text, ornaments) |
+| Surfaces | **white on every device** — white page, white cards, cool near-neutral greys, no dark theme. The one dark surface is the **black masthead bar** (the logo's own black) with white ink, and `theme-color` `#000000` matches it |
 | Icons | the drawn `<symbol>` sprite — no emoji anywhere on the public page |
 | Layout | full-height hero with real counters · **slide rails** (scroll-snap sliders with arrows + dots — the card grids became sliders at the owner's request, 2026-07-30) · the automation `ol.flow` · wide `.product` rows · commitments `.band` · `ol.steps` as a slider timeline · the technology cloud · the WhatsApp project form · «ما نبنيه لعملك» offers rail · contact channels as a bar · the four-column footer on a recessed grey base |
 | Products | **النوخذة only.** The in-browser code editor was retired at the owner's request — do not reintroduce it |
@@ -350,7 +354,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   `robots.txt`, a `sitemap.xml` of exactly the three indexable pages, canonical
   URLs on all three, Open Graph + Twitter cards, and JSON-LD (Organization ·
   WebSite · SoftwareApplication). The share card `og.png` is **drawn from the
-  page's own sprite** by `design/og_image.py`, so it cannot drift from the mark
+  owner's logo** by `design/og_image.py`, so it cannot drift from the mark
   — re-run it after any change to the logo. The structured data states only
   facts already on the page: the real channels, النوخذة at 0 KWD, and
   **never an aggregateRating** — invented review markup earns a manual action.
