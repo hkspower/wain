@@ -118,9 +118,9 @@
         var(--fill); }
     nav.site a:focus-visible, .btn:focus-visible {
       outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
-    .ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; --cut: 6px;
+    .ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; --cut: 6px;
       background: var(--tint-strong); color: var(--sand-vivid); }
-    .ico .ic { width: 28px; height: 28px; }
+    .ico .ic { width: 22px; height: 22px; }
 
     header { display: flex; align-items: center; gap: 8px; min-height: 64px;
       padding: 8px max(20px, calc((100% - 1200px) / 2)); background: var(--tint-strong); }
@@ -247,6 +247,7 @@
       footer { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
       #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
       .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tile:last-child:nth-child(2n+1) { grid-column: 1 / -1; }   /* an odd one out takes the row */
     }
 
     .gate { flex: 1; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
@@ -368,7 +369,7 @@
       <span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
       <div>
         <div style="font-weight:800;font-size:20px">لوحة الإدارة</div>
-        <div style="font-size:12px;color:var(--muted)">إدارة النوخذة Console</div>
+        <div style="font-size:12px;color:var(--muted)">إدارة النوخذة</div>
       </div>
     </div>
     <p class="note" id="gate-lead"></p>
@@ -382,7 +383,7 @@
     <button class="btn primary" type="submit" id="gate-btn">دخول</button>
     <p class="note">
       <svg class="ic" aria-hidden="true"><use href="#i-warning-s"/></svg> هذه اللوحة تدير البيانات المحفوظة على <b>هذا الجهاز</b> فقط. الحماية هنا
-      محلية وليست تحققاً من خادم — راجع SECURITY.md.
+      محلية وليست تحققاً من خادم.
     </p>
     <p class="note"><a href="nokhatha.html" style="display:inline-block;padding:6px 4px">← العودة إلى النوخذة</a></p>
   </form>
@@ -698,10 +699,14 @@
   }
   function noData(msg) { return '<div class="empty-fig">' + esc(msg) + '</div>'; }
 
+  /* A chart is drawn as wide as it is shown, up to 560. Drawn at 560 and scaled
+     down, a phone printed its words at 6 to 8px. */
+  function plotW() { var w = el("shell").clientWidth; return w ? Math.max(260, Math.min(560, w - 24)) : 560; }
+
   /* area + line, one series (no legend — the title names it) */
   function areaChart(pts, fmt) {
     if (pts.length < 2) return noData("لا توجد بيانات كافية بعد.");
-    var W = 560, H = 190, P = { t: 12, r: 14, b: 26, l: 40 };
+    var W = plotW(), H = 190, P = { t: 12, r: 20, b: 26, l: 40 };
     var max = Math.max.apply(null, pts.map(function (p) { return p.v; })) || 1;
     var nice = Math.ceil(max * 1.15) || 1;
     var x = function (i) { return P.l + i * (W - P.l - P.r) / (pts.length - 1); };
@@ -713,7 +718,7 @@
       var gv = nice * k / 2;
       g += '<line x1="' + P.l + '" y1="' + y(gv).toFixed(1) + '" x2="' + (W - P.r) + '" y2="' + y(gv).toFixed(1) +
            '" stroke="var(--viz-grid)" stroke-width="1"/>' +
-           '<text x="' + (P.l - 7) + '" y="' + (y(gv) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--muted)">' + gv + '</text>';
+           '<text x="' + (P.l - 7) + '" y="' + (y(gv) + 3.5).toFixed(1) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + gv + '</text>';
     }
     var dots = pts.map(function (p, i) {
       return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="9" fill="transparent" ' +
@@ -723,7 +728,7 @@
     }).join("");
     var ticks = pts.map(function (p, i) {
       return (i % Math.ceil(pts.length / 6) === 0 || i === pts.length - 1)
-        ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + esc(p.k) + '</text>' : "";
+        ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + esc(p.k) + '</text>' : "";
     }).join("");
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g +
       '<path d="' + area + '" fill="var(--panel-3)"/>' +
@@ -732,9 +737,10 @@
   }
 
   /* ordinal horizontal bars — order carries meaning, so one hue with lightness steps */
-  function ordinalBars(rows, fmt) {
+  /* `say` words the tooltip; the bar itself carries a figure, never a bare «طلب» */
+  function ordinalBars(rows, fmt, say) {
     if (!rows.length) return noData("لا توجد بيانات.");
-    var W = 560, rowH = 38, P = { t: 6, r: 14, b: 6, l: 132 };
+    var W = plotW(), rowH = 38, P = { t: 6, r: 14, b: 6, l: W < 560 ? 88 : 132 };
     var H = P.t + rows.length * rowH + P.b;
     var max = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
     var bw = W - P.l - P.r;
@@ -744,17 +750,17 @@
       var col = r.color || ("var(--ord-" + Math.min(5, i + 1) + ")");
       return '<text x="' + (P.l - 10) + '" y="' + (y + 13) + '" text-anchor="end" font-size="12" fill="var(--text)">' + esc(r.k) + '</text>' +
              '<rect x="' + P.l + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="1" fill="' + col + '" ' +
-             'data-tip="' + esc(r.k + " — " + fmt(r.v)) + '"/>' +
-             '<text x="' + (P.l + w + 8).toFixed(1) + '" y="' + (y + 13) + '" font-size="11.5" fill="var(--muted)" font-weight="700">' + esc(fmt(r.v)) + '</text>';
+             'data-tip="' + esc(r.k + " — " + (say || fmt)(r.v)) + '"/>' +
+             '<text x="' + (P.l + w + 8).toFixed(1) + '" y="' + (y + 13) + '" font-size="12" fill="var(--muted)" font-weight="700">' + esc(fmt(r.v)) + '</text>';
     }).join("");
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + body + '</svg>';
   }
 
   /* diverging — sign is carried by direction AND a signed label, not colour alone
      (the validator put this pair in the CVD floor band, so secondary encoding is required) */
-  function divergingBars(rows, fmt) {
+  function divergingBars(rows) {
     if (!rows.length) return noData("لا توجد بيانات.");
-    var W = 560, rowH = 34, P = { t: 8, r: 16, b: 6, l: 96 };
+    var W = plotW(), rowH = 34, P = { t: 8, r: 16, b: 6, l: W < 560 ? 64 : 96 };
     var H = P.t + rows.length * rowH + P.b;
     var span = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.v); })) || 1;
     var mid = P.l + (W - P.l - P.r) / 2;
@@ -764,11 +770,11 @@
       var w = Math.max(Math.abs(r.v) > 0 ? 3 : 0, Math.abs(r.v) / span * half);
       var pos = r.v >= 0;
       var x = pos ? mid : mid - w;
-      var sign = (pos ? "+" : "−") + fmt(Math.abs(r.v));
+      var sign = signed(r.v);
       return '<text x="' + (P.l - 10) + '" y="' + (y + 12.5) + '" text-anchor="end" font-size="12" fill="var(--text)">' + esc(r.k) + '</text>' +
              '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="1" ' +
              'fill="' + (pos ? "var(--viz-pos)" : "var(--viz-neg)") + '" data-tip="' + esc(r.k + " — " + sign) + '"/>' +
-             '<text x="' + (pos ? mid + w + 7 : mid - w - 7).toFixed(1) + '" y="' + (y + 12.5) + '" font-size="11.5" font-weight="700" ' +
+             '<text x="' + (pos ? mid + w + 7 : mid - w - 7).toFixed(1) + '" y="' + (y + 12.5) + '" font-size="12" font-weight="700" ' +
              'text-anchor="' + (pos ? "start" : "end") + '" fill="var(--muted)">' + esc(sign) + '</text>';
     }).join("");
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
@@ -831,9 +837,9 @@
     var pl = aum - h.reduce(function (s, a) { return s + a.cost; }, 0);
 
     el("kpis").innerHTML = tiles([
-      ["العملاء", u.length, "", ar(active.length, "حساب نشط", "حسابان نشطان", "حسابات نشطة")],
+      ["العملاء", u.length, "", ar(active.length, "حساب نشط", "حسابان نشطان", "حسابات نشطة", "حساب واحد نشط")],
       ["حسابات موقوفة", suspended.length, "", u.length ? Math.round(suspended.length / u.length * 100) + "% من العملاء" : "—"],
-      ["الطلبات", o.length, "", ar(delivered.length, "طلب مُسلَّم", "طلبان مُسلَّمان", "طلبات مُسلَّمة")],
+      ["الطلبات", o.length, "", ar(delivered.length, "طلب مُسلَّم", "طلبان مُسلَّمان", "طلبات مُسلَّمة", "طلب واحد مُسلَّم")],
       ["إيراد التوصيل (د.ك)", kwd(rev), "", "من الطلبات المسلّمة"],
       ["قيمة المحفظة (د.ك)", kwd(aum), "", "\u2066" + signed(pl) + "\u2069 د.ك"]
     ]);
@@ -852,17 +858,17 @@
 
     var pipe = [0, 1, 2, 3].map(function (s) { return { k: STATUSES[s], v: o.filter(function (a) { return a.status === s; }).length }; });
     var cancelled = o.filter(function (a) { return a.status === 4; }).length;
-    if (cancelled) pipe.push({ k: "⃠ " + STATUSES[4], v: cancelled, color: "var(--viz-neg)" });
+    if (cancelled) pipe.push({ k: STATUSES[4], v: cancelled, color: "var(--viz-neg)" });
 
     el("charts").innerHTML =
       fig("تسجيل العملاء", "عدد الحسابات الجديدة في كل أسبوع، آخر 8 أسابيع.",
-          areaChart(weeks, function (v) { return ar(v, "حساب", "حسابان", "حسابات"); })) +
-      fig("مسار الطلبات", "المراحل بالترتيب؛ الملغاة معلّمة برمز ولون منفصل.",
-          ordinalBars(pipe, function (v) { return ar(v, "طلب", "طلبان", "طلبات"); }),
+          areaChart(weeks, function (v) { return ar(v, "حساب", "حسابان", "حسابات", "حساب واحد"); })) +
+      fig("مسار الطلبات", "عدد الطلبات في كل مرحلة، والملغاة بلون منفصل.",
+          ordinalBars(pipe, String, function (v) { return ar(v, "طلب", "طلبان", "طلبات", "طلب واحد"); }),
           cancelled ? '<div class="legend"><span><i style="background:var(--ord-3)"></i>مراحل التنفيذ</span>' +
-                      '<span><i style="background:var(--viz-neg)"></i>⃠ ملغي</span></div>' : "") +
+                      '<span><i style="background:var(--viz-neg)"></i>ملغي</span></div>' : "") +
       fig("ربح/خسارة المحفظة", "لكل سهم، بالدينار — الاتجاه والإشارة يوضحان النوع دون الاعتماد على اللون.",
-          divergingBars(h.slice(0, 8).map(function (a) { return { k: a.ticker, v: a.value - a.cost }; }), kwd),
+          divergingBars(h.slice(0, 8).map(function (a) { return { k: a.ticker, v: a.value - a.cost }; })),
           '<div class="legend"><span><i style="background:var(--viz-pos)"></i>+ ربح</span>' +
           '<span><i style="background:var(--viz-neg)"></i>− خسارة</span></div>');
   }
@@ -969,7 +975,7 @@
           ordinalBars(h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 8)
             .map(function (a) { return { k: a.ticker, v: a.value }; }), kwd)) +
       fig("الربح والخسارة", "الاتجاه يميناً ربح، يساراً خسارة — مع الإشارة والقيمة.",
-          divergingBars(h.map(function (a) { return { k: a.ticker, v: a.value - a.cost }; }), kwd),
+          divergingBars(h.map(function (a) { return { k: a.ticker, v: a.value - a.cost }; })),
           '<div class="legend"><span><i style="background:var(--viz-pos)"></i>+ ربح</span>' +
           '<span><i style="background:var(--viz-neg)"></i>− خسارة</span></div>');
 
@@ -1010,6 +1016,13 @@
     ["overview", "customers", "ops", "finance", "settings"].forEach(function (t) {
       el("tab-" + t).classList.toggle("on", t === b.getAttribute("data-tab"));
     });
+  });
+
+  /* a phone turned on its side gets its charts drawn again for the new width */
+  var drawnAt = 0;
+  window.addEventListener("resize", function () {
+    if (!el("shell").classList.contains("on") || plotW() === drawnAt) return;
+    drawnAt = plotW(); renderOverview(); renderFinance();
   });
 
   ["cust-q", "cust-status"].forEach(function (id) {

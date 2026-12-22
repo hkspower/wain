@@ -143,7 +143,7 @@ SMALL = ("mail", "send", "whatsapp", "instagram")
 # The app screens carry their own sprite (each page stands alone), written
 # between the two markers. "-s" is the small form, for 14-18px.
 APP = {
-    "nokhatha.html": ("anchor", "chart", "delivery", "report", "check-s", "warning-s", "download-s", "chev"),
+    "nokhatha.html": ("anchor", "chart", "delivery", "report", "warning-s", "download-s", "chev"),
     "nizam.html": ("anchor", "chart", "report", "delivery", "megaphone", "whatsapp", "instagram",
                    "mail", "download-s", "print-s", "refresh-s", "search-s", "eye-s", "check-s",
                    "warning-s", "handset-s", "pin-s", "box-s", "delivery-s", "upload-s", "plus", "chev"),

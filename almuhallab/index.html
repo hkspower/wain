@@ -575,7 +575,6 @@
       cursor: pointer; list-style: none; }
     .row summary::-webkit-details-marker { display: none; }
     .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; line-height: 1.4; }
-    .row .no { color: var(--text); font-family: var(--mono); font-size: 16px; }
     .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .row[open] .chev { transform: rotate(90deg); }
@@ -655,7 +654,7 @@
 
     /* the technologies float — each chip bobs on its own beat */
     @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
-    .cloud { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center;
+    .cloud { display: flex; flex-wrap: wrap; gap: 8px 12px;
       margin-top: 16px; }
     .tech { font-size: 14px; font-weight: 700; color: var(--muted); --cut: 6px; padding: 8px 16px;
       direction: ltr; unicode-bidi: isolate; transition: color .2s ease; }
@@ -697,13 +696,13 @@
     .qform .field.wide { grid-column: 1 / -1; }
     .qform input, .qform select, .qform textarea {
       width: 100%; font-family: var(--sans); font-size: 16px; color: var(--text);
-      --fill: var(--panel-2); --edge: var(--border-input); padding: 20px 12px 6px; }
+      --fill: var(--panel-2); --edge: var(--border-input); padding: 24px 12px 6px; }
     .qform textarea { min-height: 96px; resize: vertical; }
     /* a native select draws its arrow mid-field, between the label and the value,
        in the system's own style. The site's chevron sits on the value's line, and
        the text keeps clear of it */
     .qform select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; }
-    .qform .pick-chev { position: absolute; inset-inline-end: 16px; top: 31px; width: 16px; height: 16px;
+    .qform .pick-chev { position: absolute; inset-inline-end: 16px; top: 35px; width: 16px; height: 16px;
       transform: translateY(-50%) rotate(-90deg); color: var(--text); pointer-events: none; }
     /* the browser's default placeholder grey measured about 4.2:1 on these fields,
        under the 4.5:1 floor; --code-dim is 5.05:1 on --panel-2 */
@@ -712,7 +711,7 @@
        second box. The transparent outline is what forced-colours mode paints. */
     .qform input:focus, .qform select:focus, .qform textarea:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-    .qform label { position: absolute; inset-inline-start: 12px; top: 13px; color: var(--muted);
+    .qform label { position: absolute; inset-inline-start: 12px; top: 16px; line-height: 1.4; color: var(--muted);
       font-size: 14px; pointer-events: none; transition: top .18s ease, font-size .18s ease; }
     .qform input:focus + label, .qform input:not(:placeholder-shown) + label,
     .qform textarea:focus + label, .qform textarea:not(:placeholder-shown) + label,
@@ -968,6 +967,12 @@
       .base > span:first-child { text-wrap: balance; }
       :target, section[id], h2.section[id], .row[id] { scroll-margin-top: 80px; }
       .cloud { gap: 8px; }
+      /* a service's English name goes under its Arabic one: between the title and
+         the chevron it took the room the longest title needs */
+      .row summary { display: grid; grid-template-columns: auto 1fr auto; gap: 0 16px; }
+      .row summary .tile, .row summary .chev { grid-row: 1 / 3; }
+      .row summary small { grid-column: 2; grid-row: 2; text-align: right; line-height: 1.4; }
+      .qform .send { justify-self: stretch; justify-content: center; }
       .tech { font-size: 13px; padding: 6px 12px; }
       .qform { grid-template-columns: 1fr; padding: 16px; }
     }
@@ -1102,8 +1107,8 @@
   </section>
   <div class="proof">
       <div class="stats">
-        <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="721">721</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="4">4</b><span>مشاريع نديرها بأنفسنا</span></div>
+        <div class="stat"><b class="num" data-count="730">730</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
@@ -1269,25 +1274,24 @@
         <a class="card proj" href="https://sporta.com.kw" rel="noopener">
           <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg></span>
           <h3>سبورتا</h3>
-          <p>منصة رياضية رقمية نديرها بأنفسنا.</p>
+          <p>منصة رياضية رقمية.</p>
           <span class="dom" dir="ltr">sporta.com.kw</span>
         </a>
         <a class="card proj" href="https://wainkw.com" rel="noopener">
           <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span>
           <h3>وين</h3>
-          <p>موقع ومنصة نديرها بأنفسنا.</p>
+          <p>موقع ومنصة.</p>
           <span class="dom" dir="ltr">wainkw.com</span>
         </a>
         <div class="card proj">
           <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></span>
           <h3>Night Racer</h3>
-          <p>لعبة سباق ليلي نديرها بأنفسنا.</p>
-          <span class="dom">لعبة سباق</span>
+          <p>لعبة سباق ليلي.</p>
         </div>
         <a class="card proj" href="https://playqarena.com" rel="noopener">
           <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span>
           <h3>Q Arena</h3>
-          <p>لعبة Q Arena نديرها بأنفسنا.</p>
+          <p>لعبة على الجوال.</p>
           <span class="dom" dir="ltr">playqarena.com</span>
         </a>
       </div>
@@ -1363,6 +1367,7 @@
         </div>
         <div class="field wide">
           <select id="q-type" name="type">
+            <option value="لم أحدد بعد">لم أحدد بعد</option>
             <option value="موقع">موقع</option>
             <option value="تطبيق جوال">تطبيق جوال</option>
             <option value="نظام مخصّص">نظام مخصّص</option>

@@ -152,11 +152,11 @@
          2px in the text colour opens a group · 1px separates or outlines
          a box is for something you touch or fill in; the rest is ruled lines
        The focus ring is drawn inside: outside, the cut would clip it. */
-    nav.site a, .btn, input, .chip, .plan, form.auth, .plan-badge, .demo-banner, .ico, .avatar, .toast {
+    nav.site a, .btn, input, .plan, form.auth, .plan-badge, .demo-banner, .ico, .avatar, .toast {
       --cut: 8px; border-radius: 0;
       clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
         calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-    nav.site a, .btn, input, .chip, .plan, form.auth, .plan-badge, .demo-banner {
+    nav.site a, .btn, input, .plan, form.auth, .plan-badge, .demo-banner {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line));
       border: var(--line) solid var(--edge);
@@ -167,9 +167,9 @@
         var(--fill); }
     nav.site a:focus-visible, .btn:focus-visible {
       outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
-    .ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; --cut: 6px;
+    .ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; --cut: 6px;
       background: var(--tint-strong); color: var(--sand-vivid); }
-    .ico .ic { width: 28px; height: 28px; }
+    .ico .ic { width: 22px; height: 22px; }
 
     header { display: flex; align-items: center; gap: 8px; min-height: 64px;
       padding: 8px max(20px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
@@ -260,18 +260,20 @@
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 12px; margin-top: 16px; }
     .card { position: relative; background: var(--panel); border-top: 2px solid var(--text); padding: 16px 0 0;
-      display: flex; flex-direction: column; gap: 8px; }
+      display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
     .card .head { display: flex; align-items: center; gap: 12px; }
     .card h3 { margin: 0; font-size: 18px; font-weight: 800; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
-    .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; --cut: 6px;
-      padding: 4px 12px; --fill: var(--panel-2); color: var(--muted); align-self: flex-start; }
-    .chip .ic { width: 12px; height: 12px; }
-    /* the status chip is the card's footer: it sits on the card's floor and not
-       under a title that happened to wrap */
-    .grid .card > .chip { margin-top: auto; }
-    /* solid amber means press: a label only wears its edge */
-    .chip.on { color: var(--text); --line: 2px; --edge: var(--sand-vivid); --fill: var(--panel); }
+    /* the whole card opens its tool; «افتح» sits on the card's floor, not under a
+       title that happened to wrap, and wears the site's amber underline for a link */
+    .card .go { margin-top: auto; align-self: flex-start; color: var(--text); font-size: 14px; font-weight: 800;
+      border-bottom: 2px solid var(--sand-vivid); }
+    .card:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
+    @media (hover: hover) {
+      .card:hover .ico { background: var(--sand-vivid); color: var(--tint-strong); }
+    }
+    /* side by side, a title of one line and a title of two hold the same height */
+    @media (min-width: 641px) { .card .head { min-height: 52px; } }
 
     .plans { display: grid; grid-template-columns: minmax(0, 420px); gap: 16px; margin-top: 24px; }   /* one free plan */
     .plan { --cut: 10px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
@@ -361,7 +363,6 @@
     <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 17L7 17L7 23L2 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 13L7 13L7 15L2 15Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9.5 12L14.5 12L14.5 23L9.5 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9.5 8L14.5 8L14.5 10L9.5 10Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M17 6L22 6L22 23L17 23Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M17 2L22 2L22 4L17 4Z"/></symbol>
     <symbol id="i-delivery" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M3.5 17.5L2.5 17.5L2.5 4.5L14.5 4.5L14.5 17.5L11 17.5"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M14.5 9.5L18.5 9.5L21.5 12.5L21.5 17.5L21 17.5"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M6.2 16.5L7.8 16.5L9 17.7L9 19.3L7.8 20.5L6.2 20.5L5 19.3L5 17.7Z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M16.7 16.5L18.3 16.5L19.5 17.7L19.5 19.3L18.3 20.5L16.7 20.5L15.5 19.3L15.5 17.7Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 8L11 8L11 10L6 10Z"/></symbol>
     <symbol id="i-report" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M4.5 2.5L13.5 2.5L19.5 8.5L19.5 21.5L4.5 21.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 10L13 10L13 12L8 12Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 15L16 15L16 17L8 17Z"/></symbol>
-    <symbol id="i-check-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M3 12L9.5 18.5L21 6"/></symbol>
     <symbol id="i-warning-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 3.5L21.5 20.5L2.5 20.5Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 9.5L13.2 9.5L13.2 14L10.8 14Z"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.8 15.5L13.2 15.5L13.2 17.5L10.8 17.5Z"/></symbol>
     <symbol id="i-download-s" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M12 1.5L12 15"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M5.5 9L12 15.5L18.5 9"/><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M2.5 15L2.5 21.5L21.5 21.5L21.5 15"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2" d="M15.5 4.5L8 12L15.5 19.5"/></symbol>
@@ -640,8 +641,8 @@
       }
 
       function unitCard(mcp) {
-        return '<div class="card"><div class="head"><span class="ico">' + ic(mcp.icon) + '</span><h3>' + mcp.name +
-          '</h3></div><p>' + mcp.desc + '</p><span class="chip on">' + ic("check-s") + 'متاحة</span></div>';
+        return '<a class="card" href="' + mcp.url + '"><div class="head"><span class="ico">' + ic(mcp.icon) + '</span><h3>' + mcp.name +
+          '</h3></div><p>' + mcp.desc + '</p><span class="go">افتح ←</span></a>';
       }
 
       /* What is in each unit now, read from the same records the tools write.

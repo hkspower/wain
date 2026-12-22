@@ -157,9 +157,9 @@
         var(--fill); }
     nav.site a:focus-visible, .btn:focus-visible {
       outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
-    .ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; --cut: 6px;
+    .ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; --cut: 6px;
       background: var(--tint-strong); color: var(--sand-vivid); }
-    .ico .ic { width: 28px; height: 28px; }
+    .ico .ic { width: 22px; height: 22px; }
 
     header { display: flex; align-items: center; gap: 8px; min-height: 64px;
       padding: 8px max(20px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
@@ -230,7 +230,10 @@
     }
 
     /* figures: ruled, big, and aligned with their labels */
-    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); gap: 20px 12px; }
+    /* four figures to a row, always. Fitted by width, a 1020px page made five
+       tracks and the total, which spans them all, kept the empty fifth open */
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 12px; }
+    @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .tile { min-width: 0; background: var(--panel); border-top: 2px solid var(--text); padding: 12px 0 0; }
     /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in an
        RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
@@ -321,7 +324,6 @@
       main { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
       footer { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
       #toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
-      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     /* header and tabs travel together, so the tab strip needs no magic offset */
@@ -373,13 +375,25 @@
     .st-4{color:var(--danger)}
     .btn.sm.on { --fill: var(--tint-strong); --edge: var(--tint-strong); --ring: var(--sand-vivid); color: var(--sand-vivid); }
     .orders { display: flex; flex-direction: column; margin-top: 16px; }
-    .order { border-top: 1px solid var(--border); padding: 16px 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    /* the amounts, the states and the actions each keep a column, so a list of
+       orders can be read down as well as across */
+    .order { border-top: 1px solid var(--border); padding: 16px 0; display: grid; gap: 8px 12px; align-items: center;
+      grid-template-columns: minmax(0, 1fr) 120px 112px 288px; }
     .order:first-child { border-top: 2px solid var(--text); }
-    .order .who { flex: 1; min-width: 180px; }
+    .order .who { min-width: 0; }
+    .order .status { justify-self: start; }
+    .order .todo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .order .who b { display: block; font-size: 16px; }
     .order .who > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
     .order .who .ic { width: 14px; height: 14px; color: var(--muted); }
     .order .amount { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    @media (max-width: 900px) {
+      .order { grid-template-columns: minmax(0, 1fr) auto; }
+      .order .who { grid-row: 1 / 3; }
+      .order .amount { align-self: end; justify-self: end; }
+      .order .status { grid-column: 2; align-self: start; justify-self: end; }
+      .order .todo { grid-column: 1 / -1; }
+    }
 
     /* social centre: a card that carries a block of copyable text. Only a
        handle or a path is set LTR-isolated — Arabic copy keeps the page's own
@@ -406,8 +420,6 @@
     .flow h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
     .flow .line { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap;
       padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-    .flow .line .ico { width: 36px; height: 36px; }
-    .flow .line .ico .ic { width: 24px; height: 24px; }
     .flow .src { font-weight: 800; }
     .flow .arrow, .flow .dst { color: var(--muted); }
     .flow .val { margin-inline-start: auto; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
@@ -1008,9 +1020,9 @@
     var p = position();
     el("pos-start").hidden = !!(p.portfolio.count || p.delivery.total);
     el("pos-tiles").innerHTML = tiles([
-      ["قيمة المحفظة (د.ك)", kwd(p.portfolio.value), ar(p.portfolio.count, "سهم", "سهمان", "أسهم"), "", "p-value"],
+      ["قيمة المحفظة (د.ك)", kwd(p.portfolio.value), ar(p.portfolio.count, "سهم", "سهمان", "أسهم", "سهم واحد"), "", "p-value"],
       ["ربح/خسارة المحفظة (د.ك)", signed(p.portfolio.pl), p.portfolio.pct.toFixed(1) + "%", tone(p.portfolio.pl), "p-pl"],
-      ["إيراد التوصيل (د.ك)", kwd(p.delivery.revenue), ar(p.delivery.delivered, "طلب مسلّم", "طلبان مسلّمان", "طلبات مسلّمة"), "", "p-revenue"],
+      ["إيراد التوصيل (د.ك)", kwd(p.delivery.revenue), ar(p.delivery.delivered, "طلب مسلّم", "طلبان مسلّمان", "طلبات مسلّمة", "طلب واحد مسلّم"), "", "p-revenue"],
       ["الطلبات قيد التنفيذ", p.delivery.active, "من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد"), "", "p-active"],
       ["إجمالي الموارد (د.ك)", kwd(p.netWorth), "المحفظة + الإيراد", "", "p-net"]
     ]);
@@ -1452,9 +1464,10 @@
       return '<div class="order"><div class="who"><b>' + esc(o.customer) +
         ' <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">' + esc(o.id) + "</span></b>" +
         "<span>" + ic("handset-s") + '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a> · " + ic("pin-s") + esc(o.address) + "</span>" +
-        "<span>" + ic("box-s") + esc(o.items) + (o.courier ? " · " + ic("delivery-s") + esc(o.courier) : "") + "</span></div>" +
+        (o.items || o.courier ? "<span>" + (o.items ? ic("box-s") + esc(o.items) : "") + (o.items && o.courier ? " · " : "") +
+          (o.courier ? ic("delivery-s") + esc(o.courier) : "") + "</span>" : "") + "</div>" +
         '<div class="amount">' + kwd(o.amount) + ' د.ك</div><span class="status st-' + o.status + '">' +
-        STATUSES[o.status] + "</span>" + adv + can + assign(o, cs) + "</div>";
+        STATUSES[o.status] + "</span>" + (adv ? '<div class="todo">' + adv + can + assign(o, cs) + "</div>" : "") + "</div>";
     }).join("");
     el("del-empty").style.display = list.length ? "none" : "block";
     el("del-empty").textContent = all.length ? "لا توجد طلبات بهذه الحالة." : "لا توجد طلبات بعد.";

@@ -79,11 +79,11 @@ portal, registration, plans or dashboard on the root page.
 
 Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 
-- `index.html` — the company site: services, work, how we work, contact. Links
-  into the products; carries no account UI. Built from **one shared vocabulary**
+- `index.html` — the company site: services, work, how we work, contact.
+  Carries no account UI. Built from **one shared vocabulary**
   — hero, `h2.section` + `.sub`, a `.grid` of uniform `.card`s with `.chip`s, plus
-  the first version's own components: wide `.product` rows for the systems the
-  company built, `ol.steps` for how we work, and the `.contact` bar.
+  the first version's own components: `ol.flow` for how we work, and the
+  `.channels` bar.
 - `nokhatha.html` — the النوخذة portal · `nizam.html` (the unified system: المركز المالي · صافي ·
   XBRL · التوصيل in four tabs over one data core, plus **التواصل** — the social
   media centre, a fifth tab that is a reference desk and not a publishing tool:
@@ -155,7 +155,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   the line above.
 - **There is no dark theme.** The site is white whatever the device prefers:
   no `prefers-color-scheme: dark` block anywhere and `color-scheme: light` on
-  `:root`. `theme-color` is the masthead brown `#6f3f1c` on every page so the
+  `:root`. `theme-color` is the masthead black `#000000` on every page so the
   browser chrome continues the bar — that is not a dark theme, and the page
   below the bar stays white. The suite fails if a dark override reappears.
 - **The company page's masthead is one row in three zones** (owner's request,
@@ -244,7 +244,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   and the counters — an Arabic-Indic ٢٤/٧ chip beside them is the same defect
   that once printed ١٢٬٠٠٠ next to 850 in one table. Pinned by the suite.
 - **Every number on the page is real and checkable.** The hero counters are the
-  four النوخذة units, the suite's own check count, zero dependencies, and 100%
+  four projects the company runs, the suite's own check count, zero dependencies, and 100%
   offline — no invented "projects completed", "happy clients" or "years of
   experience", and no testimonials or client logos the company cannot show. If
   a counter's underlying fact changes, change the counter (the suite pins the
@@ -254,7 +254,14 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   rest of the visitor's path in the suite's `journey` section. The public page
   carries no link to the admin console: it only opened a password box.
 - The project form asks for a name, a type and a message; the email is optional,
-  since the message arrives on WhatsApp.
+  since the message arrives on WhatsApp. The type starts at «لم أحدد بعد»: with
+  «موقع» already chosen, a visitor who never touched it was reported as wanting one.
+- **Look at a screen with records in it** (owner's request, «improve ux ui»,
+  2026-12-22; pinned by `ux_checks`). Empty screens hid all of these: a row of four
+  figures in a five-track grid, a break-even stock printed «+0.000», a bar labelled
+  «طلب» with no figure, chart words at 6.5px on a phone. A chart is drawn at the
+  width it is shown (`plotW()`), never drawn wide and scaled down. One icon tile
+  everywhere: 38px with a 22px mark.
 - The project form has **no server** and the CSP forbids `form-action`: a valid
   submission composes the message and hands it to WhatsApp, the same channel the
   bar below offers. It is JS-gated (`html.js .qwrap`) so a failed script leaves
@@ -382,7 +389,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 721 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 730 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

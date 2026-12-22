@@ -756,6 +756,7 @@ def browser_checks():
         colour_checks(br)
         edges_checks(br)
         app_checks(br)
+        ux_checks(br)
         font_checks(pg)
 
         check("runtime", "no uncaught JavaScript errors anywhere", not errs, " | ".join(errs[:3]))
@@ -1737,19 +1738,19 @@ def scan_checks(pg, br):
 # ───────────── النوخذة is free: one plan, no price, nothing to upgrade to
 def pricing_checks(pg):
     S = "pricing"
-    # The fleet cards' status chips are the cards' footers. A wrapped title
-    # used to push XBRL's chip 68px below its neighbours', inside cards that
+    # The fleet cards' «افتح» lines are the cards' footers. A wrapped title
+    # used to push XBRL's 68px below its neighbours', inside cards that
     # all end at the same height — the kind of raggedness only a rendered
     # screenshot shows, so it is measured here instead.
     pg.goto(f"{BASE}/nokhatha.html", wait_until="networkidle")
     pg.wait_for_timeout(300)
-    # only the chips on the screen that is actually showing — the portal is one
+    # only the ones on the screen that is actually showing — the portal is one
     # document with every view in it, and a hidden view measures 0
     tops = pg.eval_on_selector_all(
-        ".grid .card > .chip",
+        ".grid .card > .go",
         "cs => cs.map(c => c.getBoundingClientRect())"
         ".filter(r => r.height > 0).map(r => Math.round(r.top))")
-    check(S, "every fleet card's status chip sits on one baseline",
+    check(S, "every fleet card's way in sits on one baseline",
           len(tops) >= 4 and max(tops) - min(tops) <= 1, str(tops))
 
     pg.goto(f"{BASE}/nokhatha.html#/pricing", wait_until="networkidle")
@@ -3418,12 +3419,86 @@ def journey_checks(br):
           p.locator("a[href*='admin']").count() == 0)
     c.close()
 
+def ux_checks(br):
+    """What a pass over every screen with records in it turned up (owner's
+    request, «improve ux ui»). Each was visible on screen and failed nothing."""
+    S = "ux"
+    def open_at(w, url, seed=True):
+        c = br.new_context(viewport={"width": w, "height": 900}, locale="ar-KW", service_workers="block")
+        if seed:
+            c.add_init_script("""
+              localStorage.setItem('nokhatha-safi-v1', JSON.stringify([
+                {ticker: 'NBK', name: 'الوطني', qty: 1200, cost: 950, price: 1020},
+                {ticker: 'KFH', name: 'بيت التمويل', qty: 900, cost: 740, price: 740}]));
+              localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify([0, 1, 3, 4].map(i => (
+                {id: 'ORD-000' + (i + 1), customer: 'عميل', phone: '55550000', address: 'السالمية',
+                 items: i ? 'طلب' : '', amount: [5, 1240.5, 0, 38.25, 7][i], status: i, courier: ''}))));""")
+        p = c.new_page(); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200)
+        return c, p
+
+    c, p = open_at(390, "index.html", False)
+    count, label, cards = p.evaluate("""() => { const s = document.querySelector('.stat');
+      return [s.querySelector('.num').dataset.count, s.innerText, document.querySelectorAll('#own .proj').length]; }""")
+    check(S, "the first counter counts something the page shows",
+          int(count) == cards and "مشاريع" in label, f"{count} · {label!r} · {cards} projects")
+    check(S, "the form does not choose a project type for the visitor",
+          p.input_value("#q-type") == "لم أحدد بعد", p.input_value("#q-type"))
+    beside = p.evaluate("""() => [...document.querySelectorAll('#services summary')].filter(s => {
+      const h = s.querySelector('h3').getBoundingClientRect(), e = s.querySelector('small').getBoundingClientRect();
+      return e.top < h.bottom - 2 || Math.abs(e.right - h.right) > 1; }).length""")
+    check(S, "on a phone a service's English name sits under its Arabic one", beside == 0, f"{beside} beside it")
+    c.close()
+
+    c, p = open_at(1280, "nokhatha.html", False)
+    cards = p.evaluate("""() => [...document.querySelectorAll('#mcp-grid-home .card')].map(e =>
+      [e.getAttribute('href'), Math.round(e.querySelector('p').getBoundingClientRect().top)])""")
+    check(S, "each service on the portal opens its own tool",
+          [h for h, _ in cards] == [f"nizam.html#/{t}" for t in ("position", "safi", "delivery", "xbrl")], str(cards))
+    check(S, "the portal's four descriptions start on one line",
+          len(cards) == 4 and len({y for _, y in cards}) == 1, str([y for _, y in cards]))
+    c.close()
+
+    # the figures fill their row, and a list of orders reads down in columns
+    gaps, ragged = [], []
+    for w in (390, 768, 1280):
+        for tab in ("position", "safi", "delivery"):
+            c, p = open_at(w, f"nizam.html#/{tab}")
+            free = p.evaluate("""() => { const g = document.querySelector('.tab.on .tiles'), box = g.getBoundingClientRect();
+              const rows = {}; [...g.children].forEach(e => { const r = e.getBoundingClientRect();
+                rows[Math.round(r.top)] = Math.min(rows[Math.round(r.top)] ?? 1e9, r.left); });
+              return Object.values(rows).map(l => Math.round(l - box.left)); }""")
+            if not free or max(free) > 1: gaps.append(f"{w}px {tab} {free}")
+            if tab == "delivery":
+                cols = p.evaluate("""() => { const o = [...document.querySelectorAll('.order')];
+                  const at = (s, k) => new Set(o.map(e => Math.round(e.querySelector(s).getBoundingClientRect()[k]))).size;
+                  const end = innerWidth > 900 ? 'right' : 'left';
+                  return [o.length, at('.amount', end), at('.status', end),
+                          document.querySelectorAll('.who > span:not(:has(a))').length]; }""")
+                if cols != [4, 1, 1, 3]: ragged.append(f"{w}px {cols}")
+            c.close()
+    check(S, "a row of figures leaves no empty place", not gaps, " | ".join(gaps))
+    check(S, "amounts and states line up from order to order", not ragged, " | ".join(ragged))
+
+    # the console's charts, on a phone, with records in them
+    c, p = open_at(390, "admin.html")
+    p.fill('input[name="pass"]', "suite-pass-12345"); p.fill('input[name="confirm"]', "suite-pass-12345")
+    p.click("#gate-btn"); p.wait_for_selector("#charts svg", state="visible", timeout=15000)
+    words = p.evaluate("""() => [...document.querySelectorAll('#charts svg text')].map(t =>
+      [t.textContent, parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM().a])""")
+    small = [(t, round(px, 1)) for t, px in words if px < 11]
+    check(S, "the console's chart words are readable on a phone", len(words) > 10 and not small, str(small[:4]))
+    texts = [t for t, _ in words]
+    check(S, "a bar carries a figure, and break-even carries no sign",
+          "طلب" not in texts and texts.count("1") >= 4 and "0.000" in texts and "+0.000" not in texts, str(texts))
+    c.close()
+
+
 def app_checks(br):
     """The النوخذة screens wear the company page's look (owner's request,
     2026-12-22): drawn icons instead of emoji, and on a phone every column of a
     table on screen instead of clipped off its side."""
     S = "app"
-    emoji = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA]")
+    emoji = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA\u20D0-\u20FF]")
     for page in ("nokhatha.html", "nizam.html", "admin.html"):
         found = sorted(set(emoji.findall((ROOT / page).read_text())))
         check(S, f"{page}: no emoji, in the markup or in any message", not found, " ".join(found))

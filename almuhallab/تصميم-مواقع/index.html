@@ -262,7 +262,6 @@
     .row summary { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 0; cursor: pointer; list-style: none; }
     .row summary::-webkit-details-marker { display: none; }
     .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; line-height: 1.4; }
-    .row .no { color: var(--text); font-family: var(--mono); font-size: 16px; }
     .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .row[open] .chev { transform: rotate(90deg); }
@@ -343,6 +342,9 @@
       .base { flex-direction: column; gap: 12px; text-align: center; }
       .base > span:first-child { text-wrap: balance; }
       :target, section[id], h2.section[id], .row[id] { scroll-margin-top: 80px; }
+      .row summary { display: grid; grid-template-columns: auto 1fr auto; gap: 0 16px; }
+      .row summary .tile, .row summary .chev { grid-row: 1 / 3; }
+      .row summary small { grid-column: 2; grid-row: 2; text-align: right; line-height: 1.4; }
     }
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 128px; }
