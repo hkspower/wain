@@ -3,7 +3,7 @@
    background. */
 "use strict";
 
-var CACHE = "nokhatha-v47";
+var CACHE = "nokhatha-v48";
 var ASSETS = [
   "./",
   "index.html",
@@ -28,6 +28,7 @@ var ASSETS = [
   "fonts/cairo-500.woff2",
   "fonts/cairo-700.woff2",
   "fonts/cairo-800.woff2",
+  "fonts/cairo-latin.woff2",
 ];
 
 self.addEventListener("install", function (event) {

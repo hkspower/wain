@@ -53,8 +53,9 @@ def token(name: str) -> str:
 
 def font_faces() -> str:
     faces = re.findall(r"@font-face\s*\{[^}]*\}", HOME_CSS, re.S)
-    if len(faces) != 5:
-        sys.exit(f"expected 5 @font-face rules, found {len(faces)}")
+    # five Arabic weights, and the Latin variable file declared at each of the same five
+    if len(faces) != 10:
+        sys.exit(f"expected 10 @font-face rules, found {len(faces)}")
     # the bundle carries its own copy of the fonts, one directory up from
     # the cards, so a card opens correctly wherever the folder is put
     return "\n".join(f.replace("fonts/", "../fonts/") for f in faces)

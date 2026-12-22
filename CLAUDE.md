@@ -139,8 +139,13 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Contact channels are the real ones and must not be replaced with placeholders:
   واتساب `+965 6589 4110` · انستغرام `@almuhallab.code` · البريد
   `hello@almuhallab-code.com`.
-- Arabic is set in bundled **Cairo** (SIL OFL, `almuhallab/fonts/`, Arabic
-  subset, weights 400/500/700/800 — 500 also serves the 600 slot; 54 KB).
+- Arabic and Latin are both set in bundled **Cairo** (SIL OFL, `almuhallab/fonts/`).
+  The Arabic letters are an Arabic subset, one file per weight (400/500/700/800;
+  500 also serves the 600 slot). English letters and digits come from one variable
+  file, `cairo-latin.woff2` (wght 200–1000), declared at each weight. Each glyph is
+  drawn by the face whose `unicode-range` holds it, so the English on the page and
+  its numerals match the Arabic on every device. Each Latin rule shares its Arabic
+  partner's weight: a single 200–1000 rule lost the Arabic headings to DejaVu.
   Chosen at the owner's request for a modern face (2026-08-01) by rendering
   Cairo, Almarai, Readex Pro, Alexandria and IBM Plex Sans Arabic side by side
   in the page's own copy and looking at them. Plex is ruled out — that is the
@@ -374,7 +379,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 731 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 732 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

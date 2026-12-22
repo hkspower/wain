@@ -2178,8 +2178,9 @@ def preload_checks(pg):
               not missing, f"missing {missing} · has {links}")
         # and nothing is preloaded that the page never uses — an unused preload
         # is bytes fetched at the highest priority for nothing
+        # the Latin file is preloaded for every page: English and digits are on every screen
         spare = [h for h in links
-                 if not any(f"cairo-{w}.woff2" in h for w in used)]
+                 if "cairo-latin.woff2" not in h and not any(f"cairo-{w}.woff2" in h for w in used)]
         check(S, f"{page}: nothing is preloaded that it does not render",
               not spare, str(spare))
 
@@ -3452,7 +3453,13 @@ def font_checks(pg):
     check(S, "Arabic text resolves to the bundled face first",
           fam.strip().startswith('"Cairo"') or fam.strip().startswith("Cairo"), fam)
     faces = pg.evaluate("[...document.fonts].filter(f=>f.family==='Cairo').length")
-    check(S, "every declared weight is present", faces == 5, f"{faces} faces")
+    check(S, "every declared face is present (five Arabic weights, five Latin)",
+          faces == 10, f"{faces} faces")
+    # Latin letters and digits are drawn by the bundled face as well. A face loads
+    # only when text in its range is painted, so "loaded" means the English on the
+    # page is set in Cairo, not in whatever sans the device happens to have
+    latin = pg.evaluate("[...document.fonts].some(f=>f.family==='Cairo' && f.status==='loaded' && f.unicodeRange.startsWith('U+0'))")
+    check(S, "English letters and digits are set in the bundled face too", latin)
     # the CSP must permit the font, or it silently never paints
     csp = pg.evaluate("document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]').content")
     check(S, "CSP allows self-hosted fonts", "font-src 'self'" in csp)
@@ -3461,7 +3468,7 @@ def font_checks(pg):
         ? caches.open(ks[0]).then(c => c.keys().then(rs => rs.map(r => new URL(r.url).pathname)))
         : [])""")
     check(S, "fonts are precached for offline use",
-          sum(1 for p in cached if p.endswith(".woff2")) == 4,
+          sum(1 for p in cached if p.endswith(".woff2")) == 5,
           f"{sum(1 for p in cached if p.endswith('.woff2'))} cached")
 
 # ═══════════════════════════════════════════ run
