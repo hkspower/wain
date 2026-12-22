@@ -591,7 +591,9 @@ if (in_array($r, ['mfa_start', 'mfa_confirm', 'mfa_cancel'], true) && $method ==
             || !hash_equals(hash('sha256', (string)$current['password_hash']), $passwordFingerprint)) {
             throw new RuntimeException('setup_changed');
         }
-        $q = $db->prepare('update admin_users set totp_secret = ?, totp_enabled = 1, totp_last_step = ? where id = ? and totp_enabled = 0');
+        // A passcode set before the phone code existed is void once it is on: a browser that signed in with the password alone (before the
+        // code) holds a device cookie, and the passcode must not stand in for a second factor it never passed (review 2026-12-22).
+        $q = $db->prepare('update admin_users set totp_secret = ?, totp_enabled = 1, totp_last_step = ?, passcode_hash = null, passcode_failed = 0, passcode_locked_until = null where id = ? and totp_enabled = 0');
         $q->execute([$secret, $step, $admin['id']]);
         if ($q->rowCount() !== 1) throw new RuntimeException('setup_changed');
         store_recovery_replace($db, (int)$admin['id'], $codes);
@@ -3112,7 +3114,8 @@ if ($r === 'slides') {
 }
 
 if ($r === 'slide_save' && $method === 'POST') {
-    $b = store_body();
+    // A hero photo is up to STORE_HERO_MAX base64 characters inside the JSON: the default 1 MiB would refuse a valid photo (review 2026-12-22).
+    $b = store_body(STORE_HERO_MAX + 65536);
     $id = (int)($b['id'] ?? 0);
 
     // A slide with no photograph is a blank panel on the home page. The image
