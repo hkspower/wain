@@ -149,7 +149,7 @@ const DICTIONARY_GAPS = new Map([
   // «تالف» (damaged, from تلف "to be ruined") is ordinary Modern Standard Arabic and the
   // word of the returns page and the shop's own damaged-item reason. This build of
   // the dictionary lacks the participle and suggests تألف ("to be harmonious").
-  ['تالف', 'damaged — the active participle of تلف. returns.reasons.damaged: «تالف / به عيب»'],
+  ['تالف', 'damaged — the active participle of تلف. returns.reasons.damaged: «تالف أو فيه عيب»'],
   ['التالف', 'the damaged (item). returns.sub: «للمنتج التالف»'],
   ['تالفا', 'damaged, accusative (with its tanwin). returns.policy[1]: «تالفًا»'],
 ])

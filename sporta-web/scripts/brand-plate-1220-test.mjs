@@ -84,7 +84,7 @@ const read = (page) => page.evaluate(() => {
 
 const T = {
   en: { brand: 'BRAND', sold: 'SOLD BY', more: 'More from Vanquish', auth: 'Authentic · sold by Sporta', plate: 'Brand and seller' },
-  ar: { brand: 'العلامة التجارية', sold: 'البائع', more: 'المزيد من فانكويش', auth: 'أصلي · بيع سبورتا', plate: 'العلامة التجارية والبائع' },
+  ar: { brand: 'العلامة التجارية', sold: 'البائع', more: 'المزيد من فانكويش', auth: 'أصلي · يُباع من سبورتا', plate: 'العلامة التجارية والبائع' },
 }
 const up = (s) => s.toUpperCase()
 

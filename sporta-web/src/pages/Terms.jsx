@@ -47,7 +47,7 @@ const SECTIONS = [
     p: [{
       callout: true,
       en: 'Orders inside Kuwait are delivered the same day, with updates sent on WhatsApp. Delivery depends on the address details you give us — governorate, area, block, street and building — so please check them before paying.',
-      ar: 'الطلبات داخل الكويت تُوصَّل خلال ٢٤ ساعة، ورسوم التوصيل ١ د.ك لجميع مناطق الكويت، مع إرسال التحديثات عبر واتساب. ويعتمد التوصيل على بيانات العنوان التي تزوّدنا بها — المحافظة والمنطقة وقطعة وشارع وبناية — لذا تأكد منها قبل الدفع.',
+      ar: 'الطلبات داخل الكويت تُوصَّل خلال ٢٤ ساعة، ورسوم التوصيل ١ د.ك لجميع مناطق الكويت، مع إرسال التحديثات عبر واتساب. ويعتمد التوصيل على بيانات العنوان التي تزوّدنا بها — المحافظة والمنطقة والقطعة والشارع والبناية — لذا تأكد منها قبل الدفع.',
     }, {
       en: 'Online checkout covers Kuwait. For GCC and Middle East orders, message us on WhatsApp and we will arrange delivery and confirm the cost with you first.',
       ar: 'الدفع عبر الموقع متاح داخل الكويت. ولطلبات دول الخليج والشرق الأوسط راسلنا على واتساب لترتيب الشحن وتأكيد التكلفة معك مسبقًا.',
@@ -62,7 +62,7 @@ const SECTIONS = [
       ar: 'الاستبدال والإرجاع مجانيان خلال ١٤ يومًا من الاستلام. ويجب أن تكون القطعة غير ملبوسة وغير مغسولة وبحالتها الأصلية مع بقاء البطاقات. ابدأ الطلب من صفحة الإرجاع أو راسلنا على واتساب.',
     }, {
       en: 'Refunds are returned to the card or KNET account used to pay. For hygiene reasons, items such as socks cannot be returned once opened.',
-      ar: 'تُعاد المبالغ إلى نفس البطاقة أو حساب كي نت المستخدم في الدفع. ولأسباب صحية لا تُقبل إعادة أصناف مثل الجوارب بعد فتحها.',
+      ar: 'تُعاد المبالغ إلى البطاقة نفسها أو حساب كي نت المستخدم في الدفع. ولأسباب صحية لا تُقبل إعادة أصناف مثل الجوارب بعد فتحها.',
     }],
   },
   {

@@ -20,7 +20,7 @@ const SECTIONS = [
     }],
     list: [
       { en: 'Your name and mobile number', ar: 'الاسم ورقم الهاتف' },
-      { en: 'Your delivery address — governorate, area, block, street and building', ar: 'عنوان التوصيل — المحافظة والمنطقة وقطعة وشارع وبناية' },
+      { en: 'Your delivery address — governorate, area, block, street and building', ar: 'عنوان التوصيل — المحافظة والمنطقة والقطعة والشارع والبناية' },
       { en: 'What you ordered, the amount paid, and the payment reference the bank returns', ar: 'محتوى الطلب والمبلغ المدفوع والرقم المرجعي الذي يعيده البنك' },
     ],
   },
@@ -79,7 +79,7 @@ const SECTIONS = [
       ar: 'وسوم الحملات، لهذه الزيارة فقط. إذا وصلت من رابط إعلان، يُحفظ اسم الحملة في متصفحك حتى تغلق الصفحة، ويُحفظ مع طلبك لنعرف أي حملة جلبته. ومسودة طلبك في محادثة سبورتا AI تُحفظ بالطريقة نفسها. ولا يبقى شيء من ذلك بعد إغلاق الصفحة.',
     }, {
       en: 'Everything else stays in your own browser: your shopping bag, your wish list, your language, your light or dark setting, your checkout choices and your answer to the advertising question. A page sends to our server only what it needs to work, for example to price your bag or check stock, and your details reach us with your order. At checkout, “Remember these details on this device” is ticked by default: your name, phone number and address are then kept in your browser, so your next order is quicker. Untick it at any time; unticking removes what was kept. Clearing your browser data removes all of it.',
-      ar: 'وتبقى باقي البيانات داخل متصفحك: حقيبة التسوق وقائمة الرغبات واللغة وإعداد العرض الفاتح أو الداكن وخيارات الدفع وجوابك عن سؤال الإعلانات. ولا تُرسل صفحة إلينا إلا ما تحتاجه لتعمل، مثل حساب سعر حقيبتك أو التحقق من المخزون، وتصلنا بياناتك مع الطلب عند تأكيده. وفي الدفع يكون خيار «تذكّر هذه البيانات على هذا الجهاز» مفعّلًا افتراضيًا، فيُحفظ اسمك ورقم هاتفك وعنوانك في متصفحك لتكون طلبتك التالية أسرع. يمكنك إلغاء التحديد في أي وقت، وعندها تُحذف البيانات المحفوظة. ويزيل مسح بيانات المتصفح كل ذلك.',
+      ar: 'وتبقى باقي البيانات داخل متصفحك: سلة التسوق والمفضلة واللغة وإعداد العرض الفاتح أو الداكن وخيارات الدفع وجوابك عن سؤال الإعلانات. ولا تُرسل صفحة إلينا إلا ما تحتاجه لتعمل، مثل حساب سعر سلتك أو التحقق من المخزون، وتصلنا بياناتك مع الطلب عند تأكيده. وفي الدفع يكون خيار «تذكّر هذه البيانات على هذا الجهاز» مفعّلًا افتراضيًا، فيُحفظ اسمك ورقم هاتفك وعنوانك في متصفحك لتكون طلبتك التالية أسرع. يمكنك إلغاء التحديد في أي وقت، وعندها تُحذف البيانات المحفوظة. ويزيل مسح بيانات المتصفح كل ذلك.',
     }],
   },
   {
@@ -96,7 +96,7 @@ const SECTIONS = [
       ar: 'يُقدَّم الموقع بالكامل عبر HTTPS، فتكون بياناتك مشفّرة أثناء الإرسال. وتُحفظ بيانات الطلبات في قاعدة بيانات محكومة الصلاحيات، أما بيانات الدفع فهي لدى البنك لا لدينا.',
     }, {
       en: 'No system is perfect. If we ever become aware of a breach affecting your data, we will tell you.',
-      ar: 'ولا يوجد نظام كامل. وإذا علمنا بأي اختراق يمسّ بياناتك فسنُبلغك بذلك.',
+      ar: 'ولا يوجد نظام آمن بالكامل. وإذا علمنا بأي اختراق يمسّ بياناتك فسنُبلغك بذلك.',
     }],
   },
 ]

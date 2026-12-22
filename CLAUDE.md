@@ -2296,3 +2296,12 @@ React storefront build only (no add-on file, no API, no migration).
 - Order sheet: "Remove" and the error lines are the logo orange (they were the dark step on the dark ground). Menu row: the current page's tab is scrolled into view on a phone (all pages).
 - `test:assistant-reply` expectations moved to this layout. The Arabic welcome line has not been read by a native speaker. Known, not from this: `test:app-feel-1220` [C] at 390 px (2), `test:arabic` 2 (the rig's return window is 2 days).
 - Release when the owner says "deploy": `--only index.html,assets,sw.js`, plan first.
+
+## Session record (2026-12-22: Arabic wording, storefront) — built, NOT deployed
+
+- Owner: "make sporta improve arabic words". Storefront build only (`translations.js` ar block, `Privacy.jsx`, `Terms.jsx`, `Shop.jsx`, `Returns.jsx`, one block in `index.css`).
+- **The cart is «السلة» everywhere** (it was «الحقيبة» in the shop and «السلة» in the assistant; the shop sells bags). **Sold out is «نفدت الكمية» with a د** («نفذت» means "went through"). Also one word each for: total «الإجمالي», «كود الخصم», «رقم الهاتف», «الدور», «إتمام الطلب», and تسوّق / تتبّع with the shadda.
+- Lines that read as translated were rewritten (home tiles and slides, quick checkout, returns policy, coupon errors, footer). Facts were not changed: 14 days, 24-48 hours and "Summer Offers '24" are still the owner's open questions.
+- Display: letter-spacing is off for Arabic text (it pulled the joined letters apart), the discount box's placeholder uses the Arabic face, the returns phone example is isolated right to left, and no count is shown for zero items.
+- Not changed: the assistant's answers in `dropin/php-store` (API release) and the add-on messages that only the old compiled build shows (they still say «الحقيبة»; their suites test that capture). The new Arabic has not been read by a native speaker.
+- Release when the owner says "deploy": `--only index.html,assets,sw.js`, together with LAYOUT 1222.

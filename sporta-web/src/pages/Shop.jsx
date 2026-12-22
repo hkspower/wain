@@ -18,19 +18,19 @@ import { CATEGORY_PAGES, CATEGORY_NAV_LABEL } from '../lib/categoryPages'
 const CATEGORY_DESCRIPTIONS = {
   men: {
     en: "Men's sportswear from Sporta in Kuwait: training tops, hoodies, jackets and shorts. Delivery within 24 hours in Kuwait.",
-    ar: 'ملابس رياضية للرجال من سبورتا في الكويت: تيشيرتات تدريب، هوديز، جاكيتات وشورتات. التوصيل خلال 24 ساعة داخل الكويت.',
+    ar: 'ملابس رياضية للرجال من سبورتا في الكويت: تيشيرتات تدريب، هوديز، جاكيتات وشورتات. التوصيل خلال ٢٤ ساعة داخل الكويت.',
   },
   women: {
     en: "Women's activewear from Sporta in Kuwait: leggings, tops and jackets. Delivery within 24 hours in Kuwait.",
-    ar: 'ملابس رياضية للنساء من سبورتا في الكويت: ليقنز، بلوزات وجاكيتات. التوصيل خلال 24 ساعة داخل الكويت.',
+    ar: 'ملابس رياضية للنساء من سبورتا في الكويت: ليقنز وتوبات وجاكيتات. التوصيل خلال ٢٤ ساعة داخل الكويت.',
   },
   outerwear: {
     en: 'Hoodies and jackets from Sporta in Kuwait. Delivery within 24 hours in Kuwait.',
-    ar: 'هوديز وجواكيت من سبورتا في الكويت. التوصيل خلال 24 ساعة داخل الكويت.',
+    ar: 'هوديز وجواكيت من سبورتا في الكويت. التوصيل خلال ٢٤ ساعة داخل الكويت.',
   },
   accessories: {
     en: 'Gym and sports accessories from Sporta in Kuwait. Delivery within 24 hours in Kuwait.',
-    ar: 'إكسسوارات رياضية للصالة والتمارين من سبورتا في الكويت. التوصيل خلال 24 ساعة داخل الكويت.',
+    ar: 'إكسسوارات رياضية للصالة والتمارين من سبورتا في الكويت. التوصيل خلال ٢٤ ساعة داخل الكويت.',
   },
 }
 

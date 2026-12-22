@@ -165,7 +165,7 @@ export default function Returns() {
 
       {/* Selected items */}
       <h2 className="policy-h2 mb-4 text-xl font-extrabold">
-        {c.yourRequest} <span className="font-semibold text-slate-600">— {c.itemsCount(items.length)}</span>
+        {c.yourRequest}{items.length > 0 && <span className="font-semibold text-slate-600"> — {c.itemsCount(items.length)}</span>}
       </h2>
       {items.length === 0 ? (
         <p className="mb-10 rounded-3xl border border-black/10 bg-white p-6 text-center text-slate-700">{c.emptyReq}</p>

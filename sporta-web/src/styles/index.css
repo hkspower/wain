@@ -1151,6 +1151,13 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
   }
 }
 
+/* ==== ARABIC LETTERS JOIN 1222 (2026-12-22, owner: "make sporta improve arabic words") ====
+ * Letter-spacing pulls joined Arabic letters apart ("كـود الـخصم"), and the monospace face has no joined Arabic at all. The spaced
+ * capitals of the design are a Latin idea, so an Arabic page sets them with no spacing; a code in Latin letters keeps its own.
+ * Unlayered, because the tracking utilities are in Tailwind's layer. */
+[dir='rtl'] [class*='tracking-']:not(.font-mono) { letter-spacing: 0; }
+[dir='rtl'] .font-mono::placeholder { font-family: 'IBM Plex Sans Arabic', 'Plex Arabic Fallback', system-ui, sans-serif; }
+
 /* ==== AI COMPOSER 1222 (2026-12-22, owner: "improve sporta ai layout") ====
  * The question, the microphone and Send share one frame, so the caret's ring is drawn on the frame and not a second time on the
  * text area inside it. Unlayered, because the shop's own :focus-visible ring is. */
