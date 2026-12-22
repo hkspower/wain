@@ -460,7 +460,7 @@ export default function ProductDetail() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
-            <div className="flex items-center rounded-full border border-slate-300 bg-white">
+            <div className="flex items-center rounded-xl border border-slate-300 bg-white">
               <button className="tap flex min-h-11 min-w-11 items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty((q) => Math.max(1, q - 1))}><IconMinus size={16} /></button>
               <span className="w-10 text-center font-semibold" aria-live="polite">{qty}</span>
               <button className="tap flex min-h-11 min-w-11 items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty((q) => q + 1)}><IconPlus size={16} /></button>

@@ -240,7 +240,9 @@ p, li, dd, figcaption {
     gap: 0.5rem;
     height: 3rem;
     padding: 0 1.5rem;
-    border-radius: 9999px;
+    /* One control shape across the shop: the 12px radius the sizes, swatches and the product page's buy bar already use
+       (PRODUCT SHAPE 1119). The pill made the main buttons the only round controls on the page. */
+    border-radius: 0.75rem;
     font-weight: 700;
     font-size: 0.95rem;
     line-height: 1;
@@ -655,7 +657,7 @@ p, li, dd, figcaption {
   min-height: 52px;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
+  border-radius: 0.75rem;
   border: 0;
   background: #171a1e;
   color: #ff7b17;

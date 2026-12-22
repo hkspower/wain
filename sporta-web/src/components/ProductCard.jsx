@@ -145,7 +145,7 @@ export default function ProductCard({ product, priority = 0 }) {
             targets as the rest of the card; sits where the + sits. */}
         {qty > 0 && !soldOut && (
           <span
-            className="absolute bottom-2 end-2 flex h-11 items-center rounded-full bg-white/95 text-ink shadow-md backdrop-blur"
+            className="absolute bottom-2 end-2 flex h-11 items-center rounded-xl bg-white/95 text-ink shadow-md backdrop-blur"
             onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
           >
             <button
@@ -220,7 +220,7 @@ export default function ProductCard({ product, priority = 0 }) {
                         setAdded(true)
                         setTimeout(() => setAdded(false), 1200)
                       }}
-                      className="min-h-11 min-w-11 rounded-full border border-slate-300 px-3 text-sm font-bold text-ink transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:line-through"
+                      className="min-h-11 min-w-11 rounded-xl border border-slate-300 px-3 text-sm font-bold text-ink transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:line-through"
                     >
                       {s}
                     </button>
