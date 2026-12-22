@@ -25,6 +25,8 @@ declare(strict_types=1);
 if (is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-faq.php';
 // What a message asks when it asks several things, and what a short question means after the last answer (assistant-mind.php).
 if (is_file(__DIR__ . '/assistant-mind.php') && is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-mind.php';
+// Brands, materials, what a piece has, and pieces by what they are for (assistant-know.php).
+if (is_file(__DIR__ . '/assistant-know.php') && is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-know.php';
 
 // ---------------------------------------------------------------- normalising
 //
@@ -3912,6 +3914,19 @@ function assistant_recommend(PDO $db, array $cfg, string $message, bool $ar, int
 // exactly as it is saved in the shop's own language, and its fabric when one is recorded. A product with no text says so
 // and points to WhatsApp; nothing is written by the assistant. Returns [reply, data] or null when the message is not
 // a question about one product.
+/** Does the message carry the whole name of one product, its colour included ("Cloudsoft Leggings — Navy")? */
+function assistant_names_one_product(PDO $db, string $message): bool
+{
+    $low = mb_strtolower($message);
+    foreach ((assistant_catalogue($db)['rows'] ?? []) as $p) {
+        foreach (['name_en', 'name_ar'] as $k) {
+            $full = mb_strtolower(trim((string) $p[$k]));
+            if (mb_strlen($full) >= 4 && preg_match('/\s[—–-]\s/u', $full) === 1 && mb_strpos($low, $full) !== false) return true;
+        }
+    }
+    return false;
+}
+
 function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
 {
     $low = mb_strtolower($message);
@@ -3938,6 +3953,9 @@ function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
     if ($best === null) return null;
     $desc = trim((string) ($ar ? $best['desc_ar'] : $best['desc_en']));
     $fabric = trim((string) (assistant_card_fabric_text($best['fabric'] ?? null, $ar) ?? ''));
+    // What its product page says besides the owner's text: the fabric and the features of its line (assistant-know.php).
+    $page = function_exists('assistant_know_piece') ? assistant_know_piece($best) : ['fabric' => null, 'features' => []];
+    if ($fabric === '') $fabric = (string) ($page['fabric'][$ar ? 1 : 0] ?? '');
     $name = $ar ? $best['name_ar'] : $best['name_en'];
     if ($desc === '' && $fabric === '') {
         $reply = $ar
@@ -3947,6 +3965,7 @@ function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
         $lines = [];
         if ($desc !== '') $lines[] = $desc;
         if ($fabric !== '') $lines[] = ($ar ? 'القماش: ' : 'Fabric: ') . $fabric;
+        foreach ($page['features'] as $f) $lines[] = '• ' . $f[$ar ? 1 : 0];
         $reply = implode("\n", $lines);
     }
     return [$reply, assistant_products_payload($db, [$best], $ar)];
@@ -4055,7 +4074,9 @@ function assistant_products_payload(PDO $db, array $rows, bool $ar): array
                 'image'     => assistant_card_image($p),
                 'url'       => '/product/' . $p['slug'],
                 'desc'      => assistant_card_text($ar ? ($p['desc_ar'] ?? '') : ($p['desc_en'] ?? ''), 240),
-                'fabric'    => assistant_card_fabric_text($p['fabric'] ?? null, $ar),
+                // …and, when the owner has not written one, the fabric line the product page itself shows (assistant-know.php).
+                'fabric'    => assistant_card_fabric_text($p['fabric'] ?? null, $ar)
+                                 ?? (function_exists('assistant_know_card_fabric') ? assistant_know_card_fabric($p, $ar) : null),
                 'brand'     => assistant_card_text((string) ($ar ? ($p['brand_ar'] ?? '') : ($p['brand_en'] ?? '')), 60),
                 'sizes'     => assistant_card_sizes($p['_sizes'] ?? []),
                 // Whether it needs a size chosen first. A garment with per-size
@@ -5474,13 +5495,14 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mi
     if (!function_exists('assistant_mind_parts') || assistant_is_off($cfg)) return assistant_answer_one($db, $cfg, $message, $lang);
     $ar = $lang === 'ar';
     $note = assistant_mind_about($about);
-    $read = assistant_redact($message);
+    // «كلمني عن الماركة» is "tell me about it"; «كلمني» alone is "call me". The first is spelled so that nothing reads the second in it.
+    $read = preg_replace('/(?<!\p{L})كلم(?:ني|يني|نا|ونا)\s+عن(?=\s)/u', 'قول لي عن', assistant_redact($message)) ?? assistant_redact($message);
     $skip = 0;
     $looking = $read;
     $out = null;
     $parts = assistant_mind_parts($read);
     if ($parts) {
-        $out = assistant_answer_parts($db, $cfg, $parts, $lang);
+        $out = assistant_answer_parts($db, $cfg, $parts, $lang, assistant_route($read)[0]);
         if ($out !== null) { $looking = $out['looking'] ?? $read; unset($out['looking']); }
     }
     if ($out === null) {
@@ -5491,18 +5513,36 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mi
             $try = assistant_answer_one($db, $cfg, $follow['text'], $lang, $follow['skip'], true);
             $items = ($try['data']['kind'] ?? '') === 'products' ? $try['data']['items'] : [];
             if ($follow['ask'] !== null && $items) {
-                // A question about the pieces on the screen: when the last answer was one piece, that one.
+                // A question about the pieces on the screen: when the last answer was one piece, that one; "the second one" is the second.
                 if ($note['n'] === 1) $items = array_values(array_filter($items, fn ($p) => ($p['name'] ?? '') === $note['i'])) ?: $items;
-                $said = assistant_mind_say($follow['ask'], $items, $ar);
+                $nth = $follow['nth'] ?? null;
+                $one = $nth === null ? null : ($items[$nth < 0 ? count($items) - 1 : $nth] ?? null);
+                if ($one !== null) $items = [$one];
+                if ($one !== null && $follow['ask'] === 'about' && (string) ($one['brand'] ?? '') !== '' && assistant_route($note['i'])[1] === 'brands') {
+                    // "tell me about the second one" after the list of brands: the brand, not the piece that stands for it.
+                    $read = ($ar ? 'قول لي عن ' : 'tell me about ') . $one['brand'];
+                    $looking = $read;
+                    $said = '';
+                } elseif ($follow['ask'] === 'with') {
+                    // What goes with it is a question of its own once the piece has its name.
+                    $read = ($ar ? 'شنو يمشي مع ' : 'what goes with ') . trim((string) preg_replace('/\s+[—–-]\s+/u', ' ', (string) ($items[0]['name'] ?? '')));
+                    $looking = $read;
+                    $said = '';
+                } else {
+                    $said = in_array($follow['ask'], ['price', 'sizes'], true) ? assistant_mind_say($follow['ask'], $items, $ar)
+                        : assistant_know_say($db, $cfg, $follow['ask'], array_column($items, 'slug'), $read, $ar);
+                }
                 if ($said !== '') {
-                    $out = ['intent' => 'search', 'reply' => $said, 'data' => ['kind' => 'products', 'items' => $items, 'more' => $try['data']['more'] ?? 0], 'source' => 'shop'];
-                    $looking = $follow['note'];
-                    $skip = $follow['skip'];
+                    $out = ['intent' => 'search', 'reply' => $said, 'data' => ['kind' => 'products', 'items' => $items, 'more' => $one !== null || $note['n'] === 1 ? 0 : ($try['data']['more'] ?? 0)], 'source' => 'shop'];
+                    // One piece picked out of several is what is talked about from here on.
+                    $looking = $one !== null ? (string) $one['name'] : $follow['note'];
+                    $skip = $one !== null ? 0 : $follow['skip'];
                 }
             } elseif ($follow['ask'] === null && ($follow['skip'] > 0 || $try['data'] || $try['intent'] !== 'search')) {
                 $read = $follow['text'];
                 $skip = $follow['skip'];
                 $looking = $follow['note'];
+                $cfg['_again'] = $skip === 0 && $follow['note'] === $follow['text'];      // the same need, narrowed: its advice is not said twice
             } elseif ($follow['ask'] === null && $follow['note'] === $follow['text'] && assistant_mind_words($follow['text'])) {
                 // "in purple" after "shorts under 5": no piece is both. What the message finds alone is shown, and said to be that.
                 $out = assistant_answer_one($db, $cfg, $read, $lang);
@@ -5515,24 +5555,31 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mi
         $out ??= assistant_answer_one($db, $cfg, $read, $lang, $skip);
     }
     $out['about'] = assistant_mind_note($note, $out, $looking, $skip);
-    $out['next'] = assistant_mind_next($out, $ar);
+    $out['next'] ??= assistant_mind_next($out, $ar);
     return $out;
 }
 
 /** An answer to each of the questions of one message, one paragraph each; null when fewer than two of them have one. */
-function assistant_answer_parts(PDO $db, array $cfg, array $parts, string $lang): ?array
+function assistant_answer_parts(PDO $db, array $cfg, array $parts, string $lang, ?string $whole = null): ?array
 {
     $texts = [];
     $data = null;
-    $intent = null;
+    $intent = null;       // the first part's, unless the message as a whole has one that is not a search
+    if (!in_array($whole, ['search', 'info', 'greeting', 'chat', null], true)) $intent = $whole;
     $looking = null;
     foreach ($parts as $p) {
         $a = assistant_answer_one($db, $cfg, $p['text'], $lang, 0, true);
-        if (in_array($p['subject'], ['search', 'recommend'], true) && !$a['data']) continue;   // nothing was found for it: no paragraph
+        if (assistant_mind_shows($p['subject']) && !$a['data']) continue;                      // nothing was found for it: no paragraph
         $r = trim((string) $a['reply']);
         foreach ($texts as $had) if ($r === '' || str_contains($had, $r)) continue 2;
         $texts[] = $r;
         if ($data === null && $a['data']) { $data = $a['data']; $looking = $p['text']; }
+        elseif (($data['kind'] ?? '') === 'products' && ($a['data']['kind'] ?? '') === 'products') {
+            // Two parts that both found pieces: some of each, and no "more", because more of which would not be plain.
+            $had = array_column($data['items'], 'slug');
+            $new = array_values(array_filter($a['data']['items'], fn ($x) => !in_array($x['slug'], $had, true)));
+            if ($new) $data = ['kind' => 'products', 'items' => array_merge(array_slice($data['items'], 0, 2), array_slice($new, 0, 2)), 'more' => 0];
+        }
         $intent ??= $a['intent'];
     }
     // `looking`: the part that found the pieces, for the note (only that much of the message is something to look for).
@@ -5562,6 +5609,7 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     $reply = null;
     $data = null;
     $missed = false;
+    $next = null;       // the questions to offer after this answer, when it has its own (assistant-know.php)
     // RETURNS AND EXCHANGES, CHECKED FROM CHAT (assistant_return_check): a return or exchange question that names an order or a phone
     // is answered from the verified lookup, before the policy answers below. With neither named, those answers stand as they were.
     $returnsTopic = false;
@@ -5600,6 +5648,17 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     // stays a hello, while «عندكم شي للبنات؟» is the women's shelf.
     // A TOPIC OF THE KNOWLEDGE LAYER is answered there, from the owner's settings, whatever the intent it kept
     // (assistant-faq.php). [reply, data, missed]: `missed` keeps the shop told about a brand it does not carry.
+    // BRANDS, MATERIALS, FEATURES AND NEEDS (assistant-know.php). A product named with its colour keeps its own text, below.
+    if ($reply === null && function_exists('assistant_know_answer') && !assistant_names_one_product($db, $message)) {
+        $know = assistant_know_answer($db, $cfg, $message, $intent, $topic, $ar, $skip);
+        if ($know !== null) {
+            $reply = $know['reply'];
+            $data = $know['data'];
+            $missed = $know['missed'];
+            $intent = $know['intent'];
+            $next = $know['next'];
+        }
+    }
     // A NAMED PRODUCT's own text comes before the generic topics, but only for an info or search question, and only when the topic
     // is about the product itself (fabric, features, description). Never a policy, an order or a complaint (review of 2026-12-03).
     if ($reply === null && ($intent === 'info' || $intent === 'search') && ($topic === null || in_array($topic, ['fabric', 'features', 'description'], true))) {
@@ -5618,7 +5677,12 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     }
     if ($reply === null && $intent === 'greeting') {
         $rest = assistant_after_greeting(assistant_normalise($message));
-        if (preg_match('/[\p{L}\p{N}]{2,}/u', $rest) && (assistant_greeting_asks($db, $rest) || assistant_greeting_question($rest))) {
+        // «هلا، ابي شي للجيم»: what the hello leaves may be a need or a brand, and that has its own answer.
+        $know = preg_match('/[\p{L}\p{N}]{2,}/u', $rest) && function_exists('assistant_know_answer')
+            ? assistant_know_answer($db, $cfg, $rest, 'search', null, $ar, $skip) : null;
+        if ($know !== null) {
+            [$reply, $data, $missed, $intent, $next] = [$know['reply'], $know['data'], $know['missed'], $know['intent'], $know['next']];
+        } elseif (preg_match('/[\p{L}\p{N}]{2,}/u', $rest) && (assistant_greeting_asks($db, $rest) || assistant_greeting_question($rest))) {
             [$reply, $data, $missed] = assistant_search($db, $cfg, $rest, $ar);
             $intent = 'search';
         }
@@ -5645,6 +5709,11 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
                 if (!$data && function_exists('assistant_faq_other_section') && $reply === assistant_canned($cfg, 'no_idea', $ar)) {
                     $o = assistant_faq_other_section($db, $cfg, $message, $ar);
                     if ($o !== null) { [$reply, $data] = $o; $missed = false; }
+                }
+                // NOTHING FOUND because the shop has none of that kind of garment today: said, with what it has.
+                if (!$data && function_exists('assistant_know_none_of') && $reply === assistant_canned($cfg, 'no_idea', $ar)) {
+                    $none = assistant_know_none_of($db, $message, $ar);
+                    if ($none !== null) [$reply, $data] = $none;
                 }
                 if (!$data && function_exists('assistant_faq_is_question')
                     && $reply === assistant_canned($cfg, 'no_idea', $ar) && assistant_faq_is_question($message)) {
@@ -5715,6 +5784,7 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
 
     $out = ['intent' => $intent, 'reply' => $final, 'data' => $data,
             'source' => $better === null ? 'shop' : 'shop+ai'];
+    if ($next) $out['next'] = $next;
 
     // The signature, not the audio. Speech is a second request the visitor
     // makes only if they press the speaker — synthesising every answer aloud

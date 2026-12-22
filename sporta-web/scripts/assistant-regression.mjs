@@ -2353,6 +2353,76 @@ how long are the sleeves on the define jacket
 شنو المقاسات
 `
 
+// ANSWERED BETTER SINCE 2026-12-22 (assistant-know.php: brands, materials, features, needs). These messages used to be right with four
+// cards and "Here is what I found"; now they are answered: which leggings have the high waist, what the T-shirt is made of, pieces
+// picked for the gym with the reason. `# <kind>` is what assistant_know_last() must say; the old answer is still accepted, so a
+// version without that file is judged as before. Read one by one before each was added here.
+const KNOW = `
+# feature:waist
+high waisted leggings
+high waist leggings
+ليقنز خصر عالي
+# feature:pockets
+leggings with pockets
+ليقنز بجيوب
+does the jacket have pockets?
+is there a phone pocket in the leggings
+# feature:light
+lightweight jacket
+جاكيت خفيف
+# feature:breath
+breathable shorts
+# feature:soft
+soft
+# feature:water
+is the jacket waterproof?
+# feature:sheer
+which leggings are squat proof
+# feature:zip
+do you have a jacket with a zipper
+# material
+cotton t-shirt
+تيشيرت قطن
+# need:gym
+gym outfit for women
+gym clothes
+gym clothing
+ملابس تمارين
+gym wear for women
+ابي شي للجيم
+ملابس جيم
+workout clothes
+recommend something for gym
+something for the gym for men
+ابي شي يناسب الجيم للبنات
+what do you suggest for the gym
+# need:swim
+swimsuit
+swimwear for women
+# gift
+ابي اطلب هدية لغيري
+ابي هدية لزوجي
+gift for my husband
+gift ideas
+ابي هدية
+gift for my sister
+هدية لاختي
+# set
+do you have matching top and leggings
+top and leggings set
+# not_of
+sculpt shorts
+cloudsoft shorts
+`
+const KNOWN = new Map()
+{
+  let kind = ''
+  for (const line of KNOW.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    if (line.startsWith('# ')) kind = `know:${line.slice(2)}`
+    else KNOWN.set(line, kind)
+  }
+}
+
 export function parseCorpus(text = TEXT + '\n' + KNOWLEDGE) {
   const out = []
   const seen = new Map()
@@ -2430,11 +2500,16 @@ try {
   foreach ($in['sql'] as $s) $db->exec($s);
   foreach ($in['msgs'] as [$m, $l]) {
     try {
+      if (function_exists('assistant_know_last')) assistant_know_last(null, true);
       $a = assistant_answer($db, $cfg, $m, $l);
+      // …and so does the file that answers about brands, materials and needs (assistant-know.php).
+      $know = function_exists('assistant_know_last') ? assistant_know_last() : null;
       // An answer of the knowledge layer (assistant-faq.php) is built from settings and from the message, so it is
       // in no table to map back through: the layer says which topic it answered.
       $faq = function_exists('assistant_faq_last') ? assistant_faq_last() : null;
-      $out[] = [$a['intent'], $faq !== null ? [$faq] : ($map[$a['reply']] ?? ['?']), mb_substr((string) $a['reply'], 0, 70), count($a['data']['items'] ?? [])];
+      $keys = $faq !== null ? [$faq] : ($map[$a['reply']] ?? ['?']);
+      if ($know !== null) $keys = array_values(array_unique(array_merge(['know:' . $know], $keys)));
+      $out[] = [$a['intent'], $keys, mb_substr((string) $a['reply'], 0, 70), count($a['data']['items'] ?? [])];
     } catch (Throwable $e) {
       $out[] = ['error', ['?'], mb_substr($e->getMessage(), 0, 70), 0];
     }
@@ -2459,7 +2534,7 @@ async function answersOf(file, corpus) {
   return done
 }
 
-const matches = (c, got) => !!got && c.alts.some((a) => a.intent === got[0] && a.keys.some((k) => k === '*' || got[1].includes(k)))
+const matches = (c, got) => !!got && ((KNOWN.has(c.msg) && got[1].includes(KNOWN.get(c.msg))) || c.alts.some((a) => a.intent === got[0] && a.keys.some((k) => k === '*' || got[1].includes(k))))
 const show = (got) => (got ? `${got[0]}/${got[1].join('|')}` : '—')
 
 // Runs the corpus through every version and reports. `is` is the caller's
@@ -2535,6 +2610,8 @@ export async function runRegression({ is, log = console.log, table = true } = {}
   }
 
   if (is) {
+    const lost = [...KNOWN.keys()].filter((m) => !corpus.some((c) => c.msg === m))
+    is(lost.length === 0, 'every message listed as answered better is in the corpus', lost.join(' | '))
     is(size.all >= 600, `the corpus holds at least 600 messages`, String(size.all))
     is(revMisses.length === 0, 'every message a reviewer named gets the answer it should',
        revMisses.length ? revMisses.map((r) => `«${r.msg}» -> ${r.got} (${r.reply.slice(0, 30)})`).join(' | ') : `${size.rev} of ${size.rev}`)

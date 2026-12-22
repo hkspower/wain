@@ -87,7 +87,7 @@ const canned = (key, ar, cfg = WIN14) => php(`require ${JSON.stringify(AP)}; $in
 // How many fixed sentences the warmer buys per language. Read from the PHP,
 // asserted against the number written here, so adding a line is a decision
 // this file notices (and the warmer's "N of 2N warm" moves with it).
-const CANNED = 52 // one per assistant_canned_keys() entry, per language (need_item added: a colour asked with no item; invoice: where to open one; stage_refunded and stage_voided: the two payment states refunds.mysql.sql made real)
+const CANNED = 55 // one per assistant_canned_keys() entry, per language (need_item added: a colour asked with no item; invoice: where to open one; stage_refunded and stage_voided: the two payment states refunds.mysql.sql made real; found_more, found_apart and no_more: the three sentences of "show me more")
 const routes = (msgs) => php(`require ${JSON.stringify(AP)};
   echo json_encode(array_map('assistant_route', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, msgs)
 
@@ -558,7 +558,8 @@ head('search reads the catalogue the way a shopper means it')
   // But a request that is ONLY "sportswear" words is a request for the shelf.
   const GEN = [['gym clothes', 'en'], ['sportswear', 'en'], ['ملابس رياضية', 'ar'], ['sporting goods', 'en'], ['ملابس رياضية للبالغين', 'ar']]
   const GE = await answersIn([], GEN)
-  GEN.forEach(([q], i) => is(slugs(GE[i]).length > 0 && /picks from our range|مختارات من تشكيلتنا/.test(GE[i].reply),
+  // ("gym clothes" says what they are for since assistant-know.php; "sportswear" says nothing narrower and is still the shelf.)
+  GEN.forEach(([q], i) => is(slugs(GE[i]).length > 0 && /picks from our range|مختارات من تشكيلتنا|For the gym you want pieces/.test(GE[i].reply),
     `"${q}" is answered with the shelf, not "we do not carry that"`, GE[i].reply.slice(0, 40)))
 
   // Budgets and "cheapest", priced the way checkout prices.
@@ -704,7 +705,7 @@ head('search: exact colours first, hoodies carried, "not carried" means it')
   // "taupe" led with the two Coffee Brown pieces; the three called Taupe lead now.
   is(slugs(A.taupe).slice(0, 3).every((x) => x.includes('taupe')), '"taupe" leads with the three Taupe pieces', slugs(A.taupe).join(','))
   is(slugs(A.coffee).slice(0, 2).every((x) => x.includes('coffee')), '"coffee" leads with the Coffee Brown pieces', slugs(A.coffee).join(','))
-  is(slugs(A.soft).length > 0 && slugs(A.soft).every((x) => x.startsWith('cloudsoft-')), '"soft" finds the Cloudsoft line again', slugs(A.soft).join(','))
+  is(slugs(A.soft).slice(0, 3).length === 3 && slugs(A.soft).slice(0, 3).every((x) => x.startsWith('cloudsoft-')) && /buttery-soft/.test(A.soft.reply), '"soft" leads with the Cloudsoft line, and says why', slugs(A.soft).join(','))
   // Sporta Outlet / «سبورتا أوتلت» is a category: they are carried.
   for (const q of ['هودي', 'عندكم هودي؟', 'hoodies', 'do you have hoodies', 'هوديز']) {
     is(A[q].intent === 'search' && slugs(A[q]).length > 0 && (A[q].data.items.every((p) => p.category === 'outerwear'))
@@ -1257,8 +1258,9 @@ head('round three: checkout, the site and the courier reach a person, with the r
   CHECKOUT_R3.forEach(([q], i) => is(C[i].intent === 'contact' && /WhatsApp us on \+965 22091914 with the items and sizes you want|واكتب لنا القطع والمقاسات/.test(C[i].reply),
     `"${q}" -> a person, with what to send`, `${C[i].intent} ${C[i].reply.slice(0, 40)}`))
   const [how, howAr] = C.slice(CHECKOUT_R3.length)
-  is(how.intent === 'checkout' && /^Add the pieces you want to your bag/.test(how.reply) && howAr.intent === 'checkout' && /^أضف القطع/.test(howAr.reply),
-     '"how do I place an order" / «كيف اطلب» is told how, in two verbs and no button name', `${how.reply} / ${howAr.reply}`)
+  is(how.intent === 'checkout' && /^Open a piece, choose its size and add it to your bag\. .*You do not need an account\.$/.test(how.reply)
+     && howAr.intent === 'checkout' && /^افتح القطعة واختر مقاسها وأضفها للسلة\. .*ما تحتاج حساب\.$/.test(howAr.reply),
+     '"how do I place an order" / «كيف اطلب» is told every step, and no button name', `${how.reply} / ${howAr.reply}`)
   const S = await answersIn([], SITE_R3)
   SITE_R3.forEach(([q], i) => is(S[i].intent === 'contact' && /screenshot|صورة للشاشة/.test(S[i].reply) && !/what arrived|وصلتك/.test(S[i].reply),
     `"${q}" -> a person, asked for a screenshot — not a photo of a parcel`, S[i].reply.slice(0, 50)))
@@ -1956,7 +1958,10 @@ head('delivery and payment answers follow the checkout settings')
   const list = cc.methods.map((m) => en[m])
   const want = 'At checkout you can pay ' + (list.length > 1 ? list.slice(0, -1).join(', ') + ' or ' : '') + list[list.length - 1] + '.'
   const pay = await ask('how do I pay')
-  is(pay.body?.intent === 'payment' && pay.body?.reply === want, 'the payment answer names exactly the methods checkout offers', pay.body?.reply)
+  // Then what happens with each method on offer, and with no other (2026-12-22, "make sporta ai full response").
+  const HOW = { knet: " With KNET you pay by card on the bank's page before the order is confirmed.", cod: ' Cash is paid to the courier when the order arrives.' }
+  const how = (methods) => methods.map((m) => HOW[m] ?? '').join('')
+  is(pay.body?.intent === 'payment' && pay.body?.reply === want + how(cc.methods), 'the payment answer names exactly the methods checkout offers, and how each is paid', pay.body?.reply)
   const visa = await ask('do you take visa')
   is(visa.body?.intent === 'payment' && visa.body?.reply.endsWith(want) && /^(?:Card payment on the site is by KNET|No, paying by Visa)/.test(visa.body?.reply ?? ''),
      '"do you take visa" gets a yes or a no, then the same true list', visa.body?.reply)
@@ -1966,11 +1971,13 @@ head('delivery and payment answers follow the checkout settings')
   const VOICE_CFG = { tts_key: 'k', tts_voice_id: 'v' }
   const off = "update settings set value = json_set(value, '$.tpay', false) where name = 'checkout'"
   const [p1, p1ar] = await answersIn([off], [['how do I pay', 'en'], ['كيف أدفع؟', 'ar']], VOICE_CFG)
-  is(p1.reply === 'At checkout you can pay by KNET or cash on delivery.', 'a method switched off is not offered', p1.reply)
-  is(p1ar.reply === 'عند إتمام الطلب تقدر تدفع بكي نت أو نقدًا عند الاستلام.', 'in Arabic either', p1ar.reply)
+  is(p1.reply === 'At checkout you can pay by KNET or cash on delivery.' + how(['knet', 'cod']), 'a method switched off is not offered', p1.reply)
+  is(p1ar.reply === 'عند إتمام الطلب تقدر تدفع بكي نت أو نقدًا عند الاستلام. مع كي نت تدفع ببطاقتك في صفحة البنك قبل تأكيد الطلب. والنقد تدفعه للمندوب لما يوصلك الطلب.', 'in Arabic either', p1ar.reply)
+  const [cash] = await answersIn(["update settings set value = json_set(value, '$.tpay', false, '$.knet', false) where name = 'checkout'"], [['how do I pay', 'en']])
+  is(cash.reply === 'At checkout you can pay cash on delivery.' + how(['cod']) && !/KNET|bank/.test(cash.reply), 'with cash only, not a word about a card', cash.reply)
   is(typeof p1.speak === 'string', 'and the answer built from the settings is still signed for speech')
   const [p2] = await answersIn(["delete from settings where name = 'checkout'"], [['how do I pay', 'en']])
-  is(p2.reply === want, 'with no settings row, the defaults are what checkout offers', p2.reply)
+  is(p2.reply === want + how(cc.methods), 'with no settings row, the defaults are what checkout offers', p2.reply)
   const none = "update settings set value = json_set(value, '$.knet', false, '$.tpay', false, '$.cod', false) where name = 'checkout'"
   const [p3] = await answersIn([none], [['how do I pay', 'en']])
   is(p3.reply.startsWith('Payment is not available on the site right now.') && /WhatsApp/.test(p3.reply),
@@ -2124,8 +2131,12 @@ head('the answer keeps the shape the live widget reads')
   const CARD = [...ITEM, 'brand', 'desc', 'fabric', 'image', 'list_price_kwd', 'sizes', 'url']
   const s = await ask('do you have white t-shirts')
   is(['data', 'intent', 'reply', 'source'].every((k) => k in (s.body ?? {})) &&
-     Object.keys(s.body ?? {}).every((k) => ['data', 'intent', 'reply', 'source', 'speak'].includes(k)),
-     'the same top-level fields, no new ones', Object.keys(s.body ?? {}).join(','))
+     // `about` (what this answer was about, handed back with the next question) and `next` (questions to offer) came on 2026-12-22;
+     // a widget that does not read them shows the answer as before.
+     Object.keys(s.body ?? {}).every((k) => ['data', 'intent', 'reply', 'source', 'speak', 'about', 'next'].includes(k)),
+     'the same top-level fields, and only the two known new ones', Object.keys(s.body ?? {}).join(','))
+  is(Object.keys(s.body?.about ?? {}).sort().join(',') === 'i,l,n,p,t' && Array.isArray(s.body?.next) && s.body.next.length <= 3 && s.body.next.every((q) => typeof q === 'string' && q.length <= 60),
+     'the note is five small values and the next questions are at most three short sentences', JSON.stringify([s.body?.about, s.body?.next]))
   is(s.body?.data?.kind === 'products' && s.body.data.items.every((p) => ITEM.every((k) => k in p) && Object.keys(p).every((k) => CARD.includes(k))),
      'and each product card has the fields it had, and only the shop\'s own card fields besides', Object.keys(s.body?.data?.items?.[0] ?? {}).sort().join())
   is(s.body.data.items.every((p) => typeof p.price === 'string' && typeof p.price_kwd === 'number' && typeof p.sale === 'boolean'),
