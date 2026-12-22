@@ -17,5 +17,16 @@ for (const r of list.slice(0, 40)) { const img = r.image || `/images/products/${
 console.log('original photos status', [...new Set(origs.map((o) => o[1]))].join(','), 'largest', origMax, 'avg', Math.round(origs.reduce((a, o) => a + o[2], 0) / origs.length))
 const sample = origs.slice(0, 3).map((o) => o.join(' ')).join(' | ')
 console.log('sample', sample)
-const cp = await get('/images/products/responsive/' + (vt.split('\n')[0].split(/\s+/)[0] || 'x') + '-320.webp', 'HEAD')
-console.log('one copy -320', cp.status, cp.headers.get('content-type'), cp.headers.get('content-length'))
+
+// The small copies: one line per photograph, "<stem> 320,640[,800]". Check the first three listed copies really answer.
+const lines = vt.split('\n').filter((l) => l && !l.startsWith('#'))
+const copies = []
+for (const l of lines.slice(0, 3)) {
+  const [stem, ws] = l.trim().split(/\s+/)
+  for (const w of (ws || '').split(',')) {
+    const h = await get(`/images/products/responsive/${stem}-${w}.webp`, 'HEAD')
+    copies.push(`${stem}-${w} ${h.status} ${h.headers.get('content-type')} ${h.headers.get('content-length')}`)
+  }
+}
+console.log('copies', copies.join(' | '))
+console.log('listed lines', lines.length, 'example', lines[0])
