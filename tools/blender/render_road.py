@@ -23,7 +23,7 @@ ap.add_argument("--width", type=int, default=2560)
 ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=192)
 ap.add_argument("--preview", action="store_true", help="640x360 at 32 samples")
-ap.add_argument("--view", choices=("low", "high"), default="low")
+ap.add_argument("--view", choices=("low", "high", "close"), default="low")
 ap.add_argument("--exposure", type=float, default=0.0)
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 args = ap.parse_args(argv)
@@ -85,6 +85,13 @@ if args.view == "low":
     lane = Vector((-1.9, 0, 0)) if along_y else Vector((0, -1.9, 0))  # the middle of a lane
     cam.location = axis(-half * 0.92) + lane + Vector((0, 0, 1.25))
     target = axis(half) + lane + Vector((0, 0, 1.0))
+elif args.view == "close":
+    # A close look at the dashed lane line: 1.5 m over the asphalt, about a metre
+    # off the line, looking along the road at the line itself.
+    line = Vector((-3.8, 0, 0)) if along_y else Vector((0, -3.8, 0))   # the lane divider
+    off = Vector((-2.9, 0, 0)) if along_y else Vector((0, -2.9, 0))    # over the lane beside it
+    cam.location = axis(-half * 0.25) + off + Vector((0, 0, 1.5))
+    target = axis(half * 0.5) + line
 else:
     cam.location = axis(-half * 0.55) + Vector((0, 0, 9.0))
     target = axis(half * 0.2) + Vector((0, 0, 0.0))

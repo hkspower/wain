@@ -200,3 +200,6 @@ press/unreal/**/logs/
 
 # scripts/build-static.mjs parks the dev-only car editor route here during a static build
 /.static-build-hold/
+# Partial renders: kept on disk, not in the repo.
+press/renders/black-demon.png
+press/renders/zeta-300-gtr.png

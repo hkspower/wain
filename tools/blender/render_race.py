@@ -178,7 +178,56 @@ VIEWS = {
     "side": (Vector((7.5, mid_y + 9.5, 1.15)), Vector((0.0, mid_y, 0.7)), 35.0),
     # A flat profile from the right, so a pitch or a roll reads against the road.
     "profile": (Vector((12.0, mid_y, 0.8)), Vector((0.0, mid_y, 0.7)), 55.0),
+    # The main menu's picture: a low three-quarter from behind and to the left, with the
+    # city on the right, as the title art has it.
+    "menu": (Vector((-6.5, mid_y - 13.0, 2.1)), Vector((0.6, mid_y + 3.0, 0.7)), 40.0),
 }
+if "menu" in [v for v in args.views.split(",") if v]:
+    # The city behind the cars: towers on the right, dark walls with lit windows. Each tower
+    # has its own material, and its window grid is sized in metres from its own dimensions:
+    # the object's coordinates run -0.5..0.5, so the mapping scales them to 3 m windows.
+    rng = __import__("random").Random(7)
+    for i in range(26):
+        x = 95.0 + rng.uniform(0.0, 80.0)
+        y = mid_y + 40.0 + i * 16.0 + rng.uniform(-3.0, 3.0)
+        h = rng.uniform(22.0, 70.0) if rng.random() < 0.55 else rng.uniform(10.0, 26.0)
+        w = rng.uniform(10.0, 22.0)
+        d = rng.uniform(10.0, 18.0)
+        cols, rows = w / 3.0, h / 3.5
+        m = bpy.data.materials.new(f"menu-city-{i}")
+        m.use_nodes = True
+        nt = m.node_tree
+        bsdf = nt.nodes["Principled BSDF"]
+        bsdf.inputs["Base Color"].default_value = (0.02, 0.02, 0.025, 1)
+        bsdf.inputs["Roughness"].default_value = 0.8
+        co = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (cols, cols, rows)
+        nt.links.new(co.outputs["Object"], mp.inputs["Vector"])
+        win = nt.nodes.new("ShaderNodeTexChecker")
+        win.inputs["Scale"].default_value = 1.0
+        win.inputs["Color1"].default_value = (0.0, 0.0, 0.0, 1)
+        win.inputs["Color2"].default_value = (1.0, 0.62, 0.28, 1)
+        nt.links.new(mp.outputs["Vector"], win.inputs["Vector"])
+        lit = nt.nodes.new("ShaderNodeTexNoise")
+        lit.inputs["Scale"].default_value = max(1.0, cols * 0.6)
+        nt.links.new(mp.outputs["Vector"], lit.inputs["Vector"])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.6
+        ramp.color_ramp.elements[1].position = 0.72
+        nt.links.new(lit.outputs["Fac"], ramp.inputs["Fac"])
+        emit = nt.nodes.new("ShaderNodeEmission")
+        emit.inputs["Strength"].default_value = 2.5
+        nt.links.new(win.outputs["Color"], emit.inputs["Color"])
+        nt.links.new(ramp.outputs["Color"], emit.inputs["Strength"])
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(bsdf.outputs["BSDF"], add.inputs[0])
+        nt.links.new(emit.outputs["Emission"], add.inputs[1])
+        nt.links.new(add.outputs["Shader"], nt.nodes["Material Output"].inputs["Surface"])
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, h / 2))
+        t = bpy.context.active_object
+        t.scale = (w, d, h)
+        t.data.materials.append(m)
 for name in [v for v in args.views.split(",") if v]:
     pos, aim, lens = VIEWS[name]
     if "Cam" in bpy.data.objects:
