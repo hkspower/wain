@@ -136,8 +136,8 @@ visitor's OS happens to have installed.
   slot) — 54 KB total. Latin and
   digits stay on the system face, which is well-drawn on every platform and
   keeps numerals native.
-- `font-display: swap`, the 400 weight preloaded, and all three precached by the
-  service worker so the face is present offline.
+- `font-display: swap`, the weights of the first screen preloaded, and all of them precached
+  by the service worker.
 - The CSP carries `font-src 'self'`; without it the browser silently refuses to
   paint a self-hosted font.
 

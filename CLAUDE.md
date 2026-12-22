@@ -135,6 +135,21 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   leaves hover applied, so a row just closed went on looking open. Pinned,
   with a second check that every `animation` names keyframes that exist — a
   missing one is silent, and the technology cloud stood still unnoticed.
+- **The parts every page shares are written once** (`design/shared_css.py`; owner's
+  request, «update all css», 2026-12-22): the button, the icon, a link in the black bar
+  and its dot, the focus rings, the text selection. There is no stylesheet file, so each
+  page carries a copy, and four copies had drifted: the button lifted under a pointer on
+  one page only, the bar's links were two sizes, a small icon was drawn thinner in the
+  tools. Edit them in the script and run it, then `service_pages.py`; a page's own rules
+  come after the block. An icon takes the colour of the words it stands with. The suite
+  also puts a button on every page and measures it.
+- **The eleven small pages are generated too** (`design/small_pages.py`): four old
+  addresses, six clean ones and `404.html`. Written by hand, they went on wearing brown
+  links and an emoji after the identity changed, because every check named the big
+  pages; the palette, emoji and font checks now read **whatever `.html` is there**. Their
+  words wait half a second, so a visitor who is moved on at once sees nothing flash. The
+  not-found page leads to `/`, never to a relative address: it is served in place of
+  `/a/b`, where «index.html» sent it back to itself forever.
 - Every colour is a CSS custom property in one `:root` block. **All pages must
   carry the identical token set** — divergence between pages has been a real bug
   before.
@@ -161,8 +176,10 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   Cairo, Almarai, Readex Pro, Alexandria and IBM Plex Sans Arabic side by side
   in the page's own copy and looking at them. Plex is ruled out — that is the
   face the owner rejected when asking for a better Arabic font. Never link a
-  webfont CDN — the CSP blocks it. Any new page must declare the five
-  `@font-face` rules, carry `font-src 'self'`, and be precached. Arabic set in
+  webfont CDN — the CSP blocks it. Any new page must declare a face for each weight
+  it uses, carry `font-src 'self'` (six small pages declared fonts their own policy
+  blocked), and be precached. A page preloads the files its first screen is set in and
+  no other, on a phone and on a wide screen (`media` on the link where they differ). Arabic set in
   Cairo needs `line-height` ≥ 1.35 on display sizes, or a damma collides with
   the line above.
 - **There is no dark theme.** The site is white whatever the device prefers:
@@ -423,7 +440,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 753 checks (the last one fails if the page's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 755 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

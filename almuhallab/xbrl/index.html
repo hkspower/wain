@@ -1,62 +1,73 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
+<!-- written by design/small_pages.py -->
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
-<meta name="referrer" content="no-referrer" />
-<!-- One page, one indexable address: this is an entry point, not a copy. -->
-<meta name="robots" content="noindex, follow" />
-<link rel="canonical" href="https://www.almuhallab-code.com/xbrl.html" />
-<title>الميزانية السنوية — المهلب كود</title>
-<!-- The extensionless address. `/‍xbrl` is a RewriteRule in .htaccess, which
-     GitHub Pages ignores, so on that host the clean URL only exists because
-     this directory does. The fragment is the reason this is a script and not
-     only a <meta refresh>: a fragment never reaches the server and a refresh
-     drops it, so /xbrl#/safi would land on the wrong tab. -->
-<meta http-equiv="refresh" content="0; url=../xbrl.html" />
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="canonical" href="https://www.almuhallab-code.com/xbrl.html" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>الميزانية السنوية — المهلب كود</title>
 <script>
-  location.replace("../xbrl.html" + location.search + location.hash);
+  /* Scheme upgrade. "Enforce HTTPS" is a GitHub Pages repository setting and
+     only that setting can 301 a plaintext request — a static file cannot send
+     a redirect. So if a visitor arrives over http:// (typed it, followed an
+     old link, or the setting is off), leave immediately for https. This runs
+     before anything else on the page, and it cannot protect the first request
+     itself; it stops every request after it. localhost is exempt so the test
+     suite, which serves over http, is not sent somewhere that does not exist. */
+  (function () {
+    var h = location.hostname;
+    if (location.protocol !== "http:") return;
+    if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return;
+    location.replace("https:" + location.href.slice(location.protocol.length));
+  })();
 </script>
+  <!-- The extensionless address. /xbrl is a rule in .htaccess, and a host that does not
+       read that file has the clean address only because this folder exists.
+       The fragment is why it is a script and not only a refresh: a fragment never
+       reaches the server and a refresh drops it, so /xbrl#/x would lose its tab. -->
+  <script>location.replace("../xbrl.html" + location.search + location.hash);</script>
+  <meta http-equiv="refresh" content="0; url=../xbrl.html" />
   <style>
-    /* Cairo (SIL OFL): bundled, never fetched from a CDN. The strict CSP forbids
-       external origins. Arabic letters come from one file per weight; Latin letters
-       and digits from one variable file, declared at each weight. Each glyph is drawn by the
-       face whose unicode-range holds it, so English and numerals stay in the brand face. */
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:400;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("/fonts/cairo-400.woff2") format("woff2"); }
     @font-face { font-family:"Cairo"; font-style:normal; font-weight:500;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("/fonts/cairo-500.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:600;
       font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
       src:url("/fonts/cairo-500.woff2") format("woff2"); }
     @font-face { font-family:"Cairo"; font-style:normal; font-weight:700;
       font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
       src:url("/fonts/cairo-700.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:800;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("/fonts/cairo-800.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:400;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("/fonts/cairo-latin.woff2") format("woff2"); }
     @font-face { font-family:"Cairo"; font-style:normal; font-weight:500;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("/fonts/cairo-latin.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:600;
       font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       src:url("/fonts/cairo-latin.woff2") format("woff2"); }
     @font-face { font-family:"Cairo"; font-style:normal; font-weight:700;
       font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       src:url("/fonts/cairo-latin.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:800;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("/fonts/cairo-latin.woff2") format("woff2"); }
-    body { margin: 0; font-family: Cairo, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", sans-serif; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light; }
+    /* the masthead's black, so the page it leads to opens under the same bar. Most
+       redirects are done before they are read: the words wait half a second, and a
+       visitor who is moved on at once sees nothing flash */
+    body { margin: 0; box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding: 24px;
+      border-top: calc(64px + env(safe-area-inset-top, 0px)) solid #000000; display: grid; place-content: center; justify-items: center; text-align: center;
+      background: #ffffff; color: #111317; font: 500 16px/1.75 "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif; }
+    h1, p { margin: 0; animation: late .2s .5s both; }
+    @keyframes late { from { opacity: 0; } }
+    h1 { font-size: 20px; font-weight: 700; }
+    /* the line's own station */
+    h1::before { content: ""; display: block; box-sizing: border-box; width: 32px; height: 32px; margin: 0 auto 16px;
+      border-radius: 50%; border: 6px solid #111317; background: #f2b24a; }
+    a { display: inline-block; padding: 8px 4px; color: inherit; font-weight: 700;
+      text-decoration-color: #f2b24a; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    a:focus-visible { outline: 3px solid #111317; outline-offset: 2px; border-radius: 8px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
-  <p><a href="../xbrl.html">الميزانية السنوية — المهلب كود</a></p>
+  <h1>جارٍ التحويل إلى الميزانية السنوية…</h1>
+  <p><a href="../xbrl.html">اضغط هنا إذا لم يتم التحويل</a></p>
 </body>
 </html>

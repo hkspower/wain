@@ -13,7 +13,7 @@
        face first. This saves no bytes at all — the same four files are
        fetched either way — it only starts them sooner. -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-400.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" media="(min-width: 641px)" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-700.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-800.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-latin.woff2" crossorigin />
@@ -300,15 +300,6 @@
 
     @media (max-width: 640px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
 
-    * { box-sizing: border-box; }
-    /* Safari enlarges text when a phone is turned on its side, and flashes a grey
-       box over whatever is tapped: the text keeps its size, the flash is ours */
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-      -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    a, button, summary, label, select { touch-action: manipulation; }
-    p { text-wrap: pretty; }
-    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
-    [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
 
@@ -322,9 +313,52 @@
     nav.site a, .btn, .qform input, .qform select, .qform textarea, .callfab, .base .top {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
-    nav.site a:focus-visible, .btn:focus-visible, .channel:focus-visible, .callfab:focus-visible, .base .top:focus-visible, summary:focus-visible, a.proj:focus-visible {
+    .channel:focus-visible, .callfab:focus-visible, .base .top:focus-visible, summary:focus-visible, a.proj:focus-visible {
       outline: 3px solid var(--ring, var(--text)); outline-offset: 2px; }
     nav.site a, .btn, .callfab, .base .top { --round: 999px; }
+    /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
+    * { box-sizing: border-box; }
+    /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
+       whatever is tapped, and zooms in on two quick taps: the text keeps its size, the
+       flash is ours, and a pinch is what zooms */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
+      -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
+    [hidden] { display: none !important; }
+
+    /* One drawn icon family instead of emoji: an emoji is a different typeface and a
+       different colour on every platform. An icon takes the colour of the words it
+       stands with, and its line is 1.6px whatever its size: 38.4 over the size. */
+    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
+      stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
+      --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
+      line-height: 1.4; text-decoration: none; cursor: pointer; transition: transform .18s ease, opacity .18s ease; }
+    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
+    /* a finger has no hover: the press itself has to answer */
+    .btn:active { transform: scale(.98); }
+
+    /* a link in the black bar. Where you are is marked by the line's own station,
+       small, under the name */
+    nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
+      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
+      line-height: 1.4; text-decoration: none; white-space: nowrap; }
+    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
+      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+    nav.site a[aria-current]::after { transform: scale(1); }
+    @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
+    /* a button in the bar is an outline on black, unless it is the one call to action.
+       The focus ring is amber there, and white round a button that is amber itself */
+    header .btn { --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
+    header .btn.primary { --ring: var(--on-bar); }
+    nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+    .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+
+    /* ═══════ this page's own ═══════ */
+
     .tile { --round: 50%; }
 
     /* ═══════ the route: one line from the idea to the running system ═══════
@@ -393,24 +427,9 @@
     html.scrolled .brand .logo { width: 120px; }
     html.scrolled .brand small { max-height: 0; opacity: 0; }
     .mast-space { height: calc(86px + var(--top)); }
-    /* the bar's own links and button sit at 44px: the body's line height made them 52px,
-       and the call to action set the height of the bar once it had compacted */
-    header nav.site a, header .btn { line-height: 1.4; white-space: nowrap; }
-
-    nav.site { display: flex; align-items: center; justify-content: center; gap: 4px; }
+    nav.site { display: flex; align-items: center; justify-content: center; gap: 12px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
-    nav.site a, .btn { padding: 12px 20px; --edge: transparent; --fill: transparent; }
-    .btn { color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700; cursor: pointer; }
-    nav.site a { position: relative; color: var(--on-bar); --ring: var(--sand-vivid); font-size: 16px; font-weight: 600; }
-    /* where you are: the line's own station, small, under the name */
-    nav.site a::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
-      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
-    nav.site a[aria-current]::after { transform: scale(1); }
-    @media (hover: hover) {
-      nav.site a:hover { color: var(--sand-vivid); }
-    }
-    .bar-actions .btn.primary { --ring: var(--on-bar); }
-    .brand:focus-visible, .menu a:focus-visible, .menu summary:focus-visible {
+    .menu a:focus-visible, .menu summary:focus-visible {
       outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
     /* the phone menu hangs from the bar and is the bar's own black. It is the page's
@@ -423,7 +442,7 @@
     .menu summary::-webkit-details-marker { display: none; }
     .menu .shut, .menu[open] .open { display: none; }
     .menu[open] .shut { display: block; }
-    .menu summary .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
+    .menu summary .ic { width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
     /* it fills the screen below the bar: a shorter panel let the page show
        through beneath it */
     .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%);
@@ -435,17 +454,16 @@
     .menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
     .menu .stop[aria-current]::before { background: var(--sand-vivid); }
     .menu small { color: var(--on-bar-bd); font-size: 14px; font-weight: 500; }
-    .menu .end { margin-top: 24px; --ring: var(--on-bar); }
+    .menu .end { margin-top: 24px; }
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: 14px; }
     @keyframes arrive { from { opacity: 0; } }
 
     /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
-    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800;
+    .btn.primary { 
       position: relative; overflow: hidden; }
     .btn.ink { --edge: var(--text); --fill: var(--text); color: var(--on-bar); }
-    .btn.outline { --edge: var(--border-input); --fill: var(--bg); }
     footer a:not(.top):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     main { max-width: 1060px; margin: 0 auto; padding: 0 var(--side) 80px; }
@@ -462,15 +480,10 @@
     html.motion .offscreen * { animation-play-state: paused !important; }
 
     /* ═══════ response: what a pointer does, all in one place ═══════ */
-    .btn { transition: transform .18s ease, opacity .18s ease; }
     @media (hover: hover) {
-      .btn:hover { opacity: .88; transform: translateY(-1px); }
       .row summary:hover::before, a.proj:hover::after { background: var(--sand-vivid); }
-      .channel:hover .tile { background: var(--sand-vivid); }
-      .channel:hover .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
+      .channel:hover .tile { background: var(--sand-vivid); color: var(--tint-strong); }
     }
-    /* a finger has no hover: the press itself has to answer */
-    .btn:active { transform: scale(.98); }
     /* ripple: a pressed primary button answers where it was touched */
     .rip { position: absolute; width: 24px; height: 24px; border-radius: 50%;
       background: rgba(255, 255, 255, .4); transform: scale(0); pointer-events: none;
@@ -500,17 +513,10 @@
     h2.section { font-size: clamp(32px, 5vw, 52px); font-weight: 800; margin: 0 0 4px; text-wrap: balance; }
     .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
 
-    /* One drawn icon family instead of emoji: emoji are a different typeface on
-       every platform (and a different colour), so the page looked different on
-       every device. */
-    .ic { width: 20px; height: 20px; flex: none; stroke: var(--text); color: var(--text); fill: none;
-      stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
     .ic.sm { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
-    .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     /* an icon sits in a station of its own: a black disc, the mark in amber */
-    .tile { width: 38px; height: 38px; background: var(--tint-strong);
+    .tile { width: 38px; height: 38px; background: var(--tint-strong); color: var(--sand-vivid);
       display: grid; place-items: center; flex: none; transition: background .22s ease; }
-    .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
     /* what each service covers, in words with room between them */
     ul.feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
     ul.feats li { font-weight: 700; }
@@ -651,14 +657,14 @@
     .qform .hint { display: none; color: var(--danger); font-size: 14px; margin-top: 4px; }
     .qform [aria-invalid="true"] ~ .hint { display: block; }
     /* it reaches back over the rail, so the line arrives at its middle height */
-    .btn.end { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; font-size: 20px;
+    .btn.end { display: flex; gap: 12px; min-height: 72px; font-size: 20px;
       margin-inline-start: calc(-1 * var(--rail)); }
     .qform .end { grid-column: 1 / -1; margin-top: 16px; }
     .end .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .end .lbl { display: inline-flex; align-items: center; gap: 12px; }
     .end.sent { --edge: var(--good); --fill: var(--good); color: var(--on-bar); }
     .end .ok { display: none; }
-    .end.sent .ok { display: inline; stroke: var(--on-bar); color: var(--on-bar); stroke-dasharray: 20; animation: okdraw .5s ease-out forwards; }
+    .end.sent .ok { display: inline; stroke-dasharray: 20; animation: okdraw .5s ease-out forwards; }
     .end.sent .lbl { display: none; }
     @keyframes okdraw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
 
@@ -733,7 +739,7 @@
        them — measured, it landed squarely on واتساب */
     .callfab.away { opacity: 0; transform: translateY(16px); pointer-events: none;
       transition: opacity .22s ease, transform .22s cubic-bezier(.2,.7,.3,1); }
-    .callfab .ic { stroke: var(--sand-vivid); color: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
+    .callfab .ic { color: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
     .callfab b { font-weight: 800; line-height: 1.25; display: block; }
     .callfab span { font-size: 14px; display: block; }
     /* the sections fill the whole column, so the pill has only the margin beside
@@ -775,11 +781,10 @@
       gap: 4px; margin-top: 12px; }
     .fcontact a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted);
       padding: 6px 0; min-height: 32px; transition: color .18s ease; }
-    .fcontact .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); stroke: var(--muted); color: var(--muted);
-      transition: stroke .18s ease, color .18s ease; }
+    .fcontact .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16);
+ }
     @media (hover: hover) {
       .fcontact a:hover { color: var(--text); }
-      .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px));
@@ -821,8 +826,7 @@
       html:has(.menu[open]) { overflow: hidden; }
       html:has(.menu[open]) .callfab { display: none; }
       .mast-space { height: calc(69px + var(--top)); }
-      .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-      .asks .btn { flex: 1 1 auto; justify-content: center; padding-inline: 12px; white-space: nowrap; }
+      .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
       .hero { padding-top: 40px; }
@@ -863,6 +867,7 @@
     /* tablets: the bar keeps its three zones, with a smaller mark and tighter links */
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 128px; }
+      nav.site { gap: 4px; }
       nav.site a { padding-inline: 12px; }
     }
     /* and tighter again just above a phone, where the service pages carry two buttons */
@@ -874,7 +879,7 @@
     /* the narrowest phones: logo, action and menu still on one line */
     @media (max-width: 380px) {
       .brand .logo, html.scrolled .brand .logo { width: 124px; }
-      .bar-actions .btn { padding: 12px 16px; }
+      .bar-actions .btn { padding-inline: 16px; }
       /* four columns of 50px: a description takes two lines, clear of the line */
       .branch { padding-inline-end: 44px; min-height: 340px; }
       .proj:nth-child(2n+1) { --drop: 216px; }
@@ -1014,7 +1019,7 @@
           <p>مواقع تُبنى للسرعة ولمحركات البحث.</p>
           <ul class="feats"><li>مواقع شركات</li><li>متاجر إلكترونية</li><li>صفحات هبوط</li></ul>
           <div class="asks"><a class="btn ink ask" href="#contact" data-type="موقع">اطلب هذه الخدمة</a>
-            <a class="btn outline" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/">التفاصيل والأسئلة</a></div>
+            <a class="btn" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-mobile">
@@ -1033,7 +1038,7 @@
           <p>تطبيقات تُثبَّت وتعمل بلا إنترنت.</p>
           <ul class="feats"><li>iOS</li><li>أندرويد</li><li>Flutter</li></ul>
           <div class="asks"><a class="btn ink ask" href="#contact" data-type="تطبيق جوال">اطلب هذه الخدمة</a>
-            <a class="btn outline" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/">التفاصيل والأسئلة</a></div>
+            <a class="btn" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-software">
@@ -1069,7 +1074,7 @@
           <p>ذكاء يعمل داخل نظامك، لا عرضاً تجريبياً.</p>
           <ul class="feats"><li>وكلاء الذكاء الاصطناعي</li><li>روبوتات محادثة</li><li>أتمتة العمليات</li></ul>
           <div class="asks"><a class="btn ink ask" href="#contact" data-type="ذكاء اصطناعي">اطلب هذه الخدمة</a>
-            <a class="btn outline" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/">التفاصيل والأسئلة</a></div>
+            <a class="btn" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-design">
@@ -1084,7 +1089,7 @@
           <p>تجربة تُرسم قبل أن يُكتب سطر واحد.</p>
           <ul class="feats"><li>تصميم الشعارات والهوية</li><li>نماذج أولية</li><li>أنظمة تصميم</li></ul>
           <div class="asks"><a class="btn ink ask" href="#contact" data-type="تصميم">اطلب هذه الخدمة</a>
-            <a class="btn outline" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/">الشعار والهوية بالتفصيل</a></div>
+            <a class="btn" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/">الشعار والهوية بالتفصيل</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-cloud">
@@ -1185,7 +1190,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">أربعة يمكنك التحقق منها.</p>
       <div class="stats">
-        <div class="stat"><b class="num" data-count="753">753</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="755">755</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b>RTL</b><span>عربي أولاً، لا مُعرَّب</span></div>

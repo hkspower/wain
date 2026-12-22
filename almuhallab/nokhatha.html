@@ -15,7 +15,6 @@
        fetched either way — it only starts them sooner. -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-400.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-700.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-800.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-latin.woff2" crossorigin />
   <link rel="canonical" href="https://www.almuhallab-code.com/nokhatha.html" />
@@ -136,15 +135,6 @@
        titles, the amber line with its stations, and icons drawn like the logo. */
     @media (max-width: 640px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
 
-    * { box-sizing: border-box; }
-    /* Safari enlarges text when a phone is turned on its side, and flashes a grey
-       box over whatever is tapped: the text keeps its size, the flash is ours */
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-      -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    a, button, label { touch-action: manipulation; }
-    p { text-wrap: pretty; }
-    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
-    [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
       background: var(--bg); color: var(--text); font-family: var(--sans); }
     /* a link is black with the logo's amber under it: the page has no brown */
@@ -153,8 +143,6 @@
     button { font-family: var(--sans); cursor: pointer; }
     h1, h2, h3 { line-height: 1.4; }
 
-    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
-      stroke-linecap: square; vertical-align: -.25em; }
     /* ═══════ shape: a pill, a field, a station ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
        field with soft corners is filled in, a circle is a place on the line. A
@@ -165,8 +153,50 @@
     nav.site a, .btn, input, .plan-badge, .demo-banner {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
-    nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     nav.site a, .btn { --round: 999px; }
+    /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
+    * { box-sizing: border-box; }
+    /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
+       whatever is tapped, and zooms in on two quick taps: the text keeps its size, the
+       flash is ours, and a pinch is what zooms */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
+      -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
+    [hidden] { display: none !important; }
+
+    /* One drawn icon family instead of emoji: an emoji is a different typeface and a
+       different colour on every platform. An icon takes the colour of the words it
+       stands with, and its line is 1.6px whatever its size: 38.4 over the size. */
+    .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
+      stroke-width: calc(38.4px / 20); stroke-linecap: square; vertical-align: -.22em; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
+      --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
+      line-height: 1.4; text-decoration: none; cursor: pointer; transition: transform .18s ease, opacity .18s ease; }
+    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
+    /* a finger has no hover: the press itself has to answer */
+    .btn:active { transform: scale(.98); }
+
+    /* a link in the black bar. Where you are is marked by the line's own station,
+       small, under the name */
+    nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
+      --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
+      line-height: 1.4; text-decoration: none; white-space: nowrap; }
+    nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
+      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+    nav.site a[aria-current]::after { transform: scale(1); }
+    @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
+    /* a button in the bar is an outline on black, unless it is the one call to action.
+       The focus ring is amber there, and white round a button that is amber itself */
+    header .btn { --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
+    header .btn.primary { --ring: var(--on-bar); }
+    nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+    .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+
+    /* ═══════ this page's own ═══════ */
+
 
     /* ═══════ the route: the company page's line, on the product's screens ═══════
        A leg is a stretch of the line down one side of its section; a stop is a
@@ -186,7 +216,7 @@
     @media (hover: hover) { a.stop:hover::before { background: var(--sand-vivid); } }
     .btn.end { display: flex; min-height: 60px; font-size: 18px; margin-top: 24px; margin-inline-start: calc(-1 * var(--rail));
       width: calc(100% + var(--rail)); }
-    .btn.end .ic { width: 20px; height: 20px; }
+    .btn.end .ic { width: 20px; height: 20px; stroke-width: calc(38.4px / 20); }
 
     header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top));
       padding: calc(8px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 8px; background: var(--tint-strong); }
@@ -196,38 +226,16 @@
     .brand b { display: block; font-size: 20px; font-weight: 800; line-height: 1.35; }
     .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
-    nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
-      font-size: 14px; font-weight: 700; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); text-decoration: none;
-      color: var(--on-bar); }
-    header .btn { --edge: var(--on-bar-bd); }
-    /* where you are: the line's own station, small, under the name */
-    nav.site a:not(.btn) { position: relative; }
-    nav.site a.active:not(.btn)::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
-      border-radius: 50%; background: var(--sand-vivid); }
-    header .btn.primary, nav.site a.btn.primary { --ring: var(--on-bar); }
-   /* the red is unreadable on black; the word carries it */
-    @media (hover: hover) {
-      nav.site a:not(.btn):hover { color: var(--sand-vivid); }
-    }
-    .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    header .btn { padding-inline: 16px; }
 
     main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 32px var(--side) 56px; flex: 1; }
     /* a screen's name, in both languages */
-    h2.title { font-size: clamp(32px, 7vw, 48px); font-weight: 800; margin: 0 0 16px; }
+    h2.title { font-size: clamp(32px, 5vw, 52px); text-wrap: balance; font-weight: 800; margin: 0 0 16px; }
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: 16px; font-weight: 600; }
-    .sub { color: var(--muted); margin: 0 0 16px; line-height: 1.8; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
 
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-      font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); text-decoration: none; }
-    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
-    .btn .ic { width: 16px; height: 16px; }
-    /* a finger has no hover: the press itself has to answer */
-    .btn:active { transform: scale(.98); }
+    .btn .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
-    @media (hover: hover) {
-      .btn:hover { opacity: .88; }
-    }
     a:not(.btn):not(nav.site a):focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 8px; }
 
     .field { display: flex; flex-direction: column; gap: 4px; }
@@ -240,7 +248,7 @@
     input:focus { --edge: var(--ring);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
 
-    footer { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.9; background: var(--panel-2); }
+    footer { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.8; background: var(--panel-2); }
     footer .foot { padding: 24px var(--side) calc(32px + env(safe-area-inset-bottom, 0px)); }
     /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
     footer a { display: inline-block; padding: 6px 4px; }
@@ -252,9 +260,12 @@
       transition: opacity .2s, transform .2s; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* the bar gives up the small line first, then the room round each link */
+    @media (max-width: 900px) { .brand small { display: none; } }
+    @media (min-width: 641px) and (max-width: 760px) { nav.site a:where(:not(.btn)) { padding-inline: 8px; } }
     @media (max-width: 640px) {
       header { min-height: calc(60px + var(--top)); }
-      .brand small { display: none; }            /* the name carries the header */
+      nav.site a:where(:not(.btn)) { font-size: 14px; }
       nav.site .wide { display: none; }          /* also in the footer */
       main { padding-top: 24px; }
       input { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
@@ -268,7 +279,7 @@
     .hero { padding: 40px max(var(--side), calc((100% - 1020px) / 2)) 0; }
     .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(36px, 9.6vw, 80px); font-weight: 800; line-height: 1.35; }
     .hero h1 .en { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; margin-top: 12px;
-      font-size: clamp(16px, 2.4vw, 24px); font-weight: 700; line-height: 1.4; color: var(--muted); text-wrap: balance; }
+      font-size: clamp(16px, 2.4vw, 24px); font-weight: 600; line-height: 1.4; color: var(--muted); text-wrap: balance; }
     .hero p { color: var(--muted); max-width: 620px; margin: 12px 0 0; padding-inline-start: var(--rail); font-size: 18px; line-height: 1.8; }
 
     /* under the claim, a section's name is a size down from a screen's own title */
@@ -321,7 +332,7 @@
       font-size: 14px; line-height: 1.8; }
     .demo-banner { --line: 2px; --edge: var(--sand-vivid); padding: 12px 16px; margin-top: 32px; }
     .offline-banner { background: var(--sand-vivid); padding: 8px var(--side); font-weight: 600; justify-content: center; }
-    .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; margin-top: 4px; }
+    .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); margin-top: 4px; }
     /* a visitor who asks the device for less motion gets none of it */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }

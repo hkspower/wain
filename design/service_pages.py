@@ -29,8 +29,6 @@ TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc
 OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    .bar-actions .lang { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
-    .menu .also .btn { --edge: var(--on-bar-bd); --ring: var(--sand-vivid); color: var(--on-bar); }
     @media (max-width: 640px) { .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
     .skip:focus { top: 8px; }
@@ -331,7 +329,10 @@ def page(p):
     url = f'{BASE}/{quote(p["slug"])}/'
     csp = re.search(r'<meta http-equiv="Content-Security-Policy"[^>]*>', HOME)[0]
     upgrade = re.search(r"<script>\s*/\* Scheme upgrade\..*?</script>", HOME, re.S)[0]
-    fonts = "\n".join(f'  <link rel="preload" as="font" type="font/woff2" href="/fonts/cairo-{w}.woff2" crossorigin />' for w in (400, 700, 800))
+    # what the first screen is set in; on a phone only the chat's caption is set in 500
+    wide = "" if "chat" in p else ' media="(min-width: 641px)"'
+    fonts = "\n".join(f'  <link rel="preload" as="font" type="font/woff2" href="/fonts/cairo-{w}.woff2"{wide if w == 500 else ""} crossorigin />'
+                      for w in (400, 500, 700, 800, "latin"))
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Service", "name": p["service"]["name"], "serviceType": p["service"]["name"], "description": p["service"]["description"],
          "url": url, "areaServed": {"@type": "Country", "name": "الكويت"}, "provider": {"@id": f"{BASE}/#organization"}},

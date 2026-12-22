@@ -67,14 +67,19 @@
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
       --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
-
- --sand-vivid: #f2b24a;
+      --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; }
+    /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
+       whatever is tapped, and zooms in on two quick taps: the text keeps its size, the
+       flash is ours, and a pinch is what zooms */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
+      -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    p { text-wrap: pretty; }
+    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     /* ═══════ shape: a pill, a field, a station ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
        field with soft corners is filled in, a circle is a place on the line. A
@@ -86,27 +91,27 @@
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
     .contact a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+    .bar .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
     .contact a { --round: 999px; }
     /* where we are on the line: past the first stop, at the second */
     .track { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 360px); padding: 0; margin: 0 0 40px; list-style: none; }
     .track li { position: relative; isolation: isolate; padding-top: 36px; line-height: 1.4; color: var(--muted); }
     .track li::before { content: ""; position: absolute; top: 5px; left: 50%; width: 22px; height: 22px; margin-left: -11px;
       box-sizing: border-box; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
-    .track li::after { content: ""; position: absolute; z-index: -1; top: 12px; height: 8px; inset-inline: 50% -50%; background: var(--panel-3); }
+    .track li::after { content: ""; position: absolute; z-index: -1; top: 12px; height: 8px; inset-inline: 50% -50%; background: var(--viz-grid); }
     .track li:last-child::after { content: none; }
     .track .past::after { background: var(--sand-vivid); }
     .track .now { color: var(--text); font-weight: 800; }
     .track .now::before { background: var(--text); }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body { background: var(--bg); color: var(--text); font-family: "Cairo", system-ui, sans-serif;
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans);
       min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; line-height: 1.6; }
-    .bar { background: var(--tint-strong); color: #ffffff; padding: 16px; text-align: center; }
-    .bar .brand { color: #ffffff; text-decoration: none; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+    .bar { background: var(--tint-strong); color: var(--on-bar); padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px; text-align: center; }
+    .bar .brand { color: inherit; text-decoration: none; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
     .bar .logo { width: 234px; max-width: 70vw; height: auto; }
     .bar .sub { font-size: 14px; }
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 40px 16px; }
-    h1 { font-size: 40px; line-height: 1.35; font-weight: 800; margin: 0 0 8px; }
+    h1 { font-size: 40px; line-height: 1.4; font-weight: 800; margin: 0 0 8px; }
     .en-title { display: block; font-size: 20px; font-weight: 500; color: var(--muted); }
     p.lead { max-width: 34em; font-size: 18px; line-height: 1.7; color: var(--muted); margin: 16px 0 32px; }
     .contact { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; list-style: none; padding: 0; margin: 0; }
@@ -114,7 +119,7 @@
       color: var(--text); text-decoration: none;
       font-weight: 500; direction: ltr; }
     @media (hover: hover) {
-      .contact a:hover { --edge: var(--text); color: var(--text); }
+      .contact a:hover { --edge: var(--text); }
     }
     footer { padding: 16px; text-align: center; font-size: 14px; color: var(--muted);
       background: var(--panel-2); border-top: 1px solid var(--panel-3); }

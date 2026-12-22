@@ -429,9 +429,14 @@ def static_checks():
         if 'lang="ar"' not in src:
             continue
         weights = set(re.findall(r'font-family:"Cairo";[^}]*?font-weight:(\d+)', src))
-        if not {"400", "500", "600", "700", "800"} <= weights:
-            unfaced.append(str(p.relative_to(ROOT)))
-    check(S, "every Arabic page declares the five Cairo faces", not unfaced, str(unfaced))
+        # a redirect says one line in two weights; a page that says more declares more
+        own = re.sub(r"@font-face \{[^}]*\}", "", src)
+        used = set(re.findall(r"\bfont(?:-weight)?:\s*(\d00)\b", own))
+        used |= set() if re.search(r"body \{[^}]*\bfont: \d00\b", own) else {"400"}
+        used |= {"700"} if re.search(r"<(?:b|strong|h[1-6]|th)\b", own) else set()
+        if not used or not used <= weights:
+            unfaced.append(f"{p.relative_to(ROOT)}: {sorted(used - weights)}")
+    check(S, "every Arabic page declares a Cairo face for each weight it uses", not unfaced, str(unfaced))
 
 # ═══════════════════════════════════════════ 1c. SEO — what a crawler and a share see
 def seo_checks():
@@ -2112,38 +2117,30 @@ def preload_checks(pg):
     the first screen uses brought that to 321ms. It saves no bytes — the same
     files are fetched either way."""
     S = "preload"
-    for page in ("index.html", "nokhatha.html", "nizam.html", "admin.html"):
-        pg.goto(f"{BASE}/{page}", wait_until="networkidle")
-        pg.wait_for_timeout(900)
-        used = pg.evaluate("""() => {
-          const w = new Set();
-          const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-          let n;
-          while ((n = walk.nextNode())) {
-            const t = n.nodeValue.trim(); if (!t) continue;
-            const el = n.parentElement; if (!el.offsetParent) continue;
-            const r = el.getBoundingClientRect();
-            if (r.top < innerHeight && r.bottom > 0 && r.width) {
-              // 600 has no file of its own — the 500 face serves that slot
-              const fw = getComputedStyle(el).fontWeight;
-              w.add(fw === '600' ? '500' : fw);
-            }
-          }
-          return [...w];
-        }""")
-        links = pg.eval_on_selector_all(
-            'link[rel="preload"][as="font"]', "n=>n.map(e=>e.getAttribute('href'))")
-        missing = [w for w in used
-                   if not any(f"cairo-{w}.woff2" in (h or "") for h in links)]
-        check(S, f"{page}: every weight on the first screen is preloaded",
-              not missing, f"missing {missing} · has {links}")
-        # and nothing is preloaded that the page never uses — an unused preload
-        # is bytes fetched at the highest priority for nothing
-        # the Latin file is preloaded for every page: English and digits are on every screen
-        spare = [h for h in links
-                 if "cairo-latin.woff2" not in h and not any(f"cairo-{w}.woff2" in h for w in used)]
-        check(S, f"{page}: nothing is preloaded that it does not render",
-              not spare, str(spare))
+    # on a phone and on a wide screen: they do not start with the same words. A file is
+    # counted where it paints: an English word in a weight says nothing of the Arabic file
+    late, spare = [], []
+    for size in ({"width": 390, "height": 844}, {"width": 1440, "height": 900}):
+        pg.set_viewport_size(size)
+        for page in PAGES + [quote(s) + "/" for s in SERVICES]:
+            pg.goto(f"{BASE}/{page}", wait_until="networkidle"); pg.wait_for_timeout(300)
+            used, has = pg.evaluate("""() => {
+              const w = new Set(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), g = document.createRange(); let n;
+              while ((n = walk.nextNode())) {
+                if (!n.data.trim() || !n.parentElement.checkVisibility()) continue;
+                g.selectNodeContents(n); const r = g.getBoundingClientRect();
+                if (!r.width || r.top >= innerHeight || r.bottom <= 0) continue;
+                // 600 has no file of its own: the 500 face serves that slot
+                if (/[\u0600-\u06ff]/.test(n.data)) w.add(getComputedStyle(n.parentElement).fontWeight.replace('600', '500'));
+                if (/[A-Za-z0-9]/.test(n.data)) w.add('latin'); }
+              return [[...w], [...document.querySelectorAll('link[rel=preload][as=font]')].filter(l => !l.media || matchMedia(l.media).matches).map(l => l.href.match(/cairo-(\\w+)/)[1])]; }""")
+            late += [f"{unquote(page)} {size['width']}px: {x}" for x in used if x not in has]
+            # the Latin file is for every page: digits are a scroll away, and a service page is read in English too
+            spare += [f"{unquote(page)} {size['width']}px: {x}" for x in has if x not in used and x != "latin"]
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    check(S, "every font the first screen is set in is preloaded, on a phone and on a wide screen", not late, " | ".join(late[:6]))
+    # an unused preload is bytes fetched at the highest priority for nothing
+    check(S, "no font is preloaded that the first screen does not use", not spare, " | ".join(spare[:6]))
 
 
 def motion_pause_checks(pg):
@@ -2982,8 +2979,25 @@ def old_style_checks():
     check(S, "every page that moves is still for a visitor who asks for less motion", not restless, str(restless))
     check(S, "every keyframe is used and every font file exists", not frames and not fonts, str(frames[:3] + fonts[:3]))
     check(S, "no page brings a stylesheet or a script file of its own", not stray, str(stray[:3]))
-    r = subprocess.run([sys.executable, str(ROOT.parent / "design" / "service_pages.py"), "--check"], capture_output=True, text=True)
-    check(S, "the service pages wear the company page's own rules", r.returncode == 0, r.stdout.strip())
+    for script, says in (("shared_css.py", "the parts every page shares are written once, and the same on each"),
+                         ("service_pages.py", "the service pages wear the company page's own rules"),
+                         ("small_pages.py", "the small pages wear the same colours and type as the rest")):
+        r = subprocess.run([sys.executable, str(ROOT.parent / "design" / script), "--check"], capture_output=True, text=True)
+        check(S, says, r.returncode == 0, r.stdout.strip())
+    # «update all css»: the redirects and the not-found page went on wearing brown links and an
+    # emoji after the identity changed, because every check above names its pages. This one
+    # looks at whatever is there
+    shipped, palette = sorted(ROOT.rglob("*.html")), {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}\b", root)}
+    foreign, picture, mute = [], [], []
+    for f in shipped:
+        name, t = str(f.relative_to(ROOT)), re.sub(r"<!--.*?-->|/\*.*?\*/", "", f.read_text(), flags=re.S)
+        foreign += [f"{name}: #{h}" for h in re.findall(r"(?:%23|#)([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?![\w-])", t) if f"#{h.lower()}" not in palette]
+        picture += [f"{name}: {e}" for e in re.findall("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]", t)]
+        if "@font-face" in t and "font-src 'self'" not in t:
+            mute.append(name)
+    check(S, "no page, large or small, has a colour outside the palette", len(shipped) == 20 and not foreign, f"{len(shipped)} pages; " + " | ".join(foreign[:4]))
+    check(S, "no page, large or small, carries an emoji", not picture, " | ".join(picture[:4]))
+    check(S, "every page is allowed to load the font it declares", not mute, ", ".join(mute))
 
 def service_checks(br):
     """The four service pages: the last to wear the old look, and the ones a
@@ -3271,6 +3285,20 @@ def screen_checks(br):
           held == {"phone": [False, True], "phone on its side": [False, True], "desktop": [True, True]}, str(held))
     c.close()
 
+    # ── the small pages: a wrong address, however deep, comes home once. Served in place of
+    # /a/b, «index.html» meant /a/index.html, which is not there either, forever
+    c = br.new_context(service_workers="block", viewport={"width": 390, "height": 700}); p, went = c.new_page(), []
+    lost = (ROOT / "404.html").read_text()
+    p.route(re.compile("/a/"), lambda r: r.fulfill(status=404, body=lost, content_type="text/html; charset=utf-8"))
+    p.on("request", lambda r: went.append(r.url) if r.is_navigation_request() else None)
+    p.goto(f"{BASE}/a/b/c", wait_until="commit"); p.wait_for_timeout(700)
+    check(S, "a wrong address inside a folder comes home once, and does not loop", p.url == f"{BASE}/" and len(went) == 2, f"{p.url} after {len(went)} loads")
+    # held still, one says where it is going; let go, it is gone before a word shows
+    p.route("**/safi.html", lambda r: r.fulfill(body=(ROOT / "safi.html").read_text().replace("location.replace(", "void (").replace('http-equiv="refresh"', 'data-x="'), content_type="text/html; charset=utf-8"))
+    p.goto(f"{BASE}/safi.html", wait_until="commit"); shy = [p.locator("h1").evaluate("e => getComputedStyle(e).opacity")]
+    p.wait_for_timeout(900); shy.append(p.locator("h1").evaluate("e => getComputedStyle(e).opacity"))
+    check(S, "a redirect flashes no words at a visitor who is moved on at once", shy == ["0", "1"], str(shy)); c.close()
+
     # ── fingers on a tablet
     c = br.new_context(viewport={"width": 820, "height": 1180}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce"); p = c.new_page(); small = []
     for url in ("index.html", quote(SERVICES[1]) + "/"):
@@ -3310,6 +3338,20 @@ def screen_checks(br):
         p.locator(f'#tabs button[data-tab="{tab}"]').evaluate("e => e.click()")
         for w in (360, 390, 768, 1280): p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); cut += [f"console {tab} {w}px: {x}" for x in p.evaluate(CUT)]
     check(S, "every hint and every choice shows whole in its field", not cut, " | ".join(cut[:4]))
+
+    # ── a button is the same button everywhere: put one on each page and measure it
+    PROBE = """() => ['<button class="btn">نص</button>', '<button class="btn primary">نص</button>', '<svg class="ic" viewBox="0 0 24 24"></svg>'].map(h => {
+      const b = document.createElement('div'); b.innerHTML = h; document.querySelector('main').append(b); const s = getComputedStyle(b.firstChild);
+      const v = ['minHeight', 'paddingTop', 'paddingLeft', 'fontSize', 'fontWeight', 'fontFamily', 'lineHeight', 'color', 'backgroundColor', 'borderTopColor', 'borderTopLeftRadius', 'strokeWidth', 'cursor'].map(k => s[k]).join(' ');
+      b.remove(); return v; })"""
+    kinds = {}
+    for w in (390, 1280):
+        p.set_viewport_size({"width": w, "height": 844})
+        for f in PAGES + [quote(SERVICES[0]) + "/"]:
+            p.goto(f"{BASE}/{f}", wait_until="load")
+            for k, v in zip(("button", "primary button", "icon"), p.evaluate(PROBE)): kinds.setdefault((w, k), {}).setdefault(v, []).append(unquote(f))
+    uneven = [f"{k} at {w}px: {list(v.values())}" for (w, k), v in kinds.items() if len(v) > 1]
+    check(S, "a button and an icon are the same on every page", len(kinds) == 6 and not uneven, " | ".join(uneven[:3]))
 
     # ── a service page starts where the company page does, and uses the width it has
     gap = {}
