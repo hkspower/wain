@@ -26,6 +26,10 @@ BLOCK = """    * { box-sizing: border-box; }
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    /* without this, words fall back on their font's own spacing: 1.87 for Cairo and 1.17
+       for the code face, so a share's symbol sat five pixels above its numbers */
+    body { line-height: 1.6; }
+    h1, h2, h3 { line-height: var(--lh-head); }
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -38,7 +42,7 @@ BLOCK = """    * { box-sizing: border-box; }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
       --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: 1.4; text-decoration: none; cursor: pointer; transition: transform .18s ease, opacity .18s ease; }
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
     /* a finger has no hover: the press itself has to answer */
@@ -48,9 +52,9 @@ BLOCK = """    * { box-sizing: border-box; }
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
-      line-height: 1.4; text-decoration: none; white-space: nowrap; }
+      line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
     nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
-      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
     nav.site a[aria-current]::after { transform: scale(1); }
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
     /* a button in the bar is an outline on black, unless it is the one call to action.

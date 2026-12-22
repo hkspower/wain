@@ -69,6 +69,11 @@
       --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
+      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
+      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-text: 1.75;     /* a paragraph */
+      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
@@ -95,7 +100,7 @@
     .contact a { --round: 999px; }
     /* where we are on the line: past the first stop, at the second */
     .track { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 360px); padding: 0; margin: 0 0 40px; list-style: none; }
-    .track li { position: relative; isolation: isolate; padding-top: 36px; line-height: 1.4; color: var(--muted); }
+    .track li { position: relative; isolation: isolate; padding-top: 36px; line-height: var(--lh-head); color: var(--muted); }
     .track li::before { content: ""; position: absolute; top: 5px; left: 50%; width: 22px; height: 22px; margin-left: -11px;
       box-sizing: border-box; border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
     .track li::after { content: ""; position: absolute; z-index: -1; top: 12px; height: 8px; inset-inline: 50% -50%; background: var(--viz-grid); }
@@ -111,9 +116,9 @@
     .bar .sub { font-size: 14px; }
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 40px 16px; }
-    h1 { font-size: 40px; line-height: 1.4; font-weight: 800; margin: 0 0 8px; }
+    h1 { font-size: clamp(32px, 5vw, 52px); line-height: var(--lh-head); font-weight: 800; margin: 0 0 8px; }
     .en-title { display: block; font-size: 20px; font-weight: 500; color: var(--muted); }
-    p.lead { max-width: 34em; font-size: 18px; line-height: 1.7; color: var(--muted); margin: 16px 0 32px; }
+    p.lead { max-width: 34em; font-size: 18px; line-height: var(--lh-text); color: var(--muted); margin: 16px 0 32px; }
     .contact { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; list-style: none; padding: 0; margin: 0; }
     .contact a { min-height: 44px; display: inline-flex; align-items: center; padding: 12px 20px;
       color: var(--text); text-decoration: none;
@@ -123,7 +128,7 @@
     }
     footer { padding: 16px; text-align: center; font-size: 14px; color: var(--muted);
       background: var(--panel-2); border-top: 1px solid var(--panel-3); }
-    @media (max-width: 480px) { h1 { font-size: 32px; } p.lead { font-size: 16px; } }
+    @media (max-width: 480px) { p.lead { font-size: 16px; } }
   </style>
 </head>
 <body>

@@ -1004,17 +1004,21 @@ def home_checks(pg):
     check(S, "a corrected email clears its mark",
           pg.eval_on_selector("#q-email", "e=>e.getAttribute('aria-invalid')") == "false")
     # the project select draws the site's chevron on its value's line. A native
-    # arrow sat between the label and the value, in the system's own style
-    sel = pg.evaluate("""(() => {
-      const s = document.getElementById('q-type'), f = s.closest('.field');
-      const c = f.querySelector('.pick-chev'), cs = getComputedStyle(s);
-      const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect();
-      const valueMid = fr.top + parseFloat(cs.paddingTop) + parseFloat(cs.fontSize) * 0.7;
-      return {appearance: cs.appearance, icon: c.querySelector('use').getAttribute('href'),
-              drift: Math.abs(cr.top + cr.height / 2 - valueMid)};
-    })()""")
+    # arrow sat between the label and the value, in the system's own style. Where the
+    # value is painted is read from the picture: a sum from the padding was 4px out
+    pg.locator("#q-type").evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); pg.wait_for_timeout(150)
+    box = pg.locator("#q-type").bounding_box()
+    shot = "data:image/png;base64," + base64.b64encode(pg.screenshot(clip=box)).decode()
+    sel = pg.evaluate("""async src => { const i = new Image(); i.src = src; await i.decode();
+      const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0);
+      const mid = (l, r, from) => { const d = x.getImageData(l, from, r - l, i.height - from - 4).data; let a = -1, b = -1;
+        for (let y = 0; y < i.height - from - 4; y++) for (let c = 0; c < r - l; c++) if (d[(y * (r - l) + c) * 4] < 110) { if (a < 0) a = y; b = y; break; }
+        return from + (a + b) / 2; };
+      const s = document.getElementById('q-type');
+      return {appearance: getComputedStyle(s).appearance, icon: s.closest('.field').querySelector('.pick-chev use').getAttribute('href'),
+              value: mid(i.width >> 1, i.width - 12, 27), arrow: mid(10, 40, 10)}; }""", shot)
     check(S, "the project select draws its own chevron, level with its value",
-          sel["appearance"] == "none" and sel["icon"] == "#i-chev" and sel["drift"] <= 2, str(sel))
+          sel["appearance"] == "none" and sel["icon"] == "#i-chev" and abs(sel["value"] - sel["arrow"]) <= 2, str(sel))
     # the real contact channels, with the numbers the company actually publishes
     chans = pg.eval_on_selector_all(".channel", "n=>n.length")
     check(S, "all three contact channels are offered", chans == 3, f"{chans} channels")
@@ -2988,16 +2992,26 @@ def old_style_checks():
     # emoji after the identity changed, because every check above names its pages. This one
     # looks at whatever is there
     shipped, palette = sorted(ROOT.rglob("*.html")), {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}\b", root)}
-    foreign, picture, mute = [], [], []
+    # «improve style sheet» (owner's request, 2026-12-22): there were 12 line spacings, 20 sizes
+    # and 11 speeds. A page may only choose from these
+    sizes = {"12px", "14px", "16px", "18px", "20px", "24px", "48px"}
+    leading = {"1.6", "var(--lh-head)", "var(--lh-text)", "inherit", "36px"}    # 36px: a word beside its 32px station
+    foreign, picture, mute, uneven = [], [], [], []
     for f in shipped:
         name, t = str(f.relative_to(ROOT)), re.sub(r"<!--.*?-->|/\*.*?\*/", "", f.read_text(), flags=re.S)
         foreign += [f"{name}: #{h}" for h in re.findall(r"(?:%23|#)([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?![\w-])", t) if f"#{h.lower()}" not in palette]
         picture += [f"{name}: {e}" for e in re.findall("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]", t)]
         if "@font-face" in t and "font-src 'self'" not in t:
             mute.append(name)
+        own = "\n".join(re.findall(r"<style>(.*?)</style>", t, re.S))
+        uneven += [f"{name}: font-size {v}" for v in re.findall(r"font-size:\s*([\d.]+px)", own) if v not in sizes]
+        uneven += [f"{name}: line-height {v}" for v in re.findall(r"line-height:\s*([^;}]+)", own) if v.strip() not in leading]
+        uneven += [f"{name}: {v.strip()[:60]}" for v in re.findall(r"transition:([^;}]+)", own)
+                   if "none" not in v and re.sub(r"var\(--(?:fast|slow|ease)\)|\b0s\b", "", v) != re.sub(r"var\(--\w+\)|(?<![\w-])\.?\d[\w.]*s\b|cubic-bezier\([^)]*\)|(?<![\w-])ease[\w-]*", "", v)]
     check(S, "no page, large or small, has a colour outside the palette", len(shipped) == 20 and not foreign, f"{len(shipped)} pages; " + " | ".join(foreign[:4]))
     check(S, "no page, large or small, carries an emoji", not picture, " | ".join(picture[:4]))
     check(S, "every page is allowed to load the font it declares", not mute, ", ".join(mute))
+    check(S, "one scale of sizes, three line spacings, two speeds and one curve, on every page", not uneven, " | ".join(uneven[:5]))
 
 def service_checks(br):
     """The four service pages: the last to wear the old look, and the ones a
@@ -3338,6 +3352,25 @@ def screen_checks(br):
         p.locator(f'#tabs button[data-tab="{tab}"]').evaluate("e => e.click()")
         for w in (360, 390, 768, 1280): p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); cut += [f"console {tab} {w}px: {x}" for x in p.evaluate(CUT)]
     check(S, "every hint and every choice shows whole in its field", not cut, " | ".join(cut[:4]))
+
+    # ── words of one size, side by side, sit on one line. A share's symbol in the code face stood
+    # five pixels above its numbers: nothing set a line spacing, so each font used its own
+    LEVEL = r"""() => { const out = [], K = document.createElement('canvas').getContext('2d'), seen = e => e.checkVisibility() && e.getBoundingClientRect().width;
+      const line = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while (n = w.nextNode()) { const p = n.parentElement;
+          if (!n.data.trim() || !seen(p) || /^(SCRIPT|STYLE|OPTION)$/.test(p.tagName)) continue; const s = getComputedStyle(p);
+          if (p instanceof SVGElement) { const c = p.closest('text'); if (!c) continue; const m = c.getScreenCTM(), q = c.getStartPositionOfChar(0), r = c.getBoundingClientRect(); return {y: m.b * q.x + m.d * q.y + m.f, l: r.left, r: r.right, t: c.textContent, f: parseFloat(getComputedStyle(c).fontSize)}; }
+          const g = document.createRange(); g.selectNodeContents(n); const r = g.getClientRects()[0]; if (!r || !r.width) continue;
+          K.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; const m = K.measureText('ا');
+          return {y: r.top + m.fontBoundingBoxAscent + (r.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2, l: r.left, r: r.right, t: n.data.trim(), f: parseFloat(s.fontSize)}; } };
+      for (const c of document.querySelectorAll('body *')) { if (c instanceof SVGElement || !seen(c) || !/flex|grid|table-row/.test(getComputedStyle(c).display)) continue;
+        const L = [...c.children].filter(k => seen(k) && !/^(SCRIPT|STYLE|svg)$/.test(k.tagName)).map(line).filter(Boolean);
+        L.forEach((a, i) => L.slice(i + 1).forEach(b => { const d = Math.abs(a.y - b.y); if (a.f === b.f && d > 1.2 && d < 9 && (a.r <= b.l + 1 || b.r <= a.l + 1)) out.push(`«${a.t.slice(0, 14)}» and «${b.t.slice(0, 14)}» by ${d.toFixed(1)}px`); })); }
+      return out; }"""
+    p.goto(f"{BASE}/nizam.html"); p.evaluate(seed); crooked = []
+    for url in ["index.html", quote(SERVICES[2]) + "/", "nokhatha.html"] + [f"nizam.html#/{x}" for x in ("position", "safi", "delivery", "xbrl", "social")]:
+        p.goto(f"{BASE}/{url}"); p.reload(); p.wait_for_timeout(120); open_forms(p)
+        for w in (390, 820, 1280): p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(20); crooked += [f"{unquote(url)} {w}px: {x}" for x in p.evaluate(LEVEL)]
+    check(S, "words of one size, side by side, sit on one line", not crooked, " | ".join(crooked[:4]))
 
     # ── a button is the same button everywhere: put one on each page and measure it
     PROBE = """() => ['<button class="btn">نص</button>', '<button class="btn primary">نص</button>', '<svg class="ic" viewBox="0 0 24 24"></svg>'].map(h => {

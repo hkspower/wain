@@ -61,6 +61,11 @@
 
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
+      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
+      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-text: 1.75;     /* a paragraph */
+      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
 }

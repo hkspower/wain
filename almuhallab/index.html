@@ -294,6 +294,11 @@
 
       --sand-vivid: #f2b24a;
       --danger: #ce1925;
+      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
+      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-text: 1.75;     /* a paragraph */
+      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
@@ -323,6 +328,10 @@
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    /* without this, words fall back on their font's own spacing: 1.87 for Cairo and 1.17
+       for the code face, so a share's symbol sat five pixels above its numbers */
+    body { line-height: 1.6; }
+    h1, h2, h3 { line-height: var(--lh-head); }
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -335,7 +344,7 @@
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
       --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: 1.4; text-decoration: none; cursor: pointer; transition: transform .18s ease, opacity .18s ease; }
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
     /* a finger has no hover: the press itself has to answer */
@@ -345,9 +354,9 @@
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
-      line-height: 1.4; text-decoration: none; white-space: nowrap; }
+      line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
     nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
-      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
     nav.site a[aria-current]::after { transform: scale(1); }
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
     /* a button in the bar is an outline on black, unless it is the one call to action.
@@ -388,7 +397,7 @@
        clipped there it left a step where the diagonal met the straight */
     .turn { display: flex; align-items: flex-start; padding: 0 18px; }
     .turn i { flex: 1; height: 8px; margin-top: 20px; background: currentColor; }
-    .turn, .knee, .bar-line, .drop { color: var(--sand-vivid); transition: color .35s ease; }
+    .turn, .knee, .bar-line, .drop { color: var(--sand-vivid); transition: color var(--slow) var(--ease); }
     .ahead.turn, .ahead .knee, .ahead .bar-line, .ahead .drop { color: var(--viz-grid); }
     .knee { width: 36px; height: 48px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 8; }
     @media print { .leg::after { transform: none; } .turn, .knee, .bar-line, .drop { color: var(--sand-vivid) !important; } }
@@ -396,7 +405,7 @@
     .stop { position: relative; }
     .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px);
       box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%;
-      border: 4px solid var(--text); background: var(--bg); transition: background .18s ease, border-color .3s ease; }
+      border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease), border-color var(--slow) var(--ease); }
 
     /* a station the line has not reached yet waits in grey, as an order's next stops do */
     .wait::before { border-color: var(--border); }
@@ -414,14 +423,14 @@
       position: fixed; top: 0; left: 0; right: 0; z-index: 50;
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px;
       padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px;
-      background: var(--tint-strong); transition: padding .22s ease;
+      background: var(--tint-strong); transition: padding var(--fast) var(--ease);
     }
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px;
       justify-self: start; text-align: center; color: var(--on-bar); }
-    .brand .logo { width: 150px; height: auto; transition: width .22s ease; }
-    .brand small { font-weight: 500; font-size: 12px; line-height: 1.4;
+    .brand .logo { width: 150px; height: auto; transition: width var(--fast) var(--ease); }
+    .brand small { font-weight: 500; font-size: 12px; line-height: var(--lh-head);
       max-height: 20px; overflow: hidden;
-      transition: max-height .22s ease, opacity .22s ease; }
+      transition: max-height var(--fast) var(--ease), opacity var(--fast) var(--ease); }
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; }
     html.scrolled .brand { gap: 0; }
     html.scrolled .brand .logo { width: 120px; }
@@ -447,9 +456,9 @@
        through beneath it */
     .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%);
       height: calc(100dvh - 100%); background: var(--tint-strong); padding: 16px var(--side) calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto;
-      overscroll-behavior: contain; animation: arrive .2s ease-out; }
+      overscroll-behavior: contain; animation: arrive var(--fast) var(--ease); }
     .menu .stop { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      min-height: 64px; color: var(--on-bar); font-size: 22px; font-weight: 700; line-height: 1.4; }
+      min-height: 64px; color: var(--on-bar); font-size: 24px; font-weight: 700; line-height: var(--lh-head); }
     .menu .leg::before, .menu .leg::after { top: 32px; }   /* from the first station, not from the bar */
     .menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
     .menu .stop[aria-current]::before { background: var(--sand-vivid); }
@@ -461,7 +470,7 @@
 
     /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
-    .btn.primary { 
+    .btn.primary {
       position: relative; overflow: hidden; }
     .btn.ink { --edge: var(--text); --fill: var(--text); color: var(--on-bar); }
     footer a:not(.top):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
@@ -493,10 +502,10 @@
     /* ═══════ hero: the claim, then the first station ═══════ */
     .hero { padding: 56px var(--side) 0; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
-    .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(34px, 10.8vw, 120px); font-weight: 800; line-height: 1.35; }
+    .hero h1 { margin: 0; padding-inline-start: var(--rail); font-size: clamp(34px, 10.8vw, 120px); font-weight: 800; }
     .hero h1 .en { display: block; margin-top: 12px; font-size: clamp(18px, 2.4vw, 32px); font-weight: 600;
-      line-height: 1.4; color: var(--muted); text-align: right; }
-    .hero .lead { margin: 12px 0 0; padding-inline-start: var(--rail); max-width: 720px; color: var(--muted); font-size: clamp(18px, 1.7vw, 22px); line-height: 1.8; }
+      line-height: var(--lh-head); color: var(--muted); text-align: right; }
+    .hero .lead { margin: 12px 0 0; padding-inline-start: var(--rail); max-width: 720px; color: var(--muted); font-size: clamp(18px, 1.7vw, 22px); line-height: var(--lh-text); }
     .start { padding-block: 40px 24px; }
     /* the line begins in the middle of its first station */
     .leg.first::before, .leg.first::after { top: 58px; }
@@ -506,17 +515,16 @@
 
     /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
        collides with the line above. */
-    h1, h2, h3 { line-height: 1.4; }
     /* one distance between sections, wherever one ends and the next begins:
        80px on a desktop, 56px on a phone */
     .block { padding-top: 80px; }
     h2.section { font-size: clamp(32px, 5vw, 52px); font-weight: 800; margin: 0 0 4px; text-wrap: balance; }
-    .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: var(--lh-text); }
 
     .ic.sm { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
     /* an icon sits in a station of its own: a black disc, the mark in amber */
     .tile { width: 38px; height: 38px; background: var(--tint-strong); color: var(--sand-vivid);
-      display: grid; place-items: center; flex: none; transition: background .22s ease; }
+      display: grid; place-items: center; flex: none; transition: background var(--fast) var(--ease); }
     /* what each service covers, in words with room between them */
     ul.feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
     ul.feats li { font-weight: 700; }
@@ -528,19 +536,19 @@
       cursor: pointer; list-style: none; border-radius: 8px; }
     .row summary::-webkit-details-marker { display: none; }
     .row[open] summary::before { background: var(--text); }
-    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; }
-    .row summary small { color: var(--muted); font-size: 14px; }
-    .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
+    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 24px; }
+    .row summary small { position: relative; top: .24em; color: var(--muted); font-size: 14px; }   /* on the name's own baseline */
+    .row .chev { transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .row[open] .chev { transform: rotate(90deg); }
     /* a row opens at a pace the eye can follow, and the line stretches with it. A
        browser that cannot animate to a natural height opens it at once, as before */
     @media (max-width: 899px) {
       html { interpolate-size: allow-keywords; }
-      .row::details-content { height: 0; overflow: clip; transition: height .32s cubic-bezier(.2, .7, .3, 1), content-visibility .32s allow-discrete; }
+      .row::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
       .row[open]::details-content { height: auto; }
     }
     .row .body { padding: 0 0 32px; display: grid; gap: 12px 32px; }
-    .row .body p { margin: 0; color: var(--muted); line-height: 1.75; }
+    .row .body p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
     .row .scene { order: 9; margin-top: 8px; }
     .asks { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
 
@@ -550,7 +558,7 @@
        carries the stations: a process reads across once there is room. */
     .proc { display: flex; flex-direction: column; }
     ol.flow { list-style: none; margin: 0; }
-    ol.flow li { font-size: 18px; font-weight: 600; line-height: 1.4; }
+    ol.flow li { font-size: 18px; font-weight: 600; line-height: var(--lh-head); }
     @media (max-width: 899px) {
       .proc .turn { order: -1; }
       .proc .leg { padding-inline: 0 var(--rail); text-align: end; }
@@ -567,10 +575,10 @@
       .svc summary { gap: 12px; }
       .svc h3 { flex: none; }
       .svc .chev { display: none; }
-      .svc summary::after { content: ""; flex: 1; height: 4px; margin-inline-end: -40px; background: var(--sand-vivid); opacity: 0; transition: opacity .2s ease; }
+      .svc summary::after { content: ""; flex: 1; height: 4px; margin-inline-end: -40px; background: var(--sand-vivid); opacity: 0; transition: opacity var(--fast) var(--ease); }
       .svc[open] summary::after { opacity: 1; }
       .svc .body { position: absolute; inset-block: 0; inset-inline-end: 0; width: 50%; padding: 40px; border-radius: 14px;
-        background: var(--panel-2); align-content: space-between; animation: arrive .28s ease-out; }
+        background: var(--panel-2); align-content: space-between; animation: arrive var(--slow) var(--ease); }
       .svc .body p { font-size: 20px; color: var(--text); }
       .svc .scene { order: 0; height: 220px; margin: 0; }
       .svc .scene .bar { stroke-width: 3.6px; }
@@ -599,7 +607,7 @@
     .proj .knee { position: absolute; top: 0; left: calc(50% - 32px); }
     .drop { position: absolute; top: 47px; left: calc(50% - 4px); width: 8px; height: calc(var(--drop) - 47px); background: currentColor; }
     .proj::after { content: ""; position: absolute; top: calc(var(--drop) - 11px); left: calc(50% - 11px); box-sizing: border-box; width: 22px; height: 22px;
-      border-radius: 50%; border: 4px solid var(--text); background: var(--text); transition: background .3s ease, border-color .3s ease; }
+      border-radius: 50%; border: 4px solid var(--text); background: var(--text); transition: background var(--slow) var(--ease), border-color var(--slow) var(--ease); }
     .proj h3 { grid-row: 2; margin: 0; font-size: 20px; font-weight: 800; }
     .proj p { grid-row: 3; margin: 0; color: var(--muted); font-size: 14px; text-wrap: nowrap; }
     .proj .dom { grid-row: 4; margin-top: 4px; font-size: 14px; font-weight: 700; text-decoration: underline;
@@ -608,15 +616,15 @@
     /* real numbers only, all verifiable, each said once */
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
     .stat { min-width: 0; }
-    .stat b { display: block; font-size: clamp(44px, 6vw, 64px); font-weight: 800; line-height: 1.35;
+    .stat b { display: block; font-size: clamp(44px, 6vw, 64px); font-weight: 800; line-height: var(--lh-head);
       direction: ltr; unicode-bidi: isolate; text-align: right; font-variant-numeric: tabular-nums; }
-    .stat span { display: block; color: var(--muted); line-height: 1.6; text-wrap: balance; }
+    .stat span { display: block; color: var(--muted);  text-wrap: balance; }
 
     /* what each tool is for, then its name: fifteen loose names said nothing */
     .cloud { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; margin: 0; }
     .cloud dt { color: var(--muted); margin-bottom: 4px; }
     .cloud dd { margin: 0; display: grid; justify-items: start; }
-    .tech { font-size: 18px; font-weight: 700; line-height: 1.75; direction: ltr; unicode-bidi: isolate; }
+    .tech { font-size: 18px; font-weight: 700; line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
 
     /* ═══════ the last station: the project form ═══════
        There is no server behind this page (and the CSP forbids form posts): a
@@ -634,12 +642,12 @@
     /* a set height: a select measured itself 10px shorter until its first repaint, and
        the form jumped under the thumb */
     .qform input, .qform select { height: 60px; }
-    .qform textarea { min-height: 96px; resize: vertical; }
+    .qform textarea { min-height: 120px; padding-top: 32px; line-height: inherit; resize: vertical; }
     /* a native select draws its arrow mid-field, between the label and the value,
        in the system's own style. The site's chevron sits on the value's line, and
        the text keeps clear of it */
     .qform select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; }
-    .qform .pick-chev { position: absolute; inset-inline-end: 16px; top: 35px; width: 16px; height: 16px;
+    .qform .pick-chev { position: absolute; inset-inline-end: 16px; top: 39px; width: 16px; height: 16px;
       transform: translateY(-50%) rotate(-90deg); pointer-events: none; }
     /* the browser's default placeholder grey measured about 4.2:1 on these fields,
        under the 4.5:1 floor; --code-dim is 5.05:1 on --panel-2 */
@@ -648,11 +656,12 @@
        is what forced-colours mode paints. */
     .qform input:focus, .qform select:focus, .qform textarea:focus { --edge: var(--ring);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-    .qform label { position: absolute; inset-inline-start: 16px; top: 16px; line-height: 1.4; color: var(--muted);
-      font-size: 14px; pointer-events: none; transition: top .18s ease; }
+    /* at rest a name sits in the middle of its field; with a value under it the pair does */
+    .qform label { position: absolute; inset-inline-start: 16px; top: 20px; line-height: var(--lh-head); color: var(--muted);
+      font-size: 14px; pointer-events: none; transition: top var(--fast) var(--ease); }
     .qform input:focus + label, .qform input:not(:placeholder-shown) + label,
     .qform textarea:focus + label, .qform textarea:not(:placeholder-shown) + label,
-    .qform select + label { top: 4px; }
+    .qform select + label { top: 8px; }
     .qform [aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     .qform .hint { display: none; color: var(--danger); font-size: 14px; margin-top: 4px; }
     .qform [aria-invalid="true"] ~ .hint { display: block; }
@@ -672,7 +681,7 @@
        bar wraps rather than cutting an address short */
     .channels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; }
     .channel { min-width: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; }
-    .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: 1.5; }
+    .channel .t { min-width: 0; display: flex; flex-direction: column;  }
     .channel span.v { color: var(--muted); direction: ltr; unicode-bidi: isolate;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -732,42 +741,39 @@
          rest, not slide into place over a heading */
     }
     @media (hover: hover) {
-      .callfab:hover { transform: translateY(-3px); transition: transform .22s cubic-bezier(.2,.7,.3,1); }
+      .callfab:hover { transform: translateY(-3px); transition: transform var(--fast) var(--ease); }
     }
     /* it steps aside over the contact bar and the footer: down there the
        channels are on screen anyway, and a fixed pill would sit on one of
        them — measured, it landed squarely on واتساب */
     .callfab.away { opacity: 0; transform: translateY(16px); pointer-events: none;
-      transition: opacity .22s ease, transform .22s cubic-bezier(.2,.7,.3,1); }
+      transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     .callfab .ic { color: var(--sand-vivid); width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
-    .callfab b { font-weight: 800; line-height: 1.25; display: block; }
+    .callfab b { font-weight: 800; line-height: var(--lh-head); display: block; }
     .callfab span { font-size: 14px; display: block; }
     /* the sections fill the whole column, so the pill has only the margin beside
        it: its second line goes when the margin is narrow */
     @media (max-width: 1519px) { .callfab .fabtext > span { display: none; } }
     /* a live ring: the assistant is answering now, not a form that waits */
-    .callfab .halo { position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-      background: var(--sand-vivid); opacity: 0; pointer-events: none; }
+    .callfab .halo { position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--sand-vivid); opacity: 0; pointer-events: none; }
     html.motion .callfab .halo { animation: halo 2.6s ease-out infinite; }
-    @keyframes halo {
-      0%   { opacity: .7; transform: scale(1); }
-      70%  { opacity: 0;  transform: scale(1.18); }
-      100% { opacity: 0;  transform: scale(1.18); }
-    }
+    /* a ring that leaves the pill, never a wash over it: amber laid thin on black is
+       brown and on white it is cream, the two colours this site does not have */
+    @keyframes halo { 0% { opacity: 1; inset: -1px; } 60%, 100% { opacity: 0; inset: -14px; } }
 
     /* ═══════ footer: the company, the map of the site, the channels ═══════
        A recessed base rather than more white page: cool near-neutral grey, set
        apart from the white page by that grey alone. Three columns — who we are
        with the real channels written out, the company, what we do. */
     footer { background: var(--panel-2);
-      color: var(--muted); font-size: 14px; line-height: 1.8; }
+      color: var(--muted); font-size: 14px; line-height: var(--lh-text); }
     .fcols { max-width: 1060px; margin: 0 auto; padding: 56px var(--side) 40px;
       display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
     .fcols .fbrand { flex: 1 1 260px; }
     .fcols b.fh { display: block; color: var(--text); margin-bottom: 8px; }
     .fcols nav a { display: block; color: var(--muted); padding: 4px 0;
-      transition: color .18s ease; }
+      transition: color var(--fast) var(--ease); }
     @media (hover: hover) {
       .fcols nav a:hover { color: var(--text); }
     }
@@ -780,7 +786,7 @@
     .fcontact { display: flex; flex-direction: column; align-items: flex-start;
       gap: 4px; margin-top: 12px; }
     .fcontact a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted);
-      padding: 6px 0; min-height: 32px; transition: color .18s ease; }
+      padding: 6px 0; min-height: 32px; transition: color var(--fast) var(--ease); }
     .fcontact .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16);
  }
     @media (hover: hover) {
@@ -790,8 +796,8 @@
     .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px));
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     .base .made { display: inline-flex; align-items: center; gap: 6px; }
-    .base .top { display: inline-flex; align-items: center; gap: 6px; 
-      font-weight: 700; padding: 6px 16px; transition: transform .18s ease; }
+    .base .top { display: inline-flex; align-items: center; gap: 6px;
+      font-weight: 700; padding: 6px 16px; transition: transform var(--fast) var(--ease); }
     @media (hover: hover) {
       .base .top:hover { --edge: var(--text); transform: translateY(-2px); }
     }
@@ -836,7 +842,7 @@
          the chevron it took the room the longest title needs */
       .svc summary { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; }
       .svc summary .chev { grid-column: 2; grid-row: 1 / 3; }
-      .row summary small { grid-row: 2; text-align: right; line-height: 1.4; }
+      .row summary small { position: static; grid-row: 2; text-align: right; line-height: var(--lh-head); }
       .cloud { grid-template-columns: 1fr; gap: 12px; }
       .cloud > div { display: grid; grid-template-columns: 80px 1fr; align-items: baseline; }
       .cloud dt { margin: 0; }
@@ -883,7 +889,7 @@
       /* four columns of 50px: a description takes two lines, clear of the line */
       .branch { padding-inline-end: 44px; min-height: 340px; }
       .proj:nth-child(2n+1) { --drop: 216px; }
-      .proj p { width: max-content; max-width: 80px; text-wrap: balance; white-space: normal; line-height: 1.5; }
+      .proj p { width: max-content; max-width: 80px; text-wrap: balance; white-space: normal;  }
     }
 
     /* A visitor who asks the OS for less motion gets none of it, and the whole

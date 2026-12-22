@@ -46,7 +46,7 @@ OWN = """
     .stops { margin: 16px 0 0; padding: 0; list-style: none; }
     .stops li { padding: 12px 0; }
     .stops h3 { margin: 0; font-size: 20px; font-weight: 800; }
-    .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: 1.75; }
+    .stops p { margin: 0; max-width: 62ch; color: var(--muted); line-height: var(--lh-text); }
     .stops li::before { top: 26px; }
     .stops .no { position: absolute; top: 10px; inset-inline-start: calc(var(--x) - var(--rail) - 16px); display: grid; place-items: center; width: 32px; height: 32px;
       border-radius: 50%; background: var(--tint-strong); color: var(--sand-vivid); font-weight: 800; font-size: 14px; }
@@ -72,7 +72,7 @@ OWN = """
     .chat { max-width: 560px; margin: 24px 0; display: flex; flex-direction: column; gap: 8px; }
     .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 800; margin-bottom: 8px; }
     .chat figcaption small { color: var(--muted); font-size: 14px; font-weight: 600; }
-    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: 1.7; font-size: 16px; border-radius: 14px; }
+    .chat p { margin: 0; max-width: 85%; padding: 12px 16px; line-height: var(--lh-text); font-size: 16px; border-radius: 14px; }
     .chat .in { align-self: flex-end; background: var(--panel-2); }
     .chat .out { align-self: flex-start; background: var(--tint-strong); color: var(--on-bar); }
     .chat .done { color: var(--good); font-weight: 700; font-size: 14px; }

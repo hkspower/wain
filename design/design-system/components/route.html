@@ -23,9 +23,9 @@
     .stop { position: relative; }
 .stop::before { content: ""; position: absolute; top: 50%; inset-inline-start: calc(var(--x) - var(--rail) - 11px);
       box-sizing: border-box; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%;
-      border: 4px solid var(--text); background: var(--bg); transition: background .18s ease, border-color .3s ease; }
+      border: 4px solid var(--text); background: var(--bg); transition: background var(--fast) var(--ease), border-color var(--slow) var(--ease); }
 .menu .stop { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      min-height: 64px; color: var(--on-bar); font-size: 22px; font-weight: 700; line-height: 1.4; }
+      min-height: 64px; color: var(--on-bar); font-size: 24px; font-weight: 700; line-height: var(--lh-head); }
 .menu .leg::before, .menu .leg::after { top: 32px; }
 .menu .stop::before { border-color: var(--on-bar); background: var(--tint-strong); }
 .menu .stop[aria-current]::before { background: var(--sand-vivid); }
@@ -41,15 +41,15 @@
     .row summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0;
       cursor: pointer; list-style: none; border-radius: 8px; }
 .row summary::-webkit-details-marker { display: none; }
-.row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; }
-.row summary small { color: var(--muted); font-size: 14px; }
+.row h3 { margin: 0; flex: 1; min-width: 0; font-size: 24px; }
+.row summary small { position: relative; top: .24em; color: var(--muted); font-size: 14px; }
 .row .body { padding: 0 0 32px; display: grid; gap: 12px 32px; }
-.row .body p { margin: 0; color: var(--muted); line-height: 1.75; }
+.row .body p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
 .proc .leg { padding-inline: 0 var(--rail); text-align: end; }
 .proc .leg::before, .proc .leg::after { inset-inline: auto calc(var(--x) - 4px); }
 .row summary { min-height: 56px; }
 .row h3 { font-size: 20px; }
-.row summary small { grid-row: 2; text-align: right; line-height: 1.4; }</style>
+.row summary small { position: static; grid-row: 2; text-align: right; line-height: var(--lh-head); }</style>
 </head>
 <body>
   <header class="ds-head">

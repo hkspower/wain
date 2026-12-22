@@ -79,6 +79,11 @@
       --viz-pos: #02783d; --viz-neg: #ce1925; --viz-zero: #adb2b8;
       --viz-grid: #dfe2e6;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+      /* three line spacings: 1.6 for everything (set on body), these two for what is not */
+      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-text: 1.75;     /* a paragraph */
+      /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
 
@@ -93,7 +98,6 @@
     a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid);
       text-decoration-thickness: 2px; text-underline-offset: 5px; }
     button { font-family: var(--sans); cursor: pointer; }
-    h1, h2, h3 { line-height: 1.4; }
 
     /* ═══════ shape: a pill, a field, a station ═══════
        Design C, «المسار» (chosen by the owner, 2026-12-22). A pill is pressed, a
@@ -113,6 +117,10 @@
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    /* without this, words fall back on their font's own spacing: 1.87 for Cairo and 1.17
+       for the code face, so a share's symbol sat five pixels above its numbers */
+    body { line-height: 1.6; }
+    h1, h2, h3 { line-height: var(--lh-head); }
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -125,7 +133,7 @@
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
       --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: 1.4; text-decoration: none; cursor: pointer; transition: transform .18s ease, opacity .18s ease; }
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     @media (hover: hover) { .btn:hover { opacity: .88; transform: translateY(-1px); } }
     /* a finger has no hover: the press itself has to answer */
@@ -135,9 +143,9 @@
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
-      line-height: 1.4; text-decoration: none; white-space: nowrap; }
+      line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
     nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
-      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
     nav.site a[aria-current]::after { transform: scale(1); }
     @media (hover: hover) { nav.site a:where(:not(.btn)):hover { color: var(--sand-vivid); } }
     /* a button in the bar is an outline on black, unless it is the one call to action.
@@ -157,14 +165,14 @@
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
-    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; }
-    .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; }
+    .brand small { display: block; font-weight: 500; font-size: 12px;  }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     header .btn { padding-inline: 16px; }
 
     main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 32px var(--side) 56px; flex: 1; }
     h2 { font-size: 24px; font-weight: 800; margin: 56px 0 12px; }
-    .note { font-size: 14px; color: var(--muted); line-height: 1.8; margin: 8px 0 0; }
+    .note { font-size: 14px; color: var(--muted); line-height: var(--lh-text); margin: 8px 0 0; }
 
     .btn.danger { color: var(--danger); }
     .btn.sm { min-height: 36px; padding: 4px 16px; font-size: 12px; }
@@ -187,7 +195,7 @@
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
 
-    footer { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.8; background: var(--panel-2); }
+    footer { text-align: center; color: var(--muted); font-size: 14px; line-height: var(--lh-text); background: var(--panel-2); }
     footer .foot { padding: 24px var(--side) 32px; }
     /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
     footer a { display: inline-block; padding: 6px 4px; }
@@ -196,7 +204,7 @@
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
       transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar);
       padding: 12px 20px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none;
-      transition: opacity .2s, transform .2s; }
+      transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     /* the bar gives up the small line first, then the room round each link */
@@ -216,11 +224,11 @@
     /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in an
        RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
        character and jumps to the other end of the number. */
-    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums;
+    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: var(--lh-head); font-variant-numeric: tabular-nums;
       white-space: nowrap; direction: ltr; text-align: right; }
     .tile .l { font-size: 14px; color: var(--muted); font-weight: 600; }
     /* «-1.1%» painted as «1.1%-»: a line with no letters in it takes its own direction */
-    .tile .sub { font-size: 12px; color: var(--muted); line-height: 1.8; unicode-bidi: plaintext; text-align: right; }
+    .tile .sub { font-size: 12px; color: var(--muted); line-height: var(--lh-text); unicode-bidi: plaintext; text-align: right; }
     .pos { color: var(--good); } .neg { color: var(--danger); }
 
     .table-wrap { overflow-x: auto; }
@@ -239,18 +247,18 @@
     nav.tabs { --y: 24px; --pad: max(var(--side), calc((100% - 1200px) / 2)); position: relative; display: flex; overflow-x: auto;
       padding: 0 var(--pad); background: var(--panel); border-bottom: 1px solid var(--viz-grid); }
     nav.tabs button { position: relative; isolation: isolate; flex: 1; min-width: 0; min-height: 72px; padding: 42px 4px 8px;
-      background: transparent; border: 0; color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+      background: transparent; border: 0; color: var(--muted); font-size: 14px; font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
     nav.tabs button::before { content: ""; position: absolute; top: var(--y); left: 50%; box-sizing: border-box; width: 18px; height: 18px;
       transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--text); background: var(--bg); }
     nav.tabs button::after { content: ""; position: absolute; z-index: -1; top: calc(var(--y) - 3px); height: 6px; inset-inline: 0; background: var(--sand-vivid); }
     nav.tabs button:first-child::after { inset-inline-start: 50%; }
     nav.tabs button:last-child::after { inset-inline-end: 50%; }
     nav.tabs button.on { color: var(--text); font-weight: 800; }
-    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s .3s; }
+    nav.tabs button.on::before { width: 24px; height: 24px; background: var(--text); transition: all 0s var(--slow) var(--ease); }
     /* the black station rides the line to the tab that was pressed; that tab's own
        ring turns black only once it has arrived */
     nav.tabs:has(.on)::after { content: ""; position: absolute; top: var(--y); inset-inline-start: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--at, .1)); width: 24px; height: 24px;
-      margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start .32s cubic-bezier(.3, .7, .2, 1); }
+      margin: -12px; border-radius: 50%; background: var(--text); pointer-events: none; transition: inset-inline-start var(--slow) var(--ease); }
     nav.tabs button:focus-visible { outline: 3px solid var(--text); outline-offset: -4px; border-radius: 14px; }
     @media (hover: hover) { nav.tabs button:not(.on):hover::before { background: var(--sand-vivid); } }
     .tab { display: none; } .tab.on { display: block; }
@@ -300,7 +308,7 @@
     h2:first-child { margin-top: 0; }
 
     .banner { display: flex; gap: 8px; align-items: flex-start; --line: 2px; --edge: var(--sand-vivid);
-      padding: 12px 16px; font-size: 14px; line-height: 1.8; margin-bottom: 32px; }
+      padding: 12px 16px; font-size: 14px; line-height: var(--lh-text); margin-bottom: 32px; }
     .banner .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); margin-top: 4px; }
 
     /* ---------- charts ---------- */
@@ -316,7 +324,7 @@
     .empty-fig { padding: 24px 0; text-align: center; color: var(--muted); font-size: 14px; }
 
     #tip {
-      position: fixed; pointer-events: none; opacity: 0; transition: opacity .12s;
+      position: fixed; pointer-events: none; opacity: 0; transition: opacity var(--fast) var(--ease);
       background: var(--panel); border: 1px solid var(--border-input); border-radius: 14px;
       padding: 6px 12px; font-size: 12px; font-weight: 600; z-index: 60;
       box-shadow: 0 6px 20px rgba(0,0,0,.18); white-space: nowrap;
@@ -337,13 +345,13 @@
     .dim { color: var(--muted); }
     .rowacts { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    .check { padding: 12px 16px; font-size: 14px; line-height: 1.85; }
+    .check { padding: 12px 16px; font-size: 14px; line-height: var(--lh-text); }
     .check.ok { --edge: var(--good); color: var(--good); }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 32px 56px; }
     .card { min-width: 0; padding: 0 0 24px; }
     .card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
     .audit { max-height: 340px; overflow-y: auto; font-size: 14px; }
-    .audit div { padding: 6px 0; border-bottom: 1px solid var(--viz-grid); display: flex; gap: 8px; flex-wrap: wrap; }
+    .audit div { padding: 6px 0; border-bottom: 1px solid var(--viz-grid); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .audit time { color: var(--muted); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
 
     @media (max-width: 640px) {

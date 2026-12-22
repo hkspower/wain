@@ -19,7 +19,7 @@ nav.site a, .btn, .qform input, .qform select, .qform textarea, .callfab, .base 
 nav.site a, .btn, .callfab, .base .top { --round: 999px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px;
       --edge: var(--border-input); --fill: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 700;
-      line-height: 1.4; text-decoration: none; cursor: pointer; transition: transform .18s ease, opacity .18s ease; }
+      line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease); }
 .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
 /* a finger has no hover: the press itself has to answer */
     .btn:active { transform: scale(.98); }
@@ -27,9 +27,9 @@ nav.site a, .btn, .callfab, .base .top { --round: 999px; }
        small, under the name */
     nav.site a:where(:not(.btn)) { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-size: 16px; font-weight: 600;
-      line-height: 1.4; text-decoration: none; white-space: nowrap; }
+      line-height: var(--lh-head); text-decoration: none; white-space: nowrap; }
 nav.site a:where(:not(.btn))::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
-      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform .2s ease; }
+      border-radius: 50%; background: var(--sand-vivid); transform: scale(0); transition: transform var(--fast) var(--ease); }
 /* a button in the bar is an outline on black, unless it is the one call to action.
        The focus ring is amber there, and white round a button that is amber itself */
     header .btn { --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); white-space: nowrap; }
@@ -37,7 +37,7 @@ header .btn.primary { --ring: var(--on-bar); }
 nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
-    .btn.primary { 
+    .btn.primary {
       position: relative; overflow: hidden; }
 .btn.ink { --edge: var(--text); --fill: var(--text); color: var(--on-bar); }
 /* it reaches back over the rail, so the line arrives at its middle height */
