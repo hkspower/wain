@@ -83,7 +83,7 @@ for (const lang of ['en', 'ar']) {
       return { name: parseFloat(cs('h3').fontSize), minH: parseFloat(cs('h3').minHeight), price: parseFloat(cs('.price-card').fontSize), desc: parseFloat(cs('p.line-clamp-1').fontSize) }
     })
     is(big.name > nameSize0 && big.name >= 16.5, `${tag}: [A] large view: the name is bigger (${nameSize0} -> ${big.name}px)`)
-    is(big.minH === 0 && minH0 > 0, `${tag}: [A] large view: no reserved second name line (${minH0} -> ${big.minH}px)`)
+    is(!big.minH && !minH0, `${tag}: [A] no empty second name line is reserved in either view (${minH0}, ${big.minH})`)
     is(big.price >= 17.5 && big.desc >= 14.5, `${tag}: [A] large view: the price and the description grow (${big.price}px, ${big.desc}px)`)
     is(await page.evaluate(() => document.documentElement.scrollWidth) <= w + 1, `${tag}: [A] large view: no sideways scroll`)
 

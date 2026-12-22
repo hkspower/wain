@@ -206,7 +206,7 @@ export default function Shop({ landing = null } = {}) {
             aria-label={large ? t.shop.layoutToGrid : t.shop.layoutToLarge}
             title={large ? t.shop.layoutToGrid : t.shop.layoutToLarge}
             data-layout-switch={layout}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white text-slate-700 transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-black/10 bg-white text-slate-700 transition hover:border-brand-dark hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark active:scale-95"
           >
             {large ? <IconViewGrid size={20} /> : <IconViewLarge size={20} />}
           </button>
@@ -222,7 +222,7 @@ export default function Shop({ landing = null } = {}) {
           <select
             value={sort}
             onChange={changeSort}
-            className="min-h-11 rounded-full border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-brand-dark"
+            className="min-h-11 rounded-xl border border-black/10 bg-white px-3 py-2 text-sm max-[22rem]:w-36 outline-none focus:border-brand-dark"
           >
             <option value="newest">{t.sort.newest}</option>
             <option value="priceAsc">{t.sort.priceAsc}</option>
@@ -245,18 +245,18 @@ export default function Shop({ landing = null } = {}) {
           ? Array.from({ length: 8 }, (_, i) => (
               <div key={i} aria-hidden="true" className="flex flex-col">
                 <div className="aspect-[4/5] rounded-xl bg-sand-light" />
-                {/* The card's own text block, box for box (it was a fixed 74 px, the height of the one-line name the card used to have:
-                    the swap to the real cards moved every row by 23 px): padding, the two-line name, the description, the price row. */}
+                {/* The card's own text block, box for box, so the swap to the real cards moves nothing: the brand line and the name,
+                    then the price and the buttons. */}
                 {large ? (
-                  <div className="h-[10.25rem]" />
+                  <div className="h-[10.45rem]" />
                 ) : (
                   <>
-                    <div className="flex flex-col gap-0.5 pt-3">
+                    <div className="flex flex-col gap-1 pt-3">
                       <div className="h-4" />
-                      <div className="min-h-[2.75em] text-sm" />
-                      <div className="h-[1.375rem]" />
+                      {/* The name: two lines on a phone and a tablet, one on a laptop, at each script's own heading line height. */}
+                      <div className={`text-sm ${lang === 'ar' ? 'min-h-[2.6em] lg:min-h-[1.3em]' : 'min-h-[2.28em] lg:min-h-[1.14em]'}`} />
                     </div>
-                    <div className="h-[3.25rem]" />
+                    <div className="h-[5rem]" />
                   </>
                 )}
               </div>

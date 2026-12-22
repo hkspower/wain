@@ -2344,7 +2344,7 @@
       "needs": "rig+browser",
       "parallelSafe": false,
       "timeoutSec": 300,
-      "minOk": 91,
+      "minOk": 100,
       "parse": "auto",
       "measuredSec": 45,
       "quick": false,

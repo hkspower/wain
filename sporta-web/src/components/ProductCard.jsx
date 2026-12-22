@@ -204,7 +204,7 @@ export default function ProductCard({ product, priority = 0 }) {
       {/* CENTRED (owner, 2026-12-18: "center price and name of products grids"): the brand, the name, the description and the
           price sit on the card's centre line, in both languages (text-align and justify-content are direction-neutral). The
           name link keeps the card's full width as its tap target (a flex column stretches it); only the words are centred. */}
-      <div className="flex flex-col gap-0.5 pt-3 text-center">
+      <div className="flex flex-col gap-1 pt-3 text-center">
         {/* One fixed line (New chip, then brand or category), so the names and prices of a row stay level. Letter spacing is for
             Latin only: it breaks Arabic joining. */}
         <p
@@ -219,23 +219,28 @@ export default function ProductCard({ product, priority = 0 }) {
           <bdi className="truncate">{kicker}</bdi>
         </p>
         <Link to={`/product/${product.slug}`} className="-my-1.5 py-1.5 transition group-hover:text-accent">
-          {/* Two lines, not one: a one-line clamp cut most names short on a phone ("Cagliari Calcio…"). The box always
-              holds two lines (min-h 2.75em at leading 1.375), so a one-line name does not pull its price up and the prices in a
-              row stay level. A long unbroken word (a model code) breaks instead of running out of the card. */}
-          <h3 className="line-clamp-2 min-h-[2.75em] text-balance break-words text-sm font-semibold leading-[1.375] text-slate-900 [overflow-wrap:anywhere]">{product.name[lang]}</h3>
+          {/* Up to two lines (three on a 320 px phone): a one-line clamp cut most names short on a phone ("Cagliari Calcio…"). A long unbroken word (a
+              model code) breaks instead of running out of the card. */}
+          <h3 className="line-clamp-2 @max-[9rem]:line-clamp-3 text-balance break-words text-sm font-semibold leading-[1.375] text-slate-900 [overflow-wrap:anywhere]">{product.name[lang]}</h3>
         </Link>
         {/* The one-line description shows in the large view only (index.css): in the grid view it was a sentence cut short,
             usually the name again. */}
         <p className="card-desc line-clamp-1 h-5 text-xs leading-5 text-slate-600">{product.desc[lang]}</p>
+      </div>
+
+      {/* THE FOOT: price and actions together, pushed to the bottom of the card (mt-auto). Every card of a row is as tall as its
+          tallest one, so the prices and the buttons line up whether a name takes one line or two, and no card has to hold an
+          empty second line. */}
+      <div className="mt-auto pt-1.5">
         {/* `price` is always what the shop CHARGES — a live sale has already
             replaced it on the server. `list_price` is only ever the old,
             higher number to strike through, so a component that ignores both
             of these still shows the right money. */}
         {/* The row WRAPS (centred line by line). A product on sale carries the price and the struck list price, which can be wider
             than a phone's two-column card: unwrapped it would run out of BOTH sides, and the start side is cut off by the screen
-            edge. The price is on the first line, at the same height in every card of a row; only a card that needs it grows one
-            line below. */}
-        <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 pt-0.5 text-base font-bold tabular-nums`}>
+            edge. It wraps UPWARDS (wrap-reverse): the old price goes above, and the price the shop charges stays on the bottom line,
+            level with every other card of the row. */}
+        <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex flex-wrap-reverse items-center justify-center gap-x-2 gap-y-0.5 text-base font-bold tabular-nums`}>
           {formatKWD(product.price, lang)}
           {product.on_sale && (
             <>
@@ -251,10 +256,8 @@ export default function ProductCard({ product, priority = 0 }) {
             </>
           )}
         </span>
-      </div>
 
-      {/* ACTIONS, at the foot of the card (mt-auto), so they line up across a row even when one card's price wrapped. */}
-      <div className="mt-auto flex gap-1.5 pt-2">
+        <div className="flex gap-1.5 pt-2.5">
         {/* A very narrow card holding a counter has no room for the heart too; it returns when the line leaves the bag. */}
         <button
           type="button"
@@ -262,14 +265,14 @@ export default function ProductCard({ product, priority = 0 }) {
           aria-pressed={saved}
           aria-label={`${t.a11y.saveWishlist} — ${product.name[lang]}`}
           data-card-save
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-white transition hover:border-brand-dark hover:text-brand-dark active:scale-95 ${saved ? 'text-brand-dark' : 'text-slate-700'} ${qty > 0 && !soldOut ? '@max-[10.5rem]:hidden' : ''}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl card-control transition active:scale-95 ${saved ? 'card-control--on' : ''} ${qty > 0 && !soldOut ? '@max-[10.5rem]:hidden' : ''}`}
         >
           <IconHeart size={20} filled={saved} />
         </button>
 
         {qty > 0 && !soldOut ? (
           // The quantity counter of an accessory already in the bag takes the add button's place.
-          <span className="flex h-11 min-w-0 flex-1 items-center justify-between rounded-xl border border-black/10 bg-white text-slate-900">
+          <span className="flex h-11 min-w-0 flex-1 items-center justify-between rounded-xl card-control">
             <button
               type="button"
               onClick={() => step(qty - 1)}
@@ -302,22 +305,23 @@ export default function ProductCard({ product, priority = 0 }) {
             aria-label={
               soldOut
                 ? `${t.spec.soldOut} — ${product.name[lang]}`
-                : `${hasSizes === false ? t.shop.add : t.assistant.chooseSize} — ${product.name[lang]}`
+                : `${hasSizes === false ? t.assistant.addToBag : t.assistant.chooseSize} — ${product.name[lang]}`
             }
-            className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 text-xs font-bold sm:text-sm transition active:scale-[0.98] ${
+            className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 @max-[9rem]:px-0 text-xs font-bold sm:text-sm transition active:scale-[0.98] ${
               soldOut
-                ? 'border border-black/10 bg-white text-slate-500'
+                ? 'card-control text-slate-500'
                 : added
-                  ? 'bg-emerald-500 text-ink'
-                  : 'bg-brand-bright text-ink hover:brightness-110'
+                  ? 'border border-emerald-500 bg-emerald-500 text-ink'
+                  : 'card-control card-control--add'
             }`}
           >
-            {!soldOut && (added ? <IconCheck size={16} /> : <IconBag size={16} className="shrink-0 @max-[10rem]:hidden" />)}
+            {!soldOut && (added ? <IconCheck size={16} /> : <IconBag size={16} className="card-control__icon shrink-0 @max-[10rem]:hidden" />)}
             <span className="truncate">
-              {soldOut ? t.spec.soldOut : hasSizes === false ? t.shop.add : t.assistant.chooseSize}
+              {soldOut ? t.spec.soldOut : hasSizes === false ? t.assistant.addToBag : t.assistant.chooseSize}
             </span>
           </button>
         )}
+        </div>
       </div>
     </article>
   )

@@ -10,7 +10,7 @@
 // an accessory (no sizes) still adds in one tap; the Arabic labels; no page error.
 import { chromium } from 'playwright'
 
-const BASE = 'http://localhost:4173'
+const BASE = process.env.BASE || 'http://localhost:4173'
 const GARMENT = 'cagliari-calcio-backpack' // no fit choice: the row opens on the card
 const FITTED = 'cagliari-calcio-sweatshirt-navy' // several fits: the row opens, and a size adds the default fit (normal)
 const ACCESSORY = 'cagliari-calcio-sock' // no size rows: adds in one tap
@@ -22,7 +22,7 @@ let pass = 0, fail = 0, pageErrors = 0
 const is = (ok, msg, detail = '') => { if (ok) { pass++; console.log('ok   ' + msg) } else { fail++; console.log('FAIL ' + msg + (detail ? '  - ' + detail : '')) } }
 const head = (t) => console.log(`\n=== ${t} ${'='.repeat(Math.max(0, 62 - t.length))}`)
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] })
 async function open(lang = 'ar') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: lang === 'ar' ? 'ar-KW' : 'en-US' })
   const p = await ctx.newPage()
@@ -98,7 +98,7 @@ head('a garment with several fits: the row opens, and a size adds the default fi
 head('an accessory still adds in one tap')
 {
   const { ctx, p } = await open('ar')
-  const add = p.locator('button[aria-label^="أضف —"]').first()
+  const add = p.locator('button[aria-label^="أضف إلى السلة —"]').first()
   if (await add.count()) {
     await add.click({ timeout: 4000 }).catch(() => {})
     await p.waitForTimeout(300)

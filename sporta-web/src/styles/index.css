@@ -414,6 +414,22 @@ p, li, dd, figcaption {
 /* The grid card's description belongs to the large view (see [data-card-layout="large"] below). */
 article p.card-desc { display: none; }
 
+/* THE CARD'S CONTROLS (save, add, the counter). Quiet outlines at rest: a solid orange bar on every card out-shouted the photographs and
+   the prices, and nothing on the page led. Orange marks what matters: the bag icon, a saved heart, and the button under the pointer.
+   Unlayered, because the dark theme's own remaps are, and they beat a hover utility. The outline is mixed from the text colour, so it
+   follows the theme. */
+.card-control { color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 26%, transparent); }
+.card-control.text-slate-500 { color: #a8b3c0; }
+.card-control__icon { color: var(--brand); }
+.card-control--on { color: var(--brand); }
+@media (hover: hover) {
+  button.card-control:not(:disabled):hover { border-color: var(--brand); }
+  .card-control--add:not(:disabled):hover { background: var(--brand); color: #171a1e; }
+  .card-control--add:not(:disabled):hover .card-control__icon { color: inherit; }
+}
+.card-control--add:not(:disabled):active { background: var(--brand); color: #171a1e; }
+.card-control--add:not(:disabled):active .card-control__icon { color: inherit; }
+
 /* A SOLD-OUT PRICE IS GREY, NOT THE ACCENT. The band over the photograph already says sold out; a warm price says buy. The selector
    is two classes deep so it outranks the .price-card rule above it. #a8b3c0 is 7.7:1 on the dark card. */
 .price-card.price-card--sold {

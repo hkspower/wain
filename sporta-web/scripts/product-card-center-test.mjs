@@ -8,7 +8,8 @@
 //          sit on the card's own centre line: the middle of each text line is within 1.5 px of the middle of the card;
 //   [cc-2] the computed text-align of the name and the description is center, the price row's justify-content is center;
 //   [cc-3] the name keeps the card's whole width as its tap target (only the words are centred, not the link);
-//   [cc-4] the prices of a row still start at one height (centring changed no line), no sideways scroll, no page error.
+//   [cc-4] the prices the shop charges stand at one height across a row, whether a name takes one line or two and whether a struck
+//          list price wrapped above its price; so do the buttons; no sideways scroll, no page error.
 // Shown with the cases the rig's own data has none of, by answering the public products and stock routes with a changed copy:
 //   a "New" product, a product on sale (struck list price beside the price) and a sold-out one.
 //
@@ -109,7 +110,8 @@ const measure = (page) => page.evaluate(() => {
       descAlign: p ? getComputedStyle(p).textAlign : null,
       priceJustify: getComputedStyle(pc).justifyContent,
       linkFull: Math.abs(lb.width - box.width) <= 1,
-      priceTop: Math.round(pc.getBoundingClientRect().top), cardTop: Math.round(box.top),
+      priceTop: (() => { const n = [...pc.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim()); const rg = document.createRange(); rg.selectNodeContents(n); return rg.getBoundingClientRect().top })(),
+      saveTop: a.querySelector('[data-card-save]').getBoundingClientRect().top, cardTop: Math.round(box.top),
       chip: !!a.querySelector('.new-chip'), struck: !!pc.querySelector('s'),
       sold: pc.classList.contains('price-card--sold'),
     }
@@ -130,8 +132,10 @@ const checks = (m, W, tag) => {
   is(c.every((x) => x.priceJustify === 'center'), `${tag}: [cc-2] the price row is justified to the centre`)
   is(c.every((x) => x.linkFull), `${tag}: [cc-3] the name link keeps the card's full width`)
   // rows: cards whose tops are equal share one price height
-  const rows = new Map(); for (const x of c) (rows.get(x.cardTop) ?? rows.set(x.cardTop, []).get(x.cardTop)).push(x.priceTop)
-  is([...rows.values()].every((ps) => ps.every((p) => p === ps[0])), `${tag}: [cc-4] the prices of a row start at one height`)
+  const rows = new Map(); for (const x of c) (rows.get(x.cardTop) ?? rows.set(x.cardTop, []).get(x.cardTop)).push(x)
+  const level = (k) => [...rows.values()].every((r) => r.every((x) => Math.abs(x[k] - r[0][k]) <= 1))
+  is(level('priceTop'), `${tag}: [cc-4] the prices of a row stand at one height`)
+  is(level('saveTop'), `${tag}: [cc-4] the buttons of a row stand at one height`)
   is(m.docW <= W + 1, `${tag}: [cc-4] no sideways scroll (${m.docW} in ${W})`)
   is(c.some((x) => x.chip) && c.some((x) => x.struck) && c.some((x) => x.sold), `${tag}: the New chip, a struck price and a sold-out price are all on the page`,
     `chip ${c.filter((x) => x.chip).length}, struck ${c.filter((x) => x.struck).length}, sold ${c.filter((x) => x.sold).length}`)
@@ -151,6 +155,7 @@ for (const lang of ['en', 'ar']) {
 const MUTANTS = [
   ['the name back at the start edge', 'main article h3, main article h3 * { text-align: start !important }', 'nameAlign'],
   ['the description back at the start edge', 'main article h3 ~ p, main article a + p { text-align: start !important }', 'descAlign'],
+  ['the foot of the card no longer pushed down', 'main article > div:last-child { margin-top: 0 !important }', 'priceTop'],
   ['the price back at the start edge', 'main article .price-card { justify-content: flex-start !important }', 'priceJustify'],
 ]
 for (const [label, css, key] of MUTANTS) {

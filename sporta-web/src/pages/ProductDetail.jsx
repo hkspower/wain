@@ -504,7 +504,7 @@ export default function ProductDetail() {
       {/* Cross-sell — complete the look */}
       <div className="mt-16">
         <h2 className="mb-6 text-2xl font-extrabold text-slate-900">{t.cross.title}</h2>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
           {related.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
