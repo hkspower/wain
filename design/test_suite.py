@@ -401,7 +401,8 @@ def static_checks():
           "Almuhallab Code" in home and "شركة برمجة" in home)
     check(S, "the root page carries no النوخذة account UI",
           'id="form-register"' not in home and 'id="form-login"' not in home)
-    check(S, "the root page leads into النوخذة", 'href="nokhatha.html"' in home)
+    check(S, "the root page no longer links into النوخذة (hidden at the owner's request)",
+          'href="nokhatha.html"' not in home)
     check(S, "النوخذة is entered at nokhatha.html", 'id="form-register"' in portal)
     check(S, "النوخذة links back out to the company site", 'href="index.html"' in portal)
 
@@ -701,8 +702,7 @@ def identity_checks():
     check(S, "the product is named النوخذة", "النوخذة" in shown["index.html"])
 
     check(S, "the first version's components are still the layout",
-          'class="product lead"' in home and '<ol class="flow">' in home
-          and 'class="channels"' in home)
+          '<ol class="flow">' in home and 'class="channels"' in home)
 
 # ═══════════════════════════════════════════ browser sections
 XSS = '<img src=x onerror="window.__pwned=1">'
@@ -855,20 +855,20 @@ def home_checks(pg):
     check(S, "its claim is white with one word in the logo's amber",
           hero["ink"] == "rgb(255, 255, 255)" and hero["amber"] == "rgb(242, 178, 74)", str(hero))
     check(S, "and it is set large", hero["size"] >= 52, f'{hero["size"]}px')
-    for heading in ("النوخذة — النظام الموحد", "خدماتنا", "من أعمالنا", "كيف نعمل",
-                    "مشاريعنا الخاصة", "لماذا المهلب كود", "تواصل معنا", "التقنيات"):
+    for heading in ("خدماتنا", "كيف نعمل", "مشاريعنا الخاصة", "لماذا المهلب كود",
+                    "تواصل معنا", "التقنيات"):
         check(S, f"the page still carries: {heading}", heading in pg.inner_text("main"))
     # المهلب is the company; النوخذة is the unified system it built and runs
     check(S, "the masthead names the company, not the product",
           "شركة برمجة" in pg.inner_text("header"))
-    check(S, "النوخذة is named as the unified system",
-          pg.inner_text("#nokhatha h2").strip() == "النوخذة — النظام الموحد"
-          and "النوخذة — النظام الموحد" in pg.inner_text("footer"))
+    check(S, "the company page shows no النوخذة section (hidden at the owner's request)",
+          pg.query_selector("#nokhatha") is None
+          and "النوخذة — النظام الموحد" not in pg.inner_text("body"))
     cards = pg.eval_on_selector_all(".card", "n=>n.length")
-    # four النوخذة units, seven services and four مشاريعنا الخاصة (added at the
-    # owner's request, 2026-12-10): «ما نبنيه لعملك» (5) and «مزايا تحصل عليها»
-    # (10) were removed at the owner's word, 2026-08-20
-    check(S, "the card sections are all present", cards == 15, f"{cards} cards")
+    # seven services and four مشاريعنا الخاصة (added at the owner's request,
+    # 2026-12-10); the النوخذة units went with its section. «ما نبنيه لعملك» (5)
+    # and «مزايا تحصل عليها» (10) were removed at the owner's word, 2026-08-20
+    check(S, "the card sections are all present", cards == 11, f"{cards} cards")
     check(S, "the three commitments sit in the band, not a grid",
           pg.eval_on_selector_all(".band .fact", "n=>n.length") == 3)
     # the three drawings share one edge: each drawn mark ends at the same
@@ -893,7 +893,7 @@ def home_checks(pg):
       .map(t => [getComputedStyle(t).backgroundColor, getComputedStyle(t).clipPath.startsWith('polygon'),
                  getComputedStyle(t.querySelector('.ic')).color].join(' | '))""")
     check(S, "every icon tile is amber on black with cut corners",
-          len(tiles) >= 15 and set(tiles) == {"rgb(0, 0, 0) | true | rgb(242, 178, 74)"},
+          len(tiles) >= 11 and set(tiles) == {"rgb(0, 0, 0) | true | rgb(242, 178, 74)"},
           str(sorted(set(tiles))))
     # the three animated icons: parts that move, and stop under reduced motion
     for cls in ("cursor", "spark", "draw"):
@@ -914,7 +914,7 @@ def home_checks(pg):
     # The units and the services are lists that open (design A, 2026-12-22,
     # replacing the sliders): a native <details> each, so it works by keyboard
     # and without script, and one group opens one at a time.
-    for sid, n in (("nokhatha", 4), ("services", 7)):
+    for sid, n in (("services", 7),):
         cnt = pg.eval_on_selector_all(f"#{sid} details.card.row", "n=>n.length")
         check(S, f"{sid}: the list carries all its rows", cnt == n, f"{cnt} rows")
         check(S, f"{sid}: every row starts closed",
@@ -980,12 +980,7 @@ def home_checks(pg):
           np_.evaluate("getComputedStyle(document.querySelector('.qwrap')).display") == "none"
           and np_.is_visible(".channels"))
     nj.close()
-    # the first version's own components: two wide product rows, numbered steps,
-    # and the contact bar
-    check(S, "the product is a wide row, not a tile",
-          pg.eval_on_selector_all(".product", "n=>n.length") == 1)
-    check(S, "the lead product is marked as the flagship",
-          pg.eval_on_selector_all(".product.lead", "n=>n.length") == 1)
+    # the first version's own components: numbered steps and the contact bar
     # One process section, not two. «أتمتة سير العمل» and «كيف نعمل» told the
     # same story in two components with different step counts, so a reader met
     # التطوير · الاختبار · الإطلاق twice on one page and had to work out
@@ -1226,47 +1221,13 @@ def home_checks(pg):
     ftext = pg.inner_text("footer")
     for want in ("+965 6589 4110", "hello@almuhallab-code.com"):
         check(S, f"the footer states {want}", want in ftext)
-    check(S, "the footer maps the company, the services and the system",
-          pg.eval_on_selector_all(".fcols nav a", "n=>n.length") >= 16)
+    check(S, "the footer maps the company and the services",
+          pg.eval_on_selector_all(".fcols nav a", "n=>n.length") >= 10)
     # one numeral system per page: Arabic-Indic digits beside "+965" and "467"
     # is the same defect that once printed ١٢٬٠٠٠ next to 850 in one table
     mixed = len(re.findall(r"[٠-٩]", page_words(pg, "body")))
     check(S, "the page uses one numeral system throughout", mixed == 0, f"{mixed} Arabic-Indic")
 
-    # the flow map explains the system in labels, not only in motion: with
-    # animation off it must still read as the same diagram
-    nodes = pg.eval_on_selector_all(".flowmap .fnode b", "n=>n.map(e=>e.textContent.trim())")
-    check(S, "the flow map names every stage",
-          nodes == ["صافي", "التوصيل", "نواة بيانات واحدة", "الميزانية السنوية", "ملف XBRL"], str(nodes))
-    check(S, "each source's wire meets its own node",
-          pg.evaluate("""[...document.querySelectorAll('.frow')].every(r => {
-            const n = r.querySelector('.fnode').getBoundingClientRect();
-            const w = r.querySelector('.wire').getBoundingClientRect();
-            return Math.abs((n.top + n.height/2) - (w.top + w.height/2)) < 2;
-          })"""))
-    pc = pg.context.browser.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW")
-    pp = pc.new_page()
-    pp.goto(f"{BASE}/index.html", wait_until="networkidle"); pp.wait_for_timeout(2000)
-    tops = pp.eval_on_selector_all(".fcol.sources .fnode",
-           "n=>n.map(e=>Math.round(e.getBoundingClientRect().top))")
-    check(S, "on a phone the two sources stand side by side, not in a chain",
-          len(tops) == 2 and tops[0] == tops[1], str(tops))
-    off = pp.evaluate("""[...document.querySelectorAll('.flowmap .wire')].map(w => {
-      const n = w.previousElementSibling
-             || w.parentElement.querySelector('.fnode');
-      const a = n.getBoundingClientRect(), b = w.getBoundingClientRect();
-      return Math.round(Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)));
-    })""")
-    check(S, "and every wire runs down from the middle of its box",
-          len(off) == 4 and max(off) <= 2, str(off))
-    pc.close()
-    rm2 = pg.context.browser.new_context(reduced_motion="reduce", locale="ar-KW")
-    rp3 = rm2.new_page()
-    rp3.goto(f"{BASE}/index.html", wait_until="networkidle"); rp3.wait_for_timeout(400)
-    check(S, "reduced motion stills the flow map but keeps it legible",
-          rp3.eval_on_selector(".flowmap .wire", "e=>getComputedStyle(e).animationName") == "none"
-          and rp3.eval_on_selector_all(".flowmap .fnode", "n=>n.length") == 5)
-    rm2.close()
 
     # البحار, the voice assistant. Unconfigured it must not render at all — a
     # sticky button that opens nothing is worse than no button.
@@ -1447,8 +1408,6 @@ def home_checks(pg):
           "default-src 'none'" in csp and "elevenlabs" not in csp.lower(), csp[:60])
     pg.reload(wait_until="networkidle"); pg.wait_for_timeout(1600)
 
-    check(S, "النوخذة opens from its row",
-          pg.eval_on_selector_all('.product a[href="nokhatha.html"]', "n=>n.length") == 1)
 
 # ───────────── the full-scan findings, each pinned so it cannot come back
 def scan_checks(pg, br):
@@ -2797,7 +2756,7 @@ def layout_checks(br):
             p.goto(f"{BASE}/{page}", wait_until="networkidle"); p.wait_for_timeout(300)
             bg = p.evaluate("getComputedStyle(document.body).backgroundColor")
             card = p.evaluate("""(() => {
-              const el = document.querySelector('.card, .tile, .product, form');
+              const el = document.querySelector('.card, .tile, form');
               return el ? getComputedStyle(el).backgroundColor : 'rgb(255, 255, 255)';
             })()""")
             check(S, f"{scheme} preference: {page} stays white",
@@ -2828,7 +2787,7 @@ def alignment_checks(br):
     pages = [
         ("company", "index.html", 16, (390, 800, 1000, 1280), {
             "masthead": "header > *", "hero": ".hero h1", "counters": ".stats",
-            "section": "#nokhatha", "channels": ".channels", "footer": ".fcols > div"}),
+            "section": "#own", "channels": ".channels", "footer": ".fcols > div"}),
         ("portal", "nokhatha.html", 12, (390, 800, 1280), {
             "masthead": "header > *", "hero": ".hero h1", "section": "#page-home"}),
         ("tools", "nizam.html", 12, (390, 800, 1280), {
@@ -2957,6 +2916,10 @@ def old_style_checks():
     pages = PAGES + ["coming-soon.html", "404.html"] + [f"{s}/index.html" for s in SERVICES]
     dead, twice, stray, frames, fonts = [], [], [], [], []
     everywhere = "".join((ROOT / f).read_text() for f in pages)
+    # the company page's stylesheet is the source the four service pages are cut from, so a rule
+    # it holds is in use if the page or any service page uses it
+    generated = "".join(re.sub(r"<style>.*?</style>", "", (ROOT / f"{s}/index.html").read_text(), flags=re.S)
+                        for s in SERVICES)
 
     def rules(css, ctx=""):
         i = 0
@@ -2978,14 +2941,15 @@ def old_style_checks():
         t = (ROOT / f).read_text()
         css = re.sub(r"/\*.*?\*/", "", "\n".join(re.findall(r"<style>(.*?)</style>", t, re.S)), flags=re.S)
         rest = re.sub(r"<style>.*?</style>", "", t, flags=re.S)
-        words = set(re.findall(r"[\w-]+", rest)); stems = tuple(w for w in words if w.endswith("-") and len(w) > 2)
+        scope = rest + (generated if f == "index.html" else "")
+        words = set(re.findall(r"[\w-]+", scope)); stems = tuple(w for w in words if w.endswith("-") and len(w) > 2)
         seen = {}
         for ctx, head, body in rules(css):
             for sel in re.split(r",\s*(?![^(]*\))", head):
                 core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+|\[[^\]]*\]", " ", sel)
                 gone = [n for n in re.findall(r"[.#]([\w-]+)", core) if n not in words and not n.startswith(stems)]
                 gone += [g for g in re.findall(r"(?:^|[\s>+~(])([a-z][a-z0-9]*)", core)
-                         if g not in ("html", "body") and f"<{g}" not in rest and f'"{g}"' not in rest]
+                         if g not in ("html", "body") and f"<{g}" not in scope and f'"{g}"' not in scope]
                 if gone:
                     dead.append(f"{f}: {sel} ({', '.join(gone)})")
                 for d in body.split(";"):
@@ -3132,7 +3096,7 @@ def edges_checks(br):
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(250)
     quiet = []
     for sel in ("#q-name", "#q-type", "#q-msg", ".channel", "a.proj", ".hero .btn.outline", ".hero .btn.primary",
-                ".product .go", "nav.site a", ".base .top"):
+                "nav.site a", ".base .top"):
         el = p.locator(sel).first
         el.scroll_into_view_if_needed(); p.wait_for_timeout(60)
         p.evaluate("document.activeElement.blur()"); before = el.screenshot()
@@ -3446,10 +3410,6 @@ def journey_checks(br):
     p.goto(f"{BASE}/index.html#svc-design", wait_until="networkidle"); p.reload(); p.wait_for_timeout(300)
     check(S, "a shared link to one service opens it",
           p.evaluate("[...document.querySelectorAll('#services details[open]')].map(d=>d.id)") == ["svc-design"])
-    units = p.eval_on_selector_all("details.unit .ask", "n=>n.map(a=>a.getAttribute('href'))")
-    check(S, "each النوخذة unit links to its own screen",
-          units == ["nizam.html#/safi", "nizam.html#/delivery", "nizam.html#/xbrl", "nizam.html#/position"],
-          str(units))
     # /#work and the rest are linked from the service pages on the server
     dead = p.evaluate("""[...new Set([...document.querySelectorAll('a[href^="#"]')].map(a => a.getAttribute('href'))
       .concat('#work', '#services', '#process', '#contact'))].filter(h => !document.querySelector(h))""")

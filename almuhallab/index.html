@@ -310,11 +310,11 @@
          2px in the text colour opens a group · 1px separates or outlines
          a box is for something you touch or fill in; the rest is ruled lines
        The focus ring is drawn inside: outside, the cut would clip it. */
-    nav.site a, .btn, .flowmap, .fnode, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top, .tile, .fnode .ic, .band .fact h3 .ic, .scene, .callfab .halo, .fbrand .logo {
+    nav.site a, .btn, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top, .tile, .band .fact h3 .ic, .scene, .callfab .halo, .fbrand .logo {
       --cut: 8px; border-radius: 0;
       clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
         calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-    nav.site a, .btn, .flowmap, .fnode, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top {
+    nav.site a, .btn, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line));
       border: var(--line) solid var(--edge);
@@ -397,65 +397,10 @@
 
     main { max-width: 1060px; margin: 0 auto; padding: 0 20px 56px; }
 
-    /* ═══════ the flow map: what the system actually does, drawn ═══════
-       The sentence above it says a number is written once and travels to the
-       financial statement. This shows it: two sources feed one core, the core
-       feeds the filing, and current runs along the wires between them. It is a
-       labelled diagram first and an animation second — with motion off it still
-       reads as the same explanation, which is why the labels are real text and
-       not decoration. */
-    .flowmap { display: flex; align-items: center; gap: 8px; margin-top: 16px;
-      padding: 16px; --cut: 10px; --fill: var(--panel-2); }
-    .fcol { display: flex; flex-direction: column; gap: 8px; }
-    .fnode { flex: none; padding: 8px 12px; display: flex; align-items: center; gap: 8px;
-      min-width: 0; }
-    .fnode .ic, .band .fact h3 .ic { width: 28px; height: 28px; padding: 4px; flex: none;
+    /* the band's marks: a small black tile with an amber mark */
+    .band .fact h3 .ic { width: 28px; height: 28px; padding: 4px; flex: none;
       stroke-width: calc(38.4px / 20);
       background: var(--tint-strong); color: var(--sand-vivid); stroke: var(--sand-vivid); }
-    .fnode b { font-size: 14px; display: block; line-height: 1.4; }
-    .fnode span { font-size: 14px; color: var(--muted); display: block; line-height: 1.4; }
-    /* the core is the one black node: everything runs into it and out of it */
-    .fnode.hub { --edge: var(--tint-strong); --fill: var(--tint-strong); }
-    .fnode.hub b { color: var(--on-bar); }
-    .fnode.hub span { color: var(--on-bar-bd); }
-    .fnode.hub .ic { background: var(--sand-vivid); color: var(--tint-strong); stroke: var(--tint-strong); }
-    /* the wire: dashes that travel from the sources toward the filing */
-    .wire { flex: 1; min-width: 24px; height: 2px; border-radius: 2px;
-      background-image: linear-gradient(90deg, var(--text) 0 45%, transparent 45% 100%);
-      background-size: 20px 2px; background-repeat: repeat-x; opacity: .55; }
-    html.motion .wire { animation: flow 1.1s linear infinite; }
-    @keyframes flow { to { background-position: -20px 0; } }
-    /* each source carries its own wire so the line always meets the node it
-       leaves — a single stretched connector cannot know where two boxes of
-       unknown height sit, and drifted off them as soon as the copy changed */
-    /* nodes size to their labels and never wrap; the wires take what is left,
-       so the diagram keeps its rhythm instead of squeezing the words */
-    .fcol.sources { flex: none; }
-    .frow { display: flex; align-items: center; gap: 8px; }
-    .frow .fnode { flex: none; }
-    .frow .wire { flex: 1; min-width: 36px; }
-    .fnode b, .fnode span { white-space: nowrap; }
-    .frow .wire { animation-delay: .3s; }
-    .frow:first-child .wire { animation-delay: 0s; }
-    /* the row needs ~840px to hold its labels unwrapped; below that it
-       becomes a vertical pipeline rather than a squeezed one */
-    @media (max-width: 900px) {
-      .flowmap { flex-direction: column; align-items: stretch; }
-      .frow { flex-direction: column; align-items: stretch; }
-      /* the two sources stay side by side: stacked, they read as a chain in
-         which صافي feeds التوصيل, and it does not — both feed the core */
-      .fcol.sources { flex-direction: row; }
-      .fcol.sources .frow { flex: 1 1 0; min-width: 0; }
-      .fcol.sources .fnode { flex: 1 0 auto; }
-      .fnode b, .fnode span { white-space: normal; }
-      /* a 20px dash in a 22px run showed one mark and read as a stray dot —
-         the vertical wire needs a tighter pattern to read as a line at all */
-      .wire, .frow .wire { flex: none; min-width: 0; min-height: 28px; height: 28px; width: 2px; align-self: center;
-        background-image: linear-gradient(180deg, var(--text) 0 50%, transparent 50% 100%);
-        background-size: 2px 9px; background-repeat: repeat-y; opacity: .7; }
-      html.motion .wire { animation: flowv .9s linear infinite; }
-      @keyframes flowv { to { background-position: 0 9px; } }
-    }
 
     /* the three commitments: a statement, ruled rather than boxed */
     .band { margin-top: 32px; display: flex; gap: 24px; }
@@ -578,7 +523,7 @@
     /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
        collides with the line above. Measured: 18 headings sat at 1.2 — the
        browser default — including a 52px h1 that wraps to two lines. */
-    h1, h2, h3, .num, h2.section, .product h3, .card h3, .band .fact h3 {
+    h1, h2, h3, .num, h2.section, .card h3, .band .fact h3 {
       line-height: 1.4;
     }
     /* every section opens the same way: a very large title, one line under it */
@@ -606,7 +551,7 @@
     .tile { width: 38px; height: 38px; background: var(--tint-strong);
       display: grid; place-items: center; flex: none; }
     .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
-    .tile, .fnode .ic, .band .fact h3 .ic { --cut: 6px; }
+    .tile, .band .fact h3 .ic { --cut: 6px; }
     .card .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .chip {
       font-size: 14px; font-weight: 700; padding: 4px 8px; --cut: 6px; --fill: var(--panel-2);
@@ -626,13 +571,10 @@
     .rows { display: flex; flex-direction: column; }
     .row { border-top: 1px solid var(--border); background: var(--panel); }
     .row:last-child { border-bottom: 1px solid var(--border); }
-    .row.unit { border-top: 2px solid var(--text); }
-    .row.unit:last-child { border-bottom: 2px solid var(--text); }
     .row summary { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 0;
       cursor: pointer; list-style: none; }
     .row summary::-webkit-details-marker { display: none; }
     .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; line-height: 1.4; }
-    .row.unit h3 { font-size: clamp(28px, 5vw, 40px); }
     .row .no { color: var(--text); font-family: var(--mono); font-size: 16px; }
     .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
@@ -645,11 +587,6 @@
     .row .ask { align-self: flex-start; margin-top: 8px; }
     .asks { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
     .asks .ask { margin-top: 0; }
-    .product.lead { margin-top: 8px; background: var(--panel); }
-    .product .scene.wide { margin-bottom: 24px; }
-    .product .go { display: flex; justify-content: center; align-items: center; min-height: 56px; margin-top: 24px;
-      --edge: var(--tint-strong); --fill: var(--tint-strong); --ring: var(--sand-vivid); color: var(--sand-vivid);
-      font-size: 18px; max-width: 420px; }
 
     /* ═══════ our own projects: tiles on the recessed grey, full width ═══════ */
     .block.grey { background: var(--panel-2); margin-top: 56px; padding-bottom: 56px;
@@ -815,9 +752,6 @@
     /* the band's facts are drawn small: a third of a row each, above one line
        of text, so the drawing explains and the sentence only names */
     .scene.sm { height: 60px; background: none; }
-    /* the flagship row is wide, so its drawing is too — and it carries the
-       unit names inside itself, which is why the row needs no chip list */
-    .scene.wide { height: 150px; margin-top: 12px; max-width: 620px; }
     /* the tabs end-anchor at their x. In the page's RTL flow the end-anchor
        ran rightward, so «المركز» crossed the window edge onto the device. LTR
        keeps the anchor where it was drawn (measured: 231–262 before). */
@@ -908,11 +842,6 @@
       100% { opacity: 0;  transform: scale(1.18); }
     }
     @media (max-width: 640px) {
-      /* Measured on a 390×844 phone: one card filled a third of the fold,
-         and the flagship row's drawing took 150 of its 302px. The drawings
-         come down; nothing they explain is lost, because each still sits
-         above the line of text that names it. */
-      .scene.wide { height: 110px; }
       /* Measured: the labelled pill is 188px wide and covered the first
          section heading outright. On a 390px screen there is no margin to
          put a wide pill in, so it becomes a disc — the label lives in
@@ -1140,8 +1069,7 @@
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="#services">خدماتنا</a>
-      <a href="#nokhatha">أعمالنا</a>
-      <a href="nokhatha.html">النوخذة</a>
+      <a href="#work">أعمالنا</a>
     </nav>
     <div class="bar-actions">
       <a class="btn primary" href="#contact">تواصل معنا</a>
@@ -1150,12 +1078,10 @@
       <details class="menu">
         <summary aria-label="القائمة"><svg class="ic open" aria-hidden="true"><use href="#i-menu-s"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close-s"/></svg></summary>
         <nav aria-label="أقسام الصفحة">
-          <a href="#nokhatha">أعمالنا <small dir="ltr">Work</small></a>
           <a href="#services">خدماتنا <small dir="ltr">Services</small></a>
           <a href="#process">كيف نعمل <small dir="ltr">Process</small></a>
           <a href="#own">مشاريعنا الخاصة <small dir="ltr">Our own</small></a>
           <a href="#contact">تواصل معنا <small dir="ltr">Contact</small></a>
-          <a href="nokhatha.html">بوابة النوخذة <small dir="ltr">Portal</small></a>
         </nav>
       </details>
     </div>
@@ -1169,7 +1095,7 @@
       <p class="lead">شركة برمجة كويتية. نبني <b>أنظمة كاملة</b> ونشغّل ما نبنيه.</p>
       <div class="actions">
         <a class="btn primary" href="#contact" data-magnet>ابدأ مشروعك</a>
-        <a class="btn outline" href="#nokhatha" data-magnet>أعمالنا</a>
+        <a class="btn outline" href="#work" data-magnet>أعمالنا</a>
       </div>
       <a class="more" href="#contact" dir="ltr"><svg class="ic sm" aria-hidden="true"><use href="#i-mail-s"/></svg> Contact us</a>
     </div>
@@ -1177,139 +1103,13 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="739">739</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="721">721</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
   </div>
 
   <main>
-    <section class="block" id="nokhatha" data-reveal>
-      <p class="eyebrow" id="products">من أعمالنا</p>
-      <h2 class="section" id="work">النوخذة — النظام الموحد</h2>
-      <p class="sub">بنيناه ونشغّله، ومجاني. الرقم يُكتب مرة واحدة، ويسير بنفسه.</p>
-      <div class="product lead">
-        <svg class="scene wide" viewBox="0 0 320 132" role="img"
-             aria-label="رسم: نافذة النوخذة بأربعة تبويبات — المركز المالي وصافي وXBRL والتوصيل — وإلى جوارها التطبيق على الجوال">
-          <rect class="soft" x="8" y="10" width="232" height="112" rx="2"/>
-          <path class="soft" d="M8 38h232"/>
-          <text class="tab on" x="232" y="29" text-anchor="end">المركز</text>
-          <text class="tab" x="176" y="29" text-anchor="end">صافي</text>
-          <text class="tab" x="126" y="29" text-anchor="end">XBRL</text>
-          <text class="tab" x="70" y="29" text-anchor="end">التوصيل</text>
-          <path class="soft" d="M28 104h96M28 56v48"/>
-          <path class="pen" d="M28 92 52 82 76 88 100 62 124 70"/>
-          <rect class="bar" x="140" y="76" width="84" height="7" rx="1"/>
-          <rect class="bar" x="140" y="90" width="60" height="7" rx="1"/>
-          <rect class="bar" x="140" y="104" width="72" height="7" rx="1"/>
-          <rect x="262" y="26" width="46" height="80" rx="2"/>
-          <path d="M277 98h16"/>
-          <path class="bar" d="M272 46h26M272 58h18M272 70h22"/>
-        </svg>
-        <div class="rows">
-      <details class="card row unit" name="unit">
-        <summary><b class="no" dir="ltr">01</b><h3>صافي</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-        <div class="body">
-          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قيمة محفظة ترتفع فوق أعمدة الأسهم">
-              <path class="soft" d="M28 96h184M28 20v76"/>
-              <rect class="bar" x="48" y="66" width="20" height="30" rx="1"/>
-              <rect class="bar" x="84" y="54" width="20" height="42" rx="1"/>
-              <rect class="bar" x="120" y="72" width="20" height="24" rx="1"/>
-              <rect class="bar" x="156" y="40" width="20" height="56" rx="1"/>
-              <path class="pen" d="M48 74 88 60 128 66 176 32"/>
-              <path d="M164 32h14v14"/>
-            </svg>
-          <p>محفظتك: القيمة السوقية والربح لحظياً.</p>
-          <span class="chip on">المصدر الأول</span>
-          <a class="btn outline ask" href="nizam.html#/safi">افتح صافي</a>
-        </div>
-      </details>
-      <details class="card row unit" name="unit">
-        <summary><b class="no" dir="ltr">02</b><h3>التوصيل</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-        <div class="body">
-          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: طلب يسير على طريق حتى دبوس التسليم">
-              <path class="soft wire2" d="M34 84C74 84 74 40 118 40s44 44 88 44"/>
-              <rect x="30" y="52" width="26" height="22" rx="1"/>
-              <path d="M30 60h26M43 52v22"/>
-              <path d="M198 40a12 12 0 1 0-24 0c0 9 12 22 12 22s12-13 12-22Z"/>
-              <circle cx="186" cy="40" r="4"/>
-            </svg>
-          <p>طلبات تُتابَع حتى التسليم، وإيراد من المسلَّم فقط.</p>
-          <span class="chip on">المصدر الثاني</span>
-          <a class="btn outline ask" href="nizam.html#/delivery">افتح التوصيل</a>
-        </div>
-      </details>
-      <details class="card row unit" name="unit">
-        <summary><b class="no" dir="ltr">03</b><h3>XBRL</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-        <div class="body">
-          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: ميزانية سنوية تُختم جاهزة للإيداع">
-              <rect class="soft" x="56" y="12" width="112" height="92" rx="2"/>
-              <path class="soft" d="M56 38h112"/>
-              <rect class="bar" x="72" y="50" width="52" height="8" rx="1"/>
-              <rect class="bar" x="72" y="66" width="80" height="8" rx="1"/>
-              <path d="M124 82h28"/>
-              <circle cx="172" cy="86" r="16"/>
-              <path d="M165 86l5 5 10-11"/>
-            </svg>
-          <p>ميزانية سنوية وفق إطار وزارة التجارة، بمجاميع محسوبة.</p>
-          <span class="chip on">الوجهة</span>
-          <a class="btn outline ask" href="nizam.html#/xbrl">افتح XBRL</a>
-        </div>
-      </details>
-      <details class="card row unit" name="unit">
-        <summary><b class="no" dir="ltr">04</b><h3>المركز المالي</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-        <div class="body">
-          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: ثلاث وحدات تصبّ في نواة بيانات واحدة">
-              <rect class="soft" x="24" y="14" width="34" height="24" rx="2"/>
-              <rect class="soft" x="24" y="46" width="34" height="24" rx="2"/>
-              <rect class="soft" x="24" y="78" width="34" height="24" rx="2"/>
-              <path class="soft wire2" d="M58 26C92 26 96 58 122 58M58 58h64M58 90C92 90 96 58 122 58"/>
-              <circle cx="140" cy="58" r="18"/>
-              <path d="M140 48v20M132 55h16"/>
-              <path class="soft" d="M158 58h30"/>
-              <rect class="soft" x="188" y="44" width="28" height="28" rx="2"/>
-            </svg>
-          <p>تبويب واحد يجمعها كلها، ثم ملف XBRL بمعيار IFRS.</p>
-          <span class="chip on">النتيجة</span>
-          <a class="btn outline ask" href="nizam.html#/position">افتح المركز المالي</a>
-        </div>
-      </details>
-        </div>
-        <a class="btn primary go" href="nokhatha.html">ادخل النظام ←</a>
-      </div>
-      <div class="flowmap" data-reveal>
-        <div class="fcol sources">
-          <div class="frow">
-            <div class="fnode">
-              <svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>
-              <div><b>صافي</b><span>القيمة السوقية</span></div>
-            </div>
-            <span class="wire" aria-hidden="true"></span>
-          </div>
-          <div class="frow">
-            <div class="fnode">
-              <svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>
-              <div><b>التوصيل</b><span>الطلبات المسلَّمة</span></div>
-            </div>
-            <span class="wire" aria-hidden="true"></span>
-          </div>
-        </div>
-        <div class="fnode hub">
-          <svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg>
-          <div><b>نواة بيانات واحدة</b><span>الرقم يُكتب مرة واحدة</span></div>
-        </div>
-        <div class="wire" aria-hidden="true"></div>
-        <div class="fnode">
-          <svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>
-          <div><b>الميزانية السنوية</b><span>أصول وإيرادات محسوبة</span></div>
-        </div>
-        <div class="wire" aria-hidden="true"></div>
-        <div class="fnode">
-          <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>
-          <div><b>ملف XBRL</b><span>جاهز للإيداع</span></div>
-        </div>
-      </div>
-    </section>
 
     <section class="block" id="services" data-reveal>
       <h2 class="section">خدماتنا</h2>
@@ -1463,7 +1263,7 @@
     </section>
 
     <section class="block grey" id="own" data-reveal>
-      <h2 class="section">مشاريعنا الخاصة</h2>
+      <h2 class="section" id="work">مشاريعنا الخاصة</h2>
       <p class="sub">أربعة مشاريع نديرها بأنفسنا.</p>
       <div class="tiles">
         <a class="card proj" href="https://sporta.com.kw" rel="noopener">
@@ -1633,7 +1433,7 @@
         <b class="fh">الشركة</b>
         <nav aria-label="روابط الشركة">
           <a href="#services">خدماتنا</a>
-          <a href="#products">أعمالنا</a>
+          <a href="#work">أعمالنا</a>
           <a href="#process">كيف نعمل</a>
           <a href="#tech">التقنيات</a>
           <a href="#contact">تواصل معنا</a>
@@ -1649,16 +1449,6 @@
           <a href="#svc-design">تصميم UI/UX</a>
           <a href="#svc-cloud">الحلول السحابية</a>
           <a href="#svc-games">تطوير الألعاب</a>
-        </nav>
-      </div>
-      <div>
-        <b class="fh">النوخذة — النظام الموحد</b>
-        <nav aria-label="روابط النظام">
-          <a href="nokhatha.html">بوابة النوخذة</a>
-          <a href="nizam.html#/position">المركز المالي</a>
-          <a href="nizam.html#/safi">صافي — المحافظ</a>
-          <a href="nizam.html#/xbrl">XBRL — الميزانية السنوية</a>
-          <a href="nizam.html#/delivery">التوصيل</a>
         </nav>
       </div>
     </div>
@@ -1894,7 +1684,7 @@
     (function () {
       if (!("IntersectionObserver" in window)) return;
       var hosts = document.querySelectorAll(
-        ".scene, .flowmap, .cloud, .tech, .card .ic, .fnode .ic");
+        ".scene, .cloud, .tech, .card .ic");
       if (!hosts.length) return;
       var pio = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
