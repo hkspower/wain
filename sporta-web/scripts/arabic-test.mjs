@@ -274,8 +274,8 @@ head('the page, rendered right-to-left')
     const { readFileSync } = await import('node:fs')
     const { execFileSync } = await import('node:child_process')
     // Comments stripped, or the check reads a code comment as shipped copy —
-    // and the English window must be matched as "14 days"/"14-day", never a
-    // bare 14: the shop's own phone number ends 1914, which passed a looser
+    // and the English window must be matched as "2 days"/"2-day", never a
+    // bare 2: the shop's own phone number ends 1914, which passed a looser
     // pattern on a page whose FAQ never mentioned the window at all.
     const src = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
       .replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
@@ -289,13 +289,13 @@ head('the page, rendered right-to-left')
     }
     for (const [name, text] of Object.entries(surfaces)) {
       // Arabic: the window, in Arabic-Indic digits, and the word "free".
-      const win = /١٤\s*يومًا/.test(text)
+      const win = /يومين/.test(text)
       // «مجاني» singular is CORRECT when the subject is one noun
       // («الاستبدال مجاني»); it is only wrong for the two-noun compound, and
       // that is what the dedicated check below catches. Accept all three forms
       // here, or this check starts failing on correct Arabic.
       const free = /مجانيان|مجانًا|مجاني/.test(text)
-      is(win,  `${name} states the 14-day window in Arabic`)
+      is(win,  `${name} states the 2-day window (يومين) in Arabic`)
       is(free, `${name} says returns are free in Arabic`)
       // and never the singular form for the two-noun subject
       is(!/(الاستبدال والإرجاع|الإرجاع والاستبدال)\s+(مجاني|متاح)(?![يا])/.test(text),
@@ -303,7 +303,7 @@ head('the page, rendered right-to-left')
     }
     // English has to carry the same two facts.
     for (const [name, text] of Object.entries(surfaces)) {
-      is(/within 14 days|14-day/.test(text), `${name} states the 14-day window in English`)
+      is(/within 2 days|2-day/.test(text), `${name} states the 2-day window in English`)
       is(/free/i.test(text), `${name} says returns are free in English`)
     }
   }

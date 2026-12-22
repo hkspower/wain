@@ -66,7 +66,7 @@ export const translations = {
     trust: {
       delivery: 'Delivered in Kuwait within 24 hours · 1 KWD flat',
       pay: 'Secure checkout — choose how to pay at checkout',
-      returns: 'Free 14-day returns',
+      returns: 'Free 2-day returns',
       noExchange: 'This item cannot be exchanged',
     },
     news: { title: 'Join the Sporta club', sub: 'Offers and new drops — straight to WhatsApp.', cta: 'Message us' },
@@ -179,12 +179,12 @@ export const translations = {
       // The page's own title. usePageMeta adds " — Sporta" after it, as seo-page.php does for the server head.
       shopTitle: 'Shop sportswear in Kuwait',
       aboutTitle: 'About us — sportswear in Kuwait',
-      baseDesc: 'Sporta is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps and sports accessories from Gymshark, RHEO, Vanquish and more. Delivery within 24 hours in Kuwait, 14-day returns, secure checkout.',
+      baseDesc: 'Sporta is a Kuwait sportswear store — activewear, gym clothing, hoodies, caps and sports accessories from Gymshark, RHEO, Vanquish and more. Delivery within 24 hours in Kuwait, 2-day returns, secure checkout.',
       home: 'Premium sportswear in Kuwait. Activewear, gym clothing, hoodies and accessories — delivery within 24 hours for 1 KWD, secure checkout.',
       shop: 'Shop sportswear in Kuwait — activewear, hoodies, leggings, caps and accessories.',
       about: 'Sporta is a Kuwaiti sportswear store carrying Gymshark, RHEO, Vanquish, AHED and our own SPORTA label.',
       contact: 'Contact Sporta Kuwait about an order, a size, delivery or a return. WhatsApp, phone and email.',
-      returns: 'Sporta returns and exchanges in Kuwait — 14 days from delivery, free collection.',
+      returns: 'Sporta returns and exchanges in Kuwait — 2 days from delivery, free collection.',
       track: 'Track a Sporta order with your order number. Payment and delivery status in real time.',
       // Appended to a product's own name when its description is too short to
       // be a search snippet (see productMetaDescription in ProductDetail.jsx).
@@ -400,7 +400,7 @@ export const translations = {
       title: 'Shop by category',
       // `d` is the one-line brief under each category title. Kept to what the
       // shop actually stocks and actually promises — the brands are the ones
-      // in the catalogue, and 24-hour delivery and the 14-day window are the
+      // in the catalogue, and 24-hour delivery and the 2-day window are the
       // same claims made on /about and /returns.
       men: {
         k: 'Performance gear',
@@ -428,7 +428,7 @@ export const translations = {
     brandStrip: { title: 'Brands we carry', label: 'Shop {name}' },
     services: {
       delivery: { t: 'Fast delivery', s: 'Within 24–48 hours' },
-      returns: { t: 'Easy returns', s: 'Return within 14 days' },
+      returns: { t: 'Easy returns', s: 'Return within 2 days' },
     },
     shop: {
       h1: 'Shop sportswear in Kuwait',
@@ -615,7 +615,7 @@ export const translations = {
     // read from here, so the two languages say the same things.
     returns: {
       title: 'Returns & Exchange',
-      sub: 'Free exchange within 14 days of delivery — damaged items or the wrong size. Women’s clothing cannot be exchanged. Pick your items below, choose return or exchange, and send the request on WhatsApp — we arrange pickup in Kuwait.',
+      sub: 'Free exchange within 2 days of delivery — damaged items or the wrong size. Women’s clothing cannot be exchanged. Pick your items below, choose return or exchange, and send the request on WhatsApp — we arrange pickup in Kuwait.',
       orderInfo: 'Order details',
       orderNo: 'Order / track number',
       orderNoPh: 'e.g. SP1A2B3C4D (optional)',
@@ -646,7 +646,7 @@ export const translations = {
       sendNote: 'Opens WhatsApp with your request pre-filled — nothing is sent until you press Send there.',
       policyT: 'Policy',
       policy: [
-        'Exchange is free and fast, within 14 days of delivery.',
+        'Exchange is free and fast, within 2 days of delivery.',
         'Exchange applies to a damaged item or the wrong size.',
         'Return applies if the item is damaged or the quality is not as expected.',
         "Women's clothing cannot be exchanged.",
@@ -717,7 +717,7 @@ export const translations = {
     trust: {
       delivery: 'توصيل داخل الكويت خلال ٢٤ ساعة · ١ د.ك فقط',
       pay: 'دفع آمن — اختر طريقة الدفع عند إتمام الطلب',
-      returns: 'إرجاع مجاني خلال ١٤ يومًا',
+      returns: 'إرجاع مجاني خلال يومين',
       noExchange: 'هذا المنتج غير قابل للاستبدال',
     },
     news: { title: 'انضم إلى نادي سبورتا', sub: 'العروض والإصدارات الجديدة — مباشرة على واتساب.', cta: 'راسلنا' },
@@ -808,12 +808,12 @@ export const translations = {
       // The page's own title. usePageMeta adds " — سبورتا" after it, as seo-page.php does for the server head.
       shopTitle: 'تسوّق الملابس الرياضية في الكويت',
       aboutTitle: 'من نحن — ملابس رياضية في الكويت',
-      baseDesc: 'سبورتا متجر ملابس رياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات رياضية من جيمشارك وريو وفانكويش وغيرها. توصيل خلال ٢٤ ساعة داخل الكويت، إرجاع خلال ١٤ يومًا، ودفع آمن عند إتمام الطلب.',
+      baseDesc: 'سبورتا متجر ملابس رياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات رياضية من جيمشارك وريو وفانكويش وغيرها. توصيل خلال ٢٤ ساعة داخل الكويت، إرجاع خلال يومين، ودفع آمن عند إتمام الطلب.',
       home: 'ملابس رياضية فاخرة في الكويت. ملابس تمارين وهوديز وإكسسوارات — توصيل خلال ٢٤ ساعة بدينار واحد ودفع آمن عند إتمام الطلب.',
       shop: 'تسوّق الملابس الرياضية في الكويت — ملابس تمارين، هوديز، ليقنز، كابات وإكسسوارات.',
       about: 'سبورتا متجر كويتي للملابس الرياضية يقدّم جيمشارك وريو وفانكويش وAHED وعلامتنا الخاصة سبورتا.',
       contact: 'تواصل مع سبورتا الكويت بخصوص طلبك أو المقاس أو التوصيل أو الإرجاع. واتساب وهاتف وبريد إلكتروني.',
-      returns: 'الإرجاع والاستبدال في سبورتا الكويت — خلال ١٤ يومًا من الاستلام، مع استلام مجاني.',
+      returns: 'الإرجاع والاستبدال في سبورتا الكويت — خلال يومين من الاستلام، مع استلام مجاني.',
       track: 'تتبّع طلبك من سبورتا برقم الطلب، واعرف حالة الدفع والتوصيل أولًا بأول.',
       productFallback: 'من سبورتا الكويت، توصيل خلال ٢٤ ساعة ودفع آمن عند إتمام الطلب.',
     },
@@ -1007,7 +1007,7 @@ export const translations = {
     brandStrip: { title: 'الماركات المتوفرة', label: 'تسوّق {name}' },
     services: {
       delivery: { t: 'توصيل سريع', s: 'من ٢٤ إلى ٤٨ ساعة' },
-      returns: { t: 'إرجاع سهل', s: 'إرجاع خلال ١٤ يومًا' },
+      returns: { t: 'إرجاع سهل', s: 'إرجاع خلال يومين' },
     },
     shop: {
       h1: 'تسوّق الملابس الرياضية في الكويت',
@@ -1166,7 +1166,7 @@ export const translations = {
     // نص صفحة الإرجاع. تقرأ منه أداة الطلب ورسالة واتساب، فاللغتان تقولان الشيء نفسه.
     returns: {
       title: 'الاستبدال والإرجاع',
-      sub: 'استبدال مجاني خلال ١٤ يومًا من الاستلام — للمنتج التالف أو المقاس غير المناسب. الملابس النسائية غير قابلة للاستبدال. اختر منتجاتك بالأسفل، حدّد إرجاع أو استبدال، وأرسل الطلب عبر واتساب — وننسّق الاستلام داخل الكويت.',
+      sub: 'استبدال مجاني خلال يومين من الاستلام — للمنتج التالف أو المقاس غير المناسب. الملابس النسائية غير قابلة للاستبدال. اختر منتجاتك بالأسفل، حدّد إرجاع أو استبدال، وأرسل الطلب عبر واتساب — وننسّق الاستلام داخل الكويت.',
       orderInfo: 'بيانات الطلب',
       orderNo: 'رقم الطلب / التتبع',
       orderNoPh: 'مثال: SP1A2B3C4D (اختياري)',
@@ -1198,7 +1198,7 @@ export const translations = {
       sendNote: 'يفتح واتساب مع تفاصيل طلبك جاهزة — لا يُرسل شيء حتى تضغط إرسال هناك.',
       policyT: 'السياسة',
       policy: [
-        'الاستبدال مجاني وسريع خلال ١٤ يومًا من الاستلام.',
+        'الاستبدال مجاني وسريع خلال يومين من الاستلام.',
         'يمكن الاستبدال إذا كان المنتج تالفًا أو المقاس غير مناسب.',
         'يمكن الإرجاع إذا كان المنتج تالفًا أو كانت جودته أقل من المتوقع.',
         'الملابس النسائية غير قابلة للاستبدال.',

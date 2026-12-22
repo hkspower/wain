@@ -45,8 +45,8 @@ export default function Returns() {
     title: c.title,
     description:
       lang === 'ar'
-        ? 'استبدال وإرجاع مجانيان خلال ١٤ يومًا في الكويت — اختر منتجاتك وأرسل الطلب عبر واتساب، والاستلام من عندك.'
-        : 'Free 14-day returns and exchange in Kuwait — select your items, send the request on WhatsApp, and we pick up from you.',
+        ? 'استبدال وإرجاع مجانيان خلال يومين في الكويت — اختر منتجاتك وأرسل الطلب عبر واتساب، والاستلام من عندك.'
+        : 'Free 2-day returns and exchange in Kuwait — select your items, send the request on WhatsApp, and we pick up from you.',
     path: '/returns',
     jsonLd,
   })

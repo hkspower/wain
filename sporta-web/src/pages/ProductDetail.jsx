@@ -486,7 +486,7 @@ export default function ProductDetail() {
             {/* SAY IT BEFORE THE MONEY, NOT AFTER. Women's clothing cannot be
                 exchanged, and until now the only place that appeared was the
                 returns page — which a customer opens once they already have
-                the parcel. Sitting under a badge that reads "free 14-day
+                the parcel. Sitting under a badge that reads "free 2-day
                 returns", the silence read as a promise. */}
             {product.noExchange && (
               <li className="flex items-center gap-3 font-semibold text-amber-700">

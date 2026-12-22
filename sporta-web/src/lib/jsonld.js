@@ -21,7 +21,7 @@ const RETURN_POLICY = {
   '@type': 'MerchantReturnPolicy',
   applicableCountry: 'KW',
   returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-  merchantReturnDays: 14,
+  merchantReturnDays: 2,
   returnMethod: 'https://schema.org/ReturnByMail',
   returnFees: 'https://schema.org/FreeReturn',
 }

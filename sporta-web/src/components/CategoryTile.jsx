@@ -55,7 +55,7 @@ const LAYER =
   'absolute inset-0 -z-20 h-full w-full select-none object-cover object-center' +
   ' transition-transform duration-500 ease-out group-hover:scale-[1.04]'
 
-export default function CategoryTile({ id, to, kicker, title, brief, badge, tone, tall = false, rtlArt = false }) {
+export default function CategoryTile({ id, to, kicker, title, brief, badge, tone, tall = false, rtlArt = false, artTop = false }) {
   const { lang } = useLang()
   const [photoOk, setPhotoOk] = useState(true)
   // The shipped artwork is on white, so the tile is light (dark words) until the owner's photograph has actually arrived; a
@@ -128,7 +128,7 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
             loading="lazy"
             decoding="async"
             onError={() => (variant ? setRtlFailed(true) : setArtOk(false))}
-            className={LAYER.replace(' object-center', '') + artSide}
+            className={LAYER.replace(' object-center', '') + artSide + (artTop ? ' object-top' : '')}
           />
         </picture>
       )}

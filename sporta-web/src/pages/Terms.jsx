@@ -1,7 +1,7 @@
 import LegalPage from '../components/LegalPage'
 
 // Every statement here restates something the site already commits to
-// elsewhere — same-day delivery and the accepted cards on /about, the 14-day
+// elsewhere — same-day delivery and the accepted cards on /about, the 2-day
 // window on /returns, the contact details on /contact — so the terms cannot
 // drift away from what the shop actually does. Nothing was invented to fill a
 // heading: where a fact is not already published (company registration number,
@@ -58,8 +58,8 @@ const SECTIONS = [
     h: { en: '5. Returns and exchange', ar: '٥. الإرجاع والاستبدال' },
     p: [{
       callout: true,
-      en: 'Exchange and return are free within 14 days of delivery. Items should be unworn, unwashed and in their original condition with tags attached. Start a request on our Returns page or message us on WhatsApp.',
-      ar: 'الاستبدال والإرجاع مجانيان خلال ١٤ يومًا من الاستلام. ويجب أن تكون القطعة غير ملبوسة وغير مغسولة وبحالتها الأصلية مع بقاء البطاقات. ابدأ الطلب من صفحة الإرجاع أو راسلنا على واتساب.',
+      en: 'Exchange and return are free within 2 days of delivery. Items should be unworn, unwashed and in their original condition with tags attached. Start a request on our Returns page or message us on WhatsApp.',
+      ar: 'الاستبدال والإرجاع مجانيان خلال يومين من الاستلام. ويجب أن تكون القطعة غير ملبوسة وغير مغسولة وبحالتها الأصلية مع بقاء البطاقات. ابدأ الطلب من صفحة الإرجاع أو راسلنا على واتساب.',
     }, {
       en: 'Refunds are returned to the card or KNET account used to pay. For hygiene reasons, items such as socks cannot be returned once opened.',
       ar: 'تُعاد المبالغ إلى البطاقة نفسها أو حساب كي نت المستخدم في الدفع. ولأسباب صحية لا تُقبل إعادة أصناف مثل الجوارب بعد فتحها.',

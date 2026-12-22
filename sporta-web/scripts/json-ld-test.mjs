@@ -1,6 +1,6 @@
 // The storefront's structured data (schema.org JSON-LD) makes only claims the shop can keep.
 //   1. The pure builders (src/lib/jsonld.js, the code the app ships): no InStock for a product whose stock is not known,
-//      no availability in the shop list at all, a 14-day return policy, a real future priceValidUntil.
+//      no availability in the shop list at all, a 2-day return policy, a real future priceValidUntil.
 //   2. The store facts (index.html) and the legacy generator: no hard-coded priceRange, no paymentAccepted list, and no
 //      InStock in the generated ItemList.
 //   3. The live add-on (public/sporta-features.js, JSONLD-1117) on a page that carries the old claims: it removes an
@@ -37,7 +37,7 @@ const Q = { slug: 'cap', name: { en: 'Sporta Cap', ar: 'كاب سبورتا' }, 
   const now = Date.now()
   is(until.getTime() > now && until.getTime() < now + 2 * 366 * 86400000, 'priceValidUntil is a date about a year ahead, not in the past')
   const pol = productJsonLd(P, 'en').offers.hasMerchantReturnPolicy
-  is(pol.merchantReturnDays === 14, 'the return policy in the structured data is the 14 days /returns states')
+  is(pol.merchantReturnDays === 2, 'the return policy in the structured data is the 2 days /returns states (the owner\'s saved window)')
   is(productJsonLd(P, 'en').brand.name === 'Vanquish' && productJsonLd(Q, 'en').brand.name === 'SPORTA', 'brand comes from the product name; the house label otherwise')
   const g = graph({ '@type': 'A' }, null, { '@type': 'B' })
   is(g['@context'] === 'https://schema.org' && g['@graph'].length === 2, 'graph() drops empty nodes and sets the schema.org context')

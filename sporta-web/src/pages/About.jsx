@@ -71,8 +71,8 @@ const FAQ = [
   {
     q: { en: 'Can I exchange or return an item?', ar: 'هل يمكن الاستبدال أو الإرجاع؟' },
     a: {
-      en: 'Yes — exchange and return are free within 14 days of delivery. Contact us on WhatsApp +965 2209 1914 to arrange it.',
-      ar: 'نعم — الاستبدال والإرجاع مجانيان خلال ١٤ يومًا من الاستلام. تواصل معنا عبر واتساب \u200E+965 2209 1914 لترتيب ذلك.',
+      en: 'Yes — exchange and return are free within 2 days of delivery. Contact us on WhatsApp +965 2209 1914 to arrange it.',
+      ar: 'نعم — الاستبدال والإرجاع مجانيان خلال يومين من الاستلام. تواصل معنا عبر واتساب \u200E+965 2209 1914 لترتيب ذلك.',
     },
   },
   {
@@ -94,7 +94,7 @@ const FAQ = [
 
 // "Why Sporta?" in the footer used to point at /about with nothing to land on.
 // These four are the promises the site already makes elsewhere — same-day
-// delivery and the brand list here in the FAQ, free 14-day exchange on
+// delivery and the brand list here in the FAQ, free 2-day exchange on
 // /returns, cash on delivery at checkout — gathered into one place rather than newly
 // claimed.
 const WHY = [
@@ -105,7 +105,7 @@ const WHY = [
   },
   {
     t: { en: 'Free exchange and return', ar: 'استبدال وإرجاع مجانًا' },
-    d: { en: 'Fourteen days to change your mind, at no cost. Sizes are easy to get wrong online.',
+    d: { en: 'Two days to change your mind, at no cost. Sizes are easy to get wrong online.',
          ar: 'أربعة عشر يومًا لتغيير رأيك دون أي تكلفة، فالمقاسات صعبة التقدير عبر الإنترنت.' },
   },
   {
@@ -167,7 +167,7 @@ export default function About() {
     { big: lang === 'ar' ? '٢٤ ساعة' : '24 h', small: lang === 'ar' ? 'توصيل داخل الكويت' : 'Delivery inside Kuwait' },
     { big: lang === 'ar' ? '١ د.ك' : '1 KWD', small: lang === 'ar' ? 'رسوم التوصيل' : 'Delivery fee' },
     { big: lang === 'ar' ? 'نقدًا' : 'Cash', small: lang === 'ar' ? 'عند الاستلام' : 'on delivery' },
-    { big: lang === 'ar' ? '١٤ يومًا' : '14 days', small: lang === 'ar' ? 'استبدال وإرجاع مجانًا' : 'Free exchange and return' },
+    { big: lang === 'ar' ? 'يومين' : '2 days', small: lang === 'ar' ? 'استبدال وإرجاع مجانًا' : 'Free exchange and return' },
   ]
   const WA = 'https://wa.me/96522091914'
 

@@ -777,7 +777,7 @@
  *   1. a.sporta-editbag (href /cart) right AFTER the bag list. Never between the discount link and the box it folds: U1 finds its
  *      link as that box's previous sibling.
  *   2. div.sporta-trust > ul as the LAST child of the summary (under the pay button where there is one): two of the shop's own
- *      promises, the product page's arrival (24 hours, 1 KWD) and returns (14 days) lines, worded as in WORDS below. Nothing about
+ *      promises, the product page's arrival (24 hours, 1 KWD) and returns (2 days) lines, worded as in WORDS below. Nothing about
  *      HOW to pay: that is the method's own hint, and the day card payments are switched on a list that promised cash to every
  *      shopper would be wrong for one who picked KNET.
  * Rules (the same as the rest of this file): checkout only; React owns the summary and re-renders it on every quote, so this
@@ -795,8 +795,8 @@
   var WORDS = {
     // The word "Delivery" / "التوصيل" is not used here on purpose: the summary's own "Delivery: Free" row is asserted to be the one
     // place that word is read in the summary (test:checkout-ux, "is read once"), and a second copy would be a second thing to read.
-    en: { edit: 'Edit bag', lines: ['Arrives within 24 hours for a 1 KWD fee', '14-day return requests'], label: 'Good to know' },
-    ar: { edit: 'تعديل الحقيبة', lines: ['يصلك خلال ٢٤ ساعة برسوم ١ د.ك', 'طلب إرجاع خلال ١٤ يومًا'], label: 'معلومات مفيدة' }
+    en: { edit: 'Edit bag', lines: ['Arrives within 24 hours for a 1 KWD fee', '2-day return requests'], label: 'Good to know' },
+    ar: { edit: 'تعديل الحقيبة', lines: ['يصلك خلال ٢٤ ساعة برسوم ١ د.ك', 'طلب إرجاع خلال يومين'], label: 'معلومات مفيدة' }
   }
   var obs = null
 

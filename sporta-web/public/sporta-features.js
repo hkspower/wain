@@ -13,7 +13,7 @@
  *   brand fill #ff7b17 with BLACK text (never white on orange),
  *   orange text #ff8f3d, hairline #3a3b40, radius 8px.
  * Only real service promises (README of the design system + live settings):
- * 24-hour delivery for 1 KWD, free 14-day returns, 100% authentic, WhatsApp
+ * 24-hour delivery for 1 KWD, free 2-day returns, 100% authentic, WhatsApp
  * support on 22091914.
  */
 (function () {
@@ -29,7 +29,7 @@
       wa: 'واتساب 22091914',
       items: [
         ['truck', 'توصيل خلال 24 ساعة', 'بـ 1 د.ك فقط — لجميع مناطق الكويت'],
-        ['return', 'إرجاع واستبدال مجاني', 'خلال 14 يوم داخل الكويت'],
+        ['return', 'إرجاع واستبدال مجاني', 'خلال يومين داخل الكويت'],
         ['shield', 'منتجات أصلية 100%', 'من الماركات مباشرة — بدون تقليد'],
         ['chat', 'دعم مباشر على واتساب', 'نرد عليك على 22091914']
       ]
@@ -41,7 +41,7 @@
       wa: 'WhatsApp 22091914',
       items: [
         ['truck', '24-hour delivery', 'Only 1 KWD — to every area of Kuwait'],
-        ['return', 'Free returns & exchange', 'Within 14 days inside Kuwait'],
+        ['return', 'Free returns & exchange', 'Within 2 days inside Kuwait'],
         ['shield', '100% authentic', 'Straight from the brands — no copies'],
         ['chat', 'WhatsApp support', 'Real people on 22091914']
       ]
@@ -2020,8 +2020,8 @@
    *     cleared (and the originals shown again). The heading and .returns-system__policy-links (the terms link and the
    *     WhatsApp link) are never hidden.
    *   - intro set: the first plain paragraph of .returns-system__intro gets it (its text node, like any rule above).
-   *   - no custom points and a window that is not 14 days: only the number in the page's own first point changes
-   *     ("within 14 days" / "خلال ١٤ يومًا"), with the noun Arabic needs for that number (يوم واحد، يومين، ٣ أيام، ١١ يومًا).
+   *   - no custom points and a window that is not 2 days: only the number in the page's own first point changes
+   *     ("within 2 days" / "خلال يومين"), with the noun Arabic needs for that number (يوم واحد، يومين، ٣ أيام، ١١ يومًا).
    * The fixed points are found as the <li>/<p> under the policy section that hold text and no link (else its text-only
    * child blocks). A section built some other way is left exactly as it is. */
   var RP_HIDE = 'data-sporta-rp-hidden', RP_OURS = 'data-sporta-rp'
@@ -2035,7 +2035,7 @@
     return want.points.length || want.intro || want.days !== 14 ? want : null
   }
   function arDigits(n) { return String(n).replace(/[0-9]/g, function (d) { return String.fromCharCode(AR0 + Number(d)) }) }
-  /** "14 days" / "١٤ يومًا" for another number, or null when the sentence does not say it that way. */
+  /** "2 days" / "يومين" for another number, or null when the sentence does not say it that way. */
   function swapDays(text, n) {
     var hit = false, out
     out = text.replace(/\b14(\s+)days\b/, function (m, sp) { hit = true; return n + sp + (n === 1 ? 'day' : 'days') })
@@ -4451,7 +4451,7 @@
  * two store facts that move with the catalogue and the payment settings are dropped. It edits the script text only:
  * nothing is shown, no request is made, and a script with no such claim is left as it is. */
 /* JSONLD-1202 (2026-12-02, owner: "check seo"): Google renders the page, so the block it reads is the app's, after this one. The live render scan found
- * two claims the shop cannot keep and one it could make: every product's return policy said 14 days (hard-coded in the build) while the owner's
+ * two claims the shop cannot keep and one it could make: every product's return policy said 2 days (hard-coded in the build) while the owner's
  * return window (/backends -> Returns, settings.returns_policy) said 2, and the rule above dropped InStock from EVERY product, so a product with sizes
  * in stock showed no stock state at all. Now, on top of the rules above:
  *   - availability comes from the shop's own public stock list (api.php?r=stock, the list the size buttons read): InStock while a size of the product
