@@ -814,6 +814,16 @@ def home_checks(pg):
     check(S, "the card sections are all present", cards == 15, f"{cards} cards")
     check(S, "the three commitments sit in the band, not a grid",
           pg.eval_on_selector_all(".band .fact", "n=>n.length") == 3)
+    # the three drawings share one edge: each drawn mark ends at the same
+    # inline-start line as its column (measured from the drawn marks, not the
+    # SVG box, which is wider than the ink)
+    edges = pg.evaluate("""() => [...document.querySelectorAll('.band .fact')].map(f => {
+      const fr = f.getBoundingClientRect(); let rt = -1e9;
+      f.querySelectorAll('svg.scene path, svg.scene rect, svg.scene circle').forEach(e => {
+        const b = e.getBoundingClientRect(); if (b.width || b.height) rt = Math.max(rt, b.right); });
+      return Math.round(fr.right - rt); })""")
+    check(S, "the three band drawings end on the same edge as their text",
+          len(edges) == 3 and max(edges) - min(edges) <= 2 and max(edges) <= 6, str(edges))
     check(S, "the retired code editor is gone from the page",
           "editor.html" not in (ROOT / "index.html").read_text())
     # the services the company leads with
