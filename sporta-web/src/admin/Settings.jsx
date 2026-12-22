@@ -898,6 +898,7 @@ function WhatsappAi() {
   const [form, setForm] = useState({ enabled: false, phone_id: '', token: '', secret: '' })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState({ text: '', ok: true })
+  const [tested, setTested] = useState(false)
   const field = 'mt-1 block min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-slate-900'
   const show = (r) => { setD(r); setForm({ enabled: r.enabled, phone_id: r.phone_id, token: '', secret: '' }) }
   useEffect(() => {
@@ -912,6 +913,7 @@ function WhatsappAi() {
     setBusy(false)
     if (r.error) return setMsg({ text: r.error, ok: false })
     show(r)
+    setTested(false)
     setMsg({ text: r.enabled ? tx('Saved. Sporta AI answers on WhatsApp.', 'تم الحفظ. سبورتا AI يرد على واتساب.') : tx('Saved. WhatsApp answers are off.', 'تم الحفظ. الرد على واتساب متوقف.'), ok: true })
   }
   const test = async () => {
@@ -919,11 +921,21 @@ function WhatsappAi() {
     const r = await testWhatsappAi()
     setBusy(false)
     if (r.error) return setMsg({ text: r.error, ok: false })
+    setTested(Boolean(r.ok))
     setMsg(r.ok
       ? { text: `${tx('Connected to', 'متصل بالرقم')} ${r.number}${r.name ? ` (${r.name})` : ''}`, ok: true }
       : { text: `${tx('Meta refused the connection:', 'رفضت Meta الاتصال:')} ${r.reason}`, ok: false })
   }
   const kept = tx('Saved. Leave empty to keep it.', 'محفوظ. اتركه فارغًا للإبقاء عليه.')
+  // Where the set-up stands, from what is saved (and whether Check the connection passed in this visit).
+  // Step 2 happens in Meta's console, which this page cannot read, so it is never marked Done.
+  const haveAll = Boolean(d && !d.error && d.phone_id && d.token_set && d.secret_set)
+  const tag = (done) => <span className={done ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-800'}>{done ? tx('Done', 'تم') : tx('Not yet', 'لم يتم بعد')}</span>
+  const status = !d || d.error ? null : d.enabled
+    ? tx('Status: answering customers on WhatsApp.', 'الحالة: يرد على العملاء في واتساب.')
+    : haveAll
+      ? tx('Status: saved, but switched off. Finish steps 3 and 4.', 'الحالة: محفوظ لكنه متوقف. أكمل الخطوتين ٣ و٤.')
+      : tx('Status: not set up. Start with step 1.', 'الحالة: غير مُعدّ. ابدأ بالخطوة ١.')
   return (
     <section aria-labelledby="wa-ai-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
       <h2 id="wa-ai-heading" className="font-semibold text-slate-800">{tx('Sporta AI on WhatsApp', 'سبورتا AI على واتساب')}</h2>
@@ -933,6 +945,23 @@ function WhatsappAi() {
       {!d && <p className="mt-2">{tx('Loading…', 'جارٍ التحميل…')}</p>}
       {d?.error && <p role="alert" className="mt-2 text-amber-800">{d.error}</p>}
       {d && !d.error && (
+        <>
+          <p className="mt-4 font-bold text-slate-800">{status}</p>
+          <ol className="mt-3 grid max-w-xl list-decimal gap-3 ps-6">
+            <li>
+              {tx('Fill in the phone number ID, the access token and the app secret below, then press Save.', 'املأ معرّف رقم الهاتف ورمز الوصول وسر التطبيق أدناه، ثم اضغط حفظ.')}{' '}{tag(haveAll)}
+            </li>
+            <li>
+              {tx('In Meta → WhatsApp → Configuration, paste the callback URL and the verify token shown below, and subscribe to the messages field. This page cannot see Meta’s answer, so step 3 is the check.', 'في Meta ← واتساب ← الإعداد، ألصق رابط الاستدعاء ورمز التحقق المعروضين أدناه، واشترك في حقل messages. لا تستطيع هذه الصفحة رؤية رد Meta، لذلك الخطوة ٣ هي الفحص.')}{' '}
+              <span className="font-semibold text-slate-700">{tx('Do this in Meta', 'افعل هذا في Meta')}</span>
+            </li>
+            <li>
+              {tx('Press Check the connection. It must say Connected.', 'اضغط تحقق من الاتصال. يجب أن تظهر كلمة «متصل».')}{' '}{tag(tested)}
+            </li>
+            <li>
+              {tx('Tick Answer customers on WhatsApp, then press Save.', 'فعّل «الرد على العملاء في واتساب» ثم اضغط حفظ.')}{' '}{tag(Boolean(d.enabled))}
+            </li>
+          </ol>
         <form onSubmit={save} className="mt-4 grid max-w-xl gap-4">
           <div>
             <label htmlFor="wa-phone-id" className="block font-bold text-slate-800">{tx('Phone number ID', 'معرّف رقم الهاتف')}</label>
@@ -968,8 +997,10 @@ function WhatsappAi() {
             <button type="button" onClick={test} disabled={busy || !d.token_set || !d.phone_id}
               className="min-h-11 rounded-xl border border-slate-400 px-5 py-2.5 font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">{tx('Check the connection', 'تحقق من الاتصال')}</button>
           </div>
+          {!(d.token_set && d.phone_id) && <p className="mt-2">{tx('Check the connection needs the phone number ID and the access token saved first.', 'يحتاج التحقق من الاتصال إلى حفظ معرّف رقم الهاتف ورمز الوصول أولًا.')}</p>}
           {msg.text && <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-800'}>{msg.text}</p>}
         </form>
+        </>
       )}
     </section>
   )
