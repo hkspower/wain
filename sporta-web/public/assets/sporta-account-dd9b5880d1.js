@@ -283,8 +283,10 @@
         if (mode !== 'register') return done();
         // The server answers an address that already has an account exactly like a new one, but signs nobody in (and
         // emails the owner). So ask who is signed in before saying welcome: nobody means "sign in instead".
-        return api('me').then(function (me) { return isUser(me); }, function () { return true; }).then(function (signedIn) {
-          if (signedIn) return done();
+        // Only a `me` that answers with THIS address shows the account as signed in. A failed answer or another address is the
+        // "maybe existing" case: nothing is shown as signed in, and the address is kept.
+        return api('me').then(function (me) { return isUser(me) && String(me.email).toLowerCase() === String(u.email).toLowerCase() ? me : null; }, function () { return null; }).then(function (me) {
+          if (me) return done();
           setMode('login'); S.error = 'maybe_existing';
         });
       }, function (e) { S.form.password = ''; throw e; });

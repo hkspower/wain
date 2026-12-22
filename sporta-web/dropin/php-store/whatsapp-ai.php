@@ -132,7 +132,7 @@ function wa_ai_lang(string $text): string
 /** «راسلنا على واتساب +965 …» makes no sense inside WhatsApp: it becomes the word that reaches a person. */
 function wa_ai_wording(string $reply): string
 {
-    $n = '([\x{200E}\x{2066}]?\+?965[\s\-]?\d{4}[\s\-]?\d{4}\x{2069}?)';
+    $n = '([\x{200E}\x{2066}]?\+?(?:965[\s\-]?)?\d{4}[\s\-]?\d{4}\x{2069}?)';
     foreach ([
         "/\\b(C|c)all or WhatsApp us(?: right away)? on $n/u" => '$1all us on $2 or send “agent” here',
         "/\\bWhatsApp or call $n/u" => 'send “agent” here or call $1',
@@ -253,10 +253,9 @@ function wa_ai_message(PDO $db, array $cfg, array $s, array $m, string $userId):
     $ar = $media ? true : wa_ai_lang($text) === 'ar';
     $word = mb_strtolower(trim(preg_replace('/[^\p{L}\s]+/u', '', $text) ?? ''));
     if (in_array($word, ['bot', 'assistant', 'مساعد', 'المساعد', 'بوت'], true)) {
-        foreach (array_filter([$who['phone'], $who['user']]) as $x) {
-            store_rate_limit_clear($db, 'wa_ai_asked', $x);
-            store_rate_limit_clear($db, 'wa_ai_person', $x);
-        }
+        // A person on the shop's own WhatsApp app is answering: the assistant does not talk over them, and "bot" does not end that.
+        if (wa_ai_is_quiet($db, $who, 'wa_ai_person')) return;
+        foreach (array_filter([$who['phone'], $who['user']]) as $x) store_rate_limit_clear($db, 'wa_ai_asked', $x);
         wa_ai_send($s, $who, $ar ? 'أنا سبورتا AI، رجعت معك. كيف أقدر أساعدك؟' : 'Sporta AI here again. How can I help?');
         return;
     }

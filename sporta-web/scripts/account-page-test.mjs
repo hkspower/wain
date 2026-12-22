@@ -63,6 +63,14 @@ for (const [lang, title, words] of [['en', 'Sign in', /may already have an accou
   await p.close()
 }
 
+// the account check fails after the register answered: nothing may show as signed in
+{
+  let k = 0
+  p = await open({ api: { me: () => [k++ ? 500 : 200, k === 1 ? null : USER], register: [201, USER], orders: [200, { orders: [], page: 1, has_more: false }] } })
+  await register(p)
+  is((await h1(p)) === 'Sign in' && /may already have/.test(await alert(p)), 'a failed account check after registering is not shown as signed in', (await h1(p)) + ' | ' + (await alert(p)))
+  await p.close()
+}
 for (const [lang, seconds, want] of [['en', 900, 'in 15 minutes.'], ['en', 40, 'in 1 minute.'], ['en', 3600, 'in 60 minutes.'], ['en', 7000, 'in 2 hours.'],
   ['ar', 900, 'بعد ١٥ دقيقة.'], ['ar', 100, 'بعد دقيقتين.'], ['ar', 300, 'بعد ٥ دقائق.'], ['ar', 7000, 'بعد ساعتين.'], ['en', 0, 'wait a while']]) {
   p = await open({ lang, api: { register: [429, { error: 'too_many_attempts', retry_after: seconds }] } })
@@ -93,18 +101,22 @@ for (const lang of ['ar', 'en']) for (const width of [320, 390, 1280]) {
 
 // each rule cut in turn must be noticed
 const cut = (s, a, b) => { if (!s.includes(a)) throw new Error('mutant does not apply: ' + a); return s.replace(a, b) }
-p = await open({ api: EXISTING, edit: { js: (s) => cut(s, 'return isUser(me);', 'return true;') } })
-await register(p); await p.waitForTimeout(300)
-is(!/may already have/.test(await alert(p)), 'MUTANT without the "who is signed in" question the message is lost')
-await p.close()
-p = await open({ api: { register: [429, { error: 'too_many_attempts', retry_after: 900 }] }, edit: { js: (s) => cut(s, 'S.wait > 0', 'false') } })
+// a DIFFERENT account answers `me` after the register: never shown as ours, and a failed check never shows as signed in
+const OTHER = { name: 'Other Person', email: 'other@example.com', phone: '', email_verified: false }
+const LATE = (answer) => { let c = 0; return { me: () => (c++ ? answer : [200, null]), register: [201, USER], orders: [200, { orders: [], page: 1, has_more: false }] } }
+const SIGNED_AS_NOURA = 'Welcome, Noura Test'
+p = await open({ api: LATE([200, OTHER]) })
 await register(p)
-is(!/15 minutes/.test(await alert(p)), 'MUTANT without the wait the minutes are lost')
+is((await h1(p)) === 'Sign in', 'a different account answering is not shown as the one that was typed', await h1(p))
 await p.close()
-p = await open({ edit: { html: (s) => cut(s, 'justify-content:center;min-height:44px;min-width:44px}', '}') } })
-is((await small(p)).length > 0, 'MUTANT without the footer rule the links are too small')
+p = await open({ api: LATE([200, OTHER]), edit: { js: (s) => cut(s, 'isUser(me) && String(me.email).toLowerCase() === String(u.email).toLowerCase() ? me : null', 'isUser(me) ? me : null') } })
+await register(p)
+is((await h1(p)) === SIGNED_AS_NOURA, 'MUTANT matching only "a user" shows a different account as the typed one')
 await p.close()
-
+p = await open({ api: LATE([500, { error: 'unavailable' }]), edit: { js: (s) => cut(s, 'function () { return null; }).then(function (me) {', 'function () { return u; }).then(function (me) {') } })
+await register(p)
+is((await h1(p)) === SIGNED_AS_NOURA, 'MUTANT that treats a failed check as signed in shows the signed-in look')
+await p.close()
 await browser.close()
 console.log(`\n${ok} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

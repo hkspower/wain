@@ -132,6 +132,7 @@ try {
   is(/again/.test(a[0]) && (await say(msg('how can I pay?', { from: '96555512345' }))).length === 1, '"bot" brings the assistant back')
   await post(hook({ message_echoes: [{ from: '96522091914', to: '96566600000', id: 'e1', timestamp: '1', type: 'text', text: { body: 'hello from the shop' } }] })); await sleep(300)
   is((await say(msg('thanks, and delivery?', { from: '96566600000' }), 0)).length === 0, 'when the shop answers from its own app the assistant steps back')
+  is((await say(msg('bot', { from: '96566600000' }), 0)).length === 0, 'and "bot" does not talk over that person')
 
   // limits and trouble
   sql('delete from rate_limit'); before = sent.length
