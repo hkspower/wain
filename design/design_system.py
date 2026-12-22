@@ -156,7 +156,7 @@ def card(group: str, title: str, note: str, body: str, extra_css: str = "") -> s
 
 def build() -> dict[str, str]:
     files: dict[str, str] = {}
-    tint, strong = token("tint"), token("tint-strong")
+    tint, strong = token("text"), token("tint-strong")
     text, muted, panel2 = token("text"), token("muted"), token("panel-2")
     border, danger, good = token("border"), token("danger"), token("good")
 
@@ -173,7 +173,7 @@ body {{ margin: 0; background: var(--bg); color: var(--text);
   font-family: var(--sans); line-height: 1.7; }}
 /* the site's own link reset — without it every button here is underlined,
    which would be the card inventing a difference the site does not have */
-a {{ color: var(--tint); text-decoration: none; }}
+a {{ color: var(--text); text-decoration: none; }}
 .ds-head {{ background: var(--tint-strong); color: #fff; padding: 24px 32px; }}
 .ds-head h1 {{ margin: 0; font-size: 22px; line-height: 1.4; }}
 .ds-head p {{ margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,.82); }}
@@ -237,8 +237,8 @@ code {{ font-family: var(--mono); font-size: 12.5px;
       في بوابة النوخذة. علامة <b>الشركة</b> هي البوم في البطاقة السابقة.</p>""")
 
     # ── colour, with the measured ratios ───────────────────────────────────
-    swatches = [("--tint", tint, "الحبر الأساسي"),
-                ("--tint-strong", strong, "شريط الترويسة"),
+    swatches = [("--sand-vivid", token("sand-vivid"), "عنبر الشعار — تعبئة لا نص"),
+                ("--tint-strong", strong, "أسود الشعار"),
                 ("--text", text, "النص"),
                 ("--muted", muted, "نص ثانوي"),
                 ("--good", good, "ربح"),

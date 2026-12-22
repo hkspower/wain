@@ -247,30 +247,29 @@
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
-      --panel-2: #f1f4f8;
-      --border: #959fab; --code-dim: #5e6979; --warn-bg: #ffffff; --info: #1964ce; --good: #02783d; --border-input: #7c858c; --panel-3: #e6ebf1;
-      --text: #1b2430;
-      --muted: #434d55;
-      --tint: #8a5700;
+      --panel-2: #f4f5f7;
+      --border: #989da4; --code-dim: #5c6168; --warn-bg: #ffffff; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --text: #111317;
+      --muted: #45494f;
       --tint-strong: #000000;
-      --ord-1: #c08552;
-      --ord-2: #a86f42;
-      --ord-3: #8f5a33;
-      --ord-4: #763f22;
-      --ord-5: #5e3218;
-      --viz-grid: #dee4ec;
+      --ord-1: #a0a4aa;
+      --ord-2: #7b8087;
+      --ord-3: #565b62;
+      --ord-4: #33373c;
+      --ord-5: #111317;
+      --viz-grid: #dfe2e6;
       --viz-neg: #ce1925;
       --viz-pos: #02783d;
-      --viz-zero: #acb4bf;
+      --viz-zero: #adb2b8;
       /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
-      --on-bar-bd: #b6bbbe;     /* the only boundary for a control on it */
+      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
       --on-bar-fill: #2b2b2b;
 
       /* Corners are cut, not rounded, and lines come in two weights: see
          "edges" below. The only radii left are the ripple's disc and 2px. */
-      --sand: #9e5603; --sand-vivid: #f2b24a;
+ --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
@@ -279,7 +278,7 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--sans); }
-    a { color: var(--tint); text-decoration: none; }
+    a { color: var(--text); text-decoration: none; }
 
     /* ═══════ edges: one corner, two lines ═══════
        The corner is the logo's: cut at 45 degrees, the way its letters and the
@@ -366,7 +365,7 @@
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
     }
-    footer a:not(.top):focus-visible, .row summary:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+    footer a:not(.top):focus-visible, .row summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     main { max-width: 1060px; margin: 0 auto; padding: 0 20px 56px; }
 
@@ -386,10 +385,14 @@
       background: var(--tint-strong); color: var(--sand-vivid); stroke: var(--sand-vivid); }
     .fnode b { font-size: 14px; display: block; line-height: 1.4; }
     .fnode span { font-size: 14px; color: var(--muted); display: block; line-height: 1.4; }
-    .fnode.hub { --line: 2px; --edge: var(--tint); }
+    /* the core is the one black node: everything runs into it and out of it */
+    .fnode.hub { --edge: var(--tint-strong); --fill: var(--tint-strong); }
+    .fnode.hub b { color: var(--on-bar); }
+    .fnode.hub span { color: var(--on-bar-bd); }
+    .fnode.hub .ic { background: var(--sand-vivid); color: var(--tint-strong); stroke: var(--tint-strong); }
     /* the wire: dashes that travel from the sources toward the filing */
     .wire { flex: 1; min-width: 24px; height: 2px; border-radius: 2px;
-      background-image: linear-gradient(90deg, var(--tint) 0 45%, transparent 45% 100%);
+      background-image: linear-gradient(90deg, var(--text) 0 45%, transparent 45% 100%);
       background-size: 20px 2px; background-repeat: repeat-x; opacity: .55; }
     html.motion .wire { animation: flow 1.1s linear infinite; }
     @keyframes flow { to { background-position: -20px 0; } }
@@ -419,7 +422,7 @@
       /* a 20px dash in a 22px run showed one mark and read as a stray dot —
          the vertical wire needs a tighter pattern to read as a line at all */
       .wire, .frow .wire { flex: none; min-width: 0; min-height: 28px; height: 28px; width: 2px; align-self: center;
-        background-image: linear-gradient(180deg, var(--tint) 0 50%, transparent 50% 100%);
+        background-image: linear-gradient(180deg, var(--text) 0 50%, transparent 50% 100%);
         background-size: 2px 9px; background-repeat: repeat-y; opacity: .7; }
       html.motion .wire { animation: flowv .9s linear infinite; }
       @keyframes flowv { to { background-position: 0 9px; } }
@@ -491,7 +494,7 @@
 
     .channel, a.card { transition: transform .22s ease; }
     @media (hover: hover) {
-      a.card:hover { transform: translateY(-3px); --edge: var(--tint); }
+      a.card:hover { transform: translateY(-3px); --edge: var(--text); }
     }
     @media (hover: hover) {
       .channel:hover { transform: translateY(-3px); }
@@ -559,14 +562,17 @@
     h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 56px 0 4px; }
     .block h2.section { margin-top: 0; }
     .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
-    .eyebrow { margin: 0; color: var(--tint); font-weight: 800; font-size: 16px; }
+    .eyebrow { margin: 0; color: var(--text); font-weight: 800; font-size: 16px; }
+    /* the logo ends on an amber cursor; so does the line over every title */
+    .eyebrow::before { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-end: 8px;
+      background: var(--sand-vivid); vertical-align: -1px; }
 
     .card.proj { --cut: 10px; padding: 16px; }
     /* One drawn icon family instead of emoji: emoji are a different typeface on
        every platform (and a different colour), so the page looked different on
        every device. These are stroked paths that inherit currentColor, weigh a
        few hundred bytes in total, and need no font to load. */
-    .ic { width: 20px; height: 20px; flex: none; stroke: var(--tint); color: var(--tint); fill: none;
+    .ic { width: 20px; height: 20px; flex: none; stroke: var(--text); color: var(--text); fill: none;
       stroke-width: calc(38.4px / 20); stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.22em; }
     .ic.sm { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
     .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
@@ -583,7 +589,8 @@
       display: inline-flex; align-items: center; gap: 4px; color: var(--muted);
       align-self: flex-start;
     }
-    .chip.on { color: var(--tint); --edge: var(--tint); }
+    /* solid amber means press: a label only wears its edge */
+    .chip.on { color: var(--text); --line: 2px; --edge: var(--sand-vivid); --fill: var(--panel); }
     /* the five things each service actually covers, as quiet mini-chips */
     ul.feats { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
     ul.feats li { font-size: 14px; font-weight: 600; color: var(--muted);
@@ -602,12 +609,12 @@
     .row summary::-webkit-details-marker { display: none; }
     .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; line-height: 1.4; }
     .row.unit h3 { font-size: clamp(28px, 5vw, 40px); }
-    .row .no { color: var(--tint); font-family: var(--mono); font-size: 16px; }
+    .row .no { color: var(--text); font-family: var(--mono); font-size: 16px; }
     .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .row[open] .chev { transform: rotate(90deg); }
     @media (hover: hover) {
-      .row summary:hover h3 { color: var(--tint); }
+      .row summary:hover h3 { text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 3px; text-underline-offset: 8px; }
     }
     .row .body { padding: 0 0 24px; display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
     .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
@@ -625,7 +632,7 @@
     .proj { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text); }
     .proj h3 { margin: 8px 0 0; font-size: 22px; font-weight: 800; }
     .proj p { flex: 1; }
-    .proj .dom { color: var(--tint); font-size: 14px; font-weight: 700; unicode-bidi: isolate; text-align: right; }
+    .proj .dom { color: var(--text); align-self: flex-start; border-bottom: 2px solid var(--sand-vivid); font-size: 14px; font-weight: 700; unicode-bidi: isolate; text-align: right; }
 
     /* ═══════ the automation flow: request to running system, one line ═══════
        A vertical timeline whose spine draws itself as the section arrives and
@@ -641,7 +648,7 @@
     ol.flow li:last-child { padding-bottom: 0; }
     ol.flow li::before { content: counter(f); position: absolute; inset-inline-start: 0; top: 0;
       width: 32px; height: 32px; display: grid; place-items: center;
-      --cut: 9px; --line: 2px; --edge: var(--tint); color: var(--tint);
+      --cut: 9px; --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--sand-vivid);
       font-weight: 800; font-size: 14px; }
     ol.flow li b { display: block; font-size: 16px; margin: 4px 0 4px; }
     html.motion [data-reveal] ol.flow li { opacity: 0; transform: translateY(10px);
@@ -690,7 +697,7 @@
     .tech { font-size: 14px; font-weight: 700; color: var(--muted); --cut: 6px; padding: 8px 16px;
       direction: ltr; unicode-bidi: isolate; transition: color .2s ease; }
     @media (hover: hover) {
-      .tech:hover { color: var(--tint); --edge: var(--tint); }
+      .tech:hover { color: var(--text); --edge: var(--text); }
     }
     html.motion .tech { animation: bob 4s ease-in-out infinite alternate; }
     html.motion .tech:nth-child(3n) { animation-duration: 5s; animation-delay: .6s; }
@@ -706,7 +713,7 @@
     .channel { flex: 1 1 240px; min-width: 0; --cut: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 12px;
       color: var(--text); }
     @media (hover: hover) {
-      .channel:hover { --edge: var(--tint); }
+      .channel:hover { --edge: var(--text); }
     }
     .channel .tile .ic { width: 28px; height: 28px; stroke-width: calc(38.4px / 28); }
     .channel .t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -740,7 +747,7 @@
       font-size: 14px; pointer-events: none; transition: top .18s ease, font-size .18s ease; }
     .qform input:focus + label, .qform input:not(:placeholder-shown) + label,
     .qform textarea:focus + label, .qform textarea:not(:placeholder-shown) + label,
-    .qform select + label { top: 4px; font-size: 14px; color: var(--tint); }
+    .qform select + label { top: 4px; font-size: 14px; color: var(--muted); }
     .qform [aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     .qform .hint { display: none; color: var(--danger); font-size: 14px; margin-top: 4px; }
     .qform [aria-invalid="true"] ~ .hint { display: block; }
@@ -759,7 +766,7 @@
        point of drawing them. Every part is a stroked path in brand ink, so
        they weigh nothing and need no image request. */
     .scene { display: block; width: 100%; height: 136px; --cut: 10px;
-      background: var(--panel-2); stroke: var(--tint); color: var(--tint); fill: none;
+      background: var(--panel-2); stroke: var(--text); color: var(--text); fill: none;
       stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
     /* The structure of every drawing — the window frame, the chart axis, the
        delivery route, the tab bar — was drawn in --border, which measures
@@ -770,6 +777,9 @@
        on every page, so nothing new enters the token set. The brand ink stays
        at 7.14:1, so the hierarchy is untouched: subject, then setting. */
     .scene .soft { stroke: var(--border-input); }
+    /* what fills or beats is the logo's amber, held by a black line: amber alone
+       is under 2:1 on the panel */
+    .scene .bar, .scene .pulse, .scene .fit { fill: var(--sand-vivid); }
     /* the band's facts are drawn small: a third of a row each, above one line
        of text, so the drawing explains and the sentence only names */
     .scene.sm { height: 60px; background: none; }
@@ -780,7 +790,7 @@
        ran rightward, so «المركز» crossed the window edge onto the device. LTR
        keeps the anchor where it was drawn (measured: 231–262 before). */
     .scene .tab { font-size: 14px; direction: ltr; }
-    .scene .tab.on { fill: var(--tint); }
+    .scene .tab.on { fill: var(--text); }
     .scene .ok { stroke: var(--good); }
     .scene .cut { stroke: var(--danger); }
     .scene text { fill: var(--muted); stroke: none; font-family: var(--sans);
@@ -846,7 +856,7 @@
        them — measured, it landed squarely on واتساب */
     .callfab.away { opacity: 0; transform: translateY(16px); pointer-events: none;
       transition: opacity .22s ease, transform .22s cubic-bezier(.2,.7,.3,1); }
-    .callfab:focus-visible { outline: 2px solid var(--tint); outline-offset: 3px; }
+    .callfab:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     /* The pill is deliberately a size DOWN from the card titles. It floats
        over the page, so every pixel of it is a pixel that can land on a
        heading or a button — and the dodge that moves it out of the way is
@@ -905,7 +915,7 @@
     .fcols nav a { display: block; color: var(--muted); padding: 4px 0;
       transition: color .18s ease, transform .18s ease; }
     @media (hover: hover) {
-      .fcols nav a:hover { color: var(--tint); transform: translateX(-4px); }
+      .fcols nav a:hover { color: var(--text); transform: translateX(-4px); }
     }
     /* THE 44px RULE IS ABOUT FINGERS, so it is asked of fingers. Measured, the
        footer's twenty-one links stood 32px tall and the three contact lines
@@ -928,22 +938,22 @@
     .fcontact a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted);
       padding: 6px 0; min-height: 32px; transition: color .18s ease; }
     @media (hover: hover) {
-      .fcontact a:hover { color: var(--tint); }
+      .fcontact a:hover { color: var(--text); }
     }
     .fcontact .ic { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); stroke: var(--muted); color: var(--muted);
       transition: stroke .18s ease, color .18s ease; }
     @media (hover: hover) {
-      .fcontact a:hover .ic { stroke: var(--tint); color: var(--tint); }
+      .fcontact a:hover .ic { stroke: var(--text); color: var(--text); }
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
 
     .base { border-top: 1px solid var(--border); padding: 16px 20px;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     .base .made { display: inline-flex; align-items: center; gap: 6px; }
-    .base .top { display: inline-flex; align-items: center; gap: 6px; color: var(--tint);
+    .base .top { display: inline-flex; align-items: center; gap: 6px; color: var(--text);
       font-weight: 700; padding: 6px 12px; --cut: 6px; transition: transform .18s ease; }
     @media (hover: hover) {
-      .base .top:hover { --edge: var(--tint); transform: translateY(-2px); }
+      .base .top:hover { --edge: var(--text); transform: translateY(-2px); }
     }
     .base .top .ic { width: 14px; height: 14px; stroke-width: calc(38.4px / 14); transform: rotate(90deg); }
 
@@ -1133,7 +1143,7 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="686">686</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="690">690</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>

@@ -213,7 +213,7 @@ def static_checks():
         return dict(re.findall(r"--([\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})", m.group(1))) if m else {}
     light = {p: tokens(t) for p, t in texts.items()}
     CORE = ["bg", "panel", "panel-2", "panel-3", "border", "border-input",
-            "text", "muted", "tint", "tint-strong", "sand", "good", "danger", "info"]
+            "text", "muted", "tint-strong", "sand-vivid", "good", "danger"]
     for label, sets in (("light", light),):
         keys = sorted({k for d in sets.values() for k in d})
         # a token defined on two pages must hold the same value on both
@@ -305,7 +305,7 @@ def static_checks():
     # contrast, both themes
     for label, P in (("light", light["index.html"]),):
         bad = []
-        for ink in ("text", "muted", "tint", "sand", "good", "danger", "info"):
+        for ink in ("text", "muted", "good", "danger"):
             for surf in ("panel", "bg", "panel-2", "panel-3"):
                 need = 7.0 if ink == "text" else 4.5
                 r = contrast(P[ink], P[surf])
@@ -612,7 +612,9 @@ def identity_checks():
         block = re.search(pat, src, re.S).group(1)
         return re.search(rf"--{name}:\s*(#[0-9a-fA-F]{{6}})", block).group(1)
 
-    PINNED = {"tint": "#8a5700", "tint-strong": "#000000", "sand-vivid": "#f2b24a"}
+    # the logo's black and amber, and an ink with no brown or navy in it
+    # (owner's request, 2026-12-22: «fix colors»)
+    PINNED = {"text": "#111317", "tint-strong": "#000000", "sand-vivid": "#f2b24a"}
     for name, want in PINNED.items():
         got = tok(home, name)
         check(S, f"--{name} is {want}", got == want, got)
@@ -692,6 +694,7 @@ def browser_checks():
         totals_alignment_checks(br)
         mobile_checks(br)
         journey_checks(br)
+        colour_checks(br)
         edges_checks(br)
         app_checks(br)
         font_checks(pg)
@@ -2809,9 +2812,9 @@ def mobile_checks(br):
     row.locator("summary").tap(); p.wait_for_timeout(500)
     row.locator("summary").tap(); p.wait_for_timeout(600)
     after = row.evaluate("""d => [d.open, getComputedStyle(d.querySelector('.tile')).backgroundColor,
-                                  getComputedStyle(d.querySelector('h3')).color]""")
+                                  getComputedStyle(d.querySelector('h3')).textDecorationLine]""")
     check(S, "a row tapped shut does not stay lit",
-          after[0] is False and after[1] == "rgb(0, 0, 0)" and after[2] != "rgb(138, 87, 0)", str(after))
+          after[0] is False and after[1] == "rgb(0, 0, 0)" and after[2] == "none", str(after))
 
     c.close()
 
@@ -2891,6 +2894,87 @@ def edges_checks(br):
         if not el.evaluate("e => e === document.activeElement") or el.screenshot() == before:
             quiet.append(sel)
     check(S, "keyboard focus shows on every kind of cut shape", not quiet, ", ".join(quiet))
+    c.close()
+
+def colour_checks(br):
+    """The logo's three colours and nothing left of the old brown (owner's
+    request, 2026-12-22, «fix colors»). Read from what the browser paints, on
+    every screen, so a colour written into a script or a drawing counts too."""
+    S = "colour"
+    c = br.new_context(viewport={"width": 1280, "height": 900}, locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page()
+    WALK = """() => {
+      const paint = {}, dim = [];
+      const rgb = s => { const m = (s || '').match(/^rgba?\(([^)]+)\)/); if (!m) return null;
+        const v = m[1].split(/[ ,/]+/).map(Number); return v.length > 3 && v[3] === 0 ? null : v.slice(0, 3); };
+      const lum = v => { const f = v.map(x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; });
+        return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+      // the voice pill's black is a layer behind its label, as wide as the pill
+      const behind = e => { for (let n = e; n; n = n.parentElement) {
+        const b = rgb(getComputedStyle(n).backgroundColor); if (b) return b;
+        const u = getComputedStyle(n, '::before'), k = rgb(u.backgroundColor);
+        if (k && u.position === 'absolute' && parseFloat(u.width) >= n.getBoundingClientRect().width - 4) return k; }
+        return [255, 255, 255]; };
+      for (const e of document.querySelectorAll('body *')) {
+        const r = e.getBoundingClientRect(); if ((!r.width && !r.height) || !e.checkVisibility({opacityProperty: true})) continue;   // a flat line has no height
+        const s = getComputedStyle(e), tag = e.tagName.toLowerCase() + '.' + (e.getAttribute('class') || '');
+        const words = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+        const svg = e instanceof SVGElement && !['svg', 'g', 'use'].includes(e.tagName);
+        const put = v => { const k = rgb(v); if (k) paint[k.join()] ??= tag; };
+        put(s.backgroundColor); if (parseFloat(s.borderTopWidth)) put(s.borderTopColor);
+        if (words && !svg) put(s.color);
+        if (svg) { put(s.fill); put(s.stroke); }
+        if (words && !svg && !e.closest(':disabled')) {
+          const a = lum(rgb(s.color) || [0, 0, 0]), b = lum(behind(e));
+          const k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+          if (k < 4.5) dim.push(tag + ' ' + k.toFixed(2)); } }
+      return [paint, dim]; }"""
+    # the logo's amber, and the two colours that carry a meaning
+    named = {"242,178,74", "2,120,61", "206,25,37"}
+    odd, faint = {}, []
+
+    def look(where):
+        paint, dim = p.evaluate(WALK)
+        for k, tag in paint.items():
+            v = [float(x) for x in k.split(",")]
+            if k not in named and max(v) - min(v) > 12:
+                odd.setdefault(k, f"{where} {tag}")
+        faint.extend(f"{where} {d}" for d in dim)
+
+    p.goto(f"{BASE}/index.html", wait_until="networkidle")
+    p.evaluate("document.querySelectorAll('details.row').forEach(d => { d.removeAttribute('name'); d.open = true; })")
+    p.wait_for_timeout(300); look("home")
+    for url in ("coming-soon.html", "nokhatha.html", "nokhatha.html#/register", "nokhatha.html#/pricing"):
+        p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200); look(url)
+    p.evaluate("""() => {
+      localStorage.setItem('nokhatha-safi-v1', JSON.stringify([
+        {ticker: 'NBK', name: 'NBK', qty: 100, cost: 850, price: 921}, {ticker: 'ZAIN', name: 'ZAIN', qty: 100, cost: 452, price: 438}]));
+      localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify([0, 1, 2, 3, 4].map(i => (
+        {id: 'D' + i, customer: 'عميل', phone: '55550000', address: 'السالمية', items: 'طلب', amount: 5, status: i,
+         courierId: '', createdAt: '2026-12-20T10:00:00.000Z'})))); }""")
+    for tab in ("position", "safi", "delivery", "xbrl", "social"):
+        p.goto(f"{BASE}/nizam.html#/{tab}"); p.reload(); p.wait_for_timeout(250)
+        if tab == "xbrl":
+            p.click("#xbrl-validate"); p.wait_for_timeout(150)
+        look(tab)
+        if tab == "delivery":
+            looks = p.eval_on_selector_all(".amount + .status", """n => n.map(e => { const s = getComputedStyle(e);
+              return [s.color, s.backgroundColor, s.borderTopColor].join(' '); })""")
+    p.goto(f"{BASE}/admin.html", wait_until="networkidle")
+    boxes = p.locator("input[type=password]:visible")
+    for i in range(boxes.count()):
+        boxes.nth(i).fill("admin-pass-123")
+    p.click(".gate button[type=submit]"); p.wait_for_selector("#tabs button", state="visible"); p.wait_for_timeout(300)
+    for i in range(p.locator("#tabs button").count()):
+        p.locator("#tabs button").nth(i).click(); p.wait_for_timeout(200); look(f"console {i}")
+    check(S, "every screen is painted in black, amber, white and greys, plus green and red for a meaning",
+          not odd, " | ".join(f"rgb({k}) at {v}" for k, v in list(odd.items())[:5]))
+    check(S, "every word reads at 4.5:1 or better on what is behind it", not faint, " | ".join(faint[:5]))
+    # «جديد» and «في الطريق» were two browns a shade apart
+    check(S, "the five order states are told apart by colour", len(looks) == 5 and len(set(looks)) == 5, str(looks))
+    icon = (ROOT / "icon.svg").read_text()
+    check(S, "the النوخذة app icon wears the logo's black and amber",
+          set(re.findall(r"#[0-9a-f]{6}", icon)) == {"#000000", "#f2b24a"}, str(set(re.findall(r"#[0-9a-f]{3,6}", icon))))
     c.close()
 
 def journey_checks(br):

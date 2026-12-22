@@ -81,21 +81,20 @@
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
-      --panel-2: #f1f4f8;
-      --border: #959fab; --code-dim: #5e6979; --warn-bg: #ffffff; --info: #1964ce; --good: #02783d; --border-input: #7c858c; --panel-3: #e6ebf1;
-      --text: #1b2430;
-      --muted: #434d55;
-      --tint: #8a5700;
+      --panel-2: #f4f5f7;
+      --border: #989da4; --code-dim: #5c6168; --warn-bg: #ffffff; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --text: #111317;
+      --muted: #45494f;
       --tint-strong: #000000;
-      --ord-1: #c08552;
-      --ord-2: #a86f42;
-      --ord-3: #8f5a33;
-      --ord-4: #763f22;
-      --ord-5: #5e3218;
-      --viz-grid: #dee4ec;
+      --ord-1: #a0a4aa;
+      --ord-2: #7b8087;
+      --ord-3: #565b62;
+      --ord-4: #33373c;
+      --ord-5: #111317;
+      --viz-grid: #dfe2e6;
       --viz-neg: #ce1925;
       --viz-pos: #02783d;
-      --viz-zero: #acb4bf;
+      --viz-zero: #adb2b8;
       /* THE BROWN BAR IS A SURFACE, and it needs its own ink set. Everything
          on it used to be white at an alpha, and an alpha is not a colour: it
          composites against whatever is underneath and the result is a value
@@ -106,9 +105,9 @@
          .4 control border resolved to #a98c77 at 2.79:1, under the 3:1 floor
          for a boundary you have to see in order to click. */
       --on-bar: #ffffff;        /* every visible label on the bar · 8.74:1 */
-      --on-bar-bd: #b6bbbe;     /* the only boundary for a control on it · 4.51:1 */
+      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it · 4.51:1 */
       --on-bar-fill: #2b2b2b;   /* hover/active fill and the bar's hairline · white on it 5.69:1 */
-      --sand: #9e5603; --sand-vivid: #f2b24a;
+ --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
@@ -122,7 +121,9 @@
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
       background: var(--bg); color: var(--text); font-family: var(--sans); }
-    a { color: var(--tint); text-decoration: none; }
+    /* a link is black with the logo's amber under it: the page has no brown */
+    a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid);
+      text-decoration-thickness: 2px; text-underline-offset: 5px; }
     button { font-family: var(--sans); cursor: pointer; }
     h1, h2, h3 { line-height: 1.4; }
 
@@ -158,14 +159,14 @@
 
     header { display: flex; align-items: center; gap: 8px; min-height: 64px;
       padding: 8px max(16px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
     .brand h1, .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
     .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
-      font-size: 14px; font-weight: 700; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid);
+      font-size: 14px; font-weight: 700; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); text-decoration: none;
       color: var(--on-bar); }
     header .btn { --edge: var(--on-bar-bd); }
     header .btn.primary, nav.site a.btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); --ring: var(--text); color: var(--tint-strong); font-weight: 800; }
@@ -183,14 +184,17 @@
     .sadu .wh { fill: var(--on-bar); }
 
     main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 24px 20px 56px; flex: 1; }
-    .eyebrow { margin: 0; color: var(--tint); font-size: 14px; font-weight: 800; direction: ltr; text-align: right; unicode-bidi: isolate; }
+    .eyebrow { margin: 0; color: var(--text); font-size: 14px; font-weight: 800; direction: ltr; text-align: right; unicode-bidi: isolate; }
+    /* the logo ends on an amber cursor; so does the line over every title */
+    .eyebrow::after { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-start: 8px;
+      background: var(--sand-vivid); vertical-align: -1px; }
     h2.title { font-size: clamp(32px, 7vw, 48px); font-weight: 800; margin: 0 0 16px; }
     h2 { font-size: 22px; font-weight: 800; margin: 32px 0 12px; }
     .sub { color: var(--muted); margin: 0 0 16px; font-size: 16px; line-height: 1.8; }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
       font-family: var(--sans); font-size: 14px; font-weight: 700; line-height: 1.4; padding: 8px 20px;
-      --edge: var(--border-input); --fill: var(--bg); color: var(--text); cursor: pointer; }
+      --edge: var(--border-input); --fill: var(--bg); color: var(--text); cursor: pointer; text-decoration: none; }
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.danger { color: var(--danger); }
     .btn .ic { width: 16px; height: 16px; }
@@ -198,7 +202,7 @@
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
     }
-    a:not(.btn):not(nav.site a):focus-visible, input[type="checkbox"]:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+    a:not(.btn):not(nav.site a):focus-visible, input[type="checkbox"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
     input, select { width: 100%; height: 48px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); }
@@ -207,7 +211,7 @@
        second box. The transparent outline is what forced-colours mode paints. */
     input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint); }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
 
     footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.9; background: var(--panel-2); }
     footer .foot { padding: 16px 20px 24px; }
@@ -258,7 +262,8 @@
     /* the status chip is the card's footer: it sits on the card's floor and not
        under a title that happened to wrap */
     .grid .card > .chip { margin-top: auto; }
-    .chip.on { color: var(--tint); --edge: var(--tint); }
+    /* solid amber means press: a label only wears its edge */
+    .chip.on { color: var(--text); --line: 2px; --edge: var(--sand-vivid); --fill: var(--panel); }
     /* on the dashboard the whole card opens its unit */
     .card .go::after { content: ""; position: absolute; inset: 0; }
 
@@ -287,10 +292,10 @@
     .stat .n { font-size: clamp(28px, 8vw, 40px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums; }
     .stat .l { font-size: 12px; color: var(--muted); font-weight: 700; }
 
-    .demo-banner, .offline-banner { display: flex; gap: 8px; align-items: flex-start; color: var(--sand);
+    .demo-banner, .offline-banner { display: flex; gap: 8px; align-items: flex-start; color: var(--text);
       font-size: 13px; line-height: 1.8; }
-    .demo-banner { --cut: 10px; --edge: var(--sand); padding: 12px 16px; margin-top: 24px; }
-    .offline-banner { background: var(--warn-bg); border-bottom: 1px solid var(--sand); padding: 8px 20px; font-weight: 600; justify-content: center; }
+    .demo-banner { --cut: 10px; --line: 2px; --edge: var(--sand-vivid); padding: 12px 16px; margin-top: 24px; }
+    .offline-banner { background: var(--sand-vivid); padding: 8px 20px; font-weight: 600; justify-content: center; }
     .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; margin-top: 4px; }
 
     @media (max-width: 640px) {
@@ -628,7 +633,7 @@
         var open = userPlan >= mcp.minPlan;
         var chip = '<span class="chip on">' + ic("check-s") + (showLock ? "مفعّلة" : "متاحة") + '</span>';
         var openBtn = (showLock && open && mcp.url)
-          ? '<a class="btn primary go" href="' + mcp.url + '">فتح الخدمة ←</a>' : '';
+          ? '<a class="btn go" href="' + mcp.url + '">فتح الخدمة ←</a>' : '';
         return '<div class="card"><div class="head"><span class="ico">' + ic(mcp.icon) + '</span><h3>' + mcp.name +
           '</h3></div><p>' + mcp.desc + '</p>' + chip + openBtn + '</div>';
       }

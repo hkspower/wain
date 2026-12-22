@@ -15,30 +15,29 @@
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
-      --panel-2: #f1f4f8;
-      --border: #959fab; --code-dim: #5e6979; --warn-bg: #ffffff; --info: #1964ce; --good: #02783d; --border-input: #7c858c; --panel-3: #e6ebf1;
-      --text: #1b2430;
-      --muted: #434d55;
-      --tint: #8a5700;
+      --panel-2: #f4f5f7;
+      --border: #989da4; --code-dim: #5c6168; --warn-bg: #ffffff; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --text: #111317;
+      --muted: #45494f;
       --tint-strong: #000000;
-      --ord-1: #c08552;
-      --ord-2: #a86f42;
-      --ord-3: #8f5a33;
-      --ord-4: #763f22;
-      --ord-5: #5e3218;
-      --viz-grid: #dee4ec;
+      --ord-1: #a0a4aa;
+      --ord-2: #7b8087;
+      --ord-3: #565b62;
+      --ord-4: #33373c;
+      --ord-5: #111317;
+      --viz-grid: #dfe2e6;
       --viz-neg: #ce1925;
       --viz-pos: #02783d;
-      --viz-zero: #acb4bf;
+      --viz-zero: #adb2b8;
       /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
          white at an alpha, so every contrast figure is a real one. */
       --on-bar: #ffffff;        /* every visible label on the bar */
-      --on-bar-bd: #b6bbbe;     /* the only boundary for a control on it */
+      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
       --on-bar-fill: #2b2b2b;
 
       /* Corners are cut, not rounded, and lines come in two weights: see
          "edges" below. The only radii left are the ripple's disc and 2px. */
-      --sand: #9e5603; --sand-vivid: #f2b24a;
+ --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
@@ -49,7 +48,7 @@ body { margin: 0; background: var(--bg); color: var(--text);
   font-family: var(--sans); line-height: 1.7; }
 /* the site's own link reset — without it every button here is underlined,
    which would be the card inventing a difference the site does not have */
-a { color: var(--tint); text-decoration: none; }
+a { color: var(--text); text-decoration: none; }
 .ds-head { background: var(--tint-strong); color: #fff; padding: 24px 32px; }
 .ds-head h1 { margin: 0; font-size: 22px; line-height: 1.4; }
 .ds-head p { margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,.82); }
