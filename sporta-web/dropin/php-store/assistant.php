@@ -3919,7 +3919,7 @@ function assistant_product_detail(PDO $db, string $message, bool $ar): ?array
     }
     if ($best === null) return null;
     $desc = trim((string) ($ar ? $best['desc_ar'] : $best['desc_en']));
-    $fabric = trim((string) ($best['fabric'] ?? ''));
+    $fabric = trim((string) (assistant_card_fabric_text($best['fabric'] ?? null, $ar) ?? ''));
     $name = $ar ? $best['name_ar'] : $best['name_en'];
     if ($desc === '' && $fabric === '') {
         $reply = $ar
@@ -3951,6 +3951,22 @@ function assistant_card_image(array $p): ?string
 
 // A piece of the owner's text, for a card: whitespace collapsed, control characters dropped, cut at a word near $max with an
 // ellipsis. Null when there is nothing left, so the card draws no empty line.
+/**
+ * The fabric as a shopper reads it: the stored "cotton:80,elastane:20" becomes "cotton 80%, elastane 20%" (English) or the
+ * Arabic words, the same wording as the product page. A stored value with no known material is dropped (fabric.php does the
+ * same), so a hand-written row never puts a raw code on a card. Without the helpers, the stored text is cut as before.
+ */
+function assistant_card_fabric_text($stored, bool $ar): ?string
+{
+    if (!is_string($stored) || trim($stored) === '') return null;
+    if (!function_exists('store_fabric_decode') || !function_exists('assistant_faq_fabric_text')) {
+        return assistant_card_text($stored, 120);
+    }
+    $parts = store_fabric_decode($stored);
+    if ($parts === null) return null;
+    return assistant_card_text(assistant_faq_fabric_text($parts, $ar), 120);
+}
+
 function assistant_card_text(string $text, int $max): ?string
 {
     // Control characters, zero-width characters, the bidi overrides and isolates: none of them is text a card should carry (the
@@ -4009,7 +4025,7 @@ function assistant_products_payload(PDO $db, array $rows, bool $ar): array
                 'image'     => assistant_card_image($p),
                 'url'       => '/product/' . $p['slug'],
                 'desc'      => assistant_card_text($ar ? ($p['desc_ar'] ?? '') : ($p['desc_en'] ?? ''), 240),
-                'fabric'    => assistant_card_text((string) ($p['fabric'] ?? ''), 120),
+                'fabric'    => assistant_card_fabric_text($p['fabric'] ?? null, $ar),
                 'brand'     => assistant_card_text((string) ($ar ? ($p['brand_ar'] ?? '') : ($p['brand_en'] ?? '')), 60),
                 'sizes'     => assistant_card_sizes($p['_sizes'] ?? []),
                 // Whether it needs a size chosen first. A garment with per-size
