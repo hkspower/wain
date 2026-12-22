@@ -248,7 +248,7 @@
       --bg: #ffffff;
       --panel: #ffffff;
       --panel-2: #f4f5f7;
-      --border: #989da4; --code-dim: #5c6168; --warn-bg: #ffffff; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --border: #989da4; --code-dim: #5c6168; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
       --text: #111317;
       --muted: #45494f;
       --tint-strong: #000000;
@@ -619,6 +619,8 @@
     .row .body { padding: 0 0 24px; display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
     .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
     .row .ask { align-self: flex-start; margin-top: 8px; }
+    .asks { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
+    .asks .ask { margin-top: 0; }
     .product.lead { margin-top: 8px; background: var(--panel); }
     .product .scene.wide { margin-bottom: 24px; }
     .product .go { display: flex; justify-content: center; align-items: center; min-height: 56px; margin-top: 24px;
@@ -705,7 +707,7 @@
     html.motion .tech:nth-child(4n) { animation-delay: 1.7s; }
 
     /* Contact channels, as on the live site — the same three, laid as one bar
-       of pills: icon tile, label, value, reading start-aligned like a row.
+       of cards: icon tile, label, value, reading start-aligned like a row.
        The bar wraps rather than squeezing: at tablet widths three pills in one
        row truncated the email address to an ellipsis, which is worse than a
        second row — the value IS the content here. */
@@ -795,9 +797,6 @@
     .scene .cut { stroke: var(--danger); }
     .scene text { fill: var(--muted); stroke: none; font-family: var(--sans);
       font-size: 14px; font-weight: 700; }
-
-
-
 
     @keyframes dash  { to { stroke-dashoffset: -28; } }
     @keyframes drawIn { 0% { stroke-dashoffset: 120; } 60%, 100% { stroke-dashoffset: 0; } }
@@ -1143,7 +1142,7 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="712">712</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="726">726</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
@@ -1294,7 +1293,8 @@
             </svg>
           <p>مواقع تُبنى للسرعة ولمحركات البحث.</p>
           <ul class="feats"><li>مواقع شركات</li><li>متاجر إلكترونية</li><li>صفحات هبوط</li></ul>
-          <a class="btn primary ask" href="#contact" data-type="موقع">اطلب هذه الخدمة</a>
+          <div class="asks"><a class="btn primary ask" href="#contact" data-type="موقع">اطلب هذه الخدمة</a>
+            <a class="btn outline" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-mobile">
@@ -1312,7 +1312,8 @@
             </svg>
           <p>تطبيقات تُثبَّت وتعمل بلا إنترنت.</p>
           <ul class="feats"><li>iOS</li><li>أندرويد</li><li>Flutter</li></ul>
-          <a class="btn primary ask" href="#contact" data-type="تطبيق جوال">اطلب هذه الخدمة</a>
+          <div class="asks"><a class="btn primary ask" href="#contact" data-type="تطبيق جوال">اطلب هذه الخدمة</a>
+            <a class="btn outline" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-software">
@@ -1347,7 +1348,8 @@
             </svg>
           <p>ذكاء يعمل داخل نظامك، لا عرضاً تجريبياً.</p>
           <ul class="feats"><li>وكلاء الذكاء الاصطناعي</li><li>روبوتات محادثة</li><li>أتمتة العمليات</li></ul>
-          <a class="btn primary ask" href="#contact" data-type="ذكاء اصطناعي">اطلب هذه الخدمة</a>
+          <div class="asks"><a class="btn primary ask" href="#contact" data-type="ذكاء اصطناعي">اطلب هذه الخدمة</a>
+            <a class="btn outline" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/">التفاصيل والأسئلة</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-design">
@@ -1361,7 +1363,8 @@
             </svg>
           <p>تجربة تُرسم قبل أن يُكتب سطر واحد.</p>
           <ul class="feats"><li>تصميم الشعارات والهوية</li><li>نماذج أولية</li><li>أنظمة تصميم</li></ul>
-          <a class="btn primary ask" href="#contact" data-type="تصميم">اطلب هذه الخدمة</a>
+          <div class="asks"><a class="btn primary ask" href="#contact" data-type="تصميم">اطلب هذه الخدمة</a>
+            <a class="btn outline" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/">الشعار والهوية بالتفصيل</a></div>
         </div>
       </details>
       <details class="card row svc" name="svc" id="svc-cloud">

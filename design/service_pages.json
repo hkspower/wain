@@ -1,0 +1,990 @@
+[
+ {
+  "slug": "تصميم-مواقع",
+  "key": "web",
+  "title": "تصميم مواقع — بدون قوالب | المهلب",
+  "description": "نصمم ونبرمج مواقع سريعة وأنيقة من الصفر — بدون قوالب جاهزة، عربي RTL كامل، سرعة عالية، وتهيئة كاملة لمحركات البحث.",
+  "image_alt": "تصميم وبرمجة مواقع عربية من المهلب كود",
+  "service": {
+   "name": "Web Design — No Templates",
+   "description": "Fast, elegant websites built from scratch — no templates, full Arabic RTL, high performance, and SEO built in from day one."
+  },
+  "crumb": [
+   "تطوير المواقع",
+   "Web design"
+  ],
+  "eyebrow": [
+   "الخدمة · تطوير المواقع",
+   "Service · Web design"
+  ],
+  "h1": [
+   "تصميم مواقع<br>بدون قوالب.",
+   "Websites built<br>from scratch."
+  ],
+  "lead": [
+   "كل موقع نبنيه يبدأ من ورقة بيضاء — لا قوالب ووردبريس جاهزة، ولا صفحات مكررة. تصميم يعكس علامتك وحدها، وكود نظيف يفتح بسرعة على أي جهاز، ويظهر في قوقل بالعربي والإنجليزي.",
+   "Every site starts from a blank page — no recycled WordPress themes, no template look. A design that belongs to your brand only, on clean code that loads fast on any device and ranks in both Arabic and English."
+  ],
+  "facts": [
+   [
+    "بدون قوالب",
+    "No templates"
+   ],
+   [
+    "عربي RTL كامل",
+    "Full Arabic RTL"
+   ],
+   [
+    "جاهز لقوقل",
+    "Ready for Google"
+   ]
+  ],
+  "ask": "مرحبا، أبي أعرف أكثر عن تصميم موقع لنشاطي",
+  "ask_label": [
+   "اطلب عرض على واتساب",
+   "Ask on WhatsApp"
+  ],
+  "what": {
+   "eyebrow": [
+    "وش تستلم",
+    "What you get"
+   ],
+   "title": [
+    "كل موقع يخرج كامل — مو تصميم فقط",
+    "Every site ships complete — not just a design file"
+   ],
+   "items": [
+    [
+     [
+      "تصميم أصلي 100%",
+      "Original design, 100%"
+     ],
+     [
+      "هوية بصرية للموقع مبنية على علامتك — ألوان وخطوط وتوزيع خاص فيك، مو قالب مشترك مع مئة موقع ثاني.",
+      "A visual system built around your brand — colours, type and layout that are yours, not shared with a hundred other sites."
+     ]
+    ],
+    [
+     [
+      "عربي RTL كامل",
+      "Full Arabic RTL"
+     ],
+     [
+      "الموقع مصمم من البداية للاتجاه من اليمين لليسار، مو نسخة إنجليزية مقلوبة. خطوط عربية واضحة وتباعد صحيح.",
+      "Designed right-to-left from the start, not a flipped English layout. Proper Arabic type and correct spacing throughout."
+     ]
+    ],
+    [
+     [
+      "سرعة عالية",
+      "Performance"
+     ],
+     [
+      "صور محسّنة، كود مضغوط، وكاش صحيح — الموقع يفتح بسرعة حتى على شبكة الجوال.",
+      "Optimised images, compressed code and correct caching — the site opens fast even on mobile data."
+     ]
+    ],
+    [
+     [
+      "تهيئة محركات البحث",
+      "SEO foundations"
+     ],
+     [
+      "عناوين ووصف لكل صفحة، sitemap، بيانات منظمة، وروابط نظيفة — جاهز لقوقل من أول يوم.",
+      "Per-page titles and descriptions, sitemap, structured data and clean URLs — ready for Google on day one."
+     ]
+    ],
+    [
+     [
+      "لوحة تحكم",
+      "Admin panel"
+     ],
+     [
+      "إذا يحتاج مشروعك تحديث محتوى مستمر، نبني لك لوحة عربية بسيطة تعدّل منها بدون مبرمج.",
+      "If your project needs ongoing content updates, we build a simple Arabic admin panel so you never need a developer."
+     ]
+    ],
+    [
+     [
+      "استضافة وإطلاق",
+      "Hosting & launch"
+     ],
+     [
+      "نربط الدومين، نركّب شهادة SSL، ونطلق الموقع — وتبقى معك متابعة بعد الإطلاق.",
+      "We connect the domain, install SSL and launch — with follow-up support after go-live."
+     ]
+    ]
+   ]
+  },
+  "how": {
+   "eyebrow": [
+    "كيف نشتغل",
+    "How we work"
+   ],
+   "title": [
+    "أربع مراحل واضحة",
+    "Four clear stages"
+   ],
+   "lead": [
+    "تعرف وين وصل مشروعك في أي وقت.",
+    "You always know where your project stands."
+   ],
+   "items": [
+    [
+     [
+      "فهم",
+      "Discover"
+     ],
+     [
+      "نجلس معك نفهم نشاطك وعملاءك وهدف الموقع قبل ما نرسم أي شي.",
+      "We sit with you to understand your business, your customers and the goal of the site before drawing anything."
+     ]
+    ],
+    [
+     [
+      "تصميم",
+      "Design"
+     ],
+     [
+      "نعرض عليك تصميم الصفحات الأساسية للمراجعة والتعديل قبل البرمجة.",
+      "You review and adjust the design of the core pages before a line of code is written."
+     ]
+    ],
+    [
+     [
+      "برمجة",
+      "Build"
+     ],
+     [
+      "نبرمج الموقع بكود نظيف، ونختبره على الجوال والتابلت والشاشات الكبيرة.",
+      "We build with clean code and test on phone, tablet and large screens."
+     ]
+    ],
+    [
+     [
+      "إطلاق",
+      "Launch"
+     ],
+     [
+      "ننشر الموقع، نربطه بأدوات القياس، ونسلّمك كل شي مع شرح.",
+      "We publish, connect analytics and hand everything over with a walkthrough."
+     ]
+    ]
+   ]
+  },
+  "faq": {
+   "eyebrow": [
+    "أسئلة متكررة",
+    "Common questions"
+   ],
+   "title": [
+    "الأسئلة اللي توصلنا أكثر شي",
+    "The questions we get asked most"
+   ],
+   "items": [
+    [
+     [
+      "كم يستغرق تصميم الموقع؟",
+      "How long does a website take?"
+     ],
+     [
+      "الموقع التعريفي عادة من 2 إلى 4 أسابيع. المواقع اللي فيها لوحة تحكم أو متجر تاخذ وقت أطول حسب حجم الشغل.",
+      "A brochure site is typically two to four weeks. Sites with an admin panel or a store take longer depending on scope."
+     ]
+    ],
+    [
+     [
+      "هل الموقع يشتغل على الجوال؟",
+      "Is the site mobile-friendly?"
+     ],
+     [
+      "نعم — نصمم الجوال أولاً، لأن أغلب زوار المواقع يدخلون من الجوال.",
+      "Yes — we design mobile-first, because most visitors arrive on a phone."
+     ]
+    ],
+    [
+     [
+      "أقدر أعدّل المحتوى بنفسي؟",
+      "Can I edit the content myself?"
+     ],
+     [
+      "إذا اخترت لوحة التحكم، تقدر تعدّل النصوص والصور والأقسام بنفسك بدون أي خبرة برمجية.",
+      "With the optional admin panel you can edit text, images and sections yourself with no technical knowledge."
+     ]
+    ],
+    [
+     [
+      "كم السعر؟",
+      "How much does it cost?"
+     ],
+     [
+      "السعر يعتمد على عدد الصفحات والمزايا المطلوبة. ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+      "Pricing depends on the number of pages and the features required. Send us your project details and we will come back with a clear quote."
+     ]
+    ]
+   ]
+  },
+  "cta": {
+   "title": [
+    "جاهز لموقع يشبهك؟",
+    "Ready for a site that fits you?"
+   ],
+   "lead": [
+    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "Send us your project details and we will come back with a clear quote."
+   ]
+  }
+ },
+ {
+  "slug": "تطبيقات-الجوال",
+  "key": "mobile",
+  "title": "تطبيقات آيفون وأندرويد | المهلب",
+  "description": "نبني تطبيقات iPhone و Android أصلية من الفكرة حتى النشر في App Store و Google Play — تصميم عربي، إشعارات، دفع، ولوحة تحكم.",
+  "image_alt": "تطوير تطبيقات آيفون وأندرويد من المهلب كود",
+  "service": {
+   "name": "iPhone & Android App Development",
+   "description": "Native iPhone and Android apps built for modern businesses — from idea to App Store and Google Play, with Arabic UI, push notifications, payments and an admin panel."
+  },
+  "crumb": [
+   "تطبيقات الجوال",
+   "Mobile apps"
+  ],
+  "eyebrow": [
+   "الخدمة · تطبيقات الجوال",
+   "Service · Mobile apps"
+  ],
+  "h1": [
+   "تطبيقات<br>آيفون وأندرويد.",
+   "iPhone &<br>Android apps."
+  ],
+  "lead": [
+   "من الفكرة على الورق إلى تطبيق منشور في المتجر باسمك. نتكفل بالتصميم والبرمجة والاختبار والنشر، ونبقى معك بعد الإطلاق للتحديثات.",
+   "From an idea on paper to a published app under your own name. We handle design, development, testing and store submission — and stay on for updates after launch."
+  ],
+  "facts": [
+   [
+    "آيفون وأندرويد",
+    "iPhone and Android"
+   ],
+   [
+    "دفع كي نت",
+    "KNET payments"
+   ],
+   [
+    "نشر في المتاجر",
+    "Store submission"
+   ]
+  ],
+  "ask": "مرحبا، عندي فكرة تطبيق وأبي أعرف أكثر",
+  "ask_label": [
+   "اطلب عرض على واتساب",
+   "Ask on WhatsApp"
+  ],
+  "what": {
+   "eyebrow": [
+    "وش يشمل",
+    "What is included"
+   ],
+   "title": [
+    "تطبيق كامل جاهز للنشر، مو نموذج أولي",
+    "A complete, store-ready app — not a prototype"
+   ],
+   "items": [
+    [
+     [
+      "iOS و Android",
+      "iOS and Android"
+     ],
+     [
+      "تطبيق واحد يشتغل على المنصتين بأداء أصلي، بدل ما تدفع مرتين على نسختين منفصلتين.",
+      "One app running natively on both platforms, instead of paying twice for two separate builds."
+     ]
+    ],
+    [
+     [
+      "واجهة عربية",
+      "Arabic interface"
+     ],
+     [
+      "التطبيق مصمم بالعربي من البداية مع دعم كامل للاتجاه RTL وخطوط عربية واضحة.",
+      "Designed in Arabic from the start, with full RTL support and clear Arabic typography."
+     ]
+    ],
+    [
+     [
+      "إشعارات",
+      "Push notifications"
+     ],
+     [
+      "إشعارات فورية للعروض والطلبات والتحديثات — أقوى قناة تواصل مع عميلك.",
+      "Instant notifications for offers, orders and updates — the strongest channel you have to reach a customer."
+     ]
+    ],
+    [
+     [
+      "دفع إلكتروني",
+      "Payments"
+     ],
+     [
+      "ربط كي نت وبطاقات الدفع بشكل آمن، مع تتبع الطلبات والفواتير.",
+      "Secure KNET and card payment integration, with order tracking and invoices."
+     ]
+    ],
+    [
+     [
+      "لوحة تحكم",
+      "Admin dashboard"
+     ],
+     [
+      "لوحة عربية تدير منها المحتوى والمستخدمين والطلبات والإشعارات.",
+      "An Arabic dashboard to manage content, users, orders and notifications."
+     ]
+    ],
+    [
+     [
+      "نشر في المتاجر",
+      "Store submission"
+     ],
+     [
+      "نجهّز الحسابات والأيقونات والصور والوصف، ونمشي معك خطوة بخطوة حتى القبول.",
+      "We prepare the accounts, icons, screenshots and copy, and walk the submission through to approval."
+     ]
+    ]
+   ]
+  },
+  "how": {
+   "eyebrow": [
+    "كيف نشتغل",
+    "How we work"
+   ],
+   "title": [
+    "أربع مراحل واضحة",
+    "Four clear stages"
+   ],
+   "lead": [
+    "تعرف وين وصل مشروعك في أي وقت.",
+    "You always know where your project stands."
+   ],
+   "items": [
+    [
+     [
+      "تخطيط",
+      "Plan"
+     ],
+     [
+      "نحدد مزايا النسخة الأولى ونرتبها بالأولوية عشان تطلق بسرعة بدون تأخير.",
+      "We define and prioritise the features for version one so you launch quickly."
+     ]
+    ],
+    [
+     [
+      "تصميم",
+      "Design"
+     ],
+     [
+      "نصمم كل شاشة ونعرضها عليك كنموذج تفاعلي قبل البرمجة.",
+      "Every screen is designed and shown to you as an interactive prototype before development."
+     ]
+    ],
+    [
+     [
+      "برمجة واختبار",
+      "Build & test"
+     ],
+     [
+      "نبرمج التطبيق ونختبره على أجهزة حقيقية، ونعطيك نسخة تجربها بنفسك.",
+      "We build and test on real devices, and give you a build to try yourself."
+     ]
+    ],
+    [
+     [
+      "نشر ومتابعة",
+      "Ship & support"
+     ],
+     [
+      "ننشر في App Store و Google Play، ونتابع الأداء والتحديثات بعد الإطلاق.",
+      "We publish to the App Store and Google Play, then monitor performance and ship updates."
+     ]
+    ]
+   ]
+  },
+  "faq": {
+   "eyebrow": [
+    "أسئلة متكررة",
+    "Common questions"
+   ],
+   "title": [
+    "الأسئلة اللي توصلنا أكثر شي",
+    "The questions we get asked most"
+   ],
+   "items": [
+    [
+     [
+      "كم يستغرق بناء التطبيق؟",
+      "How long does an app take?"
+     ],
+     [
+      "النسخة الأولى عادة من 6 إلى 12 أسبوع حسب عدد الشاشات والمزايا المطلوبة.",
+      "A first version typically takes six to twelve weeks depending on the number of screens and features."
+     ]
+    ],
+    [
+     [
+      "التطبيق باسمي في المتجر؟",
+      "Is the app published under my name?"
+     ],
+     [
+      "نعم — التطبيق ينشر تحت حساب شركتك، والملكية الكاملة لك.",
+      "Yes — the app is published under your own developer account and you own it outright."
+     ]
+    ],
+    [
+     [
+      "هل التطبيق يدعم كي نت؟",
+      "Does it support KNET?"
+     ],
+     [
+      "نعم، نربط كي نت وبطاقات الدفع الأخرى حسب حاجة نشاطك.",
+      "Yes, we integrate KNET and other card payment methods as your business requires."
+     ]
+    ],
+    [
+     [
+      "وش يصير بعد الإطلاق؟",
+      "What happens after launch?"
+     ],
+     [
+      "نوفر متابعة وتحديثات دورية للتوافق مع إصدارات iOS و Android الجديدة.",
+      "We provide ongoing maintenance and updates to stay compatible with new iOS and Android releases."
+     ]
+    ]
+   ]
+  },
+  "cta": {
+   "title": [
+    "عندك فكرة تطبيق؟",
+    "Got an app idea?"
+   ],
+   "lead": [
+    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "Send us your project details and we will come back with a clear quote."
+   ]
+  }
+ },
+ {
+  "slug": "موظف-ذكاء-اصطناعي",
+  "key": "ai",
+  "title": "موظف ذكاء اصطناعي لنشاطك 24/7 | المهلب",
+  "description": "موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملاءك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب.",
+  "image_alt": "موظف ذكاء اصطناعي للأعمال من المهلب كود",
+  "service": {
+   "name": "AI Agent for Your Business, 24/7",
+   "description": "An AI employee trained on your business that answers customers around the clock, sells, books and records orders — on your site and on WhatsApp. Built for modern businesses."
+  },
+  "crumb": [
+   "موظف ذكاء اصطناعي",
+   "AI employee"
+  ],
+  "eyebrow": [
+   "الخدمة · موظف ذكاء اصطناعي",
+   "Service · AI employee"
+  ],
+  "h1": [
+   "موظف ذكاء اصطناعي<br>يشتغل 24/7.",
+   "An AI employee<br>that never sleeps."
+  ],
+  "lead": [
+   "مو شات بوت بردود جاهزة. موظف مدرّب على منتجاتك وأسعارك وسياساتك، يرد بلهجة عملاءك، يجاوب على الأسئلة، ياخذ الطلب، ويحوّل الحالات الصعبة لك أنت.",
+   "Not a canned chatbot. An agent trained on your products, prices and policies — it answers in your customers' own dialect, takes the order, and hands the hard cases to you."
+  ],
+  "facts": [
+   [
+    "يرد 24/7",
+    "Answers 24/7"
+   ],
+   [
+    "موقعك وواتساب",
+    "Your site and WhatsApp"
+   ],
+   [
+    "عربي وإنجليزي",
+    "Arabic and English"
+   ]
+  ],
+  "ask": "مرحبا، أبي أعرف أكثر عن موظف الذكاء الاصطناعي لنشاطي",
+  "ask_label": [
+   "اطلب عرض على واتساب",
+   "Ask on WhatsApp"
+  ],
+  "what": {
+   "eyebrow": [
+    "وش يسوي",
+    "What it does"
+   ],
+   "title": [
+    "مدرّب على نشاطك أنت، مو ردود عامة",
+    "Trained on your business, not generic answers"
+   ],
+   "items": [
+    [
+     [
+      "يرد على مدار الساعة",
+      "Answers 24/7"
+     ],
+     [
+      "ما يفوّت عميل يسأل الساعة 2 الفجر. رد فوري في كل وقت وكل يوم.",
+      "Never misses the customer asking at 2am. Instant replies, every hour of every day."
+     ]
+    ],
+    [
+     [
+      "يبيع فعلياً",
+      "Actually sells"
+     ],
+     [
+      "يشرح المنتج، يقارن الخيارات، يرشّح البديل المناسب، ويقفل الطلب بدل ما يكتفي بالرد.",
+      "Explains the product, compares options, recommends the right alternative and closes the order."
+     ]
+    ],
+    [
+     [
+      "عربي طبيعي",
+      "Natural Arabic"
+     ],
+     [
+      "يفهم العربية بمرونة ويرد بأسلوب طبيعي، وينتقل للإنجليزي تلقائياً إذا العميل كتب بالإنجليزي.",
+      "Understands and replies in Natural Arabic, and switches to English automatically when the customer does."
+     ]
+    ],
+    [
+     [
+      "واتساب والموقع",
+      "WhatsApp & web"
+     ],
+     [
+      "نفس الموظف يشتغل على موقعك وعلى واتساب الأعمال بنفس المعرفة والأسلوب.",
+      "The same agent works on your site and on WhatsApp Business with identical knowledge and tone."
+     ]
+    ],
+    [
+     [
+      "يسجل ويحجز",
+      "Books and records"
+     ],
+     [
+      "ياخذ الحجز أو الطلب ويسجله في نظامك مباشرة، ويرسل لك تنبيه.",
+      "Takes the booking or order, writes it straight into your system and alerts you."
+     ]
+    ],
+    [
+     [
+      "مفاتيحك محمية",
+      "Your keys stay safe"
+     ],
+     [
+      "كل الاتصالات تمر من خادم آمن — لا يظهر أي مفتاح في متصفح العميل إطلاقاً.",
+      "All calls route through a secure server — no API key is ever exposed in the customer's browser."
+     ]
+    ]
+   ]
+  },
+  "how": {
+   "eyebrow": [
+    "كيف نشتغل",
+    "How we work"
+   ],
+   "title": [
+    "أربع مراحل واضحة",
+    "Four clear stages"
+   ],
+   "lead": [
+    "تعرف وين وصل مشروعك في أي وقت.",
+    "You always know where your project stands."
+   ],
+   "items": [
+    [
+     [
+      "تدريب",
+      "Train"
+     ],
+     [
+      "نجمع منتجاتك وأسعارك وأسئلتك المتكررة وسياساتك ونبني منها معرفة الموظف.",
+      "We gather your products, prices, FAQs and policies and turn them into the agent's knowledge base."
+     ]
+    ],
+    [
+     [
+      "ضبط الشخصية",
+      "Set the tone"
+     ],
+     [
+      "نحدد أسلوبه ولهجته وحدوده — وش يقول ووش ما يقول أبداً.",
+      "We set its tone, dialect and limits — what it may say, and what it must never say."
+     ]
+    ],
+    [
+     [
+      "ربط",
+      "Connect"
+     ],
+     [
+      "نربطه بموقعك وواتساب ونظام الطلبات، ونجرب معك سيناريوهات حقيقية.",
+      "We connect it to your site, WhatsApp and order system, and test real scenarios with you."
+     ]
+    ],
+    [
+     [
+      "مراقبة وتحسين",
+      "Monitor & improve"
+     ],
+     [
+      "نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملاءك.",
+      "We review conversations and keep improving its answers as customer questions evolve."
+     ]
+    ]
+   ]
+  },
+  "faq": {
+   "eyebrow": [
+    "أسئلة متكررة",
+    "Common questions"
+   ],
+   "title": [
+    "الأسئلة اللي توصلنا أكثر شي",
+    "The questions we get asked most"
+   ],
+   "items": [
+    [
+     [
+      "هل يفرق عن الشات بوت العادي؟",
+      "How is it different from a normal chatbot?"
+     ],
+     [
+      "الشات بوت العادي يتبع سيناريو ثابت وينهار أول ما يسأل العميل سؤال خارج السيناريو. الموظف الذكي يفهم السؤال مهما كانت صيغته ويرد من معرفة نشاطك.",
+      "A normal chatbot follows a fixed script and breaks the moment a customer asks something off-script. This agent understands the question however it is phrased and answers from your business knowledge."
+     ]
+    ],
+    [
+     [
+      "وش يصير إذا ما عرف الجواب؟",
+      "What if it does not know the answer?"
+     ],
+     [
+      "ما يخترع. يعتذر بأدب ويحوّل المحادثة لك مع ملخص كامل عشان تكمل أنت.",
+      "It does not invent answers. It apologises and hands the conversation to you with a full summary so you can take over."
+     ]
+    ],
+    [
+     [
+      "هل يقدر يرد على واتساب؟",
+      "Can it reply on WhatsApp?"
+     ],
+     [
+      "نعم، نربطه بواتساب الأعمال ويرد بنفس المعرفة والأسلوب اللي على الموقع.",
+      "Yes — we connect it to WhatsApp Business and it replies with the same knowledge and tone as on the site."
+     ]
+    ],
+    [
+     [
+      "بياناتي محفوظة؟",
+      "Is my data safe?"
+     ],
+     [
+      "كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك.",
+      "Every call routes through a secure server, no key is exposed in the browser, and the conversations remain yours."
+     ]
+    ]
+   ]
+  },
+  "cta": {
+   "title": [
+    "تبي موظف ما ينام؟",
+    "Want an employee that never sleeps?"
+   ],
+   "lead": [
+    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "Send us your project details and we will come back with a clear quote."
+   ]
+  },
+  "chat": {
+   "who": [
+    "موظف المتجر",
+    "Store agent"
+   ],
+   "status": [
+    "يرد الحين",
+    "Online now"
+   ],
+   "lines": [
+    [
+     "in",
+     [
+      "مرحبا، عندكم هذا القميص مقاس L بالأسود؟",
+      "Hi, do you have this shirt in L, in black?"
+     ]
+    ],
+    [
+     "out",
+     [
+      "هلا! إي متوفر مقاس L بالأسود. أضيفه لطلبك وأرسل لك رابط الدفع؟",
+      "Hi! Yes, L in black is in stock. Shall I add it to your order and send the payment link?"
+     ]
+    ],
+    [
+     "in",
+     [
+      "إي، ومتى يوصل؟",
+      "Yes please. When would it arrive?"
+     ]
+    ],
+    [
+     "out",
+     [
+      "يوصلك بكرة إن شاء الله. سجّلت طلبك وهذا رابط الدفع.",
+      "It arrives tomorrow. Your order is in, and here is the payment link."
+     ]
+    ]
+   ],
+   "done": [
+    "✓ انسجّل الطلب في نظامك",
+    "✓ Order written to your system"
+   ]
+  }
+ },
+ {
+  "slug": "تصميم-شعار",
+  "key": "design",
+  "title": "تصميم شعار وهوية تجارية | المهلب",
+  "description": "تصميم شعار وهوية تجارية متكاملة — لوجو أصلي، ألوان وخطوط، مطبوعات، وملفات جاهزة لكل استخدام.",
+  "image_alt": "تصميم شعار وهوية تجارية من المهلب كود",
+  "service": {
+   "name": "Logo & Brand Identity Design",
+   "description": "Original logo and complete brand identity — mark, colour, type, print collateral and ready-to-use files for every application. Built with care."
+  },
+  "crumb": [
+   "الهوية والشعار",
+   "Logo and identity"
+  ],
+  "eyebrow": [
+   "الخدمة · الهوية والشعار",
+   "Service · Logo and identity"
+  ],
+  "h1": [
+   "شعار وهوية<br>تُتذكَّر.",
+   "A brand people<br>remember."
+  ],
+  "lead": [
+   "الشعار مو صورة تتعلق وخلاص — هو أول انطباع يأخذه عميلك عنك. نصمم لك شعاراً أصلياً وهوية كاملة تمشي معه على كل شي: الموقع، التطبيق، الفاتورة، والكيس.",
+   "A logo is not decoration — it is the first impression your customer forms of you. We design an original mark and a full identity that carries it across everything: site, app, invoice and packaging."
+  ],
+  "facts": [
+   [
+    "شعار أصلي",
+    "Original mark"
+   ],
+   [
+    "دليل استخدام",
+    "Usage guide"
+   ],
+   [
+    "ملفات مفتوحة",
+    "Open source files"
+   ]
+  ],
+  "ask": "مرحبا، أبي أعرف أكثر عن تصميم شعار وهوية لنشاطي",
+  "ask_label": [
+   "اطلب عرض على واتساب",
+   "Ask on WhatsApp"
+  ],
+  "what": {
+   "eyebrow": [
+    "وش تستلم",
+    "What you receive"
+   ],
+   "title": [
+    "ملفات جاهزة لكل استخدام، بدون ما ترجع لنا كل مرة",
+    "Files ready for every use, so you never have to come back for a re-export"
+   ],
+   "items": [
+    [
+     [
+      "شعار أصلي",
+      "Original mark"
+     ],
+     [
+      "شعار مرسوم خصيصاً لك — مو من بنك أشكال جاهزة ولا مولّد تلقائي.",
+      "A mark drawn specifically for you — not pulled from a stock library or spun out of a generator."
+     ]
+    ],
+    [
+     [
+      "نسخ متعددة",
+      "Multiple lockups"
+     ],
+     [
+      "نسخة أفقية وعمودية وأيقونة مربعة، بالعربي والإنجليزي، فاتح وغامق.",
+      "Horizontal, vertical and square icon versions, in Arabic and English, light and dark."
+     ]
+    ],
+    [
+     [
+      "ألوان وخطوط",
+      "Colour & type"
+     ],
+     [
+      "لوحة ألوان بأكوادها وخطوط عربية وإنجليزية محددة لكل استخدام.",
+      "A colour palette with exact codes, plus defined Arabic and English typefaces for each use."
+     ]
+    ],
+    [
+     [
+      "ملفات مفتوحة",
+      "Source files"
+     ],
+     [
+      "SVG و PDF و PNG بجودات مختلفة — تفتح عند أي مطبعة أو مصمم.",
+      "SVG, PDF and PNG at multiple sizes — openable by any printer or designer."
+     ]
+    ],
+    [
+     [
+      "دليل الاستخدام",
+      "Brand guide"
+     ],
+     [
+      "ملف يشرح المسافات والاستخدامات الممنوعة عشان الهوية تبقى ثابتة مع الوقت.",
+      "A short guide covering clear space and misuse rules so the identity stays consistent over time."
+     ]
+    ],
+    [
+     [
+      "مطبوعات",
+      "Collateral"
+     ],
+     [
+      "كرت شخصي، ترويسة، توقيع إيميل، وقوالب سوشيال ميديا جاهزة.",
+      "Business card, letterhead, email signature and ready social templates."
+     ]
+    ]
+   ]
+  },
+  "how": {
+   "eyebrow": [
+    "كيف نشتغل",
+    "How we work"
+   ],
+   "title": [
+    "أربع مراحل واضحة",
+    "Four clear stages"
+   ],
+   "lead": [
+    "تعرف وين وصل مشروعك في أي وقت.",
+    "You always know where your project stands."
+   ],
+   "items": [
+    [
+     [
+      "بحث",
+      "Research"
+     ],
+     [
+      "نفهم نشاطك وجمهورك ومنافسينك قبل ما نرسم أي خط.",
+      "We study your business, audience and competitors before drawing a single line."
+     ]
+    ],
+    [
+     [
+      "اتجاهات",
+      "Directions"
+     ],
+     [
+      "نقدم لك اتجاهات تصميم مختلفة، وتختار الاتجاه الأقرب لك.",
+      "We present distinct design directions and you choose the one closest to you."
+     ]
+    ],
+    [
+     [
+      "تنفيذ",
+      "Refine"
+     ],
+     [
+      "نطوّر الاتجاه المختار ونضبط تفاصيله حتى يوصل للشكل النهائي.",
+      "We develop the chosen direction and refine the details until it is right."
+     ]
+    ],
+    [
+     [
+      "تسليم",
+      "Deliver"
+     ],
+     [
+      "نسلّمك كل الملفات ودليل الاستخدام، وتصير الهوية ملكك بالكامل.",
+      "We hand over every file plus the brand guide — the identity is fully yours."
+     ]
+    ]
+   ]
+  },
+  "faq": {
+   "eyebrow": [
+    "أسئلة متكررة",
+    "Common questions"
+   ],
+   "title": [
+    "الأسئلة اللي توصلنا أكثر شي",
+    "The questions we get asked most"
+   ],
+   "items": [
+    [
+     [
+      "كم يستغرق تصميم الشعار؟",
+      "How long does a logo take?"
+     ],
+     [
+      "عادة من أسبوعين إلى ثلاثة أسابيع، حسب عدد جولات التعديل.",
+      "Usually two to three weeks, depending on the number of revision rounds."
+     ]
+    ],
+    [
+     [
+      "كم اتجاه تصميم أشوف؟",
+      "How many directions do I see?"
+     ],
+     [
+      "نعرض عليك عدة اتجاهات مختلفة فعلاً، مو نفس الفكرة بألوان مختلفة.",
+      "We show several genuinely different directions, not the same idea in different colours."
+     ]
+    ],
+    [
+     [
+      "الملكية لي؟",
+      "Do I own the design?"
+     ],
+     [
+      "نعم — بعد التسليم الشعار والهوية ملكك بالكامل بكل ملفاتها المفتوحة.",
+      "Yes — after handover the logo and identity are entirely yours, with all source files."
+     ]
+    ],
+    [
+     [
+      "تصممون الهوية بالعربي والإنجليزي؟",
+      "Do you design in both Arabic and English?"
+     ],
+     [
+      "نعم، نصمم النسختين بحيث تكونان متوازنتين بصرياً وليست ترجمة مقلوبة.",
+      "Yes, both versions are designed to sit in visual balance — not one flipped translation of the other."
+     ]
+    ]
+   ]
+  },
+  "cta": {
+   "title": [
+    "تبي هوية تشبهك؟",
+    "Want an identity that fits?"
+   ],
+   "lead": [
+    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "Send us your project details and we will come back with a clear quote."
+   ]
+  }
+ }
+]

@@ -24,17 +24,8 @@ INDEXABLE = [
     ("index.html", "/", "1.0"),
     ("nokhatha.html", "/nokhatha.html", "0.8"),
     ("nizam.html", "/nizam.html", "0.6"),
-]
-# Service pages that live on the server and are not in this repo. A sitemap built
-# from the repo alone dropped them (22 Dec 2026), which told search engines the
-# company's own landing pages were gone. Their dates are the server's
-# Last-Modified; change one when the page changes.
-SERVER_ONLY = [
-    ("تصميم-مواقع", "2026-12-03"),
-    ("تطبيقات-الجوال", "2026-12-03"),
-    ("موظف-ذكاء-اصطناعي", "2026-12-03"),
-    ("تصميم-شعار", "2026-12-03"),
-]
+] + [(f"{slug}/index.html", f"/{quote(slug)}/", "0.8")       # written by design/service_pages.py
+     for slug in ("تصميم-مواقع", "تطبيقات-الجوال", "موظف-ذكاء-اصطناعي", "تصميم-شعار")]
 PRIVATE = ["admin.html", "404.html", "safi.html", "xbrl.html",
            "delivery.html", "nokha1.html"]
 
@@ -85,7 +76,6 @@ Sitemap: %s/sitemap.xml
 def sitemap_xml() -> str:
     rows = []
     entries = [(path, lastmod(rel), priority) for rel, path, priority in INDEXABLE]
-    entries += [(f"/{quote(name)}/", day, "0.8") for name, day in SERVER_ONLY]
     for path, day, priority in entries:
         rows.append(
             "  <url>\n"

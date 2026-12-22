@@ -82,20 +82,13 @@
       --border: #989da4; --border-input: #7b8087;
       --text: #111317; --muted: #45494f;
  --tint-strong: #000000;
-      /* THE BROWN BAR IS A SURFACE, and it needs its own ink set. Everything
-         on it used to be white at an alpha, and an alpha is not a colour: it
-         composites against whatever is underneath and the result is a value
-         nobody solved. Over #6f3f1c the .82 tagline resolved to #e5dcd6 — a
-         BEIGE at 6.47:1, under the 7:1 body floor and against this project's
-         own no-beige rule, invisible to the existing check because that check
-         reads declared surface tokens and this was a composited ink. And the
-         .4 control border resolved to #a98c77 at 2.79:1, under the 3:1 floor
-         for a boundary you have to see in order to click. */
-      --on-bar: #ffffff;        /* every visible label on the bar · 8.74:1 */
-      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it · 4.51:1 */
+      /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
+         white at an alpha, so every contrast figure is a real one. */
+      --on-bar: #ffffff;        /* every visible label on the bar */
+      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
       --on-bar-fill: #2b2b2b;   /* hover/active fill and the bar's hairline · white on it 5.69:1 */
  --sand-vivid: #f2b24a;
-      --good: #02783d; --danger: #ce1925; --warn-bg: #ffffff;
+      --good: #02783d; --danger: #ce1925;
       --code-dim: #5c6168;
       --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
       --viz-pos: #02783d; --viz-neg: #ce1925; --viz-zero: #adb2b8; --viz-grid: #dfe2e6;
@@ -106,7 +99,7 @@
     /* ═══════ the shell: the same on every النوخذة screen ═══════
        The company page's look on the product's screens (owner's request,
        2026-12-22): black masthead, a sadu band under it, large titles, figures
-       ruled rather than boxed, pill buttons, and icons drawn like the logo. */
+       ruled rather than boxed, cut-corner buttons, and icons drawn like the logo. */
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
@@ -128,11 +121,11 @@
          2px in the text colour opens a group · 1px separates or outlines
          a box is for something you touch or fill in; the rest is ruled lines
        The focus ring is drawn inside: outside, the cut would clip it. */
-    nav.site a, .btn, input:not([type="checkbox"]), select, form.entry, .check, pre, .status, .ico, #toast {
+    nav.site a, .btn, input, select, form.entry, .check, pre, .status, .ico, #toast {
       --cut: 8px; border-radius: 0;
       clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
         calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-    nav.site a, .btn, input:not([type="checkbox"]), select, form.entry, .check, pre, .status {
+    nav.site a, .btn, input, select, form.entry, .check, pre, .status {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line));
       border: var(--line) solid var(--edge);
@@ -152,20 +145,17 @@
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
-    .brand h1, .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
+    .brand h1 { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
     .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
       font-size: 14px; font-weight: 700; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); text-decoration: none;
       color: var(--on-bar); }
     header .btn { --edge: var(--on-bar-bd); }
-    header .btn.primary, nav.site a.btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); --ring: var(--text); color: var(--tint-strong); font-weight: 800; }
-    header .btn.danger { color: var(--on-bar); }   /* the red is unreadable on black; the word carries it */
-    nav.site a.active { --fill: var(--on-bar-fill); }
     @media (hover: hover) {
       nav.site a:hover { --fill: var(--on-bar-fill); }
     }
-    .brand:focus-visible, a.brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
     /* the sadu band: under the masthead and at the head of the footer */
     .sadu { display: block; flex: none; width: 100%; height: 14px; }
@@ -194,16 +184,15 @@
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
     }
-    a:not(.btn):not(nav.site a):focus-visible, input[type="checkbox"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    a:not(.btn):not(nav.site a):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
     input, select { width: 100%; height: 48px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); }
-    input:not([type="checkbox"]), select { --edge: var(--border-input); --fill: var(--panel-2); }
+    input, select { --edge: var(--border-input); --fill: var(--panel-2); }
     /* a field answers with its own edge, twice as heavy: a ring inside it drew a
        second box. The transparent outline is what forced-colours mode paints. */
-    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
+    input:focus, select:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
 
     footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.9; background: var(--panel-2); }
     footer .foot { padding: 16px 20px 24px; }
@@ -294,7 +283,7 @@
     /* on a phone a table row becomes a card: every column stays on screen */
     @media screen and (max-width: 640px) {
       .table-wrap.cards { overflow: visible; }
-      .cards table, .cards tbody { display: block; min-width: 0; }
+      .cards table { display: block; min-width: 0; }
       .cards thead { display: none; }
       .cards tbody { display: flex; flex-direction: column; }
       .cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px;
@@ -331,7 +320,7 @@
     .entry > .btn { grid-column: 1 / -1; justify-self: start; min-width: 200px; min-height: 48px; }
     @media (max-width: 640px) { .entry > .btn { justify-self: stretch; } }
     input[readonly] { opacity: .75; }
-    input.derived:not([type="checkbox"]) { --fill: var(--panel-3); }
+    input.derived { --fill: var(--panel-3); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
     td.up { color: var(--good); } td.down { color: var(--danger); }
 

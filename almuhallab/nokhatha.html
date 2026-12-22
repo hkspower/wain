@@ -82,7 +82,7 @@
       --bg: #ffffff;
       --panel: #ffffff;
       --panel-2: #f4f5f7;
-      --border: #989da4; --code-dim: #5c6168; --warn-bg: #ffffff; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
+      --border: #989da4; --code-dim: #5c6168; --good: #02783d; --border-input: #7b8087; --panel-3: #eaecef;
       --text: #111317;
       --muted: #45494f;
       --tint-strong: #000000;
@@ -95,17 +95,10 @@
       --viz-neg: #ce1925;
       --viz-pos: #02783d;
       --viz-zero: #adb2b8;
-      /* THE BROWN BAR IS A SURFACE, and it needs its own ink set. Everything
-         on it used to be white at an alpha, and an alpha is not a colour: it
-         composites against whatever is underneath and the result is a value
-         nobody solved. Over #6f3f1c the .82 tagline resolved to #e5dcd6 — a
-         BEIGE at 6.47:1, under the 7:1 body floor and against this project's
-         own no-beige rule, invisible to the existing check because that check
-         reads declared surface tokens and this was a composited ink. And the
-         .4 control border resolved to #a98c77 at 2.79:1, under the 3:1 floor
-         for a boundary you have to see in order to click. */
-      --on-bar: #ffffff;        /* every visible label on the bar · 8.74:1 */
-      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it · 4.51:1 */
+      /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
+         white at an alpha, so every contrast figure is a real one. */
+      --on-bar: #ffffff;        /* every visible label on the bar */
+      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
       --on-bar-fill: #2b2b2b;   /* hover/active fill and the bar's hairline · white on it 5.69:1 */
  --sand-vivid: #f2b24a;
       --danger: #ce1925;
@@ -116,7 +109,7 @@
     /* ═══════ the shell: the same on every النوخذة screen ═══════
        The company page's look on the product's screens (owner's request,
        2026-12-22): black masthead, a sadu band under it, large titles, figures
-       ruled rather than boxed, pill buttons, and icons drawn like the logo. */
+       ruled rather than boxed, cut-corner buttons, and icons drawn like the logo. */
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
@@ -138,11 +131,11 @@
          2px in the text colour opens a group · 1px separates or outlines
          a box is for something you touch or fill in; the rest is ruled lines
        The focus ring is drawn inside: outside, the cut would clip it. */
-    nav.site a, .btn, input:not([type="checkbox"]), select, .chip, .plan, form.auth, .plan-badge, .demo-banner, .ico, .avatar, .toast {
+    nav.site a, .btn, input, .chip, .plan, form.auth, .plan-badge, .demo-banner, .ico, .avatar, .toast {
       --cut: 8px; border-radius: 0;
       clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
         calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-    nav.site a, .btn, input:not([type="checkbox"]), select, .chip, .plan, form.auth, .plan-badge, .demo-banner {
+    nav.site a, .btn, input, .chip, .plan, form.auth, .plan-badge, .demo-banner {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line));
       border: var(--line) solid var(--edge);
@@ -162,7 +155,7 @@
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
-    .brand h1, .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
+    .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
     .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
@@ -175,7 +168,7 @@
     @media (hover: hover) {
       nav.site a:hover { --fill: var(--on-bar-fill); }
     }
-    .brand:focus-visible, a.brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
     /* the sadu band: under the masthead and at the head of the footer */
     .sadu { display: block; flex: none; width: 100%; height: 14px; }
@@ -202,17 +195,16 @@
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
     }
-    a:not(.btn):not(nav.site a):focus-visible, input[type="checkbox"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    a:not(.btn):not(nav.site a):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     .field { display: flex; flex-direction: column; gap: 4px; }
     label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-    input, select { width: 100%; height: 48px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); }
-    input:not([type="checkbox"]), select { --edge: var(--border-input); --fill: var(--panel-2); }
+    input { width: 100%; height: 48px; color: var(--text); padding: 8px 12px; font-size: 14px; font-family: var(--sans); }
+    input { --edge: var(--border-input); --fill: var(--panel-2); }
     /* a field answers with its own edge, twice as heavy: a ring inside it drew a
        second box. The transparent outline is what forced-colours mode paints. */
-    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
+    input:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
-    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tint-strong); }
 
     footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.9; background: var(--panel-2); }
     footer .foot { padding: 16px 20px 24px; }
@@ -231,7 +223,7 @@
       nav.site .wide { display: none; }          /* also in the footer */
       nav.site a, header .btn { padding: 8px 16px; }
       main { padding: 16px 12px 56px; }
-      input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
+      input { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
     }
 
     header { position: sticky; top: 0; z-index: 50; }
@@ -297,7 +289,7 @@
     }
 
     /* a field that is wrong says so under itself, in Arabic */
-    [aria-invalid="true"]:is(input, select) { --edge: var(--danger); --ring: var(--danger); }
+    input[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     .hint { color: var(--danger); font-size: 13px; font-weight: 600; line-height: 1.6; }
     .pass { position: relative; display: block; }
     .pass input { padding-inline-end: 72px; }

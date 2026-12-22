@@ -41,20 +41,13 @@
       --border: #989da4; --code-dim: #5c6168; --border-input: #7b8087;
       --text: #111317; --muted: #45494f;
  --tint-strong: #000000;
-      /* THE BROWN BAR IS A SURFACE, and it needs its own ink set. Everything
-         on it used to be white at an alpha, and an alpha is not a colour: it
-         composites against whatever is underneath and the result is a value
-         nobody solved. Over #6f3f1c the .82 tagline resolved to #e5dcd6 — a
-         BEIGE at 6.47:1, under the 7:1 body floor and against this project's
-         own no-beige rule, invisible to the existing check because that check
-         reads declared surface tokens and this was a composited ink. And the
-         .4 control border resolved to #a98c77 at 2.79:1, under the 3:1 floor
-         for a boundary you have to see in order to click. */
-      --on-bar: #ffffff;        /* every visible label on the bar · 8.74:1 */
-      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it · 4.51:1 */
+      /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
+         white at an alpha, so every contrast figure is a real one. */
+      --on-bar: #ffffff;        /* every visible label on the bar */
+      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
       --on-bar-fill: #2b2b2b;   /* hover/active fill and the bar's hairline · white on it 5.69:1 */
  --sand-vivid: #f2b24a;
-      --good: #02783d; --danger: #ce1925; --warn-bg: #ffffff;
+      --good: #02783d; --danger: #ce1925;
       /* ordinal ramp — one hue, monotone lightness, every step >= 2:1 on the card */
       --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
       /* diverging — two poles + a neutral midpoint; sign is also carried by direction + label */
@@ -67,7 +60,7 @@
     /* ═══════ the shell: the same on every النوخذة screen ═══════
        The company page's look on the product's screens (owner's request,
        2026-12-22): black masthead, a sadu band under it, large titles, figures
-       ruled rather than boxed, pill buttons, and icons drawn like the logo. */
+       ruled rather than boxed, cut-corner buttons, and icons drawn like the logo. */
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
@@ -113,20 +106,18 @@
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
-    .brand h1, .brand b { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
+    .brand h1 { display: block; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; color: var(--on-bar); }
     .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.5; color: var(--on-bar); }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     nav.site a, header .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
       font-size: 14px; font-weight: 700; --edge: transparent; --fill: transparent; --ring: var(--sand-vivid); text-decoration: none;
       color: var(--on-bar); }
     header .btn { --edge: var(--on-bar-bd); }
-    header .btn.primary, nav.site a.btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); --ring: var(--text); color: var(--tint-strong); font-weight: 800; }
     header .btn.danger { color: var(--on-bar); }   /* the red is unreadable on black; the word carries it */
-    nav.site a.active { --fill: var(--on-bar-fill); }
     @media (hover: hover) {
       nav.site a:hover { --fill: var(--on-bar-fill); }
     }
-    .brand:focus-visible, a.brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
     /* the sadu band: under the masthead and at the head of the footer */
     .sadu { display: block; flex: none; width: 100%; height: 14px; }
@@ -177,7 +168,7 @@
       header { padding: 8px 12px; min-height: 60px; }
       .brand small { display: none; }            /* the name carries the header */
       nav.site .wide { display: none; }          /* also in the footer */
-      nav.site a, header .btn { padding: 8px 16px; }
+      nav.site a { padding: 8px 16px; }
       main { padding: 16px 12px 56px; }
       input, select { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
     }
@@ -218,7 +209,7 @@
     /* on a phone a table row becomes a card: every column stays on screen */
     @media screen and (max-width: 640px) {
       .table-wrap.cards { overflow: visible; }
-      .cards table, .cards tbody { display: block; min-width: 0; }
+      .cards table { display: block; min-width: 0; }
       .cards thead { display: none; }
       .cards tbody { display: flex; flex-direction: column; }
       .cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px;
@@ -227,7 +218,6 @@
       .cards td { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
-      .cards td:has(code), .cards td[data-label="أين يُستخدم"] { grid-column: 1 / -1; }
     }
 
     /* the tab strip moves to the bottom of a phone, within thumb reach */
@@ -257,7 +247,7 @@
     .topbar { position: sticky; top: 0; z-index: 20; }
     h2:first-child { margin-top: 0; }
 
-    .banner { display: flex; gap: 8px; align-items: flex-start; --cut: 10px; --line: 2px; --fill: var(--warn-bg); --edge: var(--sand-vivid);
+    .banner { display: flex; gap: 8px; align-items: flex-start; --cut: 10px; --line: 2px; --edge: var(--sand-vivid);
       color: var(--text); padding: 12px 16px; font-size: 13px; line-height: 1.8; margin-bottom: 20px; }
     .banner .ic { width: 16px; height: 16px; margin-top: 4px; }
 
@@ -282,7 +272,6 @@
     #tip.on { opacity: 1; }
     #tip b { font-variant-numeric: tabular-nums; }
 
-    .tile .n small { font-size: 13px; font-weight: 700; color: var(--muted); margin-inline-start: 3px; }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
     .toolbar input, .toolbar select { width: auto; min-width: 150px; }
     th.sortable { cursor: pointer; user-select: none; }

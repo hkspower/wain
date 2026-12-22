@@ -296,6 +296,18 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   sentence under another's caption). Loudness is fixed by measuring, not by
   re-recording — the API offers no target and takes came back 4 LU apart.
   Pinned by `film_checks()`, whose checks were each proved able to fail.
+- **The four service pages are generated** (`design/service_pages.py`):
+  `/تصميم-مواقع/`, `/تطبيقات-الجوال/`, `/موظف-ذكاء-اصطناعي/`, `/تصميم-شعار/`. They
+  used to exist only on the server with a stylesheet of their own, so a change of
+  identity passed them by and they went on wearing the brown one. The words are
+  the owner's, Arabic and English, in `design/service_pages.json`; every rule is
+  taken from `index.html`, cut down to what the markup uses, so there is no second
+  look to forget. Re-run it after changing the company page's CSS — the suite
+  fails if they have drifted.
+- **No style is left behind** (owner's request, 2026-12-22, «remove old css
+  style»; `old_style_checks`): no rule for markup that is gone, no token nothing
+  reads, no value written only to be overridden, no stylesheet file. When a
+  component goes, its CSS goes with it.
 - **النوخذة's tools are built around what goes wrong** (2026-12-22, from using them
   as a new customer on a phone; pinned by `flow_checks`). A form folds away
   (`details.adder`) once its list has records, so records come first. Every form
@@ -362,7 +374,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 712 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 726 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
@@ -395,10 +407,9 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   directly; until then the README's manual steps are the path. Do not embed
   the ElevenLabs widget in the site — the CSP stays `default-src 'none'`.
 - **A brochure site nobody can find is not finished.** The site carries
-  `robots.txt`, a `sitemap.xml` of the three indexable pages here plus the four
-  Arabic service pages that live **only on the server** (`SERVER_ONLY` in
-  `design/seo_files.py`; they link to `/#work`, `/#services`, `/#process` and
-  `/#contact`, so those ids must stay), canonical URLs on all three, Open Graph + Twitter cards, and JSON-LD (Organization ·
+  `robots.txt`, a `sitemap.xml` of the three indexable pages plus the four
+  Arabic service pages (they link to `/#work`, `/#services`, `/#process` and
+  `/#contact`, so those ids must stay), canonical URLs on all seven, Open Graph + Twitter cards, and JSON-LD (Organization ·
   WebSite · SoftwareApplication). The share card `og.png` is **drawn from the
   owner's logo** by `design/og_image.py`, so it cannot drift from the mark
   — re-run it after any change to the logo. The structured data states only

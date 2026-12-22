@@ -28,6 +28,7 @@ CLAIMED_CHECKS = re.search(r'data-count="(\d+)">\1</b><span>فحصاً آليا�
 # it, entered at nokhatha.html. The three service units are tabs of nizam.html, and the
 # old unit filenames survive as redirect stubs so existing links keep working.
 PAGES = ["index.html", "nokhatha.html", "nizam.html", "admin.html"]
+SERVICES = ("تصميم-مواقع", "تطبيقات-الجوال", "موظف-ذكاء-اصطناعي", "تصميم-شعار")
 STUBS = {"safi.html": "nizam.html#/safi", "xbrl.html": "nizam.html#/xbrl",
          "delivery.html": "nizam.html#/delivery", "nokha1.html": "nokhatha.html"}
 # The extensionless addresses. /x is a RewriteRule in .htaccess, which GitHub
@@ -409,7 +410,7 @@ def seo_checks():
     locs = re.findall(r"<loc>([^<]+)</loc>", sx)
     want = [f"{BASE}/", f"{BASE}/nokhatha.html", f"{BASE}/nizam.html"] + [
         f"{BASE}/{quote(n)}/" for n in ("تصميم-مواقع", "تطبيقات-الجوال", "موظف-ذكاء-اصطناعي", "تصميم-شعار")]
-    check(S, "the sitemap lists the three public pages and the four service pages on the server",
+    check(S, "the sitemap lists the three public pages and the four service pages",
           locs == want, str(locs))
     check(S, "and every entry is an absolute URL on the real domain",
           all(u.startswith(BASE + "/") for u in locs), str(locs))
@@ -698,6 +699,7 @@ def browser_checks():
         totals_alignment_checks(br)
         mobile_checks(br)
         journey_checks(br)
+        service_checks(br)
         flow_checks(br)
         colour_checks(br)
         edges_checks(br)
@@ -2827,12 +2829,127 @@ def mobile_checks(br):
 
     c.close()
 
+def old_style_checks():
+    """No style left behind (owner's request, 2026-12-22, «remove old css style»):
+    a rule for markup that is gone, a token nothing reads, a font that is not
+    shipped, a value written only to be overridden, a stylesheet of its own."""
+    S = "old style"
+    pages = PAGES + ["coming-soon.html", "404.html"] + [f"{s}/index.html" for s in SERVICES]
+    dead, twice, stray, frames, fonts = [], [], [], [], []
+    everywhere = "".join((ROOT / f).read_text() for f in pages)
+
+    def rules(css, ctx=""):
+        i = 0
+        while True:
+            m = re.compile(r"\s*([^{}]+?)\s*\{").match(css, i)
+            if not m:
+                return
+            depth, j = 1, m.end()
+            while depth:
+                depth += {"{": 1, "}": -1}.get(css[j], 0); j += 1
+            head, body = re.sub(r"\s+", " ", m[1]), css[m.end():j - 1]
+            if head.startswith("@media"):
+                yield from rules(body, ctx + head)
+            elif not head.startswith("@"):
+                yield ctx, head, body
+            i = j
+
+    for f in pages:
+        t = (ROOT / f).read_text()
+        css = re.sub(r"/\*.*?\*/", "", "\n".join(re.findall(r"<style>(.*?)</style>", t, re.S)), flags=re.S)
+        rest = re.sub(r"<style>.*?</style>", "", t, flags=re.S)
+        words = set(re.findall(r"[\w-]+", rest)); stems = tuple(w for w in words if w.endswith("-") and len(w) > 2)
+        seen = {}
+        for ctx, head, body in rules(css):
+            for sel in re.split(r",\s*(?![^(]*\))", head):
+                core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+|\[[^\]]*\]", " ", sel)
+                gone = [n for n in re.findall(r"[.#]([\w-]+)", core) if n not in words and not n.startswith(stems)]
+                gone += [g for g in re.findall(r"(?:^|[\s>+~(])([a-z][a-z0-9]*)", core)
+                         if g not in ("html", "body") and f"<{g}" not in rest and f'"{g}"' not in rest]
+                if gone:
+                    dead.append(f"{f}: {sel} ({', '.join(gone)})")
+                for d in body.split(";"):
+                    if ":" in d and not d.strip().startswith("--"):
+                        k = (ctx, sel, d.split(":")[0].strip())
+                        if k in seen and seen[k] != head and k[2] not in ("height", "color"):
+                            twice.append(f"{f}: {sel} {{{k[2]}}}")
+                        seen[k] = head
+        frames += [f"{f}: {k}" for k in re.findall(r"@keyframes\s+([\w-]+)", css) if len(re.findall(rf"\b{k}\b", css)) < 2]
+        fonts += [f"{f}: {u}" for u in re.findall(r'url\("([^"]+\.woff2)"\)', css) if not (ROOT / u.lstrip("/")).exists()]
+        stray += [f"{f}: {u}" for u in re.findall(r'<link[^>]+rel="stylesheet"[^>]*>|<script[^>]+src=', rest)]
+    root = re.search(r":root \{(.*?)\n    \}", (ROOT / "index.html").read_text(), re.S)[1]
+    unread = [k for k in re.findall(r"--([\w-]+)\s*:", root) if f"var(--{k})" not in everywhere and not k.startswith("ord-")]
+    check(S, "no rule is written for markup that is gone", not dead, " | ".join(dead[:4]))
+    check(S, "no token is declared that no page reads", not unread, str(unread))
+    check(S, "no value is written only to be overridden", not twice, " | ".join(twice[:4]))
+    check(S, "every keyframe is used and every font file exists", not frames and not fonts, str(frames[:3] + fonts[:3]))
+    check(S, "no page brings a stylesheet or a script file of its own", not stray, str(stray[:3]))
+    r = subprocess.run([sys.executable, str(ROOT.parent / "design" / "service_pages.py"), "--check"], capture_output=True, text=True)
+    check(S, "the service pages wear the company page's own rules", r.returncode == 0, r.stdout.strip())
+
+def service_checks(br):
+    """The four service pages: the last to wear the old look, and the ones a
+    search lands on."""
+    S = "services"
+    words = json.loads((ROOT.parent / "design" / "service_pages.json").read_text())
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page(); errs = []
+    p.on("pageerror", lambda e: errs.append(str(e)))
+    p.on("response", lambda r: errs.append(f"{r.status} {r.url}") if r.status >= 400 else None)
+    plain = lambda t: re.sub(r"\s+", " ", t.replace("<br>", " ")).strip()
+    lost, wide, bar, ld = [], [], [], []
+    for w in words:
+        for lang, k in (("ar", 0), ("en", 1)):
+            p.goto(f"{BASE}/{quote(w['slug'])}/", wait_until="networkidle")
+            p.evaluate("l => { localStorage.setItem('alm-lang', l); }", lang); p.reload(wait_until="networkidle"); p.wait_for_timeout(80)
+            p.evaluate("document.querySelectorAll('details.row').forEach(d => { d.removeAttribute('name'); d.open = true; })")
+            said = re.sub(r"\s+", " ", p.inner_text("body"))
+            want = [w["h1"], w["lead"], w["cta"]["title"], w["cta"]["lead"], *w["facts"]] + [
+                x for part in ("what", "how", "faq") for x in (w[part]["title"], *(y for pair in w[part]["items"] for y in pair))]
+            lost += [f"{w['slug']} {lang}: {plain(x[k])[:40]}" for x in want if plain(x[k]) not in said]
+            other = plain(w["lead"][1 - k])
+            if other in said or p.evaluate("document.documentElement.dir") != ("rtl" if lang == "ar" else "ltr"):
+                lost.append(f"{w['slug']} {lang}: the other language shows")
+            for width in (320, 390, 1280):
+                p.set_viewport_size({"width": width, "height": 844}); p.wait_for_timeout(40)
+                if p.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                    wide.append(f"{w['slug']} {lang} {width}")
+            p.set_viewport_size({"width": 390, "height": 844})
+        head = p.evaluate("""(() => ({theme: document.querySelector('meta[name=theme-color]').content, bar: getComputedStyle(document.querySelector('header')).backgroundColor,
+          h1: document.querySelectorAll('h1').length, logo: document.querySelector('header .logo').naturalWidth > 0,
+          can: decodeURIComponent(document.querySelector('link[rel=canonical]').href), ld: document.querySelector('script[type="application/ld+json"]').textContent}))()""")
+        if [head["theme"], head["bar"], head["h1"], head["logo"]] != ["#000000", "rgb(0, 0, 0)", 1, True] or not head["can"].endswith(f"/{w['slug']}/"):
+            bar.append(f"{w['slug']} {head}")
+        kinds = [g["@type"] for g in json.loads(head["ld"])["@graph"]]
+        if kinds != ["Service", "BreadcrumbList", "FAQPage"]:
+            ld.append(str(kinds))
+    check(S, "every word of the four pages is there, in Arabic and in English, one at a time", not lost, " | ".join(lost[:4]))
+    check(S, "none scrolls sideways at 320, 390 or 1280", not wide, ", ".join(wide))
+    check(S, "each wears the black bar and the logo, with one title and its own address", not bar, " | ".join(bar)[:300])
+    check(S, "each tells a search engine what it is", not ld, str(ld))
+    p.evaluate("localStorage.removeItem('alm-lang')"); p.reload(wait_until="networkidle")
+    p.tap(".menu summary"); p.tap(".menu [data-lang-swap]"); p.wait_for_timeout(80)
+    swapped = p.evaluate("[document.documentElement.lang, document.querySelector('.menu').open]")
+    p.reload(wait_until="networkidle")
+    check(S, "the language is swapped from the phone menu, and remembered",
+          swapped == ["en", False] and p.evaluate("document.documentElement.lang") == "en", str(swapped))
+    links = p.evaluate("""[...new Set([...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => h.startsWith('/') || h.startsWith('#')))]""")
+    ids = set(re.findall(r'\bid="([^"]+)"', (ROOT / "index.html").read_text()))
+    dead = [h for h in links if (h.startswith("/#") and h[2:] not in ids) or (h.startswith("#") and p.locator(h).count() == 0)
+            or (h.startswith("/") and "#" not in h and p.request.get(BASE + h).status != 200)]
+    check(S, "none of their links is dead", len(links) >= 9 and not dead, str(dead))
+    p.goto(f"{BASE}/index.html", wait_until="networkidle")
+    led = p.eval_on_selector_all("#services .asks a[href^='/']", "n=>n.map(a=>decodeURIComponent(a.getAttribute('href')))")
+    check(S, "the home page leads to all four", sorted(led) == sorted(f"/{s}/" for s in SERVICES), str(led))
+    check(S, "nothing on them fails to load or throws", not errs, str(errs[:3]))
+    c.close()
+
 def edges_checks(br):
     """One corner and two line weights on every screen (owner's request,
     2026-12-22, «rebuild icons and borders»): cut at 45 degrees like the logo's
     letters, the border carried across the cut, and nothing rounded."""
     S = "edges"
-    pages = PAGES + ["coming-soon.html"]
+    pages = PAGES + ["coming-soon.html"] + [f"{s}/index.html" for s in SERVICES]
     css, bodies = {}, {}
     for f in pages:
         css[f] = re.sub(r"/\*.*?\*/", "", "\n".join(
@@ -2969,6 +3086,8 @@ def colour_checks(br):
         if tab == "delivery":
             looks = p.eval_on_selector_all(".amount + .status", """n => n.map(e => { const s = getComputedStyle(e);
               return [s.color, s.backgroundColor, s.borderTopColor].join(' '); })""")
+    for slug in SERVICES:
+        p.goto(f"{BASE}/{quote(slug)}/", wait_until="networkidle"); p.wait_for_timeout(120); look(slug)
     p.goto(f"{BASE}/admin.html", wait_until="networkidle")
     boxes = p.locator("input[type=password]:visible")
     for i in range(boxes.count()):
@@ -3306,6 +3425,7 @@ def font_checks(pg):
 
 # ═══════════════════════════════════════════ run
 static_checks()
+old_style_checks()
 https_checks()
 supply_chain_checks()
 seo_checks()
