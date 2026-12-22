@@ -174,7 +174,6 @@ def body(p):
       </div>
     </div>
   </section>
-  {SADU}
   <main id="main">
 {section(p["what"], shown + chr(10) + f'      <ol class="cols">{chr(10)}{feats}{chr(10)}      </ol>')}
 {section(p["how"], f'      <ol class="cols four">{chr(10)}{steps}{chr(10)}      </ol>', "how", True)}
@@ -186,7 +185,6 @@ def body(p):
 {channel("mailto:hello@almuhallab-code.com", "mail", ["البريد", "Email"], "hello@almuhallab-code.com")}
       </div>""", "contact")}
 {section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="tiles3">{chr(10)}{tiles}{chr(10)}      </div>')}  </main>
-  {SADU.replace("sadu1", "sadu2")}
   <footer>
     <div class="fcols">
       <div class="fbrand">
@@ -222,7 +220,6 @@ def body(p):
   </footer>'''
 
 
-SADU = re.search(r'<svg class="sadu".*?</svg>', HOME, re.S)[0]
 SCRIPT = """
   (function () {
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");

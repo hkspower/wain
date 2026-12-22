@@ -129,7 +129,7 @@
 
     /* ═══════ the shell: the same on every النوخذة screen ═══════
        The company page's look on the product's screens (owner's request,
-       2026-12-22): black masthead, a sadu band under it, large titles, figures
+       2026-12-22): black masthead, large titles, figures
        ruled rather than boxed, cut-corner buttons, and icons drawn like the logo. */
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -172,7 +172,7 @@
     .ico .ic { width: 28px; height: 28px; }
 
     header { display: flex; align-items: center; gap: 8px; min-height: 64px;
-      padding: 8px max(16px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
+      padding: 8px max(20px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
@@ -190,12 +190,6 @@
       nav.site a:hover { --fill: var(--on-bar-fill); }
     }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
-
-    /* the sadu band: under the masthead and at the head of the footer */
-    .sadu { display: block; flex: none; width: 100%; height: 14px; }
-    .sadu .bg { fill: var(--tint-strong); }
-    .sadu .am { fill: var(--sand-vivid); }
-    .sadu .wh { fill: var(--on-bar); }
 
     main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 24px 20px 56px; flex: 1; }
     .eyebrow { margin: 0; color: var(--text); font-size: 14px; font-weight: 800; direction: ltr; text-align: right; unicode-bidi: isolate; }
@@ -325,7 +319,7 @@
     .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; margin-top: 4px; }
 
     @media (max-width: 640px) {
-      .hero { padding: 16px 20px 32px; }
+      .hero { padding: 16px 12px 32px; }
       .hero .actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 12px; }
       form.auth { padding: 20px 16px; }
     }
@@ -408,7 +402,6 @@
       <a class="btn outline" href="#/pricing">ما يشمله النظام</a>
     </div>
   </div>
-  <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-top" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-top)"/></svg>
 
   <main>
     <!-- Home -->
@@ -482,7 +475,6 @@
   <div class="toast" id="toast" role="status"></div>
 
   <footer>
-    <svg class="sadu" width="100%" height="14" aria-hidden="true"><defs><pattern id="sadu-foot" width="15" height="14" patternUnits="userSpaceOnUse"><rect class="bg" width="15" height="14"/><path class="am" d="M7.5 1.5 13.5 7 7.5 12.5 1.5 7Z"/><path class="bg" d="M7.5 4.5 10.5 7 7.5 9.5 4.5 7Z"/><path class="wh" d="M0 0h3L0 3ZM15 0h-3l3 3ZM0 14h3L0 11ZM15 14h-3l3-3Z"/></pattern></defs><rect width="100%" height="14" fill="url(#sadu-foot)"/></svg>
     <div class="foot">
       النوخذة — النظام الموحد · أحد أنظمة <a href="index.html">المهلب كود — Almuhallab Code</a><br />
       <a href="#/">الرئيسية</a> · <a href="#/pricing">الاشتراك</a> · صُنع في الكويت · <a href="admin.html" style="color:var(--muted)">لوحة الإدارة</a>

@@ -548,9 +548,9 @@
     @keyframes rip { to { transform: scale(9); opacity: 0; } }
 
     /* ═══════ hero: full-bleed black, the biggest type on the site ═══════
-       It continues the masthead's black into the first screen, then the sadu
-       band — Kuwaiti weaving — hands over to the white page. */
-    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px 24px 56px; }
+       It continues the masthead's black into the first screen, then hands over
+       to the white page. */
+    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px 20px 56px; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
     .hero h1 { margin: 0; font-size: clamp(52px, 9vw, 104px); font-weight: 800; line-height: 1.35; }
     .hero h1 .amber { color: var(--sand-vivid); }
@@ -565,11 +565,6 @@
     .hero .more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px;
       color: var(--on-bar); font-weight: 600; font-size: 14px; }
     .hero .more .ic { stroke: var(--sand-vivid); color: var(--sand-vivid); }
-
-    .sadu { display: block; }
-    .sadu .bg { fill: var(--tint-strong); }
-    .sadu .am { fill: var(--sand-vivid); }
-    .sadu .wh { fill: var(--on-bar); }
 
     /* real numbers only: units, checks, dependencies, offline — all verifiable */
     .proof { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
@@ -933,10 +928,10 @@
 
     /* ═══════ footer: the company, the map of the site, the channels ═══════
        A recessed base rather than more white page: cool near-neutral grey,
-       opened by the brand hairline so it reads as the foot of the masthead's
-       column. Four columns — who we are, the company, what we do, the system —
-       with the real channels written out, not only as icon buttons. */
-    /* the sadu band above already closes the page */
+       set apart from the white page by that grey alone, so it reads as the
+       foot of the masthead's column. Four columns — who we are, the company,
+       what we do, the system — with the real channels written out, not only
+       as icon buttons. */
     footer { background: var(--panel-2);
       color: var(--muted); font-size: 13px; line-height: 1.8; }
     .fcols { max-width: 1060px; margin: 0 auto; padding: 32px 20px 24px;
@@ -1012,8 +1007,9 @@
       html:has(.menu[open]) .callfab { display: none; }
       .mast-space { height: 69px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-      main { padding: 16px 12px 40px; }
-      .hero { padding: 32px 20px 40px; }
+      main { padding: 16px 16px 40px; }
+      .hero { padding: 32px 16px 40px; }
+      .proof { padding: 0 16px; }
       .hero .actions .btn { flex: 1 1 0; min-width: 0; }
       h2.section { margin-top: 40px; }
       .stats { grid-template-columns: repeat(2, 1fr); }
@@ -1177,16 +1173,10 @@
       <a class="more" href="#contact" dir="ltr"><svg class="ic sm" aria-hidden="true"><use href="#i-mail-s"/></svg> Contact us</a>
     </div>
   </section>
-  <svg class="sadu" width="100%" height="28" aria-hidden="true">
-    <defs><pattern id="sadu1" width="30" height="28" patternUnits="userSpaceOnUse">
-      <rect class="bg" width="30" height="28"/><path class="am" d="M15 3 27 14 15 25 3 14Z"/><path class="bg" d="M15 9 21 14 15 19 9 14Z"/>
-      <path class="wh" d="M0 0h6L0 6ZM30 0h-6l6 6ZM0 28h6L0 22ZM30 28h-6l6-6Z"/></pattern></defs>
-    <rect width="100%" height="28" fill="url(#sadu1)"/>
-  </svg>
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="738">738</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="739">739</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
@@ -1614,12 +1604,6 @@
       </a>
     </div>
   </main>
-  <svg class="sadu" width="100%" height="28" aria-hidden="true">
-    <defs><pattern id="sadu2" width="30" height="28" patternUnits="userSpaceOnUse">
-      <rect class="bg" width="30" height="28"/><path class="am" d="M15 3 27 14 15 25 3 14Z"/><path class="bg" d="M15 9 21 14 15 19 9 14Z"/>
-      <path class="wh" d="M0 0h6L0 6ZM30 0h-6l6 6ZM0 28h6L0 22ZM30 28h-6l6-6Z"/></pattern></defs>
-    <rect width="100%" height="28" fill="url(#sadu2)"/>
-  </svg>
 
   <!-- Revealed by the script only when an agent URL is set (see AGENT_URL at
        the foot of this file). Ships hidden so no dead control can reach a

@@ -231,7 +231,7 @@
       .btn:hover { transform: translateY(-1px); }
     }
     .btn.primary { position: relative; overflow: hidden; }
-    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px 24px 56px; }
+    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px 20px 56px; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
     .hero h1 { margin: 0; font-size: clamp(52px, 9vw, 104px); font-weight: 800; line-height: 1.35; }
     .hero h1 .amber { color: var(--sand-vivid); }
@@ -240,10 +240,6 @@
     .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
     .hero .actions .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; min-width: 200px; font-size: 16px; font-weight: 800; will-change: transform; }
     .hero .btn.outline { --fill: transparent; --edge: var(--on-bar); --ring: var(--sand-vivid); color: var(--on-bar); }
-    .sadu { display: block; }
-    .sadu .bg { fill: var(--tint-strong); }
-    .sadu .am { fill: var(--sand-vivid); }
-    .sadu .wh { fill: var(--on-bar); }
     h1, h2, h3, h2.section, .card h3 { line-height: 1.4; }
     .block { padding-top: 56px; }
     h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 56px 0 4px; }
@@ -331,8 +327,8 @@
       html:has(.menu[open]) { overflow: hidden; }
       .mast-space { height: 69px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-      main { padding: 16px 12px 40px; }
-      .hero { padding: 32px 20px 40px; }
+      main { padding: 16px 16px 40px; }
+      .hero { padding: 32px 16px 40px; }
       .hero .actions .btn { flex: 1 1 0; min-width: 0; }
       h2.section { margin-top: 40px; }
       .channel { flex: none; padding: 10px 14px; }
@@ -463,12 +459,6 @@
       </div>
     </div>
   </section>
-  <svg class="sadu" width="100%" height="28" aria-hidden="true">
-    <defs><pattern id="sadu1" width="30" height="28" patternUnits="userSpaceOnUse">
-      <rect class="bg" width="30" height="28"/><path class="am" d="M15 3 27 14 15 25 3 14Z"/><path class="bg" d="M15 9 21 14 15 19 9 14Z"/>
-      <path class="wh" d="M0 0h6L0 6ZM30 0h-6l6 6ZM0 28h6L0 22ZM30 28h-6l6-6Z"/></pattern></defs>
-    <rect width="100%" height="28" fill="url(#sadu1)"/>
-  </svg>
   <main id="main">
     <section class="block">
       <p class="eyebrow"><span class="ar-only">وش تستلم</span><span class="en-only" lang="en">What you receive</span></p>
@@ -544,12 +534,6 @@
       </div>
     </section>
   </main>
-  <svg class="sadu" width="100%" height="28" aria-hidden="true">
-    <defs><pattern id="sadu2" width="30" height="28" patternUnits="userSpaceOnUse">
-      <rect class="bg" width="30" height="28"/><path class="am" d="M15 3 27 14 15 25 3 14Z"/><path class="bg" d="M15 9 21 14 15 19 9 14Z"/>
-      <path class="wh" d="M0 0h6L0 6ZM30 0h-6l6 6ZM0 28h6L0 22ZM30 28h-6l6-6Z"/></pattern></defs>
-    <rect width="100%" height="28" fill="url(#sadu2)"/>
-  </svg>
   <footer>
     <div class="fcols">
       <div class="fbrand">

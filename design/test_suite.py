@@ -205,6 +205,10 @@ def https_checks():
 def static_checks():
     S = "static"
     texts = {p: (ROOT / p).read_text() for p in PAGES}
+    # the sadu band was taken off every page (owner's request); none may carry it back
+    band = [p for p, s in texts.items() if "sadu" in s.lower()]
+    band += [f"{s}/index.html" for s in SERVICES if "sadu" in (ROOT / s / "index.html").read_text().lower()]
+    check(S, "no page carries the sadu band any more", not band, ", ".join(band))
 
     # every page carries the same token set, light and dark
     def tokens(src, dark=False):
@@ -744,6 +748,7 @@ def browser_checks():
         offline_checks(ctx, br)
         layout_checks(br)
         totals_alignment_checks(br)
+        alignment_checks(br)
         mobile_checks(br)
         journey_checks(br)
         service_checks(br)
@@ -828,9 +833,8 @@ def home_checks(pg):
     pg.goto(f"{BASE}/index.html", wait_until="networkidle")
     pg.wait_for_timeout(300)
 
-    # The hero's claim, set large in white on black, with the sadu band under it
-    # (the owner chose this from three designs, 2026-12-22). The band is
-    # decoration — it carries no name a screen reader would have to hear.
+    # The hero's claim, set large in white on black (the owner chose this from
+    # three designs, 2026-12-22).
     check(S, "the hero states what the company builds",
           "نبني أنظمة" in pg.inner_text(".hero h1")
           and "لا مجرّد" in pg.inner_text(".hero h1")
@@ -851,17 +855,6 @@ def home_checks(pg):
     check(S, "its claim is white with one word in the logo's amber",
           hero["ink"] == "rgb(255, 255, 255)" and hero["amber"] == "rgb(242, 178, 74)", str(hero))
     check(S, "and it is set large", hero["size"] >= 52, f'{hero["size"]}px')
-    sadu = pg.eval_on_selector_all("svg.sadu", """n => n.map(e => ({
-      hidden: e.getAttribute('aria-hidden'), h: e.getBoundingClientRect().height,
-      w: e.getBoundingClientRect().width / document.documentElement.clientWidth,
-      painted: [...e.querySelectorAll('pattern *')].map(x => getComputedStyle(x).fill) }))""")
-    check(S, "a sadu band closes the hero and opens the footer",
-          len(sadu) == 2 and all(b["h"] == 28 and b["w"] > 0.99 for b in sadu), str([(b["h"], b["w"]) for b in sadu]))
-    check(S, "the band is decoration, not content", all(b["hidden"] == "true" for b in sadu))
-    # its colours come from the tokens, so each shape must actually be painted
-    check(S, "the band is painted in black, amber and white",
-          all({"rgb(0, 0, 0)", "rgb(242, 178, 74)", "rgb(255, 255, 255)"} == set(b["painted"]) for b in sadu),
-          str(sadu[0]["painted"] if sadu else None))
     for heading in ("النوخذة — النظام الموحد", "خدماتنا", "من أعمالنا", "كيف نعمل",
                     "مشاريعنا الخاصة", "لماذا المهلب كود", "تواصل معنا", "التقنيات"):
         check(S, f"the page still carries: {heading}", heading in pg.inner_text("main"))
@@ -2811,6 +2804,53 @@ def layout_checks(br):
                   bg.startswith("rgb(255, 255, 255") and card.startswith("rgb(255, 255, 255"),
                   f"body={bg} card={card}")
         c.close()
+
+def alignment_checks(br):
+    """One content edge per page (owner's request: make alignment). The masthead's
+    two ends, the hero's claim, the counters, the sections and the footer columns
+    must stop at the same lines. Measured, not assumed: on a phone the sections
+    sat 12px in, the hero 20px and the masthead 16px, so the three visibly missed
+    each other on one screen. Expected edge: the phone gutter below 640px, and
+    from tablet up the content column of 1020px centred in the page."""
+    S = "alignment"
+    EDGES = """(sels) => {
+      const out = {};
+      for (const [name, s] of Object.entries(sels)) {
+        let l = 1e9, r = -1e9, n = 0;
+        document.querySelectorAll(s).forEach(e => {
+          const b = e.getBoundingClientRect();
+          if (b.width > 0) { l = Math.min(l, b.left); r = Math.max(r, b.right); n++; }
+        });
+        out[name] = n ? [Math.round(l), Math.round(r)] : null;
+      }
+      return out;
+    }"""
+    pages = [
+        ("company", "index.html", 16, (390, 800, 1000, 1280), {
+            "masthead": "header > *", "hero": ".hero h1", "counters": ".stats",
+            "section": "#nokhatha", "channels": ".channels", "footer": ".fcols > div"}),
+        ("portal", "nokhatha.html", 12, (390, 800, 1280), {
+            "masthead": "header > *", "hero": ".hero h1", "section": "#page-home"}),
+        ("tools", "nizam.html", 12, (390, 800, 1280), {
+            "masthead": "header > *", "section": "#tab-position"}),
+    ]
+    for label, page, phone, widths, sels in pages:
+        bad = []
+        for w in widths:
+            c = br.new_context(viewport={"width": w, "height": 844}, locale="ar-KW")
+            try:
+                p = c.new_page()
+                p.goto(f"{BASE}/{page}", wait_until="networkidle"); p.wait_for_timeout(2000)
+                got = p.evaluate(EDGES, sels)
+            finally:
+                c.close()
+            want = phone if w <= 640 else (w - min(1020, w - 40)) / 2
+            for name, edge in got.items():
+                if edge is None or abs(edge[0] - want) > 1 or abs(edge[1] - (w - want)) > 1:
+                    bad.append(f"{w}px {name} {edge}")
+        check(S, f"{label}: masthead, hero, sections and footer share one content edge",
+              not bad, "; ".join(bad[:8]))
+
 
 def totals_alignment_checks(br):
     """A computed subtotal is a statement total, not another input. Every
