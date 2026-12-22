@@ -139,7 +139,7 @@ export default function Orders({ initialPayment = 'all' }) {
             {state.loading
               ? 'Loading…'
               : truncated
-                ? `${ORDER_LIMIT}+ أكثر من ${ORDER_LIMIT} طلب`
+                ? `More than ${ORDER_LIMIT} orders / أكثر من ${ORDER_LIMIT} طلب`
                 : `${orders.length} order${orders.length === 1 ? '' : 's'}`}
           </p>
         </div>
@@ -199,7 +199,7 @@ export default function Orders({ initialPayment = 'all' }) {
       )}
       {state.error && <Notice tone="error" title="Query failed">{state.error}</Notice>}
       {truncated && !state.loading && (
-        <Notice tone="warn" title={`Showing the newest ${ORDER_LIMIT} يعرض أحدث ${ORDER_LIMIT} طلب`}>
+        <Notice tone="warn" title={`Showing the newest ${ORDER_LIMIT} orders / يعرض أحدث ${ORDER_LIMIT} طلب`}>
           There may be more. This list cannot page yet, so Export CSV is off: a sheet with orders missing
           would look complete. Narrow the filter or the search to reach the rest.
           <span className="mt-1 block" dir="rtl" lang="ar">

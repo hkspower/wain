@@ -271,7 +271,7 @@ function BrandEditor({ brand, onClose, onSaved }) {
       if (out.url.length > LOGO_MAX_CHARS) {
         throw new Error(say(
           `This logo is still too large at ${edge}px. Try a simpler image with fewer details.`,
-          `هذا الشعار ما زال كبيراً عند ${edge} بكسل. جرّب شعاراً أبسط بتفاصيل أقل.`,
+          `هذا الشعار ما زال كبيرًا عند ${edge} بكسل. جرّب شعاراً أبسط بتفاصيل أقل.`,
         ))
       }
       setForm((s) => ({ ...s, logo: out.url }))
