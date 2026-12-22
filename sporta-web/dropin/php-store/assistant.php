@@ -3943,7 +3943,11 @@ function assistant_card_image(array $p): ?string
         if (!is_string($raw) || $raw === '') continue;
         $first = trim(explode(',', $raw)[0]);
         if (strpos($first, '/images/products/') === 0 && strpos($first, '..') === false
-            && preg_match('#^/images/products/[A-Za-z0-9._/-]{1,200}$#', $first)) return $first;
+            && preg_match('#^/images/products/[A-Za-z0-9._/-]{1,200}$#', $first)
+            // The file must really be there: a row can name a photo that was moved or never uploaded, and the card would then
+            // show a broken picture. Checked against the same folder store_product_photo_urls() scans; otherwise the file-name
+            // fallback below is used.
+            && is_file(dirname(__DIR__) . $first)) return $first;
     }
     $file = $p['_photo'] ?? null;
     return is_string($file) && $file !== '' ? $file : null;
@@ -3973,7 +3977,12 @@ function assistant_card_text(string $text, int $max): ?string
     // left-to-right and right-to-left marks are kept, Arabic and English punctuation use them). Invalid UTF-8 cannot be cleaned
     // by the /u pattern, so it is dropped and the drop is logged, never shown as an empty line without a trace.
     $clean = preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x{200B}-\x{200D}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{FEFF}]+/u', ' ', $text);
-    if ($clean === null) { error_log('Sporta AI card: a product text is not valid UTF-8 and was left off the card'); return null; }
+    if ($clean === null) {
+        // Logged once per request, not once per card: a bad row in a 32-product catalogue would otherwise write 32 lines per chat.
+        static $logged = false;
+        if (!$logged) { $logged = true; error_log('Sporta AI card: a product text is not valid UTF-8 and was left off the card'); }
+        return null;
+    }
     $t = trim(preg_replace('/\s+/u', ' ', $clean) ?? '');
     if ($t === '') return null;
     if (mb_strlen($t) <= $max) return $t;
