@@ -15,11 +15,11 @@
          2px in the text colour opens a group · 1px separates or outlines
          a box is for something you touch or fill in; the rest is ruled lines
        The focus ring is drawn inside: outside, the cut would clip it. */
-    nav.site a, .btn, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top, .tile, .band .fact h3 .ic, .scene, .callfab .halo, .fbrand .logo {
+    nav.site a, .btn, .card.proj, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top, .tile, .band .fact h3 .ic, .scene, .callfab .halo, .fbrand .logo {
       --cut: 8px; border-radius: 0;
       clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
         calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-nav.site a, .btn, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top {
+nav.site a, .btn, .card.proj, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line));
       border: var(--line) solid var(--edge);
@@ -32,12 +32,6 @@ nav.site a:focus-visible, .btn:focus-visible, .card.proj:focus-visible, .channel
       outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
 .card:hover .tile, .channel:hover .tile { background: var(--sand-vivid); }
 .card:hover .tile .ic, .channel:hover .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
-/* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
-       collides with the line above. Measured: 18 headings sat at 1.2 — the
-       browser default — including a 52px h1 that wraps to two lines. */
-    h1, h2, h3, .num, h2.section, .card h3, .band .fact h3 {
-      line-height: 1.4;
-    }
 .card.proj { --cut: 10px; padding: 24px; }
 .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
 .card .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }

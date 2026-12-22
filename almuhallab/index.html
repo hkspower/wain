@@ -265,6 +265,11 @@
     /* The token set is identical on every page of this site — divergence
        between pages has been a real bug before, and the test suite fails on it. */
     :root {
+      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it
+         keeps its own distance from the notch and the clock: --side is every
+         page's side margin, --top the height of the status bar when there is one */
+      --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      --top: env(safe-area-inset-top, 0px);
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
@@ -290,15 +295,23 @@
 
       /* Corners are cut, not rounded, and lines come in two weights: see
          "edges" below. The only radii left are the ripple's disc and 2px. */
- --sand-vivid: #f2b24a;
+      --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
     }
 
+    @media (max-width: 640px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+
     * { box-sizing: border-box; }
+    /* Safari enlarges text when a phone is turned on its side, and flashes a grey
+       box over whatever is tapped: the text keeps its size, the flash is ours */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+      -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    a, button, summary, label, select { touch-action: manipulation; }
+    p { text-wrap: pretty; }
     [hidden] { display: none !important; }
-    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
 
     /* ═══════ edges: one corner, two lines ═══════
@@ -310,11 +323,11 @@
          2px in the text colour opens a group · 1px separates or outlines
          a box is for something you touch or fill in; the rest is ruled lines
        The focus ring is drawn inside: outside, the cut would clip it. */
-    nav.site a, .btn, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top, .tile, .band .fact h3 .ic, .scene, .callfab .halo, .fbrand .logo {
+    nav.site a, .btn, .card.proj, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top, .tile, .band .fact h3 .ic, .scene, .callfab .halo, .fbrand .logo {
       --cut: 8px; border-radius: 0;
       clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
         calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
-    nav.site a, .btn, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top {
+    nav.site a, .btn, .card.proj, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top {
       --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line));
       border: var(--line) solid var(--edge);
@@ -326,7 +339,7 @@
     nav.site a:focus-visible, .btn:focus-visible, .card.proj:focus-visible, .channel:focus-visible, .base .top:focus-visible {
       outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
 
-    /* Spacing is one scale on every page: 4 · 6 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 56.
+    /* Spacing is one scale on every page: 4 · 6 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 56 · 80.
        Interactive rows sit at 44px by intent, not by snapping. */
     /* ═══════ the masthead: a sticky black bar carrying the company logo ═══════
        The bar is exactly the logo's own black, so the artwork sits in it with
@@ -337,7 +350,7 @@
     header {
       position: fixed; top: 0; left: 0; right: 0; z-index: 50;
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px;
-      padding: 12px max(20px, calc((100% - 1020px) / 2));
+      padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px;
       background: var(--tint-strong); transition: padding .22s ease;
     }
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -346,11 +359,11 @@
     .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.4;
       color: var(--on-bar); max-height: 20px; overflow: hidden;
       transition: max-height .22s ease, opacity .22s ease; }
-    html.scrolled header { padding-top: 8px; padding-bottom: 8px; }
+    html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; }
     html.scrolled .brand { gap: 0; }
     html.scrolled .brand .logo { width: 120px; }
     html.scrolled .brand small { max-height: 0; opacity: 0; }
-    .mast-space { height: 86px; }
+    .mast-space { height: calc(86px + var(--top)); }
     /* the bar's own links and button sit at 44px: the body's line height made them 52px,
        and the call to action set the height of the bar once it had compacted */
     header nav.site a, header .btn { line-height: 1.4; }
@@ -382,20 +395,19 @@
     /* it fills the screen below the bar: over the black hero a shorter panel had
        no visible edge, and the hero's buttons showed through beneath it */
     .menu nav { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - 100%);
-      height: calc(100dvh - 100%); background: var(--tint-strong); padding: 0 20px 20px; overflow-y: auto; }
+      height: calc(100dvh - 100%); background: var(--tint-strong); padding: 0 var(--side) calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto;
+      overscroll-behavior: contain; }
     .menu nav a { display: flex; align-items: center; justify-content: space-between; gap: 16px;
       min-height: 56px; border-top: 1px solid var(--on-bar-fill);
       color: var(--on-bar); font-size: 20px; font-weight: 800; line-height: 1.4; }
     .menu nav small { color: var(--sand-vivid); font-size: 14px; font-weight: 600; }
 
-    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800;
+      position: relative; overflow: hidden; }
     .btn.outline { --edge: var(--border-input); --fill: var(--bg); }
-    @media (hover: hover) {
-      .btn:hover { opacity: .88; }
-    }
     footer a:not(.top):focus-visible, .row summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-    main { max-width: 1060px; margin: 0 auto; padding: 0 20px 80px; }
+    main { max-width: 1060px; margin: 0 auto; padding: 0 var(--side) 80px; }
 
     /* the band's marks: a small black tile with an amber mark */
     .band .fact h3 .ic { width: 28px; height: 28px; padding: 4px; flex: none;
@@ -449,10 +461,6 @@
     html.motion .offscreen,
     html.motion .offscreen * { animation-play-state: paused !important; }
 
-    .hero h1      { animation: rise .5s ease both .08s; }
-    .hero .lead   { animation: rise .5s ease both .16s; }
-    .hero .actions{ animation: rise .5s ease both .24s; }
-
     /* Icons that carry their meaning in motion: the prompt's cursor blinks, the
        AI spark breathes, the design pen keeps drawing its stroke. Part-level animation
        can't reach inside a <use> clone, so these are inlined from the same
@@ -466,28 +474,22 @@
     .ic .spark { animation: icpulse 1.4s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
     .ic .draw { stroke-dasharray: 10; animation: icdraw 3.6s steps(8) infinite; }
 
+    /* ═══════ response: what a pointer does, all in one place ═══════
+       A card or a channel lifts and takes a dark edge, its tile turns amber (as
+       an open row's does), a button lifts a pixel. */
     .channel, a.card { transition: transform .22s ease; }
-    @media (hover: hover) {
-      a.card:hover { transform: translateY(-3px); --edge: var(--text); }
-    }
-    @media (hover: hover) {
-      .channel:hover { transform: translateY(-3px); }
-    }
+    .btn { transition: transform .18s ease, opacity .18s ease; }
     .row[open] .tile { background: var(--sand-vivid); }
-    @media (hover: hover) {
-      .card:hover .tile, .channel:hover .tile { background: var(--sand-vivid); }
-    }
     .row[open] .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     @media (hover: hover) {
+      .btn:hover { opacity: .88; transform: translateY(-1px); }
+      a.card:hover, .channel:hover { transform: translateY(-3px); --edge: var(--text); }
+      .card:hover .tile, .channel:hover .tile { background: var(--sand-vivid); }
       .card:hover .tile .ic, .channel:hover .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
     }
-    .tile { transition: background .22s ease; }
-    .btn { transition: transform .18s ease, opacity .18s ease; }
-    @media (hover: hover) {
-      .btn:hover { transform: translateY(-1px); }
-    }
+    /* a finger has no hover: the press itself has to answer */
+    .btn:active { transform: scale(.98); }
     /* ripple: a pressed primary button answers where it was touched */
-    .btn.primary { position: relative; overflow: hidden; }
     .rip { position: absolute; width: 24px; height: 24px; border-radius: 999px;
       background: rgba(255, 255, 255, .4); transform: scale(0); pointer-events: none;
       animation: rip .55s ease-out forwards; }
@@ -496,15 +498,17 @@
     /* ═══════ hero: full-bleed black, the biggest type on the site ═══════
        It continues the masthead's black into the first screen, then hands over
        to the white page. */
-    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px 20px 56px; }
+    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px var(--side) 56px; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
-    .hero h1 { margin: 0; font-size: clamp(52px, 9vw, 104px); font-weight: 800; line-height: 1.35; }
+    .hero h1 { margin: 0; font-size: clamp(52px, 9vw, 104px); font-weight: 800; line-height: 1.35;
+      animation: rise .5s ease both .08s; }
     .hero h1 .amber { color: var(--sand-vivid); }
     .hero h1 .en { display: block; margin-top: 16px; font-size: clamp(20px, 2.6vw, 28px);
       line-height: 1.4; color: var(--sand-vivid); unicode-bidi: isolate; text-align: right; }
-    .hero .lead { margin: 12px 0 0; max-width: 620px; color: var(--on-bar-bd); font-size: 18px; line-height: 1.8; }
+    .hero .lead { margin: 12px 0 0; max-width: 620px; color: var(--on-bar-bd); font-size: 18px; line-height: 1.8;
+      animation: rise .5s ease both .16s; }
     .hero .lead b { color: var(--on-bar); }
-    .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+    .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; animation: rise .5s ease both .24s; }
     .hero .actions .btn { display: inline-flex; align-items: center; justify-content: center;
       min-height: 56px; min-width: 200px; font-size: 16px; font-weight: 800; will-change: transform; }
     .hero .btn.outline { --fill: transparent; --edge: var(--on-bar); --ring: var(--sand-vivid); color: var(--on-bar); }
@@ -513,7 +517,7 @@
     .hero .more .ic { stroke: var(--sand-vivid); color: var(--sand-vivid); }
 
     /* real numbers only: units, checks, dependencies, offline — all verifiable */
-    .proof { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+    .proof { max-width: 1060px; margin: 0 auto; padding: 0 var(--side); }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
     .stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 32px 8px 24px; text-align: center; }
     .stat b.num { font-size: clamp(40px, 6vw, 56px); font-weight: 800; line-height: 1.4; color: var(--text);
@@ -523,9 +527,7 @@
     /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
        collides with the line above. Measured: 18 headings sat at 1.2 — the
        browser default — including a 52px h1 that wraps to two lines. */
-    h1, h2, h3, .num, h2.section, .card h3, .band .fact h3 {
-      line-height: 1.4;
-    }
+    h1, h2, h3 { line-height: 1.4; }
     /* every section opens the same way: a very large title, one line under it */
     /* one distance between sections, wherever one ends and the next begins:
        80px on a desktop, 56px on a phone */
@@ -551,24 +553,17 @@
     /* The icon carries the card now that the copy is one line: it sits in its
        own 38px tile at the head of the card, with a 22px mark inside. */
     .tile { width: 38px; height: 38px; background: var(--tint-strong);
-      display: grid; place-items: center; flex: none; }
+      display: grid; place-items: center; flex: none; transition: background .22s ease; }
     .tile .ic { color: var(--sand-vivid); stroke: var(--sand-vivid); }
     .tile, .band .fact h3 .ic { --cut: 6px; }
     .card .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
-    .chip {
-      font-size: 14px; font-weight: 700; padding: 4px 8px; --cut: 6px; --fill: var(--panel-2);
-      display: inline-flex; align-items: center; gap: 4px; color: var(--muted);
-      align-self: flex-start;
-    }
-    /* solid amber means press: a label only wears its edge */
-    .chip.on { color: var(--text); --line: 2px; --edge: var(--sand-vivid); --fill: var(--panel); }
     /* the five things each service actually covers, as quiet mini-chips */
     ul.feats { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
     ul.feats li { font-size: 14px; font-weight: 600; color: var(--muted);
       padding: 4px 8px; --cut: 6px; --fill: var(--panel-2); }
 
     /* ═══════ rows: the big lists ═══════
-       A native <details> per unit and per service: tap to open, no script, and
+       A native <details> per service: tap to open, no script, and
        it prints and reads without one. */
     .rows { display: flex; flex-direction: column; }
     .row { border-top: 1px solid var(--border); background: var(--panel); }
@@ -576,7 +571,7 @@
     .row summary { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 0;
       cursor: pointer; list-style: none; }
     .row summary::-webkit-details-marker { display: none; }
-    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; line-height: 1.4; }
+    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; }
     .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
     .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
     .row[open] .chev { transform: rotate(90deg); }
@@ -676,9 +671,6 @@
     .channels { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
     .channel { flex: 1 1 240px; min-width: 0; --cut: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 12px;
       color: var(--text); }
-    @media (hover: hover) {
-      .channel:hover { --edge: var(--text); }
-    }
     .channel .tile .ic { width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .channel .t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .channel b { font-size: 16px; }
@@ -753,15 +745,8 @@
     /* the band's facts are drawn small: a third of a row each, above one line
        of text, so the drawing explains and the sentence only names */
     .scene.sm { height: 60px; background: none; }
-    /* the tabs end-anchor at their x. In the page's RTL flow the end-anchor
-       ran rightward, so «المركز» crossed the window edge onto the device. LTR
-       keeps the anchor where it was drawn (measured: 231–262 before). */
-    .scene .tab { font-size: 14px; direction: ltr; }
-    .scene .tab.on { fill: var(--text); }
     .scene .ok { stroke: var(--good); }
     .scene .cut { stroke: var(--danger); }
-    .scene text { fill: var(--muted); stroke: none; font-family: var(--sans);
-      font-size: 14px; font-weight: 700; }
 
     @keyframes dash  { to { stroke-dashoffset: -28; } }
     @keyframes drawIn { 0% { stroke-dashoffset: 120; } 60%, 100% { stroke-dashoffset: 0; } }
@@ -780,8 +765,6 @@
        cloud feeding its machines. Every scene is complete at rest — motion
        only sets already-drawn parts moving — so a reduced-motion visitor,
        a print, and a screenshot all read the same explanation. */
-    /* an opened row has the width for a taller drawing */
-    .row .body .scene { height: 136px; }
     @keyframes fitIn   { 0%, 10% { transform: translate(15px, -11px); opacity: .3; }
                          45%, 100% { transform: none; opacity: 1; } }
     @keyframes pulseIn { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
@@ -802,7 +785,7 @@
        visitor. */
     .callfab {
       /* inline-start (the right, in RTL), in the margin beside the column */
-      position: fixed; inset-block-end: 20px; inset-inline-start: 20px; z-index: 60;
+      position: fixed; inset-block-end: calc(20px + env(safe-area-inset-bottom, 0px)); inset-inline-start: var(--side); z-index: 60;
       display: inline-flex; align-items: center; gap: 12px;
       color: var(--on-bar); padding: 12px 20px 12px 16px; min-height: 56px;
       /* no transition on transform here: coming back from .away must land at
@@ -850,26 +833,24 @@
       /* and it moves to the inline-end corner on a phone. In RTL that puts the
          disc where a line ENDS rather than where it starts: at inline-start it
          covered the first characters of every heading it passed. */
-      .callfab { inset-block-end: 14px; inset-inline-start: auto; inset-inline-end: 14px;
-        padding: 0; width: 56px; height: 56px; min-height: 56px;
+      .callfab { inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px)); inset-inline-start: auto; inset-inline-end: var(--side);
+        padding: 0; width: 56px; height: 56px;
         justify-content: center; gap: 0; }
       .callfab .fabtext { display: none; }
-      .callfab .ic { width: 24px; height: 24px; stroke-width: calc(38.4px / 24); }
     }
 
     /* ═══════ footer: the company, the map of the site, the channels ═══════
        A recessed base rather than more white page: cool near-neutral grey,
        set apart from the white page by that grey alone, so it reads as the
-       foot of the masthead's column. Four columns — who we are, the company,
-       what we do, the system — with the real channels written out, not only
-       as icon buttons. */
+       foot of the masthead's column. Three columns — who we are with the real
+       channels written out, the company, what we do. */
     footer { background: var(--panel-2);
-      color: var(--muted); font-size: 13px; line-height: 1.8; }
-    .fcols { max-width: 1060px; margin: 0 auto; padding: 56px 20px 40px;
+      color: var(--muted); font-size: 14px; line-height: 1.8; }
+    .fcols { max-width: 1060px; margin: 0 auto; padding: 56px var(--side) 40px;
       display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
     .fcols .fbrand { flex: 1 1 260px; }
-    .fcols b.fh { display: block; color: var(--text); font-size: 13px; margin-bottom: 8px; }
+    .fcols b.fh { display: block; color: var(--text); margin-bottom: 8px; }
     /* a link that answers the pointer: it steps toward the RTL start */
     .fcols nav a { display: block; color: var(--muted); padding: 4px 0;
       transition: color .18s ease, transform .18s ease; }
@@ -888,8 +869,8 @@
     }
     /* the logo stands on its own black, with air around it and the cut corner */
     .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 12px; background: var(--tint-strong); }
-    .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 15px; }
-    .fbrand p { margin: 8px 0 0; max-width: 34ch; font-size: 13px; }
+    .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: 16px; }
+    .fbrand p { margin: 8px 0 0; max-width: 34ch; }
 
     /* the channels, written out — an icon button alone hides the number */
     .fcontact { display: flex; flex-direction: column; align-items: flex-start;
@@ -906,7 +887,7 @@
     }
     .fcontact .v { direction: ltr; unicode-bidi: isolate; }
 
-    .base { border-top: 1px solid var(--border); padding: 16px 20px;
+    .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px));
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
     .base .made { display: inline-flex; align-items: center; gap: 6px; }
     .base .top { display: inline-flex; align-items: center; gap: 6px; color: var(--text);
@@ -919,30 +900,28 @@
     /* The sticky bar covers whatever an in-page link jumps to, so every anchor
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
        underneath the masthead. */
-    :target, section[id], h2.section[id], .row[id] { scroll-margin-top: 96px; }
+    :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
 
     /* ═══════ mobile ═══════ */
     @media (max-width: 640px) {
       /* phones: one row. The logo sits at the start; the one action and the menu
          gather together at the end, and the links move into the menu */
-      header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 12px 16px; }
+      header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
       header .brand small { display: none; }
       .brand .logo { width: 164px; }
       html.scrolled .brand .logo { width: 140px; }
-      .bar-actions { gap: 8px; }
       .bar-actions .btn { white-space: nowrap; }
       .menu { display: block; }
       html:has(.menu[open]) { overflow: hidden; }
       html:has(.menu[open]) .callfab { display: none; }
-      .mast-space { height: 69px; }
-      nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-      main { padding: 0 16px 56px; }
+      .mast-space { height: calc(69px + var(--top)); }
+      .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+      main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
       .block.grey { margin-top: 56px; padding-bottom: 56px; }
-      .hero { padding: 32px 16px 40px; }
-      .proof { padding: 0 16px; }
+      .hero { padding-block: 32px 40px; }
       .hero .actions .btn { flex: 1 1 0; min-width: 0; }
       h2.section { margin-top: 56px; }
       .stats { grid-template-columns: repeat(2, 1fr); }
@@ -958,11 +937,9 @@
          line, most of it leading. The leading is tightened on phones only. */
       .channel b, .channel span.v { line-height: 1.4; }
       .channels { flex-direction: column; }
-      /* the chips were 11px, the one size a phone reader cannot make out */
-      ul.feats li { font-size: 14px; }
       /* the two controls the phone audit found under 44px */
       .base .top { min-height: 44px; padding: 8px 16px; }
-      .fcols { gap: 32px 16px; padding: 40px 16px 32px; }
+      .fcols { gap: 32px 16px; padding-block: 40px 32px; }
       /* the three link groups share a row of two: a long list of links stacked
          into a footer taller than a screen. The brand keeps its full row. */
       .fcols > div { flex: 1 1 calc(50% - 16px); }
@@ -970,7 +947,7 @@
       .fcontact a { min-height: 44px; }
       .base { flex-direction: column; gap: 12px; text-align: center; }
       .base > span:first-child { text-wrap: balance; }
-      :target, section[id], h2.section[id], .row[id] { scroll-margin-top: 80px; }
+      :target, section[id], h2.section[id], .row[id] { scroll-margin-top: calc(80px + var(--top)); }
       .cloud { gap: 8px; }
       /* a service's English name goes under its Arabic one: between the title and
          the chevron it took the room the longest title needs */
@@ -978,14 +955,14 @@
       .row summary .tile, .row summary .chev { grid-row: 1 / 3; }
       .row summary small { grid-column: 2; grid-row: 2; text-align: right; line-height: 1.4; }
       .qform .send { justify-self: stretch; justify-content: center; }
-      .tech { font-size: 13px; padding: 6px 12px; }
+      .tech { padding: 6px 12px; }
       .qform { grid-template-columns: 1fr; padding: 16px; }
     }
 
     /* tablets: the bar keeps its three zones, with a smaller mark and tighter links */
     @media (min-width: 641px) and (max-width: 900px) {
       .brand .logo { width: 128px; }
-      nav.site a { padding: 12px 10px; }
+      nav.site a { padding: 12px; }
     }
 
     /* the narrowest phones: logo, action and menu still on one line */
@@ -1113,7 +1090,7 @@
   <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>مشاريع نديرها بأنفسنا</span></div>
-        <div class="stat"><b class="num" data-count="731">731</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="733">733</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>

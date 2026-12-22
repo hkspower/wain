@@ -40,7 +40,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -99,6 +99,11 @@
       font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       src:url("fonts/cairo-latin.woff2") format("woff2"); }
     :root {
+      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it
+         keeps its own distance from the notch and the clock: --side is every
+         page's side margin, --top the height of the status bar when there is one */
+      --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      --top: env(safe-area-inset-top, 0px);
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
@@ -131,9 +136,17 @@
        The company page's look on the product's screens (owner's request,
        2026-12-22): black masthead, large titles, figures
        ruled rather than boxed, cut-corner buttons, and icons drawn like the logo. */
+    @media (max-width: 640px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+
     * { box-sizing: border-box; }
+    /* Safari enlarges text when a phone is turned on its side, and flashes a grey
+       box over whatever is tapped: the text keeps its size, the flash is ours */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+      -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
+    a, button, label { touch-action: manipulation; }
+    p { text-wrap: pretty; }
     [hidden] { display: none !important; }
-    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
       background: var(--bg); color: var(--text); font-family: var(--sans); }
     /* a link is black with the logo's amber under it: the page has no brown */
     a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid);
@@ -171,8 +184,8 @@
       background: var(--tint-strong); color: var(--sand-vivid); }
     .ico .ic { width: 22px; height: 22px; }
 
-    header { display: flex; align-items: center; gap: 8px; min-height: 64px;
-      padding: 8px max(20px, calc((100% - 1020px) / 2)); background: var(--tint-strong); }
+    header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top));
+      padding: calc(8px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 8px; background: var(--tint-strong); }
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--on-bar); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { width: 32px; height: 32px; }
@@ -191,7 +204,7 @@
     }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
-    main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 32px 20px 56px; flex: 1; }
+    main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 32px var(--side) 56px; flex: 1; }
     .eyebrow { margin: 0; color: var(--text); font-size: 14px; font-weight: 800; direction: ltr; text-align: right; unicode-bidi: isolate; }
     /* the logo ends on an amber cursor; so does the line over every title */
     .eyebrow::after { content: ""; display: inline-block; width: 8px; height: 14px; margin-inline-start: 8px;
@@ -206,6 +219,8 @@
     .btn.primary { --edge: var(--sand-vivid); --fill: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.danger { color: var(--danger); }
     .btn .ic { width: 16px; height: 16px; }
+    /* a finger has no hover: the press itself has to answer */
+    .btn:active { transform: scale(.98); }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
     @media (hover: hover) {
       .btn:hover { opacity: .88; }
@@ -213,7 +228,7 @@
     a:not(.btn):not(nav.site a):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     .field { display: flex; flex-direction: column; gap: 4px; }
-    label { font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 14px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
     input { width: 100%; height: 48px; color: var(--text); padding: 8px 16px; font-size: 14px; font-family: var(--sans); }
     input { --edge: var(--border-input); --fill: var(--panel-2); }
     /* a field answers with its own edge, twice as heavy: a ring inside it drew a
@@ -221,33 +236,32 @@
     input:focus { --edge: var(--ring); --at: calc(var(--cut) * .7071 + 2px);
       box-shadow: inset 0 0 0 1px var(--edge); outline: 2px solid transparent; }
 
-    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.9; background: var(--panel-2); }
-    footer .foot { padding: 24px 20px 32px; }
+    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.9; background: var(--panel-2); }
+    footer .foot { padding: 24px var(--side) calc(32px + env(safe-area-inset-bottom, 0px)); }
     /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
     footer a { display: inline-block; padding: 6px 4px; }
 
-    .toast { position: fixed; bottom: 16px; left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 32px);
+    .toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
       transform: translateX(-50%) translateY(16px); background: var(--tint-strong); color: var(--on-bar);
       padding: 12px 20px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none;
       transition: opacity .2s, transform .2s; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media (max-width: 640px) {
-      header { padding: 8px 16px; min-height: 60px; }
+      header { min-height: calc(60px + var(--top)); }
       .brand small { display: none; }            /* the name carries the header */
       nav.site .wide { display: none; }          /* also in the footer */
       nav.site a, header .btn { padding: 8px 16px; }
-      main { padding: 24px 16px 56px; }
+      main { padding-top: 24px; }
       input { font-size: 16px; }         /* < 16px makes iOS zoom on focus */
     }
 
-    header { position: sticky; top: 0; z-index: 50; }
     .page { display: none; }
     .page.visible { display: block; }
 
     /* the landing opens as the company page does: the claim on black */
     body:not(:has(#page-home.visible)) .hero { display: none; }
-    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 24px max(20px, calc((100% - 1020px) / 2)) 40px; }
+    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 24px max(var(--side), calc((100% - 1020px) / 2)) 40px; }
     .hero .kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--sand-vivid); font-size: 14px; font-weight: 800; }
     .hero .kicker .ic { width: 20px; height: 20px; }
     .hero h1 { margin: 8px 0 0; font-size: clamp(40px, 9vw, 80px); font-weight: 800; line-height: 1.4; text-wrap: balance; }
@@ -284,14 +298,14 @@
 
     form.auth { max-width: 420px; margin: 0 auto; --cut: 10px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
     #page-register .head, #page-login .head { max-width: 420px; margin: 0 auto; }
-    .form-note { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0; }
-    .error { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; margin: 0; }
+    .form-note { font-size: 14px; color: var(--muted); line-height: 1.7; margin: 0; }
+    .error { color: var(--danger); font-size: 14px; font-weight: 600; min-height: 18px; margin: 0; }
 
     .dash-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .avatar { width: 52px; height: 52px; display: grid; place-items: center; background: var(--sand-vivid);
       color: var(--tint-strong); font-weight: 800; font-size: 22px; --cut: 6px; }
     .dash-name { font-size: 20px; font-weight: 800; }
-    .dash-email { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+    .dash-email { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
     .plan-badge { --cut: 6px; --fill: var(--panel-2); color: var(--muted); padding: 4px 12px; font-size: 12px; font-weight: 700; }
     /* a unit is one row: its name, what is in it now, and the whole row opens it */
     .units { border-bottom: 2px solid var(--text); }
@@ -307,21 +321,20 @@
 
     /* a field that is wrong says so under itself, in Arabic */
     input[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
-    .hint { color: var(--danger); font-size: 13px; font-weight: 600; line-height: 1.6; }
+    .hint { color: var(--danger); font-size: 14px; font-weight: 600; line-height: 1.6; }
     .pass { position: relative; display: block; }
     .pass input { padding-inline-end: 72px; }
     .pass button { position: absolute; inset-inline-end: 0; top: 0; height: 48px; padding: 0 16px; border: 0; background: none;
-      color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 800; cursor: pointer; }
+      color: var(--text); font-family: var(--sans); font-size: 14px; font-weight: 800; cursor: pointer; }
     .pass button:focus-visible { outline: 2px solid var(--text); outline-offset: -5px; }
 
     .demo-banner, .offline-banner { display: flex; gap: 8px; align-items: flex-start; color: var(--text);
-      font-size: 13px; line-height: 1.8; }
+      font-size: 14px; line-height: 1.8; }
     .demo-banner { --cut: 10px; --line: 2px; --edge: var(--sand-vivid); padding: 12px 16px; margin-top: 24px; }
-    .offline-banner { background: var(--sand-vivid); padding: 8px 20px; font-weight: 600; justify-content: center; }
+    .offline-banner { background: var(--sand-vivid); padding: 8px var(--side); font-weight: 600; justify-content: center; }
     .demo-banner .ic, .offline-banner .ic { width: 16px; height: 16px; margin-top: 4px; }
 
     @media (max-width: 640px) {
-      .hero { padding: 24px 16px 40px; }
       .hero .actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 12px; }
       form.auth { padding: 24px 16px; }
     }

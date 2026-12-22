@@ -2947,7 +2947,10 @@ def old_style_checks():
         css = re.sub(r"/\*.*?\*/", "", "\n".join(re.findall(r"<style>(.*?)</style>", t, re.S)), flags=re.S)
         rest = re.sub(r"<style>.*?</style>", "", t, flags=re.S)
         scope = rest + (generated if f == "index.html" else "")
-        words = set(re.findall(r"[\w-]+", scope)); stems = tuple(w for w in words if w.endswith("-") and len(w) > 2)
+        # a class is in use where it is written as one: in an attribute or in a string the
+        # script holds. As a bare word it is not: «tab» in a sentence kept .scene .tab alive
+        words = {w for q in re.findall(r'"[^"\n]*"|\'[^\'\n]*\'', scope) for w in re.findall(r"[\w-]+", q)}
+        stems = tuple(w for w in words if w.endswith("-") and len(w) > 2)
         seen = {}
         for ctx, head, body in rules(css):
             for sel in re.split(r",\s*(?![^(]*\))", head):
@@ -3504,6 +3507,38 @@ def ux_checks(br):
             c.close()
     check(S, "a row of figures leaves no empty place", not gaps, " | ".join(gaps))
     check(S, "amounts and states line up from order to order", not ragged, " | ".join(ragged))
+
+    # an iPhone: held sideways its notch takes 59px off each side; in the installed
+    # app the clock takes 59 off the top. Nothing with words or a control goes there
+    hidden = []
+    urls = ["index.html", "nokhatha.html", "nizam.html#/delivery", quote(SERVICES[0]) + "/"]
+    for w, h, cut in ((852, 393, {"left": 59, "right": 59}), (393, 852, {"top": 59, "bottom": 34})):
+        for url in urls:
+            c, p = open_at(w, url)
+            c.new_cdp_session(p).send("Emulation.setSafeAreaInsetsOverride", {"insets": cut}); p.set_viewport_size({"width": w, "height": h}); p.wait_for_timeout(200)
+            n = p.evaluate("""([side, top]) => [...document.querySelectorAll('header *, main *, .hero *, .proof *, footer *, nav.tabs *')].filter(e => {
+              if (!e.getBoundingClientRect().height || e.closest('details:not([open]) > :not(summary)')) return false;
+              const t = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
+              if (!t.length && !e.matches('img, input, select, textarea, .btn')) return false;
+              const g = document.createRange(); t.length ? g.selectNodeContents(e) : g.selectNode(e); const r = g.getBoundingClientRect();
+              return r.left < side - 1 || r.right > innerWidth - side + 1 || (e.closest('header') && r.top < top); }).length""",
+              [cut.get("left", 0), cut.get("top", 0)])
+            if n: hidden.append(f"{w}px {unquote(url)}: {n}")
+            c.close()
+    check(S, "nothing sits under an iPhone's notch or its clock", not hidden, " | ".join(hidden))
+
+    # small text comes in four sizes, and no screen invents another (a tool's big
+    # figures start at 20 and grow with the screen, so they are not asked)
+    odd = []
+    for url in urls + ["nizam.html#/safi", "nizam.html#/xbrl", "nizam.html#/social", "nokhatha.html#/register", "nokhatha.html#/pricing"]:
+        c, p = open_at(390, url)
+        got = p.evaluate("""() => [...new Set([...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().height
+          && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize)))]""")
+        off = [x for x in got if x < 20 and x not in (12, 14, 16, 18)]
+        adj = p.evaluate("getComputedStyle(document.documentElement).textSizeAdjust")
+        if off or adj != "100%": odd.append(f"{unquote(url)}: {off} {adj}")
+        c.close()
+    check(S, "small text keeps to one scale, and its size when a phone turns", not odd, " | ".join(odd))
 
     # the console's charts, on a phone, with records in them
     c, p = open_at(390, "admin.html")

@@ -32,6 +32,11 @@
       src:url("../fonts/cairo-latin.woff2") format("woff2"); }
 
 :root {
+      /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it
+         keeps its own distance from the notch and the clock: --side is every
+         page's side margin, --top the height of the status bar when there is one */
+      --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      --top: env(safe-area-inset-top, 0px);
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff;
       --panel: #ffffff;
@@ -57,7 +62,7 @@
 
       /* Corners are cut, not rounded, and lines come in two weights: see
          "edges" below. The only radii left are the ripple's disc and 2px. */
- --sand-vivid: #f2b24a;
+      --sand-vivid: #f2b24a;
       --danger: #ce1925;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;

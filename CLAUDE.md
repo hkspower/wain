@@ -121,6 +121,13 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   field in the XBRL filing carries `label.total` and owns a full-width row —
   label at the RTL start, amount at the end, `border-top` separator (heavier for
   the two roll-ups), stacking on mobile. Pinned by the suite.
+- **The page is drawn edge to edge on an iPhone** (`viewport-fit=cover`), so it
+  keeps its own distance (owner's request, «improve css», 2026-12-22): `--side` is
+  every page's side margin and grows to clear the notch, `--top` is the status bar.
+  Use them, never a bare 16 or 20px at the edge of the screen. The installed app's
+  status bar is `black`, not `black-translucent`, which put the masthead under the
+  clock. Heights are `100svh` (with `100vh` first), and `text-size-adjust` is set, or
+  Safari enlarges the text when the phone turns. Small text is 12 · 14 · 16 · 18.
 - **Every `:hover` rule sits inside `@media (hover: hover)`.** On a phone a tap
   leaves hover applied, so a row just closed went on looking open. Pinned,
   with a second check that every `animation` names keyframes that exist — a
@@ -322,7 +329,8 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   look to forget. Re-run it after changing the company page's CSS — the suite
   fails if they have drifted.
 - **No style is left behind** (owner's request, 2026-12-22, «remove old css
-  style»; `old_style_checks`): no rule for markup that is gone, no token nothing
+  style»; `old_style_checks`, where a class counts as used only if it is written as
+  one, not as a word in the text): no rule for markup that is gone, no token nothing
   reads, no value written only to be overridden, no stylesheet file. When a
   component goes, its CSS goes with it.
 - **النوخذة's tools are built around what goes wrong** (2026-12-22, from using them
@@ -391,7 +399,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 731 checks (the last one fails if the hero's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 733 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
