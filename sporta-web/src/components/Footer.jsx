@@ -12,7 +12,7 @@ export default function Footer() {
           safe-area inset as its horizontal padding, which overrides px-6 and left
           the footer's copy and the club panel flush with the screen edges. */}
       <div className="mx-auto max-w-page">
-      <div className="px-4 py-12 md:py-16">
+      <div className="px-4 py-10 md:py-16">
         {/* From 768 px the brand block and the link columns share one row (brand left, links right); on a phone they stack. */}
         <div className="md:grid md:grid-cols-[1.4fr_1fr_1fr] md:items-start md:gap-10">
         {/* Brand + tagline + socials */}
@@ -43,7 +43,7 @@ export default function Footer() {
         </div>
 
         {/* Link columns */}
-        <div className="mt-12 grid grid-cols-2 gap-8 text-center sm:text-start md:mt-0">
+        <div className="mt-10 grid grid-cols-2 gap-8 text-center sm:text-start md:col-span-2 md:mt-0 md:gap-10">
           <div>
             <h2 className="mb-3 text-sm font-bold text-brand-bright">{t.footer.infoTitle}</h2>
             <ul className="text-sm">
@@ -67,7 +67,7 @@ export default function Footer() {
         </div>
 
         {/* Club / newsletter CTA */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 rounded-3xl bg-ink-soft p-8 text-center md:flex-row md:text-start">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-3xl bg-ink-soft p-8 text-center md:mt-12 md:flex-row md:text-start">
           <div>
             <h2 className="text-xl font-extrabold text-white">{t.news.title}</h2>
             <p className="mt-1 text-sm text-slate-400">{t.news.sub}</p>
@@ -84,13 +84,15 @@ export default function Footer() {
 
         {/* No payment badge. Payment is cash on delivery only (SEO brief, 2026-12-18): a KNET badge on every page is a claim the
             checkout does not back. Put a badge back only when the owner confirms the method is live. */}
-        <p className="mt-8 text-center text-[13px] text-slate-400">
-          © {new Date().getFullYear()} Sporta — {t.footer.rights} · 30199/2023
-        </p>
+        <div className="mt-8 border-t border-white/10 pt-6">
+          <p className="text-center text-[13px] text-slate-400">
+            © {new Date().getFullYear()} Sporta — {t.footer.rights} · <bdi dir="ltr">30199/2023</bdi>
+          </p>
         {/* Who the shop actually trades as. A customer disputing a charge, and
             the bank behind KNET, both need the legal entity named — the card
             statement says Al-Muhallab, not Sporta. */}
-        <p className="mt-1 text-center text-[13px] text-slate-400">{t.footer.operator}</p>
+          <p className="mt-1 text-center text-[13px] text-slate-400">{t.footer.operator}</p>
+        </div>
       </div>
       </div>
     </footer>
