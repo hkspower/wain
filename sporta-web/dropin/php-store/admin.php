@@ -280,7 +280,7 @@ if (($r === 'forgot_password' || $r === 'reset_password') && $method === 'POST')
                     $html = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033">'
                           . '<h2>Reset your Sporta Backends password</h2>'
                           . '<p>This link expires in 30 minutes and can be used once.</p>'
-                          . '<p><a href="' . $safeLink . '" style="display:inline-block;background:' . STORE_BRAND_DARK . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Choose a new password</a></p>'
+                          . '<p><a href="' . $safeLink . '" style="display:inline-block;background:#99452b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Choose a new password</a></p>'
                           . '<p style="font-size:13px;color:#64748b">If you did not request this, ignore this email. Your password will not change.</p>'
                           . '</div>';
                     $mailCfg = $cfg;
@@ -605,9 +605,7 @@ if (in_array($r, ['mfa_start', 'mfa_confirm', 'mfa_cancel'], true) && $method ==
             || !hash_equals(hash('sha256', (string)$current['password_hash']), $passwordFingerprint)) {
             throw new RuntimeException('setup_changed');
         }
-        // A passcode set before the phone code existed is void once it is on: a browser that signed in with the password alone (before the
-        // code) holds a device cookie, and the passcode must not stand in for a second factor it never passed (review 2026-12-22).
-        $q = $db->prepare('update admin_users set totp_secret = ?, totp_enabled = 1, totp_last_step = ?, passcode_hash = null, passcode_failed = 0, passcode_locked_until = null where id = ? and totp_enabled = 0');
+        $q = $db->prepare('update admin_users set totp_secret = ?, totp_enabled = 1, totp_last_step = ? where id = ? and totp_enabled = 0');
         $q->execute([$secret, $step, $admin['id']]);
         if ($q->rowCount() !== 1) throw new RuntimeException('setup_changed');
         store_recovery_replace($db, (int)$admin['id'], $codes);
@@ -3128,8 +3126,7 @@ if ($r === 'slides') {
 }
 
 if ($r === 'slide_save' && $method === 'POST') {
-    // A hero photo is up to STORE_HERO_MAX base64 characters inside the JSON: the default 1 MiB would refuse a valid photo (review 2026-12-22).
-    $b = store_body(STORE_HERO_MAX + 65536);
+    $b = store_body();
     $id = (int)($b['id'] ?? 0);
 
     // A slide with no photograph is a blank panel on the home page. The image
@@ -3540,16 +3537,24 @@ if ($r === 'settings_save' && $method === 'POST') {
             'damage_expense' => $money($v['damage_expense'] ?? 0),
         ]);
     } elseif ($name === 'theme') {
+        $hex = static function ($value, $fallback): string {
+            $v = strtolower(trim((string)$value));
+            return preg_match('/^#[0-9a-f]{6}$/', $v) ? $v : $fallback;
+        };
         $db->beginTransaction();
         try {
             $library = store_font_library($db, true);
             $current = store_setting($db, 'theme');
             $fontInput = array_key_exists('fonts', $v) ? ['fonts' => $v['fonts']] : $current;
             $fonts = store_font_choices($fontInput, $library, true);
-            // The palette is fixed (store_theme_palette): a colour or the dark switch a save sends is not kept (colour-schema rule).
             $savedTheme = [
-            ...store_theme_palette(),
+            'brand' => $hex($v['brand'] ?? '', '#c76a42'),
+            'accent' => $hex($v['accent'] ?? '', '#99452b'),
+            'canvas' => $hex($v['canvas'] ?? '', '#ffffff'),
             'radius' => in_array((string)($v['radius'] ?? ''), ['10','16','24'], true) ? (string)$v['radius'] : '16',
+            // Read as a boolean, not tested for truth: the string "false" must not switch dark ON (config-13). The admin sends a real
+            // boolean; "1" / "true" / "on" / "yes" still mean on, and anything that is not a boolean spelling means off.
+            'dark' => filter_var($v['dark'] ?? false, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
             'fonts' => $fonts,
             ];
             store_setting_save($db, 'theme', $savedTheme);
