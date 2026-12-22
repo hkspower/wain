@@ -31,6 +31,8 @@
  *   stand-ins     — deploy:plan's refusal of the drawn stand-ins of «معالم
  *                   الكويت», both ways, on the export in out/ and on small
  *                   archives made for it. No browser.
+ *   late-scripts  — each page with one of its script files held back in turn:
+ *                   React must take the page over in place, not draw it again.
  *   landmarks     — «معالم الكويت»: on a normal build, that none of it shows;
  *                   on a preview build (NEXT_PUBLIC_SHOW_STANDINS=1), the
  *                   slideshow under the hero (bars, jump, swipe, pause, reduced
@@ -80,6 +82,9 @@ requireFreshBuild(ROOT);
 
 console.log("\n════ معالم الكويت: no drawn stand-in may ship ════");
 failed += (await run("node", ["tests/stand-ins.test.mjs"])) === 0 ? 0 : 1;
+
+console.log("\n════ خط ضعيف: one script file late, on every page ════");
+failed += (await run("node", ["tests/late-scripts.test.mjs"])) === 0 ? 0 : 1;
 
 console.log("\n════ الطلعة: the panel, and every way it can fail ════");
 {

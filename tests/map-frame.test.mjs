@@ -46,7 +46,7 @@ rmSync(tmp, { recursive: true, force: true });
 
 const {
   fitFrame, fitFrameAround, project, unproject, spreadPins,
-  zoomFrame, centreFrame, frameWidthMetres, pinShiftCap, MAX_PIN_SHIFT_M,
+  zoomFrame, centreFrame, stepFrame, frameWidthMetres, pinShiftCap, MAX_PIN_SHIFT_M,
 } = M;
 
 /**
@@ -269,6 +269,59 @@ console.log("\n── the frame stays a real place on Earth ──");
   ok("in then out is lossless", zoomFrame(zoomFrame(start, 0.5), 2).hx === start.hx);
 }
 
+console.log("\n── the map under the pins is at their scale ──");
+{
+  /**
+   * The embed is a map that zooms in whole steps, and asked for an area between
+   * two of them it draws the wider one under pins placed for the narrower.
+   * `drawnAt` is Leaflet's own getBoundsZoom at its defaults, on the frame less
+   * its 1px border; the frame's scale is what the pins are placed by.
+   */
+  const drawnAt = (f, w) => {
+    const [W, S, E, N] = f.bbox.split(",").map(Number);
+    const px = 256 / (2 * Math.PI);
+    const scale = Math.min(
+      (w - 2) / ((M.rad(E) - M.rad(W)) * px),
+      (w / f.aspect - 2) / ((M.mercY(N) - M.mercY(S)) * px)
+    );
+    return Math.floor(Math.round(Math.log2(scale) * 100) / 100);
+  };
+  const placedAt = (f, w) => Math.log2((w * Math.PI) / 256 / f.hx);
+  const SETS = [places, ...CATS.map((c) => places.filter((p) => p.category === c)), [places[0]]].filter((s) => s.length);
+  const wrong = [];
+  let frames = 0;
+  const check = (what, f, w) => {
+    frames++;
+    if (Math.abs(placedAt(f, w) - drawnAt(f, w)) > 1e-6)
+      wrong.push(`${what} @${w}px: placed at ${placedAt(f, w).toFixed(2)}, drawn at ${drawnAt(f, w)}`);
+  };
+  // Widths as phones and columns really are, not round numbers.
+  for (const w of [...WIDTHS, 287.5, 357.33, 361, 412, 671.5, 863]) {
+    for (const set of SETS) {
+      for (const maxAspect of [1.0, 1.25, 1.7, 2.4]) {
+        check(`search, ${set.length} places`, fitFrame(set, {
+          minAspect: Math.min(maxAspect, 1.2), maxAspect, headroom: pinHeadroom(SEARCH_PIN_PX), side: 28, foot: 28, frameW: w,
+        }), w);
+      }
+    }
+    for (const p of places)
+      check(p.slug, fitFrameAround(p, places.slice(0, 4), {
+        maxAspect: 2, padding: 1.25, headroom: pinHeadroom(NEAR_PIN_PX), side: 25, foot: 25, frameW: w,
+      }), w);
+    let picker = stepFrame(fitFrame([places[0]], { minAspect: 1.6, maxAspect: 1.6 }), w);
+    check("the picker", picker, w);
+    for (const factor of [0.5, 0.5, 0.5, 0.5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) {
+      picker = zoomFrame(picker, factor);
+      check(`the picker after ×${factor}`, picker, w);
+    }
+    check("the picker, moved", centreFrame(picker, places[5]), w);
+  }
+  ok(`every map is drawn at the scale its pins are placed by (${frames} frames)`, wrong.length === 0,
+    `${wrong.length}: ${wrong.slice(0, 4).join("; ")}`);
+  const loose = fitFrame(places, { maxAspect: 1.7 });
+  ok("control: an area between two steps is not", Math.abs(placedAt(loose, 390) - drawnAt(loose, 390)) > 0.02);
+}
+
 console.log("\n── no points is a mistake, and it says so ──");
 {
   // Math.min(...[]) is Infinity and Math.max(...[]) is -Infinity, so this used
@@ -315,7 +368,7 @@ console.log("\n── there is room above the top pin for the pin ──");
   const SETS = [places, ...CATS.map((c) => places.filter((p) => p.category === c))].filter((s) => s.length);
   const want = pinHeadroom(SEARCH_PIN_PX);
 
-  let worstShort = 0, shortWhere = null, escaped = 0, worstGrowth = 1, growthWhere = null;
+  let worstShort = 0, shortWhere = null, escaped = 0;
   let bareShort = 0; // the same measurement with the fix removed
   for (const set of SETS) {
     for (const w of WIDTHS) {
@@ -330,9 +383,6 @@ console.log("\n── there is room above the top pin for the pin ──");
       // Making room must not push a place out of the picture, at either end.
       if (set.some((p) => { const q = project(f, p); return q.x < 0 || q.x > 1 || q.y < 0 || q.y > 1; })) escaped++;
       if (clearanceBottom(f, set, w) < -1e-6) escaped++;
-
-      const growth = f.hx / bare.hx;
-      if (growth > worstGrowth) { worstGrowth = growth; growthWhere = `${set.length} places @${w}px`; }
     }
   }
 
@@ -341,11 +391,6 @@ console.log("\n── there is room above the top pin for the pin ──");
   ok(`and without it the top pin is cut off (short by ${bareShort.toFixed(1)}px)`,
     bareShort > 5, `only ${bareShort.toFixed(1)}px — the guard may no longer be reachable`);
   ok("no place is pushed out of the frame to make the room", escaped === 0, `${escaped} frames`);
-  // The room is taken from the bottom margin before it is taken from the zoom,
-  // so the common case must cost no detail worth speaking of.
-  ok(`the view is barely widened for it (worst ×${worstGrowth.toFixed(3)})`,
-    worstGrowth < 1.25, `×${worstGrowth.toFixed(3)} at ${growthWhere}`);
-
   // Place pages: the subject is centred BECAUSE the page asks where it is, so
   // this is the one frame that may not slide to find its headroom.
   let offCentre = 0, pShort = 0;
@@ -416,7 +461,17 @@ console.log("\n── no pin stands on the frame's edge ──");
     const ys = set.map((p) => project(f, p).y * h);
     return { side: Math.min(Math.min(...xs), w - Math.max(...xs)), foot: h - Math.max(...ys) };
   };
-  let worstSide = Infinity, worstFoot = Infinity, where = "", bareSide = Infinity, bareFoot = Infinity, growth = 1;
+  // Whether the map one step closer would have held them all, with their room.
+  const closerHolds = (f, set, w) => {
+    const h = w / f.aspect;
+    const xs = set.map((p) => project(f, p).x * w), ys = set.map((p) => project(f, p).y * h);
+    const span = (v) => 2 * (Math.max(...v) - Math.min(...v));
+    return f.hx / 2 > M.MIN_HALF_SPAN &&
+      span(xs) < w - 2 * Math.min(sideWant, 0.3 * w) - 1 &&
+      span(ys) < h - Math.min(pinHeadroom(SEARCH_PIN_PX), 0.35 * h) - Math.min(footWant, 0.15 * h) - 1;
+  };
+  let worstSide = Infinity, worstFoot = Infinity, where = "", bareSide = Infinity, bareFoot = Infinity;
+  const tooFar = [];
   for (const set of SETS) {
     for (const w of WIDTHS) {
       for (const tall of [false, true]) {
@@ -430,16 +485,16 @@ console.log("\n── no pin stands on the frame's edge ──");
         worstFoot = Math.min(worstFoot, m.foot);
         bareSide = Math.min(bareSide, b.side);
         bareFoot = Math.min(bareFoot, b.foot);
-        growth = Math.max(growth, f.hx / bare.hx);
+        if (closerHolds(f, set, w)) tooFar.push(`${set.length} places @${w}px${tall ? " tall" : ""}`);
       }
     }
   }
   ok(`every search frame keeps ${sideWant}px beside its outermost places (worst ${worstSide.toFixed(1)}px)`,
     worstSide >= sideWant - 0.5, `${worstSide.toFixed(1)}px at ${where}`);
   ok(`and ${footWant}px under the lowest coordinate (worst ${worstFoot.toFixed(1)}px)`, worstFoot >= footWant - 0.5, `${worstFoot.toFixed(1)}px`);
-  ok(`without it a pin stands on the edge (side ${bareSide.toFixed(1)}px, foot ${bareFoot.toFixed(1)}px)`,
-    bareSide < sideWant - 5 && bareFoot < EDGE - 3);
-  ok(`the view is widened only modestly for it (worst ×${growth.toFixed(3)})`, growth < 1.6, `×${growth.toFixed(3)}`);
+  ok(`without it a pin hangs over the edge (side ${bareSide.toFixed(1)}px, foot ${bareFoot.toFixed(1)}px)`,
+    bareSide < sideWant - 5 && bareFoot < SEARCH_PIN_PX / 2);
+  ok("and no view is a step wider than its pins and their room need", tooFar.length === 0, tooFar.slice(0, 5).join(", "));
 
   // The place page: the subject stays dead centre while its neighbours get the room.
   let pSide = Infinity, off = 0;

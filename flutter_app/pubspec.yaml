@@ -64,8 +64,7 @@ flutter:
           weight: 700
   assets:
     - assets/art/
-    - assets/art/category/
-    - assets/art/place/
+    - assets/art/drawing/
     - assets/art/mark/
     - assets/art/cat-icon/
     - assets/art/icon/

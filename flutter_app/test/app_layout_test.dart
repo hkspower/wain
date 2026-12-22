@@ -1,6 +1,6 @@
 // The app's layout as the owner chose it on 22 December: places higher in
-// Explore, the pictures up to the top edge, and the back button on a place's
-// picture. In real type — the test font's square glyphs measure rows longer.
+// Explore, the pictures up to the top edge, and the back button on the box at
+// the top of a place. In real type — the test font's square glyphs measure rows longer.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +10,7 @@ import 'package:wain/theme/colors.dart';
 import 'package:wain/widgets/art.dart';
 import 'package:wain/widgets/category_chip.dart';
 import 'package:wain/widgets/place_card.dart';
+import 'package:wain/widgets/place_header.dart';
 import 'package:wain/widgets/svg.dart';
 
 import 'app_smoke_test.dart' show pumpAt;
@@ -132,17 +133,20 @@ void main() {
     expect(inks, {WainColors.sea700});
   });
 
-  testWidgets('a place: back sits on the picture, clear of the rating, and on '
-      'a band once the picture has gone', (t) async {
+  testWidgets('a place: back sits on its header, clear of the name, and on '
+      'a band once the header has gone', (t) async {
     await open(t, '/places/kuwait-towers');
     final back = find.byKey(const ValueKey('back-fab'));
-    final picture = t.getRect(find.byType(PlaceHero));
-    expect(picture.contains(t.getRect(back).topLeft), isTrue);
-    expect(picture.contains(t.getRect(back).bottomRight), isTrue);
-    expect(
-      t.getRect(back).overlaps(t.getRect(find.text('٤٫٧').first)),
-      isFalse,
-    );
+    final header = t.getRect(find.byType(PlaceHeader));
+    expect(header.contains(t.getRect(back).topLeft), isTrue);
+    expect(header.contains(t.getRect(back).bottomRight), isTrue);
+    for (final words in ['أبراج الكويت', '٤٫٧']) {
+      expect(
+        t.getRect(back).overlaps(t.getRect(find.text(words).first)),
+        isFalse,
+        reason: words,
+      );
+    }
     expect(_shown(t, 'back-band'), 0);
     await t.drag(find.byType(ListView).first, const Offset(0, -500));
     await t.pump(const Duration(milliseconds: 300));

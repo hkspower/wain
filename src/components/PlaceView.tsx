@@ -14,23 +14,34 @@ import {
   IconClock,
   IconOpen,
   IconPinSolid,
+  IconSend,
   IconStar,
   IconSparkle,
 } from "@/components/icons";
-import { IconCoins, IconSun } from "@/components/icons-rare";
+import { IconSun } from "@/components/icons-rare";
 // place-kit, never places: this is a client component, and importing the
 // catalogue here would ship all 52 records to every place page. See the header
 // of place-kit.ts. The Place TYPE is erased at compile time, so it is free.
-import { getCategory, toArabicDigits, toArabicNumber } from "@/lib/place-kit";
+import { getCategory, toArabicNumber } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import { PRICE_LABEL, SETTING_LABEL } from "@/lib/place-words";
 import { directionsLink } from "@/lib/directions";
 
-const SETTING_TONE = {
-  indoor: "bg-sea-50 text-sea-700",
-  outdoor: "bg-palm-500/12 text-palm-700",
-  mixed: "bg-sand-100 text-sand-800",
-} as const;
+/** A chip on the dark header: the facts that decide an outing, in words. */
+const CHIP = "flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-xs font-semibold text-white";
+
+/** One line of «when to go»: what it is at the start, the answer at the end. */
+function Fact({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 py-2.5 text-sm sm:items-center">
+      <dt className="flex shrink-0 items-center gap-2 font-semibold text-ink-900">
+        {icon}
+        {name}
+      </dt>
+      <dd className="min-w-0 flex-1 text-end text-ink-600">{children}</dd>
+    </div>
+  );
+}
 
 /**
  * Everything on a place page that an admin can change.
@@ -43,14 +54,11 @@ const SETTING_TONE = {
  * the old text still there, until somebody redeployed the site. The one page
  * about a place was the last place to hear about it.
  *
- * What does NOT move here is anything the reader sees before they read: the
- * hero photograph or drawing, and the row of related cards. Both arrive as
- * `art` and `related` — nodes the server already rendered — because they are
- * chosen by slug and category rather than typed by an admin, and because
- * `PlaceArt` and `CategoryArt` are 19KB of source between them. Rendering them
- * here would ship every drawing in the catalogue to every visitor for a
- * feature about editing text. Passed as props they cost nothing: React sends
- * the finished markup, not the code that made it.
+ * What does NOT move here is the picture (a photograph or the place's drawing)
+ * and the row of related cards. Both arrive as `art` and `related` — nodes the
+ * server already rendered — because they are chosen by slug and category rather
+ * than typed by an admin. Passed as props they cost nothing: React sends the
+ * finished markup, not the code that made it.
  */
 export default function PlaceView({
   place,
@@ -62,21 +70,14 @@ export default function PlaceView({
   relatedPlaces,
 }: {
   place: Place;
-  /**
-   * The hero's gradient, computed on the server by `placeGradient`.
-   *
-   * Passed rather than derived: it is `GRADIENT_DIRECTION[variant] +
-   * HERO_GRADIENT[category]`, and both tables live beside the catalogue. It is
-   * decoration keyed to the slug, so a category edited after the build keeps
-   * the old gradient until the next deploy — which is invisible next to the
-   * text being right.
-   */
+  /** The header's navy, computed on the server by `placeGradient`: its
+   *  direction is keyed to the slug. */
   heroClass: string;
   /**
-   * What the hero holds, which decides its shape: a drawing is a band cut from
-   * a 400×160 scene (see the ratio note below), a picture is shown whole at
-   * 3:2 — a photograph, or a landmark's generated picture (the owner's pick on
-   * the 3 October canvas: nothing of the building cut away).
+   * What the header holds, which decides its shape: the place's drawing stands
+   * beside its name, and a picture — a photograph, or a landmark's generated
+   * one — is shown whole at 3:2 (the owner's pick on the 3 October canvas:
+   * nothing of the building cut away).
    */
   heroKind: "picture" | "drawing";
   /** Hero photograph or drawing, rendered on the server. */
@@ -89,6 +90,78 @@ export default function PlaceView({
   relatedPlaces: Place[];
 }) {
   const category = getCategory(place.category);
+  // A long name comes down a step, or it is three lines beside the drawing.
+  const long = place.nameAr.length > 18;
+
+  const name = (
+    <>
+      <BusinessBrand place={place} />
+      <h1
+        className={`text-balance font-display font-bold ${
+          long ? "text-2xl sm:text-4xl" : "text-4xl sm:text-5xl"
+        }`}
+      >
+        {place.nameAr}
+      </h1>
+      <p className="mt-0.5 text-sm text-sea-200 sm:text-base">
+        <span lang="en" dir="ltr">
+          {place.name}
+        </span>
+      </p>
+      <p className="mt-2 flex items-center gap-1.5 text-sm text-sea-100">
+        <IconPinSolid className="size-4 shrink-0 text-sea-300" />
+        {place.areaAr}
+      </p>
+    </>
+  );
+
+  // The two things to do about a place, where its name is: how to get there
+  // (22 December, on request: the only link was a screen and a half down) and
+  // sending it to the group, whose panel is further down.
+  const actions = (
+    <>
+      <ul role="list" className="flex flex-wrap gap-1.5">
+        {place.rating !== undefined && (
+          <li className={CHIP}>
+            <span role="img" aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`} className="flex items-center gap-1">
+              <IconStar className="size-3.5 text-sun-400" />
+              {toArabicNumber(place.rating)}
+            </span>
+          </li>
+        )}
+        {category && <li className={CHIP}>{category.ar}</li>}
+        <li className={CHIP}>
+          <span className="sr-only">مستوى الأسعار: </span>
+          {PRICE_LABEL[place.priceLevel]}
+        </li>
+        <li className={CHIP}>{SETTING_LABEL[place.setting]}</li>
+        {/* Only ever the positive. An absent flag means «we do not know»,
+            not «no» — see `shisha` in lib/places — so there is nothing to
+            render for the places without one. */}
+        {place.shisha && <li className={CHIP}>فيه شيشة</li>}
+      </ul>
+      <div className="mt-3.5 flex gap-2 sm:mt-0 sm:shrink-0">
+        <a
+          href={directionsLink(place)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-top-directions=""
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-sea-800 transition hover:bg-sea-50 sm:flex-none sm:px-6"
+        >
+          <IconOpen className="size-4" aria-hidden="true" />
+          الاتجاهات
+        </a>
+        <a
+          href="#share"
+          data-top-share=""
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/40 bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/20 sm:flex-none sm:px-6"
+        >
+          <IconSend className="size-4" aria-hidden="true" />
+          رسّلها للربع
+        </a>
+      </div>
+    </>
+  );
 
   return (
     <div className="mx-auto max-w-4xl gutter py-2 sm:py-3">
@@ -98,113 +171,53 @@ export default function PlaceView({
           /explore for a place opened from a link, which is where the crumb
           went, and «رجوع للاستكشاف» is still at the foot of the page. */}
 
-      {/* Hero */}
-      <div
-        // The ASPECT RATIO is load-bearing, not the height, and that is the
-        // whole lesson here. The art is a 400×160 viewBox drawn with
-        // preserveAspectRatio="slice", so a W×H band shows 400·H/W units of
-        // the drawing — the ratio alone decides how much survives. The
-        // drawings need about 103 units; 18/5 gives 111 at every width.
-        //
-        // It used to be `h-28 sm:h-40` full-width. At 864×160 — 5.4:1 — that
-        // showed 74 units, so every desktop hero was cropped through the
-        // buildings and their ground line. A breakpointed height cannot fix
-        // it: the first attempt here was `max-w-xl` plus `h-28 sm:h-40`, which
-        // left a window between 596px and 639px where the band was already
-        // 576 wide but still 112 tall — 78 units, worse than the bug. One
-        // ratio has no cliffs to miss.
-        //
-        // No mx-auto: centring left the band floating mid-column while the
-        // name, chips and description below are flush to the start edge, so it
-        // lined up with nothing. A block with max-width and no auto margins
-        // sits at the start, which in RTL is the right — the heading's edge.
-        //
-        // A picture is not a band: 18/5 kept 42% of a 3:2 picture's height,
-        // which on a tower is the middle of the shaft. It is shown whole, and
-        // max-w-xl keeps it to 576×384 on a computer.
-        data-place-hero
-        data-hero-kind={heroKind}
-        className={`relative flex ${heroKind === "picture" ? "aspect-[3/2]" : "aspect-[18/5]"} w-full max-w-xl items-center justify-center overflow-hidden rounded-2xl shadow-lg ${heroClass}`}
+      {/* The header: the place's drawing or picture, its name, the facts that
+          decide an outing and the two things to do about it, in one box (the
+          owner's pick, 22 December). It was a band of picture with all of that
+          loose under it, and on a computer a third of the row stood empty.
+
+          --d is the drawing's size. Its ground is at 40 of its 48 units, so
+          the box is pulled down by the last sixth: the ground is then the line
+          between the two halves, and a sea below it has room. */}
+      <header
+        data-place-header=""
+        className={`relative overflow-hidden rounded-3xl text-white [--d:clamp(6.5rem,34vw,8.25rem)] sm:[--d:13rem] ${heroClass}`}
       >
-        {art}
-        {place.rating !== undefined && (
-          <span
-            // text-xs, one size up from PlaceCard/MapPin's text-2xs badge —
-            // this hero is a 18/5 band up to 576px wide, not a thumbnail, so
-            // the larger badge reads at the same relative scale. See
-            // PlaceCard.tsx.
-            className="absolute start-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-xs font-semibold text-ink-800 shadow-sm backdrop-blur"
-            role="img"
-            aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`}
-          >
-            <IconStar className="size-4 text-sun-500" />
-            {toArabicNumber(place.rating)}
-          </span>
+        {heroKind === "picture" ? (
+          // A picture is not cut and not written on: whole at 3:2, over the
+          // name on a phone and beside it on a computer.
+          <div className="sm:flex sm:flex-row-reverse sm:items-start">
+            <div data-place-hero="" data-hero-kind="picture" className="relative aspect-[3/2] w-full overflow-hidden sm:w-1/2 sm:shrink-0">
+              {art}
+            </div>
+            <div className="p-4 sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-4 sm:self-center sm:p-7">
+              <div className="mb-3.5 sm:mb-0">{name}</div>
+              {actions}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="relative flex min-h-[calc(var(--d)*5/6+1rem)] items-end p-4 pe-[calc(var(--d)+1.5rem)] sm:p-7 sm:pe-[calc(var(--d)+5rem)] sm:pb-5">
+              <div className="min-w-0">{name}</div>
+              <div
+                data-place-hero=""
+                data-hero-kind="drawing"
+                className="absolute end-3.5 bottom-[calc(var(--d)/-6)] size-(--d) sm:end-14"
+              >
+                {art}
+              </div>
+            </div>
+            <div className="relative px-4 pb-4 pt-[calc(var(--d)/6+0.125rem)] sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-7 sm:pb-6">
+              {actions}
+            </div>
+          </>
         )}
-      </div>
+      </header>
       {credit}
 
-      {/* Header */}
-      <div className="mt-3 flex items-start gap-2.5">
-        <BusinessBrand place={place} />
-        <div className="min-w-0">
-          <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
-            {place.nameAr}
-          </h1>
-          <p className="mt-0.5 text-sm text-ink-500">
-            <span lang="en" dir="ltr">
-              {place.name}
-            </span>
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {category && (
-              <span className="rounded-full bg-sea-50 px-3 py-1.5 text-sm font-semibold text-sea-700">
-                {category.ar}
-              </span>
-            )}
-            <span
-              className="flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1.5 text-sm font-semibold text-sand-800"
-              role="img"
-              aria-label={`مستوى السعر ${toArabicDigits(place.priceLevel)} من ٣، د.ك`}
-            >
-              <span className="flex gap-0.5" aria-hidden="true">
-                {[1, 2, 3].map((i) => (
-                  <span
-                    key={i}
-                    className={`size-1.5 rounded-full ${
-                      i <= place.priceLevel ? "bg-sand-700" : "bg-sand-300"
-                    }`}
-                  />
-                ))}
-              </span>
-              د.ك
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-500">
-        <IconPinSolid className="size-4 text-coral-600" />
-        {place.areaAr}، الكويت
-      </p>
-
-      {/* Where it is, then how to get there. The only directions link was in
-          the map's footer, at 1346px on a 390 phone — a screen and a half
-          under the name (22 December, on request). The map keeps its own. */}
-      <a
-        href={directionsLink(place)}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-top-directions=""
-        className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sea-700"
-      >
-        <IconOpen className="size-4" aria-hidden="true" />
-        الاتجاهات
-      </a>
-
       {/* Above the description, because for an invited visitor this is why
-          they opened the page at all — and below the name and area, so they
-          can see what they have been invited to before being told when. */}
+          they opened the page at all — and below the header, so they can see
+          what they have been invited to before being told when. */}
       <InviteBanner place={place} />
 
       {/* The cap stays in ch, not in the .measure class — that one styles a
@@ -216,21 +229,24 @@ export default function PlaceView({
           width of a zero, and Arabic does not average one zero per character,
           so the two numbers move apart: 46ch measured 71 characters before and
           71 after. */}
-      <p className="mt-3 max-w-[46ch] text-base text-ink-600">{place.descriptionAr}</p>
+      <p className="mt-4 max-w-[46ch] text-base text-ink-600">{place.descriptionAr}</p>
 
-      <BusinessBio place={place} />
-      <BusinessContact place={place} />
-      <BusinessProducts place={place} />
-      <OrderPanel place={place} />
-      <QueuePanel place={place} />
-      <ShareHangout place={place} id="share" />
-      <BusinessGallery place={place} />
-
-      {/* Details */}
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      {/* When to go and what is there, before the panels: both decide the
+          outing. Price, setting and shisha are chips in the header now. */}
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <dl className="divide-y divide-line rounded-2xl border border-line bg-white px-3 py-0.5 shadow-xs sm:grid">
+          <Fact icon={<IconClock className="size-5 text-sea-600" />} name="أحسن وقت">
+            {place.bestTimeAr}
+          </Fact>
+          {/* Kuwait's weather decides most outings for a third of the year, so
+              it belongs on the page and not only in the search index. */}
+          <Fact icon={<IconSun className="size-5 text-sea-600" />} name="الموسم">
+            {place.seasonAr}
+          </Fact>
+        </dl>
         <div className="rounded-2xl border border-line bg-white p-3 shadow-xs">
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-900">
-            <IconSparkle className="size-5 text-sun-600" />
+            <IconSparkle className="size-5 text-sea-600" />
             أبرز ما فيه
           </h2>
           <ul role="list" className="mt-2 space-y-1.5">
@@ -242,45 +258,15 @@ export default function PlaceView({
             ))}
           </ul>
         </div>
-
-        <div className="rounded-2xl border border-line bg-white p-3 shadow-xs">
-          <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-900">
-            <IconClock className="size-5 text-sea-600" />
-            أحسن وقت للزيارة
-          </h2>
-          <p className="mt-1.5 text-sm text-ink-600">{place.bestTimeAr}</p>
-
-          <h2 className="mt-4 flex items-center gap-2 font-display text-base font-semibold text-ink-900">
-            <IconCoins className="size-5 text-sand-600" />
-            مستوى الأسعار
-          </h2>
-          <p className="mt-1.5 text-sm text-ink-600">{PRICE_LABEL[place.priceLevel]}</p>
-
-          {/* Kuwait's weather decides most outings for a third of the year, so
-              it belongs on the page and not only in the search index. */}
-          <h2 className="mt-4 flex items-center gap-2 font-display text-base font-semibold text-ink-900">
-            <IconSun className="size-5 text-sun-600" />
-            الجو والموسم
-          </h2>
-          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-ink-600">
-            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${SETTING_TONE[place.setting]}`}>
-              {SETTING_LABEL[place.setting]}
-            </span>
-            {place.seasonAr}
-          </p>
-
-          {/* Only ever the positive. An absent flag means «we do not know»,
-              not «no» — see `shisha` in lib/places — so there is nothing to
-              render for the places without one. */}
-          {place.shisha && (
-            <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-600">
-              <span className="rounded-full bg-palm-500/12 px-2.5 py-1 text-xs font-semibold text-palm-700">
-                فيه شيشة
-              </span>
-            </p>
-          )}
-        </div>
       </div>
+
+      <BusinessBio place={place} />
+      <BusinessContact place={place} />
+      <BusinessProducts place={place} />
+      <OrderPanel place={place} />
+      <QueuePanel place={place} />
+      <ShareHangout place={place} id="share" />
+      <BusinessGallery place={place} />
 
       <PlaceMap place={place} related={relatedPlaces} />
 

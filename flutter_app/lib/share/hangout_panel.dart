@@ -605,19 +605,22 @@ class _PlanLine extends StatelessWidget {
               ),
             ),
           ),
-          Semantics(
-            button: true,
-            expanded: open,
-            child: TextButton(
-              key: const ValueKey('hangout-change'),
-              onPressed: onToggle,
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              child: Text(
-                open ? 'تمام' : 'غيّر',
-                style: wainText(
-                  WainText.sm,
-                  weight: FontWeight.w600,
-                  color: WainColors.sea700,
+          // Merged, or «open» is said of the panel around it: a TextButton is
+          // already a stop of its own.
+          MergeSemantics(
+            child: Semantics(
+              expanded: open,
+              child: TextButton(
+                key: const ValueKey('hangout-change'),
+                onPressed: onToggle,
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(
+                  open ? 'تمام' : 'غيّر',
+                  style: wainText(
+                    WainText.sm,
+                    weight: FontWeight.w600,
+                    color: WainColors.sea700,
+                  ),
                 ),
               ),
             ),

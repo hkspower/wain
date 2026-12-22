@@ -19,6 +19,8 @@ import { chromium } from 'playwright';
  *      name, her actions in one row, a miss said once, both choices on
  *      /find's first screen, and a true third card on /about.
  *   5. The sun is one round button you can feel (asked the same day).
+ *   7. One colour for every place (22 December).
+ *   8. The place page's header, and the faults found under it (the same day).
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -308,6 +310,62 @@ console.log('\n── 7. one colour for every place (22 December: «remove rainb
     await ctx.close();
   }
   ok('and every place page the same ground', grounds.size === 1 && ![...grounds][0].match(/^$/), [...grounds].join(' | '));
+}
+
+console.log('\n── 8. the place page: its header, and nothing squashed, cut or missing under it ──');
+for (const width of [390, 1280]) {
+  const { ctx, p } = await open('/places/souq-al-mubarakiya/', { width, height: width < 600 ? 844 : 800 });
+  const r = await p.evaluate(() => {
+    const box = (e) => { const b = e?.getBoundingClientRect(); return b && { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), h: Math.round(b.height), w: Math.round(b.width) }; };
+    const btn = (t) => [...document.querySelectorAll('main button')].find((b) => b.textContent.trim() === t);
+    const header = document.querySelector('[data-place-header]');
+    const grid = document.querySelector('[data-similar]');
+    return {
+      header: box(header),
+      inHeader: ['h1', '[data-top-directions]', '[data-top-share]', '[data-place-hero]'].every((q) => header?.querySelector(q)),
+      chips: [...(header?.querySelectorAll('li') ?? [])].map((c) => c.textContent.trim()),
+      go: box(document.querySelector('[data-top-directions]')), send: box(document.querySelector('[data-top-share]')),
+      facts: [...document.querySelectorAll('main dt')].map((d) => d.textContent.trim()),
+      panel: box(btn('رسّلها')),
+      voice: [...(document.querySelector('[data-place-voice]')?.querySelectorAll('button') ?? [])].map((b) => Math.round(b.getBoundingClientRect().height)),
+      cards: grid ? [...grid.children].map(box) : [],
+      map: box(document.querySelector('[data-map-frame]')),
+    };
+  });
+  ok(`${width}: name, drawing and both buttons are in one box`, r.inHeader && r.header.bottom < (width < 600 ? 420 : 480), JSON.stringify(r.header));
+  ok(`${width}: its facts are said in words`, ['تسوّق', 'مستوى الأسعار: اقتصادي', 'داخلي وبرا', 'فيه شيشة'].every((t) => r.chips.includes(t)), r.chips.join(' | '));
+  ok(`${width}: the two buttons are a pair, 48px tall`, r.go?.top === r.send?.top && r.go?.h === 48 && r.send?.h === 48, JSON.stringify([r.go, r.send]));
+  ok(`${width}: when to go is under them`, r.facts.join() === 'أحسن وقت,الموسم', r.facts.join());
+  ok(`${width}: the share panel's button is a button, not a sliver`, r.panel?.h >= 40, JSON.stringify(r.panel));
+  ok(`${width}: the two voice buttons are one height`, r.voice.length >= 2 && Math.max(...r.voice) - Math.min(...r.voice) <= 1 && Math.min(...r.voice) >= 40, r.voice.join());
+  // Every row of the grid is full: as many cards as columns, twice or once.
+  const rows = Object.values(Object.groupBy(r.cards, (c) => c.top)).map((c) => c.length);
+  const cols = r.cards.length ? Math.round((r.header.w + 8) / (r.cards[0].w + 8)) : 0;
+  ok(`${width}: «أماكن مشابهة» leaves no hole`, rows.length > 0 && rows.every((n) => n === cols), `rows of ${rows.join(', ')} in ${cols} columns`);
+  if (width > 600) ok('1280: the map leaves room for the page', r.map?.h <= 0.62 * 800, `${r.map?.h}px of 800`);
+  await ctx.close();
+}
+// Where it did happen: a long category beside a distance on a computer, and
+// the longest area beside one on the narrowest phone.
+for (const [slug, width] of [['al-shaheed-park', 1280], ['al-fanar-mall', 320]]) {
+  const { ctx, p } = await open(`/places/${slug}/`, { width, height: 800 });
+  const areas = await p.evaluate(() => [...document.querySelectorAll('main section:last-of-type a.card-defer .truncate')].map((e) => [e.textContent, e.scrollWidth > e.clientWidth]));
+  ok(`${width}: no similar place's area is cut short`, areas.length >= 3 && areas.every(([, cut]) => !cut), JSON.stringify(areas));
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open('/places/souq-al-mubarakiya/');
+  await p.locator('[data-top-share]').tap({ timeout: 4000 }).catch(() => {});
+  await p.waitForTimeout(900);
+  const top = await one(p, '#share', (e) => Math.round(e.getBoundingClientRect().top));
+  ok('«رسّلها للربع» brings the panel up', top !== null && top >= 0 && top < 420, String(top));
+  // An approximate pin's edge is dashed, and the pin's own blue does not show
+  // through the gaps.
+  const pin = await one(p, '[data-map-frame] [data-approx] a', (a) => ({ edge: getComputedStyle(a).borderTopStyle, clip: getComputedStyle(a).backgroundClip }));
+  ok('an approximate pin is a disc with a dashed edge, not a cog', pin?.edge === 'dashed' && pin.clip === 'padding-box', JSON.stringify(pin));
+  // The placeholder stands where the page's own pin does.
+  ok('nothing is left under the page\'s own pin', (await p.locator('[data-map-frame] > span:has-text("الخريطة")').count()) === 0);
+  await ctx.close();
 }
 
 await browser.close();

@@ -111,7 +111,7 @@ for (const s of SCREENS) {
     await pp.waitForTimeout(300);
   }
   if (s.id === 'place') {
-    // Scroll to the detail panels — highlights, best time, and الجو والموسم.
+    // Scroll to the detail panels — when to go, and what is there.
     // The hero art is already on the cover and across the explore grid; what
     // has never been in the deck is the part that answers "should I go now".
     // behavior:'instant' matters — the site sets scroll-behavior:smooth, so a
@@ -188,7 +188,7 @@ const CAPTIONS = {
   home:    ['الرئيسية', 'قرص «إلى وين؟» يقترح أماكن قريبة بضغطة وحدة'],
   explore: ['استكشف', 'كل الأماكن، مرتّبة بالتصنيف ولون لكل فئة'],
   search:  ['البحث والخريطة', 'نتائج فورية بلون التصنيف — والخريطة فوقها على نفس الشاشة'],
-  place:   ['صفحة المكان', 'أبرز ما فيه، أحسن وقت، والجو والموسم'],
+  place:   ['صفحة المكان', 'أحسن وقت، والموسم، وأبرز ما فيه'],
   place2:  ['مكان ثاني', 'نفس التصميم بلون التصنيف — حدائق وشواطئ'],
   add:     ['سجّل نشاطك', 'تسجيل مجاني لأي نشاط في الكويت'],
   about:   ['عن وين', 'الفكرة والفريق'],

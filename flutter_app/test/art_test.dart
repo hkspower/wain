@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wain/data/categories.g.dart';
 import 'package:wain/data/places.g.dart';
 import 'package:wain/theme/art_index.g.dart';
+import 'package:wain/widgets/art.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -39,15 +40,9 @@ void main() {
     }
   });
 
-  test('every category resolves all four hero variants, every place its mark or its category icon', () {
+  test('every category has its icon, and every place its own drawing twice: on '
+      'its tile and at the top of its page', () {
     for (final c in kCategories) {
-      for (var v = 0; v < 4; v++) {
-        expect(
-          File('assets/art/category/${c.id}-$v.svg').existsSync(),
-          isTrue,
-          reason: '${c.id}-$v',
-        );
-      }
       expect(
         File('assets/art/cat-icon/${c.icon}.svg').existsSync(),
         isTrue,
@@ -55,22 +50,19 @@ void main() {
       );
     }
     for (final p in kPlaces) {
-      if (kPlaceMarkSlugs.contains(p.slug)) {
-        expect(
-          File('assets/art/mark/${p.slug}.svg').existsSync(),
-          isTrue,
-          reason: p.slug,
-        );
-      }
-      if (kPlaceArtSlugs.contains(p.slug)) {
-        expect(
-          File('assets/art/place/${p.slug}.svg').existsSync(),
-          isTrue,
-          reason: p.slug,
-        );
-      }
+      expect(kPlaceMarkSlugs, contains(p.slug));
+      expect(File('assets/art/mark/${p.slug}.svg').existsSync(), isTrue);
+      // As wide as PlaceDrawing takes it to be, or it is drawn off its place.
+      const reach = PlaceDrawing.reach;
+      expect(
+        File('assets/art/drawing/${p.slug}.svg').readAsStringSync(),
+        contains(
+          'viewBox="${-reach.toInt()} 0 ${(2 * reach + 48).toInt()} 48"',
+        ),
+        reason: p.slug,
+      );
     }
-    for (final s in kPlaceArtSlugs) {
+    for (final s in kPlaceMarkSlugs) {
       expect(
         kPlaces.any((p) => p.slug == s),
         isTrue,

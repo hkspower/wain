@@ -167,8 +167,9 @@ export default function PlaceCard({
               area into an ellipsis. Nothing is lost that the card does not
               already say — the mark on the band is the kind of place it is,
               and /explore filters by it. It comes back at sm, where the row
-              has the width for it. */}
-          {category && (
+              has the width for it — but not beside a distance: «أماكن مشابهة»
+              are the page's own kind, and the two together cut the area short. */}
+          {category && awayKm === undefined && (
             <span className="hidden rounded-full bg-sea-50 px-2 py-0.5 font-semibold text-sea-700 sm:inline-block">
               {category.ar}
             </span>
@@ -185,7 +186,9 @@ export default function PlaceCard({
               {distanceAr(awayKm, place.coordsUnverified)}
             </span>
           )}
-          <IconGo className="ms-auto size-3.5 shrink-0 text-sand-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-sea-600" />
+          {/* On the narrowest phones a distance needs this arrow's room, or the
+              area beside it is cut. */}
+          <IconGo className={`ms-auto size-3.5 shrink-0 text-sand-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-sea-600 ${awayKm === undefined ? "" : "max-[360px]:hidden"}`} />
         </div>
       </div>
     </Link>

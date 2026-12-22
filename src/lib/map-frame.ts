@@ -34,6 +34,36 @@ export const invMercY = (y: number) => deg(2 * Math.atan(Math.exp(y)) - Math.PI 
  */
 export const MIN_HALF_SPAN = 0.00012;
 
+/**
+ * The half-span of a frame `frameW` pixels wide at the whole zoom step that
+ * still shows `hx`: the world is 256px round at step 0 and doubles each step.
+ *
+ * The embed is a map of its own that zooms in whole steps, as Leaflet's do
+ * unless told otherwise. Handed an area between two steps it shows the wider
+ * one, with our pins placed for the narrower: right in the middle, and further
+ * out than their places everywhere else. On a stand-in that behaves so, a
+ * search for «قهوة» had a pin 900m off on a phone and 2.8km on a computer (22
+ * December). Nobody had looked, because OpenStreetMap cannot be opened from
+ * where this is written; asking only for whole steps is right whichever way it
+ * zooms. 0 until the frame is measured, and then there is no map to be wrong.
+ */
+export function wholeStep(hx: number, frameW: number): number {
+  if (frameW <= 0) return hx;
+  const world = (frameW * Math.PI) / 256;
+  return world / 2 ** Math.floor(Math.log2(world / hx) + 1e-9);
+}
+
+/**
+ * The area to ask the embed for: the frame's, less a hair. The frame has a
+ * border and the embed is drawn inside it, 2px short, and an area 2px too wide
+ * for a step is drawn at the step below it.
+ */
+const ASK = 0.985;
+export const bboxOf = (cx: number, cy: number, hx: number, hy: number): string =>
+  [
+    deg(cx - hx * ASK), invMercY(cy - hy * ASK), deg(cx + hx * ASK), invMercY(cy + hy * ASK),
+  ].join(",");
+
 export interface MapFrame {
   /** Centre, in projected units. */
   cx: number;
@@ -145,8 +175,11 @@ export function fitFrame(
       : // One point, or several at the same spot: no shape to read.
         Math.min(Math.max(1.5, minAspect), maxAspect);
 
-  let hx = Math.max(spanX * padding, MIN_HALF_SPAN);
-  let hy = Math.max(spanY * padding, MIN_HALF_SPAN / aspect);
+  // With the margins given in pixels the padding would be room twice over, and
+  // it can cost a whole step.
+  const pad = frameW > 0 && side > 0 ? 1 : padding;
+  let hx = Math.max(spanX * pad, MIN_HALF_SPAN);
+  let hy = Math.max(spanY * pad, MIN_HALF_SPAN / aspect);
   if (hx / hy < aspect) hx = hy * aspect;
   else hy = hx / aspect;
 
@@ -171,11 +204,8 @@ export function fitFrame(
   let cyFrame = cy;
   if (frameW > 0) {
     const t = headroom > 0 ? Math.min(headroom / (frameW / aspect), MAX_HEADROOM) : 0;
-    const needed = spanY / (1 - t - ft);
-    if (needed > hy) {
-      hy = needed;
-      hx = hy * aspect;
-    }
+    hx = wholeStep(Math.max(hx, (spanY / (1 - t - ft)) * aspect), frameW);
+    hy = hx / aspect;
     // Room above is slack + shift, below is slack − shift. Take the shift
     // nearest zero that leaves both enough: north for the pins' heads, and
     // south too now that the foot is pixels and may want more than the top.
@@ -183,14 +213,9 @@ export function fitFrame(
     cyFrame = cy + Math.min(Math.max(0, 2 * t * hy - slack), slack - 2 * ft * hy);
   }
 
-  const west = deg(cx - hx);
-  const east = deg(cx + hx);
-  const south = invMercY(cyFrame - hy);
-  const north = invMercY(cyFrame + hy);
-
   return {
     cx, cy: cyFrame, hx, hy, aspect,
-    bbox: [west, south, east, north].join(","),
+    bbox: bboxOf(cx, cyFrame, hx, hy),
     centre: { lat: invMercY(cyFrame), lng: deg(cx) },
   };
 }

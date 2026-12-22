@@ -77,11 +77,10 @@ if (!preview) {
   }
   for (const slug of SLOTS) {
     const { ctx, p, pictures } = await open(`/places/${slug}/`);
-    const hero = await one(p, '[data-place-hero]', (e) => {
-      const b = e.getBoundingClientRect();
-      return { kind: e.getAttribute('data-hero-kind'), ratio: b.width / b.height };
-    });
-    ok(`${slug}: the page top is still its drawing, at 18:5`, hero?.kind === 'drawing' && Math.abs(hero.ratio - 3.6) < 0.02, JSON.stringify(hero));
+    const hero = await one(p, '[data-place-hero]', (e) => ({
+      kind: e.getAttribute('data-hero-kind'), of: e.querySelector('svg')?.getAttribute('data-drawing'),
+    }));
+    ok(`${slug}: the page top is still its own drawing`, hero?.kind === 'drawing' && hero.of === slug, JSON.stringify(hero));
     ok(`${slug}: no tag, no picture file`, (await p.locator('[data-illustrative]').count()) === 0 && pictures.length === 0, pictures.slice(0, 2).join(' '));
     await ctx.close();
   }
@@ -353,7 +352,7 @@ console.log('\n── the cards: the picture in the band the icon sat in ──'
 {
   const { ctx, p } = await open('/places/liberation-tower/');
   const similar = await p.locator('section:has(h2:text("أماكن مشابهة")) [data-card-band]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card-band')));
-  ok('«أماكن مشابهة» on a landmark\'s page shows the pictures too', similar.length === 3 && similar.every((b) => b === 'picture'), JSON.stringify(similar));
+  ok('«أماكن مشابهة» on a landmark\'s page shows the pictures too', similar.length === 4 && similar.every((b) => b === 'picture'), JSON.stringify(similar));
   await ctx.close();
 }
 {

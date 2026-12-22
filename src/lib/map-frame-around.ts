@@ -1,5 +1,5 @@
 import {
-  MAX_HEADROOM, MIN_HALF_SPAN, deg, invMercY, mercY, pixelMargins, rad,
+  MAX_HEADROOM, MIN_HALF_SPAN, bboxOf, mercY, pixelMargins, rad, wholeStep,
   type LatLng, type MapFrame,
 } from "@/lib/map-frame";
 
@@ -41,8 +41,10 @@ export function fitFrameAround(
       ? Math.min(Math.max(spanX / spanY, minAspect), maxAspect)
       : Math.min(Math.max(1.5, minAspect), maxAspect);
 
-  let hx = Math.max(spanX * padding, MIN_HALF_SPAN);
-  let hy = Math.max(spanY * padding, MIN_HALF_SPAN / aspect);
+  // The padding only where no pixel margin is asked for: see fitFrame.
+  const pad = frameW > 0 && side > 0 ? 1 : padding;
+  let hx = Math.max(spanX * pad, MIN_HALF_SPAN);
+  let hy = Math.max(spanY * pad, MIN_HALF_SPAN / aspect);
   if (hx / hy < aspect) hx = hy * aspect;
   else hy = hx / aspect;
 
@@ -64,10 +66,12 @@ export function fitFrameAround(
       hx = hy * aspect;
     }
   }
+  hx = wholeStep(hx, frameW);
+  hy = hx / aspect;
 
   return {
     cx, cy, hx, hy, aspect,
-    bbox: [deg(cx - hx), invMercY(cy - hy), deg(cx + hx), invMercY(cy + hy)].join(","),
+    bbox: bboxOf(cx, cy, hx, hy),
     centre: { lat: subject.lat, lng: subject.lng },
   };
 }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 /**
@@ -286,6 +287,66 @@ console.log('\n── the frame on screen is the frame the bbox was built for �
   ok('and no pin is drawn outside its frame', escaped === 0, `${escaped} escaped`);
 }
 
+console.log('\n── every pin is on its place, on a map that zooms in whole steps ──');
+{
+  /**
+   * Our pins are drawn over a page of OpenStreetMap's, and whether they are on
+   * their places depends on how that page reads the area it is asked for. It
+   * cannot be opened from where these run, so this stands in for it: a Leaflet
+   * map with nothing set, which zooms in whole steps, given the bbox — and once
+   * more free to stop between steps, because nobody here has seen which it is.
+   *
+   * The pins were placed as if it fitted the area exactly. On this stand-in
+   * «قهوة» had one 27px from its place on a phone and 85 on a computer, which is
+   * 900m and 2.8km (22 December).
+   */
+  const at = (f) => readFileSync(new URL(`../node_modules/leaflet/dist/${f}`, import.meta.url), 'utf8');
+  const [leaflet, sheet] = [at('leaflet.js'), at('leaflet.css')];
+  const standIn = (snap) => `<!doctype html><style>${sheet} html,body,#map{margin:0;height:100%}</style><div id="map"></div>
+    <script>${leaflet}</script><script>
+      const [w, s, e, n] = new URLSearchParams(location.search).get('bbox').split(',').map(Number);
+      const map = L.map('map', { zoomSnap: ${snap} });
+      map.fitBounds([[s, w], [n, e]], { animate: false });
+      window.placeAt = (p) => map.latLngToContainerPoint([p.lat, p.lng]);
+    </script>`;
+  const PAGES = [SEARCH, '/search/?q=' + encodeURIComponent('بحر'), '/pick/?p=kuwait-towers,marina-mall,souq-al-mubarakiya', '/places/liberation-tower/', '/places/mais-alghanim/'];
+  for (const [snap, how, most] of [[1, 'in whole steps', 4], [0, 'to any scale', 7]]) {
+    const off = [];
+    let pins = 0;
+    for (const width of [390, 1280]) {
+      const phone = width < 600;
+      const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-KW', serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+      const p = await ctx.newPage();
+      await p.route('**/export/embed.html**', (r) => r.fulfill({ contentType: 'text/html', body: standIn(snap) }));
+      const rows = new Map((await (await p.request.get(`${B}/data/places.json`)).json()).map((r) => [r.slug, r]));
+      for (const url of PAGES) {
+        await p.goto(B + url, { waitUntil: 'load' });
+        if (phone) await p.getByRole('button', { name: /اعرض الخريطة/ }).tap({ timeout: 1500 }).catch(() => {});
+        const embed = p.locator('[data-map-frame] iframe').first();
+        await embed.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+        const map = await (await embed.elementHandle({ timeout: 3000 }).catch(() => null))?.contentFrame();
+        if (!(await map?.waitForFunction(() => window.placeAt, null, { timeout: 5000 }).then(() => true, () => false))) { off.push(`${url} @${width}: no map`); continue; }
+        const drawn = await p.evaluate(() => {
+          const f = document.querySelector('[data-map-frame]');
+          return [...f.querySelectorAll('a[href^="/places/"]')].map((a) => {
+            let n = a;
+            while (n !== f && !n.style.left) n = n.parentElement;
+            return { slug: a.getAttribute('href').split('/')[2], x: (parseFloat(n.style.left) / 100) * f.clientWidth, y: (parseFloat(n.style.top) / 100) * f.clientHeight };
+          });
+        });
+        for (const d of drawn) {
+          const t = await map.evaluate((r) => window.placeAt(r), rows.get(d.slug));
+          pins++;
+          const by = Math.hypot(d.x - t.x, d.y - t.y);
+          if (by > most) off.push(`${d.slug} ${by.toFixed(0)}px off, ${decodeURIComponent(url)} @${width}`);
+        }
+      }
+      await ctx.close();
+    }
+    ok(`a map that zooms ${how}: ${pins} pins, each within ${most}px of its place`, pins > 20 && off.length === 0, `${off.length}: ${off.slice(0, 6).join('; ')}`);
+  }
+}
+
 console.log('\n── no pin is cut off by the top of its own frame ──');
 {
   /**
@@ -462,7 +523,9 @@ console.log('\n── grouped where the heads meet, drawn where the places are �
     const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + rad(lat) / 2));
     const box = frame.getBoundingClientRect();
     const top = box.top + frame.clientTop;
-    const pointY = (slug) => top + ((merc(north) - merc(rows.get(slug).lat)) / (merc(north) - merc(south))) * frame.clientHeight;
+    // The embed is asked for 0.985 of the frame (map-frame's ASK), about its middle.
+    const middle = (merc(north) + merc(south)) / 2, tall = (merc(north) - merc(south)) / 0.985;
+    const pointY = (slug) => top + (0.5 + (middle - merc(rows.get(slug).lat)) / tall) * frame.clientHeight;
     const drawn = new Set([...frame.querySelectorAll('a[href^="/places/"]')].map((a) => a.getAttribute('href').split('/')[2]));
     const results = [...new Set([...document.querySelectorAll('main a[href^="/places/"]')]
       .filter((a) => !a.closest('[data-map-frame]')).map((a) => a.getAttribute('href').split('/')[2]))];

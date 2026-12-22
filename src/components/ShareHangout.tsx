@@ -366,7 +366,9 @@ export default function ShareHangout({
           type="button"
           onClick={send}
           disabled={!ready || busy || (listMode && listed.length < 2)}
-          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-700 px-6 text-base font-semibold text-white shadow-sm transition hover:bg-sea-800 disabled:opacity-60"
+          // py-2: `tap` is 24px under a mouse, which is this line of type and no
+          // more, so on a computer the panel's one button was a flat sliver.
+          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-700 px-6 py-2 text-base font-semibold text-white shadow-sm transition hover:bg-sea-800 disabled:opacity-60"
         >
           <IconSend className="size-4" />
           {busy ? "لحظة…" : listMode ? "رسّل القائمة" : "رسّلها"}

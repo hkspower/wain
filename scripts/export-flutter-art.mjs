@@ -3,9 +3,10 @@
  * Exports the site's drawings as static SVG for the Flutter app.
  *   npm run flutter:art     (add --check to render and diff without writing)
  *
- * CategoryArt, PlaceArt, PlaceIcon, the UI icons and WainLogo are hand-drawn
- * React components. (The home skyline was one too, until the home hero became
- * a picture on 2 October — gen-home-hero.mjs ships that one.) Re-tracing
+ * PlaceIcon, the UI icons and WainLogo are hand-drawn React components. (The
+ * home skyline was one too, until the home hero became a picture on 2 October —
+ * gen-home-hero.mjs ships that one — and so were the scenes at the top of a
+ * place's page, until it drew the place itself on 22 December.) Re-tracing
  * them for Flutter would be a second set of drawings that could only drift, so
  * they are bundled, rendered in a real browser, and taken out of the DOM — the
  * technique `export-figma-icons.mjs` already uses, for the same reason: the
@@ -18,10 +19,10 @@
  * `filter` in a style until 8 October and is an SVG <filter> now — Safari
  * ignores the CSS one inside an <svg> — so both forms are taken out: the
  * <filter> and the <defs> it leaves empty, and the `filter="url(…)"` on the <g>.
- * CategoryArt is exported once per variant (`<category>-<0..3>.svg`): the
- * mirrored and panned recompositions are transforms INSIDE the drawing, so
- * baking them in is exact, where transforming the widget would have to
- * re-derive the viewBox scaling.
+ * A place's drawing at the top of its page is exported with its ground line
+ * whole: the site lets the line run past the 48-unit box and the header clips
+ * it, and flutter_svg clips at the viewBox, so here the box is as wide as the
+ * line and the app places it by its middle 48.
  * `currentColor` is deliberately KEPT, so an icon takes the colour of the
  * widget around it via SvgTheme(currentColor: …).
  */
@@ -46,8 +47,7 @@ writeFileSync(
 import { createRoot } from "react-dom/client";
 import * as Icons from "${join(ROOT, "src/components/icons-all")}";
 import PlaceIcon from "${join(ROOT, "src/components/PlaceIcon")}";
-import PlaceArt from "${join(ROOT, "src/components/PlaceArt")}";
-import CategoryArt from "${join(ROOT, "src/components/CategoryArt")}";
+import PlaceDrawing from "${join(ROOT, "src/components/PlaceDrawing")}";
 import CategoryIcon from "${join(ROOT, "src/components/CategoryIcon")}";
 import WainLogo from "${join(ROOT, "src/components/WainLogo")}";
 import { places, categories } from "${join(ROOT, "src/lib/places")}";
@@ -55,8 +55,7 @@ import { places, categories } from "${join(ROOT, "src/lib/places")}";
 const uiNames = Object.keys(Icons).filter((k) => /^Icon[A-Z]/.test(k)).sort();
 createRoot(document.getElementById("r")!).render(
   <>
-    <div id="category-art">{categories.flatMap((c) => [0, 1, 2, 3].map((v) => <i key={c.id + v} data-name={c.id + "-" + v}><CategoryArt category={c.id} variant={v as 0 | 1 | 2 | 3} /></i>))}</div>
-    <div id="place-art">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceArt place={p} /></i>)}</div>
+    <div id="drawing">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceDrawing slug={p.slug} icon="all" /></i>)}</div>
     <div id="mark">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceIcon slug={p.slug} className="size-12" /></i>)}</div>
     <div id="category-icon">{[...categories.map((c) => c.icon), "all"].map((n) => <i key={n} data-name={n}><CategoryIcon name={n} className="size-12" /></i>)}</div>
     <div id="icon">{uiNames.map((n) => { const C = (Icons as Record<string, any>)[n]; return <i key={n} data-name={n.replace(/^Icon/, "").toLowerCase()}><C /></i>; })}</div>
@@ -112,8 +111,19 @@ const grabbed = await page.evaluate(() => {
     walk(el);
     return el.outerHTML;
   };
+  // The weights of a drawing are Tailwind classes, and there is no Tailwind in
+  // this page: take the phone's, which are the ones with no breakpoint.
+  for (const svg of document.querySelectorAll("#drawing svg")) {
+    const phone = (p) => svg.getAttribute("class").split(" ").find((c) => c.startsWith(`[${p}:`))?.slice(p.length + 2, -1);
+    if (!phone("stroke-width")) continue;
+    svg.setAttribute("stroke-width", phone("stroke-width"));
+    svg.style.setProperty("--w2", phone("--w2"));
+    // As far each side of the drawing's 48, so its middle is the box's middle.
+    const left = Math.floor(svg.querySelector("[data-ground-line]").getBBox().x / 16) * 16;
+    svg.setAttribute("viewBox", `${left} 0 ${48 - 2 * left} 48`);
+  }
   const out = {};
-  for (const sec of ["category-art", "place-art", "mark", "category-icon", "icon", "single"]) {
+  for (const sec of ["drawing", "mark", "category-icon", "icon", "single"]) {
     out[sec] = {};
     for (const i of document.querySelectorAll(`#${sec} i`)) {
       const svg = i.querySelector("svg");
@@ -131,8 +141,7 @@ const marks = Object.fromEntries(Object.entries(grabbed.mark).filter(([, svg]) =
 
 const files = new Map();
 const put = (rel, svg) => files.set(rel, svg + "\n");
-for (const [k, v] of Object.entries(grabbed["category-art"])) put(`category/${k}.svg`, v);
-for (const [k, v] of Object.entries(grabbed["place-art"])) put(`place/${k}.svg`, v);
+for (const k of Object.keys(marks)) put(`drawing/${k}.svg`, grabbed.drawing[k]);
 for (const [k, v] of Object.entries(marks)) put(`mark/${k}.svg`, v);
 for (const [k, v] of Object.entries(grabbed["category-icon"])) put(`cat-icon/${k}.svg`, v);
 for (const [k, v] of Object.entries(grabbed.icon)) put(`icon/${k}.svg`, v);
@@ -156,10 +165,8 @@ const index = `// GENERATED by scripts/export-flutter-art.mjs — run \`npm run 
 // Which drawings exist, so the app asks before it tries to load one.
 library;
 
-/// Slugs with their own hero scene (PlaceArt); the rest use their category's.
-const Set<String> kPlaceArtSlugs = ${dartList(names(grabbed["place-art"]))};
-
-/// Slugs with a bespoke 48-grid mark; the rest use their category's icon.
+/// Slugs with a drawing of their own: mark/ on a tile, drawing/ at the top
+/// of the place's page. The rest use their category's icon.
 const Set<String> kPlaceMarkSlugs = ${dartList(names(marks))};
 
 const Set<String> kCategoryIconKeys = ${dartList(names(grabbed["category-icon"]))};
@@ -179,11 +186,11 @@ if (CHECK) {
   }
   console.log(`flutter art current (${files.size} svgs)`);
 } else {
-  for (const sub of ["category", "place", "mark", "cat-icon", "icon"]) {
+  for (const sub of ["category", "place", "drawing", "mark", "cat-icon", "icon"]) {
     rmSync(join(OUT, sub), { recursive: true, force: true });
-    mkdirSync(join(OUT, sub), { recursive: true });
+    if ([...files.keys()].some((f) => f.startsWith(`${sub}/`))) mkdirSync(join(OUT, sub), { recursive: true });
   }
   for (const [rel, svg] of files) writeFileSync(join(OUT, rel), svg);
   writeFileSync(INDEX, index);
-  console.log(`wrote ${files.size} svgs → flutter_app/assets/art (${Object.keys(marks).length} marks, ${Object.keys(grabbed["place-art"]).length} place scenes)`);
+  console.log(`wrote ${files.size} svgs → flutter_app/assets/art (${Object.keys(marks).length} places drawn)`);
 }

@@ -68,7 +68,8 @@ const DETAIL = { strokeWidth: "var(--w2)" } as const;
 
 const GROUND = <path d="M6 40h36" opacity={0.45} />;
 
-function Art({ slug }: { slug: string }) {
+/** The bare drawing, for PlaceDrawing: the top of a place's page. */
+export function Art({ slug }: { slug: string }) {
   switch (slug) {
     /* أبراج الكويت — the three tapered towers and their spheres */
     case "kuwait-towers":

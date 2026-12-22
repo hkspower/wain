@@ -4,8 +4,8 @@
   "private": true,
   "description": "Wain (وين) — Discover where to go in Kuwait. A modern place-discovery app.",
   "scripts": {
-    "dev": "next dev",
-    "build": "node scripts/vendor-widget.mjs && next build && node scripts/gen-places-json.mjs && node scripts/vendor-widget.mjs --copy && node scripts/gen-landmarks.mjs --prune-out && node scripts/prune-unused-framework.mjs && node scripts/gen-sw.mjs && node scripts/check-cache-safety.mjs",
+    "dev": "node scripts/patch-react.mjs && next dev",
+    "build": "node scripts/patch-react.mjs && node scripts/vendor-widget.mjs && next build && node scripts/gen-places-json.mjs && node scripts/vendor-widget.mjs --copy && node scripts/gen-landmarks.mjs --prune-out && node scripts/prune-unused-framework.mjs && node scripts/gen-sw.mjs && node scripts/check-cache-safety.mjs",
     "lint": "eslint .",
     "check:cache": "node scripts/check-cache-safety.mjs",
     "db:schema": "node scripts/gen-schema.mjs",

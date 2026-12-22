@@ -1,4 +1,6 @@
-import { deg, invMercY, mercY, rad, MIN_HALF_SPAN, type LatLng, type MapFrame } from "@/lib/map-frame";
+import {
+  bboxOf, deg, invMercY, mercY, rad, wholeStep, MIN_HALF_SPAN, type LatLng, type MapFrame,
+} from "@/lib/map-frame";
 
 /* The coordinate picker's arithmetic, in a module of its own so /search does
    not carry it. See the header of map-frame.ts. */
@@ -32,22 +34,26 @@ const MERC_LIMIT = mercY(85);
  * of 273° — not a wide map, an invalid one, handed to the embed as fact.
  *
  * The bound is per-axis and taken from where the frame already is: longitude
- * may reach ±180 from the centre it has, latitude ±85. Only `hx` is clamped and
- * `hy` is derived from it, because the frame's aspect must keep matching the
- * bbox exactly — clamping the two independently is precisely how every overlaid
- * pin drifts off its place.
+ * may reach ±180 from the centre it has, latitude ±85. A press past either end
+ * does nothing. It used to stop AT the end, which is between two whole steps,
+ * and the map under the pin was then at another scale (`wholeStep`).
  */
 export function zoomFrame(f: MapFrame, factor: number): MapFrame {
   const capX = Math.PI - Math.abs(f.cx);
   const capY = MERC_LIMIT - Math.abs(f.cy);
   const ceiling = Math.max(MIN_HALF_SPAN, Math.min(capX, capY * f.aspect));
-  const hx = Math.min(Math.max(f.hx * factor, MIN_HALF_SPAN / 4), ceiling);
-  const hy = hx / f.aspect;
-  return {
-    ...f, hx, hy,
-    bbox: [deg(f.cx - hx), invMercY(f.cy - hy), deg(f.cx + hx), invMercY(f.cy + hy)].join(","),
-  };
+  const hx = f.hx * factor;
+  return hx < MIN_HALF_SPAN / 4 || hx > ceiling ? f : withSpan(f, hx);
 }
+
+const withSpan = (f: MapFrame, hx: number): MapFrame => {
+  const hy = hx / f.aspect;
+  return { ...f, hx, hy, bbox: bboxOf(f.cx, f.cy, hx, hy) };
+};
+
+/** The frame at a whole zoom step for the width it turned out to have. */
+export const stepFrame = (f: MapFrame, frameW: number): MapFrame =>
+  withSpan(f, wholeStep(f.hx, frameW));
 
 /** Re-centre on a coordinate, keeping the current zoom and shape. */
 export function centreFrame(f: MapFrame, at: LatLng): MapFrame {
@@ -55,6 +61,6 @@ export function centreFrame(f: MapFrame, at: LatLng): MapFrame {
   const cy = mercY(at.lat);
   return {
     ...f, cx, cy, centre: at,
-    bbox: [deg(cx - f.hx), invMercY(cy - f.hy), deg(cx + f.hx), invMercY(cy + f.hy)].join(","),
+    bbox: bboxOf(cx, cy, f.hx, f.hy),
   };
 }

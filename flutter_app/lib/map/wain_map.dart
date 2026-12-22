@@ -74,11 +74,38 @@ class WainMap extends StatefulWidget {
   State<WainMap> createState() => _WainMapState();
 }
 
-/// Where a set of places should be framed: the one place, or all of them.
-CameraFit? _fitFor(List<LatLng> points) => points.length > 1
+const double _calloutWidth = 160;
+const double _pinTarget = 48;
+const double _gap = 4;
+
+/// One line of text as tall as the phone's text size makes it.
+double _line(BuildContext context, double size, String step) =>
+    (MediaQuery.textScalerOf(context).scale(size) * WainText.leading[step]!)
+        .ceilToDouble();
+
+/// A pin's box, with the dot in the middle of it: room for the callout over the
+/// dot or under it, and to come in from the side of the map.
+Size _pinBox(BuildContext context) {
+  final callout = math.max(
+    _pinTarget,
+    12 + 2 * _line(context, WainText.s2xs, 's2xs'),
+  );
+  return Size(_calloutWidth + 88, _pinTarget + 2 * (_gap + callout));
+}
+
+/// How far down the map «حرّك الخريطة» reaches: it is drawn in the middle of a
+/// 48px target, 8 from the top.
+double _buttonBand(BuildContext context) {
+  final drawn = 14 + _line(context, WainText.xs, 'xs');
+  return 8 + math.max(drawn, (48 + drawn) / 2) + _gap;
+}
+
+/// Where a set of places should be framed: the one place, or all of them, with
+/// the northernmost dot clear of the button.
+CameraFit? _fitFor(List<LatLng> points, double top) => points.length > 1
     ? CameraFit.coordinates(
         coordinates: points,
-        padding: const EdgeInsets.fromLTRB(40, 56, 40, 40),
+        padding: EdgeInsets.fromLTRB(40, math.max(40, top + 15), 40, 40),
         maxZoom: 15,
       )
     : null;
@@ -107,7 +134,7 @@ class _WainMapState extends State<WainMap> {
     final points = [for (final p in widget.places) LatLng(p.lat, p.lng)];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final fit = _fitFor(points);
+      final fit = _fitFor(points, _top(context));
       if (fit != null) {
         _ctl.fitCamera(fit);
       } else {
@@ -115,6 +142,10 @@ class _WainMapState extends State<WainMap> {
       }
     });
   }
+
+  /// The first line of the map that nothing sits on.
+  double _top(BuildContext context) =>
+      widget.interactive ? _buttonBand(context) : _gap;
 
   @override
   Widget build(BuildContext context) {
@@ -135,6 +166,8 @@ class _WainMapState extends State<WainMap> {
     _lastOffline = offline;
     final points = [for (final p in places) LatLng(p.lat, p.lng)];
     final url = tileUrl;
+    final pinBox = _pinBox(context);
+    final top = _top(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(WainRadius.s3xl),
       child: SizedBox(
@@ -143,6 +176,7 @@ class _WainMapState extends State<WainMap> {
           children: [
             Positioned.fill(
               child: Semantics(
+                container: true,
                 label:
                     'خريطة ${places.length == 1 ? places.first.nameAr : 'النتائج'}',
                 child: FlutterMap(
@@ -155,7 +189,7 @@ class _WainMapState extends State<WainMap> {
                     minZoom: kMinZoom,
                     maxZoom: kMaxZoom,
                     backgroundColor: WainColors.sea50,
-                    initialCameraFit: _fitFor(points),
+                    initialCameraFit: _fitFor(points, top),
                     interactionOptions: InteractionOptions(
                       flags: interactive
                           ? InteractiveFlag.all & ~InteractiveFlag.rotate
@@ -182,18 +216,28 @@ class _WainMapState extends State<WainMap> {
                       ),
                     MarkerLayer(
                       markers: [
-                        for (final p in places)
+                        // The selected one last, so it is over the others: its
+                        // callout was read through the dots standing on it.
+                        for (final p in [
+                          ...places.where((p) => p.slug != activeSlug),
+                          ...places.where((p) => p.slug == activeSlug),
+                        ])
+                          // The dot is the middle of its box, which is where
+                          // flutter_map puts the point when it is told nothing.
+                          // The dot stood at the foot of the box until 22
+                          // December, with an alignment worked out by hand for
+                          // it, and flutter_map's runs the other way from
+                          // Flutter's: every dot was 56px south of its place,
+                          // 1.9km on a search of the city.
                           Marker(
+                            key: ValueKey(p.slug),
                             point: LatLng(p.lat, p.lng),
-                            width: 160,
-                            height: 104,
-                            // The dot's 48px target sits at the bottom of this
-                            // box, so its centre is 24px up: (104−24)/104 of the
-                            // way down, which is 0.538 in Alignment's −1…1.
-                            alignment: const Alignment(0, 0.538),
+                            width: pinBox.width,
+                            height: pinBox.height,
                             child: MapPin(
                               place: p,
                               selected: p.slug == activeSlug,
+                              clearTop: top,
                               onTap: () {
                                 if (p.slug == activeSlug) {
                                   onOpen?.call(p);
@@ -246,12 +290,18 @@ class _WainMapState extends State<WainMap> {
             PositionedDirectional(
               end: 0,
               bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                color: Colors.white.withValues(alpha: 0.85),
-                child: Text(
-                  kAttributionAr,
-                  style: wainText(WainText.s2xs, color: WainColors.ink600),
+              child: Semantics(
+                container: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  color: Colors.white.withValues(alpha: 0.85),
+                  child: Text(
+                    kAttributionAr,
+                    style: wainText(WainText.s2xs, color: WainColors.ink600),
+                  ),
                 ),
               ),
             ),
@@ -271,7 +321,10 @@ class _MoveToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     // The tap is given here too: the Semantics excludes the child's own, and a
     // screen reader's double tap needs an action (14 November review, A3).
+    // And a stop of its own: with no other button beside it, it joined the
+    // page's loose text, and the whole page was read as this switch.
     return Semantics(
+      container: true,
       button: true,
       toggled: engaged,
       label: engaged ? 'ثبّت الخريطة' : 'حرّك الخريطة',
@@ -315,103 +368,154 @@ class MapPin extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// The map's own controls reach this far down it; the callout stays below.
+  final double clearTop;
+
   const MapPin({
     super.key,
     required this.place,
     required this.selected,
     required this.onTap,
+    this.clearTop = 0,
   });
 
   @override
   Widget build(BuildContext context) {
-    const ink = WainColors.sea600;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: place.nameAr,
-      // No detector around the whole box. It is 160×96 so the callout has
-      // room, and it was opaque: a tap anywhere in it — most of it empty, up
-      // to 70px above the dot — selected this pin, and a drag that started
-      // there never reached the map. Only the dot and the callout answer now;
-      // the empty part of the box is not hit-tested at all.
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          if (selected)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 160, minHeight: 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: WainColors.ink900.withValues(alpha: 0.95),
-                  borderRadius: BorderRadius.circular(WainRadius.xl),
-                  boxShadow: WainShadows.xl,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      place.nameAr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: wainText(
-                        WainText.s2xs,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      place.areaAr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: wainText(WainText.s2xs, color: WainColors.sand300),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          if (selected) const SizedBox(height: 4),
-          // 48px around a 24px dot: Android's finger-sized target, and no
-          // bigger (it was 40, under the guideline).
-          Semantics(
-            button: true,
-            selected: selected,
-            label: place.nameAr,
-            child: GestureDetector(
-              key: ValueKey('map-pin-${place.slug}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap,
-              child: SizedBox.square(
-                dimension: 48,
-                child: Center(
-                  child: AnimatedScale(
-                    scale: selected ? 1.25 : 1,
-                    duration: const Duration(milliseconds: 150),
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: ink,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                        boxShadow: WainShadows.md,
-                      ),
+    // No detector around the whole box, most of which is empty: it was opaque
+    // once, and a tap up to 70px from the dot selected this pin while a drag
+    // that started there never reached the map. Only the dot and the callout
+    // answer; the rest of the box is not hit-tested at all.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        if (selected) Positioned.fill(child: _callout(context)),
+        // 48px around a 24px dot: Android's finger-sized target, and no
+        // bigger (it was 40, under the guideline).
+        Semantics(
+          button: true,
+          selected: selected,
+          label: place.nameAr,
+          child: GestureDetector(
+            key: ValueKey('map-pin-${place.slug}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: _pinTarget,
+              child: Center(
+                child: AnimatedScale(
+                  scale: selected ? 1.25 : 1,
+                  duration: const Duration(milliseconds: 150),
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: WainColors.sea600,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: WainShadows.md,
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  Widget _callout(BuildContext context) {
+    final camera = MapCamera.of(context);
+    return CustomSingleChildLayout(
+      delegate: _CalloutPlace(
+        pin: camera.latLngToScreenOffset(LatLng(place.lat, place.lng)),
+        map: camera.nonRotatedSize.width,
+        top: clearTop,
+      ),
+      child: Semantics(
+        container: true,
+        button: true,
+        child: GestureDetector(
+          key: const ValueKey('map-callout'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: _pinTarget),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: WainColors.ink900.withValues(alpha: 0.95),
+              borderRadius: BorderRadius.circular(WainRadius.xl),
+              boxShadow: WainShadows.xl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  place.nameAr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: wainText(
+                    WainText.s2xs,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  place.areaAr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: wainText(WainText.s2xs, color: WainColors.sand300),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Over the pin, or under it where the map has no room over it; and in from the
+/// side of the map, which used to cut the name.
+class _CalloutPlace extends SingleChildLayoutDelegate {
+  /// Where the pin is on the map, how wide the map is, and its first free line.
+  final Offset pin;
+  final double map;
+  final double top;
+  const _CalloutPlace({
+    required this.pin,
+    required this.map,
+    required this.top,
+  });
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: _calloutWidth,
+        maxHeight: constraints.maxHeight / 2 - _pinTarget / 2 - _gap,
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    // The box's own corner on the map; the pin is the middle of the box.
+    final corner = pin - size.center(Offset.zero);
+    final left = (pin.dx - childSize.width / 2).clamp(
+      _gap,
+      math.max(_gap, map - childSize.width - _gap),
+    );
+    final over = (size.height - _pinTarget) / 2 - _gap - childSize.height;
+    final under = (size.height + _pinTarget) / 2 + _gap;
+    return Offset(
+      (left - corner.dx).clamp(0, size.width - childSize.width).toDouble(),
+      corner.dy + over < top ? under : over,
+    );
+  }
+
+  @override
+  bool shouldRelayout(_CalloutPlace old) =>
+      pin != old.pin || map != old.map || top != old.top;
 }
 
 /// Great-circle midpoint helper for tests and a stable default zoom.

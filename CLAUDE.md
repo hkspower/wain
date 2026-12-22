@@ -6842,3 +6842,25 @@ The owner chose to switch off the live ElevenLabs calls («Live call widget»), 
 
 - «remove rainbow colors»: the eight colours per category are gone, on the site and in the app: cards, result tiles, map pins and the ground behind a place's picture. One light blue tile with a dark blue mark (`PLACE_TINT`, the app's `kPlaceTint`), one navy ground (`--color-hero-1..3`). The drawing tells places apart, not the colour. The result-type badges on /search (`KIND_TONE`) keep theirs: they say what kind of result it is.
 - `map-pin.test` asked for more than one pin colour, so it had to be turned around. `ux-pass` section 7 and `app_layout_test` hold the one colour (all five web checks red on the old build, the app's too).
+
+## The place pages: their own drawing in one blue box — 22 December, night (in the repository; not deployed)
+
+- «make places design /bug». The owner picked «Dark blue header» from three looks, for the site and the app (`PlaceView.tsx`, `place_header.dart`): the place's own drawing (the mark on its card, `PlaceDrawing`), its name and area, the facts in words, «الاتجاهات» and «رسّلها للربع». Under it: description, best time and season, highlights, the share panel, the map, four similar places.
+- **39 of the 52 pages opened on a picture borrowed from their category**, four landmarks among them on أبراج الكويت, and 35 were cut off. `audit:hero` was green throughout: it read two pages, and both had their own. It reads all 52 at three widths now and compares each with its card. **A sample somebody picked is the pages somebody looked at.** `PlaceArt.tsx` and `CategoryArt.tsx` are gone (in the history).
+- The WhatsApp pictures (`public/og/`) carried the same borrowed drawings, and 16 printed «undefined» beside a star. All 52 are redrawn; `gen-og.mjs` stops on «undefined», «null» or «NaN».
+- Also fixed there: a hole in «أماكن مشابهة» (four now), area names cut on the cards, a map 718px tall on a computer, and approximate pins that looked like cogs.
+- **In the app, every map pin had stood 56px south of its place since 1 October**, 1.9km on a search of the city. flutter_map's `alignment` runs the other way from Flutter's, and the 0.538 written by hand had its sign turned round. No test had ever asked where a pin was. The dot is the middle of its box now, so there is nothing to work out, and `map_test` compares each dot with the camera's own point.
+- And its callout was hidden for dozens of places: under the dots beside it, under «حرّك الخريطة», or cut by the side of the map. The selected pin is drawn last; the callout goes under the dot when there is no room over it, and comes in from the side. `map_test` selects all 52 in turn at three sizes.
+- The app's place page was one long text to a screen reader. Each block is a stop of its own (`container: true`): Flutter joins loose text to whatever sits beside it, so giving one block its own stop can turn the rest into a heading or a button. Print the whole tree after touching one.
+
+## The site's still maps ask for whole zoom steps — 22 December, night (in the repository; not deployed)
+
+- The pins were placed as if OpenStreetMap's embed fitted the asked-for area exactly. A map like that zooms in whole steps, so it draws a wider area and every pin but the middle one stands further out than its place: on a stand-in, «قهوة» had one 900m off on a phone and 2.8km on a computer, and 32 of 34 pins were wrong. `wholeStep` (`map-frame.ts`) makes every frame exactly one step, in /search, the place pages, /pick, سالم's chat, and the map a shop owner taps to say where they are.
+- **Not seen on the real embed**: it cannot be opened from here, and nobody has read its code. Whole steps are right whichever way it zooms, and `map-pin.test` measures both. After a deploy, look at one place with neighbours on a phone.
+- The bbox is 0.985 of the frame, because the embed sits inside the frame's 1px border and an area 2px too wide falls to the step below.
+
+## React #418 was one late script file — 22 December, night (in the repository; not deployed)
+
+- It came up a handful of times in the suites, on four pages, never twice in the same place, and looked random. It is not: **hold back one script file by 60ms and 8 of 11 pages throw it**, and React draws the whole page again. That is any phone on a weak line.
+- The cause is in the React that Next 15 carries (August 2025; 15.5.28 has the same): pausing on an element whose child is in a file not yet here, it tries again from the element's first child. React 19.3 fixed it, and so has Next 16, which costs every page 29K more. `scripts/patch-react.mjs` puts React's own lines in, first thing in `npm run build`, and stops the build if Next's copy is neither the old code nor the fixed one. **Delete that step when Next moves to 16.**
+- `tests/late-scripts.test.mjs` (in `test:hangout`) holds back each file of each page in turn. Ruled out on the way, each with nothing found: first visits on a slowed processor, the page itself arriving in two parts, and return visits with a full cache on a busy machine.

@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import CategoryArt from "@/components/CategoryArt";
 import GeneratedPicture from "@/components/GeneratedPicture";
 import IllustrativeTag from "@/components/IllustrativeTag";
-import PlaceArt, { hasPlaceArt } from "@/components/PlaceArt";
+import PlaceDrawing from "@/components/PlaceDrawing";
 import PlacePhoto, { PhotoCredit } from "@/components/PlacePhoto";
 import PlaceCard from "@/components/PlaceCard";
 import PlaceLive from "@/components/PlaceLive";
@@ -11,7 +10,6 @@ import {
   distanceKm,
   getPlace,
   placeGradient,
-  placeVariant,
   places,
 } from "@/lib/places";
 import { getCategory } from "@/lib/place-kit";
@@ -87,21 +85,22 @@ export default async function PlacePage({
   const nearest = places
     .filter((p) => p.slug !== place.slug && p.category !== place.category)
     .sort((a, b) => distanceKm(place, a) - distanceKm(place, b));
-  const related = [...sameCategory, ...nearest].slice(0, 3);
+  // Four: two rows of two on a phone, one row on a computer. Three left a hole
+  // in the grid at both.
+  const related = [...sameCategory, ...nearest].slice(0, 4);
 
   /**
    * Everything below is rendered HERE, on the server, and handed to the client
    * component as finished markup.
    *
-   * `PlaceArt` and `CategoryArt` are 19KB of drawings between them and
-   * `PlaceCard` pulls the icon set; none of it is typed by an admin, and all of
-   * it would otherwise be shipped as JavaScript to every place page for the
-   * sake of live text. Passed as props it costs nothing — React sends the
-   * output, not the code.
+   * `PlaceDrawing` and `PlaceCard` pull the icon set; none of it is typed by
+   * an admin, and all of it would otherwise be shipped as JavaScript to every
+   * place page for the sake of live text. Passed as props it costs nothing —
+   * React sends the output, not the code.
    */
   /*
-   * photograph → the landmark's generated picture → its drawing → its
-   * category's drawing. A real photograph always wins (photos.ts); the
+   * photograph → the landmark's generated picture → the place's own drawing.
+   * A real photograph always wins (photos.ts); the
    * generated picture is one of the five «معالم الكويت» places', shown whole at
    * 3:2 and tagged «صورة توضيحية», and only once it is real (landmark-gate.ts).
    * Its alt says it too, in words: the tag is for eyes.
@@ -119,28 +118,22 @@ export default async function PlacePage({
       <GeneratedPicture
         {...picture}
         alt={picture.source === "ai" ? `صورة توضيحية: ${picture.alt}` : picture.alt}
-        sizes="(min-width: 600px) 576px, 100vw"
+        sizes="(min-width: 640px) 432px, 100vw"
         priority
         className="absolute inset-0 h-full w-full"
       />
       <IllustrativeTag className="end-2.5 bottom-2.5" />
     </>
-  ) : hasPlaceArt(place.slug) ? (
-    <PlaceArt place={place} className="absolute inset-0 h-full w-full" />
   ) : (
-    <CategoryArt
-      category={place.category}
-      variant={placeVariant(place.slug)}
-      className="absolute inset-0 h-full w-full"
-    />
+    <PlaceDrawing slug={place.slug} icon={getCategory(place.category)?.icon ?? "all"} />
   );
 
   const relatedNode = related.length > 0 && (
-    <section className="mt-12">
-      <h2 className="mb-2 font-display text-xl font-bold text-ink-900">
+    <section className="mt-6">
+      <h2 className="mb-3 font-display text-xl font-bold text-ink-900">
         أماكن مشابهة
       </h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-similar="">
         {related.map((p) => (
           <PlaceCard key={p.slug} place={p} awayKm={distanceKm(place, p)} />
         ))}

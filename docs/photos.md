@@ -2,16 +2,16 @@
 
 `npm run photos` builds them · `npm run audit:photos` checks them (it is in `npm run scan`)
 
-Every picture on the site is drawn. `PlaceArt` gives the famous places a
-hand-made scene, `CategoryArt` gives everything else its category's, and that
-was a deliberate choice: it costs nothing, it never shows the wrong building,
-and it looks like one site rather than a scrape.
+Every picture on the site is drawn: `PlaceIcon` has a drawing for each place,
+and `PlaceDrawing` stands it at the top of the place's page. That was a
+deliberate choice: it costs nothing, it never shows the wrong building, and it
+looks like one site rather than a scrape.
 
 It is also, for someone deciding whether to drive across town, less information
-than a photograph. So the hero now has three layers and degrades downwards:
+than a photograph. So the top of a page has two layers and degrades downwards:
 
 ```
-photograph  →  the place's own drawing  →  the category's drawing
+photograph  →  the place's own drawing
 ```
 
 A place with no photograph looks finished, not broken. That is why the manifest

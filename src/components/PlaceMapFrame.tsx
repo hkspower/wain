@@ -75,12 +75,17 @@ export default function PlaceMapFrame({
   // 1.6:1 was a 230px strip on a phone with the pins squeezed into its middle;
   // 1.25:1 is ~295px at the same width and costs the desktop nothing.
   const maxAspect = frameW < PHONE_FRAME_PX ? 1.25 : 2.0;
+  // On a computer the frame is 864px wide, and at the fit's own floor of 1.2 it
+  // stood 718px tall: nine tenths of a laptop's screen, on 40 of 52 pages more
+  // than half. 1.8 keeps it to 480.
+  const minAspect = frameW < PHONE_FRAME_PX ? 1.2 : 1.8;
   // Centred on this place, not on the bounding box of it and its neighbours —
   // the page is asking where *it* is, so it belongs in the middle.
   const f = useMemo(
     () =>
       frameW > 0
         ? fitFrameAround(place, near, {
+            minAspect,
             maxAspect,
             padding: 1.25,
             // Room for a neighbour's pin to stand in. The subject's own pin is
@@ -95,7 +100,7 @@ export default function PlaceMapFrame({
             frameW,
           })
         : null,
-    [place, near, maxAspect, frameW]
+    [place, near, minAspect, maxAspect, frameW]
   );
   // A remote place — Al-Khiran, Failaka — has no near neighbours, so the frame
   // stretches to reach them and one pin width becomes kilometres on the
@@ -177,14 +182,18 @@ export default function PlaceMapFrame({
           page's copy is in its route, for reasons written down there. */}
       <link rel="preconnect" href="https://www.openstreetmap.org" />
 
-      {/* Deliberate ground rather than a stark void while the tiles load — and
-          the whole answer when there is no network. */}
-      <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-sand-700">
-        <span className="flex flex-col items-center gap-2">
-          <IconPinSolid className="size-10" />
-          <span className="text-xs font-semibold">الخريطة</span>
+      {/* Deliberate ground rather than a stark void until the frame is measured.
+          Gone once the pins are drawn: this stood in the middle, which is where
+          the page's own pin stands, so on a slow line it stuck out from under
+          it, and with no network it never went away. */}
+      {!f && (
+        <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-sand-700">
+          <span className="flex flex-col items-center gap-2">
+            <IconPinSolid className="size-10" />
+            <span className="text-xs font-semibold">الخريطة</span>
+          </span>
         </span>
-      </span>
+      )}
 
       {live.live && live.LiveMap && f ? (
         <live.LiveMap

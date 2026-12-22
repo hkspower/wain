@@ -29,7 +29,8 @@ SearchIndex? _index;
 SearchIndex get searchIndex => _index ??= SearchIndex.build();
 
 /// «أماكن مشابهة»: the same category nearest first, then the nearest of
-/// anything else, three in all — the order `places/[slug]/page.tsx` uses.
+/// anything else, four in all — two rows of two on a phone, where three left a
+/// hole — in the order `places/[slug]/page.tsx` uses.
 List<Place> relatedPlaces(Place place) {
   double d(Place p) =>
       distanceKm((lat: place.lat, lng: place.lng), (lat: p.lat, lng: p.lng));
@@ -43,7 +44,7 @@ List<Place> relatedPlaces(Place place) {
           .where((p) => p.slug != place.slug && p.category != place.category)
           .toList()
         ..sort((a, b) => d(a).compareTo(d(b)));
-  return [...same, ...other].take(3).toList();
+  return [...same, ...other].take(4).toList();
 }
 
 double awayKm(Place from, Place to) =>

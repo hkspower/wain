@@ -1,5 +1,10 @@
 # Kuwait places art canvas
 
+> **A record, not a source, since 22 December.** A place's page draws the
+> place's own mark now (`PlaceDrawing`, from `PlaceIcon`), and the scenes these
+> sheets review, `PlaceArt.tsx` and `CategoryArt.tsx`, are gone from the site.
+> They are in the repository's history.
+
 Review sheets for the per-place hero art in `src/components/PlaceArt.tsx`.
 
 - `Main.dc.html` — all seventeen places, marked with whether each has its own

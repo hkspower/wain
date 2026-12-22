@@ -14,7 +14,7 @@ import 'illustrative_tag.dart';
 import 'landmark_picture.dart';
 import 'svg.dart';
 
-/// A place in a list: its mark on a category-tinted band, name, tagline,
+/// A place in a list: its mark on the blue band, name, tagline,
 /// category, area, price dots and — when there is something to be away FROM —
 /// how far it is. Mirrors `PlaceCard.tsx`.
 /// The height a card needs: the 56px band and border, plus the text block
@@ -219,9 +219,27 @@ class PlaceCard extends StatelessWidget {
                               color: WainColors.coral600.withValues(alpha: 0.7),
                             ),
                             const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                place.areaAr,
+                            // One line of text, not two in a row: the area and
+                            // the distance were each held to a third of the
+                            // width, with an empty Spacer as the third, so
+                            // «مدينة الكويت» was cut on a phone with room to
+                            // spare beside it.
+                            Expanded(
+                              child: Text.rich(
+                                TextSpan(
+                                  text: place.areaAr,
+                                  children: [
+                                    if (awayKm != null)
+                                      TextSpan(
+                                        text:
+                                            ' ${distanceAr(awayKm!, rough: place.coordsUnverified)}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: WainColors.sand700,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: wainText(
@@ -230,30 +248,13 @@ class PlaceCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (awayKm != null) ...[
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  distanceAr(
-                                    awayKm!,
-                                    rough: place.coordsUnverified,
-                                  ),
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: wainText(
-                                    WainText.s2xs,
-                                    weight: FontWeight.w600,
-                                    color: WainColors.sand700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const Spacer(),
                             // Category name only where the row has the width —
-                            // the tint band and the mark ARE the category.
-                            if (MediaQuery.sizeOf(context).width >=
-                                kCategoryChipWidth)
+                            // the tint band and the mark ARE the category — and
+                            // not beside a distance: «أماكن مشابهة» are the
+                            // page's own kind.
+                            if (awayKm == null &&
+                                MediaQuery.sizeOf(context).width >=
+                                    kCategoryChipWidth)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,

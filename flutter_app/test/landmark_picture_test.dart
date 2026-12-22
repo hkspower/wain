@@ -1,7 +1,8 @@
 // The five «معالم الكويت» places carry their generated picture on their card —
 // in the 56 band the icon sits in (card A) — and at the top of their page,
-// whole at 3:2 and no wider than 576, tagged «صورة توضيحية» (T1): the owner's
-// picks on the 3 October canvas, mirrored from the web. Only once a picture
+// whole at 3:2, tagged «صورة توضيحية» (T1): the owner's picks on the 3 October
+// canvas, mirrored from the web. It is the top of the page's header, or the end
+// half of it on a tablet. Only once a picture
 // may be shown: a drawn stand-in waits behind the gate's switch
 // (landmark_gate.dart), and every other place keeps its icon and its drawing.
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import 'package:wain/widgets/art.dart';
 import 'package:wain/widgets/illustrative_tag.dart';
 import 'package:wain/widgets/landmark_picture.dart';
 import 'package:wain/widgets/place_card.dart';
+import 'package:wain/widgets/place_header.dart';
 
 import 'app_smoke_test.dart' show pumpAt;
 
@@ -322,33 +324,36 @@ void main() {
     _standIns(false);
     await pumpAt(t, '/places/kuwait-towers');
     final standIn = kLandmarkPictures['kuwait-towers']!.standIn;
-    expect(find.byType(PlaceHero), standIn ? findsOneWidget : findsNothing);
+    expect(find.byType(PlaceDrawing), standIn ? findsOneWidget : findsNothing);
     expect(find.byType(PictureHero), standIn ? findsNothing : findsOneWidget);
   });
 
   for (final size in const [Size(320, 568), Size(390, 844), Size(800, 1280)]) {
     testWidgets('switched on, ${size.width.toInt()}px: the five pages open on '
-        'their picture, whole at 3:2, no wider than 576, at the start', (
-      t,
-    ) async {
+        'their picture, whole at 3:2, with nothing on it', (t) async {
       _standIns(true);
       final gutter = _gutter(size);
       for (final s in _slots) {
         await t.pumpWidget(const SizedBox());
         await pumpAt(t, '/places/$s', size: size);
-        expect(find.byType(PlaceHero), findsNothing, reason: s);
+        expect(find.byType(PlaceDrawing), findsNothing, reason: s);
         final heroFinder = find.byType(PictureHero);
         expect(heroFinder, findsOneWidget, reason: s);
         final hero = t.getRect(heroFinder);
         expect(hero.height, closeTo(hero.width * 2 / 3, 0.5), reason: s);
         expect(hero.width, lessThanOrEqualTo(576), reason: s);
-        final room = size.width - 2 * gutter;
-        expect(hero.width, closeTo(room < 576 ? room : 576, 0.5), reason: s);
+        final box = t.getRect(find.byType(PlaceHeader));
+        expect(box.left, closeTo(gutter, 0.5), reason: s);
+        expect(box.width, closeTo(size.width - 2 * gutter, 0.5), reason: s);
+        // The whole top of the box on a phone; the end half on a tablet.
+        final tablet = box.width >= PlaceHeader.wide;
         expect(
-          hero.right,
-          closeTo(size.width - gutter, 0.5),
-          reason: '$s: at the start edge, the right',
+          hero.width,
+          closeTo(tablet ? box.width / 2 : box.width, 0.5),
+          reason: s,
         );
+        expect(hero.left, closeTo(box.left, 0.5), reason: s);
+        if (!tablet) expect(hero.top, closeTo(box.top, 0.5), reason: s);
 
         final pic = kLandmarkPictures[s]!;
         final image = _in(heroFinder, _picture(s));
@@ -368,16 +373,18 @@ void main() {
         expect(tag.bottom, closeTo(hero.bottom - 10, 0.5), reason: s);
 
         final place = getPlace(s)!;
-        if (place.rating != null) {
-          // The Stack the hero sits in, where the page puts its chip.
-          final top = find.ancestor(
-            of: heroFinder,
-            matching: find.byType(Stack),
-          );
-          final chip = _chip(t, top.first, place.rating!);
-          // The far corner: the back button has the near one.
-          expect(chip.left, closeTo(hero.left + 10, 0.5), reason: s);
-          expect(chip.top, closeTo(hero.top + 10, 0.5), reason: s);
+        final onIt =
+            [
+              find.text(place.nameAr).first,
+              find.text(place.name).first,
+              find.byKey(const ValueKey('directions')),
+              find.byKey(const ValueKey('header-share')),
+            ].map(t.getRect).followedBy([
+              if (place.rating != null)
+                _chip(t, find.byType(PlaceHeader), place.rating!),
+            ]);
+        for (final r in onIt) {
+          expect(r.overlaps(hero), isFalse, reason: '$s: $r on $hero');
         }
         expect(t.takeException(), isNull, reason: s);
       }
@@ -390,8 +397,7 @@ void main() {
     _standIns(true);
     await pumpAt(t, '/places/grand-mosque');
     expect(find.byType(PictureHero), findsNothing);
-    final hero = t.getRect(find.byType(PlaceHero));
-    expect(hero.height, closeTo(hero.width * 5 / 18, 0.5), reason: '18:5');
+    expect(find.byType(PlaceDrawing), findsOneWidget);
   });
 
   group('the picture\'s words', () {

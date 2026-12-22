@@ -341,10 +341,9 @@ export function takesQueue(place: Place): boolean {
    same edge this file was split out to close, one layer further in.
    ──────────────────────────────────────────────────────────────────────── */
 /**
- * Stable 0-3 derived from the slug. Places in one category share a single
- * hand-drawn scene, so without this every تسوّق card rendered the identical
- * image; the variant drives a mirrored or shifted composition plus a
- * different gradient direction, making each place's art its own.
+ * Stable 0-3 derived from the slug: which way the navy behind a place's
+ * drawing runs (placeGradient). It also mirrored the category scenes places
+ * used to share, until each page drew its own place on 22 December.
  *
  * The constants (×38 mod 65521) were chosen so that no two places in the
  * same category land on the same variant with the current dataset — verify

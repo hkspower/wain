@@ -3,7 +3,12 @@
  *
  * Every place page pointed at one shared og.jpg, so sharing any of the
  * seventeen on WhatsApp showed the same picture. This composites each place's
- * own hero art, name and area into its own 1200×630 card.
+ * own drawing, name and area into its own 1200×630 card: the header of its
+ * page, at the size of a preview.
+ *
+ * Until 22 December the drawing was whatever stood at the top of the page,
+ * which for thirty-nine places was their category's: برج التحرير went out on
+ * WhatsApp under two cropped spheres of أبراج الكويت.
  *
  * Two engines, each doing what it is good at:
  *
@@ -11,9 +16,8 @@
  *   shapes Arabic correctly — rasterising the SVG directly would need the font
  *   installed system-wide and would still risk unjoined letterforms.
  *
- *   sharp does the raster finish: a vignette, film grain and a levels nudge,
- *   then the JPEG encode. That is the part a designer would do in Photoshop,
- *   and it is what stops seventeen flat exports looking like screenshots.
+ *   sharp does the raster finish: a little grain, so the gradient does not
+ *   band under the JPEG compression these get served with, then the encode.
  *
  * Run: npm run build && npm run og
  *
@@ -48,9 +52,6 @@ const OUT = "public/og";
 const W = 1200;
 const H = 630;
 
-/** The safe region of the 400×160 hero art — see design/places/SafeBox. */
-const ART_VIEWBOX = "60 14 280 130";
-
 /**
  * dir="ltr" on the card is deliberate. The page this is injected into is
  * dir="rtl", so logical insets flipped the whole layout — the first run put
@@ -60,48 +61,36 @@ const ART_VIEWBOX = "60 14 280 130";
  */
 function card({ nameAr, name, areaAr, rating, art }) {
   // Long names need to come down a step or they wrap into three lines.
-  const nameSize = nameAr.length > 18 ? 48 : nameAr.length > 13 ? 56 : 66;
+  const nameSize = nameAr.length > 18 ? 58 : nameAr.length > 13 ? 66 : 80;
+  // The drawing's ground is at 40 of its 48 units: the line across the card.
+  const size = 468, top = 58, ground = top + (size * 40) / 48;
   return `
-<div dir="ltr" style="width:${W}px;height:${H}px;position:relative;overflow:hidden;display:flex;
-            background:linear-gradient(155deg,#35302a 0%,#14120f 62%);
-            font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;">
+<div dir="ltr" style="width:${W}px;height:${H}px;position:relative;overflow:hidden;
+            background:linear-gradient(160deg,#023550 0%,#002238 55%,#001425 100%);
+            color:#ffffff;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;">
 
-  <!-- Art full-bleed, so the scene stays whole and there is no lane seam.
-       At 1200×630 against a 280×130 viewBox, cover scales by height and trims
-       only a little from the sides. -->
-  <svg viewBox="${ART_VIEWBOX}" preserveAspectRatio="xMidYMid slice"
-       style="position:absolute;inset:0;width:100%;height:100%;opacity:0.95;">${art}</svg>
+  <!-- PlaceDrawing: the place's own drawing, on a line as wide as the card. -->
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25"
+       stroke-linecap="round" stroke-linejoin="round"
+       style="--w2:1.15;position:absolute;left:76px;top:${top}px;width:${size}px;height:${size}px;overflow:visible;">${art}</svg>
 
-  <!-- Scrim: fully opaque under the text, so nothing can show through it. -->
-  <div style="position:absolute;inset:0;background:linear-gradient(90deg,
-              rgba(20,18,15,0.12) 0%, rgba(20,18,15,0.5) 34%,
-              rgba(20,18,15,0.93) 55%, #14120f 68%);"></div>
-
-  <!-- TEXT -->
-  <div dir="rtl" style="position:absolute;right:0;top:0;bottom:0;width:52%;
-              display:flex;flex-direction:column;justify-content:center;
-              gap:14px;padding:0 64px 0 24px;">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span style="font-size:26px;font-weight:700;color:#ffffff;line-height:1;">وين<span style="color:#f97970;">؟</span></span>
-      <span style="width:1px;height:20px;background:rgba(255,255,255,0.3);"></span>
-      <span style="font-size:17px;font-weight:600;color:#fbb724;">${areaAr}</span>
-    </div>
-
-    <div style="font-size:${nameSize}px;font-weight:700;color:#ffffff;line-height:1.2;text-wrap:balance;">${nameAr}</div>
-    <div dir="ltr" style="font-size:22px;color:#a8a29a;text-align:right;">${name}</div>
-
-    <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
-      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.12);
-                   padding:8px 14px;border-radius:999px;font-size:18px;font-weight:600;color:#ffffff;">
-        <svg viewBox="0 0 24 24" style="width:17px;height:17px;" fill="#fbb724"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
-        ${rating}
-      </span>
-      <span style="font-size:17px;color:#8f8a80;">وين الطلعة اليوم؟</span>
-    </div>
+  <!-- Above the line: what and where. -->
+  <div dir="rtl" style="position:absolute;right:64px;bottom:${H - ground + 34}px;width:560px;">
+    <div style="font-size:${nameSize}px;font-weight:700;line-height:1.2;text-wrap:balance;">${nameAr}</div>
+    <div dir="ltr" style="margin-top:6px;font-size:28px;color:#bce0f5;text-align:right;">${name}</div>
+    <div style="margin-top:16px;font-size:26px;color:#daeefa;">${areaAr}</div>
   </div>
 
-  <!-- coral edge, physically on the right so it reads as Wain in a thumbnail -->
-  <div style="position:absolute;right:0;top:0;bottom:0;width:14px;background:#dc2f25;"></div>
+  <!-- Under it: whose card this is. -->
+  <div dir="rtl" style="position:absolute;right:64px;top:${ground + 52}px;display:flex;align-items:center;gap:18px;">
+    <span style="font-size:40px;font-weight:700;line-height:1;">وين<span style="color:#8dccee;">؟</span></span>
+    ${rating ? `<span style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.13);
+                 padding:9px 16px;border-radius:999px;font-size:22px;font-weight:600;line-height:1;">
+      <svg viewBox="0 0 24 24" style="width:20px;height:20px;" fill="#fbb724"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
+      ${rating}
+    </span>` : ""}
+    <span style="font-size:22px;color:#bce0f5;">وين الطلعة اليوم؟</span>
+  </div>
 </div>`;
 }
 
@@ -133,14 +122,8 @@ function grainPixels(w, h, sigma, seed = 0x7761696e /* "wain" */) {
   return px;
 }
 
-/** Vignette + grain + a small levels lift. The Photoshop half. */
+/** The grain, and the encode. */
 async function finish(png) {
-  const vignette = Buffer.from(
-    `<svg width="${W}" height="${H}"><defs><radialGradient id="v" cx="50%" cy="50%" r="72%">
-       <stop offset="55%" stop-color="#fff" stop-opacity="1"/>
-       <stop offset="100%" stop-color="#000" stop-opacity="1"/>
-     </radialGradient></defs><rect width="${W}" height="${H}" fill="url(#v)"/></svg>`
-  );
   // Gaussian grain, kept low — enough to stop flat gradients banding on the
   // heavy JPEG compression these get served under, not enough to see.
   //
@@ -150,17 +133,12 @@ async function finish(png) {
   // generator whose output churns for no reason cannot be checked against what
   // is committed, and 36 binary files of pure noise is a diff nobody can read.
   // Seeded, the same card is the same file, and a diff means a real change.
-  const grain = await sharp(grainPixels(W, H, 9), {
+  const grain = await sharp(grainPixels(W, H, 5), {
     raw: { width: W, height: H, channels: 3 },
   }).png().toBuffer();
 
   return sharp(png)
-    .composite([
-      { input: vignette, blend: "multiply" },
-      { input: grain, blend: "overlay" },
-    ])
-    // Slight contrast: pull the black a touch deeper, keep the white where it is.
-    .linear(1.06, -8)
+    .composite([{ input: grain, blend: "overlay" }])
     .jpeg({ quality: 82, chromaSubsampling: "4:4:4", mozjpeg: true })
     .toBuffer();
 }
@@ -229,34 +207,21 @@ for (const p of places) {
   await page.goto(`${BASE}/places/${p.slug}/`, { waitUntil: "networkidle" });
   await page.waitForTimeout(120);
 
-  /* Two selectors, because the first one this had was decoration.
-     It was `div.rounded-3xl.shadow-lg svg`, and it matched nothing from the
-     moment the hero band was rebuilt around `aspect-[18/5]` — that change
-     took the corner from rounded-3xl to rounded-2xl, and the compound
-     selector quietly stopped resolving. Every run after it warned 52 times
-     and wrote 0 cards, and nobody ran it for a fortnight, so the committed
-     cards simply stayed at whatever they were.
-
-     So: the gradient first, then the drawing's own viewBox. `from-hero-*`
-     is a token family that exists only for this band, and 400×160 is the
-     contract PlaceArt and CategoryArt are both drawn to — neither is a
-     styling choice somebody can change while tidying corners. Same argument
-     as the Sentinel's `res.data ?? res.body`: name both, so one node change
-     cannot break it the same silent way. */
-  const art = await page.evaluate(() => {
-    const svg =
-      document.querySelector('[class*="from-hero-"] svg') ||
-      document.querySelector('svg[viewBox="0 0 400 160"]');
-    return svg ? svg.innerHTML : "";
-  });
+  /* By the attribute that says what it is, not by a class: the first selector
+     this had was `div.rounded-3xl.shadow-lg svg`, and it matched nothing from
+     the day the corner changed. */
+  const art = await page.evaluate(() => document.querySelector("[data-place-hero] svg[data-drawing]")?.innerHTML ?? "");
   if (!art) {
-    console.warn(`og: no hero art found for ${p.slug} — skipped`);
+    console.warn(`og: no drawing found for ${p.slug} — skipped`);
     continue;
   }
 
-  const arabicDigits = String(p.rating).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
-  await page.evaluate((html) => { document.body.innerHTML = html; document.body.style.margin = "0"; },
-    card({ ...p, rating: arabicDigits, art }));
+  const arabicDigits = p.rating && String(p.rating).replace(".", "٫").replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+  const html = card({ ...p, rating: arabicDigits, art });
+  // Sixteen places have no rating, and until 22 December their cards said
+  // «undefined» beside a star, in every WhatsApp chat they were sent to.
+  if (/undefined|null|NaN/.test(html)) throw new Error(`og: ${p.slug}'s card says ${html.match(/undefined|null|NaN/)[0]}`);
+  await page.evaluate((html) => { document.body.innerHTML = html; document.body.style.margin = "0"; }, html);
   await page.waitForTimeout(80);
 
   const raw = await page.screenshot({ clip: { x: 0, y: 0, width: W, height: H } });

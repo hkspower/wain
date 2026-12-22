@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IconPinSolid } from "@/components/icons";
 import { IconLocate } from "@/components/icons-rare";
 import { haptic } from "@/lib/haptics";
@@ -10,7 +10,8 @@ import {
   project,
   type MapFrame,
 } from "@/lib/map-frame";
-import { centreFrame, unproject, zoomFrame } from "@/lib/map-picker";
+import { centreFrame, stepFrame, unproject, zoomFrame } from "@/lib/map-picker";
+import { useFrameWidth } from "@/lib/useFrameWidth";
 
 /**
  * Set a location by pointing at it.
@@ -56,7 +57,12 @@ export default function CoordinatePicker({
     fitFrame([point], { maxAspect: ASPECT, minAspect: ASPECT })
   );
   const [online, setOnline] = useState(true);
-  const boxRef = useRef<HTMLDivElement>(null);
+  // A click is read off the frame's own scale, so the map under it has to be at
+  // that scale: a whole step for the width it is drawn at (`wholeStep`).
+  const [boxRef, frameW] = useFrameWidth<HTMLDivElement>();
+  useEffect(() => {
+    if (frameW > 0) setFrame((f) => stepFrame(f, frameW));
+  }, [frameW]);
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -141,7 +147,7 @@ export default function CoordinatePicker({
         style={{ aspectRatio: String(frame.aspect) }}
         className="relative w-full cursor-crosshair overflow-hidden rounded-2xl border border-line bg-sand-100"
       >
-        {online && (
+        {online && frameW > 0 && (
           <iframe
             src={embedUrl(frame)}
             title="اختر الموقع"

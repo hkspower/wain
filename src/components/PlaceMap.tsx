@@ -32,8 +32,8 @@ export default function PlaceMap({
   return (
     // An anchor: an invitation's «شوفه على الخريطة» lands here.
     <section id="map" className="mt-5 scroll-mt-4">
-      <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-bold text-ink-900">
-        <IconMap className="size-6 text-sea-600" />
+      <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-bold text-ink-900">
+        <IconMap className="size-5 text-sea-600" />
         وينه بالضبط؟
       </h2>
       <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-xs">
@@ -81,7 +81,8 @@ export default function PlaceMap({
           Under the card, not in it: it was a third band inside «وينه بالضبط؟»,
           so the card that answers «where» also held the controls for the
           voice, and on a desktop read as one map with three footers. */}
-      <div className="mt-3 flex flex-wrap items-center gap-3" data-place-voice="">
+      {/* One height for the two: the switch is 24px under a mouse. */}
+      <div className="mt-3 flex flex-wrap items-center gap-3 [&_button]:min-h-10" data-place-voice="">
         <SpeakButton parts={suggestParts} label="اسمع الاقتراح" />
         <VoiceControls />
       </div>

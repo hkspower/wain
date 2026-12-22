@@ -1,7 +1,7 @@
-/// The site's drawings as widgets: a place's hero scene, its mark on a tinted
-/// tile, and the category fallbacks. Which drawings exist is generated
-/// (`art_index.g.dart`), so a place with no bespoke art falls through to its
-/// category's instead of failing to load.
+/// The site's drawings as widgets: a place's own, large at the top of its page
+/// and as a mark on a blue tile. Which places have one is generated
+/// (`art_index.g.dart`), so a place without falls through to its category's
+/// icon instead of failing to load.
 library;
 
 import 'package:flutter/material.dart';
@@ -14,7 +14,7 @@ import '../theme/colors.dart';
 import 'svg.dart';
 
 /// `placeGradient`: a direction chosen by the slug's variant over the one
-/// hero ground.
+/// ground.
 ({AlignmentGeometry begin, AlignmentGeometry end}) _direction(int variant) =>
     switch (variant) {
       0 => (begin: Alignment.topLeft, end: Alignment.bottomRight),
@@ -28,40 +28,50 @@ LinearGradient placeGradient(Place p) {
   return LinearGradient(begin: d.begin, end: d.end, colors: kHeroGround);
 }
 
-/// A place's hero: gradient ground with its scene drawn over it in white. The
-/// drawing is 400×160 and cropped with "slice", so the band's aspect ratio is
-/// what decides how much of it shows — the site uses 18:5, and so does this.
-class PlaceHero extends StatelessWidget {
+/// The place's own drawing at the top of its page, the one its card shows,
+/// standing on a line as wide as whatever clips it (`PlaceDrawing.tsx`).
+///
+/// The page used to draw something else: thirteen places had a scene of their
+/// own and the other thirty-nine borrowed their category's, cut at the top and
+/// the foot, so برج التحرير opened under a headless أبراج الكويت.
+class PlaceDrawing extends StatelessWidget {
   final Place place;
-  final BorderRadius radius;
+  final double size;
+  const PlaceDrawing({super.key, required this.place, required this.size});
 
-  const PlaceHero({
-    super.key,
-    required this.place,
-    this.radius = const BorderRadius.all(Radius.circular(WainRadius.s2xl)),
-  });
+  /// How far the line runs each side of the drawing's 48 units; the exporter
+  /// writes the box that wide (export-flutter-art.mjs).
+  static const double reach = 240;
 
   @override
   Widget build(BuildContext context) {
-    final own = kPlaceArtSlugs.contains(place.slug);
-    final asset = own
-        ? 'assets/art/place/${place.slug}.svg'
-        : 'assets/art/category/${place.category}-${placeVariant(place.slug)}.svg';
-    final art = WainSvg(
-      asset,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-    );
-    return AspectRatio(
-      aspectRatio: 18 / 5,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: placeGradient(place),
-          borderRadius: radius,
-          boxShadow: WainShadows.lg,
+    if (!kPlaceMarkSlugs.contains(place.slug)) {
+      final icon = kCategories.firstWhere((c) => c.id == place.category).icon;
+      return SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: WainSvg(
+            'assets/art/cat-icon/$icon.svg',
+            size: size * 0.66,
+            color: Colors.white,
+          ),
         ),
-        child: ClipRRect(borderRadius: radius, child: art),
+      );
+    }
+    final width = size * (2 * reach + 48) / 48;
+    return SizedBox.square(
+      dimension: size,
+      child: OverflowBox(
+        minWidth: width,
+        maxWidth: width,
+        minHeight: size,
+        maxHeight: size,
+        child: WainSvg(
+          'assets/art/drawing/${place.slug}.svg',
+          width: width,
+          height: size,
+          color: Colors.white,
+        ),
       ),
     );
   }

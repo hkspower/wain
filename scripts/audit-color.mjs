@@ -292,17 +292,14 @@ if (strangers.length) {
 // exactly like sea-700 at 40% over sand whether it came from a token or not.
 // So read the source.
 //
-// The illustrations are exempt, and only they. CategoryArt, PlaceArt and
-// the rest are drawings — a dhow sail, a mosque dome, the flag — whose colours
-// are picked for the picture, not applied to an interface. Forcing them onto a
-// nine-step UI ramp would flatten them, and none of them ever sits behind text.
+// The illustrations are exempt, and only they: their colours are picked for the
+// picture, not applied to an interface. Forcing them onto a nine-step UI ramp
+// would flatten them, and none of them ever sits behind text.
 const ART = new Set([
   // The home hero's picture is a raster; these are its own edge colours,
   // carried out to the sides of a wide screen (gen-home-hero.mjs).
   "src/lib/home-hero.g.ts",
-  "src/components/CategoryArt.tsx",
   "src/components/WainLogo.tsx",
-  "src/components/PlaceArt.tsx",
 ]);
 // The PWA manifest and the browser theme colour are read by the operating
 // system before any stylesheet exists, so they cannot reference a token.

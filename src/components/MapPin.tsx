@@ -257,7 +257,9 @@ export default function MapPin({
           marginBottom: approx ? 0 : nose * Math.SQRT1_2,
         }}
         className={`relative grid place-items-center rounded-full border-2 border-white text-white shadow-md ring-1 ring-ink-900/10 transition duration-200 hover:scale-110 focus-visible:scale-110 active:scale-95 ${
-          approx ? "border-dashed" : ""
+          // bg-clip-padding: the blue used to run on under the dashed edge and
+          // show through its gaps, so the pin read as a broken cog.
+          approx ? "border-dashed bg-clip-padding" : ""
         } bg-sea-600 ${active ? "scale-110 shadow-xl" : dim ? "opacity-80" : ""}`}
       >
         <PlaceIcon slug={place.slug} className={size >= 32 ? "size-5" : "size-4"} />

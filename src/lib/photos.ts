@@ -1,17 +1,17 @@
 /**
  * Real photographs of real places.
  *
- * Every picture on this site is drawn. `PlaceArt` gives the famous places a
- * hand-made scene and `CategoryArt` gives everything else its category's, and
- * that was a deliberate choice: it costs nothing, it never shows the wrong
- * building, and it looks like one site rather than a scrape. It is also, for a
- * place someone is deciding whether to drive to, less information than a
- * photograph.
+ * Every picture on this site is drawn: `PlaceIcon` has a drawing for each
+ * place, and `PlaceDrawing` stands it at the top of the place's page. That was
+ * a deliberate choice: it costs nothing, it never shows the wrong building
+ * (it did until 22 December, when thirty-nine pages still borrowed their
+ * category's scene), and it looks like one site rather than a scrape. It is
+ * also, for a place someone is deciding whether to drive to, less information
+ * than a photograph.
  *
- * So a photo, where one exists, sits above both. The order is
+ * So a photo, where one exists, sits above it. The order is
  *
  *     photograph  →  generated picture, tagged  →  the place's own drawing
- *                                               →  the category's drawing
  *
  * and it degrades in that direction, which is why a place with no photograph
  * still looks finished rather than broken. The second step exists for five
