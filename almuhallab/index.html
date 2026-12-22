@@ -39,7 +39,7 @@
   <link rel="icon" href="favicon.ico" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="preload" as="image" href="logo-header.png" />
+  <link rel="preload" as="image" type="image/svg+xml" href="almuhallab-code.svg" />
   <!-- Structured data. Every value is a fact already stated on the page —
        the real channels, النوخذة free at 0 KWD. No founding date, no head
        count, no address we cannot stand behind, and no aggregateRating:
@@ -413,19 +413,16 @@
       padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px;
       background: var(--tint-strong); transition: padding var(--fast) var(--ease);
     }
-    .brand { display: flex; flex-direction: column; align-items: center; gap: 4px;
-      justify-self: start; text-align: center; color: var(--on-bar); }
-    .brand .logo { width: 150px; height: auto; transition: width var(--fast) var(--ease); }
-    .brand small { font-weight: 500; font-size: var(--t-cap); line-height: var(--lh-head);
-      max-height: 20px; overflow: hidden;
-      transition: max-height var(--fast) var(--ease), opacity var(--fast) var(--ease); }
+    /* The logo is 36 scan lines tall and three times and a bit as wide. At 128, 192 and 256px a
+       line is a whole number of a sharp screen's pixels, and at 256 of any screen's, so the
+       lines come out even: at the widths between, some letters are striped and some are not */
+    .brand { justify-self: start; }
+    .brand .logo { display: block; width: 256px; height: auto; transition: width var(--fast) var(--ease); }
     /* and a line under it: the order card is as black as the bar, and passing beneath it
        the two ran together */
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; box-shadow: 0 1px var(--ord-4); }
-    html.scrolled .brand { gap: 0; }
-    html.scrolled .brand .logo { width: 120px; }
-    html.scrolled .brand small { max-height: 0; opacity: 0; }
-    .mast-space { height: calc(86px + var(--top)); }
+    html.scrolled .brand .logo { width: 192px; }
+    .mast-space { height: calc(96px + var(--top)); }
     nav.site { display: flex; align-items: center; justify-content: center; gap: 12px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
     /* one amber thing to press at a time: while the order card is on the screen, the bar's
@@ -734,7 +731,7 @@
     .fcols { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 56px var(--side) 40px;
       display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
-    .fcols .fbrand { flex: 1 1 260px; }
+    .fcols .fbrand { flex: 1 1 288px; }
     .fcols b.fh { display: block; color: var(--text); margin-bottom: 8px; }
     .fcols nav a { display: block; color: var(--muted); padding: 4px 0;
       transition: color var(--fast) var(--ease); }
@@ -742,7 +739,7 @@
       .fcols nav a:hover { color: var(--text); }
     }
     /* the logo stands on its own black, with air around it */
-    .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 16px 20px; background: var(--tint-strong); }
+    .fbrand .logo { display: block; box-sizing: content-box; width: 256px; height: auto; padding: 20px 16px; background: var(--tint-strong); }
     .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: var(--t-body); }
     .fbrand p { margin: 8px 0 0; max-width: 34ch; }
 
@@ -791,16 +788,15 @@
          gather together at the end, and the links move into the menu */
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
-      header .brand small { display: none; }
-      .brand .logo { width: 164px; }
-      html.scrolled .brand .logo { width: 140px; }
+      .brand .logo { width: 192px; }
+      html.scrolled .brand .logo { width: 128px; }
       .menu { display: block; }
       .bar-actions { gap: 0; }                  /* the menu's target is wider than its icon: that is the gap */
       .bar-actions > .btn { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
       html.ordering .bar-actions > .btn { opacity: 0; visibility: hidden; }
       html:has(.menu[open]) { overflow: hidden; }
       html:has(.menu[open]) .callfab { display: none; }
-      .mast-space { height: calc(69px + var(--top)); }
+      .mast-space { height: calc(78px + var(--top)); }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
       .hero { padding-top: 32px; }
@@ -823,7 +819,8 @@
 
     /* tablets: the bar keeps its three zones, with a smaller mark and tighter links */
     @media (min-width: 641px) and (max-width: 900px) {
-      .brand .logo { width: 128px; }
+      .brand .logo { width: 192px; }
+      html.scrolled .brand .logo { width: 128px; }
       nav.site { gap: 4px; }
       nav.site a { padding-inline: 12px; }
     }
@@ -835,7 +832,6 @@
 
     /* the narrowest phones: logo, action and menu still on one line */
     @media (max-width: 380px) {
-      .brand .logo, html.scrolled .brand .logo { width: 124px; }
       .bar-actions .btn { padding-inline: 16px; }
       .stat { padding-inline: 12px; }
       .stat b { font-size: clamp(34px, 11vw, 46px); }
@@ -886,8 +882,7 @@
 
   <header>
     <a class="brand" href="#top">
-      <img class="logo" src="logo-header.png" width="754" height="207" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
-      <small>شركة برمجة وأنظمة</small>
+      <img class="logo" src="almuhallab-code.svg" width="256" height="72" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="#services">خدماتنا</a>
@@ -1170,7 +1165,7 @@
   <footer>
     <div class="fcols">
       <div class="fbrand">
-        <img class="logo" src="logo-header.png" width="754" height="207" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
+        <img class="logo" src="almuhallab-code.svg" width="256" height="72" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
         <b class="name">المهلب كود</b>
         <p>شركة برمجة وأنظمة في الكويت. نبني المواقع وتطبيقات الجوال
            والبرمجيات المخصّصة وحلول الذكاء الاصطناعي — ونشغّل النوخذة، النظام الموحد.</p>

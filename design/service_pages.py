@@ -42,6 +42,8 @@ OWN = """
     .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
     .marks li { display: flex; align-items: center; gap: 6px; }
     .marks .ic { --s: 18; }
+    #ask { margin-top: 24px; }
+    @media (min-width: 641px) { #ask { display: inline-flex; padding-inline: 32px; } }
     /* what this service looks like, in one drawing (or one conversation) */
     .shot { overflow: hidden; }
     .shot .scene { height: 200px; border: 0; }
@@ -175,8 +177,7 @@ def body(p):
     return f'''  <a class="skip" href="#main">{two(["تخطَّ إلى المحتوى", "Skip to content"])}</a>
   <header>
     <a class="brand" href="/">
-      <img class="logo" src="/logo-header.png" width="754" height="207" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
-      <small>{two(["شركة برمجة وأنظمة", "Software and systems company"])}</small>
+      <img class="logo" src="/almuhallab-code.svg" width="256" height="72" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
@@ -185,7 +186,7 @@ def body(p):
     </nav>
     <div class="bar-actions">
       <button class="btn lang" type="button" data-lang-swap>EN</button>
-      <a class="btn primary" href="#contact">{two(["اطلب عرض", "Get a quote"])}</a>
+      <a class="btn primary" href="#contact">{two(["اطلب الآن", "Order now"])}</a>
       <details class="menu">
         <summary aria-label="القائمة · Menu">{ic("menu", "open")}{ic("close", "shut")}</summary>
         <nav aria-label="أقسام الموقع">
@@ -212,6 +213,7 @@ def body(p):
         <h1>{h1(p["h1"])}</h1>
         <p class="lead">{two(p["lead"])}</p>
         <ul class="marks">{facts}</ul>
+        <a class="btn primary send" id="ask" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
       </div>
 {shown}
     </div>
@@ -233,7 +235,7 @@ def body(p):
   <footer>
     <div class="fcols">
       <div class="fbrand">
-        <img class="logo" src="/logo-header.png" width="754" height="207" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
+        <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
         <b class="name">{two(["المهلب كود", "Almuhallab Code"])}</b>
         <p>{two(["شركة برمجة وأنظمة من الكويت. نبني المواقع وتطبيقات الجوال والبرمجيات المخصّصة وحلول الذكاء الاصطناعي.",
                  "A software and systems company in Kuwait. We build websites, mobile apps, custom software and AI solutions."])}</p>
@@ -294,11 +296,13 @@ SCRIPT = """
       if (ev.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
     });
     /* the bar compacts past 60px and grows again under 24px, as on the home page, and its
-       button stands back while the order card's own is on the screen */
-    var card = document.querySelector(".term");
+       button stands back while one of the page's own two is on the screen */
+    var asks = [document.getElementById("ask"), document.querySelector(".term .send")];
     function bar() {
-      var r = card.getBoundingClientRect();
-      root.classList.toggle("ordering", r.top < innerHeight - 100 && r.bottom > 100);
+      root.classList.toggle("ordering", asks.some(function (a) {
+        var r = a.getBoundingClientRect();
+        return r.bottom > header.offsetHeight && r.top < innerHeight;
+      }));
       if (scrollY > 60) root.classList.add("scrolled"); else if (scrollY < 24) root.classList.remove("scrolled");
       if (!root.classList.contains("scrolled")) space.style.height = header.offsetHeight + "px";
     }
@@ -327,7 +331,7 @@ def rules(css):
 
 
 def purge(css, markup, indent="    "):
-    names = set(re.findall(r'class="([^"]*)"', markup)) | {"scrolled"}
+    names = set(re.findall(r'class="([^"]*)"', markup)) | {"scrolled", "ordering"}
     names = {w for n in names for w in n.split()}
     ids, tags = set(re.findall(r'\bid="([^"]+)"', markup)), set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"}
     out = []

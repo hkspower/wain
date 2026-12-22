@@ -7,6 +7,7 @@ The company is the `>_` prompt from its logo and النوخذة is the anchor. B
     picture(name, share=…, line=…)     an icon alone on a square, as SVG
     with camera() as shoot:            one browser for as many pictures as are needed
         shoot(svg, file, px)
+        shoot.pdf(svg, file, mm, mm)
     ico([(16, png), …], file)          a Windows icon holding several sizes
 
 Read by app_icons.py, instagram_covers.py and logo_pack.py.
@@ -62,6 +63,12 @@ def camera():
             subprocess.run(["convert", "png:-", *(["-alpha", "off"] if ground else []), "-strip", "-define", "png:compression-level=9", ("png32:" if full else "") + str(path)],
                            input=shot, check=True)
             return path.read_bytes()
+
+        def pdf(svg, path, w, h):
+            """One page of w by h millimetres, still lines and not pixels."""
+            page.set_content(f'<style>@page {{ margin: 0 }} body {{ margin: 0 }} svg {{ display: block; width: {w}mm; height: {h}mm }}</style>{svg}')
+            page.pdf(path=str(path), width=f"{w}mm", height=f"{h}mm", print_background=True, page_ranges="1")
+        shoot.pdf = pdf
         yield shoot
         browser.close()
 

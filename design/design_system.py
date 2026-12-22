@@ -194,9 +194,9 @@ code {{ font-family: var(--mono); font-size: 12.5px;
         return "".join(f'<span style="width:{w}px;display:inline-block">{svg}</span>' for w in sizes)
     files["components/mark.html"] = card(
         "Brand", "الشعار والعلامة",
-        "الشعار صورة صاحبه كما هي: لا تُرسم من جديد ولا يُغيَّر لونها. والعلامة الصغيرة هي >_ من الشعار نفسه.",
+        "شعار صاحبه كما هو: شكله ولونه لا يتغيّران. هذه نسخته الحادّة، مأخوذة من صورته الأصلية، وخطوطها متساوية بعرض 128 و192 و256 بكسل. والعلامة الصغيرة هي >_ من الشعار نفسه.",
         f"""    <div class="ds-panel" style="background:{strong}">
-      <img src="../logo-header.png" alt="ALMUHALLAB CODE" width="300" />
+      <img src="../almuhallab-code.svg" alt="ALMUHALLAB CODE" width="256" />
     </div>
     <div class="ds-panel">
       <p class="ds-note">العلامة: 96 · 48 · 32 · 16 بكسل</p>
@@ -392,7 +392,7 @@ def main() -> None:
         for f in sorted((SITE / "fonts").glob("*.woff2")):
             shutil.copy2(f, fonts / f.name)
         shutil.copy2(SITE / "fonts" / "LICENSE-Cairo.txt", fonts / "LICENSE-Cairo.txt")
-        shutil.copy2(SITE / "logo-header.png", OUT / "logo-header.png")
+        shutil.copy2(SITE / "almuhallab-code.svg", OUT / "almuhallab-code.svg")
     elif not (fonts / "cairo-400.woff2").exists():
         stale.append("fonts/")
 

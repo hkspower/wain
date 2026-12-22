@@ -217,16 +217,14 @@
     nav.site a:focus-visible, .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
     header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px; padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px; background: var(--tint-strong); transition: padding var(--fast) var(--ease); }
-    .brand { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-self: start; text-align: center; color: var(--on-bar); }
-    .brand .logo { width: 150px; height: auto; transition: width var(--fast) var(--ease); }
-    .brand small { font-weight: 500; font-size: var(--t-cap); line-height: var(--lh-head); max-height: 20px; overflow: hidden; transition: max-height var(--fast) var(--ease), opacity var(--fast) var(--ease); }
+    .brand { justify-self: start; }
+    .brand .logo { display: block; width: 256px; height: auto; transition: width var(--fast) var(--ease); }
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; box-shadow: 0 1px var(--ord-4); }
-    html.scrolled .brand { gap: 0; }
-    html.scrolled .brand .logo { width: 120px; }
-    html.scrolled .brand small { max-height: 0; opacity: 0; }
-    .mast-space { height: calc(86px + var(--top)); }
+    html.scrolled .brand .logo { width: 192px; }
+    .mast-space { height: calc(96px + var(--top)); }
     nav.site { display: flex; align-items: center; justify-content: center; gap: 12px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
+    html.ordering .bar-actions > .btn { --edge: var(--on-bar-bd); --fill: transparent; color: var(--on-bar); }
     .menu a:focus-visible, .menu summary:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
     .menu { display: none; }
     .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--sand-vivid); cursor: pointer; list-style: none; border-radius: 8px; }
@@ -238,7 +236,6 @@
     .menu .go { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; color: var(--on-bar); font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
     .menu .go + .go { border-top: 1px solid var(--ord-4); }
     .menu .go[aria-current] { color: var(--sand-vivid); }
-    .menu small { color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
     .menu .send { margin-top: 24px; }
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: var(--t-small); }
@@ -294,13 +291,13 @@
     footer { background: var(--panel-2); color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
     .fcols { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 56px var(--side) 40px; display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
-    .fcols .fbrand { flex: 1 1 260px; }
+    .fcols .fbrand { flex: 1 1 288px; }
     .fcols b.fh { display: block; color: var(--text); margin-bottom: 8px; }
     .fcols nav a { display: block; color: var(--muted); padding: 4px 0; transition: color var(--fast) var(--ease); }
     @media (hover: hover) {
       .fcols nav a:hover { color: var(--text); }
     }
-    .fbrand .logo { display: block; width: 224px; max-width: 100%; height: auto; padding: 16px 20px; background: var(--tint-strong); }
+    .fbrand .logo { display: block; box-sizing: content-box; width: 256px; height: auto; padding: 20px 16px; background: var(--tint-strong); }
     .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: var(--t-body); }
     .fbrand p { margin: 8px 0 0; max-width: 34ch; }
     .fcontact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 12px; }
@@ -320,14 +317,14 @@
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
-      header .brand small { display: none; }
-      .brand .logo { width: 164px; }
-      html.scrolled .brand .logo { width: 140px; }
+      .brand .logo { width: 192px; }
+      html.scrolled .brand .logo { width: 128px; }
       .menu { display: block; }
       .bar-actions { gap: 0; }
       .bar-actions > .btn { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
+      html.ordering .bar-actions > .btn { opacity: 0; visibility: hidden; }
       html:has(.menu[open]) { overflow: hidden; }
-      .mast-space { height: calc(69px + var(--top)); }
+      .mast-space { height: calc(78px + var(--top)); }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
       .hero { padding-top: 32px; }
@@ -338,7 +335,8 @@
       :target, section[id], h2.section[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 900px) {
-      .brand .logo { width: 128px; }
+      .brand .logo { width: 192px; }
+      html.scrolled .brand .logo { width: 128px; }
       nav.site { gap: 4px; }
       nav.site a { padding-inline: 12px; }
     }
@@ -347,7 +345,6 @@
       nav.site a { padding-inline: 8px; }
     }
     @media (max-width: 380px) {
-      .brand .logo, html.scrolled .brand .logo { width: 124px; }
       .bar-actions .btn { padding-inline: 16px; }
     }
     @media (max-width: 340px) {
@@ -377,6 +374,10 @@
     .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
     .marks li { display: flex; align-items: center; gap: 6px; }
     .marks .ic { --s: 18; }
+    #ask { margin-top: 24px; }
+    @media (min-width: 641px) {
+      #ask { display: inline-flex; padding-inline: 32px; }
+    }
     .shot { overflow: hidden; }
     .shot .scene { height: 200px; border: 0; }
     @media (min-width: 900px) {
@@ -464,8 +465,7 @@
   <a class="skip" href="#main"><span class="ar-only">تخطَّ إلى المحتوى</span><span class="en-only" lang="en">Skip to content</span></a>
   <header>
     <a class="brand" href="/">
-      <img class="logo" src="/logo-header.png" width="754" height="207" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
-      <small><span class="ar-only">شركة برمجة وأنظمة</span><span class="en-only" lang="en">Software and systems company</span></small>
+      <img class="logo" src="/almuhallab-code.svg" width="256" height="72" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
@@ -474,7 +474,7 @@
     </nav>
     <div class="bar-actions">
       <button class="btn lang" type="button" data-lang-swap>EN</button>
-      <a class="btn primary" href="#contact"><span class="ar-only">اطلب عرض</span><span class="en-only" lang="en">Get a quote</span></a>
+      <a class="btn primary" href="#contact"><span class="ar-only">اطلب الآن</span><span class="en-only" lang="en">Order now</span></a>
       <details class="menu">
         <summary aria-label="القائمة · Menu"><svg class="ic open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close"/></svg></summary>
         <nav aria-label="أقسام الموقع">
@@ -501,6 +501,7 @@
         <h1><span class="ar-only">تطبيقات<br />آيفون وأندرويد.</span><span class="en-only" lang="en">iPhone &amp;<br />Android apps.</span></h1>
         <p class="lead"><span class="ar-only">من الفكرة على الورق إلى تطبيق منشور في المتجر باسمك. نتكفل بالتصميم والبرمجة والاختبار والنشر، ونبقى معك بعد الإطلاق للتحديثات.</span><span class="en-only" lang="en">From an idea on paper to a published app under your own name. We handle design, development, testing and store submission — and stay on for updates after launch.</span></p>
         <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">آيفون وأندرويد</span><span class="en-only" lang="en">iPhone and Android</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">دفع كي نت</span><span class="en-only" lang="en">KNET payments</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></li></ul>
+        <a class="btn primary send" id="ask" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
       </div>
       <div class="card shot"><svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
             <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
@@ -616,7 +617,7 @@
   <footer>
     <div class="fcols">
       <div class="fbrand">
-        <img class="logo" src="/logo-header.png" width="754" height="207" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
+        <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
         <b class="name"><span class="ar-only">المهلب كود</span><span class="en-only" lang="en">Almuhallab Code</span></b>
         <p><span class="ar-only">شركة برمجة وأنظمة من الكويت. نبني المواقع وتطبيقات الجوال والبرمجيات المخصّصة وحلول الذكاء الاصطناعي.</span><span class="en-only" lang="en">A software and systems company in Kuwait. We build websites, mobile apps, custom software and AI solutions.</span></p>
       </div>
@@ -677,11 +678,13 @@
       if (ev.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
     });
     /* the bar compacts past 60px and grows again under 24px, as on the home page, and its
-       button stands back while the order card's own is on the screen */
-    var card = document.querySelector(".term");
+       button stands back while one of the page's own two is on the screen */
+    var asks = [document.getElementById("ask"), document.querySelector(".term .send")];
     function bar() {
-      var r = card.getBoundingClientRect();
-      root.classList.toggle("ordering", r.top < innerHeight - 100 && r.bottom > 100);
+      root.classList.toggle("ordering", asks.some(function (a) {
+        var r = a.getBoundingClientRect();
+        return r.bottom > header.offsetHeight && r.top < innerHeight;
+      }));
       if (scrollY > 60) root.classList.add("scrolled"); else if (scrollY < 24) root.classList.remove("scrolled");
       if (!root.classList.contains("scrolled")) space.style.height = header.offsetHeight + "px";
     }
