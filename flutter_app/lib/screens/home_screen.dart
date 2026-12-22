@@ -331,20 +331,13 @@ class _Featured extends StatelessWidget {
               ),
             ],
           ),
-          // A rail on a phone — one card and a half, the shape that says «there
-          // are more sideways» — at the cost of one card's height, not six.
-          SizedBox(
-            height: 190,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: featured.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 16),
-              itemBuilder: (_, i) => SizedBox(
-                width: 256,
-                child: PlaceCard(place: featured[i], shareable: true),
-              ),
-            ),
-          ),
+          // A vertical list of full-width cards, one place after another, as on
+          // the phone mock-up (design canvas, 22 December). The home scrolls as a
+          // whole, so no inner scroll view is needed here.
+          for (final place in featured) ...[
+            const SizedBox(height: 12),
+            PlaceCard(place: place, shareable: true),
+          ],
         ],
       ),
     );
