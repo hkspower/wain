@@ -24,6 +24,12 @@ try {
   const kept = row().items[0]?.q ?? ''
   is(row().down === 1 && kept.includes('where'), 'an unhelpful one keeps the question', kept)
   is(!/99887766|a@b\.com|4111|SP1UYQ/.test(kept), 'with phone, e-mail, card and order number removed', kept)
+  // the masking itself, over the ways a shopper types a number
+  const cleaned = JSON.parse(execFileSync('php', ['-r', `require 'dropin/php-store/store.php'; require 'dropin/php-store/assistant.php'; require 'dropin/php-store/assistant-feedback.php';
+    echo json_encode(array_map('assistant_feedback_clean', ['9988.7766', '99/88/77/66', '9988 - 7766', '9988_7766', '(965) 9988  7766', 'sp1uyqxk2lhq06n', 'price 10.000 KWD or 8.500', '٩٩٨٨.٧٧٦٦']), JSON_UNESCAPED_UNICODE);`], { encoding: 'utf8' }))
+  is(cleaned.slice(0, 5).every((s) => !/\d{2}/.test(s.replace('965', ''))) && !/[٠-٩]{2}/.test(cleaned[7]), 'spaced and punctuated numbers are removed', JSON.stringify(cleaned))
+  is(cleaned[5] === '[order]', 'and a lower-case order number', cleaned[5])
+  is(cleaned[6] === 'price 10.000 KWD or 8.500', 'a price stays', cleaned[6])
   is((await post({ helpful: 'yes', question: 'q' })).status === 400, 'a vote that is not true or false is refused')
   is((await post({ helpful: false, question: '' })).status === 400, 'an empty question is refused')
   is((await post({ helpful: true, question: 'q' }, { 'Sec-Fetch-Site': 'cross-site' })).status === 403, 'another site cannot vote')
