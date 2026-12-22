@@ -1,0 +1,85 @@
+{
+ "note": [
+  "Four product photographs, cleaned (owner, 2026-12-22: \"approve\"). Same photographs, same framing: only the clothes were touched.",
+  "Sculpt taupe jacket, top and leggings: JPEG colour patches and block noise removed, ribs sharpened from a super-resolution pass that is used only where it agrees with the original (rib spacing and average colour measured equal). Skin, shoes and backdrop are the original pixels, resized.",
+  "Cagliari sweatshirt: crest, EYE logo and zip sharpened; the fabric weave is the original photograph.",
+  "\"was\" is the sha-256 of the live file each one replaces (read 2026-12-22 21:20 UTC). Release: scripts/product-photos-release.mjs."
+ ],
+ "files": [
+  {
+   "path": "cagliari-calcio-sweatshirt-navy.jpg",
+   "was": "4ec58f12d1cd527319c361246abe23392d2918643f434b51d5b1ff9b647ee18f",
+   "now": "18a298ee19b6c1f5e54f4487a77729a99ac3d125f142888d5b16eff41a2d6ee0"
+  },
+  {
+   "path": "responsive/cagliari-calcio-sweatshirt-navy-320.webp",
+   "was": "fe539c709370d6601ef1cbf93d3a4457faa508cfe1d841c5e8aac3c1b2d5aeaf",
+   "now": "1a10dc5e7fb8267cba48cdaa31e2a2919b64e144202cc9ccd4dfff1273276ca7"
+  },
+  {
+   "path": "responsive/cagliari-calcio-sweatshirt-navy-640.webp",
+   "was": "1882bde38dddae796ac6beee85bdc62cbbc1e04c3367cb6e57c96adfaaae6155",
+   "now": "83dde47690d5cfe4fa33aa9d75b8debc7eadb861e0d8e6f097958357eacb57eb"
+  },
+  {
+   "path": "responsive/sculpt-jacket-taupe-brown-320.webp",
+   "was": "94e2c230a1f7038aace5526df3a9ed77b0792a24a3cb8bfea39cfd6bdac5df8f",
+   "now": "a6bc635165e200101f2c1fd9b8ec5f1041cad41e11bcd4373262b6315d775485"
+  },
+  {
+   "path": "responsive/sculpt-jacket-taupe-brown-640.webp",
+   "was": "9404708e42ca15bfc3cfafd902be78662fc4e45643faaa5759a034fe3d127bff",
+   "now": "be0e77ea929b18195b56e8d4e10f182df240ce2a8ecce847237123fac3b13139"
+  },
+  {
+   "path": "responsive/sculpt-jacket-taupe-brown-800.webp",
+   "was": "3b5e02b1c44add083cb1bf8fcbaca42b7ea2167148ae7673fa842818a749b1c0",
+   "now": "4cf4bfafb28981d84119ad5538f80047a8e3de813781573f932d408430cae116"
+  },
+  {
+   "path": "responsive/sculpt-leggings-taupe-brown-320.webp",
+   "was": "ce6042e64990a3af085c5ca5842b72fd87b0de111873a0a6222d74b9428867f4",
+   "now": "561bc87613abe419b65f1f9e882df2197c100c431637f9516a8f27922858bd35"
+  },
+  {
+   "path": "responsive/sculpt-leggings-taupe-brown-640.webp",
+   "was": "78f9b3b1600cca1d2dfb2ad24cd41e978001d3bcb335ca031b539b3fc3e2869c",
+   "now": "5b4a9ef78a0d0ac427552578702987571c6d12e2153bbfa182ad17cab760a856"
+  },
+  {
+   "path": "responsive/sculpt-leggings-taupe-brown-800.webp",
+   "was": "ad36f2c77b69cc042f71f7943c0ca7a342ec9658dcee0cb096ec44fc5e644846",
+   "now": "728637aec08ac8088524bd2b5e086ad199046711dff2a5b67f529d5c7c99247c"
+  },
+  {
+   "path": "responsive/sculpt-top-taupe-brown-320.webp",
+   "was": "83317c7a53c3427b8404339e52f8191d52deadfcb29d4a64d65ddad8ab3b33ff",
+   "now": "06c5a7d96abf5f926298bf2c0e940ccb994fbbc21f06a34b5adc69ee13399bfb"
+  },
+  {
+   "path": "responsive/sculpt-top-taupe-brown-640.webp",
+   "was": "1681751885b0832073b27bd090f6e903f51727c2feafde4377c0ad939837906e",
+   "now": "313236add46edfc2683e945a79ca08a073b458f6d00fadbefeedb55a8b83c384"
+  },
+  {
+   "path": "responsive/sculpt-top-taupe-brown-800.webp",
+   "was": "6f41bb36fc825bf61c5e1c767741ff332176142be3b813426656c2a22b6d9522",
+   "now": "82b288fc609ab0cd2d243f806bd0a46d894fec7e80ba1a79ad159709943757d7"
+  },
+  {
+   "path": "sculpt-jacket-taupe-brown.jpg",
+   "was": "23c700dfbd7027c614a1a60fdbff0291d58db33747ba948663f5cf9e73bfcf82",
+   "now": "f5713fef656d46a1aedfa6e787a4f9b72d62ec2a5b7063e5a1f563a18abed551"
+  },
+  {
+   "path": "sculpt-leggings-taupe-brown.jpg",
+   "was": "178a7ab155abfe298641c0bf8d2bc06690dc5b9175af94cabcff3b7fddc6ef06",
+   "now": "4ddf0b894ab79dc82c7497291621871c467dcb7bd0ce878fe7a8a3babe9589cc"
+  },
+  {
+   "path": "sculpt-top-taupe-brown.jpg",
+   "was": "07da293d938dc5088f6540b78f717cd9a31c83d886a6e685b451eae3f78632f4",
+   "now": "9121c68d83c75971b31351d0e48f40163cdfd75e7fd0409d5e8cce348dee93f7"
+  }
+ ]
+}
