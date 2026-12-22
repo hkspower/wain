@@ -7,6 +7,7 @@ Run:  python3 design/test_suite.py
 """
 import http.server, socketserver, threading, functools, time, json, re, pathlib, sys
 import ast
+import base64
 import hashlib
 import subprocess
 import yaml
@@ -691,6 +692,7 @@ def browser_checks():
         totals_alignment_checks(br)
         mobile_checks(br)
         journey_checks(br)
+        edges_checks(br)
         app_checks(br)
         font_checks(pg)
 
@@ -835,8 +837,8 @@ def home_checks(pg):
     for want in ("أتمتة العمليات", "وكلاء الذكاء الاصطناعي", "تصميم الشعارات والهوية",
                  "تطبيق مخصّص بالكامل", "تطبيق خاص لكل مشروع"):
         check(S, f"services include: {want}", want in page_words(pg, "main"))
-    # the icons are drawn like the logo (owner's request, 2026-12-22): amber bars
-    # on a black tile with cut corners
+    # the icons are drawn like the logo's letters: amber on a black tile with cut
+    # corners (rebuilt 2026-12-22, «rebuild icons and borders»)
     tiles = pg.evaluate("""() => [...document.querySelectorAll('details:not([open]) > summary .tile, .proj .tile')]
       .map(t => [getComputedStyle(t).backgroundColor, getComputedStyle(t).clipPath.startsWith('polygon'),
                  getComputedStyle(t.querySelector('.ic')).color].join(' | '))""")
@@ -844,7 +846,7 @@ def home_checks(pg):
           len(tiles) >= 15 and set(tiles) == {"rgb(0, 0, 0) | true | rgb(242, 178, 74)"},
           str(sorted(set(tiles))))
     # the three animated icons: parts that move, and stop under reduced motion
-    for cls in ("spin", "spark", "draw"):
+    for cls in ("cursor", "spark", "draw"):
         anim = pg.eval_on_selector(f"#services .ic .{cls}",
                                    "e=>getComputedStyle(e).animationName")
         check(S, f"the {cls} icon part is animated", anim not in ("none", ""), anim)
@@ -852,7 +854,7 @@ def home_checks(pg):
     rp2 = rm.new_page()
     rp2.goto(f"{BASE}/index.html", wait_until="networkidle"); rp2.wait_for_timeout(300)
     check(S, "reduced motion stills the animated icons",
-          rp2.eval_on_selector("#services .ic .spin",
+          rp2.eval_on_selector("#services .ic .cursor",
                                "e=>getComputedStyle(e).animationName") == "none")
     check(S, "reduced motion shows the hero at once, unanimated",
           rp2.evaluate("""() => [...document.querySelectorAll('.hero h1, .hero .lead, .hero .actions')]
@@ -2811,6 +2813,84 @@ def mobile_checks(br):
     check(S, "a row tapped shut does not stay lit",
           after[0] is False and after[1] == "rgb(0, 0, 0)" and after[2] != "rgb(138, 87, 0)", str(after))
 
+    c.close()
+
+def edges_checks(br):
+    """One corner and two line weights on every screen (owner's request,
+    2026-12-22, «rebuild icons and borders»): cut at 45 degrees like the logo's
+    letters, the border carried across the cut, and nothing rounded."""
+    S = "edges"
+    pages = PAGES + ["coming-soon.html"]
+    css, bodies = {}, {}
+    for f in pages:
+        css[f] = re.sub(r"/\*.*?\*/", "", "\n".join(
+            re.findall(r"<style>(.*?)</style>", (ROOT / f).read_text(), re.S)), flags=re.S)
+        bodies[f] = [re.sub(r"\s+", " ", b).strip() for b in re.findall(r"\{([^{}]*)\}", css[f])
+                     if "--at:" in b and "--sq:" in b or "--cut: 8px; border-radius: 0;" in " ".join(b.split())]
+    check(S, "the border recipe is the same on every page",
+          all(len(b) == 2 for b in bodies.values()) and len({tuple(b) for b in bodies.values()}) == 1,
+          str({f: len(b) for f, b in bodies.items()}))
+    round_ = [f"{f}: {v.strip()}" for f in pages for v in re.findall(r"border-radius:([^;}]*)", css[f])
+              if v.strip() not in ("0", "2px") and not (f == "index.html" and v.strip() == "999px")]
+    check(S, "nothing is rounded but the press ripple",
+          not round_ and css["index.html"].count("border-radius: 999px") == 1, " | ".join(round_))
+    heavy = [f"{f}: {v}" for f in pages
+             for v in re.findall(r"border(?:-(?:top|bottom|width|top-width))?:\s*(\d+px)", css[f]) if v not in ("0px", "1px", "2px")]
+    check(S, "a line is one or two pixels, never a third weight", not heavy, " | ".join(heavy))
+
+    c = br.new_context(viewport={"width": 1280, "height": 900}, device_scale_factor=3, locale="ar-KW",
+                       reduced_motion="reduce")
+    p, lab = c.new_page(), c.new_page()
+
+    def corner(sel):
+        """Of the points along the cut's midline, how many are border-coloured."""
+        el = p.locator(sel).first
+        # centred: scrolled only just into view, a corner sits under the fixed bar
+        el.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); p.wait_for_timeout(120)
+        want = el.evaluate("e => getComputedStyle(e).borderTopColor")
+        cut = el.evaluate("e => parseFloat(getComputedStyle(e).getPropertyValue('--cut'))")
+        b = el.bounding_box()
+        shot = p.screenshot(clip={"x": b["x"], "y": b["y"], "width": cut + 2, "height": cut + 2})
+        return lab.evaluate("""async ([src, want, cut]) => {
+          const i = new Image(); i.src = src; await i.decode();
+          const k = document.createElement('canvas'); k.width = i.width; k.height = i.height;
+          const x = k.getContext('2d'); x.drawImage(i, 0, 0);
+          const w = want.match(/[\d.]+/g).map(Number); let hit = 0, n = 0;
+          for (let t = 2; t <= cut - 2; t += 1) { n++;
+            for (let o = 0.2; o <= 1.3; o += 0.2) {
+              const d = x.getImageData(Math.round((t + o / 2) * 3), Math.round((cut - t + o / 2) * 3), 1, 1).data;
+              if (Math.abs(d[0]-w[0]) < 40 && Math.abs(d[1]-w[1]) < 40 && Math.abs(d[2]-w[2]) < 40) { hit++; break; } } }
+          return hit / n; }""", ["data:image/png;base64," + base64.b64encode(shot).decode(), want, cut])
+
+    seen = {}
+    for url, sels in (("index.html", (".channel", ".qform", "#q-name", "a.proj", ".btn.outline")),
+                      ("nokhatha.html#/register", ("form.auth", 'form.auth input[name="email"]')),
+                      ("nizam.html#/safi", ("#safi-form", "#safi-form input")),
+                      ("admin.html", (".gate form",)), ("coming-soon.html", (".contact a",))):
+        p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(250)
+        for sel in sels:
+            seen[f"{url} {sel}"] = corner(sel)
+        if "register" in url:
+            cta = p.evaluate("""(() => { const a = document.querySelector('nav.site a.btn.primary');
+              return [a.classList.contains('active'), getComputedStyle(a).backgroundColor, getComputedStyle(a).color]; })()""")
+    open_ = [f"{k} {v:.0%}" for k, v in seen.items() if v < .8]
+    check(S, "the border runs unbroken across every cut corner", len(seen) == 11 and not open_, " | ".join(open_))
+    # the current page's fill used to land on the call to action: black words on dark grey
+    check(S, "the portal's call to action keeps its amber on its own page",
+          cta == [True, "rgb(242, 178, 74)", "rgb(0, 0, 0)"], str(cta))
+
+    # a ring drawn outside a cut shape is clipped away, so focus is proved by pixels
+    p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(250)
+    quiet = []
+    for sel in ("#q-name", "#q-type", "#q-msg", ".channel", "a.proj", ".hero .btn.outline", ".hero .btn.primary",
+                ".product .go", "nav.site a", ".base .top"):
+        el = p.locator(sel).first
+        el.scroll_into_view_if_needed(); p.wait_for_timeout(60)
+        p.evaluate("document.activeElement.blur()"); before = el.screenshot()
+        el.focus(); p.keyboard.press("Shift+Tab"); p.keyboard.press("Tab"); p.wait_for_timeout(60)
+        if not el.evaluate("e => e === document.activeElement") or el.screenshot() == before:
+            quiet.append(sel)
+    check(S, "keyboard focus shows on every kind of cut shape", not quiet, ", ".join(quiet))
     c.close()
 
 def journey_checks(br):

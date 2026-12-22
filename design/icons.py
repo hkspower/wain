@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
-"""Draw the company page's icons the way the logo's letters are drawn.
+"""Draw the site's icons with the logo's own lettering.
 
-The owner's logo builds ALMUHALLAB from solid angular shapes cut into
-horizontal stripes. Each icon here is the same: a flat shape with chamfered
-corners, sliced into eight bars. The slicing is done to the geometry itself —
-no mask, pattern or clip reference — so it renders identically wherever a
-`<use>` lands.
+The owner's logo is built from bold, even strokes whose corners are cut at 45
+degrees: the U of ALMUHALLAB, the C, O and D of CODE. Every icon here is made
+the same way — one stroke, three units of a 24-unit grid, cut corners, square
+ends — with at most a bar or two of detail, the logo's stripe used once.
 
-    python3 design/icons.py           # write the icons into index.html
-    python3 design/icons.py --check   # exit 1 if the page has drifted
+The set before this one sliced every shape into six bars. The logo's letters
+carry fifteen stripes over 180px; at 28px six of them met the cut-outs and the
+shape was lost, so the cloud read as a burger and the chip as noise.
 
-Grid: 24 wide, 23 tall. Six bars of 3 units with a 1-unit gap, so at 24px
-they fall on whole pixels. Icons printed at 14-16px use the `-s` form, the same
-shape unsliced: bars that thin turn to grey.
+    python3 design/icons.py           # write the icons into the pages
+    python3 design/icons.py --check   # exit 1 if a page has drifted
+
+Strokes sit on half units, so at 24px both of their edges land on a pixel.
+Icons printed at 14-18px use the `-s` form, which leaves the detail out.
 """
 import pathlib
 import re
 import sys
 
 PAGE = pathlib.Path(__file__).resolve().parent.parent / "almuhallab" / "index.html"
-BARS = [(y, y + 3) for y in range(0, 23, 4)]
+W = 3            # the stroke
+D = 2            # a detail bar
 
 
 def rect(x0, y0, x1, y1):
@@ -32,91 +35,104 @@ def oct_(x0, y0, x1, y1, c):
             (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
 
 
-# An icon is a list of layers. A layer is a list of rings: the first is the
-# shape, any others are holes cut out of it. Layers paint over one another.
+# The three things an icon is made of. `ring` is a closed stroke, `line` an open
+# one, `solid` a filled shape (any further rings are holes in it). `fine` marks
+# the detail that the small form leaves out.
+def ring(pts, w=W, fine=False):
+    return ("ring", [pts], w, fine)
+
+
+def line(*pts, w=W, fine=False):
+    return ("line", [list(pts)], w, fine)
+
+
+def solid(*rings, fine=False):
+    return ("solid", list(rings), 0, fine)
+
+
+TRAY = line((2.5, 15), (2.5, 21.5), (21.5, 21.5), (21.5, 15))
+HANDSET = [(3, 1.5), (8.5, 1.5), (10.5, 7.5), (8, 10), (14, 16), (16.5, 13.5), (22.5, 15.5), (22.5, 21),
+           (20.5, 22.5), (16.5, 22.5), (1.5, 7.5), (1.5, 3)]
+
 ICONS = {
-    "globe": [[oct_(0, 0, 24, 23, 7), oct_(3.5, 3, 20.5, 20, 5)],
-              [rect(10.5, 1, 13.5, 22)],
-              [rect(1, 8, 23, 11)], [rect(1, 16, 23, 19)]],
-    "phone": [[oct_(4, 0, 20, 23, 3), rect(7, 4, 17, 16), rect(10, 17, 14, 19)]],
-    "cloud": [[[(3, 20), (0, 17), (0, 13), (3, 10), (6, 10), (6, 8), (9, 5), (10, 3),
-                (15, 3), (18, 6), (19, 9), (21, 9), (24, 12), (24, 17), (21, 20)]]],
-    "delivery": [[rect(0, 3, 14, 17)],
-                 [[(15.5, 9), (20, 9), (24, 13), (24, 17), (15.5, 17)],
-                  [(17, 12), (20, 12), (22, 14), (17, 14)]],
-                 [oct_(2, 15, 9, 23, 2), rect(4.5, 18, 6.5, 20)],
-                 [oct_(15, 15, 22, 23, 2), rect(17.5, 18, 19.5, 20)]],
-    "chart": [[rect(0, 15, 6, 23)], [rect(9, 9, 15, 23)], [rect(18, 0, 24, 23)]],
-    "report": [[[(3, 0), (15, 0), (21, 6), (21, 23), (3, 23)],
-                [(13, 0), (15, 0), (15, 6), (21, 6), (21, 8), (13, 8)],
-                rect(7, 15, 9, 20), rect(11, 12, 13, 20), rect(15, 11, 17, 20)]],
-    "anchor": [[oct_(8.5, 0, 15.5, 8, 2), rect(11, 3, 13, 5)],
-               [rect(10.5, 7, 13.5, 23)],
-               [rect(5, 9, 19, 11)],
-               [[(0, 12), (6, 12), (4, 14), (5.5, 17), (10.5, 19), (13.5, 19), (18.5, 17),
-                 (20, 14), (18, 12), (24, 12), (23.5, 17), (20, 21), (14, 23), (10, 23),
-                 (4, 21), (.5, 17)]]],
-    "lock": [[[(6, 10), (6, 4), (10, 0), (14, 0), (18, 4), (18, 10), (15, 10), (15, 5),
-               (13, 3), (11, 3), (9, 5), (9, 10)]],
-             [oct_(2, 9, 22, 23, 2),
-              [(10, 14), (14, 14), (14, 17), (13, 17), (13, 20), (11, 20), (11, 17), (10, 17)]]],
-    "mail": [[oct_(0, 3, 24, 20, 2),
-              [(2, 3), (5, 3), (12, 9), (19, 3), (22, 3), (12, 12)]]],
-    "whatsapp": [[oct_(1, 0, 23, 21, 6),
-                  [(7, 5), (10, 5), (11, 9), (9.5, 10.5), (13.5, 14.5), (15, 13),
-                   (18, 14), (18, 17), (16, 17), (13, 16), (8, 11), (7, 8)]],
-                 [[(3, 15), (8, 20), (0, 23)]]],
-    "instagram": [[oct_(0, 0, 24, 23, 5), oct_(3, 3, 21, 20, 3)],
-                  [oct_(7, 6, 17, 17, 3), oct_(10, 9, 14, 14, 1)],
-                  [rect(16, 3, 19, 5)]],
-    "shield": [[[(12, 0), (23, 3), (22, 13), (18, 19), (12, 23), (6, 19), (2, 13), (1, 3)],
-                [(6, 11), (8, 9), (11, 12), (16, 6), (18, 8), (11, 16)]]],
-    "bolt": [[[(12, 0), (2, 13), (10, 13), (8, 23), (22, 9), (14, 9), (18, 0)]]],
-    "send": [[[(24, 0), (13, 23), (9, 13), (0, 9)],
-              [(9, 12), (17, 5), (19, 7), (10.5, 14)]]],
-    "mic": [[oct_(8, 0, 16, 14, 3)],
-            [[(3, 9), (6, 9), (6, 13), (9, 16), (15, 16), (18, 13), (18, 9), (21, 9),
-              (21, 14), (16, 19), (8, 19), (3, 14)]],
-            [rect(10.5, 18, 13.5, 23)],
-            [rect(6, 21, 18, 23)]],
+    "globe": [ring(oct_(2.5, 2.5, 21.5, 21.5, 5.5)), ring(oct_(8, 2.5, 16, 21.5, 3.5), D),
+              solid(rect(3, 11, 21, 13))],
+    "phone": [ring(oct_(5.5, 2.5, 18.5, 21.5, 2.5)), solid(rect(10, 16, 14, 18))],
+    "cloud": [ring([(6, 19.5), (2.5, 16), (2.5, 13.5), (5.5, 10.5), (7, 10.5), (7, 8), (10.5, 4.5),
+                    (14, 4.5), (17.5, 8), (17.5, 10.5), (18.5, 10.5), (21.5, 13.5), (21.5, 16), (18, 19.5)]),
+              solid(rect(8, 14, 16, 16), fine=True)],
+    "delivery": [line((3.5, 17.5), (2.5, 17.5), (2.5, 4.5), (14.5, 4.5), (14.5, 17.5), (11, 17.5)),
+                 line((14.5, 9.5), (18.5, 9.5), (21.5, 12.5), (21.5, 17.5), (21, 17.5)),
+                 ring(oct_(5, 16.5, 9, 20.5, 1.2), 2.5), ring(oct_(15.5, 16.5, 19.5, 20.5, 1.2), 2.5),
+                 solid(rect(6, 8, 11, 10), fine=True)],
+    # three columns, each with its cap lifted off: the logo's stripe, once
+    "chart": [solid(rect(2, 17, 7, 23)), solid(rect(2, 13, 7, 15)),
+              solid(rect(9.5, 12, 14.5, 23)), solid(rect(9.5, 8, 14.5, 10)),
+              solid(rect(17, 6, 22, 23)), solid(rect(17, 2, 22, 4))],
+    "report": [ring([(4.5, 2.5), (13.5, 2.5), (19.5, 8.5), (19.5, 21.5), (4.5, 21.5)]),
+               solid(rect(8, 10, 13, 12)), solid(rect(8, 15, 16, 17))],
+    "anchor": [ring(oct_(9.5, 2.5, 14.5, 7, 1.5), 2.5), solid(rect(10.5, 7, 13.5, 22)),
+               solid(rect(6.5, 9.5, 17.5, 12)),
+               line((2.5, 13), (2.5, 16), (8, 21.5), (16, 21.5), (21.5, 16), (21.5, 13))],
+    "lock": [ring(oct_(3.5, 10.5, 20.5, 21.5, 2)), line((7.5, 10.5), (7.5, 5.5), (10.5, 2.5), (13.5, 2.5),
+                                                        (16.5, 5.5), (16.5, 10.5)),
+             solid(rect(11, 14, 13, 18))],
+    "mail": [ring(oct_(2.5, 4.5, 21.5, 19.5, 2)), line((4, 6.5), (12, 13.5), (20, 6.5), w=2.5)],
+    "whatsapp": [ring([(8, 2.5), (16.5, 2.5), (21.5, 7.5), (21.5, 14.5), (16.5, 19.5), (8.5, 19.5),
+                       (2.5, 21.5), (4.5, 15.5), (3.5, 13.5), (3.5, 7)]),
+                 solid([(8.2, 6.6), (10.4, 6.6), (11.2, 9.1), (10.2, 10.3), (13, 13.1), (14.2, 12.1),
+                        (16.7, 12.9), (16.7, 15.1), (15.4, 15.9), (12.6, 14.9), (8.6, 10.9), (7.5, 8)])],
+    "instagram": [ring(oct_(2.5, 2.5, 21.5, 21.5, 4.5)), ring(oct_(8.25, 8.25, 15.75, 15.75, 2.2), 2.5),
+                  solid(rect(16, 6, 18, 8))],
+    "shield": [ring([(12, 2.5), (20.5, 5.5), (20.5, 13), (17, 18), (12, 21.5), (7, 18), (3.5, 13), (3.5, 5.5)]),
+               line((7.8, 11.6), (10.9, 14.7), (16.2, 9.4), w=2.5)],
+    "bolt": [solid([(14.5, 1), (3, 13.5), (10, 13.5), (8.5, 23), (21, 9.5), (13.5, 9.5)])],
+    "send": [ring([(21, 3), (13.8, 20.5), (10.4, 13.6), (3.5, 10.2)]), line((10.4, 13.6), (20, 4), w=D)],
+    # the grille is the logo's stripe
+    "mic": [solid([(10.5, 1), (13.5, 1), (16, 3.5), (16, 4), (8, 4), (8, 3.5)]), solid(rect(8, 5.5, 16, 8.5)),
+            solid([(8, 10), (16, 10), (16, 11.5), (13.5, 14), (10.5, 14), (8, 11.5)]),
+            line((3.5, 9.5), (3.5, 13), (8, 17.5), (16, 17.5), (20.5, 13), (20.5, 9.5), w=2.5),
+            solid(rect(10.75, 18, 13.25, 23)), solid(rect(7, 20.75, 17, 23))],
     # the phone menu: three bars, the last one short like the logo's cursor
-    "menu": [[rect(0, 3, 24, 6.5)], [rect(0, 10.25, 24, 13.75)], [rect(10, 17.5, 24, 21)]],
-    "close": [[[(4, 2), (12, 10), (20, 2), (22, 4), (14, 12), (22, 20), (20, 22), (12, 14),
-                (4, 22), (2, 20), (10, 12), (2, 4)]]],
+    "menu": [solid(rect(1, 4, 23, 7)), solid(rect(1, 10.5, 23, 13.5)), solid(rect(10, 17, 23, 20))],
+    "close": [line((4, 4), (20, 20)), line((20, 4), (4, 20))],
+    "chev": [line((15.5, 4.5), (8, 12), (15.5, 19.5))],
     # ── the النوخذة screens ──
-    "download": [[rect(10, 0, 14, 12)], [[(4, 8), (20, 8), (12, 16)]],
-                 [rect(1, 16, 4, 23)], [rect(20, 16, 23, 23)], [rect(1, 20, 23, 23)]],
-    "upload": [[[(12, 0), (20, 8), (4, 8)]], [rect(10, 7, 14, 16)],
-               [rect(1, 16, 4, 23)], [rect(20, 16, 23, 23)], [rect(1, 20, 23, 23)]],
-    "print": [[rect(6, 0, 18, 7)], [oct_(0, 8, 24, 19, 2), rect(18, 12, 21, 15), rect(5, 16, 19, 19)],
-              [rect(6, 16, 18, 23)]],
-    "refresh": [[[(13, 2), (8, 2), (2, 8), (2, 15), (8, 21), (16, 21), (22, 15), (22, 12), (18, 12),
-                  (18, 14), (14, 17), (10, 17), (6, 13), (6, 10), (10, 6), (13, 6)]],
-                [[(12, 0), (22, 4), (12, 9)]]],
-    "search": [[oct_(1, 0, 17, 16, 5), oct_(4.5, 4, 13.5, 12, 2.5)],
-               [[(12, 15), (16, 11), (23, 19), (20, 23)]]],
-    "eye": [[[(0, 11.5), (7, 4), (17, 4), (24, 11.5), (17, 19), (7, 19)], oct_(8, 6, 16, 17, 3)],
-            [rect(10, 8, 14, 15)]],
-    "handset": [[[(2, 1), (8, 1), (10, 8), (7, 11), (13, 17), (16, 14), (23, 16), (23, 22), (19, 23),
-                  (12, 21), (3, 12), (1, 5)]]],
-    "pin": [[[(12, 23), (4, 12), (4, 6), (9, 0), (15, 0), (20, 6), (20, 12)], oct_(9, 4, 15, 12, 2)]],
-    "box": [[rect(0, 4, 24, 8)], [rect(2, 8, 22, 23), rect(9, 12, 15, 15)]],
-    "megaphone": [[[(2, 8), (7, 8), (17, 1), (21, 1), (21, 22), (17, 22), (7, 15), (2, 15)]],
-                  [[(6, 15), (11, 15), (12, 23), (8, 23)]]],
-    "warning": [[[(12, 0), (24, 23), (0, 23)], rect(10.5, 8, 13.5, 15), rect(10.5, 17, 13.5, 19)]],
-    "check": [[[(1, 12), (5, 8), (9, 12), (19, 2), (23, 6), (9, 20)]]],
-    "user": [[oct_(7, 0, 17, 11, 4)], [[(2, 23), (2, 17), (7, 12), (17, 12), (22, 17), (22, 23)]]],
-    "gear": [[oct_(4, 3.5, 20, 19.5, 5), oct_(9, 8, 15, 15, 2)], [rect(10, 0, 14, 4)],
-             [rect(10, 19, 14, 23)], [rect(0, 8, 4, 15)], [rect(20, 8, 24, 15)]],
+    "download": [line((12, 1.5), (12, 15)), line((5.5, 9), (12, 15.5), (18.5, 9)), TRAY],
+    "upload": [line((12, 16.5), (12, 3)), line((5.5, 9), (12, 2.5), (18.5, 9)), TRAY],
+    "print": [line((6.5, 8), (6.5, 2.5), (17.5, 2.5), (17.5, 8)),
+              line((5.5, 17.5), (2.5, 17.5), (2.5, 8.5), (21.5, 8.5), (21.5, 17.5), (18.5, 17.5)),
+              ring(rect(6.5, 14, 17.5, 21.5))],
+    "refresh": [line((20.5, 13), (20.5, 15.5), (15.5, 20.5), (8.5, 20.5), (3.5, 15.5), (3.5, 8.5), (8.5, 3.5),
+                     (15, 3.5), (19.5, 8)), line((20.5, 1.5), (20.5, 8.5), (13.5, 8.5))],
+    "search": [ring(oct_(2.5, 2.5, 16.5, 16.5, 4.5)), line((14.5, 14.5), (22, 22), w=3.5)],
+    "eye": [ring([(2.2, 12), (7.5, 5.5), (16.5, 5.5), (21.8, 12), (16.5, 18.5), (7.5, 18.5)]),
+            solid(oct_(9, 9, 15, 15, 1.8))],
+    "handset": [solid(HANDSET)],
+    "pin": [ring([(12, 21.5), (4.5, 13), (4.5, 7), (9, 2.5), (15, 2.5), (19.5, 7), (19.5, 13)]),
+            solid(oct_(9.5, 7, 14.5, 12, 1.4))],
+    "box": [ring(rect(2.5, 3.5, 21.5, 8.5)), line((4.5, 8.5), (4.5, 20.5), (19.5, 20.5), (19.5, 8.5)),
+            solid(rect(9, 12.5, 15, 14.5))],
+    "megaphone": [ring([(3.5, 8.5), (8, 8.5), (17.5, 3.5), (17.5, 19.5), (8, 14.5), (3.5, 14.5)]),
+                  line((7.5, 15), (9.5, 21.5), (13.5, 21.5)), solid(rect(20.5, 9, 22.5, 14))],
+    "warning": [ring([(12, 3.5), (21.5, 20.5), (2.5, 20.5)]), solid(rect(10.8, 9.5, 13.2, 14)),
+                solid(rect(10.8, 15.5, 13.2, 17.5))],
+    "check": [line((3, 12), (9.5, 18.5), (21, 6), w=3.5)],
+    "user": [ring(oct_(7.5, 2.5, 16.5, 11, 2.7)), line((2.5, 22.5), (2.5, 19), (6, 15.5), (18, 15.5), (21.5, 19),
+                                                       (21.5, 22.5))],
+    "gear": [ring(oct_(6.5, 6.5, 17.5, 17.5, 3.2)), solid(rect(10, 1, 14, 5.5)), solid(rect(10, 18.5, 14, 23)),
+             solid(rect(1, 10, 5.5, 14)), solid(rect(18.5, 10, 23, 14)),
+             line((3.7, 3.7), (7.5, 7.5), w=3.5), line((20.3, 3.7), (16.5, 7.5), w=3.5),
+             line((3.7, 20.3), (7.5, 16.5), w=3.5), line((20.3, 20.3), (16.5, 16.5), w=3.5)],
 }
 
-# The company page's symbols, and which of them it also needs unsliced.
+# The company page's symbols, and which of them it also needs small.
 HOME = ("globe", "phone", "cloud", "delivery", "chart", "report", "anchor", "lock", "mail",
-        "whatsapp", "instagram", "shield", "bolt", "send", "mic", "menu-s", "close-s")
-SOLID = ("mail", "send", "whatsapp", "instagram")
+        "whatsapp", "instagram", "shield", "bolt", "send", "mic", "menu-s", "close-s", "chev")
+SMALL = ("mail", "send", "whatsapp", "instagram")
 
 # The app screens carry their own sprite (each page stands alone), written
-# between the two markers. "-s" is the unsliced form, for 14-18px.
+# between the two markers. "-s" is the small form, for 14-18px.
 APP = {
     "nokhatha.html": ("anchor", "chart", "delivery", "report", "check-s", "warning-s", "download-s"),
     "nizam.html": ("anchor", "chart", "report", "delivery", "megaphone", "whatsapp", "instagram",
@@ -131,66 +147,43 @@ START, END = "<!-- icons:start (design/icons.py) -->", "<!-- icons:end -->"
 # `<use>` clone cannot be animated part by part): a still body and one part
 # carrying the class the stylesheet animates.
 INLINE = {
-    "software": ([[oct_(0, 0, 10.5, 11, 2)], [oct_(13.5, 0, 24, 11, 2)], [oct_(0, 12, 10.5, 23, 2)]],
-                 # three squares of four: a loading mark, turned a quarter at a time
-                 ("spin", [[rect(13.5, 12.5, 18, 17)], [rect(19.5, 12.5, 24, 17)],
-                           [rect(13.5, 18.5, 18, 23)]], False)),
-    "ai": ([[oct_(3, 3, 21, 20, 2), rect(6.5, 7, 17.5, 16)],
-            [rect(7, 0, 10, 2)], [rect(14, 0, 17, 2)], [rect(7, 21, 10, 23)], [rect(14, 21, 17, 23)],
-            [rect(0, 8, 2, 11)], [rect(0, 12, 2, 15)], [rect(22, 8, 24, 11)], [rect(22, 12, 24, 15)]],
-           ("spark", [[[(12, 8), (15.5, 11.5), (12, 15), (8.5, 11.5)]]], True)),
-    "design": ([[[(16, 0), (23, 7), (9, 21), (0, 23), (2, 14)],
-                 [(4, 12), (11, 19), (10, 20), (3, 13)]]],
-               ("draw", '<path class="draw" fill="none" stroke="currentColor" stroke-width="2"'
-                        ' d="M13 22H23"/>', None)),
-    "games": ([[[(5, 3), (19, 3), (24, 9), (24, 19), (21, 21), (17, 17), (7, 17), (3, 21),
-                 (0, 19), (0, 9)],
-                [(6, 4), (9, 4), (9, 8), (12, 8), (12, 11), (9, 11), (9, 15), (6, 15),
-                 (6, 11), (3, 11), (3, 8), (6, 8)],
-                rect(18, 8, 21, 11), rect(14, 12, 17, 15)]], None),
+    # a terminal with the logo's own prompt; the cursor blinks
+    "software": ([ring(oct_(2.5, 3.5, 21.5, 20.5, 2.5)), line((6.5, 8.5), (10, 12), (6.5, 15.5), w=2.5)],
+                 ("cursor", [solid(rect(12, 14, 17, 16.5))])),
+    "ai": ([ring(oct_(5.5, 5.5, 18.5, 18.5, 2))]
+           + [solid(rect(x, y, x + D, y + 3)) for x in (8, 14) for y in (1, 20)]
+           + [solid(rect(x, y, x + 3, y + D)) for y in (8, 14) for x in (1, 20)],
+           ("spark", [solid([(12, 8.5), (15.5, 12), (12, 15.5), (8.5, 12)])])),
+    "design": ([ring([(16.5, 2.8), (21.2, 7.5), (9, 19.7), (3.2, 20.8), (4.3, 15)], 2.5),
+                line((13, 6.3), (17.7, 11), w=2.5)],
+               ("draw", '<path class="draw" fill="none" stroke="currentColor" stroke-width="2.5"'
+                        ' d="M13 21.5H23"/>')),
+    "games": ([ring([(6.5, 5.5), (17.5, 5.5), (21.5, 9.5), (21.5, 18), (19.5, 19.5), (15.5, 15.5), (8.5, 15.5),
+                     (4.5, 19.5), (2.5, 18), (2.5, 9.5)]),
+               solid(rect(6, 9.5, 11, 11.5)), solid(rect(7.5, 8, 9.5, 13)),
+               solid(rect(13, 10.5, 15, 12.5)), solid(rect(16, 8.5, 18, 10.5))], None),
 }
-
-
-def clip(ring, y, keep_below):
-    """The part of a polygon on one side of the line y (Sutherland-Hodgman)."""
-    inside = (lambda p: p[1] >= y) if keep_below else (lambda p: p[1] <= y)
-    out = []
-    for i, cur in enumerate(ring):
-        prev = ring[i - 1]
-        if inside(cur) != inside(prev):
-            t = (y - prev[1]) / (cur[1] - prev[1])
-            out.append((prev[0] + t * (cur[0] - prev[0]), y))
-        if inside(cur):
-            out.append(cur)
-    return out
-
-
-def area(ring):
-    return abs(sum(ring[i - 1][0] * p[1] - p[0] * ring[i - 1][1]
-                   for i, p in enumerate(ring))) / 2
 
 
 def num(v):
     return f"{v:.2f}".rstrip("0").rstrip(".")
 
 
-def d_of(rings):
-    return "".join("M" + "L".join(f"{num(x)} {num(y)}" for x, y in r) + "Z" for r in rings)
+def d_of(rings, closed=True):
+    return "".join("M" + "L".join(f"{num(x)} {num(y)}" for x, y in r) + ("Z" if closed else "") for r in rings)
 
 
-def paths(layers, striped=True):
+def paths(parts, small=False):
     out = []
-    for layer in layers:
-        if striped:
-            rings = []
-            for y0, y1 in BARS:
-                for ring in layer:
-                    part = clip(clip(ring, y0, True), y1, False)
-                    if len(part) > 2 and area(part) > .01:
-                        rings.append(part)
+    for kind, rings, w, fine in parts:
+        if small and fine:
+            continue
+        if kind == "solid":
+            out.append(f'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="{d_of(rings)}"/>')
         else:
-            rings = layer
-        out.append(f'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="{d_of(rings)}"/>')
+            # a sharp point is cut off square, as the logo's letters are
+            out.append(f'<path fill="none" stroke="currentColor" stroke-width="{num(w)}" stroke-linecap="butt" '
+                       f'stroke-linejoin="miter" stroke-miterlimit="2" d="{d_of(rings, kind == "ring")}"/>')
     return "".join(out)
 
 
@@ -198,14 +191,14 @@ def inline_body(name):
     body, extra = INLINE[name]
     s = paths(body)
     if extra:
-        cls, shape, striped = extra
-        s += shape if isinstance(shape, str) else f'<g class="{cls}">{paths(shape, striped)}</g>'
+        cls, shape = extra
+        s += shape if isinstance(shape, str) else f'<g class="{cls}">{paths(shape)}</g>'
     return s
 
 
 def symbol(sid):
-    name, solid = (sid[:-2], True) if sid.endswith("-s") else (sid, False)
-    return f'<symbol id="i-{sid}" viewBox="0 0 24 24">{paths(ICONS[name], not solid)}</symbol>'
+    name, small = (sid[:-2], True) if sid.endswith("-s") else (sid, False)
+    return f'<symbol id="i-{sid}" viewBox="0 0 24 24">{paths(ICONS[name], small)}</symbol>'
 
 
 def render(html):
@@ -214,7 +207,7 @@ def render(html):
         pat = re.compile(rf'<symbol id="i-{name}" viewBox="[^"]*">.*?</symbol>', re.S)
         assert len(pat.findall(html)) == 1, f"symbol i-{name}"
         new = symbol(name)
-        if name in SOLID:
+        if name in SMALL:
             html = re.sub(rf'\s*<symbol id="i-{name}-s" viewBox="[^"]*">.*?</symbol>', "", html, flags=re.S)
             new += "\n    " + symbol(name + "-s")
         html = pat.sub(lambda _: new, html)

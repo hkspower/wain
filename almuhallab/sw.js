@@ -3,7 +3,7 @@
    background. */
 "use strict";
 
-var CACHE = "nokhatha-v43";
+var CACHE = "nokhatha-v44";
 var ASSETS = [
   "./",
   "index.html",

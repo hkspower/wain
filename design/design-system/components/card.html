@@ -6,7 +6,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>البطاقة — نظام تصميم المهلب كود</title>
 <link rel="stylesheet" href="../tokens.css" />
-<style>.card:hover .tile, .channel:hover .tile { background: var(--sand-vivid); }
+<style>/* ═══════ edges: one corner, two lines ═══════
+       The corner is the logo's: cut at 45 degrees, the way its letters and the
+       icons are. The border is drawn on the straight sides and a gradient in
+       each corner carries it across the cut, so it needs no image and works on
+       a form field. A shape asks for what it wants through the variables and
+       never declares a border, a background or a radius of its own.
+         2px in the text colour opens a group · 1px separates or outlines
+         a box is for something you touch or fill in; the rest is ruled lines
+       The focus ring is drawn inside: outside, the cut would clip it. */
+    nav.site a, .btn, .flowmap, .fnode, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top, .tile, .fnode .ic, .band .fact h3 .ic, .scene, .callfab .halo, .fbrand .logo {
+      --cut: 8px; border-radius: 0;
+      clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+        calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+nav.site a, .btn, .flowmap, .fnode, .card.proj, .chip, ul.feats li, .tech, .channel, .qform, .qform input, .qform select, .qform textarea, ol.flow li::before, .callfab::before, .base .top {
+      --line: 1px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
+      --at: calc(var(--cut) * .7071 + var(--line)); --sq: calc(var(--cut) + 2 * var(--line));
+      border: var(--line) solid var(--edge);
+      background: linear-gradient(135deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) left top / var(--sq) var(--sq) no-repeat border-box,
+        linear-gradient(225deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) right top / var(--sq) var(--sq) no-repeat border-box,
+        linear-gradient(315deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) right bottom / var(--sq) var(--sq) no-repeat border-box,
+        linear-gradient(45deg, var(--edge) var(--at), transparent calc(var(--at) + .5px)) left bottom / var(--sq) var(--sq) no-repeat border-box,
+        var(--fill); }
+nav.site a:focus-visible, .btn:focus-visible, .card.proj:focus-visible, .channel:focus-visible, .base .top:focus-visible {
+      outline: 2px solid var(--ring); outline-offset: calc(var(--cut) / -2); }
+.card:hover .tile, .channel:hover .tile { background: var(--sand-vivid); }
 .card:hover .tile .ic, .channel:hover .tile .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
 /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
        collides with the line above. Measured: 18 headings sat at 1.2 — the
@@ -14,7 +38,7 @@
     h1, h2, h3, .num, h2.section, .product h3, .card h3, .band .fact h3 {
       line-height: 1.4;
     }
-.card.proj { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.card.proj { --cut: 10px; padding: 16px; }
 .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
 .card .tile .ic { width: 28px; height: 28px; stroke-width: calc(38.4px / 28); }</style>
 </head>
