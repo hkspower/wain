@@ -8,23 +8,25 @@
 <link rel="stylesheet" href="../tokens.css" />
 <style>nav.site a, .btn {
       font-size: 14px; font-weight: 600; color: var(--text);
-      padding: 12px 16px; border-radius: 8px; border: 1px solid transparent;
+      padding: 12px 16px; border-radius: 999px; border: 1px solid transparent;
       cursor: pointer; background: transparent; font-family: var(--sans);
     }
-nav.site .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); }
-nav.site .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
-.btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 700; }
+nav.site .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+.btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
 .btn.outline { border-color: var(--border-input); background: var(--bg); }
 .btn:hover { opacity: .88; }
-a:focus-visible, .btn:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+a:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 .btn { transition: transform .18s ease, opacity .18s ease; }
 .btn:hover { transform: translateY(-1px); }
 /* ripple: a pressed primary button answers where it was touched */
     .btn.primary { position: relative; overflow: hidden; }
-.hero .actions .btn { will-change: transform; }
+.hero .actions .btn { display: inline-flex; align-items: center; justify-content: center;
+      min-height: 56px; min-width: 200px; font-size: 16px; font-weight: 800; will-change: transform; }
+.hero .btn.outline { background: transparent; border-color: var(--on-bar); color: var(--on-bar); }
 .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
+nav.site a:not(.btn) { display: none; }
 nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-.hero .actions .btn { flex: 1 1 100%; justify-content: center; }
+.hero .actions .btn { flex: 1 1 0; min-width: 0; }
 .btn.danger { color: var(--danger); }
 .on-brown .btn.outline { background: transparent; border-color: #fff; color: #fff; }
 .on-brown .btn.primary { background: #fff; color: var(--tint-strong); }</style>

@@ -40,7 +40,13 @@ records *from* — renaming those would strand real data.
 
 **2026-12-22 — the owner replaced the identity** («remove old logo then rebuild
 ux ui»). The table below is current. Wherever an older bullet in this file still
-says boum, astrolabe, brown ink or brown bar, the table wins.
+says boum, astrolabe, brown ink, brown bar or rails, the table wins.
+
+**2026-12-22, later — the owner redesigned the company page** («redesing ux
+ui»). Three phone designs were drawn and he chose **A, «Bold»**: a black hero
+with very large Arabic type, a Kuwaiti **sadu** band, and big lists. The black
+hero goes past "a black bar and white everything else" — he was told so and
+chose it. It is the company page only; the app screens keep their layout.
 
 This identity is the company's own, taken from the live site. It is **not** open
 to redesign, refresh, "improvement", or substitution — not by me, not on my own
@@ -54,9 +60,9 @@ Locked, exactly as they are:
 | Mark | the **amber terminal logo** the owner supplied: `banner.png`, used byte for byte and never redrawn or recoloured («dont change it never»). `logo-header.png` is a crop and resize of it for the masthead and footer. The small mark is the **`>_` prompt** from that logo, amber `#f2b24a` on black (`favicon.svg`, `logo.svg`, `#i-prompt`). The astrolabe and boum are retired from the page |
 | Wordmark | the logo itself carries **ALMUHALLAB CODE · SOFTWARE & SYSTEMS**; under it on the black bar, «شركة برمجة وأنظمة», and **المهلب كود** in the footer and the logo's alt text |
 | Brand ink | `--tint` `#8a5700` (amber for text on white) · `--tint-strong` `#000000` (bar and dark fills) · `--sand-vivid` `#f2b24a` (logo amber: fills with black text, ornaments) |
-| Surfaces | **white on every device** — white page, white cards, cool near-neutral greys, no dark theme. The one dark surface is the **black masthead bar** (the logo's own black) with white ink, and `theme-color` `#000000` matches it |
+| Surfaces | white page, white cards, cool near-neutral greys, no dark theme, on every device. Two dark surfaces and no more: the **black masthead bar** (the logo's own black) and the **black hero** that runs on from it on the company page, both with white ink; `theme-color` `#000000` matches them. The **sadu band** (black, amber `#f2b24a`, white; drawn in SVG, `aria-hidden`) closes the hero and opens the footer |
 | Icons | the drawn `<symbol>` sprite — no emoji anywhere on the public page |
-| Layout | full-height hero with real counters · **slide rails** (scroll-snap sliders with arrows + dots — the card grids became sliders at the owner's request, 2026-07-30) · the automation `ol.flow` · wide `.product` rows · commitments `.band` · `ol.steps` as a slider timeline · the technology cloud · the WhatsApp project form · «ما نبنيه لعملك» offers rail · contact channels as a bar · the four-column footer on a recessed grey base |
+| Layout | black hero with the claim «نبني أنظمة، لا مجرّد مواقع.» set very large, its English under it · sadu band · real counters on white · **tap-to-open lists** (native `<details>`) for the four النوخذة units and the seven services, replacing the sliders · the flow map · `ol.flow` · مشاريعنا الخاصة tiles · commitments `.band` · the technology cloud · the WhatsApp project form · contact channels as a bar · the four-column footer on a recessed grey base |
 | Products | **النوخذة only.** The in-browser code editor was retired at the owner's request — do not reintroduce it |
 | Contact | واتساب `+965 6589 4110` · انستغرام `@almuhallab.code` · `hello@almuhallab-code.com` |
 
@@ -236,18 +242,13 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   ripple, magnetic buttons, tilt, floating shapes, drawn SVG paths, the flow
   spine) is hand-written CSS/JS. Don't accept a request to "add Framer Motion"
   by adding a script tag; build the effect instead.
-- The multi-card sections are **sliders ("rails"), not grids** (owner's request,
-  2026-07-30): one scroll-snap track per section, native overflow scroll, with
-  arrows + dots layered on by script. Rules: the arrows are gated behind
-  `html.js` so a failed script leaves a clean swipeable row, never dead
-  buttons; dots are decorative spans (`aria-hidden`) counting reachable scroll
-  positions — never one per card, or the end of the rail leaves dots that can
-  never light; arrows do navigation;
-  RTL Chromium reports `scrollLeft` 0→negative so positions compare by
-  absolute value and "next" scrolls by a negative delta; the rail's 4px inline
-  padding means "at rest" ≈ 4px, so thresholds are 8px, never 0; on phones the
-  arrows hide and the thumb does the work. "لماذا" is a `.band` of three
-  `.fact`s, "كيف نعمل" a numbered timeline, the channels one bar of pills.
+- The units and the services are **lists that open, not sliders** (design A,
+  2026-12-22). A native `<details name="unit|svc">` each: it works by keyboard
+  and with the script blocked, one group holds one row open at a time, and the
+  drawing inside is paused while closed like anything else off screen.
+  `innerText` skips a closed row, so a text check has to open the rows first
+  (`page_words()` in the suite). "لماذا" is a `.band` of three `.fact`s, "كيف
+  نعمل" a numbered timeline, the channels one bar of pills.
 - Icons on the public site are a **drawn inline-SVG set** (`<symbol>` + `<use>`),
   not emoji: emoji are a different typeface, weight and colour on every platform.
   Three service icons (automation gear, AI-agent spark, design pen) are inlined
@@ -319,7 +320,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - Verify in a real browser (Playwright + the preinstalled Chromium at
   `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
   `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 646 checks covering
+- `python3 design/test_suite.py` is the full system test — 649 checks (the last one fails if the hero's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
@@ -333,9 +334,10 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   nothing is worse than no button. It steps aside over the contact bar and
   the footer — and, since a swept measurement found it sitting on eleven other
   things a phone visitor scrolls past, over **any heading or control** it would
-  otherwise cover. On phones it is an icon-only disc in the **inline-end**
-  corner (the rails' arrows are hidden at that width, so that corner is free,
-  and in RTL a disc there clips where a line ends rather than where it starts).
+  otherwise cover, list rows and project tiles included. On phones it is an
+  icon-only disc in the **inline-end** corner (in RTL a disc there clips where
+  a line ends rather than where it starts). Below 1520px the pill shows the
+  name alone: the lists fill the column, and the two-line pill sat on them.
   Two traps, both hit and both pinned: the pill's own `<b>البحار</b>` matched
   the dodge's own selector and hid it on every pixel of the page; and `.away`
   translates the pill, so testing its live rect made the test undo its own

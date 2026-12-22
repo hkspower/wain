@@ -292,109 +292,44 @@
     /* Spacing is one scale on every page: 4 · 6 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 56.
        Interactive rows sit at 44px by intent, not by snapping. */
     /* ═══════ the masthead: a sticky black bar carrying the company logo ═══════
-       (owner's request, 2026-12-22: the amber terminal logo replaces the
-       astrolabe). The bar is exactly the logo's own black, so the artwork sits
-       in it with no edge. Everything below stays white. It shrinks once the
-       page scrolls, or it would eat a sixth of a phone screen. */
+       The bar is exactly the logo's own black, so the artwork sits in it with
+       no edge, and the black runs on into the hero beneath it. It shrinks once
+       the page scrolls. */
     header {
       position: fixed; top: 0; left: 0; right: 0; z-index: 50;
-      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
       padding: 12px max(20px, calc((100% - 1020px) / 2));
-      background: var(--tint-strong); border-bottom: 1px solid var(--on-bar-fill);
-      transition: padding .22s ease;
+      background: var(--tint-strong); transition: padding .22s ease;
     }
     .brand { display: flex; flex-direction: column; align-items: center; gap: 4px;
       flex: none; text-align: center; color: var(--on-bar); }
-    .brand .logo { display: block; width: 234px; height: auto; transition: width .22s ease; }
+    .brand .logo { display: block; width: 200px; height: auto; transition: width .22s ease; }
     .brand small { display: block; font-weight: 500; font-size: 12px; line-height: 1.4;
       color: var(--on-bar); max-height: 20px; overflow: hidden;
       transition: max-height .22s ease, opacity .22s ease; }
     html.scrolled header { padding-top: 8px; padding-bottom: 8px; }
     html.scrolled .brand { gap: 0; }
-    html.scrolled .brand .logo { width: 166px; }
+    html.scrolled .brand .logo { width: 150px; }
     html.scrolled .brand small { max-height: 0; opacity: 0; }
-    /* the space the fixed masthead leaves in the page. The script sizes it to
-       the expanded bar, so compacting the bar leaves the page where it was. */
     .mast-space { height: 110px; }
-    @media (max-width: 760px) {
-      header { flex-direction: column; gap: 4px; padding: 12px 12px 4px; }
-      html.scrolled header { padding-top: 8px; padding-bottom: 4px; }
-      .mast-space { height: 148px; }
-    }
 
-    nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: center; }
+    nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
     nav.site a, .btn {
       font-size: 14px; font-weight: 600; color: var(--text);
-      padding: 12px 16px; border-radius: 8px; border: 1px solid transparent;
+      padding: 12px 16px; border-radius: 999px; border: 1px solid transparent;
       cursor: pointer; background: transparent; font-family: var(--sans);
     }
-    /* on the black bar: white links, and the one call to action in the logo's amber */
     nav.site a { color: var(--on-bar); }
     nav.site a:hover { background: var(--on-bar-fill); color: var(--sand-vivid); }
-    nav.site .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); }
-    nav.site .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
-    header a:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    nav.site .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
+    header a:focus-visible, .hero a:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
 
-    .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 700; }
+    .btn.primary { background: var(--sand-vivid); color: var(--tint-strong); font-weight: 800; }
     .btn.outline { border-color: var(--border-input); background: var(--bg); }
     .btn:hover { opacity: .88; }
-    a:focus-visible, .btn:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+    a:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 
-    main { max-width: 1060px; margin: 0 auto; padding: 16px 20px 40px; }
-
-    /* ═══════ rails: the sliders that replaced the card grids ═══════
-       (owner's request, 2026-07-30: "less grids, slide"). One horizontal
-       scroll-snap track per section; the cards keep the site's card anatomy.
-       The track is native overflow scroll, so it swipes on touch, drags on
-       trackpads, and arrow-scrolls when focused — the buttons and dots are
-       an enhancement on top, not the mechanism. Without JS the arrows stay
-       hidden (html.js gates them) and the rail is still a swipeable row. */
-    /* the arrows centre on the heading block, so they sit on the accent rule
-       beneath the title. Bottom-aligned they hung level with the subtitle, a
-       line lower than the heading they belong to. */
-    .rowhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-    .rowhead h2.section { margin-bottom: 0; }
-    .rowhead .sub { margin-bottom: 0; }
-    .railnav { display: none; gap: 6px; flex: none; }
-    html.js .railnav { display: flex; }
-    .arrow { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-input);
-      background: var(--panel); color: var(--tint); display: grid; place-items: center;
-      cursor: pointer; padding: 0; transition: background .18s ease, opacity .18s ease; }
-    .arrow:hover { background: var(--panel-2); }
-    .arrow:disabled { opacity: .35; cursor: default; }
-    .arrow:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-    .arrow .ic { width: 18px; height: 18px; stroke-width: calc(38.4px / 18); }
-    .arrow.prev .ic { transform: scaleX(-1); }  /* RTL: previous returns rightwards */
-
-    .railwrap { position: relative; margin-top: 12px; }
-    .rail { display: grid; grid-auto-flow: column; grid-auto-columns: min(78vw, 264px);
-      gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
-      padding: 8px 4px 12px; margin: -8px -4px 0; scroll-padding-inline: 4px;
-      scrollbar-width: none; }
-    .rail::-webkit-scrollbar { display: none; }
-    .rail > * { scroll-snap-align: start; }
-    .rail:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 8px; }
-    #nokhatha .rail { grid-auto-columns: min(84vw, 320px); }
-    #services .rail { grid-auto-columns: min(84vw, 312px); }
-    /* four cards at 240px fit the desktop rail, so it does not slide and the
-       no-slide rule hides its arrows and dots rather than leaving a 72px scroll */
-    #own .rail { grid-auto-columns: min(78vw, 240px); }
-
-    /* the white fade marks the edge that still hides content; JS clears the
-       fade on the exhausted side via at-start / at-end. Gated behind html.js
-       like the arrows: without the script nothing maintains the classes, and
-       a permanent fade over an exhausted edge lies about hidden content. */
-    html.js .railwrap::before, html.js .railwrap::after { content: ""; position: absolute; top: 0;
-      bottom: 12px; width: 28px; pointer-events: none; z-index: 1; transition: opacity .25s ease; }
-    html.js .railwrap::before { left: -4px; background: linear-gradient(90deg, var(--bg), rgba(255,255,255,0)); }
-    html.js .railwrap::after { right: -4px; background: linear-gradient(270deg, var(--bg), rgba(255,255,255,0)); }
-    .slider.at-start .railwrap::after { opacity: 0; }
-    .slider.at-end .railwrap::before { opacity: 0; }
-    .dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
-    .dots span { width: 8px; height: 8px; border-radius: 999px; background: var(--border-input);
-      transition: background .25s ease, width .25s ease; }
-    .dots span.on { background: var(--tint); width: 20px; }
-    .slider.no-slide .railnav, .slider.no-slide .dots { display: none; }
+    main { max-width: 1060px; margin: 0 auto; padding: 0 20px 56px; }
 
     /* ═══════ the flow map: what the system actually does, drawn ═══════
        The sentence above it says a number is written once and travels to the
@@ -448,13 +383,11 @@
       @keyframes flowv { to { background-position: 0 9px; } }
     }
 
-    /* the three commitments sit in one soft band — a statement, not a grid */
-    .band { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 20px; margin-top: 12px; display: flex; gap: 20px; }
-    .band .fact { flex: 1; min-width: 0; }
-    .band .fact + .fact { border-inline-start: 1px solid var(--border); padding-inline-start: 20px; }
-    .band .fact h3 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-    .band .fact p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    /* the three commitments: a statement, ruled rather than boxed */
+    .band { margin-top: 32px; display: flex; gap: 24px; }
+    .band .fact { flex: 1; min-width: 0; border-top: 2px solid var(--text); padding-top: 20px; }
+    .band .fact h3 { margin: 0 0 4px; font-size: 22px; display: flex; align-items: center; gap: 8px; }
+    .band .fact p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
 
     /* ═══════ motion ═══════
        Movement here has one job: to say "this arrived" and "this responds".
@@ -467,8 +400,6 @@
        exception — its items stagger top-to-bottom, which cannot break a
        shared baseline.) */
     @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    @keyframes sheen { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-    @keyframes pulse { 0%, 100% { opacity: .35; transform: scale(1); } 50% { opacity: 1; transform: scale(1.35); } }
 
     /* The hidden state is applied only once the script has taken charge of
        revealing it (html.motion). Written the other way round — hidden by
@@ -499,22 +430,9 @@
     html.motion .offscreen,
     html.motion .offscreen * { animation-play-state: paused !important; }
 
-    .hero .kicker { animation: rise .5s ease both .05s; }
-    .hero h1      { animation: rise .5s ease both .14s; }
-    .hero .lead   { animation: rise .5s ease both .22s; }
-    .hero .claimart{ animation: rise .5s ease both .27s; }
-    .hero .actions{ animation: rise .5s ease both .34s; }
-    .hero .stats  { animation: rise .5s ease both .4s; }
-
-    /* the flagship row catches the light once on arrival, then stays still */
-    .product.lead::after {
-      content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none;
-      background: linear-gradient(90deg, transparent 40%, rgba(27,36,48,.06) 50%, transparent 60%);
-      background-size: 250% 100%; animation: sheen 2.4s ease-out 1 .4s;
-    }
-    /* a live dot on the flagship: the system is running, not a screenshot */
-    .live { width: 7px; height: 7px; border-radius: 999px; background: var(--good);
-      display: inline-block; animation: pulse 2s ease-in-out infinite; }
+    .hero h1      { animation: rise .5s ease both .08s; }
+    .hero .lead   { animation: rise .5s ease both .16s; }
+    .hero .actions{ animation: rise .5s ease both .24s; }
 
     /* Icons that carry their meaning in motion: the gear turns, the AI spark
        breathes, the design pen keeps drawing its stroke. Part-level animation
@@ -529,9 +447,9 @@
     .ic .spark { animation: icpulse 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
     .ic .draw { stroke-dasharray: 26; animation: icdraw 3.6s ease-in-out infinite; }
 
-    .card, .channel { transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
-    .card:hover { transform: translateY(-3px); border-color: var(--tint);
-      box-shadow: 0 10px 24px rgba(27, 36, 48, .08); }
+    .channel, a.card { transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+    a.card:hover { transform: translateY(-3px); border-color: var(--tint);
+      box-shadow: 0 8px 24px rgba(27, 36, 48, .08); }
     .channel:hover { transform: translateY(-3px); }
     .card:hover .tile, .channel:hover .tile { background: var(--tint); }
     .card:hover .tile .ic, .channel:hover .tile .ic { stroke: var(--on-bar); color: var(--on-bar); }
@@ -552,85 +470,37 @@
       animation: rip .55s ease-out forwards; }
     @keyframes rip { to { transform: scale(9); opacity: 0; } }
 
-    /* ═══════ hero ═══════
-       White, centred, one headline. The only ornament is the logo's own
-       language: a >_ prompt on a black chip and an amber block cursor. */
-    .hero { position: relative; text-align: center; padding: 56px 0 56px;
-      display: flex; flex-direction: column; align-items: center; }
-    .hero > * { position: relative; }
-    .hero .kicker {
-      display: inline-flex; align-items: center; gap: 8px; background: var(--tint-strong);
-      color: var(--sand-vivid); border-radius: 999px; padding: 8px 16px;
-      font-size: 14px; font-weight: 700;
-    }
-    .hero .kicker .ic { stroke: var(--sand-vivid); color: var(--sand-vivid); }
-    .hero h1 { font-size: clamp(34px, 6vw, 60px); font-weight: 800; margin: 20px 0 8px;
-      line-height: 1.35; text-wrap: balance; }
-    .hero h1 .en { color: var(--tint); direction: ltr; display: inline-block; unicode-bidi: isolate;
-      letter-spacing: -.5px; font-size: .52em; }
-    .hero h1 .en::after { content: ""; display: inline-block; width: .5em; height: .95em;
-      margin-inline-start: .3em; vertical-align: -.12em; background: var(--sand-vivid); }
-    html.motion .hero h1 .en::after { animation: cursor 1.1s steps(1) infinite; }
-    @keyframes cursor { 50% { opacity: 0; } }
-    .hero .lead { color: var(--muted); max-width: 620px; margin: 0 auto 24px; font-size: 18px; line-height: 1.8; }
-    /* ═══════ the hero claim, drawn ═══════
-       One screen on the reading start, the parts that run the work on the
-       other end, and current flowing between them. Two stroke weights only,
-       the same brown ink as everything else, and nothing here is hidden at
-       rest — the animation adds a travelling pulse and takes nothing away. */
-    .claimart { width: 100%; margin: 0 auto 24px; max-width: 360px; }
-    .claimart svg { width: 100%; height: auto; display: block; overflow: visible; }
-    /* Same reasoning as the card drawings: this one sits on white, where
-       --border measures 1.45:1 — the frame, the modules and the wires were
-       nearly not there. --border-input is the solved 3:1 value. */
-    .claimart .site rect, .claimart .mods rect { fill: var(--bg); stroke: var(--border-input); stroke-width: 1.4; }
-    .claimart .site path, .claimart .site circle { fill: var(--border-input); stroke: none; }
-    .claimart .site path { stroke: var(--border-input); stroke-width: 1.4; fill: none; stroke-linecap: round; }
-    .claimart .glyph { fill: none; stroke: var(--tint); stroke-width: 1.4;
-      stroke-linecap: round; stroke-linejoin: round; }
-    .claimart .glyph ellipse { fill: none; }
-    .claimart .wires path { fill: none; stroke: var(--border-input); stroke-width: 1.4; }
-    .claimart .hub { fill: var(--tint); }
-    /* the current: one short dash per wire, crossing it from the site outwards.
-       999 as the gap keeps a single dash on the path whatever its length. */
-    .claimart .flow path { fill: none; stroke: var(--tint); stroke-width: 2.2;
-      stroke-linecap: round; stroke-dasharray: 7 999; stroke-dashoffset: 60; }
-    html.motion .claimart .flow path { animation: current 2.6s linear infinite; }
-    html.motion .claimart .flow path:nth-child(2) { animation-delay: .5s; }
-    html.motion .claimart .flow path:nth-child(3) { animation-delay: .68s; }
-    html.motion .claimart .flow path:nth-child(4) { animation-delay: .86s; }
-    @keyframes current { from { stroke-dashoffset: 60; } to { stroke-dashoffset: -60; } }
-    html.motion .claimart .mods rect { animation: modon 2.6s ease-in-out infinite; }
-    html.motion .claimart .mods rect:nth-child(2) { animation-delay: .18s; }
-    html.motion .claimart .mods rect:nth-child(3) { animation-delay: .36s; }
-    @keyframes modon {
-      0%, 26%, 100% { stroke: var(--border-input); }
-      34%, 52%      { stroke: var(--tint); }
-    }
+    /* ═══════ hero: full-bleed black, the biggest type on the site ═══════
+       It continues the masthead's black into the first screen, then the sadu
+       band — Kuwaiti weaving — hands over to the white page. */
+    .hero { background: var(--tint-strong); color: var(--on-bar); padding: 40px 24px 56px; }
+    .hero .inner { max-width: 1020px; margin: 0 auto; }
+    .hero h1 { margin: 0; font-size: clamp(52px, 9vw, 104px); font-weight: 800; line-height: 1.35; }
+    .hero h1 .amber { color: var(--sand-vivid); }
+    .hero h1 .en { display: block; margin-top: 16px; font-size: clamp(20px, 2.6vw, 28px);
+      line-height: 1.4; color: var(--sand-vivid); unicode-bidi: isolate; text-align: right; }
+    .hero .lead { margin: 12px 0 0; max-width: 620px; color: var(--on-bar-bd); font-size: 18px; line-height: 1.8; }
+    .hero .lead b { color: var(--on-bar); }
+    .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+    .hero .actions .btn { display: inline-flex; align-items: center; justify-content: center;
+      min-height: 56px; min-width: 200px; font-size: 16px; font-weight: 800; will-change: transform; }
+    .hero .btn.outline { background: transparent; border-color: var(--on-bar); color: var(--on-bar); }
+    .hero .more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px;
+      color: var(--on-bar); font-weight: 600; font-size: 14px; }
+    .hero .more .ic { stroke: var(--sand-vivid); color: var(--sand-vivid); }
 
-    .hero .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-    .hero .actions .btn { will-change: transform; }
+    .sadu { display: block; }
+    .sadu .bg { fill: var(--tint-strong); }
+    .sadu .am { fill: var(--sand-vivid); }
+    .sadu .wh { fill: var(--on-bar); }
 
     /* real numbers only: units, checks, dependencies, offline — all verifiable */
-    /* hairlines from borders: the container draws the top and start edges,
-       each cell its end and bottom, so every line is one pixel in any column count */
-    .stats { width: 100%; max-width: 880px; margin-top: 40px; display: grid;
-      grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border);
-      border-inline-start: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 8px;
-      border-inline-end: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .stat b.num { font-size: 32px; font-weight: 800; color: var(--text); direction: ltr; unicode-bidi: isolate; }
+    .proof { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
+    .stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 32px 8px 24px; text-align: center; }
+    .stat b.num { font-size: clamp(40px, 6vw, 56px); font-weight: 800; line-height: 1.4; color: var(--text);
+      direction: ltr; unicode-bidi: isolate; }
     .stat span { color: var(--muted); font-size: 14px; }
-    .scrollcue { position: absolute; bottom: 8px; inset-inline-start: 50%; transform: translateX(50%);
-      color: var(--muted); display: none; }
-    html.motion .scrollcue { display: block; animation: cue 1.8s ease-in-out infinite; }
-    @keyframes cue { 0%, 100% { transform: translate(50%, 0); opacity: .5; }
-                     50% { transform: translate(50%, 8px); opacity: 1; } }
-    /* 24px on both axes: the cue measured 22 wide, the only target on the
-       site under the WCAG 2.2 floor */
-    .scrollcue { padding: 4px; }
-    .scrollcue .ic { transform: rotate(-90deg); width: 24px; height: 24px; display: block; stroke-width: calc(38.4px / 24); }
-
 
     /* Arabic in Cairo needs line-height >= 1.35 at display sizes, or a damma
        collides with the line above. Measured: 18 headings sat at 1.2 — the
@@ -638,16 +508,14 @@
     h1, h2, h3, .num, h2.section, .product h3, .card h3, .band .fact h3 {
       line-height: 1.4;
     }
-    h2.section { font-size: 28px; font-weight: 800; margin: 56px 0 4px;
-      display: flex; align-items: center; gap: 12px; }
-    h2.section::before { content: ">_"; flex: none; direction: ltr; unicode-bidi: bidi-override;
-      font-family: var(--mono); font-size: .8em; color: var(--tint); }
-    .sub { color: var(--muted); margin: 0 0 12px; line-height: 1.75; }
+    /* every section opens the same way: a very large title, one line under it */
+    .block { padding-top: 56px; }
+    h2.section { font-size: clamp(36px, 6vw, 56px); font-weight: 800; margin: 56px 0 4px; }
+    .block h2.section { margin-top: 0; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: 18px; line-height: 1.75; }
+    .eyebrow { margin: 0; color: var(--tint); font-weight: 800; font-size: 16px; }
 
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
+    .card.proj { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     /* One drawn icon family instead of emoji: emoji are a different typeface on
        every platform (and a different colour), so the page looked different on
        every device. These are stroked paths that inherit currentColor, weigh a
@@ -656,14 +524,12 @@
       stroke-width: calc(38.4px / 20); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
     .ic.sm { width: 16px; height: 16px; stroke-width: calc(38.4px / 16); }
     .btn.primary .ic { stroke: var(--tint-strong); color: var(--tint-strong); }
-    .card h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
     /* The icon carries the card now that the copy is one line: it sits in its
        own tile at the head of the card, big enough to read at a glance. */
     .tile { width: 38px; height: 38px; border-radius: 12px; background: var(--panel-2);
       display: grid; place-items: center; flex: none; }
     .card .tile .ic { width: 21px; height: 21px; stroke-width: calc(38.4px / 21); }
-    .card .chip { margin-top: auto; }
     .chip {
       font-size: 14px; font-weight: 700; border-radius: 999px; padding: 4px 8px;
       display: inline-flex; align-items: center; gap: 4px;
@@ -675,28 +541,44 @@
     ul.feats { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
     ul.feats li { font-size: 14px; font-weight: 600; color: var(--muted); background: var(--panel-2);
       border: 1px solid var(--border); border-radius: 999px; padding: 4px 8px; }
-    .card:hover ul.feats li { border-color: var(--sand-vivid); }
 
     /* mini feature cards on the edge rail: icon + claim, nothing else */
 
 
 
-    /* The flagship product gets a wide card of its own — النوخذة is a system we
-       built and run, not one service tile among six. This, the numbered steps
-       and the contact bar are the first version's components, kept. */
-    .product {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 16px;
-      align-items: center; margin-top: 12px; position: relative; overflow: hidden;
-    }
-    .product.lead { border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint);
-      transition: transform .3s ease, box-shadow .3s ease; will-change: transform; }
-    .product h3 { margin: 0 0 6px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
-    .product .go { align-self: center; white-space: nowrap; }
-    @media (max-width: 620px) {
-      .product { grid-template-columns: 1fr; }
-      .product .go { justify-self: stretch; text-align: center; }
-    }
+    /* ═══════ rows: the big lists ═══════
+       A native <details> per unit and per service: tap to open, no script, and
+       it prints and reads without one. */
+    .rows { display: flex; flex-direction: column; }
+    .row { border-top: 1px solid var(--border); background: var(--panel); }
+    .row:last-child { border-bottom: 1px solid var(--border); }
+    .row.unit { border-top: 2px solid var(--text); }
+    .row.unit:last-child { border-bottom: 2px solid var(--text); }
+    .row summary { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 0;
+      cursor: pointer; list-style: none; }
+    .row summary::-webkit-details-marker { display: none; }
+    .row h3 { margin: 0; flex: 1; min-width: 0; font-size: 22px; font-weight: 800; line-height: 1.4; }
+    .row.unit h3 { font-size: clamp(28px, 5vw, 40px); }
+    .row .no { color: var(--tint); font-family: var(--mono); font-size: 16px; }
+    .row summary small { color: var(--muted); font-size: 14px; unicode-bidi: isolate; }
+    .row .chev { transform: rotate(-90deg); transition: transform .2s ease; }
+    .row[open] .chev { transform: rotate(90deg); }
+    .row summary:hover h3 { color: var(--tint); }
+    .row .body { padding: 0 0 24px; display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
+    .row .body p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .product.lead { margin-top: 8px; background: var(--panel); }
+    .product .scene.wide { margin-bottom: 24px; }
+    .product .go { display: flex; justify-content: center; align-items: center; min-height: 56px; margin-top: 24px;
+      background: var(--tint-strong); color: var(--sand-vivid); font-size: 18px; max-width: 420px; }
+
+    /* ═══════ our own projects: tiles on the recessed grey, full width ═══════ */
+    .block.grey { background: var(--panel-2); margin-top: 56px; padding-bottom: 56px;
+      box-shadow: 0 0 0 100vmax var(--panel-2); clip-path: inset(0 -100vmax); }
+    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .proj { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text); }
+    .proj h3 { margin: 8px 0 0; font-size: 22px; font-weight: 800; }
+    .proj p { flex: 1; }
+    .proj .dom { color: var(--tint); font-size: 14px; font-weight: 700; unicode-bidi: isolate; text-align: right; }
 
     /* ═══════ the automation flow: request to running system, one line ═══════
        A vertical timeline whose spine draws itself as the section arrives and
@@ -888,16 +770,16 @@
        only sets already-drawn parts moving — so a reduced-motion visitor,
        a print, and a screenshot all read the same explanation. */
     /* the offer cards keep their taller 136px scene — this is the service rail */
-    .card > .scene { height: 108px; }
+    .row .body .scene { height: 136px; }
     @keyframes fitIn   { 0%, 10% { transform: translate(15px, -11px); opacity: .3; }
                          45%, 100% { transform: none; opacity: 1; } }
     @keyframes pulseIn { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
-    @keyframes rise    { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes hover-up { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
     html.motion .scene .fit { transform-box: fill-box; animation: fitIn 4s ease-in-out infinite; }
     html.motion .scene .pulse { animation: pulseIn 2.4s ease-in-out infinite; }
     html.motion .scene .pulse.d1 { animation-delay: .5s; }
     html.motion .scene .pulse.d2 { animation-delay: 1s; }
-    html.motion .scene .rise { transform-box: fill-box; animation: rise 3.4s ease-in-out infinite; }
+    html.motion .scene .rise { transform-box: fill-box; animation: hover-up 3.4s ease-in-out infinite; }
 
     /* ═══════ البحار: the voice assistant, one tap from anywhere ═══════
        النوخذة is the captain; البحار is the sailor who answers. The control is
@@ -934,6 +816,9 @@
     .callfab .ic { stroke: var(--on-bar); color: var(--on-bar); width: 22px; height: 22px; stroke-width: calc(38.4px / 22); }
     .callfab b { font-size: 14px; font-weight: 800; line-height: 1.25; display: block; }
     .callfab span { font-size: 14px; color: var(--on-bar); display: block; }
+    /* the lists and tiles fill the whole column, so the pill has only the
+       margin beside it: its second line goes when the margin is narrow */
+    @media (max-width: 1519px) { .callfab .fabtext > span { display: none; } }
     /* a live ring: the assistant is answering now, not a form that waits */
     .callfab .halo { position: absolute; inset: 0; border-radius: 999px;
       border: 2px solid var(--sand-vivid); opacity: 0; pointer-events: none; }
@@ -948,7 +833,6 @@
          and the flagship row's drawing took 150 of its 302px. The drawings
          come down; nothing they explain is lost, because each still sits
          above the line of text that names it. */
-      .card > .scene { height: 88px; }
       .scene.wide { height: 110px; }
       /* Measured: the labelled pill is 188px wide and covered the first
          section heading outright. On a 390px screen there is no margin to
@@ -972,10 +856,9 @@
        opened by the brand hairline so it reads as the foot of the masthead's
        column. Four columns — who we are, the company, what we do, the system —
        with the real channels written out, not only as icon buttons. */
-    footer { background: var(--panel-2); border-top: 1px solid var(--border); margin-top: 56px;
+    /* the sadu band above already closes the page */
+    footer { background: var(--panel-2);
       color: var(--muted); font-size: 14px; line-height: 1.9; }
-    footer::before { content: ""; display: block; height: 3px;
-      background: linear-gradient(270deg, var(--tint), var(--sand-vivid)); }
     .fcols { max-width: 1060px; margin: 0 auto; padding: 32px 20px 24px;
       display: flex; flex-wrap: wrap; gap: 32px 24px; }
     .fcols > div { flex: 1 1 180px; min-width: 0; }
@@ -1027,35 +910,23 @@
 
     /* ═══════ mobile ═══════ */
     @media (max-width: 640px) {
-      /* phones: the logo stacks above the nav (see the 760px rule at the top);
-         the tagline line is desktop only */
+      /* phones: one row — the logo and the one action. النوخذة and the
+         sections are a tap away in the page and the footer. */
+      header { padding: 12px 16px; }
       header .brand small { display: none; }
-      .brand .logo { width: 220px; }
-      html.scrolled .brand .logo { width: 150px; }
-      nav.site { padding-bottom: 4px; }
+      .brand .logo { width: 164px; }
+      html.scrolled .brand .logo { width: 140px; }
+      nav.site a:not(.btn) { display: none; }
+      .mast-space { height: 69px; }
       nav.site a, .btn { padding: 12px 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
       main { padding: 16px 12px 40px; }
-      .hero { padding: 32px 0 56px; }
-      h2.section { margin-top: 40px; font-size: 24px; }
-      .hero .lead { font-size: 16px; }
-      /* The hero has no min-height on a phone, so everything in it pushes the
-         scroll cue down. Measured: at 236px the drawing put the cue 28px below
-         a 390×844 fold, which is the one thing the cue must never be. It is
-         sized against the viewport instead, and its margin comes off. */
-      .claimart { max-width: min(260px, 60vw); margin-bottom: 16px; }
-      .hero .actions .btn { flex: 1 1 100%; justify-content: center; }
-      .stats { grid-template-columns: repeat(2, 1fr); margin-top: 32px; }
-      /* a phone slides by thumb — the arrows would only crowd the heading */
-      .railnav { display: none !important; }
-      .rowhead { align-items: stretch; }
-      .band { flex-direction: column; gap: 16px; padding: 16px; }
-      .band .fact + .fact { border-inline-start: 0; padding-inline-start: 0;
-        border-top: 1px solid var(--border); padding-top: 16px; }
-
-
-
-
-
+      .hero { padding: 32px 20px 40px; }
+      .hero .actions .btn { flex: 1 1 0; min-width: 0; }
+      h2.section { margin-top: 40px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat { padding: 20px 8px 16px; }
+      .tiles { grid-template-columns: repeat(2, 1fr); }
+      .band { flex-direction: column; }
       /* stacked, a channel's 240px basis became its HEIGHT: each card was 240px
          tall with the content floating in the middle (about 300px of blank
          scroll for the three). Size it to its content. */
@@ -1067,19 +938,18 @@
       /* the chips were 11px, the one size a phone reader cannot make out */
       ul.feats li { font-size: 14px; }
       /* the two controls the phone audit found under 44px */
-      .scrollcue { padding: 10px; }
       .base .top { min-height: 44px; padding: 10px 16px; }
       .fcols { gap: 24px 20px; padding: 24px 12px 20px; }
       .fcols > div, .fcols .fbrand { flex: 1 1 100%; }
       .fcontact a { min-height: 44px; }
       .base { flex-direction: column; gap: 12px; text-align: center; }
       .base > span:first-child { text-wrap: balance; }
-      :target, section[id], h2.section[id] { scroll-margin-top: 128px; }
+      :target, section[id], h2.section[id] { scroll-margin-top: 80px; }
       .qform { grid-template-columns: 1fr; padding: 16px; }
     }
 
     /* A visitor who asks the OS for less motion gets none of it: no entrance,
-       no reveal, no sheen, no pulse — and, critically, no element left at
+       no reveal, no motion — and, critically, no element left at
        opacity 0 waiting for an observer that will never move it. */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1155,92 +1025,129 @@
     </a>
     <nav class="site" aria-label="التنقل الرئيسي">
       <a href="#services">خدماتنا</a>
-      <a href="#products">أعمالنا</a>
-      <a href="#contact">تواصل</a>
-      <a class="btn primary" href="nokhatha.html"><svg class="ic sm" aria-hidden="true"><use href="#i-anchor"/></svg> النوخذة</a>
+      <a href="#nokhatha">أعمالنا</a>
+      <a href="nokhatha.html">النوخذة</a>
+      <a class="btn primary" href="#contact">تواصل معنا</a>
     </nav>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
 
-  <main>
-    <section class="hero">
-      <span class="kicker"><svg class="ic sm" aria-hidden="true"><use href="#i-prompt"/></svg> شركة برمجة كويتية · الكويت</span>
-      <h1>نبني حلولاً رقمية قوية<br /><span class="en">We Build Powerful Digital Solutions</span></h1>
-      <p class="lead">نبني <b>أنظمة كاملة</b>، لا مجرّد مواقع.</p>
-      <!-- The claim, drawn: a site is one screen; a system is that screen
-           wired to the parts that actually run the work — بيانات، جوال،
-           تقارير. Decorative on purpose: the sentence above already says it
-           in words, so the drawing carries no meaning a reader could miss,
-           and it is aria-hidden rather than given a name that would repeat
-           the line above to a screen reader. Standing still it is the same
-           diagram; the motion only sends current down the wires, and the
-           global reduced-motion rule stops it without leaving anything
-           invisible — every part is at full opacity at rest. -->
-      <div class="claimart" aria-hidden="true">
-        <svg viewBox="0 0 190 80">
-          <g class="mods">
-            <rect x="32" y="8"  width="30" height="20" rx="6"/>
-            <rect x="32" y="32" width="30" height="20" rx="6"/>
-            <rect x="32" y="56" width="30" height="20" rx="6"/>
-          </g>
-          <g class="glyph">
-            <ellipse cx="47" cy="14.4" rx="6" ry="2.2"/>
-            <path d="M41 14.4v6.2c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2v-6.2"/>
-            <rect x="42.5" y="35.5" width="9" height="13" rx="2"/>
-            <path d="M45.5 46.5h3"/>
-            <path d="M40.5 70 45 66 49.5 68 54 62"/>
-          </g>
-          <g class="wires">
-            <path id="w0" d="M126 42H96"/>
-            <path id="w1" d="M96 42C82 42 78 18 62 18"/>
-            <path id="w2" d="M96 42H62"/>
-            <path id="w3" d="M96 42C82 42 78 66 62 66"/>
-          </g>
-          <g class="flow">
-            <path d="M126 42H96"/>
-            <path d="M96 42C82 42 78 18 62 18"/>
-            <path d="M96 42H62"/>
-            <path d="M96 42C82 42 78 66 62 66"/>
-          </g>
-          <circle class="hub" cx="96" cy="42" r="3"/>
-          <g class="site">
-            <rect x="126" y="16" width="60" height="52" rx="8"/>
-            <path d="M126 29h60"/>
-            <circle cx="133" cy="22.5" r="1.4"/><circle cx="139" cy="22.5" r="1.4"/>
-            <circle cx="145" cy="22.5" r="1.4"/>
-            <path d="M134 40h44M134 49h30M134 58h38"/>
-          </g>
-        </svg>
-      </div>
+  <section class="hero">
+    <div class="inner">
+      <h1>نبني أنظمة،<br />لا مجرّد <span class="amber">مواقع.</span>
+        <span class="en" dir="ltr">We build systems, not just websites.</span></h1>
+      <p class="lead">شركة برمجة كويتية. نبني <b>أنظمة كاملة</b> ونشغّل ما نبنيه.</p>
       <div class="actions">
         <a class="btn primary" href="#contact" data-magnet>ابدأ مشروعك</a>
-        <a class="btn outline" href="#products" data-magnet>شاهد أعمالنا</a>
-        <a class="btn outline" href="#contact" data-magnet><svg class="ic sm" aria-hidden="true"><use href="#i-mail"/></svg> Contact us</a>
+        <a class="btn outline" href="#nokhatha" data-magnet>أعمالنا</a>
       </div>
-      <!-- real, verifiable numbers — no invented clients or years -->
+      <a class="more" href="#contact" dir="ltr"><svg class="ic sm" aria-hidden="true"><use href="#i-mail"/></svg> Contact us</a>
+    </div>
+  </section>
+  <svg class="sadu" width="100%" height="28" aria-hidden="true">
+    <defs><pattern id="sadu1" width="30" height="28" patternUnits="userSpaceOnUse">
+      <rect class="bg" width="30" height="28"/><path class="am" d="M15 3 27 14 15 25 3 14Z"/><path class="bg" d="M15 9 21 14 15 19 9 14Z"/>
+      <path class="wh" d="M0 0h6L0 6ZM30 0h-6l6 6ZM0 28h6L0 22ZM30 28h-6l6-6Z"/></pattern></defs>
+    <rect width="100%" height="28" fill="url(#sadu1)"/>
+  </svg>
+  <div class="proof">
       <div class="stats">
         <div class="stat"><b class="num" data-count="4">4</b><span>وحدات في نظام النوخذة</span></div>
-        <div class="stat"><b class="num" data-count="654">654</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="stat"><b class="num" data-count="649">649</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="stat"><b class="num" data-count="0">0</b><span>اعتماديات خارجية</span></div>
         <div class="stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت</span></div>
       </div>
-      <a class="scrollcue" href="#nokhatha" aria-label="مرر للأسفل"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a>
-    </section>
+  </div>
 
-    <!-- Each multi-card section is a slider: a heading row with the arrows at
-         its end, then a scroll-snap rail of the site's own cards. The rail is
-         real overflow scroll — swipe, drag, or keyboard — and the arrows and
-         dots are an enhancement layered on top by the script. -->
-    <section class="slider" id="nokhatha" data-reveal>
-      <div class="rowhead">
-        <div>
-          <h2 class="section">النوخذة — النظام الموحد</h2>
-          <p class="sub">الرقم يُكتب مرة واحدة، ويسير بنفسه.</p>
+  <main>
+    <section class="block" id="nokhatha" data-reveal>
+      <p class="eyebrow" id="products">من أعمالنا</p>
+      <h2 class="section">النوخذة — النظام الموحد</h2>
+      <p class="sub">بنيناه ونشغّله، ومجاني. الرقم يُكتب مرة واحدة، ويسير بنفسه.</p>
+      <div class="product lead">
+        <svg class="scene wide" viewBox="0 0 320 132" role="img"
+             aria-label="رسم: نافذة النوخذة بأربعة تبويبات — المركز المالي وصافي وXBRL والتوصيل — وإلى جوارها التطبيق على الجوال">
+          <rect class="soft" x="8" y="10" width="232" height="112" rx="10"/>
+          <path class="soft" d="M8 38h232"/>
+          <text class="tab on" x="232" y="29" text-anchor="end">المركز</text>
+          <text class="tab" x="176" y="29" text-anchor="end">صافي</text>
+          <text class="tab" x="126" y="29" text-anchor="end">XBRL</text>
+          <text class="tab" x="70" y="29" text-anchor="end">التوصيل</text>
+          <path class="soft" d="M28 104h96M28 56v48"/>
+          <path class="pen" d="M28 92 52 82 76 88 100 62 124 70"/>
+          <rect class="bar" x="140" y="76" width="84" height="7" rx="3.5"/>
+          <rect class="bar" x="140" y="90" width="60" height="7" rx="3.5"/>
+          <rect class="bar" x="140" y="104" width="72" height="7" rx="3.5"/>
+          <rect x="262" y="26" width="46" height="80" rx="8"/>
+          <path d="M277 98h16"/>
+          <path class="bar" d="M272 46h26M272 58h18M272 70h22"/>
+        </svg>
+        <div class="rows">
+      <details class="card row unit" name="unit">
+        <summary><b class="no" dir="ltr">01</b><h3>صافي</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قيمة محفظة ترتفع فوق أعمدة الأسهم">
+              <path class="soft" d="M28 96h184M28 20v76"/>
+              <rect class="bar" x="48" y="66" width="20" height="30" rx="3"/>
+              <rect class="bar" x="84" y="54" width="20" height="42" rx="3"/>
+              <rect class="bar" x="120" y="72" width="20" height="24" rx="3"/>
+              <rect class="bar" x="156" y="40" width="20" height="56" rx="3"/>
+              <path class="pen" d="M48 74 88 60 128 66 176 32"/>
+              <path d="M164 32h14v14"/>
+            </svg>
+          <p>محفظتك: القيمة السوقية والربح لحظياً.</p>
+          <span class="chip on">المصدر الأول</span>
         </div>
-        <div class="railnav">
-          <button type="button" class="arrow prev" aria-label="السابق"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
-          <button type="button" class="arrow next" aria-label="التالي"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </details>
+      <details class="card row unit" name="unit">
+        <summary><b class="no" dir="ltr">02</b><h3>التوصيل</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: طلب يسير على طريق حتى دبوس التسليم">
+              <path class="soft wire2" d="M34 84C74 84 74 40 118 40s44 44 88 44"/>
+              <rect x="30" y="52" width="26" height="22" rx="4"/>
+              <path d="M30 60h26M43 52v22"/>
+              <path d="M198 40a12 12 0 1 0-24 0c0 9 12 22 12 22s12-13 12-22Z"/>
+              <circle cx="186" cy="40" r="4"/>
+            </svg>
+          <p>طلبات تُتابَع حتى التسليم، وإيراد من المسلَّم فقط.</p>
+          <span class="chip on">المصدر الثاني</span>
         </div>
+      </details>
+      <details class="card row unit" name="unit">
+        <summary><b class="no" dir="ltr">03</b><h3>XBRL</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: ميزانية سنوية تُختم جاهزة للإيداع">
+              <rect class="soft" x="56" y="12" width="112" height="92" rx="9"/>
+              <path class="soft" d="M56 38h112"/>
+              <rect class="bar" x="72" y="50" width="52" height="8" rx="4"/>
+              <rect class="bar" x="72" y="66" width="80" height="8" rx="4"/>
+              <path d="M124 82h28"/>
+              <circle cx="172" cy="86" r="16"/>
+              <path d="M165 86l5 5 10-11"/>
+            </svg>
+          <p>ميزانية سنوية وفق إطار وزارة التجارة، بمجاميع محسوبة.</p>
+          <span class="chip on">الوجهة</span>
+        </div>
+      </details>
+      <details class="card row unit" name="unit">
+        <summary><b class="no" dir="ltr">04</b><h3>المركز المالي</h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: ثلاث وحدات تصبّ في نواة بيانات واحدة">
+              <rect class="soft" x="24" y="14" width="34" height="24" rx="6"/>
+              <rect class="soft" x="24" y="46" width="34" height="24" rx="6"/>
+              <rect class="soft" x="24" y="78" width="34" height="24" rx="6"/>
+              <path class="soft wire2" d="M58 26C92 26 96 58 122 58M58 58h64M58 90C92 90 96 58 122 58"/>
+              <circle cx="140" cy="58" r="18"/>
+              <path d="M140 48v20M132 55h16"/>
+              <path class="soft" d="M158 58h30"/>
+              <rect class="soft" x="188" y="44" width="28" height="28" rx="6"/>
+            </svg>
+          <p>تبويب واحد يجمعها كلها، ثم ملف XBRL بمعيار IFRS.</p>
+          <span class="chip on">النتيجة</span>
+        </div>
+      </details>
+        </div>
+        <a class="btn primary go" href="nokhatha.html">ادخل النظام ←</a>
       </div>
       <div class="flowmap" data-reveal>
         <div class="fcol sources">
@@ -1274,84 +1181,16 @@
           <div><b>ملف XBRL</b><span>جاهز للإيداع</span></div>
         </div>
       </div>
-
-      <div class="railwrap">
-        <div class="rail" tabindex="0" role="group" aria-label="وحدات النوخذة">
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قيمة محفظة ترتفع فوق أعمدة الأسهم">
-              <path class="soft" d="M28 96h184M28 20v76"/>
-              <rect class="bar" x="48" y="66" width="20" height="30" rx="3"/>
-              <rect class="bar" x="84" y="54" width="20" height="42" rx="3"/>
-              <rect class="bar" x="120" y="72" width="20" height="24" rx="3"/>
-              <rect class="bar" x="156" y="40" width="20" height="56" rx="3"/>
-              <path class="pen" d="M48 74 88 60 128 66 176 32"/>
-              <path d="M164 32h14v14"/>
-            </svg>
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span> صافي</h3>
-            <p>محفظتك: القيمة السوقية والربح لحظياً.</p>
-            <span class="chip on">المصدر الأول</span>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: طلب يسير على طريق حتى دبوس التسليم">
-              <path class="soft wire2" d="M34 84C74 84 74 40 118 40s44 44 88 44"/>
-              <rect x="30" y="52" width="26" height="22" rx="4"/>
-              <path d="M30 60h26M43 52v22"/>
-              <path d="M198 40a12 12 0 1 0-24 0c0 9 12 22 12 22s12-13 12-22Z"/>
-              <circle cx="186" cy="40" r="4"/>
-            </svg>
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span> التوصيل</h3>
-            <p>طلبات تُتابَع حتى التسليم، وإيراد من المسلَّم فقط.</p>
-            <span class="chip on">المصدر الثاني</span>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: ميزانية سنوية تُختم جاهزة للإيداع">
-              <rect class="soft" x="56" y="12" width="112" height="92" rx="9"/>
-              <path class="soft" d="M56 38h112"/>
-              <rect class="bar" x="72" y="50" width="52" height="8" rx="4"/>
-              <rect class="bar" x="72" y="66" width="80" height="8" rx="4"/>
-              <path d="M124 82h28"/>
-              <circle cx="172" cy="86" r="16"/>
-              <path d="M165 86l5 5 10-11"/>
-            </svg>
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg></span> XBRL</h3>
-            <p>ميزانية سنوية وفق إطار وزارة التجارة، بمجاميع محسوبة.</p>
-            <span class="chip on">الوجهة</span>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: ثلاث وحدات تصبّ في نواة بيانات واحدة">
-              <rect class="soft" x="24" y="14" width="34" height="24" rx="6"/>
-              <rect class="soft" x="24" y="46" width="34" height="24" rx="6"/>
-              <rect class="soft" x="24" y="78" width="34" height="24" rx="6"/>
-              <path class="soft wire2" d="M58 26C92 26 96 58 122 58M58 58h64M58 90C92 90 96 58 122 58"/>
-              <circle cx="140" cy="58" r="18"/>
-              <path d="M140 48v20M132 55h16"/>
-              <path class="soft" d="M158 58h30"/>
-              <rect class="soft" x="188" y="44" width="28" height="28" rx="6"/>
-            </svg>
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span> المركز المالي</h3>
-            <p>تبويب واحد يجمعها كلها، ثم ملف XBRL بمعيار IFRS.</p>
-            <span class="chip on">النتيجة</span>
-          </div>
-        </div>
-        <div class="dots" aria-hidden="true"></div>
-      </div>
     </section>
 
-    <section class="slider" id="services" data-reveal>
-      <div class="rowhead">
-        <div>
-          <h2 class="section">خدماتنا</h2>
-          <p class="sub">سبعة مجالات.</p>
-        </div>
-        <div class="railnav">
-          <button type="button" class="arrow prev" aria-label="السابق"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
-          <button type="button" class="arrow next" aria-label="التالي"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
-        </div>
-      </div>
-      <div class="railwrap">
-        <div class="rail" tabindex="0" role="group" aria-label="خدماتنا">
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
+    <section class="block" id="services" data-reveal>
+      <h2 class="section">خدماتنا</h2>
+      <p class="sub">سبعة مجالات. اضغط أي مجال لتراه.</p>
+      <div class="rows">
+      <details class="card row svc" name="svc">
+        <summary><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><h3>تطوير المواقع</h3><small dir="ltr">Web</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
               <rect class="soft" x="22" y="12" width="196" height="92" rx="9"/>
               <path class="soft" d="M22 36h196"/>
               <circle cx="204" cy="24" r="2.6"/><circle cx="194" cy="24" r="2.6"/><circle cx="184" cy="24" r="2.6"/>
@@ -1359,12 +1198,14 @@
               <rect class="bar" x="40" y="66" width="160" height="9" rx="4.5"/>
               <rect class="bar" x="118" y="84" width="82" height="9" rx="4.5"/>
             </svg>
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span> تطوير المواقع</h3>
-            <p>مواقع تُبنى للسرعة ولمحركات البحث.</p>
-            <ul class="feats"><li>مواقع شركات</li><li>متاجر إلكترونية</li><li>صفحات هبوط</li></ul>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+          <p>مواقع تُبنى للسرعة ولمحركات البحث.</p>
+          <ul class="feats"><li>مواقع شركات</li><li>متاجر إلكترونية</li><li>صفحات هبوط</li></ul>
+        </div>
+      </details>
+      <details class="card row svc" name="svc">
+        <summary><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span><h3>تطبيقات الجوال</h3><small dir="ltr">Mobile</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
               <rect class="soft" x="92" y="10" width="56" height="96" rx="11"/>
               <path class="soft" d="M110 18h20"/>
               <rect class="bar" x="102" y="34" width="36" height="7" rx="3.5"/>
@@ -1374,24 +1215,28 @@
               <g class="rise"><path d="M186 34v26"/><path d="M178 52l8 8 8-8"/></g>
               <path class="soft" d="M172 72h28"/>
             </svg>
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span> تطبيقات الجوال</h3>
-            <p>تطبيقات تُثبَّت وتعمل بلا إنترنت.</p>
-            <ul class="feats"><li>iOS</li><li>أندرويد</li><li>Flutter</li></ul>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قطعة تُفصَّل وتدخل مكانها في نظام قائم">
+          <p>تطبيقات تُثبَّت وتعمل بلا إنترنت.</p>
+          <ul class="feats"><li>iOS</li><li>أندرويد</li><li>Flutter</li></ul>
+        </div>
+      </details>
+      <details class="card row svc" name="svc">
+        <summary><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="7.6" height="7.6" rx="1.8"/><rect x="13" y="3.6" width="7.6" height="7.6" rx="1.8"/><rect x="3.6" y="13" width="7.6" height="7.6" rx="1.8"/><g class="spin"><circle cx="16.8" cy="16.8" r="2.3"/><path d="M16.8 13v1.3M16.8 19.3v1.3M20.6 16.8h-1.3M14.3 16.8H13M19.5 14.1l-.95.95M15.05 18.55l-.95.95M19.5 19.5l-.95-.95M15.05 15.05l-.95-.95"/></g></svg></span><h3>برمجيات مخصّصة</h3><small dir="ltr">Software</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قطعة تُفصَّل وتدخل مكانها في نظام قائم">
               <rect x="80" y="24" width="32" height="32" rx="5"/>
               <rect x="118" y="24" width="32" height="32" rx="5"/>
               <rect x="80" y="62" width="32" height="32" rx="5"/>
               <rect class="soft" x="118" y="62" width="32" height="32" rx="5" stroke-dasharray="5 5"/>
               <rect class="fit" x="118" y="62" width="32" height="32" rx="5"/>
             </svg>
-            <h3><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="7.6" height="7.6" rx="1.8"/><rect x="13" y="3.6" width="7.6" height="7.6" rx="1.8"/><rect x="3.6" y="13" width="7.6" height="7.6" rx="1.8"/><g class="spin"><circle cx="16.8" cy="16.8" r="2.3"/><path d="M16.8 13v1.3M16.8 19.3v1.3M20.6 16.8h-1.3M14.3 16.8H13M19.5 14.1l-.95.95M15.05 18.55l-.95.95M19.5 19.5l-.95-.95M15.05 15.05l-.95-.95"/></g></svg></span> برمجيات مخصّصة</h3>
-            <p>أنظمة تُفصَّل على إجراءات عملك أنت.</p>
-            <ul class="feats"><li>تطبيق مخصّص بالكامل</li><li>تطبيق خاص لكل مشروع</li><li>ERP</li><li>CRM</li></ul>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
+          <p>أنظمة تُفصَّل على إجراءات عملك أنت.</p>
+          <ul class="feats"><li>تطبيق مخصّص بالكامل</li><li>تطبيق خاص لكل مشروع</li><li>ERP</li><li>CRM</li></ul>
+        </div>
+      </details>
+      <details class="card row svc" name="svc">
+        <summary><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.6 3.4v2.8M14.4 3.4v2.8M9.6 17.8v2.8M14.4 17.8v2.8M3.4 9.6h2.8M3.4 14.4h2.8M17.8 9.6h2.8M17.8 14.4h2.8"/><path class="spark" fill="currentColor" stroke="none" d="M12 8.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></svg></span><h3>حلول الذكاء الاصطناعي</h3><small dir="ltr">AI</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
               <circle cx="120" cy="58" r="20"/>
               <path fill="currentColor" stroke="none" d="M120 47l3.2 7.8 7.8 3.2-7.8 3.2-3.2 7.8-3.2-7.8-7.8-3.2 7.8-3.2z"/>
               <path class="soft wire2" d="M186 30h-40l-14 14"/>
@@ -1403,23 +1248,27 @@
               <path class="soft" d="M100 58H54"/>
               <rect class="soft" x="22" y="44" width="30" height="28" rx="5"/>
             </svg>
-            <h3><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.6 3.4v2.8M14.4 3.4v2.8M9.6 17.8v2.8M14.4 17.8v2.8M3.4 9.6h2.8M3.4 14.4h2.8M17.8 9.6h2.8M17.8 14.4h2.8"/><path class="spark" fill="currentColor" stroke="none" d="M12 8.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></svg></span> حلول الذكاء الاصطناعي</h3>
-            <p>ذكاء يعمل داخل نظامك، لا عرضاً تجريبياً.</p>
-            <ul class="feats"><li>وكلاء الذكاء الاصطناعي</li><li>روبوتات محادثة</li><li>أتمتة العمليات</li></ul>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
+          <p>ذكاء يعمل داخل نظامك، لا عرضاً تجريبياً.</p>
+          <ul class="feats"><li>وكلاء الذكاء الاصطناعي</li><li>روبوتات محادثة</li><li>أتمتة العمليات</li></ul>
+        </div>
+      </details>
+      <details class="card row svc" name="svc">
+        <summary><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.3 3.7 6 6L12 18l-7.6 2.2L6.6 12.6z"/><path d="M4.4 20.2 10 14.6"/><circle cx="11" cy="13.6" r="1.2"/><path class="draw" d="M13.5 21c3-.2 5.3-1.4 7-3.4"/></svg></span><h3>تصميم UI/UX</h3><small dir="ltr">Design</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
               <rect class="soft" x="30" y="14" width="180" height="88" rx="8"/>
               <path class="pen" d="M56 84c22 0 26-42 48-42s26 30 48 30 20-24 32-24"/>
               <circle cx="56" cy="84" r="3.5"/>
               <g class="rise"><path d="M184 40l14-14 8 8-14 14z"/><path d="M184 40l-4 12 12-4"/></g>
             </svg>
-            <h3><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.3 3.7 6 6L12 18l-7.6 2.2L6.6 12.6z"/><path d="M4.4 20.2 10 14.6"/><circle cx="11" cy="13.6" r="1.2"/><path class="draw" d="M13.5 21c3-.2 5.3-1.4 7-3.4"/></svg></span> تصميم UI/UX</h3>
-            <p>تجربة تُرسم قبل أن يُكتب سطر واحد.</p>
-            <ul class="feats"><li>تصميم الشعارات والهوية</li><li>نماذج أولية</li><li>أنظمة تصميم</li></ul>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: سحابة تغذّي ثلاثة خوادم وتتوسّع معها">
+          <p>تجربة تُرسم قبل أن يُكتب سطر واحد.</p>
+          <ul class="feats"><li>تصميم الشعارات والهوية</li><li>نماذج أولية</li><li>أنظمة تصميم</li></ul>
+        </div>
+      </details>
+      <details class="card row svc" name="svc">
+        <summary><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span><h3>الحلول السحابية</h3><small dir="ltr">Cloud</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: سحابة تغذّي ثلاثة خوادم وتتوسّع معها">
               <path d="M100 54a16 16 0 0 1 3-31 22 22 0 0 1 41 5 14 14 0 0 1-2 26z"/>
               <path class="soft wire2" d="M120 54v18"/>
               <path class="soft wire2" d="M120 62H72v10"/>
@@ -1431,12 +1280,14 @@
               <circle class="pulse d1" cx="110" cy="87" r="3.2"/>
               <circle class="pulse d2" cx="158" cy="87" r="3.2"/>
             </svg>
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span> الحلول السحابية</h3>
-            <p>بنية تُنشر وتتوسّع وتُراقب.</p>
-            <ul class="feats"><li>AWS</li><li>Azure</li><li>Google Cloud</li></ul>
-          </div>
-          <div class="card">
-            <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: لعبة تعمل على شاشة حاسوب، وشخصية تقفز بين منصّتين نحو هدف">
+          <p>بنية تُنشر وتتوسّع وتُراقب.</p>
+          <ul class="feats"><li>AWS</li><li>Azure</li><li>Google Cloud</li></ul>
+        </div>
+      </details>
+      <details class="card row svc" name="svc">
+        <summary><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6a6 6 0 0 1 5.8 4.5l.7 2.8a2.4 2.4 0 0 1-4.4 1.8L15.8 15H8.2l-1.3 3.1a2.4 2.4 0 0 1-4.4-1.8l.7-2.8A6 6 0 0 1 9 9Z"/><path d="M7 11.2v2.4M5.8 12.4h2.4"/><circle fill="currentColor" stroke="none" cx="16" cy="11.7" r=".95"/><circle fill="currentColor" stroke="none" cx="18.1" cy="13.5" r=".95"/></svg></span><h3>تطوير الألعاب</h3><small dir="ltr">Games</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="body">
+          <svg class="scene" viewBox="0 0 240 116" role="img" aria-label="رسم: لعبة تعمل على شاشة حاسوب، وشخصية تقفز بين منصّتين نحو هدف">
               <rect class="soft" x="26" y="10" width="188" height="84" rx="8"/>
               <path class="soft" d="M120 94v10M104 104h32"/>
               <rect class="bar" x="36" y="20" width="52" height="7" rx="3.5"/>
@@ -1446,12 +1297,10 @@
               <g class="rise"><rect x="52" y="64" width="14" height="14" rx="3"/></g>
               <circle class="pulse" cx="173" cy="34" r="4"/>
             </svg>
-            <h3><span class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6a6 6 0 0 1 5.8 4.5l.7 2.8a2.4 2.4 0 0 1-4.4 1.8L15.8 15H8.2l-1.3 3.1a2.4 2.4 0 0 1-4.4-1.8l.7-2.8A6 6 0 0 1 9 9Z"/><path d="M7 11.2v2.4M5.8 12.4h2.4"/><circle fill="currentColor" stroke="none" cx="16" cy="11.7" r=".95"/><circle fill="currentColor" stroke="none" cx="18.1" cy="13.5" r=".95"/></svg></span> تطوير الألعاب</h3>
-            <p>ألعاب تُبنى لأجهزة الحاسوب.</p>
-            <ul class="feats"><li>ويندوز</li><li>2D</li><li>3D</li></ul>
-          </div>
+          <p>ألعاب تُبنى لأجهزة الحاسوب.</p>
+          <ul class="feats"><li>ويندوز</li><li>2D</li><li>3D</li></ul>
         </div>
-        <div class="dots" aria-hidden="true"></div>
+      </details>
       </div>
     </section>
 
@@ -1474,73 +1323,34 @@
       </ol>
     </section>
 
-    <h2 class="section" id="products">من أعمالنا</h2>
-    <p class="sub">بنيناه ونشغّله — جرّبه.</p>
-
-    <div class="product lead" data-reveal data-tilt>
-      <div>
-        <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span> النوخذة — النظام الموحد
-          <span class="live" aria-hidden="true"></span></h3>
-        <!-- The system, drawn rather than described: one window with its four
-             tabs named inside the drawing, and the phone it installs on. The
-             sentence and the four chips that used to sit here said the same
-             thing in words the picture already carries. -->
-        <svg class="scene wide" viewBox="0 0 320 132" role="img"
-             aria-label="رسم: نافذة النوخذة بأربعة تبويبات — المركز المالي وصافي وXBRL والتوصيل — وإلى جوارها التطبيق على الجوال">
-          <rect class="soft" x="8" y="10" width="232" height="112" rx="10"/>
-          <path class="soft" d="M8 38h232"/>
-          <text class="tab on" x="232" y="29" text-anchor="end">المركز</text>
-          <text class="tab" x="176" y="29" text-anchor="end">صافي</text>
-          <text class="tab" x="126" y="29" text-anchor="end">XBRL</text>
-          <text class="tab" x="70" y="29" text-anchor="end">التوصيل</text>
-          <path class="soft" d="M28 104h96M28 56v48"/>
-          <path class="pen" d="M28 92 52 82 76 88 100 62 124 70"/>
-          <rect class="bar" x="140" y="76" width="84" height="7" rx="3.5"/>
-          <rect class="bar" x="140" y="90" width="60" height="7" rx="3.5"/>
-          <rect class="bar" x="140" y="104" width="72" height="7" rx="3.5"/>
-          <rect x="262" y="26" width="46" height="80" rx="8"/>
-          <path d="M277 98h16"/>
-          <path class="bar" d="M272 46h26M272 58h18M272 70h22"/>
-        </svg>
-      </div>
-      <a class="btn primary go" href="nokhatha.html">ادخل النظام ←</a>
-    </div>
-
-    <section class="slider" id="own" data-reveal>
-      <div class="rowhead">
-        <div>
-          <h2 class="section">مشاريعنا الخاصة</h2>
-          <p class="sub">أربعة مشاريع نديرها بأنفسنا.</p>
+    <section class="block grey" id="own" data-reveal>
+      <h2 class="section">مشاريعنا الخاصة</h2>
+      <p class="sub">أربعة مشاريع نديرها بأنفسنا.</p>
+      <div class="tiles">
+        <a class="card proj" href="https://sporta.com.kw" rel="noopener">
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span>
+          <h3>سبورتا</h3>
+          <p>منصة رياضية رقمية نديرها بأنفسنا.</p>
+          <span class="dom" dir="ltr">sporta.com.kw</span>
+        </a>
+        <a class="card proj" href="https://wainkw.com" rel="noopener">
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span>
+          <h3>وين</h3>
+          <p>موقع ومنصة نديرها بأنفسنا.</p>
+          <span class="dom" dir="ltr">wainkw.com</span>
+        </a>
+        <div class="card proj">
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+          <h3>Night Racer</h3>
+          <p>لعبة سباق ليلي نديرها بأنفسنا.</p>
+          <span class="dom">لعبة سباق</span>
         </div>
-        <div class="railnav">
-          <button type="button" class="arrow prev" aria-label="السابق"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
-          <button type="button" class="arrow next" aria-label="التالي"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
-        </div>
-      </div>
-      <div class="railwrap">
-        <div class="rail" tabindex="0" role="group" aria-label="مشاريعنا الخاصة">
-          <div class="card">
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span> سبورتا</h3>
-            <p>منصة رياضية رقمية نديرها بأنفسنا.</p>
-            <ul class="feats"><li>موقع</li><li dir="ltr">sporta.com.kw</li></ul>
-          </div>
-          <div class="card">
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span> وين</h3>
-            <p>موقع ومنصة نديرها بأنفسنا.</p>
-            <ul class="feats"><li>موقع</li><li dir="ltr">wainkw.com</li></ul>
-          </div>
-          <div class="card">
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span> Night Racer</h3>
-            <p>لعبة سباق ليلي نديرها بأنفسنا.</p>
-            <ul class="feats"><li>لعبة</li><li>سباق</li></ul>
-          </div>
-          <div class="card">
-            <h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span> Q Arena</h3>
-            <p>لعبة Q Arena نديرها بأنفسنا.</p>
-            <ul class="feats"><li>لعبة</li></ul>
-          </div>
-        </div>
-        <div class="dots" aria-hidden="true"></div>
+        <a class="card proj" href="https://playqarena.com" rel="noopener">
+          <span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+          <h3>Q Arena</h3>
+          <p>لعبة Q Arena نديرها بأنفسنا.</p>
+          <span class="dom" dir="ltr">playqarena.com</span>
+        </a>
       </div>
     </section>
 
@@ -1598,7 +1408,7 @@
     </div>
 
     <h2 class="section" id="contact">تواصل معنا</h2>
-    <p class="sub">احكِ لنا عن مشروعك — أو راسلنا مباشرة.</p>
+    <p class="sub">عندك فكرة؟ نحوّلها إلى نظام يعمل.</p>
 
     <div class="qwrap" data-reveal>
       <form class="qform" id="quote" novalidate>
@@ -1654,6 +1464,12 @@
       </a>
     </div>
   </main>
+  <svg class="sadu" width="100%" height="28" aria-hidden="true">
+    <defs><pattern id="sadu2" width="30" height="28" patternUnits="userSpaceOnUse">
+      <rect class="bg" width="30" height="28"/><path class="am" d="M15 3 27 14 15 25 3 14Z"/><path class="bg" d="M15 9 21 14 15 19 9 14Z"/>
+      <path class="wh" d="M0 0h6L0 6ZM30 0h-6l6 6ZM0 28h6L0 22ZM30 28h-6l6-6Z"/></pattern></defs>
+    <rect width="100%" height="28" fill="url(#sadu2)"/>
+  </svg>
 
   <!-- Revealed by the script only when an agent URL is set (see AGENT_URL at
        the foot of this file). Ships hidden so no dead control can reach a
@@ -1776,7 +1592,7 @@
       var titles = [].slice.call(document.querySelectorAll(
         /* the counters too: a disc in the corner of a figure and its label is a
            figure covered, not a line clipped */
-        "h1, h2, h3, .btn, button, [role=button], .stat"))
+        "h1, h2, h3, summary, .btn, button, [role=button], .stat, a.proj"))
         /* the pill's own label is a <b>: without this it collides with
            itself and hides on every pixel of the page */
         .filter(function (t) { return !fab.contains(t); });
@@ -1867,72 +1683,8 @@
       measure(); place();
     })();
 
-    /* The sliders. The rail is native overflow scroll and stays fully usable
-       without any of this — this script only layers the arrows, the dots and
-       the edge fades on top. html.js turns the arrows on, so a visitor whose
-       script never ran gets a clean swipeable row instead of dead buttons.
-       RTL note: Chromium reports scrollLeft as 0 at the start and negative
-       leftwards in RTL, so positions are compared by absolute value, and
-       "next" scrolls by a negative delta. */
-    (function () {
-      document.documentElement.classList.add("js");
-      var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var sliders = document.querySelectorAll("section.slider");
-      for (var i = 0; i < sliders.length; i++) (function (sec) {
-        /* every slider on the page carries its cards in a .rail */
-        var rail = sec.querySelector(".rail");
-        /* the rail becomes a focusable scroll region only once the script is
-           running — the markup stays plain */
-        if (!rail.hasAttribute("tabindex")) {
-          rail.setAttribute("tabindex", "0");
-          rail.setAttribute("role", "group");
-          /* name it after the section's heading when there is one — a slider
-             without an h2 must not throw and take every other rail with it */
-          var head = sec.querySelector("h2.section");
-          if (head) rail.setAttribute("aria-label", head.textContent);
-        }
-        var prev = sec.querySelector(".arrow.prev");
-        var next = sec.querySelector(".arrow.next");
-        var dotbox = sec.querySelector(".dots");
-        var kids = rail.children, dots = [], pending = false;
-        function gap() { return parseFloat(getComputedStyle(rail).columnGap) || 12; }
-        function paint() {
-          /* One dot per *reachable scroll position*, not per card: several
-             cards share the viewport at the rail's end, so a dot per card
-             leaves the last dots unreachable — the indicator would sit a
-             third short at the very moment the rail is exhausted. The count
-             is recomputed here so a resize keeps it honest. */
-          var step = kids[0].getBoundingClientRect().width + gap();
-          var max = rail.scrollWidth - rail.clientWidth;
-          var pos = Math.abs(rail.scrollLeft);
-          var count = max < 12 ? 1 : Math.round(max / step) + 1;
-          while (dots.length < count) dots.push(dotbox.appendChild(document.createElement("span")));
-          while (dots.length > count) dotbox.removeChild(dots.pop());
-          var a = Math.min(count - 1, Math.round(pos / step));
-          for (var k = 0; k < dots.length; k++) dots[k].className = k === a ? "on" : "";
-          /* the rail's own 4px inline padding means "at rest" can report a
-             few px of scroll — compare against an 8px tolerance, not zero */
-          sec.classList.toggle("no-slide", max < 12);
-          sec.classList.toggle("at-start", pos < 8);
-          sec.classList.toggle("at-end", pos > max - 8);
-          prev.disabled = pos < 8;
-          next.disabled = pos > max - 8;
-        }
-        function go(dir) {  // dir 1 = next; in RTL that is a scroll to the left
-          var step = kids[0].getBoundingClientRect().width + gap();
-          rail.scrollBy({ left: -dir * step, behavior: still ? "auto" : "smooth" });
-        }
-        next.addEventListener("click", function () { go(1); });
-        prev.addEventListener("click", function () { go(-1); });
-        rail.addEventListener("scroll", function () {
-          if (pending) return;
-          pending = true;
-          requestAnimationFrame(function () { pending = false; paint(); });
-        });
-        window.addEventListener("resize", paint);
-        paint();
-      })(sliders[i]);
-    })();
+    /* html.js turns on what only works with a script — the project form. */
+    document.documentElement.classList.add("js");
 
     /* The sticky masthead shrinks once the page has scrolled. Two thresholds,
        not one: a shrinking bar in normal flow changes how much page is left to
@@ -2003,8 +1755,7 @@
     (function () {
       if (!("IntersectionObserver" in window)) return;
       var hosts = document.querySelectorAll(
-        ".scene, .claimart, .flowmap, .cloud, .live, .card .ic, .heroart," +
-        " .product.lead");
+        ".scene, .flowmap, .cloud, .card .ic");
       if (!hosts.length) return;
       var pio = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {

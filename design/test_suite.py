@@ -19,6 +19,9 @@ from _browser import find_chrome
 CHROME = find_chrome()
 PORT = 8751
 BASE = f"http://127.0.0.1:{PORT}"
+# the number of checks the company page claims, read from the page itself
+CLAIMED_CHECKS = re.search(r'data-count="(\d+)">\1</b><span>فحصاً آلياً',
+                           (ROOT / "index.html").read_text()).group(1)
 # index.html is the Almuhallab Code company site; النوخذة is a product inside
 # it, entered at nokhatha.html. The three service units are tabs of nizam.html, and the
 # old unit filenames survive as redirect stubs so existing links keep working.
@@ -254,8 +257,8 @@ def static_checks():
         styles = "".join(re.findall(r"<style[^>]*>(.*?)</style>", txt, re.S))
         for decl in re.findall(r"[^;{}\n]*rgba\(\s*255\s*,\s*255\s*,\s*255\s*,"
                                r"\s*(?:0?\.\d+)\s*\)[^;{}\n]*", styles):
-            if ".rip" in decl or "railwrap" in decl or "gradient" in decl:
-                continue            # not on the bar: a ripple and two fades over --bg
+            if ".rip" in decl or "gradient" in decl:
+                continue            # not on the bar: a ripple over --bg
             if not re.search(r"(?:^|[\s;{])(?:color|background|background-color|"
                              r"border|border-color|border-top|border-bottom|fill|stroke)\s*:", decl):
                 continue            # box-shadow is exempt: a shadow IS a translucent overlay
@@ -711,6 +714,19 @@ def safi_checks(pg):
           f"{len(csv.strip().splitlines())} lines")
 
 # ───────────── the company page keeps its content in the shared vocabulary
+def page_words(pg, sel):
+    """The words a visitor can reach: every row of every list opened, then read.
+    innerText leaves out a closed <details>, so without this the emoji and
+    numeral checks would quietly stop reading half the page."""
+    return pg.evaluate("""s => {
+      const ds = [...document.querySelectorAll('details')];
+      const was = ds.map(d => [d.getAttribute('name'), d.open]);
+      ds.forEach(d => { d.removeAttribute('name'); d.open = true; });
+      const text = document.querySelector(s).innerText;
+      ds.forEach((d, i) => { d.open = was[i][1]; if (was[i][0] !== null) d.setAttribute('name', was[i][0]); });
+      return text;
+    }""", sel)
+
 def home_checks(pg):
     """The root page is built from the site's own card grid — no bespoke
     components — and still carries every section it is meant to carry."""
@@ -718,48 +734,49 @@ def home_checks(pg):
     pg.goto(f"{BASE}/index.html", wait_until="networkidle")
     pg.wait_for_timeout(300)
 
-    # The hero's claim, and the drawing that repeats it. The drawing is
-    # decorative — the sentence above it already says the same thing, so it
-    # carries no name a screen reader would have to hear twice — and every
-    # part of it is at full opacity at rest, so a visitor who asks for less
-    # motion is left with the diagram rather than with nothing.
+    # The hero's claim, set large in white on black, with the sadu band under it
+    # (the owner chose this from three designs, 2026-12-22). The band is
+    # decoration — it carries no name a screen reader would have to hear.
     check(S, "the hero states what the company builds",
-          "أنظمة كاملة" in pg.inner_text(".hero .lead")
-          and "لا مجرّد مواقع" in pg.inner_text(".hero .lead"))
-    art = pg.evaluate("""() => {
-      const a = document.querySelector('.claimart');
-      if (!a) return null;
-      const parts = [...a.querySelectorAll('rect, path, circle, ellipse')];
+          "نبني أنظمة" in pg.inner_text(".hero h1")
+          and "لا مجرّد" in pg.inner_text(".hero h1")
+          and "أنظمة كاملة" in pg.inner_text(".hero .lead"))
+    hero = pg.evaluate("""() => {
+      const h = document.querySelector('.hero');
+      const r = h.getBoundingClientRect();
       return {
-        hidden: a.getAttribute('aria-hidden'),
-        named: !!a.querySelector('svg[aria-label], svg title'),
-        parts: parts.length,
-        faded: parts.filter(p => +getComputedStyle(p).opacity < 1).length,
-        flowing: getComputedStyle(a.querySelector('.flow path')).animationName,
-        absolute: getComputedStyle(a).position === 'absolute',
-        overflows: a.getBoundingClientRect().right > innerWidth + 1
-                || a.getBoundingClientRect().left < -1
+        bg: getComputedStyle(h).backgroundColor,
+        ink: getComputedStyle(h.querySelector('h1')).color,
+        amber: getComputedStyle(h.querySelector('h1 .amber')).color,
+        size: parseFloat(getComputedStyle(h.querySelector('h1')).fontSize),
+        full: Math.round(r.left) === 0
+              && Math.round(r.width) === document.documentElement.clientWidth
       };
     }""")
-    check(S, "the hero drawing exists", art is not None)
-    check(S, "it is decorative, not a second copy of the sentence",
-          art and art["hidden"] == "true" and not art["named"], str(art))
-    check(S, "nothing in it is left invisible waiting for motion",
-          art and art["faded"] == 0 and art["parts"] >= 12, str(art))
-    check(S, "its current animates when motion is allowed",
-          art and art["flowing"] == "current", str(art))
-    # `.shape` is the hero's floating geometry and is absolutely positioned:
-    # a card class that collided with it once stacked a whole rail in one cell
-    check(S, "the drawing is in the flow, not absolutely positioned",
-          art and not art["absolute"] and not art["overflows"], str(art))
+    check(S, "the hero is black, edge to edge", hero["bg"] == "rgb(0, 0, 0)" and hero["full"], str(hero))
+    check(S, "its claim is white with one word in the logo's amber",
+          hero["ink"] == "rgb(255, 255, 255)" and hero["amber"] == "rgb(242, 178, 74)", str(hero))
+    check(S, "and it is set large", hero["size"] >= 52, f'{hero["size"]}px')
+    sadu = pg.eval_on_selector_all("svg.sadu", """n => n.map(e => ({
+      hidden: e.getAttribute('aria-hidden'), h: e.getBoundingClientRect().height,
+      w: e.getBoundingClientRect().width / document.documentElement.clientWidth,
+      painted: [...e.querySelectorAll('pattern *')].map(x => getComputedStyle(x).fill) }))""")
+    check(S, "a sadu band closes the hero and opens the footer",
+          len(sadu) == 2 and all(b["h"] == 28 and b["w"] > 0.99 for b in sadu), str([(b["h"], b["w"]) for b in sadu]))
+    check(S, "the band is decoration, not content", all(b["hidden"] == "true" for b in sadu))
+    # its colours come from the tokens, so each shape must actually be painted
+    check(S, "the band is painted in black, amber and white",
+          all({"rgb(0, 0, 0)", "rgb(242, 178, 74)", "rgb(255, 255, 255)"} == set(b["painted"]) for b in sadu),
+          str(sadu[0]["painted"] if sadu else None))
     for heading in ("النوخذة — النظام الموحد", "خدماتنا", "من أعمالنا", "كيف نعمل",
-                    "لماذا المهلب كود", "تواصل معنا", "التقنيات"):
+                    "مشاريعنا الخاصة", "لماذا المهلب كود", "تواصل معنا", "التقنيات"):
         check(S, f"the page still carries: {heading}", heading in pg.inner_text("main"))
     # المهلب is the company; النوخذة is the unified system it built and runs
     check(S, "the masthead names the company, not the product",
           "شركة برمجة" in pg.inner_text("header"))
     check(S, "النوخذة is named as the unified system",
-          pg.inner_text("main").count("النظام الموحد") >= 2)
+          pg.inner_text("#nokhatha h2").strip() == "النوخذة — النظام الموحد"
+          and "النوخذة — النظام الموحد" in pg.inner_text("footer"))
     cards = pg.eval_on_selector_all(".card", "n=>n.length")
     # four النوخذة units, seven services and four مشاريعنا الخاصة (added at the
     # owner's request, 2026-12-10): «ما نبنيه لعملك» (5) and «مزايا تحصل عليها»
@@ -772,7 +789,7 @@ def home_checks(pg):
     # the services the company leads with
     for want in ("أتمتة العمليات", "وكلاء الذكاء الاصطناعي", "تصميم الشعارات والهوية",
                  "تطبيق مخصّص بالكامل", "تطبيق خاص لكل مشروع"):
-        check(S, f"services include: {want}", want in pg.inner_text("main"))
+        check(S, f"services include: {want}", want in page_words(pg, "main"))
     # the three animated icons: parts that move, and stop under reduced motion
     for cls in ("spin", "spark", "draw"):
         anim = pg.eval_on_selector(f"#services .ic .{cls}",
@@ -784,48 +801,49 @@ def home_checks(pg):
     check(S, "reduced motion stills the animated icons",
           rp2.eval_on_selector("#services .ic .spin",
                                "e=>getComputedStyle(e).animationName") == "none")
-    check(S, "reduced motion stills the hero drawing, and leaves it visible",
-          rp2.eval_on_selector(".claimart .flow path",
-                               "e=>getComputedStyle(e).animationName") == "none"
-          and rp2.eval_on_selector(".claimart", "e=>+getComputedStyle(e).opacity") == 1)
+    check(S, "reduced motion shows the hero at once, unanimated",
+          rp2.evaluate("""() => [...document.querySelectorAll('.hero h1, .hero .lead, .hero .actions')]
+            .every(e => getComputedStyle(e).animationName === 'none'
+                     && +getComputedStyle(e).opacity === 1)"""))
     rm.close()
-    # the card sections slide (owner's request 2026-07-30): one scroll-snap
-    # rail per section, all cards on one baseline, genuinely scrollable
+    # The units and the services are lists that open (design A, 2026-12-22,
+    # replacing the sliders): a native <details> each, so it works by keyboard
+    # and without script, and one group opens one at a time.
     for sid, n in (("nokhatha", 4), ("services", 7)):
-        cnt = pg.eval_on_selector_all(f"#{sid} .rail .card", "n=>n.length")
-        check(S, f"{sid}: the rail carries all its cards", cnt == n, f"{cnt} cards")
-        tops = set(pg.eval_on_selector_all(f"#{sid} .rail .card",
-                   "n=>n.map(c=>Math.round(c.getBoundingClientRect().top))"))
-        check(S, f"{sid}: every card sits on one sliding row", len(tops) == 1, str(tops))
-        able = pg.eval_on_selector(f"#{sid} .rail", "e=>e.scrollWidth > e.clientWidth + 8")
-        check(S, f"{sid}: the rail actually slides", able)
-        snap = pg.eval_on_selector(f"#{sid} .rail", "e=>getComputedStyle(e).scrollSnapType")
-        check(S, f"{sid}: the rail snaps to cards", snap.startswith("x"), snap)
-    # the arrows move the rail the right way for RTL: "next" reveals content
-    # further left, and at rest the start-side arrow is disabled
-    check(S, "at rest, the previous arrow is disabled",
-          pg.eval_on_selector("#services .arrow.prev", "e=>e.disabled"))
-    before = pg.eval_on_selector("#services .rail", "e=>e.scrollLeft")
-    pg.click("#services .arrow.next"); pg.wait_for_timeout(700)
-    after = pg.eval_on_selector("#services .rail", "e=>e.scrollLeft")
-    check(S, "the next arrow slides the services rail", after < before - 40, f"{before}->{after}")
-    check(S, "sliding lights the matching dot",
-          pg.eval_on_selector("#services .dots", "e=>[...e.children].findIndex(d=>d.className==='on')") == 1)
-    # drive the rail to its very end: the next arrow must die there, the
-    # at-end state must clear the exhausted-side fade, and the LAST dot must
-    # light — dots count reachable positions, not cards, so the indicator
-    # can never sit short at the end of the rail
-    for _ in range(14):
-        if pg.eval_on_selector("#services .arrow.next", "e=>e.disabled"): break
-        pg.click("#services .arrow.next"); pg.wait_for_timeout(450)
-    check(S, "the rail's end disables the next arrow",
-          pg.eval_on_selector("#services .arrow.next", "e=>e.disabled"))
-    check(S, "the rail's end is marked at-end",
-          pg.eval_on_selector("#services", "e=>e.classList.contains('at-end')"))
-    check(S, "at the end, the last dot is the lit one",
-          pg.eval_on_selector("#services .dots",
-              "e=>[...e.children].findIndex(d=>d.className==='on') === e.children.length-1"))
-    pg.eval_on_selector("#services .rail", "e=>e.scrollTo({left:0})"); pg.wait_for_timeout(400)
+        cnt = pg.eval_on_selector_all(f"#{sid} details.card.row", "n=>n.length")
+        check(S, f"{sid}: the list carries all its rows", cnt == n, f"{cnt} rows")
+        check(S, f"{sid}: every row starts closed",
+              pg.eval_on_selector_all(f"#{sid} details.row[open]", "n=>n.length") == 0)
+        heights = pg.eval_on_selector_all(f"#{sid} details.row > summary",
+                  "n=>n.map(e=>Math.round(e.getBoundingClientRect().height))")
+        check(S, f"{sid}: every row is a comfortable target",
+              len(heights) == n and min(heights) >= 44, str(heights))
+        shut = []
+        for i in range(n):
+            row = pg.locator(f"#{sid} details.row").nth(i)
+            row.locator("summary").click()
+            seen = row.evaluate("""d => ({ open: d.open,
+              text: d.querySelector('.body p').getBoundingClientRect().height,
+              drawing: d.querySelector('.body > svg.scene').getBoundingClientRect().height })""")
+            if not (seen["open"] and seen["text"] > 0 and seen["drawing"] > 0):
+                shut.append((i, seen))
+        check(S, f"{sid}: each row opens onto its words and its drawing", not shut, str(shut))
+        check(S, f"{sid}: opening one closes the last",
+              pg.eval_on_selector_all(f"#{sid} details.row[open]", "n=>n.length") == 1)
+        first = pg.locator(f"#{sid} details.row").first
+        first.locator("summary").focus(); pg.keyboard.press("Enter")
+        check(S, f"{sid}: a row opens from the keyboard", first.evaluate("d=>d.open"))
+        # a drawing in a closed row is paused as off screen; opening it must
+        # set it going again
+        first.scroll_into_view_if_needed(); pg.wait_for_timeout(500)
+        going = first.evaluate("""d => d.getAnimations({subtree: true})
+          .filter(a => a.playState === 'running').length""")
+        frozen = first.evaluate("""d => [...d.querySelectorAll('.body > svg.scene *')]
+          .filter(p => getComputedStyle(p).animationName !== 'none'
+                    && getComputedStyle(p).animationPlayState === 'paused').length""")
+        check(S, f"{sid}: nothing in an opened drawing stays paused", frozen == 0, f"{frozen} paused, {going} running")
+        first.locator("summary").click()
+    pg.evaluate("window.scrollTo({top:0,behavior:'instant'})")
 
     # tablet widths must show the whole email address — a truncated channel
     # value is worse than a wrapped bar
@@ -837,9 +855,8 @@ def home_checks(pg):
     check(S, "no contact value truncates at tablet width", fits)
     tc.close()
 
-    # without JavaScript the page must degrade to a clean swipeable row:
-    # everything visible, no dead arrows, and no edge fades lying about
-    # hidden content that nothing will ever clear
+    # without JavaScript the page must be whole: every section visible, the
+    # lists still opening (they are native), the true numbers already written
     nj = pg.context.browser.new_context(viewport={"width": 1280, "height": 900},
                                         locale="ar-KW", java_script_enabled=False)
     np_ = nj.new_page()
@@ -847,15 +864,13 @@ def home_checks(pg):
     check(S, "no-JS: every section is visible",
           np_.evaluate("[...document.querySelectorAll('[data-reveal]')]"
                        ".every(e => parseFloat(getComputedStyle(e).opacity) > 0.99)"))
-    check(S, "no-JS: the arrows stay hidden",
-          np_.evaluate("[...document.querySelectorAll('.railnav')]"
-                       ".every(e => getComputedStyle(e).display === 'none')"))
-    check(S, "no-JS: the rails still scroll as plain rows",
-          np_.eval_on_selector("#services .rail", "e=>e.scrollWidth > e.clientWidth + 8"))
-    check(S, "no-JS: the edge fades are not painted",
-          np_.evaluate("getComputedStyle(document.querySelector('#services .railwrap'),'::before').content") == "none")
+    row = np_.locator("#services details.row").first
+    row.locator("summary").click()
+    check(S, "no-JS: a row still opens onto its drawing",
+          row.locator(".body > svg.scene").is_visible())
     check(S, "no-JS: the counters already show the true numbers",
-          np_.eval_on_selector_all(".stat .num", "n=>n.map(e=>e.textContent)") == ["4", "654", "0", "100%"])
+          np_.eval_on_selector_all(".stat .num", "n=>n.map(e=>e.textContent)")
+          == ["4", CLAIMED_CHECKS, "0", "100%"])
     check(S, "no-JS: the form is not offered dead — the channels are",
           np_.evaluate("getComputedStyle(document.querySelector('.qwrap')).display") == "none"
           and np_.is_visible(".channels"))
@@ -890,7 +905,7 @@ def home_checks(pg):
     pg.wait_for_timeout(1800)
     finals = pg.eval_on_selector_all(".stat .num", "n=>n.map(e=>e.textContent)")
     check(S, "the counters settle on the true numbers",
-          finals == ["4", "654", "0", "100%"], str(finals))
+          finals == ["4", CLAIMED_CHECKS, "0", "100%"], str(finals))
     # the project form validates honestly and never navigates on bad input
     pg.fill("#q-email", "not-an-email"); pg.dispatch_event("#q-email", "blur")
     check(S, "a bad email is marked invalid",
@@ -917,7 +932,7 @@ def home_checks(pg):
     # emoji render as a different typeface, weight and colour on every platform;
     # the drawn set must have replaced them everywhere on the public page
     check(S, "the page carries no emoji icons (footer and flags included)",
-          not pg.evaluate(r"/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u.test(document.body.innerText)"))
+          not re.search(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", page_words(pg, "body")))
     icons = pg.eval_on_selector_all("main use", "n=>n.length")
     check(S, "the drawn icon set is used throughout", icons >= 14, f"{icons} icons")
     logo = pg.evaluate("""(() => { const i = document.querySelector('header .logo');
@@ -1085,7 +1100,7 @@ def home_checks(pg):
           pg.eval_on_selector_all(".fcols nav a", "n=>n.length") >= 16)
     # one numeral system per page: Arabic-Indic digits beside "+965" and "467"
     # is the same defect that once printed ١٢٬٠٠٠ next to 850 in one table
-    mixed = pg.evaluate(r"(document.body.innerText.match(/[٠-٩]/g) || []).length")
+    mixed = len(re.findall(r"[٠-٩]", page_words(pg, "body")))
     check(S, "the page uses one numeral system throughout", mixed == 0, f"{mixed} Arabic-Indic")
 
     # the flow map explains the system in labels, not only in motion: with
@@ -1117,21 +1132,24 @@ def home_checks(pg):
 
     # every service explains itself with a drawing, in the same idiom
     svc = pg.evaluate("""(() => {
-      const cards = [...document.querySelectorAll('#services .rail > .card')];
+      const cards = [...document.querySelectorAll('#services details.svc')];
       return cards.map(c => {
-        const s = c.querySelector(':scope > svg.scene');
-        return { label: s && s.getAttribute('aria-label'),
-                 role: s && s.getAttribute('role'),
-                 h: s ? Math.round(s.getBoundingClientRect().height) : 0,
-                 title: c.querySelector('h3').textContent.trim() };
+        c.open = true;                       // the group closes the one before
+        const s = c.querySelector(':scope > .body > svg.scene');
+        const out = { label: s && s.getAttribute('aria-label'),
+                      role: s && s.getAttribute('role'),
+                      h: s ? Math.round(s.getBoundingClientRect().height) : 0,
+                      title: c.querySelector('h3').textContent.trim() };
+        c.open = false;
+        return out;
       });
     })()""")
     check(S, "all seven services carry a drawing", len(svc) == 7
           and all(c["label"] for c in svc), str([c["title"] for c in svc if not c["label"]]))
     check(S, "each service drawing is described for screen readers",
           all(c["role"] == "img" and "رسم" in (c["label"] or "") for c in svc), str(svc))
-    check(S, "service scenes are drawn at the service height",
-          all(100 <= c["h"] <= 116 for c in svc), str([c["h"] for c in svc]))
+    check(S, "service scenes are all drawn at the one height",
+          len({c["h"] for c in svc}) == 1 and 128 <= svc[0]["h"] <= 144, str([c["h"] for c in svc]))
     # motion is additive: the parts move, but nothing is hidden until it moves,
     # so reduced motion, print and a screenshot all read the same explanation
     hidden = pg.evaluate("""(() => {
@@ -1142,8 +1160,8 @@ def home_checks(pg):
       }).length;
     })()""")
     check(S, "no part of a service drawing starts invisible", hidden == 0, str(hidden))
-    animated = pg.evaluate("""(() => [...document.querySelectorAll('#services .rail > .card')]
-      .filter(c => [...c.querySelectorAll(':scope > svg.scene *')]
+    animated = pg.evaluate("""(() => [...document.querySelectorAll('#services details.svc')]
+      .filter(c => [...c.querySelectorAll(':scope > .body > svg.scene *')]
         .some(p => getComputedStyle(p).animationName !== 'none')).length)()""")
     check(S, "every service drawing animates", animated == 7, str(animated))
 
@@ -1186,8 +1204,6 @@ def home_checks(pg):
           fab["target"] == "_blank" and "noopener" in (fab["rel"] or ""),
           f'{fab["target"]} / {fab["rel"]}')
     check(S, "البحار sits within the viewport", fab["inView"])
-    # a fixed pill must never sit on top of another control: the rails put
-    # their arrows at the inline-end, so البحار lives at the inline-start
     # a fixed pill must never sit on top of another control anywhere down the
     # page — measured by walking the whole scroll range, not just the top
     # await a frame at each stop: stepping aside is driven by an
@@ -1203,8 +1219,8 @@ def home_checks(pg):
         if (getComputedStyle(f).pointerEvents === 'none') continue;   // stepped aside
         const fr = f.getBoundingClientRect();
         // what a visitor can SEE of each control: clipped to the scroll boxes it
-        // sits in (a rail's card half out of view is not on screen, however much
-        // of its box still overlaps the pill)
+        // sits in (anything clipped out of its box is not on screen, however much
+        // of that box still overlaps the pill)
         const visible = e => {
           let r = e.getBoundingClientRect();
           let l = r.left, rt = r.right, t = r.top, b = r.bottom;
@@ -1217,7 +1233,7 @@ def home_checks(pg):
           }
           return {left: l, right: rt, top: t, bottom: b};
         };
-        document.querySelectorAll('.arrow, .btn, .channel, .top, nav.site a, h1, h2, h3').forEach(e => {
+        document.querySelectorAll('summary, .btn, .channel, .top, nav.site a, .proj, h1, h2, h3').forEach(e => {
           const r = visible(e);
           if (!(r.right > r.left) || !(r.bottom > r.top)) return;
           if (r.right < 0 || r.left > innerWidth) return;
@@ -1970,26 +1986,28 @@ def drawing_contrast_checks(pg):
         return 'rgb(255, 255, 255)'; };
       const out = [];
       const seen = new Set();
-      document.querySelectorAll('svg.scene .soft, .claimart .site *, .claimart .mods rect, .claimart .wires path')
+      let measured = 0;
+      document.querySelectorAll('svg.scene .soft')
         .forEach(e => {
           const cs = getComputedStyle(e);
           const ink = cs.stroke !== 'none' ? cs.stroke : cs.fill;
           if (!ink || ink === 'none') return;
+          measured++;
           const bg = bgOf(e.closest('svg') || e);
           const k = ink + '|' + bg;
           if (seen.has(k)) return;
           seen.add(k);
-          out.push({ ink, bg, where: (e.closest('.claimart') ? 'hero' : 'card') });
+          out.push({ ink, bg });
         });
-      return out;
+      return { measured, out };
     }""")
     check(S, "the drawings actually have structural parts to measure",
-          len(parts) >= 2, str(parts))
-    for p_ in parts:
+          parts["measured"] >= 12 and parts["out"], str(parts))
+    for p_ in parts["out"]:
         ink = tuple(int(x) for x in re.findall(r"\d+", p_["ink"])[:3])
         bg = tuple(int(x) for x in re.findall(r"\d+", p_["bg"])[:3])
         r = contrast("#%02x%02x%02x" % ink, "#%02x%02x%02x" % bg)
-        check(S, f"{p_['where']} drawing: its structure clears the 3:1 floor",
+        check(S, "drawing: its structure clears the 3:1 floor",
               r >= 3.0, f"{r:.2f}:1  {p_['ink']} on {p_['bg']}")
 
 
@@ -2061,12 +2079,6 @@ def motion_pause_checks(pg):
         inf++;
         const r = t.getBoundingClientRect();
         if (!r.width || !r.height) continue;
-        // clipped sideways out of a rail: on screen by rect, invisible in fact
-        const rail = t.closest && t.closest('.rail');
-        if (rail) {
-          const rr = rail.getBoundingClientRect();
-          if (r.right < rr.left + 2 || r.left > rr.right - 2) continue;
-        }
         const vis = r.bottom > 0 && r.top < innerHeight;
         if (a.playState === 'running') { if (!vis) offRun++; running++; }
         else if (vis) onPaused++;
@@ -2753,6 +2765,12 @@ seo_checks()
 identity_checks()
 shorthand_checks()
 browser_checks()
+
+# The hero says how many checks run before a release. Counted last, itself
+# included, so the number on the page cannot drift from the suite's own.
+check("identity", "the hero's check count is the suite's own",
+      CLAIMED_CHECKS == str(len(results) + 1),
+      f"page says {CLAIMED_CHECKS}, the suite ran {len(results) + 1}")
 
 print()
 width = max(len(n) for _, n, _, _ in results) + 2
