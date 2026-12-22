@@ -702,7 +702,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
   const chipBar = (cats: Array<{ cat: string; short: string }>) => (
     <nav
       aria-label="Categories"
-      className="grn-scroll sticky top-0 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-white/10 bg-night-950/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
+      className="grn-scroll sticky top-0 z-10 -mx-4 flex gap-1.5 overflow-x-auto border-b border-white/15 bg-white/[0.07] px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6"
     >
       {cats.map(({ cat, short }) => {
         const mod = slotModified(cat);
@@ -779,7 +779,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
       <div
         role="dialog"
         aria-label={p.name}
-        className="absolute inset-x-0 bottom-0 z-30 max-h-[58vh] overflow-y-auto rounded-t-2xl border-t border-white/15 bg-night-950/95 p-4 pb-[calc(var(--safe-b)+1rem)] text-start shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.7)] backdrop-blur-md sm:inset-y-0 sm:start-auto sm:end-0 sm:max-h-none sm:w-96 sm:rounded-none sm:border-s sm:border-t-0"
+        className="absolute inset-x-0 bottom-0 z-30 max-h-[58vh] overflow-y-auto rounded-t-2xl border-t border-white/25 bg-white/[0.1] p-4 pb-[calc(var(--safe-b)+1rem)] text-start shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:inset-y-0 sm:start-auto sm:end-0 sm:max-h-none sm:w-96 sm:rounded-none sm:border-s sm:border-t-0"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -802,7 +802,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
         </div>
         {p.desc && <p className="mt-3 text-sm leading-6 text-white/74">{p.desc}</p>}
         {preview && changed && (
-          <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.03] p-3">
+          <div className="mt-3 rounded-lg border border-white/15 bg-white/[0.05] p-3 backdrop-blur-md">
             <div className="grn-label mb-2 text-2xs text-white/66">
               {selEquipped
                 ? `If removed${stockName ? ` (back to ${stockName})` : ""}`
@@ -838,7 +838,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
             No change to the five numbers: this one is about looks or feel.
           </p>
         )}
-        <div className="sticky -bottom-4 -mx-4 mt-4 flex flex-wrap items-center gap-2 bg-night-950/95 px-4 py-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0">
+        <div className="sticky -bottom-4 -mx-4 mt-4 flex flex-wrap items-center gap-2 bg-white/[0.08] backdrop-blur-xl px-4 py-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0">
           {!selOwned ? (
             <button
               onClick={() => commit(p)}
@@ -887,7 +887,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
   return (
     <div className="screen-in garage-backdrop absolute inset-0 z-20 flex flex-col">
       {/* Sticky header: identity, money, exit — never scrolls away */}
-      <div className="safe-pad shrink-0 border-b border-white/10 bg-night-950/80 !pb-2.5 !pt-[calc(var(--safe-t)+0.6rem)] backdrop-blur-md">
+      <div className="safe-pad shrink-0 border-b border-white/15 bg-white/[0.07] !pb-2.5 !pt-[calc(var(--safe-t)+0.6rem)] backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="grn-label text-2xs tracking-[0.4em] text-gulf-400">
@@ -1347,7 +1347,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                 <h3 className="grn-label border-b border-white/10 pb-2 text-xs">
                   WINDOW TINT · <span className="grn-ar" lang="ar">تظليل</span>
                 </h3>
-                <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.03] p-4">
+                <div className="mt-3 rounded-lg border border-white/15 bg-white/[0.05] p-4 backdrop-blur-md">
                   <div className="flex items-baseline justify-between">
                     <span className="grn-label text-2xs text-white/55">
                       Darkness
