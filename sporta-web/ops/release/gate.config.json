@@ -3981,6 +3981,17 @@
           "@storefront-css"
         ]
       },
+    {
+      "name": "product-photo-copies",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 17,
+      "parse": "auto",
+      "measuredSec": 40,
+      "quick": false,
+      "triggers": ["@storefront-js", "@storefront-css", "@storefront-src"]
+    },
         {
           "name": "admin-kuwait-time",
           "needs": "rig",

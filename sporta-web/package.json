@@ -223,6 +223,7 @@
     "test:shop-padding": "node scripts/shop-padding-test.mjs",
     "test:category-pages": "node scripts/category-pages-test.mjs",
     "test:product-card-center": "node scripts/product-card-center-test.mjs",
+    "test:product-photo-copies": "node scripts/product-photo-copies-test.mjs",
     "test:app-feel-1220": "node scripts/app-feel-1220-test.mjs",
     "test:brand-plate-1220": "node scripts/brand-plate-1220-test.mjs",
     "test:assistant-reply": "node scripts/assistant-reply-test.mjs",

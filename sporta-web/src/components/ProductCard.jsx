@@ -7,7 +7,8 @@ import { useWishlist } from '../lib/wishlist'
 import { CATEGORIES } from '../lib/products'
 import { formatKWD } from '../lib/format'
 import { fetchStockTable } from '../lib/stock'
-import { photoFit } from '../lib/productImage'
+import { LINE_ART, photoFit } from '../lib/productImage'
+import { CARD_SIZES, copySrcSet, copyStemOf, usePhotoCopies } from '../lib/photoCopies'
 import { productAlt } from '../lib/productAlt'
 import { SIZE_LADDER, fitsFor } from '../lib/options'
 
@@ -32,6 +33,17 @@ export default function ProductCard({ product, priority = 0 }) {
   const addButton = useRef(null)
   const sizeRow = useRef(null)
   const [added, setAdded] = useState(false)
+  // The picture: the small copy the list names for this photograph, else the original, else a neutral plate. Nothing is shown
+  // as a broken picture: a failed copy falls back to the original, and a failed original to the plate.
+  const copiesReady = usePhotoCopies()
+  const [photoStage, setPhotoStage] = useState(0) // 0 = copies, 1 = original, 2 = plate
+  const isLocal = typeof product.image === 'string' && product.image.startsWith('/')
+  const stem = copiesReady && photoStage === 0 ? copyStemOf(product.image) : null
+  const srcSet = stem ? copySrcSet(stem) : undefined
+  const photo = photoStage >= 2 || !product.image || (!copiesReady && isLocal) ? LINE_ART : product.image
+  // A failed copy goes to the original (the same src, so the browser must be told a new step); a failed original, or one with no
+  // copy in play, goes straight to the plate. (Going to 'original' when the original is already the src would never retry it.)
+  const onPhotoError = () => setPhotoStage((n) => (n === 0 && srcSet ? 1 : 2))
   // The size row a garment's + opens on the card (see quickAdd). Closed by Close, Escape, a size, or leaving the card.
   const [picking, setPicking] = useState(false)
   // undefined = not looked up yet, null = the table is unavailable.
@@ -126,7 +138,10 @@ export default function ProductCard({ product, priority = 0 }) {
               is the token behind it. The alt is the product's own name: the
               picture is the product, and the link beside it carries the same name. */}
           <img
-            src={product.image}
+            src={photo}
+            srcSet={srcSet}
+            sizes={srcSet ? CARD_SIZES : undefined}
+            onError={onPhotoError}
             alt={productAlt(product, lang)}
             // The first cards of a page are what the shopper sees without scrolling: they load at once (priority 1), the very
             // first ones with a high fetch priority (priority 2). Every other card stays lazy.
@@ -141,7 +156,7 @@ export default function ProductCard({ product, priority = 0 }) {
             // container reserves the space, and wrong the moment it does not.
             width="600"
             height="750"
-            className={`h-full w-full ${photoFit(product.image)} transition-transform duration-700 ease-out group-hover:scale-[1.06]`}
+            className={`h-full w-full ${photoFit(photo)} transition-transform duration-700 ease-out group-hover:scale-[1.06]`}
           />
 
           {/* SOLD OUT — a veil on the photo, never a change in the card's box,
