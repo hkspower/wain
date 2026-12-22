@@ -86,6 +86,12 @@ export async function saveFabric(slug, fabric) {
   return { error: r.error }
 }
 
+// Sporta AI: how shoppers rated its answers, and the questions whose answer they marked "not helpful".
+export async function fetchAssistantFeedback() {
+  const r = await php('assistant_feedback')
+  return r.data ? r.data : r
+}
+
 export async function fetchAhedCost() {
   const r = await php('ahed_cost')
   return r.data ? r.data : r

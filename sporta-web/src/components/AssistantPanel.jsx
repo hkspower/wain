@@ -468,7 +468,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // It is stamped on the message rather than read from state at play time
       // so that turning hands-free off does not retroactively silence a reply
       // that is already mid-sentence.
-      else answer = { text: String(d.reply), data: d.data, speak: d.speak, auto: spoken || handsFree }
+      // `q` is the question this answers: what a "not helpful" vote sends back (Rate below).
+      else answer = { text: String(d.reply), data: d.data, speak: d.speak, auto: spoken || handsFree, q: msg }
     } catch {
       // No connection on the device: the visitor can fix that, so say so
       // first. Otherwise /api is not reachable (or it never answered and the
@@ -508,6 +509,18 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // The same for a line the panel says by itself (the microphone was refused): it is drawn and it is read out.
   const tell = (text) => { const m = line({ from: 'ai', text }); setLog((l) => [...l, m]); say(text) }
   const finish = () => setRevealing(null)
+  // One vote on an answer: counted, and a "not helpful" one keeps the question for the owner. Fire and forget: a vote that
+  // does not arrive is not worth an error in the conversation.
+  const rate = (m, helpful) => {
+    setLog((l) => l.map((x) => (x.id === m.id ? { ...x, rated: helpful } : x)))
+    say(helpful ? T.rate.thanks : `${T.rate.sorry} ${T.rate.thanks}`)
+    fetch(`${phpBase()}/api.php?r=assistant_feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ helpful, question: m.q, answer: m.text, lang }),
+      keepalive: true,
+    }).catch(() => {})
+  }
   const idle = !draft.trim()
   // LAYOUT 1222 (owner, 2026-12-22: "improve sporta ai layout"). Before the first question the panel is a welcome: the
   // mark, one line and the greeting in the middle of the room, the starter questions and the box under them. The same row
@@ -640,6 +653,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                 )}
                 {m.data?.kind === 'order' && <OrderCard d={m.data} T={T} ar={ar} />}
                 {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} ar={ar} lines={lines} onAdd={add} />}
+                {/* Only under the latest answer. Its place is held while the words are being uncovered, so showing it moves
+                    nothing: drawn after them it pushed the end of the answer under the question box. */}
+                {m.q && i === log.length - 1 && !busy && <div className={typing ? 'invisible' : undefined}><Rate m={m} T={T} onRate={rate} /></div>}
               </div>
             </div>
           )
@@ -810,6 +826,38 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
 }
 
 // The Sporta mark beside the assistant's lines. From 640px only: on a phone 36px of every row is worth more as text.
+// "Was this helpful?" under the latest answer. After a vote it says thank you, and a "not helpful" one offers a person.
+function Rate({ m, T, onRate }) {
+  const R = T.rate
+  if (m.rated !== undefined) {
+    return (
+      <p data-ai-rate className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-slate-500 dark:text-slate-400">
+        <span>{m.rated ? R.thanks : `${R.sorry} ${R.thanks}`}</span>
+        {!m.rated && (
+          <a href="https://wa.me/96522091914" target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center font-semibold text-brand-bright underline">{R.whatsapp}</a>
+        )}
+      </p>
+    )
+  }
+  const button = 'grid h-11 w-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-brand-bright dark:text-slate-400 dark:hover:bg-slate-800'
+  return (
+    <div data-ai-rate className="mt-1 flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400">
+      <span className="me-1">{R.ask}</span>
+      <button type="button" aria-label={R.yes} onClick={() => onRate(m, true)} className={button}><Thumb /></button>
+      <button type="button" aria-label={R.no} onClick={() => onRate(m, false)} className={button}><Thumb down /></button>
+    </div>
+  )
+}
+
+function Thumb({ down }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={down ? { transform: 'rotate(180deg)' } : undefined}>
+      <path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3Zm0 0 4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.4l-1.4 7a2 2 0 0 1-2 1.6H7" />
+    </svg>
+  )
+}
+
 function Mark() {
   return <img src={MARK} alt="" width="192" height="192" className="hidden h-7 w-7 shrink-0 rounded-lg sm:block" />
 }

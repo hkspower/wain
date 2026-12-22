@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { phpAdmin, phpBase } from '../lib/backend'
 import { kuwaitDay } from '../lib/format'
 import { useLang } from '../i18n/LanguageContext'
+import { fetchAssistantFeedback } from './api'
 import { installState, isIos, promptInstall, subscribeInstall } from '../lib/installPrompt'
 
 // The Settings tab: the sign-in note, the device passcode, and the photo note. A screen of its own (and so its own
@@ -848,6 +849,46 @@ function InstallSettings() {
   )
 }
 
+// What shoppers thought of Sporta AI. The unhelpful questions are the list of things to teach it.
+function AssistantFeedback() {
+  const { lang } = useLang()
+  const tx = (en, ar) => (lang === 'ar' ? ar : en)
+  const [d, setD] = useState(null)
+  useEffect(() => {
+    let live = true
+    fetchAssistantFeedback().then((r) => { if (live) setD(r) })
+    return () => { live = false }
+  }, [])
+  const items = d?.items ?? []
+  return (
+    <section aria-labelledby="ai-feedback-heading" className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
+      <h2 id="ai-feedback-heading" className="font-semibold text-slate-800">{tx('Sporta AI feedback', 'تقييم سبورتا AI')}</h2>
+      {!d && <p className="mt-2">{tx('Loading…', 'جارٍ التحميل…')}</p>}
+      {d?.error && <p role="alert" className="mt-2 text-amber-800">{d.error}</p>}
+      {d && !d.error && (
+        <>
+          <p className="mt-2 font-bold text-slate-800">
+            {tx('Helpful', 'مفيد')}: {d.up} · {tx('Not helpful', 'غير مفيد')}: {d.down}
+          </p>
+          {items.length === 0
+            ? <p className="mt-2">{tx('No unhelpful answers yet.', 'لا توجد ردود غير مفيدة بعد.')}</p>
+            : (
+              <ul className="mt-3 divide-y divide-slate-200">
+                {items.map((x, n) => (
+                  <li key={n} className="py-3">
+                    <p dir="auto" className="font-semibold text-slate-800">{x.q}</p>
+                    <p dir="auto" className="mt-1">{x.a}</p>
+                    <p dir="ltr" className="mt-1 text-xs text-slate-500">{String(x.at).slice(0, 10)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </>
+      )}
+    </section>
+  )
+}
+
 export default function Settings() {
   const { lang } = useLang()
   const tx = (en, ar) => (lang === 'ar' ? ar : en)
@@ -867,6 +908,8 @@ export default function Settings() {
       <PasscodeSettings />
 
       <FinancialStatements />
+
+      <AssistantFeedback />
 
       <div className="rounded-2xl border border-slate-300 bg-white p-6 text-sm leading-relaxed text-slate-600">
         <p className="font-semibold text-slate-800">{tx('Your sign-in', 'تسجيل دخولك')}</p>

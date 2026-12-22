@@ -249,6 +249,7 @@ export const translations = {
       stillThinking: 'Still thinking',
       // Said when Enter or Send is pressed while the last question is still being answered (the draft stays in the box).
       stillAnswering: 'Still answering your last question. Your new one is waiting in the box.',
+      rate: { ask: 'Was this helpful?', yes: 'Helpful', no: 'Not helpful', thanks: 'Thank you for telling us.', sorry: 'Sorry about that.', whatsapp: 'Ask us on WhatsApp' },
       // For a screen reader: the panel's name (the title is the shop's Arabic name, which an English voice cannot
       // say), who is speaking before each line, the name of the conversation, and what stands under an answer.
       name: 'Sporta AI',
@@ -855,6 +856,7 @@ export const translations = {
       thinking: 'جارٍ التفكير',
       stillThinking: 'ما زال التفكير جاريًا',
       stillAnswering: 'ما زلت أجيب عن سؤالك السابق. سؤالك الجديد محفوظ في خانة الكتابة.',
+      rate: { ask: 'هل أفادك الرد؟', yes: 'مفيد', no: 'غير مفيد', thanks: 'شكرًا على تقييمك.', sorry: 'نعتذر عن ذلك.', whatsapp: 'راسلنا على واتساب' },
       name: 'سبورتا AI',
       you: 'أنت',
       conversation: 'المحادثة',

@@ -37,7 +37,7 @@ $r = is_string($_GET['r'] ?? null) ? $_GET['r'] : '';
 // limiter counts it (a refused cross-site request must not spend the victim's budget): a browser that says the request is
 // cross-site (Sec-Fetch-Site), or a body that is not JSON. The widget sends application/json from the shop's own origin, so it
 // is unaffected. X-Sporta-Customer is NOT required - the compiled widget on the live site may not send it.
-if ($r === 'assistant' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+if (($r === 'assistant' || $r === 'assistant_feedback') && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
     && (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site'
         || strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json')) {
     store_fail('bad_request', 403);
@@ -108,6 +108,7 @@ $STORE_LIMITS = [
     'support_lookup' => [12, 60], // reference + email are required before messages are returned
     'support_reply'  => [8, 600], // a customer response to an existing case
     'assistant'   => [30, 60],
+    'assistant_feedback' => [20, 600], // one vote per answer; bounds a script that would fill the list
     'order'       => [20, 600],   // queues mail to the warehouse — see ?r=order
     // A review link is signed, so this is not guessable — but a valid link
     // held by one person must not become a way to hammer the database, and
@@ -671,6 +672,19 @@ if ($r === 'assistant' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     require_once __DIR__ . '/assistant.php';
     // The owner's /backends -> Sporta AI settings over config.php (nothing saved = config.php alone).
     store_out(assistant_answer($db, assistant_effective_config($db, store_config()), $msg, $lang));
+}
+
+// A shopper's vote on the last answer (assistant-feedback.php). Same cross-site and JSON guard as the assistant above.
+if ($r === 'assistant_feedback' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $in = store_body(8192);
+    if (!is_bool($in['helpful'] ?? null)) store_fail('bad_request');
+    $question = trim(store_input_string($in['question'] ?? null, 'question', 2048));
+    $answer = trim(store_input_string($in['answer'] ?? null, 'answer', 8000));
+    if ($question === '' || mb_strlen($question) > 500) store_fail('bad_request');
+    require_once __DIR__ . '/assistant.php';
+    require_once __DIR__ . '/assistant-feedback.php';
+    assistant_feedback_record($db, $in['helpful'], $question, mb_substr($answer, 0, 1000), ($in['lang'] ?? 'en') === 'ar' ? 'ar' : 'en');
+    store_out(['ok' => true]);
 }
 
 // ------------------------------------------------------- سبورتا AI, out loud

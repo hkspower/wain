@@ -106,7 +106,7 @@ GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`product_variants` TO 'sporta_web'@'@@A
 GRANT UPDATE (inventory_version, low_stock_threshold, slug, stock, unit_cost_kwd) ON `@@DB@@`.`product_variants` TO 'sporta_web'@'@@APP_HOST@@';
 -- products: written by admin#(top)
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`products` TO 'sporta_web'@'@@APP_HOST@@';
-GRANT UPDATE (active, brand_slug, category, desc_ar, desc_en, fabric, featured, featured_sort, image, images, name_ar, name_en, price, sale_ends_at, sale_price, sale_starts_at, slug) ON `@@DB@@`.`products` TO 'sporta_web'@'@@APP_HOST@@';
+GRANT UPDATE (active, brand_slug, category, desc_ar, desc_en, fabric, featured, featured_sort, fit_cut, image, images, name_ar, name_en, price, sale_ends_at, sale_price, sale_starts_at, slug) ON `@@DB@@`.`products` TO 'sporta_web'@'@@APP_HOST@@';
 -- rate_limit: written by config-path#sporta_rate_limit_hit, store#store_order_units_take, store#store_rate_limit_clear, store#store_rate_limit_once, store#store_rate_limit_refund
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`rate_limit` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (bucket_key, hits, window_start) ON `@@DB@@`.`rate_limit` TO 'sporta_web'@'@@APP_HOST@@';
@@ -120,7 +120,7 @@ GRANT UPDATE (reviewed_by, status) ON `@@DB@@`.`return_requests` TO 'sporta_web'
 -- reviews: written by store#store_review_submit
 GRANT SELECT, INSERT ON `@@DB@@`.`reviews` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (reward_code) ON `@@DB@@`.`reviews` TO 'sporta_web'@'@@APP_HOST@@';
--- settings: written by admin#(top), site-icon#store_site_icon_reset, store#store_font_library
+-- settings: written by admin#(top), assistant-feedback#assistant_feedback_record, site-icon#store_site_icon_reset
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`settings` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (name, value) ON `@@DB@@`.`settings` TO 'sporta_web'@'@@APP_HOST@@';
 -- support_messages: written by support#support_admin_reply, support#support_create
@@ -182,8 +182,9 @@ GRANT SELECT, INSERT ON `@@DB@@`.`return_requests` TO 'sporta_shop'@'@@APP_HOST@
 -- reviews: written by store#store_review_submit
 GRANT SELECT, INSERT ON `@@DB@@`.`reviews` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT UPDATE (reward_code) ON `@@DB@@`.`reviews` TO 'sporta_shop'@'@@APP_HOST@@';
--- settings: written by store#store_font_library
+-- settings: written by assistant-feedback#assistant_feedback_record
 GRANT SELECT, INSERT ON `@@DB@@`.`settings` TO 'sporta_shop'@'@@APP_HOST@@';
+GRANT UPDATE (value) ON `@@DB@@`.`settings` TO 'sporta_shop'@'@@APP_HOST@@';
 -- support_messages: written by support#support_create
 GRANT SELECT, INSERT ON `@@DB@@`.`support_messages` TO 'sporta_shop'@'@@APP_HOST@@';
 -- support_tickets: written by support#support_create, support#support_customer_reply
@@ -250,7 +251,7 @@ GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`product_variants` TO 'sporta_admin'@'@
 GRANT UPDATE (inventory_version, low_stock_threshold, slug, stock, unit_cost_kwd) ON `@@DB@@`.`product_variants` TO 'sporta_admin'@'@@APP_HOST@@';
 -- products: written by admin#(top)
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`products` TO 'sporta_admin'@'@@APP_HOST@@';
-GRANT UPDATE (active, brand_slug, category, desc_ar, desc_en, fabric, featured, featured_sort, image, images, name_ar, name_en, price, sale_ends_at, sale_price, sale_starts_at, slug) ON `@@DB@@`.`products` TO 'sporta_admin'@'@@APP_HOST@@';
+GRANT UPDATE (active, brand_slug, category, desc_ar, desc_en, fabric, featured, featured_sort, fit_cut, image, images, name_ar, name_en, price, sale_ends_at, sale_price, sale_starts_at, slug) ON `@@DB@@`.`products` TO 'sporta_admin'@'@@APP_HOST@@';
 -- rate_limit: written by config-path#sporta_rate_limit_hit, store#store_rate_limit_clear, store#store_rate_limit_once, store#store_rate_limit_refund
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`rate_limit` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT UPDATE (bucket_key, hits, window_start) ON `@@DB@@`.`rate_limit` TO 'sporta_admin'@'@@APP_HOST@@';

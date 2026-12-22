@@ -3610,6 +3610,11 @@ if ($r === 'content_save' && $method === 'POST') {
 // The returns and exchange rules (window, the two switches) and the wording of
 // /returns and /exchange: settings.returns_policy, validated field by field in
 // store_returns_policy_save(). The rules are enforced by returns.php.
+// What shoppers thought of Sporta AI's answers: the counts and the unhelpful questions (assistant-feedback.php).
+if ($r === 'assistant_feedback' && $method === 'GET') {
+    require_once __DIR__ . '/assistant-feedback.php';
+    store_out(assistant_feedback_read($db));
+}
 if ($r === 'returns_policy' && $method === 'GET') {
     store_out(store_returns_policy($db));
 }
