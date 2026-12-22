@@ -355,6 +355,7 @@
       "ai-page-mobile",
       "shop-padding",
       "product-card-center",
+      "product-material",
       "app-feel-1220",
       "brand-plate-1220",
       "tile-label-1211",
@@ -2352,6 +2353,22 @@
         "@storefront-js",
         "@storefront-css",
         "@storefront-src"
+      ]
+    },
+    {
+      "name": "product-material",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 16,
+      "parse": "auto",
+      "measuredSec": 30,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "src/admin/Products.jsx",
+        "src/admin/api.js",
+        "scripts/product-material-test.mjs"
       ]
     },
     {

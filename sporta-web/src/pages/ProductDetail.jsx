@@ -11,6 +11,7 @@ import ProductCard from '../components/ProductCard'
 import ProductGrid from '../components/ProductGrid'
 import SizeGuide from '../components/SizeGuide'
 import AhedSpec from '../components/AhedSpec'
+import { fabricText } from '../lib/fabric'
 import ProductGallery from '../components/ProductGallery'
 import BrandPlate from '../components/BrandPlate'
 import { OptionBox, Chip, ChipRow, ColourSwatches } from '../components/OptionBox'
@@ -98,7 +99,7 @@ export default function ProductDetail() {
     ...base,
     ...(live
       ? { price: live.price, list_price: live.list_price, on_sale: live.on_sale,
-          brand: live.brand, images: live.images,
+          brand: live.brand, images: live.images, fabric: live.fabric,
           // The live photograph is the first one. The bundled record's `image`
           // is the gradient placeholder, and keeping it here put the placeholder
           // in front of the real photos as the first slide of the gallery.
@@ -360,6 +361,13 @@ export default function ProductDetail() {
             </button>
           </div>
           <p className="mt-3 text-lg leading-relaxed text-slate-600">{product.desc[lang]}</p>
+          {/* Material, when the owner has stated it. An AHED product shows it in its specification block below instead. */}
+          {!ahed && fabricText(product.fabric, lang) && (
+            <dl className="mt-3 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 text-center text-sm">
+              <dt className="text-slate-500">{t.spec.material}</dt>
+              <dd className="font-semibold text-slate-800">{fabricText(product.fabric, lang)}</dd>
+            </dl>
+          )}
           <p className="text-accent mt-6 flex items-baseline gap-3 font-display text-[1.75rem] font-bold tabular-nums">
             {formatKWD(product.price, lang)}
             {product.on_sale && (
@@ -505,7 +513,7 @@ export default function ProductDetail() {
       {/* The AHED specification, full width under both columns: it is reading
           material, and squeezing a two-column feature list into the buy panel
           pushed the Add-to-cart button below the fold on a phone. */}
-      <AhedSpec detail={ahed} />
+      <AhedSpec detail={ahed} material={fabricText(product.fabric, lang)} />
 
       {/* Cross-sell — complete the look */}
       <div className="mt-16">

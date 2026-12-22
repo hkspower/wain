@@ -384,6 +384,8 @@ function fromApi(row) {
     is_new: !!row.is_new,
     // The cut the owner set (api.php): null is automatic.
     fit_cut: row.fit_cut ?? null,
+    // What it is made of, as the owner saved it in /backends (fabric.js); null when not stated.
+    fabric: Array.isArray(row.fabric) && row.fabric.length ? row.fabric : null,
     featured: !!row.featured,
     featured_sort: Number(row.featured_sort ?? 0),
     category: row.category,

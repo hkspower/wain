@@ -2327,3 +2327,9 @@ React storefront build only (no add-on file, no API, no migration).
 - Found and fixed: the Arabizi table had words written twice as PHP keys, so the first spellings were silently dropped (ولا, اصلي, تقليد were already broken). `test:assistant-faq` now fails on a repeat.
 - Proof: assistant-faq 367, assistant, regression corpus, assistant-admin 98, assistant-returns all pass; 53 slang phrases added to the question bank.
 - **Release:** API files `assistant.php` + `assistant-faq.php`, behind the review gate (independent review first; the live api is a mix of snapshots, plan before apply).
+
+## Session record (2026-12-22: product material) — built, NOT deployed
+
+- Owner: "add prodoct info material". `/backends` → Catalogue → Edit product now has a **Material** field (up to four materials, optional percentages adding to 100), saved through the existing `product_fabric_save` route; the product page shows "Material / الخامة" under the description (an AHED product shows it in its specification instead of the collection's fabric line). Storefront build only (`src/lib/fabric.js`, `ProductDetail.jsx`, `AhedSpec.jsx`, `admin/Products.jsx`, `admin/api.js`); no API change, no migration (the column has been live since 2026-12-04). Live products have no material until the owner enters it.
+- Proof: `npm run test:product-material` (16, rig, in the gate), `test:admin-save` 840, `test:admin-app` 6, `test:arabic`, release-gate 202.
+- Release when the owner says "deploy": `--only index.html,assets,sw.js`, plan first. The live route was not re-checked (it shipped with the 2026-11-19 API release).

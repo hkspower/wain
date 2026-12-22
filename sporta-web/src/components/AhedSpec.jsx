@@ -9,7 +9,7 @@ import { useLang } from '../i18n/LanguageContext'
 // they would want it. Fabric composition and the small, specific things
 // (thumbhole cuffs, removable pads, a semi-standing collar) are what people
 // actually compare activewear on.
-export default function AhedSpec({ detail }) {
+export default function AhedSpec({ detail, material }) {
   const { lang, t } = useLang()
   if (!detail) return null
 
@@ -50,7 +50,8 @@ export default function AhedSpec({ detail }) {
       </ul>
 
       <dl className="mt-6 grid gap-x-8 gap-y-3 border-t border-black/10 pt-5 text-sm sm:grid-cols-2">
-        <Row label={t.spec.fabric} value={detail.fabric[lang]} />
+        {/* The owner's stated composition wins over the collection's general fabric line. */}
+        <Row label={material ? t.spec.material : t.spec.fabric} value={material || detail.fabric[lang]} />
         {detail.grams && (
           <Row label={t.spec.weight} value={t.spec.grams.replace('{n}', num(detail.grams, lang))} />
         )}

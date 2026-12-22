@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { fetchAllProducts, fetchBrands, saveProduct, setProductActive, slugify } from './api'
+import { fetchAllProducts, fetchBrands, saveFabric, saveProduct, setProductActive, slugify } from './api'
+import { FABRIC_MATERIALS, FABRIC_MAX, FABRIC_NAMES } from '../lib/fabric'
 import { Notice } from './Notice'
 import { IconClose } from '../components/icons'
 import { useLang } from '../i18n/LanguageContext'
@@ -32,6 +33,10 @@ const COPY = {
   switchFailed: { en: 'That change was not saved', ar: 'لم يُحفظ هذا التغيير' },
   switchShows: { en: 'The list now shows what is saved.', ar: 'تعرض القائمة الآن ما هو محفوظ.' },
   notSaved: { en: 'Not saved', ar: 'لم يُحفظ' },
+  fabricPartial: { en: 'Give a percentage for every material, or for none.', ar: 'اكتب النسبة لكل خامة، أو لا تكتبها لأي منها.' },
+  fabricTotal: { en: 'The material percentages must be whole numbers adding up to 100.', ar: 'يجب أن تكون نسب الخامات أرقامًا صحيحة مجموعها ١٠٠.' },
+  fabricTwice: { en: 'Each material can be listed once.', ar: 'لا تكرر الخامة نفسها.' },
+  fabricAfter: { en: 'The product was saved, but the material was not: ', ar: 'حُفظ المنتج، لكن لم تُحفظ الخامة: ' },
   brandsUnavailable: {
     en: 'The brand list could not load, so the brand cannot be changed right now. This product keeps its current brand; reload the page to change it.',
     ar: 'تعذّر تحميل قائمة العلامات، فلا يمكن تغيير العلامة الآن. يحتفظ هذا المنتج بعلامته الحالية؛ أعد تحميل الصفحة لتغييرها.',
@@ -249,6 +254,21 @@ export default function Products() {
 const toLocalInput = (v) => utcToKuwaitInput(v)
 
 // Everything the server stores for a product, in the shape the form edits.
+// The material rows as the server takes them: blank rows dropped, a blank percentage is "not stated".
+const fabricList = (rows) => (rows ?? [])
+  .filter((r) => r.material)
+  .map((r) => ({ material: r.material, percent: latinFigures(r.percent) === '' ? null : Number(latinFigures(r.percent)) }))
+
+// The server's rules (fabric.php), checked before anything is saved so a half-filled list never saves half a form.
+function fabricProblem(list) {
+  if (new Set(list.map((e) => e.material)).size !== list.length) return COPY.fabricTwice
+  const given = list.filter((e) => e.percent !== null)
+  if (!given.length) return null
+  if (given.length !== list.length) return COPY.fabricPartial
+  if (given.some((e) => !Number.isInteger(e.percent) || e.percent < 1) || given.reduce((a, e) => a + e.percent, 0) !== 100) return COPY.fabricTotal
+  return null
+}
+
 // The sale and featured fields are part of this on purpose: a save that leaves
 // them out is read by the server as "clear them", so editing a product's name
 // used to end its sale and take it off the featured row.
@@ -260,6 +280,7 @@ function toForm(p) {
     sale_ends_at: toLocalInput(p.sale_ends_at),
     featured: !!Number(p.featured),
     featured_sort: String(p.featured_sort ?? 0),
+    fabric: (p.fabric ?? []).map((e) => ({ material: e.material, percent: e.percent == null ? '' : String(e.percent) })),
   }
 }
 
@@ -293,6 +314,7 @@ function Editor({ product, onClose, onSaved }) {
     return () => { live = false }
   }, [])
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  const setFabric = (n, k, v) => setForm((f) => ({ ...f, fabric: f.fabric.map((row, i) => (i === n ? { ...row, [k]: v } : row)) }))
   const brandSlug = form.brand_slug ?? ''
   const brandListed = brands.some((b) => b.slug === brandSlug)
   // Unsaved changes: the form against the product as it was loaded. Shown next to the buttons, so a closed dialog is not a surprise.
@@ -319,6 +341,9 @@ function Editor({ product, onClose, onSaved }) {
       if (sale.problem) return setErr(tx(sale.problem === 'format' ? COPY.salePriceFormat : COPY.salePriceZero, lang))
       salePrice = sale.value
     }
+    const wantedFabric = fabricList(form.fabric)
+    const badFabric = fabricProblem(wantedFabric)
+    if (badFabric) return setErr(tx(badFabric, lang))
     setBusy(true); setErr('')
     const r = await saveProduct({
       id: form.id || 0,
@@ -340,8 +365,18 @@ function Editor({ product, onClose, onSaved }) {
       featured_sort: Number(form.featured_sort) || 0,
       active: form.active,
     })
+    if (r.error) { setBusy(false); return setErr(r.error) }
+    // Material has its own route; it is sent only when it changed. The product itself is already saved, so on a failure
+    // the form keeps the new id and a second Save updates that product instead of adding it twice.
+    if (JSON.stringify(wantedFabric) !== JSON.stringify(fabricList(toForm(product).fabric))) {
+      const f = await saveFabric(r.product?.slug ?? nextSlug, wantedFabric)
+      if (f.error) {
+        setBusy(false)
+        setForm((v) => ({ ...v, id: r.product?.id ?? v.id }))
+        return setErr(tx(COPY.fabricAfter, lang) + f.error)
+      }
+    }
     setBusy(false)
-    if (r.error) return setErr(r.error)
     onSaved()
   }
 
@@ -448,6 +483,48 @@ function Editor({ product, onClose, onSaved }) {
               </span>
             )}
           </div>
+          <fieldset className="block sm:col-span-2 lg:col-span-3">
+            <legend className="mb-1.5 text-xs font-bold text-slate-600">
+              Material <span className="font-normal text-slate-500">— up to {FABRIC_MAX}. Percentages are optional; if used, they add up to 100.</span>
+            </legend>
+            {form.fabric.map((row, n) => (
+              <div key={n} className="mb-2 flex items-center gap-2">
+                <select
+                  aria-label={`Material ${n + 1}`}
+                  value={row.material}
+                  onChange={(e) => setFabric(n, 'material', e.target.value)}
+                  className={`${field} max-w-56`}
+                >
+                  <option value="">— choose —</option>
+                  {FABRIC_MATERIALS.map((m) => <option key={m} value={m}>{FABRIC_NAMES[m].en} — {FABRIC_NAMES[m].ar}</option>)}
+                </select>
+                <input
+                  aria-label={`Material ${n + 1} percentage`}
+                  value={row.percent}
+                  onChange={(e) => setFabric(n, 'percent', e.target.value)}
+                  inputMode="numeric" maxLength={3} placeholder="%"
+                  className={`${field} w-20 tabular-nums`}
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove material ${n + 1}`}
+                  onClick={() => setForm((f) => ({ ...f, fabric: f.fabric.filter((_, i) => i !== n) }))}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 hover:text-slate-800"
+                >
+                  <IconClose size={16} />
+                </button>
+              </div>
+            ))}
+            {form.fabric.length < FABRIC_MAX && (
+              <button
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, fabric: [...f.fabric, { material: '', percent: '' }] }))}
+                className="min-h-11 rounded-xl border border-dashed border-[#7d8799] px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              >
+                + Add material
+              </button>
+            )}
+          </fieldset>
           <div className="block">
             <label className="block">
               <span className="mb-1.5 block text-xs font-bold text-slate-600">Image URL</span>

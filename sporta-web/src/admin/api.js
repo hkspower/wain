@@ -74,6 +74,18 @@ async function php(route, opts) {
 }
 
 // AHED purchase cost in KWD per SKU, and the dirham rate. The server holds the table; the storefront never has it.
+// What a product is made of: its own route, so a product save never has to carry it. An empty list clears it.
+export async function saveFabric(slug, fabric) {
+  const r = await php('product_fabric_save', { method: 'POST', body: { slug, fabric } })
+  if (r.data) return { fabric: r.data.fabric }
+  const m = r.token ?? ''
+  if (m.includes('fabric_percent_partial')) return { error: say('Give a percentage for every material, or for none.', 'اكتب النسبة لكل خامة، أو لا تكتبها لأي منها.') }
+  if (m.includes('fabric_percent_total')) return { error: say('The percentages must add up to 100.', 'يجب أن يكون مجموع النسب ١٠٠.') }
+  if (m.includes('fabric_duplicate')) return { error: say('Each material can be listed once.', 'لا تكرر الخامة نفسها.') }
+  if (m.includes('fabric_not_migrated')) return { error: say('The database does not store materials yet.', 'قاعدة البيانات لا تحفظ الخامات بعد.') }
+  return { error: r.error }
+}
+
 export async function fetchAhedCost() {
   const r = await php('ahed_cost')
   return r.data ? r.data : r
