@@ -119,8 +119,11 @@ export const phpOrderInvoice = (trackId, key = '') =>
 export async function phpCreateOrder({ trackId, items, customer, paymentMethod, discountCode = '', lang, expectedTotalFils, createAccount = false, accountEmail = '' }) {
   const res = await fetch(`${phpBase()}/api.php?r=order`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'omit',
+    // WITH the shopper's session, as the pricing call goes out (sporta-features.js, NEW CUSTOMER QUOTE 1210). The
+    // new-customer offer belongs to the account: a price asked with the session and an order sent without it never agree,
+    // and a signed-in new customer was refused (409 quote_changed) on every press.
+    headers: { 'Content-Type': 'application/json', 'X-Sporta-Customer': '1' },
+    credentials: 'same-origin',
     body: JSON.stringify({
       track_id: trackId,
       items,

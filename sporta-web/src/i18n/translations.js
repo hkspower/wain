@@ -260,7 +260,7 @@ export const translations = {
       placeholderShort: 'Ask about an order',
       // The line over the greeting while the conversation is empty (LAYOUT 1222).
       welcome: 'How can I help?',
-      greeting: 'Hello. I can find pieces for the gym, the heat or a gift, tell you about brands and materials, and check an order, delivery or a return.',
+      greeting: 'Hello. I can find pieces by type, brand or size, suggest something for the gym or a gift, check an order, and explain delivery and returns.',
       // REPLY 1218: the word that is SEEN beside the four dots while the shop is asked, and the same word is what a
       // screen reader is told. No ellipsis of its own: the dots are drawn after it. `stillThinking` replaces it when
       // the shop has not answered after four seconds.
@@ -604,6 +604,10 @@ export const translations = {
         cod_blocked: 'Cash on delivery is not available for this number. You can still order by paying online with KNET.',
         customer_blocked: 'We are unable to take this order. Please contact us on +965 22091914 and we will help.',
         unavailable: 'Sorry — this item is currently unavailable.',
+        soldOut: 'Sorry, this has just sold out. Remove it from your bag or choose another size',
+        stockLeft: 'Not enough left of {item}: {n} in stock. Lower the quantity in your bag, then try again.',
+        previous_order_pending: 'We have just received an order from you. Please wait a minute, then try again.',
+        governorate_unavailable: 'We are not delivering to this governorate right now. Please choose another or contact us.',
         unconfigured: 'Online ordering is temporarily unavailable. Please contact us on WhatsApp.',
         failed: 'We could not start the payment. Please try again.',
         // The shopper's bag changed, or its price, between the summary and Pay. Nothing is charged.
@@ -911,7 +915,7 @@ export const translations = {
       // the accessible name (WCAG 2.5.3).
       placeholderShort: 'اسأل عن طلبك',
       welcome: 'كيف أقدر أساعدك؟',
-      greeting: 'أهلًا بك. أقدر ألقى لك شي للجيم أو للحر أو هدية، وأخبرك عن الماركات والخامات، وأتابع طلبك والتوصيل والإرجاع.',
+      greeting: 'أهلًا بك. أقدر ألقى لك قطعة حسب النوع أو الماركة أو المقاس، وأقترح لك شي للجيم أو هدية، وأتابع طلبك، وأشرح لك التوصيل والإرجاع.',
       thinking: 'جارٍ التفكير',
       stillThinking: 'ما زال التفكير جاريًا',
       steps: { products: 'أبحث في المتجر', order: 'أتحقق من طلبك', info: 'أراجع معلومات المتجر' },
@@ -1194,6 +1198,10 @@ export const translations = {
         cod_blocked: 'الدفع عند الاستلام غير متاح لهذا الرقم. يمكنك الطلب والدفع إلكترونيًا عبر كي نت.',
         customer_blocked: 'لا يمكننا استقبال هذا الطلب. يرجى التواصل معنا على \u2066+965 22091914\u2069 وسنساعدك.',
         unavailable: 'عذرًا — هذه القطعة غير متوفرة حاليًا.',
+        soldOut: 'عذرًا، نفدت الكمية للتو. أزل القطعة من السلة أو اختر مقاسًا آخر',
+        stockLeft: 'الكمية المتبقية من {item} لا تكفي: المتوفر {n}. قلّل الكمية في السلة ثم حاول مرة أخرى.',
+        previous_order_pending: 'استلمنا طلبًا منك للتو. انتظر دقيقة ثم حاول مرة أخرى.',
+        governorate_unavailable: 'لا نوصّل إلى هذه المحافظة حاليًا. اختر محافظة أخرى أو تواصل معنا.',
         unconfigured: 'الطلب عبر الموقع غير متاح مؤقتًا. يرجى التواصل معنا على واتساب.',
         failed: 'تعذّر بدء عملية الدفع. يرجى المحاولة مرة أخرى.',
         quote_changed: 'تغيّر الإجمالي. يرجى مراجعته ثم المحاولة مرة أخرى.',
