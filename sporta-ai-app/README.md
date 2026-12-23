@@ -1,37 +1,22 @@
-# Sporta AI (سبورتا AI) app
+# Sporta AI app (سبورتا AI)
 
-The shop assistant of www.sporta.com.kw as a phone app (Flutter, iPhone and Android). It talks to the shop's own
-public route, `api/api.php?r=assistant`: no new server, no account, no key in the app.
+The chat of the Sporta app as a small app of its own, for iPhone and Android.
 
-## What it does
-- Chat in Arabic (default) or English; the choice is remembered.
-- Four starter questions, product cards (photo, price, sizes), order status from an order number.
-- **Ordering in the app:** "Add to my order" on a product card (a size chip each when there are several sizes).
-  "Review order" opens the order sheet: quantity and removal, the shop's own total, the delivery details (the
-  checkout's fields and length limits), a governorate, and cash or KNET. "Place order" uses the same routes as the
-  website (`r=discount`, `r=checkout_config`, `r=order`); the shop prices the order and refuses a total that moved
-  (`quote_changed`). Cash opens the shop's result page, KNET the bank page, in the browser.
-- A retry after a failure keeps the same order number, so a dropped connection cannot create a second order.
-- The delivery details can be kept on this phone (on by default; switch it off in the sheet).
-- Each refusal and failure is said in its own words, next to the Place order button.
-- Thumbs up / down. The owner reads the unhelpful ones in /backends -> Settings.
+Everything it does is the Sporta app's: the code, the pictures, the fonts and the sounds are in `../sporta-app` (package
+`sporta`). This folder holds the start (`lib/main.dart`: `startSporta(chatOnly: true, package: 'sporta')`), the two phone
+projects and one test file. A change to the chat is made in `../sporta-app` and reaches both apps.
 
-Not in the app: payment by bank card in the app itself (KNET opens in the browser), sign-in, and the order's
-invoice. Tracking an order opens the website's track page (it does not read an order number from the address yet).
+It is not meant for the App Store beside the Sporta app. That app has the same chat as a tab, and Apple may refuse a second
+app that does what another one already does. Build this one for a phone of your own when you want the assistant alone.
 
-## Run and check
     flutter pub get
-    flutter analyze        # only deprecation notes about material.dart on newer Flutter
-    flutter test
-    flutter run            # on a phone or simulator
+    flutter test          # 2 checks: the real start opens the chat alone, in Arabic; a question in Arabic gets its answer
+    flutter run --release # on a connected phone
 
-Against the local test rig: `flutter run --dart-define=SPORTA_BASE=http://10.0.2.2:8096` (Android emulator; a
-debug build only, because release builds refuse plain http).
+On a Mac, `../sporta-app/README.md` says what an iPhone needs (Xcode, the Apple ID, the one-time signing step); the same
+steps apply in this folder.
 
-## Publishing
-- **iPhone:** needs a Mac with Xcode and an Apple developer account: open `ios/Runner.xcworkspace`, choose your team,
-  then `flutter build ipa`.
-- **Android:** create your signing key and add it to `android/app/build.gradle.kts` (the template signs with the debug
-  key), then `flutter build appbundle` for Google Play.
+Ids: `kw.com.sporta.sportaAi` (iPhone), `kw.com.sporta.sporta_ai` (Android). The icon is the S with a spark, so it is not
+taken for the shop's app; it and the launch picture are drawn by `sporta-web/scripts/make-app-icons.mjs`.
 
-The ids are `kw.com.sporta.sporta_ai` (Android) and `kw.com.sporta.sportaAi` (iPhone); change them before the first upload if you want others.
+Not built for iPhone or Android on the machine it was written on, and not run on a phone.
