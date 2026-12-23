@@ -68,9 +68,12 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
     :root {
-      /* Six sizes of text, and titles that grow with the screen. Alexandria's Arabic letters
-         are a seventh taller than most faces' at the same size, so 16px here is what 18 was */
+      /* Six sizes of text, and one for the name of a section or a screen, the same on every
+         page: a page's own first words are larger, a name in a card smaller. Alexandria's
+         Arabic letters are a seventh taller than most faces' at the same size, so 16px here
+         is what 18 was */
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
+      --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
       --lh-head: 1.5;      /* a heading, a label, a button: the letters are tall, and a line's dots hang to the next */
       --lh-text: 1.75;     /* a paragraph */
@@ -99,8 +102,8 @@
        letters, so a name in a list is 700 and a label 600 */
     h1, h2 { font-weight: 800; }
     h3 { font-weight: 700; }
-    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
-    h1 { line-height: 1.6; }      /* at this size the dots of a final ي stood on the word under them */
+    h1, h2, h3 { text-wrap: balance; }
+    h2, h3 { line-height: var(--lh-head); }      /* and 1.6 for an h1: at its size the dots of a final ي stood on the word under them */
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -230,10 +233,11 @@
     .status, .pill { --round: 999px; padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); background: var(--panel-2); }
-    footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
-    footer a { display: inline-block; padding: 6px 4px; }
-    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
+    footer { margin-top: auto; color: var(--muted); font-size: var(--t-small); background: var(--panel-2); }
+    footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom, 0px)); }
+    footer p { flex: 1 1 auto; margin: 0; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; }
     nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px max(var(--side), calc((100% - var(--col)) / 2)); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
     nav.tabs button { --round: 999px; --edge: transparent; --fill: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; color: var(--muted); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
     nav.tabs button.on { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--on-bar); font-weight: 700; }
@@ -253,7 +257,7 @@
       nav.tabs .ic { --s: 24; }
       nav.tabs .wide { display: none; }
       body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
-      body:has(nav.tabs) footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) footer { display: none; }
       body:has(nav.tabs) #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     }
     .topbar { position: sticky; top: 0; z-index: 20; }
@@ -579,8 +583,8 @@
 
   <footer class="site">
     <div class="foot">
-      <p><span>المهلب كود&nbsp;— Almuhallab Code</span> <span>شركة برمجة وأنظمة</span> <span>صُنع في الكويت</span></p>
-      <p><a href="index.html">الموقع</a> <a href="nokhatha.html">نظام النوخذة</a></p>
+      <p>النوخذة، أحد أنظمة <a href="index.html">المهلب كود</a>. صُنع في الكويت.</p>
+      <nav aria-label="روابط أخرى"><a href="nokhatha.html">الرئيسية</a></nav>
     </div>
   </footer>
 </div>

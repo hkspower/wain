@@ -56,7 +56,7 @@ AddType font/woff2               .woff2
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
 
-  <FilesMatch "\.(png|jpe?g|webp)$">
+  <FilesMatch "\.(png|jpe?g|webp|ico)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
 </IfModule>
@@ -64,8 +64,7 @@ AddType font/woff2               .woff2
 # ---- Clean addresses beat the folder stubs ----
 # Apache adds a trailing slash to a directory name before any rewrite runs, so
 # /nokhatha became a 301 to /nokhatha/ and the stub's script. Off, the rewrite
-# below serves nokhatha.html at the clean address; the folders still serve their
-# own index.html wherever they are asked for by name with a slash.
+# below serves nokhatha.html at the clean address.
 <IfModule mod_dir.c>
   DirectorySlash Off
 </IfModule>
@@ -78,6 +77,12 @@ AddType font/woff2               .woff2
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
 
+  # ---- Canonical host: send the bare domain to www ----
+  # Before the clean addresses. After them it saw the name they had been given inside
+  # the server, and almuhallab-code.com/nokhatha arrived at /nokhatha.html.
+  RewriteCond %{HTTP_HOST} ^almuhallab-code\.com$ [NC]
+  RewriteRule ^(.*)$ https://www.almuhallab-code.com/$1 [R=301,L]
+
   # ---- Extensionless URLs for the products living inside the company site ----
   # /nokhatha -> nokhatha.html, /nizam -> nizam.html, /admin -> admin.html.
   # Rewritten, not redirected, so the address bar keeps the clean form. The folders
@@ -85,24 +90,37 @@ AddType font/woff2               .woff2
   # match sent every clean URL through a 301 to an http:// address, a second hop
   # and then the stub's script. The retired name keeps only its stub file
   # (nokha1.html); it has no clean URL.
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteRule ^(nokhatha|nizam|admin|safi|xbrl|delivery)/?$ $1.html [L]
+  # With a slash at the end the address loses it first: served there, the page looked
+  # for its font, its icon and its links inside /nokhatha/, and found none of them.
+  RewriteRule ^(nokhatha|nizam|admin|safi|xbrl|delivery)/$ https://%{HTTP_HOST}/$1 [R=301,L]
+  RewriteRule ^(nokhatha|nizam|admin|safi|xbrl|delivery)$ $1.html [L]
 
-  # ---- Canonical host: send the bare domain to www ----
-  RewriteCond %{HTTP_HOST} ^almuhallab-code\.com$ [NC]
-  RewriteRule ^(.*)$ https://www.almuhallab-code.com/$1 [R=301,L]
+  # ---- A page that is a folder keeps its slash ----
+  # DirectorySlash is off, so nobody adds it: without one the four service pages were
+  # refused (403) to a visitor who left it out.
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.+[^/])$ https://%{HTTP_HOST}/$1/ [R=301,L]
+
+  # ---- A folder that is not a page is not there ----
+  # /fonts/ and /docs/ answered with Apache's own bare page, or with the list of what is
+  # in them where the server allows lists. They are a wrong address like any other.
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html !-f
+  RewriteRule ^ - [R=404,L]
 </IfModule>
 
-# ---- Friendly 404 that returns visitors to the portal ----
+# ---- A page of ours for a wrong address, and for a door that is shut ----
 ErrorDocument 404 /404.html
+ErrorDocument 403 /404.html
 
 # ---- Compression ----
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/manifest+json image/svg+xml
 </IfModule>
 
-# ---- Don't serve repo docs from the web root ----
-<FilesMatch "\.(md|yml)$">
+# ---- Don't serve repo docs, or a file whose name starts with a dot, from the web root ----
+<FilesMatch "(^\.|\.(md|yml)$)">
   Require all denied
 </FilesMatch>
 

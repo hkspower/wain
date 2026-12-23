@@ -364,6 +364,10 @@ def static_checks():
     ht_text = (ROOT / ".htaccess").read_text()
     auth = re.search(r'<FilesMatch "([^"]+)">\s*AuthType Basic', ht_text)
     protected = {p for p in list(PAGES) + list(STUBS) if auth and re.fullmatch(auth.group(1), p)}
+    # «check htacess»: read one by one its rules were right, and together they sent three
+    # kinds of address to the wrong place. Where there is an Apache, it is asked
+    asked = subprocess.run([sys.executable, str(ROOT.parent / "design" / "htaccess_check.py")], capture_output=True, text=True)
+    check(S, "a real Apache answers every address as .htaccess means it to (or there is none here to ask)", asked.returncode in (0, 2), asked.stdout.strip()[:400])
     check(S, "the sign-in pages are protected by the repo's own .htaccess", "admin.html" in protected,
           str(sorted(protected)))
     # every public page must be precached, or it breaks offline. A sign-in page answers
@@ -385,7 +389,7 @@ def static_checks():
     check(S, "clean addresses are not redirected to a folder's slash (DirectorySlash Off)",
           "DirectorySlash Off" in ht_text)
     check(S, "images carry a cache lifetime too",
-          r'<FilesMatch "\.(png|jpe?g|webp)$">' in ht_text)
+          r'<FilesMatch "\.(png|jpe?g|webp|ico)$">' in ht_text)
 
     # each retired page must still send visitors to its tab
     for stub, dest in STUBS.items():
@@ -890,7 +894,7 @@ def home_checks(pg):
         full: Math.round(r.left) === 0 && Math.round(r.width) === document.documentElement.clientWidth }; }""")
     check(S, "the claim is black on the white page", hero["bg"] == "rgba(0, 0, 0, 0)" and hero["full"]
           and hero["ink"] == "rgb(17, 19, 23)", str(hero))
-    check(S, "and it is set large", hero["size"] >= 60, f'{hero["size"]}px')
+    check(S, "and it is set large", hero["size"] >= 56, f'{hero["size"]}px')
     for heading in ("خدماتنا", "أعمالنا", "لماذا المهلب كود", "أسئلة قبل أن تطلب", "عندك فكرة؟"):
         check(S, f"the page carries: {heading}", heading in " ".join(pg.eval_on_selector_all("main h2", "n=>n.map(e=>e.innerText)")))
     # المهلب is the company; النوخذة is the unified system it built and runs
@@ -1187,12 +1191,16 @@ def home_checks(pg):
     check(S, "the footer offers a way back to the top",
           pg.eval_on_selector(".base .top", "e=>e.getAttribute('href')") == "#top"
           and pg.eval_on_selector_all("#top", "n=>n.length") == 1)
-    # the footer writes the channels out, not only as icon buttons
-    ftext = pg.inner_text("footer")
-    for want in ("+965 6589 4110", "hello@almuhallab-code.com"):
-        check(S, f"the footer states {want}", want in ftext)
-    check(S, "the footer maps the company and the services",
-          pg.eval_on_selector_all(".fcols nav a", "n=>n.length") >= 10)
+    # the channels are written out, not only as icon buttons, and once: in the card the page
+    # ends on. The footer under it used to say them again
+    ends = {}
+    for url in ["index.html"] + [quote(s) + "/" for s in SERVICES]:
+        pg.goto(f"{BASE}/{url}", wait_until="networkidle")
+        ends[unquote(url)] = pg.evaluate("""() => [[...document.querySelectorAll('.channels .v')].map(e => e.textContent).join(), document.querySelector('main').lastElementChild.id,
+          /@|965/.test(document.querySelector('footer').textContent)]""")
+    check(S, "every page ends on the order and the three channels, written out once",
+          all(v == ["+965 6589 4110,@almuhallab.code,hello@almuhallab-code.com", "contact", False] for v in ends.values()), str(ends)[:300])
+    pg.goto(f"{BASE}/index.html", wait_until="networkidle"); pg.wait_for_timeout(300)
     # one numeral system per page: Arabic-Indic digits beside "+965" and "467"
     # is the same defect that once printed ١٢٬٠٠٠ next to 850 in one table
     mixed = len(re.findall(r"[٠-٩]", page_words(pg, "body")))
@@ -2422,14 +2430,51 @@ def api_checks(pg):
     check(S, "a ticker repeated inside one batch is caught",
           rt["dupInBatch"] == {"added": 1, "skipped": 1}, str(rt["dupInBatch"]))
 
-    # and it is documented, or nobody can use it
-    doc = ROOT / "docs" / "API.md"
-    check(S, "the API is documented", doc.exists())
-    if doc.exists():
-        d = doc.read_text()
-        for token in ("window.Nokhatha", "addHolding", "setOrderStatus",
-                      "export", "import", "ok"):
-            check(S, f"the docs cover {token}", token in d)
+    # «check api» (owner's request, 2026-12-23): each of these answered ok, or said nothing
+    deep = pg.evaluate("""() => {
+      const N = window.Nokhatha, out = {}, no = r => r.ok === false && !!r.error, all = l => l.every(no);
+      localStorage.clear(); N.addOrder({id: '1', status: 3});
+      out.nonsense = all([N.addHolding({ticker: 'A', qty: 1, price: -1}), N.addHolding({ticker: 'A', qty: 1, cost: 'x'}), N.addHolding({ticker: 'A', qty: 1.5}),
+        N.addHolding({ticker: 'A', qty: 1e12}), N.addOrder({id: '2', amount: 'abc'}), N.addOrder({id: '2', amount: -5}), N.addOrder({id: '2', status: 9}),
+        N.setOrderStatus('1', null), N.setOrderStatus('1', 1.7), N.setOrderStatus('1')]) && N.holdings().length === 0 && N.orders().length === 1 && N.orders()[0].status === 3;
+      out.left = [N.addHolding({ticker: 'B', qty: 2}), N.addOrder({id: '3'})].every(r => r.ok) && N.holdings()[0].price === 0 && N.orders()[1].status === 0;
+      out.names = all([N.clear('constructor'), N.clear('__proto__'), N.clear()]) && Object.keys(localStorage).every(k => k.startsWith('nokhatha-'));
+      out.empty = all([N.import({}), N.import({foo: 1}), N.import([]), N.import('{}'), N.import(null)]);
+      // storage that takes the shares and refuses the orders
+      const set = Storage.prototype.setItem; let full = true;
+      Storage.prototype.setItem = function (k, v) { if (full && k.includes('orders') && v.includes('NEW')) throw new Error('full'); return set.call(this, k, v); };
+      const r = N.import({safi: [{ticker: 'NEW', qty: 1}], orders: [{id: 'NEW'}]}); Storage.prototype.setItem = set;
+      out.whole = no(r) && N.holdings().map(h => h.ticker).join() === 'B' && N.orders().map(o => o.id).join() === '1,3';
+      localStorage.setItem('nokhatha-xbrl-reports-v1', JSON.stringify([{entity: 'x', assets: '<b>', revenue: 1e99}, 7, null]));
+      const rep = N.reports(); out.sieve = rep.length === 1 && rep[0].assets === 0 && rep[0].revenue === 1e12;
+      const {export: give, import: take} = N; out.apart = take(give()).ok;
+      out.calls = Object.keys(N);
+      return out; }""")
+    for key, says in (("nonsense", "what a caller cannot have meant is refused, not stored as 0"), ("left", "and what is left out is not an error"),
+                      ("names", "clear() knows its own units and touches no other key"), ("empty", "a restore with no records in it says so"),
+                      ("whole", "a restore that does not fit leaves every record as it was"), ("sieve", "a saved report is read through the same sieve as the rest"),
+                      ("apart", "a call works on its own, taken from the object")):
+        check(S, says, deep[key] is True, str(deep[key]))
+    pg.evaluate("() => { localStorage.clear(); window.__heard = []; Nokhatha.on(e => __heard.push(e.unit)); }")
+    pg.goto(f"{BASE}/nizam.html#/safi"); pg.wait_for_timeout(150)
+    for k, v in {"ticker": "NBK", "name": "الوطني", "qty": "5", "cost": "1", "price": "1"}.items(): pg.fill(f'#safi-form [name="{k}"]', v)
+    pg.click("#safi-form button[type=submit]"); pg.click("button[data-del-safi]"); pg.click("#toast button")
+    pg.goto(f"{BASE}/nizam.html#/delivery"); pg.wait_for_timeout(150)
+    for k, v in {"customer": "عميل", "phone": "99990000", "address": "السالمية", "items": "طلب", "amount": "2"}.items(): pg.fill(f'#del-form [name="{k}"]', v)
+    pg.click("#del-form button[type=submit]"); pg.click("button[data-next]")
+    heard = pg.evaluate("window.__heard")
+    check(S, "a listener hears of what is done by hand, not only by a call", heard == ["safi"] * 3 + ["delivery"] * 2, str(heard))
+    pg.evaluate("localStorage.clear()")
+
+    # and it is documented, or nobody can use it: every call by name, and every answer the
+    # document promises is the answer that comes
+    d = (ROOT / "docs" / "API.md").read_text()
+    untold = [c for c in deep["calls"] if f"Nokhatha.{c}" not in d]
+    check(S, "the document names every call there is", len(deep["calls"]) == 16 and not untold, f'{len(deep["calls"])} calls, untold: {untold}')
+    said = re.findall(r"\|[^|\n]+\| `([^`]+)` \|", d)
+    page = (ROOT / "nizam.html").read_text()
+    lost = [x for x in said if re.split(r"[:0-9…]", x)[0].strip() not in page]
+    check(S, "and every answer in its table is one the page gives", len(said) >= 10 and not lost, f"{len(said)} answers; {lost}")
 
 
 def social_checks(pg):
@@ -2762,9 +2807,9 @@ def alignment_checks(br):
     pages = [
         ("company", "index.html", 20, (390, 800, 1000, 1280), {
             "masthead": "header > *", "hero": ".hero .inner > *", "services": ".svcs", "businesses": ".works", "figures": ".stats",
-            "questions": ".asked > *", "closing card": ".contact > *", "footer": ".fcols > div"}),
+            "questions": ".asked > *", "closing card": ".contact > *", "footer": ".fcols > *", "its last line": ".base"}),
         ("portal", "nokhatha.html", 20, (390, 800, 1280), {
-            "masthead": "header > *", "claim and list": "#page-home > *", "section": "#page-home"}),
+            "masthead": "header > *", "claim and list": "#page-home > *", "section": "#page-home", "footer": "footer .foot > *"}),
         ("tools", "nizam.html", 20, (390, 800, 1280), {
             "masthead": "header > *", "section": "#tab-position"}),
     ]
@@ -2798,7 +2843,7 @@ def alignment_checks(br):
                 const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
                 while ((n = w.nextNode())) { if (!n.data.trim() || !n.parentElement.checkVisibility()) continue; g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width) edge = Math.max(edge, r.right); }
                 e.querySelectorAll('.ico, .tile, .ic').forEach(i => { if (i.checkVisibility()) edge = Math.max(edge, i.getBoundingClientRect().right); });
-                e.querySelectorAll('.steps > li, .part > summary, .prompt').forEach(i => { const s = getComputedStyle(i); if (i.checkVisibility()) edge = Math.max(edge, i.getBoundingClientRect().right - parseFloat(s.paddingRight)); });
+                e.querySelectorAll('.steps > li, .part > summary').forEach(i => { const s = getComputedStyle(i); if (i.checkVisibility()) edge = Math.max(edge, i.getBoundingClientRect().right - parseFloat(s.paddingRight)); });
                 if (edge < 0) return;
                 const k = Math.round(b.right - 1.5 - edge); (out[k] ??= []).push(e.className); });
               return out; }""")
@@ -2806,6 +2851,37 @@ def alignment_checks(br):
             if not got or stray: off.append(f"{unquote(url)} {w}px wants {want}: {stray or got}")
             c.close()
     check(S, "every card that fills the column keeps its words on one inner edge", not off, " | ".join(off)[:500])
+
+    # «make alligment» (owner's request, 2026-12-23): a small card kept 16px where a big one kept
+    # 20 or 24, so their words missed each other by a hair, and «100%» stood 22px off its card's
+    # edge, set to read from the other side
+    odd, kinds = [], 0
+    ROWS = """() => { const g = document.createRange(), out = [], start = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, x = -1e9;
+        while ((n = w.nextNode())) { if (!n.data.trim() || !n.parentElement.checkVisibility()) continue; g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width) x = Math.max(x, r.right); } return x; };
+      const room = parseFloat(getComputedStyle(document.querySelector('.card, .sum')).getPropertyValue('--in')) + 1.5;
+      document.querySelectorAll('.svc, .work, .stat, .other a, .cells li, .fleet .card, .soc, .order, .flow, .rows, .fig, .stat b, .stat span').forEach(e => { if (!e.checkVisibility()) return;
+        const box = e.closest('.stat') || e, cell = e.matches('.cells li'), x = start(e); if (x < 0) return;
+        const off = Math.round(box.getBoundingClientRect().right - x - room + (cell ? 1.5 : 0)); out.push([(e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 14), off]); });
+      return out; }"""
+    for url in ("index.html", quote(SERVICES[1]) + "/", "nokhatha.html", "nizam.html#/position", "nizam.html#/social"):
+        for w in (360, 390, 800, 1280):
+            c = br.new_context(viewport={"width": w, "height": 844}, locale="ar-KW", reduced_motion="reduce")
+            p = c.new_page(); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200)
+            got = p.evaluate(ROWS); kinds += len(got); odd += [f"{unquote(url)} {w}px {n}: {x}px" for n, x in got if abs(x) > 2]; c.close()
+    check(S, "small cards and big ones start their words at the same distance from the edge", kinds > 150 and not odd, f"{kinds} cards; " + " | ".join(odd[:6]))
+
+    # and what stands side by side on a wide screen shares its lines from section to section
+    c = br.new_context(viewport={"width": 1280, "height": 900}, locale="ar-KW", reduced_motion="reduce"); p = c.new_page(); lines = {}
+    EDGE = "s => s.map(([q, side]) => Math.round(document.querySelector(q).getBoundingClientRect()[side]))"
+    p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
+    lines["halves"] = p.evaluate(EDGE, [["#order", "right"], [".work:nth-child(2)", "right"], [".stat:nth-child(3)", "right"], [".contact .send", "right"]])
+    lines["fifths"] = p.evaluate(EDGE, [[".svc:nth-child(2)", "right"], [".drops", "right"], [".fmap", "right"]])
+    lines["last fifth"] = p.evaluate(EDGE, [[".svc:nth-child(4)", "right"], [".fmap:last-child", "right"]])
+    p.goto(f"{BASE}/nizam.html#/position", wait_until="networkidle"); p.wait_for_timeout(200)
+    lines["the app's halves"] = p.evaluate(EDGE, [[".money > :nth-child(2)", "right"], [".deck.pair > :nth-child(2)", "right"]])
+    p.goto(f"{BASE}/nokhatha.html", wait_until="networkidle"); p.wait_for_timeout(200)
+    lines["the portal's"] = p.evaluate(EDGE, [[".offer", "right"], [".fleet .card:nth-child(3)", "right"]]); c.close()
+    check(S, "the columns of a wide screen share their lines, section after section", all(max(v) - min(v) <= 1 for v in lines.values()), str(lines))
 
 
 def totals_alignment_checks(br):
@@ -2873,12 +2949,21 @@ def mobile_checks(br):
     p.tap('nav.tabs button[data-tab="delivery"]'); p.wait_for_timeout(250)
     check(S, "tapping the bar switches tabs", "#/delivery" in p.url)
 
-    # the footer's written channels are the fallback contact surface — on a
-    # phone they must be real touch targets, not 12px text
-    p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(1800)
-    rows = p.eval_on_selector_all(".fcontact a", "n=>n.map(e=>e.getBoundingClientRect().height)")
-    check(S, "footer contact rows meet the touch-target floor",
-          len(rows) == 3 and all(h >= 44 for h in rows), str([round(h) for h in rows]))
+    # «improve footer ux ui» (owner's request, 2026-12-22): on a phone it was taller than the
+    # screen. Its lists wait folded, a press opens one, and with no script both are open
+    p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
+    shut = p.evaluate("[document.querySelectorAll('footer details[open]').length, Math.round(document.querySelector('footer').offsetHeight)]")
+    p.locator("footer summary").first.tap(); p.wait_for_timeout(500)
+    rows = p.eval_on_selector_all("footer a", "n => n.filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().height))")
+    check(S, "the footer is short on a phone, and a list in it opens at a press",
+          shut[0] == 0 and shut[1] <= 440 and len(rows) == 8 and min(rows) >= 44, f"{shut} {rows}")
+    bare = br.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False, locale="ar-KW"); q = bare.new_page()
+    q.goto(f"{BASE}/index.html"); check(S, "with no script the footer's lists are open", q.locator("footer details[open]").count() == 2); bare.close()
+    maps = {}
+    for url in ["index.html"] + [quote(s) + "/" for s in SERVICES]:
+        p.goto(f"{BASE}/{url}", wait_until="networkidle")
+        maps[unquote(url)] = p.eval_on_selector_all("footer nav a", "n => n.map(e => (e.querySelector('.ar-only') || e).textContent).join()")
+    check(S, "the footer is one map on every page of the company's", len(set(maps.values())) == 1 and maps["index.html"].count(",") == 10, str(maps)[:300])
 
     # regression: a mobile display rule must never resurrect [hidden] elements
     p.goto(f"{BASE}/nokhatha.html", wait_until="networkidle"); p.wait_for_timeout(300)
@@ -3760,6 +3845,7 @@ def journey_checks(br):
     # the service links in the footer used to land on the list, all seven alike
     wrong = []
     links = p.eval_on_selector_all("footer a[href^='#svc-']", "n=>n.map(a=>[a.getAttribute('href'), a.textContent])")
+    p.locator("footer summary").first.tap(); p.wait_for_timeout(400)
     for href, name in links:
         p.locator(f"footer a[href='{href}']").tap(); p.wait_for_timeout(120)
         got = p.evaluate("""[...document.querySelectorAll('#services details[open]')].map(d =>

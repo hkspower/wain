@@ -106,9 +106,12 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
     :root {
-      /* Six sizes of text, and titles that grow with the screen. Alexandria's Arabic letters
-         are a seventh taller than most faces' at the same size, so 16px here is what 18 was */
+      /* Six sizes of text, and one for the name of a section or a screen, the same on every
+         page: a page's own first words are larger, a name in a card smaller. Alexandria's
+         Arabic letters are a seventh taller than most faces' at the same size, so 16px here
+         is what 18 was */
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
+      --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
       --lh-head: 1.5;      /* a heading, a label, a button: the letters are tall, and a line's dots hang to the next */
       --lh-text: 1.75;     /* a paragraph */
@@ -137,8 +140,8 @@
        letters, so a name in a list is 700 and a label 600 */
     h1, h2 { font-weight: 800; }
     h3 { font-weight: 700; }
-    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
-    h1 { line-height: 1.6; }      /* at this size the dots of a final ي stood on the word under them */
+    h1, h2, h3 { text-wrap: balance; }
+    h2, h3 { line-height: var(--lh-head); }      /* and 1.6 for an h1: at its size the dots of a final ي stood on the word under them */
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -221,7 +224,7 @@
       nav.site .wide { display: none; }
       main { padding-top: 24px; padding-bottom: 56px; }
     }
-    h2.title { font-size: clamp(32px, 4.4vw, 46px); margin: 0 0 20px; }
+    h2.title { font-size: var(--t-title); margin: 0 0 20px; }
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
@@ -287,10 +290,11 @@
     .status { --round: 999px; padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); background: var(--panel-2); }
-    footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
-    footer a { display: inline-block; padding: 6px 4px; }
-    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
+    footer { margin-top: auto; color: var(--muted); font-size: var(--t-small); background: var(--panel-2); }
+    footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom, 0px)); }
+    footer p { flex: 1 1 auto; margin: 0; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; }
     nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px max(var(--side), calc((100% - var(--col)) / 2)); background: var(--bg); border-bottom: 1px solid var(--viz-grid); }
     nav.tabs button { --round: 999px; --edge: transparent; --fill: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; color: var(--muted); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
     nav.tabs button.on { --edge: var(--tint-strong); --fill: var(--tint-strong); color: var(--on-bar); font-weight: 700; }
@@ -320,7 +324,7 @@
       .plus .sheet { position: absolute; inset-inline: var(--side); bottom: calc(100% + 40px); }
       .plus .sheet a { display: flex; align-items: center; gap: 12px; min-height: 72px; font-size: var(--t-lead); font-weight: 700; text-decoration: none; }
       body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
-      body:has(nav.tabs) footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) footer { display: none; }
       body:has(nav.tabs) #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     }
     .menu { display: none; }
@@ -371,8 +375,9 @@
       .quick a:hover { --edge: var(--text); }
     }
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
-    .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
-    .rows > li + li { border-top: 1px solid var(--viz-grid); }
+    .rows ul { margin: 0; padding: 0; list-style: none; }
+    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
+    .rows li + li, .rows .count + ul { border-top: 1px solid var(--viz-grid); }
     .rows .v { font-weight: 700; }
     .rows small { color: var(--muted); font-size: var(--t-small); }
     .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; }
@@ -412,15 +417,16 @@
       .tab:not(#tab-xbrl, #tab-social) > .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     }
     /* the total stands beside the records that make it, and stays in sight as they go by */
+    .money, #pos-lists { display: grid; gap: 12px; }
     @media (min-width: 900px) {
-      .money { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 40px; align-items: start; }
-      .money h2:first-child { margin-top: 0; }
+      .money { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
       .money > :first-child { position: sticky; top: 168px; }
     }
     /* a list says under its name what it comes to */
-    h2.count { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-    h2.count span { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
-    h2.count .pos { color: var(--good); } h2.count .neg { color: var(--danger); }
+    .rows .note { margin: 0; padding: 12px 0; border-top: 1px solid var(--viz-grid); }
+    .rows .count { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; padding: 16px 0 12px; font-size: var(--t-name); }
+    .count span { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
+    .count .pos { color: var(--good); } .count .neg { color: var(--danger); }
     td.up { color: var(--good); } td.down { color: var(--danger); }
     .sym { font-weight: 700; }
     input[name="ticker"] { text-transform: uppercase; }
@@ -575,15 +581,15 @@
     .ltr { direction: ltr; unicode-bidi: isolate; }
 
     /* the twelve covers as Instagram shows them, a press to keep each */
-    .covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .covers { display: grid; grid-template-columns: repeat(3, max-content); justify-content: space-between; gap: 20px 8px; margin: 12px 0 0; padding: 0; list-style: none; }
     .covers a { display: grid; justify-items: center; gap: 8px; color: var(--text); font-size: var(--t-cap); font-weight: 600; line-height: var(--lh-head); text-align: center; text-decoration: none; }
     .covers img { --round: 50%; display: block; width: 72px; height: 72px; }
-    @media (min-width: 641px) { .covers { grid-template-columns: repeat(6, 1fr); } }
+    @media (min-width: 641px) { .covers { grid-template-columns: repeat(6, max-content); } }
     #tab-social h3 { margin: 32px 0 0; font-size: var(--t-name); }
     /* cards side by side where there is room for two or three, one under another where not */
     .deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; margin-top: 20px; }
     /* the link between modules, stated rather than implied: what it is, where it goes, how much */
-    .deck.pair { margin-top: 56px; }
+    .deck.pair { margin-top: 12px; }
     .flow { padding: var(--in); }
     .flow h3 { margin: 0 0 12px; font-size: var(--t-name); }
     .flow .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--viz-grid); }
@@ -985,8 +991,8 @@
 
   <footer class="site">
     <div class="foot">
-      <p><span>المهلب كود — Almuhallab Code</span> <span>شركة برمجة وأنظمة</span> <span>صُنع في الكويت</span></p>
-      <p><a href="index.html">الموقع</a> <a href="nokhatha.html">نظام النوخذة</a></p>
+      <p>النوخذة، أحد أنظمة <a href="index.html">المهلب كود</a>. صُنع في الكويت.</p>
+      <nav aria-label="روابط أخرى"><a href="nokhatha.html">الرئيسية</a></nav>
     </div>
   </footer>
 
@@ -1223,14 +1229,14 @@
     var shares = h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 5);
     var more = function (n, tab, word) { return n > 5 ? '<p class="note"><a href="#/' + tab + '">' + word + " (" + n + ")</a></p>" : ""; };
     el("pos-lists").innerHTML =
-      (h.length ? '<h2 class="count">الأسهم <span class="' + tone(p.portfolio.pl) + '"><bdi dir="ltr" id="p-pl">' + signed(p.portfolio.pl) + '</bdi></span></h2><ul class="rows">' + shares.map(function (x) {
+      (h.length ? '<div class="rows"><h2 class="count">الأسهم <span class="' + tone(p.portfolio.pl) + '"><bdi dir="ltr" id="p-pl">' + signed(p.portfolio.pl) + '</bdi></span></h2><ul>' + shares.map(function (x) {
         return "<li><b>" + esc(x.name || x.ticker) + '</b><span class="v">' + kwd(x.value) + "</span><small>" + ar(x.qty, "سهم", "سهمان", "أسهم", "سهم واحد").replace(/^\d+/, function (n) { return Number(n).toLocaleString("en-US"); }) +
           '</small><small class="' + tone(x.pl) + '"><bdi dir="ltr">' + signed(x.pl) + "</bdi></small></li>";
-      }).join("") + "</ul>" + more(h.length, "safi", "كل الأسهم") : "") +
-      (p.delivery.total ? '<h2 class="count">طلبات قيد التنفيذ <span><b id="p-active">' + p.delivery.active + "</b> من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد") + "</span></h2>" +
-        (road.length ? '<ul class="rows">' + road.slice(0, 5).map(function (o) {
+      }).join("") + "</ul>" + more(h.length, "safi", "كل الأسهم") + "</div>" : "") +
+      (p.delivery.total ? '<div class="rows"><h2 class="count">طلبات قيد التنفيذ <span><b id="p-active">' + p.delivery.active + "</b> من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد") + "</span></h2>" +
+        (road.length ? '<ul>' + road.slice(0, 5).map(function (o) {
           return "<li><b>" + esc(o.customer) + '</b><span class="v">' + kwd(o.amount) + "</span><small>" + STATUSES[o.status] + "</small>" + seg(o.status) + "</li>";
-        }).join("") + "</ul>" + more(road.length, "delivery", "كل الطلبات") : '<p class="note">سُلّم كل ما عندك من طلبات.</p>') : "");
+        }).join("") + "</ul>" + more(road.length, "delivery", "كل الطلبات") : '<p class="note">سُلّم كل ما عندك من طلبات.</p>') + "</div>" : "");
 
     el("flow-lines").innerHTML = [
       ["قيمة المحفظة", "الاستثمارات المالية", kwd(p.nonCurrentAssets)],
@@ -1294,7 +1300,7 @@
     var i = list.findIndex(function (x) { return x.ticker === t; });
     if (i >= 0) list[i] = entry; else list.push(entry);
     if (!wr(K.safi, list)) { toast(STORAGE_FULL); return; }
-    f.reset(); renderAll();
+    f.reset(); fire("safi");
     toast(i >= 0 ? "تم تحديث " + t : "تمت إضافة " + t, "عرض", function () { show("safi-list"); });
   });
   el("safi-rows").addEventListener("click", function (e) {
@@ -1313,14 +1319,14 @@
     var at = Number(b.getAttribute("data-del-safi")), list = holdings(), gone = list.splice(at, 1)[0];
     if (!gone) return;
     if (!wr(K.safi, list)) { toast(STORAGE_FULL); return; }
-    renderAll();
+    fire("safi");
     toast("تم حذف " + gone.ticker, "تراجع", function () {
       /* put back where it was, unless the same share was added again meanwhile */
       var now = holdings();
       if (now.some(function (h) { return h.ticker === gone.ticker; })) return;
       now.splice(at, 0, gone);
       if (!wr(K.safi, now)) { toast(STORAGE_FULL); return; }
-      renderAll(); toast("رجع " + gone.ticker);
+      fire("safi"); toast("رجع " + gone.ticker);
     });
   });
   el("safi-export").addEventListener("click", function () {
@@ -1602,18 +1608,17 @@
                 assets: t.assets, equity: t.eq,
                 revenue: xnum("revenue"), profit: t.net,
                 filedAt: new Date().toISOString() });
-    if (!wr(K.reports, hist.slice(-200))) {
-      // the XML still downloads — the file is the deliverable — but the user
-      // must not be told it was filed away when it was not
-      toast(STORAGE_FULL);
-    }
+    var kept = wr(K.reports, hist.slice(-200));
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
     a.download = "xbrl-" + (xf.entity.value.trim().replace(/[^\w؀-ۿ-]+/g, "-").slice(0, 60) || "report") +
                  "-" + xf.period.value + "-" + xf.periodEnd.value + ".xml";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
-    renderXbrlHistory(); toast("تم توليد الملف وحفظ التقرير");
+    // the XML downloads either way, the file is the deliverable, but nobody is told it
+    // was filed away when it was not
+    if (kept) fire("reports");
+    toast(kept ? "تم توليد الملف وحفظ التقرير" : "نُزّل الملف، ولم يُحفظ التقرير. " + STORAGE_FULL);
   });
   function renderXbrlHistory() {
     var reps = rd(K.reports, []); if (!Array.isArray(reps)) reps = [];
@@ -1647,7 +1652,7 @@
     var list = orders(), o = list.filter(function (x) { return x.id === id; })[0]; if (!o) return false;
     change(o);
     if (!wr(K.orders, list)) { toast(STORAGE_FULL); return false; }
-    renderAll(); return true;
+    fire("delivery"); return true;
   }
   function renderDelivery() {
     var s = deliveryStats();
@@ -1704,7 +1709,7 @@
                 createdAt: new Date().toISOString() });
     if (!wr(K.orders, list)) { toast(STORAGE_FULL); return; }
     if (delFilter > 0) delFilter = -1;          // the new order must not land behind a filter
-    f.reset(); renderAll(); toast("تمت إضافة الطلب", "عرض", function () { show("del-log"); });
+    f.reset(); fire("delivery"); toast("تمت إضافة الطلب", "عرض", function () { show("del-log"); });
   });
   el("del-courier-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -1712,18 +1717,18 @@
     if (!valid(f)) return;
     cs.push({ name: f.cname.value.trim().slice(0, 80), phone: f.cphone.value.replace(/[^0-9+ ]/g, "").slice(0, 15) });
     if (!wr(K.couriers, cs)) { toast(STORAGE_FULL); return; }
-    f.reset(); renderAll(); toast("تمت إضافة المندوب");
+    f.reset(); fire("couriers"); toast("تمت إضافة المندوب");
   });
   el("del-couriers").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-del-courier]"); if (!b) return;
     var at = Number(b.getAttribute("data-del-courier")), cs = couriers(), gone = cs.splice(at, 1)[0];
     if (!gone) return;
     if (!wr(K.couriers, cs)) { toast(STORAGE_FULL); return; }
-    renderAll();
+    fire("couriers");
     toast("تم حذف " + gone.name, "تراجع", function () {
       var now = couriers(); now.splice(at, 0, gone);
       if (!wr(K.couriers, now)) { toast(STORAGE_FULL); return; }
-      renderAll(); toast("رجع " + gone.name);
+      fire("couriers"); toast("رجع " + gone.name);
     });
   });
   el("del-filters").addEventListener("click", function (e) {
@@ -1975,9 +1980,12 @@
      There is no server, and this does not add one. Everything runs in the
      visitor's own browser against their own storage, which is what lets the
      site keep saying the records never leave the device. */
-  var API_VERSION = "1.0.0";
+  var API_VERSION = "1.1.0";
   var listeners = [];
 
+  /* After every write that happened, whoever made it: the screens are drawn again, and
+     then each listener is told. A form used to draw the screens itself and tell nobody,
+     so a program that listened missed everything its user did by hand. */
   function fire(unit) {
     renderAll();
     for (var i = 0; i < listeners.length; i++) {
@@ -1995,6 +2003,16 @@
     return ok(list.length);
   }
 
+  /* A number as it was given, or null. What the caller cannot have meant is refused and
+     never bent into something that can be stored: a price of -1 was kept as 0, «abc» as 0,
+     an order of status 9 as a cancelled one, and each time the answer was ok. Left out is
+     not wrong: it is 0. */
+  function given(v, max) {
+    if (v === undefined || v === null || v === "") return 0;
+    var n = typeof v === "number" || typeof v === "string" ? Number(v) : NaN;
+    return n >= 0 && n <= max ? n : null;
+  }
+
   /* Validation lives apart from writing, so adding one record and importing
      two hundred can share it. The batch path builds the whole list in memory
      and writes once; before this, import() called addHolding per record, and
@@ -2004,16 +2022,13 @@
     h = h || {};
     var ticker = cleanTicker(h.ticker || "");
     if (!ticker) return fail("رمز السهم مطلوب");
-    // clamp() turns a negative or nonsense quantity into 0, which would be
-    // stored as a holding of no shares and reported as a success. Caught by
-    // testing: addHolding({ticker:'NBK', qty:-50}) answered ok. A quantity
-    // the caller cannot have meant is a caller error, not a zero.
-    var qty = Math.floor(clamp(h.qty, 1e9));
-    if (qty < 1) return fail("الكمية يجب أن تكون سهماً واحداً فأكثر");
+    var qty = given(h.qty, 1e9), cost = given(h.cost, 1e7), price = given(h.price, 1e7);
+    if (!qty || qty % 1) return fail("الكمية يجب أن تكون عدداً صحيحاً، سهماً واحداً فأكثر");
+    if (cost === null || price === null) return fail("التكلفة والسعر بالفلس: رقم من صفر فأكثر");
     if (existing.some(function (x) { return x.ticker === ticker; }))
       return fail("هذا الرمز مضاف بالفعل: " + ticker);
     return ok({ ticker: ticker, name: String(h.name || "").slice(0, 80),
-                qty: qty, cost: clamp(h.cost, 1e7), price: clamp(h.price, 1e7) });
+                qty: qty, cost: cost, price: price });
   }
 
   /* A date that survives a round trip. addOrder used to stamp every record
@@ -2027,20 +2042,23 @@
     return isFinite(t) ? new Date(t).toISOString() : fallback;
   }
 
+  var BAD_STATUS = "حالة غير معروفة — استعمل 0.." + (STATUSES.length - 1);
   function makeOrder(o, existing) {
     o = o || {};
     var id = String(o.id || "").slice(0, 12);
     if (!id) return fail("رقم الطلب مطلوب");
     if (existing.some(function (x) { return x.id === id; }))
       return fail("رقم الطلب مستعمل: " + id);
+    var amount = given(o.amount, 1e6), status = given(o.status, STATUSES.length - 1);
+    if (amount === null) return fail("المبلغ بالدينار: رقم من صفر فأكثر");
+    if (status === null || status % 1) return fail(BAD_STATUS);
     return ok({ id: id, customer: String(o.customer || "").slice(0, 80),
                 phone: String(o.phone || "").slice(0, 15),
                 address: String(o.address || "").slice(0, 160),
                 items: String(o.items || "").slice(0, 160),
-                amount: clamp(o.amount, 1e6),
+                amount: amount,
                 courier: String(o.courier || "").slice(0, 80),
-                status: Math.min(Math.max(Math.floor(Number(o.status) || 0), 0),
-                                 STATUSES.length - 1),
+                status: status,
                 createdAt: isoOr(new Date().toISOString(), o.createdAt) });
   }
 
@@ -2053,6 +2071,12 @@
              revenue: n(r.revenue), profit: n(r.profit), filedAt: isoOr(new Date().toISOString(), r.filedAt) };
   }
 
+  /* read through the same sieve as everything else: what is in storage can be written by hand */
+  function reports() {
+    var l = rd(K.reports, []);
+    return Array.isArray(l) ? l.map(makeReport).filter(Boolean) : [];
+  }
+
   window.Nokhatha = {
     version: API_VERSION,
 
@@ -2060,10 +2084,7 @@
     holdings: function () { return holdings(); },
     orders: function () { return orders(); },
     couriers: function () { return couriers(); },
-    reports: function () {
-      var l = rd(K.reports, []);
-      return Array.isArray(l) ? l : [];
-    },
+    reports: function () { return reports(); },
 
     /* the derived figures, from the one place they are defined */
     totals: function () { return position(); },
@@ -2090,9 +2111,9 @@
     },
     setOrderStatus: function (id, status) {
       var list = orders(), found = false;
-      var n = Math.floor(Number(status));
-      if (!isFinite(n) || n < 0 || n > STATUSES.length - 1)
-        return fail("حالة غير معروفة — استعمل 0.." + (STATUSES.length - 1));
+      // here nothing is not 0: a status left out moved the order back to its first stop
+      var n = status === undefined || status === null || status === "" ? null : given(status, STATUSES.length - 1);
+      if (n === null || n % 1) return fail(BAD_STATUS);
       list.forEach(function (x) {
         if (x.id === String(id).slice(0, 12)) { x.status = n; found = true; }
       });
@@ -2104,16 +2125,16 @@
     export: function () {
       return { version: API_VERSION, exportedAt: new Date().toISOString(),
                safi: holdings(), orders: orders(),
-               couriers: couriers(), reports: this.reports() };
+               couriers: couriers(), reports: reports() };
     },
     import: function (data, opts) {
       // Replaces by default. Merging two sets of records without being told
       // how to resolve a clash is a way to invent a third set, so a clash
       // keeps what is already stored and is counted rather than guessed at.
       if (!data || typeof data !== "object") return fail("بيانات غير صالحة");
-      var merge = !!(opts && opts.merge), added = 0, skipped = 0;
+      var merge = !!(opts && opts.merge), added = 0, skipped = 0, lists = [];
 
-      // Built in memory, written once per unit. Each record is validated
+      // Built in memory, written once per unit, and only when every list is ready. Each record is validated
       // against what is already accepted in this same batch, so a backup
       // holding the same ticker twice is caught rather than stored twice.
       if (Array.isArray(data.safi)) {
@@ -2122,7 +2143,7 @@
           var r = makeHolding(h, hs);
           if (r.ok) { hs.push(r.value); added++; } else { skipped++; }
         });
-        if (!wr(K.safi, hs)) return fail(STORAGE_FULL);
+        lists.push([K.safi, hs]);
       }
       if (Array.isArray(data.orders)) {
         var os = merge ? orders() : [];
@@ -2130,7 +2151,7 @@
           var r = makeOrder(o, os);
           if (r.ok) { os.push(r.value); added++; } else { skipped++; }
         });
-        if (!wr(K.orders, os)) return fail(STORAGE_FULL);
+        lists.push([K.orders, os]);
       }
       // export() has always written these two; import() read past them, so a
       // restored backup came back without its couriers and its filings and
@@ -2142,16 +2163,25 @@
           if (!name || cs.some(function (x) { return x.name === name; })) { skipped++; return; }
           cs.push({ name: name, phone: String(c.phone || "").slice(0, 15) }); added++;
         });
-        if (!wr(K.couriers, cs)) return fail(STORAGE_FULL);
+        lists.push([K.couriers, cs]);
       }
       if (Array.isArray(data.reports)) {
-        var rs = merge ? this.reports() : [];
+        var rs = merge ? reports() : [];
         data.reports.forEach(function (r) {
           var v = makeReport(r);
           if (!v || rs.some(function (x) { return x && x.filedAt === v.filedAt && x.crn === v.crn && x.periodEnd === v.periodEnd; })) { skipped++; return; }
           rs.push(v); added++;
         });
-        if (!wr(K.reports, rs.slice(-200))) return fail(STORAGE_FULL);
+        lists.push([K.reports, rs.slice(-200)]);
+      }
+      if (!lists.length) return fail("لا سجلات للنوخذة في هذه البيانات");
+      // All of them or none. The shares used to be replaced before the orders were found
+      // not to fit, so a restore that answered «failed» had already taken the old ones
+      var was = lists.map(function (w) { return rd(w[0], null); });
+      for (var i = 0; i < lists.length; i++) {
+        if (wr(lists[i][0], lists[i][1])) continue;
+        while (i--) { if (was[i] === null) localStorage.removeItem(lists[i][0]); else wr(lists[i][0], was[i]); }
+        return fail(STORAGE_FULL);
       }
       fire("all");
       return ok({ added: added, skipped: skipped });
@@ -2159,7 +2189,8 @@
     clear: function (unit) {
       var map = { safi: K.safi, delivery: K.orders,
                   couriers: K.couriers, reports: K.reports };
-      var k = map[unit];
+      // its own names only: «constructor» is on every object, and emptied a store by that name
+      var k = Object.prototype.hasOwnProperty.call(map, unit) && map[unit];
       if (!k) return fail("وحدة غير معروفة: " + unit);
       if (!wr(k, [])) return fail(STORAGE_FULL);
       fire(unit);

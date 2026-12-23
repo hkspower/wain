@@ -26,6 +26,12 @@ BASE = "https://www.almuhallab-code.com"
 WORDS = json.loads((ROOT / "design" / "service_pages.json").read_text(encoding="utf-8"))
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
 TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc-design"}
+# the footer's seven, in the first page's order: four have a page of their own, and the rest open there
+PAGE = {q["key"]: f'/{quote(q["slug"])}/' for q in WORDS}
+SERVED = [(PAGE["web"], ["تطوير المواقع", "Websites"]), (PAGE["mobile"], ["تطبيقات الجوال", "Mobile apps"]),
+          ("/#svc-software", ["برمجيات مخصّصة", "Custom software"]), (PAGE["ai"], ["حلول الذكاء الاصطناعي", "AI solutions"]),
+          (PAGE["design"], ["تصميم UI/UX", "UI/UX design"]), ("/#svc-cloud", ["الحلول السحابية", "Cloud solutions"]),
+          ("/#svc-games", ["تطوير الألعاب", "Game development"])]
 
 OWN = """
     /* two languages in one page; the button in the bar swaps them */
@@ -37,12 +43,9 @@ OWN = """
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .duo h1 { font-size: clamp(32px, 9vw, 44px); }
-    h2.section { font-size: clamp(26px, 7vw, 36px); }     /* these are sentences, and none is larger than the page's own title */
+    .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
-    .marks li { display: flex; align-items: center; gap: 6px; }
-    .marks .ic { --s: 18; }
+    .lead + .marks { margin-top: 16px; }
     #ask { margin-top: 24px; }
     @media (min-width: 641px) { #ask { display: inline-flex; padding-inline: 32px; } }
     /* what this service looks like, in one drawing (or one conversation) */
@@ -51,10 +54,9 @@ OWN = """
     @media (min-width: 900px) { .shot .scene { height: 340px; padding: 32px; stroke-width: 2.75px; } }
     /* what it covers: cells in one card, a hairline between them */
     .cells { --fill: var(--viz-grid); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
-    .cells li { padding: 20px 24px; background: var(--bg); }
+    .cells li { padding: 20px var(--in); background: var(--bg); }
     .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
     .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
-    @media (max-width: 640px) { .cells li { padding: 16px var(--in); } }
     @media (max-width: 899px) { .asked .section { margin-bottom: 24px; } }
     /* the four stages, in a card of their own */
     .steps.card { margin-top: 24px; padding: var(--in); }
@@ -65,17 +67,17 @@ OWN = """
     }
     /* the other services, as the pictures they are on the first page */
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
-    .other a { --pad: 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
+    .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
     .other .scene { grid-column: 1 / -1; height: 108px; }
-    .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--pad); line-height: var(--lh-head); }
-    .other .chev { --s: 18; margin-inline-end: var(--pad); color: var(--muted); }
+    .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--in); padding-inline-end: 8px; line-height: var(--lh-head); }
+    .other .chev { --s: 18; margin-inline-end: var(--in); color: var(--muted); }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) { .other a:hover { --edge: var(--text); } }
-    @media (max-width: 640px) { .other a:first-child { --pad: var(--in); grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
+    @media (max-width: 640px) { .other a:first-child { grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
     @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other .scene { height: 150px; } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     /* a conversation, as the agent would have it */
-    .chat { margin: 0; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+    .chat { margin: 0; padding: var(--in); display: flex; flex-direction: column; gap: 8px; }
     .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; line-height: var(--lh-head); }
     .chat figcaption small { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
     .chat p { margin: 0; max-width: 85%; padding: 8px 16px; line-height: var(--lh-text); border-radius: 20px; }
@@ -212,6 +214,7 @@ def body(p):
       </div>
     </section>
 
+{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>')}
     <section class="block contact" id="contact">
 {order}
       <div class="card list channels">
@@ -220,40 +223,34 @@ def body(p):
 {channel("mailto:hello@almuhallab-code.com", "mail", ["البريد", "Email"], "hello@almuhallab-code.com")}
       </div>
     </section>
-
-{section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>')}  </main>
+  </main>
   <footer>
     <div class="fcols">
       <div class="fbrand">
-        <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
-        <b class="name">{two(["المهلب كود", "Almuhallab Code"])}</b>
-        <p>{two(["شركة برمجة وأنظمة من الكويت. نبني المواقع وتطبيقات الجوال والبرمجيات المخصّصة وحلول الذكاء الاصطناعي.",
-                 "A software and systems company in Kuwait. We build websites, mobile apps, custom software and AI solutions."])}</p>
+        <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
+        <p>{two(["شركة برمجة وأنظمة في الكويت. نبني مشاريع عملائنا، ونشغّل مشاريعنا.",
+                 "A software and systems company in Kuwait. We build for our clients, and run projects of our own."])}</p>
       </div>
-      <div>
-        <b class="fh">{two(["الخدمات", "Services"])}</b>
-        <nav aria-label="الخدمات">
-{chr(10).join(f'          <a href="/{quote(q["slug"])}/">{two(q["crumb"])}</a>' for q in WORDS)}
+      <details class="drop fmap two" open>
+        <summary>{two(["الخدمات", "Services"])}{ic("chev", "chev")}</summary>
+        <nav aria-label="الخدمات · Services">
+{chr(10).join(f'          <a href="{href}">{two(name)}</a>' for href, name in SERVED)}
         </nav>
-      </div>
-      <div>
-        <b class="fh">{two(["الشركة", "Company"])}</b>
-        <nav aria-label="الشركة">
-          <a href="/#work">{two(["أعمالنا", "Work"])}</a>
-          <a href="/#process">{two(["طريقة العمل", "How we work"])}</a>
-          <a href="/#contact">{two(["تواصل معنا", "Contact us"])}</a>
+      </details>
+      <details class="drop fmap" open>
+        <summary>{two(["الشركة", "Company"])}{ic("chev", "chev")}</summary>
+        <nav aria-label="الشركة · Company">
+          <a href="/#work">{two(["أعمالنا", "Our businesses"])}</a>
+          <a href="/#process">{two(["كيف نعمل", "How we work"])}</a>
+          <a href="/#tech">{two(["التقنيات", "Technology"])}</a>
+          <a href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
         </nav>
-      </div>
-      <div>
-        <b class="fh">{two(["تواصل", "Contact"])}</b>
-        <div class="fcontact">
-          <a href="https://wa.me/96565894110">{ic("whatsapp")} <span class="v">+965 6589 4110</span></a>
-          <a href="mailto:hello@almuhallab-code.com">{ic("mail")} <span class="v">hello@almuhallab-code.com</span></a>
-          <a href="https://instagram.com/almuhallab.code">{ic("instagram")} <span class="v">@almuhallab.code</span></a>
-        </div>
-      </div>
+      </details>
     </div>
-    <div class="base"><span>© <span dir="ltr" id="year">2026</span> {two(["المهلب كود — جميع الحقوق محفوظة", "Almuhallab Code — All rights reserved"])}</span></div>
+    <div class="base">
+      <p><span>© <span dir="ltr" id="year">2026</span> {two(["المهلب كود", "Almuhallab Code"])}</span> <span class="wide">{two(["جميع الحقوق محفوظة", "All rights reserved"])}</span> <span>{two(["صُنع في الكويت", "Made in Kuwait"])}</span></p>
+      <a class="top" href="#top">{ic("chev")} {two(["إلى الأعلى", "Back to top"])}</a>
+    </div>
   </footer>'''
 
 
@@ -298,6 +295,10 @@ SCRIPT = """
     }
     addEventListener("scroll", bar, { passive: true }); addEventListener("resize", bar); bar();
     if (document.fonts) document.fonts.ready.then(bar);
+    /* the footer's lists: rows that open on a phone, open columns on anything wider */
+    var phone = matchMedia("(max-width: 640px)"), maps = document.querySelectorAll(".fmap");
+    function lists() { maps.forEach(function (d) { d.open = !phone.matches; d.firstElementChild.tabIndex = phone.matches ? 0 : -1; }); }
+    phone.addEventListener("change", lists); lists();
     var year = document.getElementById("year"), now = new Date().getFullYear();
     if (now > 2026) year.textContent = now;
     if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
@@ -411,7 +412,7 @@ def page(p):
   </style>
 {upgrade}
 </head>
-<body>
+<body id="top">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     {sprite}
   </svg>

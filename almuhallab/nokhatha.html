@@ -112,9 +112,12 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
     :root {
-      /* Six sizes of text, and titles that grow with the screen. Alexandria's Arabic letters
-         are a seventh taller than most faces' at the same size, so 16px here is what 18 was */
+      /* Six sizes of text, and one for the name of a section or a screen, the same on every
+         page: a page's own first words are larger, a name in a card smaller. Alexandria's
+         Arabic letters are a seventh taller than most faces' at the same size, so 16px here
+         is what 18 was */
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
+      --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
       --lh-head: 1.5;      /* a heading, a label, a button: the letters are tall, and a line's dots hang to the next */
       --lh-text: 1.75;     /* a paragraph */
@@ -143,8 +146,8 @@
        letters, so a name in a list is 700 and a label 600 */
     h1, h2 { font-weight: 800; }
     h3 { font-weight: 700; }
-    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
-    h1 { line-height: 1.6; }      /* at this size the dots of a final ي stood on the word under them */
+    h1, h2, h3 { text-wrap: balance; }
+    h2, h3 { line-height: var(--lh-head); }      /* and 1.6 for an h1: at its size the dots of a final ي stood on the word under them */
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -208,8 +211,9 @@
     .drops .body { padding-bottom: 24px; }
     .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
     @media (min-width: 900px) {
-      .asked { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 56px; align-items: start; }
-      .asked > :first-child { position: sticky; top: calc(102px + var(--top)); }
+      .asked { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
+      .asked > .drops { grid-column: span 3; }
+      .asked > :first-child { grid-column: span 2; position: sticky; top: calc(102px + var(--top)); padding-inline-end: 32px; }
     }
     body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sand-vivid); text-decoration-thickness: 2px; text-underline-offset: 5px; }
@@ -237,7 +241,7 @@
       nav.site .wide { display: none; }
       main { padding-top: 24px; padding-bottom: 56px; }
     }
-    h2.title { font-size: clamp(32px, 4.4vw, 46px); margin: 0 0 20px; }
+    h2.title { font-size: var(--t-title); margin: 0 0 20px; }
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
@@ -267,10 +271,11 @@
     .status, .plan-badge { --round: 999px; padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--tint-strong); color: var(--on-bar); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); background: var(--panel-2); }
-    footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
-    footer a { display: inline-block; padding: 6px 4px; }
-    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }
+    footer { margin-top: auto; color: var(--muted); font-size: var(--t-small); background: var(--panel-2); }
+    footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom, 0px)); }
+    footer p { flex: 1 1 auto; margin: 0; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; }
     .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px var(--in) 8px; color: var(--on-bar); text-decoration: none; }
     .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
     .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(160cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; }
@@ -278,8 +283,9 @@
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
     .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; }
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
-    .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
-    .rows > li + li { border-top: 1px solid var(--viz-grid); }
+    .rows ul { margin: 0; padding: 0; list-style: none; }
+    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
+    .rows li + li { border-top: 1px solid var(--viz-grid); }
     .rows small { color: var(--muted); font-size: var(--t-small); }
     .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; }
     .btn.end { display: flex; width: 100%; min-height: 60px; margin-top: 24px; font-size: var(--t-lead); }
@@ -312,11 +318,12 @@
     .hero h1 { margin: 0; font-size: clamp(36px, 11.4vw, 60px); }
     .hero h1 .en { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; margin-top: 8px;
       font-size: clamp(16px, 1.6vw, 20px); font-weight: 500; line-height: var(--lh-head); color: var(--muted); }
-    .hero .lead { max-width: 60ch; margin: 12px 0 0; color: var(--muted); font-size: var(--t-lead); line-height: var(--lh-text); }
+    .hero .lead { max-width: 60ch; margin: 16px 0 0; font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
+    #page-home h2 { font-size: var(--t-title); }
     .offer { padding-bottom: 20px; }
-    .offer .big { direction: rtl; font-size: clamp(40px, 12vw, 54px); }
+    .offer .big { direction: rtl; font-size: clamp(40px, 12vw, 54px); line-height: 1.6; }
     .offer .btn { width: 100%; min-height: 64px; margin-top: 8px; font-size: var(--t-name); --ring: var(--on-bar); }
-    .offer dl { margin-bottom: 8px; }
+    .offer dl { margin: 20px 0 8px; }
     /* the four tools, a press each */
     .fleet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .fleet .card { display: grid; align-content: start; gap: 4px; text-decoration: none; }
@@ -352,15 +359,17 @@
 
     @media (min-width: 641px) { .fleet { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (min-width: 900px) {
-      .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 56px; align-items: center; padding-top: 16px; }
+      /* two halves everywhere, and the words keep clear of the card beside them */
+      .hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; padding-top: 16px; }
+      .hero > :first-child, .split > :not(.auth, #plans) { padding-inline-end: 32px; }
       .hero h1 { font-size: clamp(46px, 5.3vw, 58px); }
       .offer { padding-block: 32px; }
       /* the other screens open the same way: their name and a word beside the form */
-      .split.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); grid-template-rows: auto auto 1fr; column-gap: 56px; align-items: start; }
+      .split.visible { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; column-gap: 12px; align-items: start; }
       .split > .auth, .split > #plans { grid-column: 2; grid-row: 1 / 4; }
       .split > .form-note { margin-top: 0; }
       /* who you are and what to keep in mind, beside today's figures */
-      #page-dashboard.visible { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); grid-template-rows: auto 1fr; column-gap: 56px; align-items: start; }
+      #page-dashboard.visible { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 12px; align-items: start; }
       #page-dashboard > #mcp-grid-dash { grid-column: 2; grid-row: 1 / 3; }
       #page-dashboard > .keep { margin-top: 0; }
     }
@@ -371,7 +380,7 @@
       color: var(--text); font-size: var(--t-small); font-weight: 700; }
     .pass button:focus-visible { outline: 2px solid var(--text); outline-offset: -5px; border-radius: 14px; }
 
-    .keep { margin-top: 24px; }
+    .keep { margin-top: 12px; }
     .offline-banner { display: flex; gap: 8px; align-items: flex-start; justify-content: center; background: var(--sand-vivid);
       padding: 12px var(--side); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-text); }
 
@@ -465,7 +474,7 @@
       <h2>الأدوات</h2>
       <div class="fleet" id="mcp-grid-home"></div>
       <div class="asked">
-        <h2>أسئلة</h2>
+        <h2>أسئلة عن النوخذة</h2>
         <div class="card drops">
           <details class="drop">
             <summary><h3>هل هو مجاني فعلاً؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -551,8 +560,8 @@
 
   <footer>
     <div class="foot">
-      <p><span>النوخذة&nbsp;— النظام الموحد</span> <span>أحد أنظمة <a href="index.html">المهلب كود&nbsp;— Almuhallab Code</a></span></p>
-      <p><a href="#/">الرئيسية</a> <a href="#/pricing">ما يشمله</a> <span>صُنع في الكويت</span> <a href="admin.html" style="color:var(--muted)">لوحة الإدارة</a></p>
+      <p>النوخذة، أحد أنظمة <a href="index.html">المهلب كود</a>. صُنع في الكويت.</p>
+      <nav aria-label="روابط أخرى"><a href="#/pricing">ما يشمله</a> <a href="admin.html">لوحة الإدارة</a></nav>
     </div>
   </footer>
 
@@ -576,7 +585,7 @@
          nothing to upgrade to. minPlan on a unit stays 0 for the same reason. */
       var PLANS = [
         { id: 0, name: "مجاني",
-          features: ["المركز المالي: أرقامك كلها في شاشة واحدة",
+          features: ["المركز المالي: كل أرقامك في شاشة",
                      "صافي: أسهمك بلا حد",
                      "التوصيل: طلبات ومناديب بلا حد",
                      "الميزانية السنوية وملف XBRL",
@@ -810,7 +819,7 @@
         document.getElementById("plans").innerHTML = PLANS.map(function (p) {
           var isCurrent = user && user.plan === p.id;
           var btn = isCurrent
-            ? '<button class="btn end" disabled>مفعّل لحسابك</button>'
+            ? '<a class="btn primary end" href="#/dashboard">افتح لوحة التحكم</a>'
             : '<button class="btn primary end" data-plan="' + p.id + '">ابدأ مجاناً</button>';
           return '<div class="card plan">' +
             '<ul>' + p.features.map(function (f) { return "<li>" + ic("check") + f + "</li>"; }).join("") + '</ul>' +

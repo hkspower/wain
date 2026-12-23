@@ -13,12 +13,12 @@
        1.5px: black round what is pressed, the clear grey of --border round a card. A shape
        asks for what it wants through the variables and never declares a border, a
        background or a radius of its own. */
-    nav.site a, .btn, .chip, .callfab, .base .top, .card, .tile, .fbrand .logo {
+    nav.site a, .btn, .chip, .callfab, .base .top, .card, .tile {
       --round: 14px; border-radius: var(--round); }
 nav.site a, .btn, .chip, .callfab, .base .top, .card {
       --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
       border: var(--line) solid var(--edge); background: var(--fill); }
-.card, .fbrand .logo { --round: 20px; }
+.card { --round: 20px; }
 /* One drawn icon family (design/icons.py). An icon takes the colour of the words it
        stands with and is given a size, --s; its line is 1.75px whatever that is: 42 over
        the size, on a grid of 24 */
@@ -38,14 +38,14 @@ nav.site a, .btn, .chip, .callfab, .base .top, .card {
 .drops h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
 .drops .body { padding-bottom: 24px; }
 .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
+.asked > .drops { grid-column: span 3; }
 .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
 .send .ic { --s: 24; }
 .tile .ic { --s: 22; }
+.marks .ic { --s: 16; }
 /* ═══════ what a visitor asks before they order ═══════ */
     .drops .body > dl + p { margin-top: 12px; }
 .callfab .ic { --s: 24; color: var(--sand-vivid); }
-.fcontact .ic { --s: 18; }
-.base .made .ic { --s: 18; }
 .base .top .ic { --s: 16; transform: rotate(90deg); }
 /* The fixed bar covers whatever an in-page link jumps to, so every anchor
        target keeps its own headroom. Without this, "خدماتنا" landed the heading

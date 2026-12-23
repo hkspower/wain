@@ -38,9 +38,12 @@ BASE = """    /* One family, Alexandria, for Arabic and English (the owner's cho
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
     :root {
-      /* Six sizes of text, and titles that grow with the screen. Alexandria's Arabic letters
-         are a seventh taller than most faces' at the same size, so 16px here is what 18 was */
+      /* Six sizes of text, and one for the name of a section or a screen, the same on every
+         page: a page's own first words are larger, a name in a card smaller. Alexandria's
+         Arabic letters are a seventh taller than most faces' at the same size, so 16px here
+         is what 18 was */
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
+      --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
       --lh-head: 1.5;      /* a heading, a label, a button: the letters are tall, and a line's dots hang to the next */
       --lh-text: 1.75;     /* a paragraph */
@@ -69,8 +72,8 @@ BASE = """    /* One family, Alexandria, for Arabic and English (the owner's cho
        letters, so a name in a list is 700 and a label 600 */
     h1, h2 { font-weight: 800; }
     h3 { font-weight: 700; }
-    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
-    h1 { line-height: 1.6; }      /* at this size the dots of a final ي stood on the word under them */
+    h1, h2, h3 { text-wrap: balance; }
+    h2, h3 { line-height: var(--lh-head); }      /* and 1.6 for an h1: at its size the dots of a final ي stood on the word under them */
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -141,8 +144,9 @@ DROP = """
     .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
     /* on a wide screen the section's name stands beside its rows, and stays */
     @media (min-width: 900px) {
-      .asked { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 56px; align-items: start; }
-      .asked > :first-child { position: sticky; top: calc(102px + var(--top)); }
+      .asked { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
+      .asked > .drops { grid-column: span 3; }
+      .asked > :first-child { grid-column: span 2; position: sticky; top: calc(102px + var(--top)); padding-inline-end: 32px; }
     }
 """
 
@@ -178,7 +182,7 @@ APP = """
     }
 
     /* ── words ── */
-    h2.title { font-size: clamp(32px, 4.4vw, 46px); margin: 0 0 20px; }
+    h2.title { font-size: var(--t-title); margin: 0 0 20px; }
     /* a screen's name, in both languages */
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
@@ -288,11 +292,14 @@ APP = """
       transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    footer { margin-top: auto; text-align: center; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); background: var(--panel-2); }
-    footer .foot { padding: 32px var(--side) calc(40px + env(safe-area-inset-bottom, 0px)); }
-    /* WCAG 2.2 target size: a 12px-tall link is below the 24px floor */
-    footer a { display: inline-block; padding: 6px 4px; }
-    footer p { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 20px; margin: 0; }   /* a piece wraps whole */
+    /* whose system this is, and the way back, on the page's own two edges. A tool on a phone
+       ends at its tabs like any app: the way back is in its menu */
+    footer { margin-top: auto; color: var(--muted); font-size: var(--t-small); background: var(--panel-2); }
+    footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto;
+      padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom, 0px)); }
+    footer p { flex: 1 1 auto; margin: 0; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
     /* ═══════ the tabs ═══════
        A pill each, the open one black with its icon in amber. On a phone they are the bar
@@ -327,7 +334,7 @@ APP = """
       .plus .sheet { position: absolute; inset-inline: var(--side); bottom: calc(100% + 40px); }
       .plus .sheet a { display: flex; align-items: center; gap: 12px; min-height: 72px; font-size: var(--t-lead); font-weight: 700; text-decoration: none; }
       body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
-      body:has(nav.tabs) footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+      body:has(nav.tabs) footer { display: none; }
       body:has(nav.tabs) #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     }
     /* the rest of a phone's links, behind one button in the bar */
@@ -386,10 +393,11 @@ APP = """
     .ico.press { background: var(--sand-vivid); color: var(--tint-strong); }
     @media (hover: hover) { .quick a:hover { --edge: var(--text); } }
 
-    /* a card of records: what it is and how much, then what stands behind them */
+    /* a card of records: its name and what they come to, then a row for each */
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
-    .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
-    .rows > li + li { border-top: 1px solid var(--viz-grid); }
+    .rows ul { margin: 0; padding: 0; list-style: none; }
+    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
+    .rows li + li, .rows .count + ul { border-top: 1px solid var(--viz-grid); }
     .rows .v { font-weight: 700; }
     .rows small { color: var(--muted); font-size: var(--t-small); }
     .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; }

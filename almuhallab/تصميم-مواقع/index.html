@@ -131,17 +131,19 @@
       --sans: "Alexandria", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); }
     a { color: var(--text); text-decoration: none; }
-    nav.site a, .btn, .card, .tile, .fbrand .logo { --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, .card { --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text); border: var(--line) solid var(--edge); background: var(--fill); }
-    nav.site a, .btn { --round: 999px; }
-    .card, .fbrand .logo { --round: 20px; }
+    nav.site a, .btn, .base .top, .card, .tile { --round: 14px; border-radius: var(--round); }
+    nav.site a, .btn, .base .top, .card { --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text); border: var(--line) solid var(--edge); background: var(--fill); }
+    nav.site a, .btn, .base .top { --round: 999px; }
+    .card { --round: 20px; }
     .tile { --round: 50%; }
+    .base .top:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     summary:focus-visible, .channel:focus-visible { outline: 3px solid var(--text); outline-offset: -5px; border-radius: 20px; }
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("/fonts/alexandria-arabic.woff2") format("woff2");
       unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("/fonts/alexandria-latin.woff2") format("woff2");
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     :root { --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
+      --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
       
       --lh-head: 1.5;      
       --lh-text: 1.75;     
@@ -162,8 +164,8 @@
     body { font-size: var(--t-body); line-height: 1.6; }
     h1, h2 { font-weight: 800; }
     h3 { font-weight: 700; }
-    h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
-    h1 { line-height: 1.6; }
+    h1, h2, h3 { text-wrap: balance; }
+    h2, h3 { line-height: var(--lh-head); }
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -207,8 +209,9 @@
     .drops .body { padding-bottom: 24px; }
     .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
     @media (min-width: 900px) {
-      .asked { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 56px; align-items: start; }
-      .asked > :first-child { position: sticky; top: calc(102px + var(--top)); }
+      .asked { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
+      .asked > .drops { grid-column: span 3; }
+      .asked > :first-child { grid-column: span 2; position: sticky; top: calc(102px + var(--top)); padding-inline-end: 32px; }
     }
     header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 24px; padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px; background: var(--tint-strong); transition: padding var(--fast) var(--ease); }
     .brand { justify-self: start; color: var(--on-bar); }
@@ -234,28 +237,31 @@
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-bar-bd); font-size: var(--t-small); }
     .btn.primary { position: relative; overflow: hidden; }
-    footer a:not(.top):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    footer a:not(.top):focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
     main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
     .hero { padding: 56px var(--side) 0; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
     .hero h1 { margin: 0; font-size: clamp(36px, 11.4vw, 60px); }
-    .hero .lead { margin: 16px 0 0; max-width: 60ch; color: var(--muted); font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
+    .hero .lead { margin: 16px 0 0; max-width: 60ch; font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
     .duo { display: grid; gap: 24px; }
     .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); padding: 24px var(--in) var(--in); color: var(--on-bar); }
     header, .term { -webkit-tap-highlight-color: transparent; }
-    .prompt { width: 1.1em; height: 1.1em; margin-inline-end: .3em; vertical-align: -.2em; fill: none; stroke: var(--sand-vivid); stroke-width: 2.8; }
+    .prompt { width: 1.1em; height: 1.1em; margin-inline: -.1em .3em; vertical-align: -.2em; fill: none; stroke: var(--sand-vivid); stroke-width: 2.8; }
     .cur { display: inline-block; width: .46em; height: 1em; margin-inline-start: .2em; vertical-align: -.14em; background: var(--sand-vivid); }
-    .send { display: flex; gap: 12px; min-height: 64px; font-size: var(--t-name); }
+    .send { display: flex; gap: 8px; min-height: 64px; padding-inline: 16px; font-size: var(--t-name); }
     .send .ic { --s: 24; }
     .term .send:focus-visible { outline-color: var(--on-bar); }
-    .note { margin: 12px 0 0; color: var(--on-bar-bd); font-size: var(--t-cap); text-align: center; text-wrap: balance; }
+    .note { margin: 12px 0 0; color: var(--on-bar-bd); font-size: var(--t-cap); }
     .block { padding-top: 80px; }
-    h2.section { font-size: clamp(32px, 4.6vw, 48px); margin: 0 0 6px; }
+    h2.section { font-size: var(--t-title); margin: 0 0 4px; }
     .sub { max-width: 60ch; color: var(--muted); margin: 0 0 24px; font-size: var(--t-lead); line-height: var(--lh-text); }
     .tile { width: 40px; height: 40px; background: var(--tint-strong); color: var(--sand-vivid); display: grid; place-items: center; flex: none; transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
     .tile .ic { --s: 22; }
     summary { cursor: pointer; list-style: none; }
     summary::-webkit-details-marker { display: none; }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-weight: 600; }
+    .marks li { display: flex; align-items: center; gap: 4px; }
+    .marks .ic { --s: 16; }
     .scene { display: block; width: 100%; height: 136px; padding: 12px; border-bottom: 1px solid var(--viz-grid); background: var(--panel-2); stroke: var(--text); fill: none; stroke-width: 1.75px; stroke-linecap: square; }
     .scene * { vector-effect: non-scaling-stroke; }
     .scene .soft { stroke: var(--border-input); }
@@ -285,37 +291,56 @@
       .list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 24px 0; }
       .list > * { padding: 0 var(--in); }
       .list > * + * { border-top: 0; border-inline-start: 1px solid var(--viz-grid); }
-      .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 56px; align-items: center; }
+      .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
+      .duo > :first-child { padding-inline-end: 32px; }
       .term { padding-block: 32px; }
-      .contact .term { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: center; }
+      .contact .term { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: center; }
       .contact .tip { margin-bottom: 0; }
     }
-    footer { background: var(--panel-2); color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
-    .fcols { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 56px var(--side) 40px; display: flex; flex-wrap: wrap; gap: 32px 24px; }
-    .fcols > div { flex: 1 1 180px; min-width: 0; }
-    .fcols .fbrand { flex: 1 1 288px; }
-    .fcols b.fh { display: block; color: var(--text); margin-bottom: 8px; }
-    .fcols nav a { display: block; color: var(--muted); padding: 4px 0; transition: color var(--fast) var(--ease); }
+    footer { background: var(--tint-strong); color: var(--on-bar-bd); font-size: var(--t-small); line-height: var(--lh-text); }
+    .fcols, .base { width: calc(100% - 2 * var(--side)); max-width: 1020px; margin: 0 auto; }
+    .fcols { display: grid; gap: 0 12px; padding-block: 40px 8px; }
+    .fbrand { padding-bottom: 24px; }
+    .fbrand .logo { display: block; width: 256px; height: auto; }
+    .fbrand p { margin: 16px 0 0; max-width: 34ch; }
+    .fmap summary { color: var(--on-bar); font-size: var(--t-body); font-weight: 700; line-height: var(--lh-head); }
+    .fmap nav { padding-bottom: 12px; }
+    .fmap a { display: flex; align-items: center; min-height: 36px; color: inherit; transition: color var(--fast) var(--ease); }
     @media (hover: hover) {
-      .fcols nav a:hover { color: var(--text); }
+      .fmap a:hover { color: var(--sand-vivid); }
     }
-    .fbrand .logo { display: block; box-sizing: content-box; width: 256px; height: auto; padding: 20px 16px; background: var(--tint-strong); }
-    .fbrand .name { display: block; margin-top: 12px; font-weight: 800; color: var(--text); font-size: var(--t-body); }
-    .fbrand p { margin: 8px 0 0; max-width: 34ch; }
-    .fcontact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 12px; }
-    .fcontact a { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); padding: 6px 0; min-height: 32px; transition: color var(--fast) var(--ease); }
-    .fcontact .ic { --s: 18; }
+    .fmap .chev { margin-inline-start: auto; color: inherit; }
+    @media (min-width: 641px) {
+      .fcols { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 56px 24px; }
+      .fbrand { grid-column: 1 / -1; padding-bottom: 32px; }
+      .fmap summary { pointer-events: none; margin-bottom: 8px; }
+      .fmap .chev { display: none; }
+      .fmap.two { grid-column: span 2; }
+      .fmap.two nav { display: grid; grid-auto-flow: column; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+    }
+    @media (min-width: 901px) {
+      .fcols { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .fbrand { grid-column: span 2; }
+    }
+    @media (min-width: 641px) and (max-width: 900px) {
+      .fbrand { display: flex; align-items: center; gap: 32px; }
+      .fbrand p { margin: 0; }
+    }
+    .base { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--ord-4); padding: 16px 0 calc(20px + env(safe-area-inset-bottom, 0px)); }
+    .base p { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; }
+    .base .top { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 8px 20px; --edge: var(--on-bar-bd); --fill: transparent; --ring: var(--sand-vivid); color: var(--on-bar); font-weight: 700; }
     @media (hover: hover) {
-      .fcontact a:hover { color: var(--text); }
+      .base .top:hover { --edge: var(--sand-vivid); color: var(--sand-vivid); }
     }
-    .fcontact .v { direction: ltr; unicode-bidi: isolate; }
-    .base { border-top: 1px solid var(--border); padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+    .base .top .ic { --s: 16; transform: rotate(90deg); }
     @media (pointer: coarse) {
-      .fcols nav a { padding: 12px 0; }
-      .fcontact a { min-height: 44px; }
+      .fmap a { min-height: 44px; }
     }
     :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
+    @media (max-width: 899px) {
+      .lead.wide { display: none; }
+    }
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
@@ -330,10 +355,10 @@
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
       .hero { padding-top: 32px; }
-      .fcols { gap: 32px 16px; padding-block: 40px 32px; }
-      .fcols > div { flex: 1 1 calc(50% - 16px); }
-      .fcols .fbrand { flex: 1 1 100%; }
-      .base { flex-direction: column; gap: 4px; text-align: center; }
+      .fbrand .logo { width: 192px; }
+      .fmap { border-top: 1px solid var(--ord-4); }
+      .fmap summary { min-height: 60px; }
+      .base .wide { display: none; }
       :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 900px) {
@@ -350,16 +375,21 @@
     @media (max-width: 380px) {
       .bar-actions .btn { padding-inline: 16px; }
     }
-    @media (max-width: 374px) {
+    @media (max-width: 389px) {
       .send { font-size: var(--t-lead); }
+    }
+    @media (max-width: 374px) {
       .channel .chev { display: none; }
+    }
+    @media (max-width: 339px) {
+      .send { font-size: var(--t-body); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
       html { scroll-behavior: auto; }
     }
     @media print {
-      header, .term { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      header, .term, footer { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) {
@@ -371,14 +401,11 @@
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .duo h1 { font-size: clamp(32px, 9vw, 44px); }
-    h2.section { font-size: clamp(26px, 7vw, 36px); }
+    .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     @media (max-width: 640px) {
       .dash { display: block; height: 0; overflow: hidden; }
     }
-    .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
-    .marks li { display: flex; align-items: center; gap: 6px; }
-    .marks .ic { --s: 18; }
+    .lead + .marks { margin-top: 16px; }
     #ask { margin-top: 24px; }
     @media (min-width: 641px) {
       #ask { display: inline-flex; padding-inline: 32px; }
@@ -389,12 +416,9 @@
       .shot .scene { height: 340px; padding: 32px; stroke-width: 2.75px; }
     }
     .cells { --fill: var(--viz-grid); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
-    .cells li { padding: 20px 24px; background: var(--bg); }
+    .cells li { padding: 20px var(--in); background: var(--bg); }
     .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
     .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
-    @media (max-width: 640px) {
-      .cells li { padding: 16px var(--in); }
-    }
     @media (max-width: 899px) {
       .asked .section { margin-bottom: 24px; }
     }
@@ -407,16 +431,16 @@
       .steps.card > li { flex-direction: column; gap: 8px; }
     }
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
-    .other a { --pad: 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
+    .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
     .other .scene { grid-column: 1 / -1; height: 108px; }
-    .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--pad); line-height: var(--lh-head); }
-    .other .chev { --s: 18; margin-inline-end: var(--pad); color: var(--muted); }
+    .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--in); padding-inline-end: 8px; line-height: var(--lh-head); }
+    .other .chev { --s: 18; margin-inline-end: var(--in); color: var(--muted); }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) {
       .other a:hover { --edge: var(--text); }
     }
     @media (max-width: 640px) {
-      .other a:first-child { --pad: var(--in); grid-column: 1 / -1; }
+      .other a:first-child { grid-column: 1 / -1; }
       .other a:first-child .scene { height: 176px; }
     }
     @media (min-width: 641px) {
@@ -441,7 +465,7 @@
   })();
 </script>
 </head>
-<body>
+<body id="top">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -549,28 +573,10 @@
       </div>
     </section>
 
-    <section class="block contact" id="contact">
-      <div class="card term">
-        <div>
-          <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg><span class="ar-only">جاهز لموقع يشبهك؟</span><span class="en-only" lang="en">Ready for a site that fits you?</span>&#8288;<i class="cur"></i></h2>
-          <p class="tip"><span class="ar-only">ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
-        </div>
-        <div>
-          <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D9%85%D9%88%D9%82%D8%B9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
-          <p class="note"><span class="ar-only">تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.</span><span class="en-only" lang="en">Opens the chat with a message ready. Edit it before you send.</span></p>
-        </div>
-      </div>
-      <div class="card list channels">
-        <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D9%85%D9%88%D9%82%D8%B9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span class="t"><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="channel" href="https://instagram.com/almuhallab.code"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span><span class="t"><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="channel" href="mailto:hello@almuhallab-code.com"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="t"><b><span class="ar-only">البريد</span><span class="en-only" lang="en">Email</span></b><span class="v">hello@almuhallab-code.com</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-      </div>
-    </section>
-
     <section class="block">
       <h2 class="section"><span class="ar-only">خدمات ثانية</span><span class="en-only" lang="en">Other services</span></h2>
       <div class="other">
-        <a class="card" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+        <a class="card" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><svg class="scene" viewBox="40 2 212 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
             <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
             <path class="soft" d="M110 18h20"/>
             <rect class="bar" x="102" y="34" width="36" height="7" rx="1"/>
@@ -581,7 +587,7 @@
             <path class="soft" d="M172 72h28"/>
           </svg>
           <span class="nm"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
+        <a class="card" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><svg class="scene" viewBox="4 2 212 112" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
             <circle cx="120" cy="58" r="20"/>
             <path fill="currentColor" stroke="none" d="M120 47l3.2 7.8 7.8 3.2-7.8 3.2-3.2 7.8-3.2-7.8-7.8-3.2 7.8-3.2z"/>
             <path class="soft wire2" d="M186 30h-40l-14 14"/>
@@ -603,41 +609,57 @@
           <span class="nm"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
       </div>
     </section>
+
+    <section class="block contact" id="contact">
+      <div class="card term">
+        <div>
+          <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg><span class="ar-only">جاهز لموقع يشبهك؟</span><span class="en-only" lang="en">Ready for a site that fits you?</span>&#8288;<i class="cur"></i></h2>
+          <p class="tip"><span class="ar-only">ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
+        </div>
+        <div>
+          <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D9%85%D9%88%D9%82%D8%B9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
+          <p class="note"><span class="ar-only">تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.</span><span class="en-only" lang="en">Opens the chat with a message ready. Edit it before you send.</span></p>
+        </div>
+      </div>
+      <div class="card list channels">
+        <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D9%85%D9%88%D9%82%D8%B9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span class="t"><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a class="channel" href="https://instagram.com/almuhallab.code"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span><span class="t"><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a class="channel" href="mailto:hello@almuhallab-code.com"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="t"><b><span class="ar-only">البريد</span><span class="en-only" lang="en">Email</span></b><span class="v">hello@almuhallab-code.com</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
+      </div>
+    </section>
   </main>
   <footer>
     <div class="fcols">
       <div class="fbrand">
-        <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="Almuhallab Code — Software &amp; Systems" />
-        <b class="name"><span class="ar-only">المهلب كود</span><span class="en-only" lang="en">Almuhallab Code</span></b>
-        <p><span class="ar-only">شركة برمجة وأنظمة من الكويت. نبني المواقع وتطبيقات الجوال والبرمجيات المخصّصة وحلول الذكاء الاصطناعي.</span><span class="en-only" lang="en">A software and systems company in Kuwait. We build websites, mobile apps, custom software and AI solutions.</span></p>
+        <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
+        <p><span class="ar-only">شركة برمجة وأنظمة في الكويت. نبني مشاريع عملائنا، ونشغّل مشاريعنا.</span><span class="en-only" lang="en">A software and systems company in Kuwait. We build for our clients, and run projects of our own.</span></p>
       </div>
-      <div>
-        <b class="fh"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></b>
-        <nav aria-label="الخدمات">
-          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></a>
+      <details class="drop fmap two" open>
+        <summary><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <nav aria-label="الخدمات · Services">
+          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Websites</span></a>
           <a href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></a>
-          <a href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></a>
-          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></a>
+          <a href="/#svc-software"><span class="ar-only">برمجيات مخصّصة</span><span class="en-only" lang="en">Custom software</span></a>
+          <a href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><span class="ar-only">حلول الذكاء الاصطناعي</span><span class="en-only" lang="en">AI solutions</span></a>
+          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="ar-only">تصميم UI/UX</span><span class="en-only" lang="en">UI/UX design</span></a>
+          <a href="/#svc-cloud"><span class="ar-only">الحلول السحابية</span><span class="en-only" lang="en">Cloud solutions</span></a>
+          <a href="/#svc-games"><span class="ar-only">تطوير الألعاب</span><span class="en-only" lang="en">Game development</span></a>
         </nav>
-      </div>
-      <div>
-        <b class="fh"><span class="ar-only">الشركة</span><span class="en-only" lang="en">Company</span></b>
-        <nav aria-label="الشركة">
-          <a href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Work</span></a>
-          <a href="/#process"><span class="ar-only">طريقة العمل</span><span class="en-only" lang="en">How we work</span></a>
-          <a href="/#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
+      </details>
+      <details class="drop fmap" open>
+        <summary><span class="ar-only">الشركة</span><span class="en-only" lang="en">Company</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <nav aria-label="الشركة · Company">
+          <a href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Our businesses</span></a>
+          <a href="/#process"><span class="ar-only">كيف نعمل</span><span class="en-only" lang="en">How we work</span></a>
+          <a href="/#tech"><span class="ar-only">التقنيات</span><span class="en-only" lang="en">Technology</span></a>
+          <a href="#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
         </nav>
-      </div>
-      <div>
-        <b class="fh"><span class="ar-only">تواصل</span><span class="en-only" lang="en">Contact</span></b>
-        <div class="fcontact">
-          <a href="https://wa.me/96565894110"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="v">+965 6589 4110</span></a>
-          <a href="mailto:hello@almuhallab-code.com"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg> <span class="v">hello@almuhallab-code.com</span></a>
-          <a href="https://instagram.com/almuhallab.code"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg> <span class="v">@almuhallab.code</span></a>
-        </div>
-      </div>
+      </details>
     </div>
-    <div class="base"><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود — جميع الحقوق محفوظة</span><span class="en-only" lang="en">Almuhallab Code — All rights reserved</span></span></div>
+    <div class="base">
+      <p><span>© <span dir="ltr" id="year">2026</span> <span class="ar-only">المهلب كود</span><span class="en-only" lang="en">Almuhallab Code</span></span> <span class="wide"><span class="ar-only">جميع الحقوق محفوظة</span><span class="en-only" lang="en">All rights reserved</span></span> <span><span class="ar-only">صُنع في الكويت</span><span class="en-only" lang="en">Made in Kuwait</span></span></p>
+      <a class="top" href="#top"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg> <span class="ar-only">إلى الأعلى</span><span class="en-only" lang="en">Back to top</span></a>
+    </div>
   </footer>
   <script>
   (function () {
@@ -680,6 +702,10 @@
     }
     addEventListener("scroll", bar, { passive: true }); addEventListener("resize", bar); bar();
     if (document.fonts) document.fonts.ready.then(bar);
+    /* the footer's lists: rows that open on a phone, open columns on anything wider */
+    var phone = matchMedia("(max-width: 640px)"), maps = document.querySelectorAll(".fmap");
+    function lists() { maps.forEach(function (d) { d.open = !phone.matches; d.firstElementChild.tabIndex = phone.matches ? 0 : -1; }); }
+    phone.addEventListener("change", lists); lists();
     var year = document.getElementById("year"), now = new Date().getFullYear();
     if (now > 2026) year.textContent = now;
     if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
