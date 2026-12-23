@@ -268,9 +268,15 @@ export default function Navbar() {
 
   // PRODUCT PAGE UX 1213: on a product page the announcement bar, the logo row and the menu are hidden. The page keeps one
   // slim bar: a way back to the shop, and the bag (the buy controls stay on the page itself).
+  //
+  // IT CARRIES THE HEADER'S REF. React keeps the same <header> element when the shop's header turns into this bar, so a
+  // header that was slid away when a card was tapped (a phone, scrolled down the grid) kept its 0.3s slide: without
+  // the ref the page switch above could not switch that slide off, and the bar came down from above the screen while
+  // the product page was already there (the app-feel suite's "header is showing when the new page is captured"
+  // failed at 390px for exactly this).
   if (pathname.startsWith('/product/')) {
     return (
-      <header className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">
+      <header ref={headerRef} className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">
         {/* The gutter is on the inner row: index.css sets the side padding of a header's direct child, and the arrow stood on the screen's edge. */}
         <div className="mx-auto max-w-page">
           <div className="flex items-center justify-between gap-4 px-4 py-2" data-top-row>

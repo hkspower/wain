@@ -497,6 +497,10 @@ try {
         await page.waitForSelector('form button[type=submit]', { timeout: 60_000 })
       }
       await page.check(`input[name=paymethod][value=${method}]`)
+      // The button is pressed once the total is on the page, as a person presses it. (SHOP FRONT 1223: a press that
+      // comes before the server's total has been drawn shows the total and asks for a second press; it places no order
+      // at a figure nobody has seen. A script is fast enough to press in that moment.)
+      await page.waitForFunction(() => { const s = document.querySelector('[data-checkout-sums]'); return !!s && s.getAttribute('aria-busy') !== 'true' && /\d/.test(s.querySelector('[data-checkout-total]')?.textContent ?? '') }, null, { timeout: 30_000 })
       await page.locator('form button[type=submit]:visible').first().click()
       for (let i = 0; i < 100 && srv.orders.length === 0; i++) await page.waitForTimeout(100)
       const out = { order: srv.orders[0] ?? null, discounts: srv.discounts, to: await page.evaluate(() => location.href).catch(() => '') }
@@ -518,8 +522,13 @@ try {
       is(!!a.order && !!b.order, `F1 ${label}: an order was sent by both builds`)
       is(JSON.stringify(norm(a.order)) === JSON.stringify(norm(b.order)), `F2 ${label}: the order body is identical to the build without the message's`, JSON.stringify(norm(a.order)).slice(0, 160))
       is(JSON.stringify(a.discounts) === JSON.stringify(b.discounts), `F3 ${label}: so are the discount checks it made`)
-      const priced = keys(a.order).filter((k) => /price|amount|total|subtotal|fee/i.test(k))
-      is(priced.length === 0, `F4 ${label}: the order carries no price, amount or total (the server decides every number)`, priced.join(','))
+      // The one figure an order carries is expected_total_fils: the total the SERVER quoted and the shopper was shown,
+      // sent back so the server can refuse (quote_changed) instead of charging another. It is compared, never charged.
+      // (SHOP FRONT 1223: it is sent with every order now. This fake's quote has no total_fils, and the checkout used
+      // to send the figure only when the quote carried that field, so this check never met it.)
+      const priced = keys(a.order).filter((k) => /price|amount|total|subtotal|fee/i.test(k) && k !== 'expected_total_fils')
+      const quoted = (opts.coupon ? 10 * a.order.items.reduce((n, i) => n + (i.qty ?? 1), 0) + 1 - 2 : 10 * a.order.items.reduce((n, i) => n + (i.qty ?? 1), 0) + 1) * 1000
+      is(priced.length === 0 && a.order.expected_total_fils === quoted, `F4 ${label}: the order names no price, amount or total of its own: only the total the server quoted, for the server to compare (${a.order.expected_total_fils})`, `${priced.join(',')} expected ${quoted}`)
     }
   }
 

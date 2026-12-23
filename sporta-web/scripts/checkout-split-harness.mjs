@@ -195,9 +195,12 @@ export async function serveSite(dist, { csp = false } = {}) {
         discounts.push(body)
         const subtotal = (body.items ?? []).reduce((s, i) => s + 10 * (i.qty ?? 1), 0)
         const code = String(body.code ?? '').toUpperCase()
-        if (code === '') return json(res, 200, { subtotal, delivery: 1, total: subtotal + 1, applied: [] }, 'POST', req.url)
+        // The answer has the real route's sums (api.php, r=discount): subtotal, discount, delivery, total. The checkout
+        // draws a total only when they add up (SHOP FRONT 1223: subtotal - discount + delivery = total), and without
+        // one it places no order: the coupon case here used to answer a total with no `discount` to account for it.
+        if (code === '') return json(res, 200, { subtotal, discount: 0, delivery: 1, total: subtotal + 1, applied: [] }, 'POST', req.url)
         if (code === 'SAVE10') {
-          return json(res, 200, { subtotal, delivery: 1, total: subtotal + 1 - 2, applied: [{ label: 'SAVE10', amount: 2 }] }, 'POST', req.url)
+          return json(res, 200, { subtotal, discount: 2, delivery: 1, total: subtotal + 1 - 2, applied: [{ label: 'SAVE10', code: 'SAVE10', amount: 2 }] }, 'POST', req.url)
         }
         return json(res, 400, { error: 'discount_unknown' }, 'POST', req.url)
       }

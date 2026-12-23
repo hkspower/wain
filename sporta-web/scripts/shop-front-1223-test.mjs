@@ -15,7 +15,7 @@
 //                  the bag button says how many pieces it holds; a hidden header comes back the moment something in it
 //                  is focused, and the page does not jump; a header that holds the focus is not slid away; the line
 //                  switched on or off since the last visit waits for the next page; the product page's bar is Back (to
-//                  the listing the shopper came from) and the bag.
+//                  the listing the shopper came from) and the bag, and it is in its place from its first frame.
 // PROMOTIONS       a sale is drawn one way (the price, the old price struck through, "-20%") beside the price and never
 //                  on the photograph; the product page says what is saved; the bag, the drawer and both checkouts show
 //                  the SERVER's figures (subtotal, each discount, delivery, total) and what is left for free delivery;
@@ -32,7 +32,7 @@
 //                  shop's own, read on this page load, never a number in the source or in the browser's memory.
 // NOTHING MOVES    the rows of a summary keep their places while an answer is on its way (and on the next visit to the
 //                  same bag); the free-delivery line keeps its room on a first visit; the bag line's size row is there
-//                  from the first paint.
+//                  from the first paint; with "reduce motion" on, a place holder does not pulse and the bar does not slide.
 // ICONS            the shop's drawings are the masters (brand/iconset); every icon is one of the scale's sizes and
 //                  square, in the weight of its size; the arrows, the truck and the return point the other way in Arabic
 //                  and nothing flips them twice; an icon-only control has a name and is 44px to a finger; the bin removes
@@ -432,6 +432,32 @@ try {
       is(/^\/shop\?category=men/.test(href), 'the product page\'s Back returns to the listing the shopper came from', href)
     }
     inBuild('bar', { file: '/src/components/Navbar.jsx', from: 'lastShop.current = `${pathname}${search}`', to: "lastShop.current = '/shop'" }, 'Back forgets the listing', async () => /^\/shop\?category=men/.test(await wayBack()))
+    // The slim bar is in its place from the first frame of the product page. A phone that had scrolled down the grid
+    // (header slid away) saw it come down from above the screen while the product page was already there.
+    const slimArrives = async () => {
+      const s = await open('/shop', 390, 'en')
+      await s.page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' })); await s.page.waitForTimeout(400)
+      const hidden = await s.page.evaluate(() => document.querySelector('.app-header').classList.contains('is-hidden'))
+      // every frame from the tap on: where the bar's top edge is, once it is the product page's bar
+      await s.page.evaluate(() => {
+        window.__tops = []
+        const tick = () => { const h = document.querySelector('.app-header'); if (h && h.querySelector('.tb-back')) window.__tops.push(Math.round(h.getBoundingClientRect().top)); if (window.__tops.length < 24) requestAnimationFrame(tick) }
+        requestAnimationFrame(tick)
+        // (a card that is on the screen, pressed from inside the page: nothing scrolls first)
+        const a = [...document.querySelectorAll('main article a[href^="/product/"]')].find((x) => { const r = x.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 20 })
+        a.click()
+      })
+      await s.page.waitForURL(/\/product\//, { timeout: 8000 }).catch(() => {})
+      await s.page.waitForTimeout(900)
+      const tops = await s.page.evaluate(() => window.__tops)
+      await s.close(); return { hidden, tops }
+    }
+    const inPlaceAtOnce = (r) => r.hidden && r.tops.length >= 6 && r.tops.every((y) => y === 0)
+    {
+      const r = await slimArrives()
+      is(inPlaceAtOnce(r), 'the product page\'s bar is in its place from its first frame, also when the header was slid away as the card was tapped', JSON.stringify({ hidden: r.hidden, tops: r.tops.slice(0, 10) }))
+    }
+    inBuild('bar', { file: '/src/components/Navbar.jsx', from: '<header ref={headerRef} className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">', to: '<header className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">' }, 'the product page\'s bar slides in from above the screen', async () => inPlaceAtOnce(await slimArrives()))
   })
 
   // =====================================================================================================
@@ -772,13 +798,31 @@ try {
     }
     const honest = ({ m, l }) => m.label === TR.en.cart.subtotal && m.delivery === TR.en.promo.atCheckout && m.discounts.length === 0 && m.saved === null && m.free !== 'reached' && m.free !== 'left' && !m.busy && near(num(m.total), l.lineTotals.reduce((n, t) => n + num(t), 0), 0.001)
     const WRONG = JSON.stringify({ subtotal: 56, discount: 5, delivery: 0, total: 99, applied: [] })
-    for (const [what, how] of [['is down', 'down'], ['cannot be reached', 'offline'], ['answers something that is not a quote', '{"subtotal":"x"}'], ['answers sums that do not add up', WRONG]]) {
+    // (the order is told the total in fils: an answer whose fils are not the total it draws would be confirmed at one
+    // figure and shown at another)
+    const MISFILS = JSON.stringify({ subtotal: 56, discount: 5, delivery: 0, total: 51, total_fils: 99000, applied: [] })
+    for (const [what, how] of [['is down', 'down'], ['cannot be reached', 'offline'], ['answers something that is not a quote', '{"subtotal":"x"}'], ['answers sums that do not add up', WRONG], ['answers a total in fils that is not the total it names', MISFILS]]) {
       const r = await noAnswer(how)
       is(honest(r), `bag: when the server ${what}, the page shows the lines' own sum as "Subtotal", delivery "At checkout", and claims no discount, saving or free delivery`, JSON.stringify([r.m.label, r.m.total, r.m.delivery, r.m.discounts, r.m.saved, r.m.free]))
       if (how === WRONG) is(!/99\.000/.test(r.m.text), 'bag: a total that is not the sum of its own parts is never drawn', r.m.text.slice(0, 160))
     }
     inBuild('key', { file: '/src/pages/Cart.jsx', from: '<span className="font-bold text-slate-800">{quote || waiting ? t.cart.total : t.cart.subtotal}</span>', to: '<span className="font-bold text-slate-800">{t.cart.total}</span>' }, 'the lines\' own sum is called "Total" when the server cannot answer', async () => (await noAnswer('down')).m.label === TR.en.cart.subtotal)
     inBuild('key', { file: '/src/lib/useBagQuote.js', from: '  return fils(q.subtotal) - fils(q.discount ?? 0) + fils(q.delivery) === fils(q.total)', to: '  return true' }, 'sums that do not add up are drawn as the server\'s', async () => !/99\.000/.test((await noAnswer(WRONG)).m.text))
+    inBuild('move', { file: '/src/lib/useBagQuote.js', from: '  if (q.total_fils !== undefined && q.total_fils !== fils(q.total)) return false\n', to: '' }, 'an answer whose fils are not its total is drawn (and would be confirmed at another figure)', async () => honest(await noAnswer(MISFILS)))
+    // the drawer, when the server cannot answer: the same honesty
+    const drawerNoAnswer = async () => {
+      const s = await open('/shop', 390, 'en', { bag: BAGS.rule, before: (page) => page.route(QUOTE, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"failed"}' })) })
+      await s.page.click('.tb-bag'); await s.page.waitForTimeout(1500)
+      const m = await sums(s.page, 'drawer')
+      const lines = await s.page.evaluate(() => [...document.querySelectorAll('.cart-drawer [data-drawer-line-total]')].map((e) => e.textContent))
+      await s.close(); return { m, lines }
+    }
+    const drawerHonest = ({ m, lines }) => !!m && m.label === TR.en.cart.subtotal && m.delivery === null && m.saved === null && !m.busy && m.free !== 'reached' && m.free !== 'left' && lines.length > 0 && near(num(m.total), lines.reduce((n, t) => n + num(t), 0), 0.001)
+    {
+      const r = await drawerNoAnswer()
+      is(drawerHonest(r), 'drawer: when the server is down, the drawer shows its lines\' own sum as "Subtotal", and no delivery, saving or free delivery is claimed', JSON.stringify([r.m?.label, r.m?.total, r.m?.delivery, r.m?.saved, r.m?.free]))
+    }
+    inBuild('key', { file: '/src/components/CartDrawer.jsx', from: '<span>{quote || waiting ? t.cart.total : t.cart.subtotal}</span>', to: '<span>{t.cart.total}</span>' }, 'the drawer calls its lines\' own sum "Total" when the server cannot answer', async () => drawerHonest(await drawerNoAnswer()))
 
     // a saving is claimed only when the server's subtotal bears it out (a sale that ended while the page was open)
     // The page has been open a while, the sale ends, and the shopper taps "+": the server now charges the full price for
@@ -1170,6 +1214,23 @@ try {
       is(r.role === 'status' && r.first.length === 1 && r.first[0] === TR.en.promo.freeReached && r.second.length === 1 && r.m.free === 'reached', 'bag: "You have free delivery" is said once when a "+" reaches it, and not again on the next tap', JSON.stringify(r))
     }
     inBuild('move', { file: '/src/components/FreeDelivery.jsx', from: '    if (text === last.current) return undefined\n', to: '' }, 'free delivery is announced after every tap', async () => (await said()).second.length === 1)
+    // a visitor who asked for less motion: the place holders stand still and the bar does not slide
+    const motion = async (reduce, css = '') => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(reduce ? { reducedMotion: 'reduce' } : {}) })
+      await ctx.addInitScript((b) => { try { localStorage.setItem('sporta_cart', b) } catch {} }, JSON.stringify(BAGS.small))
+      const h = holder()
+      const s = await open('/cart', 390, 'en', { keep: ctx, until: 'load', css, before: (page) => held(page, QUOTE, h) })
+      await s.page.waitForSelector('[data-bag-summary] [data-sum-wait]', { timeout: 10000 }).catch(() => {})
+      await s.page.waitForFunction(() => !!document.querySelector('.free-delivery__fill'), null, { timeout: 10000 }).catch(() => {})
+      const m = await s.page.evaluate(() => { const w = document.querySelector('[data-bag-summary] [data-sum-wait]'), f = document.querySelector('.free-delivery__fill'); return { asked: matchMedia('(prefers-reduced-motion: reduce)').matches, wait: w ? getComputedStyle(w).animationName : 'missing', fill: f ? getComputedStyle(f).transitionDuration : 'missing' } })
+      await ctx.close(); return m
+    }
+    const still = (m) => m.asked && m.wait === 'none' && /^0s/.test(m.fill)
+    {
+      const usual = await motion(false), calm = await motion(true)
+      is(!usual.asked && usual.wait === 'sum-wait' && !/^0s/.test(usual.fill) && still(calm), 'with "reduce motion" on, a place holder does not pulse and the free-delivery bar does not slide (they do otherwise)', JSON.stringify({ usual, calm }))
+    }
+    mutant('the place holders pulse and the bar slides whatever the visitor asked', async () => still(await motion(true, '.sum-wait{animation:sum-wait .9s ease-in-out infinite alternate!important}.free-delivery__fill{transition:inline-size .4s ease!important}')))
   })
 
   // =====================================================================================================
