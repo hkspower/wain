@@ -26,7 +26,7 @@
 //   review     what the release review found: the New order form lies on its panel on a phone, a typed code is never
 //              dropped, refusals in words, a saved address is the one that is copied, Arabic digits, honest figures
 //   tablet     at 768px a wide table scrolls inside its own frame and the page does not
-//   MUTATIONS  the rules are cut one at a time (five in the stylesheet, one in a built chunk, thirteen in the source,
+//   MUTATIONS  the rules are cut one at a time (five in the stylesheet, one in a built chunk, fourteen in the source,
 //              built once together); each must turn its own check red
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -609,9 +609,9 @@ async function groupReview(only) {
   const shut = async () => { await page.keyboard.press('Escape'); await until(async () => (await page.locator('.ax-dialog').count()) === 0) }
 
   // ---- a discount code that is typed is never dropped
+  const code10 = () => rig.sql("delete from discounts where code = 'REV10'; insert into discounts (kind, code, label, type, value, min_order, usage_limit, used_count, active) values ('code','REV10','Ten off','percent',10,0,0,0,1)")
   if (on('code')) {
-    await rig.sql("insert into discounts (kind, code, label, type, value, min_order, usage_limit, used_count, active) values ('code','REV10','Ten off','percent',10,0,0,0,1)")
-    await openForm(); await addPiece(page, SIZED, 'Sized Jacket', sizes[0]); await fillOrder(page, '99003001')
+    await code10(); await openForm(); await addPiece(page, SIZED, 'Sized Jacket', sizes[0]); await fillOrder(page, '99003001')
     await until(async () => (await money(page)) === 11)
     const n = await orderCount()
     await page.locator('[data-new-order-form] input[type="search"]').first().press('Enter'); await sleep(400)
@@ -620,6 +620,12 @@ async function groupReview(only) {
     is(await until(async () => (await money(page)) === 10, 5000) && (await orderCount()) === n, 'Enter in the discount box applies the code and places no order (it sent the order at full price)', `${await money(page)}, ${(await orderCount()) - n} orders`)
     await page.fill('[data-f="code"]', '')
     is(await until(async () => (await money(page)) === 11, 5000), 'emptying the box takes the code off')
+    await shut()
+  }
+  if (on('typed')) {
+    await code10(); await openForm(); await addPiece(page, SIZED, 'Sized Jacket', sizes[0]); await fillOrder(page, '99003007')
+    await until(async () => (await money(page)) === 11)
+    const n = await orderCount()
     await page.fill('[data-f="code"]', 'REV10'); await place()
     is(await until(async () => /REV10/.test(await said()), 4000) && (await orderCount()) === n && await until(async () => (await money(page)) === 10, 5000), 'Place order with a code typed and not applied: it is applied, the new total is shown, and nothing is ordered yet', `${await said()} / ${await money(page)}`)
     await place()
@@ -634,6 +640,17 @@ async function groupReview(only) {
     is(await until(async () => /does not know that code/.test(await dlg.innerText()), 5000), 'a code the shop refuses says why')
     await place()
     is(await until(async () => /Clear the box/.test(await said()), 3000) && (await orderCount()) === n + 1, 'and the order waits until the box is cleared', await said())
+    await shut()
+  }
+
+  // ---- a customer account signed in on the same computer has no part in the price (the order is sent without it)
+  if (on('guest')) {
+    const reg = await page.evaluate(async (n) => (await fetch('/api/customer.php?r=register', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Sporta-Customer': '1' }, body: JSON.stringify({ name: 'Desk Account', email: `desk${n}@sporta.test`, password: 'a-long-password-12', phone: '99887711' }) })).status, Date.now())
+    await openForm(); await addPiece(page, SIZED, 'Sized Jacket', sizes[0]); await fillOrder(page, '99003006')
+    await until(async () => (await money(page)) > 0); await sleep(700)
+    const shown = await money(page), n = await orderCount()
+    await place(); await until(async () => (await orderCount()) === n + 1, 6000)
+    is(reg === 201 && shown === 11 && (await orderCount()) === n + 1, 'with a new customer signed in on the same computer, New order shows the ordinary price and the order goes in', `${reg} ${shown} ${(await orderCount()) - n} ${await said()}`)
     await shut()
   }
 
@@ -784,8 +801,8 @@ try {
   await mutant('the phone dialog is stretched to the screen\'s height', 'every label of the New order form lies on the form\'s panel',
     editStaged('AdminApp-', '.css', '.ax-veil--center{align-items:flex-start;padding:0}', '.ax-veil--center{align-items:stretch;padding:0}'), () => groupReview(['phone']))
   await mutant('a date may break in the middle', 'dates are not broken in the middle',
-    editStaged('AdminApp-', '.css', '.ax-date{white-space:nowrap;', '.ax-date{white-space:normal;display:inline-block;max-width:5.5rem;'), () => groupReview(['dates']))
-  console.log('building the tree again with thirteen rules cut in the source …')
+    editStaged('AdminApp-', '.css', '.ax-date{white-space:nowrap;', '.ax-date{white-space:normal;word-spacing:100vw;'), () => groupReview(['dates']))
+  console.log('building the tree again with fourteen rules cut in the source …')
   const MUT = join(SCRATCH, 'build-mut')
   build(mutantRoot('src', [
     { file: 'src/admin/orderState.jsx', from: "o.fulfilment_status !== 'cancelled' && (o.payment_status === 'paid' || cashDue(o))", to: "o.fulfilment_status !== 'cancelled'" },
@@ -793,6 +810,7 @@ try {
     { file: 'src/admin/Overview.jsx', from: "onClick={() => onGoto?.('orders', x.id)}", to: "onClick={() => onGoto?.('orders')}" },
     { file: 'src/admin/NewOrder.jsx', from: 'onKeyDown={onEnter(applyCode)}', to: '' },
     { file: 'src/admin/NewOrder.jsx', from: 'if (items.length && typedCode && typedCode !== applied) {', to: 'if (items.length && typedCode === "-") {' },
+    { file: 'src/admin/NewOrder.jsx', from: ', guest: true }', to: ' }' },
     { file: 'src/admin/NewOrder.jsx', from: '      cart_too_large: t(', to: '      zz_cart: t(' },
     { file: 'src/admin/AdminApp.jsx', from: "if (tab === 'orders' || tab === 'overview') setReloadKey", to: 'setReloadKey' },
     { file: 'src/admin/Orders.jsx', from: 'onUpdated?.({ id: order.id, ...cust })', to: '' },
@@ -800,14 +818,15 @@ try {
     { file: 'src/admin/Inventory.jsx', from: 'toAsciiDigits(e.target.value)', to: 'e.target.value' },
     { file: 'src/admin/Overview.jsx', from: 'const counted = series.some((d) => d.orders != null)', to: 'const counted = true' },
     { file: 'src/admin/Overview.jsx', from: 'count(state.live)', to: 'count(state.catalog.length - missing)' },
-    { file: 'src/admin/Slides.jsx', from: "    if (r.error) setMsg({ tone: 'error', text: r.error })\n    load()\n", to: "    if (r.error) setMsg({ tone: 'error', text: r.error })\n" },
+    { file: 'src/admin/Slides.jsx', from: "put the old order back).\n    if (r.error) setMsg({ tone: 'error', text: r.error })\n    load()\n", to: "put the old order back).\n    if (r.error) setMsg({ tone: 'error', text: r.error })\n" },
   ]), MUT)
   const useMut = async () => { stage(MUT); return async () => { rmSync(join(rig.STAGE, 'assets'), { recursive: true, force: true }); stage(BUILD) } }
   await mutant('a card the bank has not confirmed counts as ready to send', '"To pack" holds the cash order and NOT the card order', useMut, () => groupOrders(['pack']))
   await mutant('the sale window goes through the Kuwait-time converter on every save', 'featuring a product leaves its sale window where it was', useMut, () => groupPromotions('window'))
   await mutant('an Overview row opens Orders without its queue', 'a row opens Orders on that queue', useMut, () => groupOverview())
   await mutant('Enter in the discount box sends the form', 'Enter in the discount box applies the code', useMut, () => groupReview(['code']))
-  await mutant('a typed code is dropped without a word', 'Place order with a code typed and not applied', useMut, () => groupReview(['code']))
+  await mutant('a typed code is dropped without a word', 'Place order with a code typed and not applied', useMut, () => groupReview(['typed']))
+  await mutant('the price is asked with the customer account of that computer', 'with a new customer signed in on the same computer', useMut, () => groupReview(['guest']))
   await mutant('the limit on pieces has no sentence', 'eleven of one piece: the limit is said', useMut, () => groupReview(['words']))
   await mutant('a quick order remounts whatever screen is open', 'does not wipe what is being typed', useMut, () => groupReview(['wipe']))
   await mutant('a saved address does not reach the open order', 'Copy address give the new address', useMut, () => groupReview(['address']))

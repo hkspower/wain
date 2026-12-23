@@ -141,6 +141,9 @@ function analyse(dist) {
   }
   return chunks
 }
+// A release may leave the Instagram screen out (its server routes ship on their own): then the menu has no such item and
+// the build has no such file, and every rule here is held to the screens that are left.
+const NO_INSTAGRAM = !/^\s*instagram: \(\) => import/m.test(readFileSync(join(ROOT, 'src/admin/screens.js'), 'utf8'))
 const SCREENS = [
   // id, tab label, heading, intent used to warm it in the loading test
   ['overview', 'Overview', 'Overview', null],
@@ -154,8 +157,9 @@ const SCREENS = [
   ['instagram', 'Instagram', 'Instagram', 'click'],
   ['stock', 'Inventory', 'Inventory', 'click'],
   ['settings', 'Settings', 'Settings', 'click'],
-]
+].filter(([id]) => !(NO_INSTAGRAM && id === 'instagram'))
 const CHUNK_OF = { overview: 'Overview', orders: 'Orders', profiles: 'Profiles', catalog: 'Catalog', brands: 'Brands', slides: 'Slides', promos: 'Promotions', discounts: 'Discounts', instagram: 'Instagram', stock: 'Inventory', settings: 'Settings' }
+if (NO_INSTAGRAM) delete CHUNK_OF.instagram
 const SCREEN_CHUNKS = Object.values(CHUNK_OF)
 const byName = (chunks, name) => Object.values(chunks).filter((c) => c.name === name)
 
