@@ -151,6 +151,8 @@ export default function Invoice() {
 
   return (
     <section ref={page} tabIndex={-1} data-order-page="invoice" data-state="ready" className="invoice op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
+      {/* The same line that said "loading": a screen reader hears that the invoice is there. */}
+      <p role="status" className="no-print sr-only">{t.invoice.title} {inv.track_id}</p>
       {/* Not printed — the actions are for the screen only. Both are a finger's height (44px) by their own rules. */}
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
         <Link to={back} data-invoice-back className="op-link">

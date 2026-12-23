@@ -117,7 +117,9 @@ export default function PaymentResult() {
   //   * the number joins the short list of orders placed on this device, which the tracker offers. ONCE, with the
   //     lines: a number the shopper has since taken off that list stays off it when they walk back to this page.
   // A payment the bank did not take closes its order too, so the next try must be a new one (clearAttemptIf). An
-  // order that is still waiting for its money keeps its attempt: trying again is the same order.
+  // order that is still waiting for its money keeps its attempt: trying again is the same order. So does an order whose
+  // payment is being checked, whatever its row says: a new number would be a second order for the same bag, and a
+  // second payment by a shopper this page has just asked not to pay again.
   useEffect(() => {
     if (!ready || !id) return
     if (orderStands(kind)) {
@@ -134,7 +136,7 @@ export default function PaymentResult() {
       }
       if (lines) rememberOrder(id)
     }
-    const closed = ready.row && ready.row.payment_status !== 'pending' && ready.row.payment_status !== 'review'
+    const closed = kind !== 'review' && ready.row && ready.row.payment_status !== 'pending'
     if (orderStands(kind) || kind === 'stopped' || closed) clearAttemptIf(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])

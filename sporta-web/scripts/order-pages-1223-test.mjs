@@ -366,13 +366,16 @@ const SWITCHES = [
   ['/src/pages/PaymentResult.jsx', "{row?.receipt && (kind !== 'review' || held) && <Receipt", "{row?.receipt && (kind !== 'review' || held || globalThis.__opm === 'other-receipt') && <Receipt"],
   ['/src/pages/PaymentResult.jsx', 'if (hit) cart.setQty(hit.key, hit.qty - l.qty)', "if (globalThis.__opm === 'whole-bag') cart.clear(); else if (hit) cart.setQty(hit.key, hit.qty - l.qty)"],
   ['/src/pages/PaymentResult.jsx', 'if (lines) rememberOrder(id)', "if (lines || globalThis.__opm === 'remember-all' || (globalThis.__opm === 'remember-again' && (sessionStorage.getItem('sporta.checkout.sent') || '').includes(id))) rememberOrder(id)"],
-  ['/src/pages/PaymentResult.jsx', "if (orderStands(kind) || kind === 'stopped' || closed) clearAttemptIf(id)", "if (globalThis.__opm !== 'keep-attempt' && (orderStands(kind) || kind === 'stopped' || closed)) clearAttemptIf(id)"],
+  ['/src/pages/PaymentResult.jsx', "if (orderStands(kind) || kind === 'stopped' || closed) clearAttemptIf(id)", "if (globalThis.__opm !== 'keep-attempt' && (orderStands(kind) || (kind === 'stopped' && globalThis.__opm !== 'keep-stopped') || closed)) clearAttemptIf(id)"],
+  ['/src/pages/PaymentResult.jsx', "const closed = kind !== 'review' && ready.row && ready.row.payment_status !== 'pending'", "const closed = (kind !== 'review' || globalThis.__opm === 'review-ends') && ready.row && ready.row.payment_status !== 'pending'"],
+  ['/src/pages/PaymentResult.jsx', "      : kind === 'paid' && cash ? R.paidCash : words.msg", "      : kind === 'paid' && cash && globalThis.__opm !== 'card-words' ? R.paidCash : words.msg"],
   ['/src/pages/PaymentResult.jsx', "    const theirs = JSON.parse(sessionStorage.getItem('sporta.rcpt') || 'null')", "    const theirs = globalThis.__opm === 'no-stash' ? null : JSON.parse(sessionStorage.getItem('sporta.rcpt') || 'null')"],
   ['/src/pages/PaymentResult.jsx', "    if (params.has('k')) {", "    if (params.has('k') && globalThis.__opm !== 'keep-k') {"],
   ['/src/pages/PaymentResult.jsx', '      const [s, inv, content, shipping] = await Promise.all([status, invoice, within(phpContent(), 4000, null), within(phpShipping(), 4000, null)])', "      if (globalThis.__opm === 'pieces') { const first = await status; if (alive) setAnswer({ for: want, row: first.row ?? null, failed: Boolean(first.failed), inv: null, content: null, shipping: null }) }\n      const [s, inv, content, shipping] = await Promise.all([status, invoice, globalThis.__opm === 'wait-content' ? phpContent() : within(phpContent(), 4000, null), within(phpShipping(), 4000, null)])"],
   ['/src/pages/PaymentResult.jsx', '? within(phpOrderStatus(id, key).then((row) => ({ row }), () => ({ failed: true })), 12000, { failed: true })', "? within(phpOrderStatus(id, key).then((row) => ({ row }), () => ({ failed: true })), globalThis.__opm === 'wait-status' ? 600000 : 12000, { failed: true })"],
   ['/src/pages/TrackOrder.jsx', 'const contact = within(phpContent(), 4000, null)', "const contact = within(phpContent(), globalThis.__opm === 'wait-content' ? 600000 : 4000, null)"],
   ['/src/pages/TrackOrder.jsx', 'within(phpOrderStatus(form).then((row) => ({ row }), () => ({ failed: true })), 12000, { failed: true }),', "within(phpOrderStatus(form).then((row) => ({ row }), () => ({ failed: true })), globalThis.__opm === 'wait-status' ? 600000 : 12000, { failed: true }),"],
+  ['/src/lib/backend.js', "const keyArg = (key) => (/^", "const keyArg = (key) => (globalThis.__opm === 'any-key' && key ? `&k=${encodeURIComponent(key)}` : /^"],
   ['/src/lib/backend.js', 'categoriesOnce = phpContent()', "categoriesOnce = (globalThis.__opm === 'content-twice' ? phpGet('content') : phpContent())"],
   ['/src/pages/PaymentResult.jsx', "const fresh = stands && view.note === 'unfulfilled'", "const fresh = stands && (view.note === 'unfulfilled' || globalThis.__opm === 'stale-next')"],
   ['/src/pages/PaymentResult.jsx', "const settled = kind !== 'review'", "const settled = kind !== 'review' || globalThis.__opm === 'review-approved'"],
@@ -385,6 +388,8 @@ const SWITCHES = [
   ['/src/pages/TrackOrder.jsx', '      const content = await contact\n      if (mine !== ticket.current) return', "      const content = await contact\n      if (mine !== ticket.current && globalThis.__opm !== 'no-ticket') return"],
   ['/src/pages/TrackOrder.jsx', 'for (form of orderForms(asked)) {', "for (form of globalThis.__opm === 'one-form' ? [asked] : orderForms(asked)) {"],
   ['/src/pages/TrackOrder.jsx', "    next.delete('lang')", "    if (globalThis.__opm !== 'keep-lang') next.delete('lang')"],
+  ['/src/pages/TrackOrder.jsx', "    next.delete('trackid')", "    if (globalThis.__opm !== 'keep-trackid') next.delete('trackid')"],
+  ['/src/pages/TrackOrder.jsx', 'const returnsWord = policy && policy.allow_return === false', "const returnsWord = globalThis.__opm === 'both-words' ? t.track.returns : policy && policy.allow_return === false"],
   ['/src/pages/TrackOrder.jsx', "whatsappLink(state.content, t.track.waText.replace('{id}', state.id))", "whatsappLink(state.content, globalThis.__opm === 'wa-payment' ? R.waTextBare : t.track.waText.replace('{id}', state.id))"],
   ['/src/pages/TrackOrder.jsx', '    result.current?.focus()', "    if (globalThis.__opm !== 'drop-focus') result.current?.focus()"],
   ['/src/pages/TrackOrder.jsx', '      box.current?.focus()', "      if (globalThis.__opm !== 'drop-focus') box.current?.focus()"],
@@ -524,7 +529,7 @@ try {
 
   const ID = { cash: 'SPCASH0000001', notime: 'SPCASH0000002', paid: 'SPPAID0000001', declined: 'SPDECL0000001', cancelled: 'SPCANC0000001', review: 'SPREVW0000001', unpaid: 'SPPEND0000001',
     long: 'SPLONGLONGLONGLONGLONGLONG0001', lost: 'SPLOST0000001', lost2: 'SPLOST0000002', second: 'SPSCND0000001',
-    old: 'SPOLD00000001', oldFailed: 'SPOLD00000002', hyphen: 'SPO-2022-000123', packed: 'SPPACK0000001', shipped: 'SPSHIP0000001', done: 'SPDONE0000001', stopped: 'SPSTOP0000001', paidStopped: 'SPPDST0000001', refunded: 'SPRFND0000001', voided: 'SPVOID0000001', tpay: 'SPTPAY0000001', none: 'SPNOPE0000001' }
+    cashPaid: 'SPCPAD0000001', old: 'SPOLD00000001', oldFailed: 'SPOLD00000002', hyphen: 'SPO-2022-000123', packed: 'SPPACK0000001', shipped: 'SPSHIP0000001', done: 'SPDONE0000001', stopped: 'SPSTOP0000001', paidStopped: 'SPPDST0000001', refunded: 'SPRFND0000001', voided: 'SPVOID0000001', tpay: 'SPTPAY0000001', none: 'SPNOPE0000001' }
   const cashO = await mk(ID.cash, 'cod', { items: TWO, code: 'WELCOME10' })
   await mk(ID.notime, 'cod', { customer: { governorate: 'capital', area: 'Kaifan' } })
   const paidO = await mk(ID.paid, 'knet', { items: [{ slug: PA.slug, size: PA.size, qty: big }] })
@@ -559,6 +564,7 @@ try {
   await older(ID.oldFailed, '9.000', 'failed', 'cancelled', 'Kaifan', '2024-03-05 10:00:00', null)
   await older(ID.hyphen, '7.500', 'paid', 'delivered', 'Kaifan', '2022-05-12 08:30:00', '2022-05-13 09:00:00')
   await mk(ID.long, 'cod')
+  await mk(ID.cashPaid, 'cod'); await rig.sql(`update orders set payment_status = 'paid', paid_at = now() where track_id = '${ID.cashPaid}'`)
   await mk(ID.packed, 'cod'); await moveTo(ID.packed, ['packed'])
   await mk(ID.shipped, 'cod', { items: TWO }); await moveTo(ID.shipped, ['packed', 'shipped'])
   await mk(ID.done, 'cod'); await moveTo(ID.done, ['packed', 'shipped', 'delivered'])
@@ -577,7 +583,7 @@ try {
 
   const states = Object.fromEntries((await rig.sql('select track_id, payment_status, payment_method, fulfilment_status, amount from orders order by id')).split('\n').map((l) => { const [t, p, m, f, a] = l.split('\t'); return [t, { pay: p, method: m, ful: f, amount: Number(a) }] }))
   const want = { [ID.cash]: 'pending/cod/unfulfilled', [ID.paid]: 'paid/knet/unfulfilled', [ID.declined]: 'failed/knet/unfulfilled', [ID.cancelled]: 'failed/knet/unfulfilled', [ID.review]: 'review/knet/unfulfilled', [ID.unpaid]: 'pending/knet/unfulfilled',
-    [ID.old]: 'paid/cod/delivered', [ID.oldFailed]: 'failed/cod/cancelled', [ID.hyphen]: 'paid/cod/delivered', [ID.lost]: 'pending/knet/unfulfilled', [ID.lost2]: 'failed/knet/unfulfilled', [ID.second]: 'refunded/knet/unfulfilled', [ID.packed]: 'pending/cod/packed', [ID.shipped]: 'pending/cod/shipped', [ID.done]: 'pending/cod/delivered', [ID.stopped]: 'pending/cod/cancelled', [ID.paidStopped]: 'paid/knet/cancelled', [ID.refunded]: 'refunded/knet/unfulfilled', [ID.voided]: 'voided/knet/unfulfilled', [ID.tpay]: 'paid/tpay/unfulfilled' }
+    [ID.cashPaid]: 'paid/cod/unfulfilled', [ID.old]: 'paid/cod/delivered', [ID.oldFailed]: 'failed/cod/cancelled', [ID.hyphen]: 'paid/cod/delivered', [ID.lost]: 'pending/knet/unfulfilled', [ID.lost2]: 'failed/knet/unfulfilled', [ID.second]: 'refunded/knet/unfulfilled', [ID.packed]: 'pending/cod/packed', [ID.shipped]: 'pending/cod/shipped', [ID.done]: 'pending/cod/delivered', [ID.stopped]: 'pending/cod/cancelled', [ID.paidStopped]: 'paid/knet/cancelled', [ID.refunded]: 'refunded/knet/unfulfilled', [ID.voided]: 'voided/knet/unfulfilled', [ID.tpay]: 'paid/tpay/unfulfilled' }
   const wrong = Object.entries(want).filter(([t, w]) => `${states[t]?.pay}/${states[t]?.method}/${states[t]?.ful}` !== w).map(([t]) => `${t}=${states[t]?.pay}/${states[t]?.method}/${states[t]?.ful}`)
   is(wrong.length === 0, 'setup: the orders are in the states the pages are read in (cash, paid, declined, cancelled, review, unpaid, old, packed, shipped, delivered, cancelled by the shop before and after payment, refunded, voided, T-Pay)', wrong.join(' '))
   is(Number(await rig.one(`select count(*) from order_items where order_id = ${await idOf(ID.old)}`)) === 0 && Number(await rig.one(`select count(*) from order_items where order_id = ${await idOf(ID.cash)}`)) === 2, 'setup: the old order has no line rows; the cash order has two')
@@ -817,7 +823,7 @@ try {
     const ground = (el) => { if (!el) return null; cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(0,0,0,0)'; cx.fillStyle = getComputedStyle(el).backgroundColor; cx.fillRect(0, 0, 1, 1); const c = [...cx.getImageData(0, 0, 1, 1).data]; return c[3] ? c.slice(0, 3) : null }
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl', table = q('article table')?.getBoundingClientRect()
     const starts = qa('[data-invoice-note]').map((p) => { const w = words(p); return w && table ? Math.round(rtl ? table.right - w.r : w.l - table.left) : null })
-    return { badgeGround: ground(q('[data-invoice-badge]')), noteStarts: starts, state: sec?.dataset.state ?? null, h1: txt(q('main h1')), date: txt(q('[data-invoice-date]')), dateLines: lines(q('[data-invoice-date]')), paidOn: txt(q('[data-invoice-paid]')), badge: txt(q('[data-invoice-badge]')), back: q('[data-invoice-back]')?.getAttribute('href') ?? null, backWord: txt(q('[data-invoice-back]')),
+    return { said: txt(q('[data-order-page] > [role="status"]')), badgeGround: ground(q('[data-invoice-badge]')), noteStarts: starts, state: sec?.dataset.state ?? null, h1: txt(q('main h1')), date: txt(q('[data-invoice-date]')), dateLines: lines(q('[data-invoice-date]')), paidOn: txt(q('[data-invoice-paid]')), badge: txt(q('[data-invoice-badge]')), back: q('[data-invoice-back]')?.getAttribute('href') ?? null, backWord: txt(q('[data-invoice-back]')),
       bar: qa('.no-print > *').map((c) => box(c)), bare: txt(q('[data-invoice-bare]')), rows: qa('tbody tr').length, heads: qa('thead th').length, headGaps: between(qa('thead th')), figureGaps: between(qa('tbody tr:first-child td')), foot: qa('tfoot tr').map((tr) => txt(tr)), head: txt(q('article header')), billed: txt(q('article > div')),
       text: (q('main')?.innerText ?? '').replace(/\s+/g, ' '), url: location.pathname + location.search, links: qa('main a').map((a) => a.getAttribute('href')) }
   }
@@ -833,12 +839,13 @@ try {
   // =====================================================================================================================
   console.log('# C. the confirmation')
   const R = (lang) => T[lang].result, K = (lang) => T[lang].track
-  const linesOf = (inv, lang) => inv.items.map((l) => ({ name: lang === 'ar' ? l.name_ar : l.name_en, qty: l.qty, size: l.size, total: l.line_total }))
+  const FIT = { oversize: { en: 'Oversize', ar: 'أوفرسايز' } }
+  const linesOf = (inv, lang) => inv.items.map((l) => ({ name: lang === 'ar' ? l.name_ar : l.name_en, qty: l.qty, size: l.size, fit: l.fit ? FIT[l.fit]?.[lang] ?? 'a fit this suite does not know' : '', total: l.line_total }))
   // the order as the server holds it, against what the page prints
   function sameOrder(at, r, inv, lang, totalName) {
     const want = linesOf(inv, lang)
-    is(r.lines.length === want.length && want.every((l, i) => r.lines[i].name === l.name && r.lines[i].qty === `${T[lang].invoice.qty} ${l.qty}` && r.lines[i].meta.includes(`${T[lang].size.label} ${l.size}`) && near(num(r.lines[i].total), l.total)),
-      `${at}: each line is the server's: its name in the page's language, its size, its quantity, its amount`, JSON.stringify(r.lines).slice(0, 300))
+    is(r.lines.length === want.length && want.every((l, i) => r.lines[i].name === l.name && r.lines[i].qty === `${T[lang].invoice.qty} ${l.qty}` && r.lines[i].meta.includes(`${T[lang].size.label} ${l.size}`) && r.lines[i].meta.includes(l.fit) && near(num(r.lines[i].total), l.total)),
+      `${at}: each line is the server's: its name in the page's language, its size and fit, its quantity, its amount`, JSON.stringify(r.lines).slice(0, 300))
     is(near(num(r.subtotal), inv.subtotal) && (inv.discount_amount > 0 ? near(num(r.discount), -inv.discount_amount) && r.discountName.includes(inv.discount_label) : r.discount === null)
       && (inv.delivery_fee > 0 ? near(num(r.delivery), inv.delivery_fee) : r.delivery === T[lang].promo.free) && near(num(r.total), inv.amount) && r.totalName === totalName,
       `${at}: subtotal, ${inv.discount_amount > 0 ? 'the discount by its name, ' : ''}delivery (${inv.delivery_fee > 0 ? 'its fee' : 'free'}) and "${totalName}" are the server's figures`, [r.subtotal, r.discount, r.discountName, r.delivery, r.total, r.totalName])
@@ -1003,7 +1010,7 @@ try {
       const f = await s.page.evaluate(FACTS, w), r = await s.page.evaluate(RESULT), st = await stored(s.page)
       const words = R(lang).states[kind], msg = x.msg ? R(lang)[x.msg] : words.msg
       sound(at, s, f, lang)
-      is(r.state === kind && r.h1 === words.title && r.msg === msg && r.mark === 'plain' && r.markIcon === ICON[kind] && isBare(r.markFill), `${at}: "${words.title}", in plain words, under a plain ring (${ICON[kind]}), no tick`, [r.state, r.h1, r.msg, r.mark, r.markIcon, r.markFill])
+      is(r.state === kind && r.h1 === words.title && r.msg === msg && r.mark === 'plain' && r.markIcon === ICON[kind] && isBare(r.markFill) && r.said === words.title && r.title.startsWith(words.title), `${at}: "${words.title}", in plain words, under a plain ring (${ICON[kind]}), no tick; a screen reader hears it and the tab is named for it`, [r.state, r.h1, r.msg, r.mark, r.markIcon, r.markFill, r.said, r.title])
       is((r.id !== null) === Boolean(x.number) && r.summary === Boolean(x.order) && r.next.length === 0, `${at}: ${x.number ? 'the order number' : 'no order number'}, ${x.order ? 'the order' : 'no order summary'}, no "what happens next"`, [r.id, r.summary, r.next.length])
       // the bank's own record is shown only to the shopper the bank sent back (the key in the address), and for a
       // payment still being checked it is the numbers alone
@@ -1067,6 +1074,12 @@ try {
     const t2 = await tab(390, { fail: { invoice: 500 } }); await go(t2, `/track?id=${ID.cash}`, 'en'); const k = await t2.page.evaluate(TRACK); await t2.close()
     is(k.state === 'found' && t2.errs.length === 0 && !k.summary && near(num(k.amount), states[ID.cash].amount) && k.steps.length === 4 && k.invoice !== null, "and the tracker shows the order's state and amount without them", [k.state, k.summary, k.amount])
   }
+  for (const lang of ['ar', 'en']) {
+    const s = await open(`/payment/result?status=cod&trackid=${ID.cashPaid}`, 390, lang, { name: `result-cash-paid-${lang}` }); const r = await s.page.evaluate(RESULT), f = await s.page.evaluate(FACTS, 390); await s.close()
+    sound(`confirmation, a cash order the shop has marked as paid, ${lang} 390px`, s, f, lang)
+    is(r.state === 'paid' && r.msg === R(lang).paidCash && r.totalName === R(lang).totalPaid && r.next.length === 3 && r.next[2] === R(lang).steps.payDone && r.due === null && r.note === null && r.receipt === null, `confirmation, a cash order the shop has marked as paid, ${lang}: "${R(lang).paidCash}", nothing to pay on delivery, no bank words`, [r.state, r.msg, r.totalName, r.next, r.due, r.note])
+  }
+  mutant('a cash order that is paid is thanked in the words of a card payment', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cashPaid}`, 390, 'en', { opm: 'card-words' }); const r = await s.page.evaluate(RESULT); await s.close(); return r.msg === R('en').paidCash })
   mutant('without the invoice the confirmation shows a total of nothing', async () => { const s = await tab(390, { fail: { invoice: 500 }, opm: 'inv-only' }); await go(s, `/payment/result?status=cod&trackid=${ID.cash}`, 'en'); const r = await s.page.evaluate(RESULT); await s.close(); return near(num(r.total), states[ID.cash].amount) })
   mutant('without the invoice the tracker still draws an order summary', async () => { const s = await tab(390, { fail: { invoice: 500 }, opm: 'summary-always' }); await go(s, `/track?id=${ID.cash}`, 'en'); const k = await s.page.evaluate(TRACK).catch(() => ({ summary: true })); await s.close(); return !k.summary })
   mutant('a refusal from the server reads as "no such order"', async () => { const s = await tab(390, { fail: { status: 500 }, opm: 'refusal-null' }); await go(s, `/payment/result?status=cod&trackid=${ID.cash}`, 'en'); const r = await s.page.evaluate(RESULT); await s.close(); return r.state === 'unchecked' })
@@ -1212,11 +1225,19 @@ try {
     is(unpaid.r.state === 'unpaid' && unpaid.st.bag.length === 3 && unpaid.st.recent.length === 0 && unpaid.st.attempt?.id === ID.unpaid, 'an order that is not paid: nothing leaves the bag, and the attempt is kept (trying again is the same order)', unpaid.st); await unpaid.s.close()
     const closed = await bagAfter({ bag: mine, track: ID.declined, sent: sentFor(ID.declined, cashLines), attempt: { fp: 'x', id: ID.declined }, path: landing(CB.declined) })
     is(closed.r.state === 'failed' && closed.st.bag.length === 3 && closed.st.attempt === null, 'a declined payment: the bag is kept and the attempt ends (the next try is a new order)', closed.st); await closed.s.close()
+    const off = await bagAfter({ bag: mine, track: ID.stopped, sent: sentFor(ID.stopped, cashLines), attempt: { fp: 'x', id: ID.stopped } })
+    is(off.r.state === 'stopped' && off.st.bag.length === 3 && off.st.attempt === null && off.st.recent.length === 0, 'an order the shop cancelled: the bag is kept and the attempt ends (the next try is a new order)', off.st); await off.s.close()
+    for (const [what, k] of [['being checked', 'review'], ['declined first, then taken and not written down', 'lost2']]) {
+      const held = await bagAfter({ bag: mine, track: ID[k], sent: sentFor(ID[k], cashLines), attempt: { fp: 'x', id: ID[k] }, path: landing(CB[k]) })
+      is(held.r.state === 'review' && held.st.bag.length === 3 && held.st.attempt?.id === ID[k] && held.st.recent.length === 0, `a payment ${what}: the bag and the attempt are kept (a new number would be a second order for the same bag)`, held.st); await held.s.close()
+    }
     const old = await bagAfter({ bag: mine, sent: null, attempt: { fp: 'x', id: ID.cash } })
     is(old.st.bag.length === 0 && old.st.attempt === null, 'a tab from before this change (an attempt, no list of lines): its bag is emptied for its own order, as before', old.st); await old.s.close()
   }
   mutant("somebody else's confirmation link empties the bag", async () => { const { s, st } = await bagAfter({ bag: mine, sent: null, opm: 'foreign-bag' }); await s.close(); return st.bag.length === 3 })
   mutant('any confirmation joins the recent orders', async () => { const { s, st } = await bagAfter({ bag: mine, sent: null, opm: 'remember-all' }); await s.close(); return st.recent.length === 0 })
+  mutant('an order the shop cancelled keeps its attempt', async () => { const x = await bagAfter({ bag: mine, track: ID.stopped, sent: sentFor(ID.stopped, cashLines), attempt: { fp: 'x', id: ID.stopped }, opm: 'keep-stopped' }); await x.s.close(); return x.st.attempt === null })
+  mutant('a payment being checked ends the attempt: the next press of Pay is a second order', async () => { const x = await bagAfter({ bag: mine, track: ID.lost2, sent: sentFor(ID.lost2, cashLines), attempt: { fp: 'x', id: ID.lost2 }, path: landing(CB.lost2), opm: 'review-ends' }); await x.s.close(); return x.st.attempt?.id === ID.lost2 })
   mutant('a declined payment keeps its attempt', async () => { const x = await bagAfter({ bag: mine, track: ID.declined, sent: sentFor(ID.declined, cashLines), attempt: { fp: 'x', id: ID.declined }, path: landing(CB.declined), opm: 'keep-attempt' }); await x.s.close(); return x.st.attempt === null })
 
   // ---------- Copy
@@ -1328,6 +1349,7 @@ try {
       is(['paid', 'cash'].includes(x.pay) ? isPale(k.payFill) : isBare(k.payFill), `${at}: its payment badge is ${['paid', 'cash'].includes(x.pay) ? 'orange: the money is in, or the driver will collect it' : 'a plain edge'}`, k.payFill)
       is(x.steps ? k.steps.map((y) => y.state).join(',') === x.steps && k.steps.filter((y) => y.state !== 'next' && y.time).length >= 1 : k.steps.length === 0, `${at}: ${x.steps ? `the steps (${x.steps})` : 'no delivery steps: the order is not on its way to anybody'}`, k.steps.map((y) => [y.state, y.time]))
       is((k.returns !== null) === Boolean(x.returns) && (!x.returns || (k.returns.href === (lang === 'en' ? '/returns?lang=en' : '/returns') && k.returns.text === K(lang).returns)), `${at}: ${x.returns ? `a return or exchange is offered (delivered, and inside the owner's ${pubC.returns.window_days}-day window)` : x.noLines ? "no returns link (delivered, but the owner's window closed long ago)" : 'no returns link'}`, k.returns)
+      is(k.summary && k.totalName === (x.due ? R(lang).totalCash : x.pay === 'paid' ? R(lang).totalPaid : T[lang].cart.total), `${at}: the total of the order is named for what the money did ("${k.totalName}")`, [k.summary, k.totalName])
       if (x.noLines) is(k.summary && k.lines.length === 0 && k.subtotal === null && near(num(k.total), 12.5) && shownAt(k.steps[3].time, '2026-10-01 09:10:00', lang) && shownAt(k.steps[0].time, '2026-09-30 21:57:58', lang), `${at}: its total alone, and its dates in Kuwait time (placed at 00:57 the next day, not 21:57)`, [k.lines.length, k.subtotal, k.total, k.steps.map((y) => y.time)])
     }
   }
@@ -1405,13 +1427,21 @@ try {
   }
   // the language is changed ON the page, after an English address: the next link says the language being read
   async function toggled(opm = '') {
-    const s = await tab(390, { opm }); await s.page.goto(`${SITE}/track?lang=en`, { waitUntil: 'load' }); await s.page.waitForSelector('#track-id')
+    const s = await tab(390, { opm }); await go(s, `/track?trackid=${ID.cash}&lang=en`, 'en')
     await s.page.click('header .tb-lang'); await s.page.waitForFunction(() => document.documentElement.lang === 'ar')
     await s.page.fill('#track-id', ID.shipped); await s.page.press('#track-id', 'Enter')
-    await s.page.waitForFunction(() => document.querySelector('[data-order-page]')?.dataset.state === 'found', null, { timeout: 15000 }).catch(() => {})
+    await s.page.waitForFunction((id) => document.querySelector('[data-track-card] [data-order-id]')?.textContent === id, ID.shipped, { timeout: 15000 }).catch(() => {})
     const k = await s.page.evaluate(TRACK), f = await s.page.evaluate(FACTS, 390); await s.close(); return { url: k.url, lang: f.lang, state: k.state }
   }
-  { const v = await toggled(); is(v.state === 'found' && v.lang === 'ar' && v.url === `/track?id=${ID.shipped}`, 'the language changed on the page: the address of the next order no longer says English (a link copied from it opens in Arabic, the language that was being read)', v) }
+  { const v = await toggled(); is(v.state === 'found' && v.lang === 'ar' && v.url === `/track?id=${ID.shipped}`, 'the language changed on the page: the address of the next order no longer says English (a link copied from it opens in Arabic, the language that was being read), and names that order alone', v) }
+  mutant('the address goes on naming the order before', async () => { const v = await toggled('keep-trackid'); return !/trackid=/.test(v.url) })
+  // THE OWNER'S RETURNS SWITCHES: one of the two ways can be off, or both (?r=content carries them; only those two words are changed here)
+  async function returnsAre(patch, opm = '') {
+    const s = await tab(390, { opm }); await s.page.route('**/api/api.php?r=content*', async (r) => { const a = await r.fetch(); const j = await a.json(); await r.fulfill({ response: a, json: { ...j, returns: { ...j.returns, ...patch } } }) })
+    await go(s, `/track?id=${ID.done}`, 'en'); const k = await s.page.evaluate(TRACK); await s.close(); return k.returns?.text ?? null
+  }
+  { const v = [await returnsAre({ allow_return: false }), await returnsAre({ allow_exchange: false }), await returnsAre({ allow_return: false, allow_exchange: false })]; is(v[0] === T.en.returns.aExchange && v[1] === T.en.returns.aReturn && v[2] === null, 'returns: the link offers only what the owner allows (exchange alone, return alone), and is gone when both are off', v) }
+  mutant('the link offers a return the owner has switched off', async () => (await returnsAre({ allow_return: false }, 'both-words')) === T.en.returns.aExchange)
   mutant('the address keeps the language the page was opened in', async () => { const v = await toggled('keep-lang'); return !/lang=en/.test(v.url) })
   mutant('a page script looks a remembered order up by itself', async () => {
     const s = await tab(390, { recent: [{ id: ID.cash, at: Date.now() }], init: `addEventListener('load', () => fetch('/api/api.php?r=status&id=${ID.cash}'))` })
@@ -1476,6 +1506,7 @@ try {
       const s = await open(`/invoice/${ID.shipped}`, w, lang, { delay: { invoice: 380 }, name: `invoice-${lang}-${w}` })
       const f = await s.page.evaluate(FACTS, w), v = await s.page.evaluate(INVOICE), c = await cls(s.page)
       sound(at, s, f, lang)
+      is(v.said === `${T[lang].invoice.title} ${ID.shipped}`, `${at}: a screen reader hears that the invoice is there`, v.said)
       is(v.state === 'ready' && v.bar.length === 2 && v.bar.every((b) => b.w >= 43.5 && b.h >= 43.5), `${at}: its two controls are 44px to a finger`, v.bar)
       is(v.back === `/track?id=${ID.shipped}${lang === 'en' ? '&lang=en' : ''}` && v.backWord === T[lang].invoice.back, `${at}: the way back is this order's tracker, in this language`, [v.back, v.backWord])
       is(v.date === kuwait(await placedUtc(ID.shipped)).sheet && v.head.includes(T[lang].invoice.kuwait) && v.dateLines === 1, `${at}: the order date is Kuwait's, says so, and is not broken between its day and its hour`, [v.date, await placedUtc(ID.shipped), v.dateLines])
@@ -1515,6 +1546,10 @@ try {
     await er.page.unroute('**/api/api.php?r=invoice*'); await er.page.click('[data-invoice-again]'); await er.page.waitForFunction(() => document.querySelector('[data-order-page]')?.dataset.state === 'ready', null, { timeout: 15000 }).catch(() => {}); const ve2 = await er.page.evaluate(INVOICE); await er.close()
     is(ve.state === 'error' && ve.text.includes(T.en.track.error) && !ve.text.includes(T.en.track.notfound) && fe.small.length === 0 && ve2.state === 'ready' && ve2.rows === 2, 'an invoice the server could not give: "Could not check right now", not "No order found", and Try again brings it', [ve.state, ve.text.slice(0, 80), fe.small, ve2.state])
   }
+  // something in the address that is not a key is not sent to the server as one; a key of the right shape is
+  const keysAsked = async (k, opm = '') => { const s = await open(`/invoice/${ID.cash}?k=${encodeURIComponent(k)}`, 390, 'en', { opm, noAddon: true }); const v = await s.page.evaluate(INVOICE), asked = s.reqs.filter((u) => /r=invoice/.test(u)).map((u) => new URL(u).searchParams.get('k')); await s.close(); return { state: v.state, asked } }
+  { const good = `1798602781.${'a1'.repeat(16)}`, a = await keysAsked('"><b>x'), b = await keysAsked(good); is(a.state === 'ready' && a.asked.join() === '' && a.asked.length === 1 && b.state === 'ready' && b.asked.join() === good, 'the invoice\'s ?k=: anything that has not the shape of a key is not sent, a key is (and one the shop did not sign opens the limited invoice)', [a, b]) }
+  mutant('anything in ?k= is sent to the server', async () => (await keysAsked('"><b>x', 'any-key')).asked.join() === '')
   mutant('an invoice with no lines prints "Subtotal" and "Delivery"', async () => { const s = await open(`/invoice/${ID.old}`, 390, 'en', { opm: 'inv-rows' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.foot.length === 1 })
 
   // =====================================================================================================================
@@ -1626,7 +1661,7 @@ try {
     const y = await viaBank('canceled', { bag: [bagLine(PA, 1)] }); await y.s.close()
     is(y.server === 'failed/knet/en' && y.r.state === 'cancelled' && y.r.h1 === T.en.result.states.cancelled.title && y.st.bag.length === 1, 'a real payment cancelled at the bank: "Payment cancelled" (not "failed"), the bag kept', [y.server, y.r.state, y.r.url])
     const z = await viaBank('underpaid', { bag: [bagLine(PA, 1)] }); await z.s.close()
-    is(z.server === 'review/knet/en' && z.r.state === 'review' && /Do not pay again/.test(z.r.msg) && !z.r.actions.some((a) => a.retry) && z.r.summary && z.st.bag.length === 1 && z.st.recent.length === 0,
+    is(z.server === 'review/knet/en' && z.r.state === 'review' && /Do not pay again/.test(z.r.msg) && !z.r.actions.some((a) => a.retry) && z.r.summary && z.st.bag.length === 1 && z.st.recent.length === 0 && z.st.attempt?.id === z.track,
       'a real payment the shop must check (the bank took another amount): "We are checking your payment. Do not pay again", no retry', [z.server, z.r.state, z.r.msg])
     const e = await viaBank('errorleg', { bag: [bagLine(PA, 1)] }); await e.s.close()
     is(e.server === 'pending/knet/en' && e.r.state === 'unpaid' && e.r.id === e.track && e.r.actions.some((a) => a.retry) && e.r.actions.some((a) => a.again) && e.st.attempt?.id === e.track && e.f.lang === 'en',
