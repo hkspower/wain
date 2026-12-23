@@ -367,6 +367,7 @@
       "admin-instagram",
       "admin-ux-1223",
       "app-feel-1220",
+      "shop-front-1223",
       "brand-plate-1220",
       "tile-label-1211",
       "shop-settle-1211",
@@ -2380,6 +2381,27 @@
         "@storefront-js",
         "@storefront-css",
         "@storefront-src"
+      ]
+    },
+    {
+      "name": "shop-front-1223",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 2070,
+      "minOk": 406,
+      "parse": "auto",
+      "measuredSec": 688,
+      "quick": false,
+      "note": "SHOP FRONT 1223: the storefront's top bar, promotions, the totals of the bag, the drawer and both checkouts (the money path: display only), nothing moves, icons. 406 checks, 88 of them mutations: every rule is cut in turn (CSS over the page, a script before the app, an answer changed on its way, or the storefront rebuilt with one line changed: 48 such changes in five builds, and one build that breaks the bag page). Builds the storefront into a folder of its own; private MariaDB and PHP (race-rig). Measured 2026-12-23 with two other heavy jobs on the machine.",
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src",
+        "dropin/php-store/api.php",
+        "dropin/php-store/store.php",
+        "scripts/lib/race-rig.mjs",
+        "scripts/build-shop-icons.mjs",
+        "scripts/shop-front-1223-test.mjs"
       ]
     },
     {
