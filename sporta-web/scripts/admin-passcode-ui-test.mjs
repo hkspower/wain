@@ -69,8 +69,10 @@ head('the password is still there')
 await page.evaluate(() => fetch('/api/admin.php?r=logout', { method: 'POST', headers: { 'X-Sporta-Admin': '1' }, credentials: 'include' }))
 await page.goto(`${BASE}/backends`, { waitUntil: 'networkidle' })
 await page.locator('#admin-passcode').waitFor()
-// Arabic, as on the sign-in page (AdminApp.jsx, usePasswordInstead.ar); found by reading the source, not yet reached by a run.
-await page.getByRole('button', { name: 'استخدم كلمة المرور بدلاً من ذلك' }).click()
+// Arabic, as on the sign-in page (AdminApp.jsx, usePasswordInstead.ar). The tanwin sits on the letter before the alef
+// («بدلًا», the project's Arabic rule) since c6dad1371 (2026-12-22); this line still had «بدلاً» and the suite stopped
+// here, six checks in, on 2026-12-23. The words are matched exactly, so a wrong spelling in the page would fail too.
+await page.getByRole('button', { name: 'استخدم كلمة المرور بدلًا من ذلك', exact: true }).click()
 await page.locator('#admin-password').waitFor()
 is(await page.locator('#admin-password').isVisible(), 'Use my password instead shows the password sign-in')
 // The address the passcode step was for is still in the box (it used to come back empty, and the owner had to type it again).

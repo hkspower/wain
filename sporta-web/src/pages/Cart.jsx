@@ -12,7 +12,8 @@ import { usePageMeta } from '../lib/seo'
 import CheckoutSteps from '../components/CheckoutSteps'
 import SaleWas from '../components/SaleTag'
 import FreeDelivery from '../components/FreeDelivery'
-import { useBagQuote, useLivePrices, bagSavings, lineSale } from '../lib/useBagQuote'
+import SumRows, { Wait } from '../components/OrderSums'
+import { useBagQuote, useHeldRows, useLivePrices, bagSavings, lineSale } from '../lib/useBagQuote'
 
 // The empty-line artwork (a bag saved before a product had a photograph) and
 // the photograph fit rule are defined once in lib/productImage.js, with the
@@ -27,8 +28,10 @@ export default function Cart() {
   // PROMOTIONS 1223. What the bag costs as the SERVER says it (the delivery fee, any automatic discount, how far it is
   // from free delivery), and the live product list, for the sale on each line and so the stored prices follow the shop.
   const { quote, waiting, free } = useBagQuote(items)
-  const catalogue = useLivePrices()
+  const catalogue = useLivePrices({ quote, items })
   const saved = bagSavings(items, catalogue, quote)
+  // Which rows the last answer drew, so they keep their places while the next one is on its way (never their figures).
+  const held = useHeldRows(items, quote, saved, free)
   usePageMeta({ title: t.nav.cart, path: '/cart', robots: 'noindex, follow' })
 
   // The stock table, so a size change offers only sizes that can be bought. undefined = still loading, null = unavailable.
@@ -119,19 +122,23 @@ export default function Cart() {
                   </p>
                 )}
                 {/* Change the size of this line. Only sizes the shop has are listed; an out-of-stock size is shown but
-                    cannot be chosen. A size already in the bag merges into that line (see changeLine in lib/cart.jsx). */}
-                {i.size && sizeOptions(i).length > 0 && (
+                    cannot be chosen. A size already in the bag merges into that line (see changeLine in lib/cart.jsx).
+                    THE ROW IS THERE FROM THE FIRST PAINT, holding the line's own size until the shop's sizes arrive. It
+                    used to appear with them, half a second in, and pushed everything under it down by 52px for every
+                    line with a size: measured, 0.06 to 0.09 of layout shift on a phone's bag page, on every load. */}
+                {i.size && (
                   <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
                     <span className="font-semibold">{t.size.label}</span>
                     <select
                       value={i.size}
+                      aria-busy={table === undefined || undefined}
                       onChange={(e) => {
                         const row = sizeOptions(i).find((o) => o.size === e.target.value)
                         changeLine(i.key, { size: e.target.value, sku: row?.sku ?? null })
                       }}
                       className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 font-semibold text-ink"
                     >
-                      {sizeOptions(i).map((o) => (
+                      {(sizeOptions(i).length ? sizeOptions(i) : [{ size: i.size, inStock: true }]).map((o) => (
                         <option key={o.size} value={o.size} disabled={!o.inStock && o.size !== i.size}>
                           {o.inStock ? o.size : `${o.size} — ${t.spec.soldOut}`}
                         </option>
@@ -177,48 +184,31 @@ export default function Cart() {
           ))}
         </ul>
 
-        <aside className="rounded-2xl border border-slate-100 bg-white p-5 lg:sticky lg:top-[calc(var(--tb-stuck)+1rem)]" data-bag-summary>
+        <aside className="rounded-2xl border border-slate-100 bg-white p-5 lg:sticky lg:top-[calc(var(--tb-stuck)+1rem)]" data-bag-summary aria-busy={waiting || undefined}>
           <h2 className="text-lg font-extrabold text-slate-900">{t.checkout.summary}</h2>
           {/* WHAT THE BAG COMES TO, AS THE CHECKOUT WILL SHOW IT (PROMOTIONS 1223). These rows are the server's answer to
               the question the checkout asks (lib/useBagQuote.js): the subtotal, every automatic discount by its name, the
-              delivery fee or "Free", and the total. The bag used to show one figure of its own and a sentence saying the
-              rest would be worked out later, so the fee and the free-delivery amount were first met on the last page.
-              While the server has not answered, the rows keep their places and the delivery figure waits; if it cannot
-              answer, the bag says what it said before. A typed code is still for the checkout. */}
+              delivery fee or "Free", what is saved, and the total. The bag used to show one figure of its own and a
+              sentence saying the rest would be worked out later, so the fee and the free-delivery amount were first met on
+              the last page.
+              EVERY FIGURE IS THE SERVER'S FOR THE BAG ON THE SCREEN (components/OrderSums.jsx). Between a tap on "+" and
+              the new answer the amounts are place holders: the last answer was about another bag, and it is not left
+              standing under the word "Total". If the server cannot answer, the bag says what it said before this: its own
+              lines added up, under the name "Subtotal" (once: the bottom row is that figure, so the small row is left
+              out), and delivery "at checkout". A typed code is still for the checkout. */}
           <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between gap-3 text-slate-600">
-              <dt>{t.cart.subtotal}</dt>
-              <dd className="amount tabular-nums" data-bag-subtotal>{formatKWD(quote ? quote.subtotal : total, lang)}</dd>
-            </div>
-            {(quote?.applied ?? []).map((a, n) => (
-              <div key={n} className="sale-save flex justify-between gap-3 font-semibold" data-bag-discount>
-                <dt className="min-w-0 break-words">{a.label}</dt>
-                <dd className="amount tabular-nums">{formatKWD(-a.amount, lang)}</dd>
-              </div>
-            ))}
-            <div className="flex justify-between gap-3 text-slate-600">
-              <dt>{t.cart.delivery}</dt>
-              <dd className="amount text-end tabular-nums" data-bag-delivery>
-                {quote
-                  ? (quote.delivery > 0 ? formatKWD(quote.delivery, lang) : <span className="sale-save font-semibold">{t.promo.free}</span>)
-                  : waiting ? <span className="skeleton inline-block h-4 w-16 rounded align-middle" aria-hidden="true" /> : t.promo.atCheckout}
-              </dd>
-            </div>
+            <SumRows quote={quote} waiting={waiting} held={held} total={total} saved={saved} unknown={t.promo.atCheckout} mark="bag" subtotal={!!quote || waiting} />
           </dl>
           <FreeDelivery free={free} className="mt-4" />
-          {saved > 0 && (
-            <p className="sale-save mt-4 flex justify-between gap-3 text-sm font-semibold" data-bag-saved>
-              <span>{t.promo.save}</span>
-              <span className="tabular-nums">{formatKWD(saved, lang)}</span>
-            </p>
-          )}
-          <div className="mt-4 flex items-baseline justify-between border-t border-slate-200 pt-4">
-            {/* The total once the server has priced the bag with delivery; until then, and if it cannot, the subtotal
-                under its own name: calling that figure the total made the next page look like it had added a charge. */}
-            <span className="font-bold text-slate-800">{quote ? t.cart.total : t.cart.subtotal}</span>
-            <span className="text-accent text-xl font-extrabold tabular-nums" data-bag-total>{formatKWD(quote ? quote.total : total, lang)}</span>
+          <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-4">
+            {/* The total once the server has priced the bag with delivery. If it cannot, the subtotal under its own name:
+                calling that figure the total made the next page look like it had added a charge. */}
+            <span className="font-bold text-slate-800">{quote || waiting ? t.cart.total : t.cart.subtotal}</span>
+            <span className="text-accent amount text-xl font-extrabold tabular-nums" data-bag-total>
+              {quote ? formatKWD(quote.total, lang) : waiting ? <Wait w="6.5rem" /> : formatKWD(total, lang)}
+            </span>
           </div>
-          <p className="mt-2 text-sm text-slate-600">{quote ? t.promo.codeHint : t.cart.deliveryNote}</p>
+          <p className="mt-2 text-sm text-slate-600">{quote || waiting ? t.promo.codeHint : t.cart.deliveryNote}</p>
           {/* Named for what it will actually do. /checkout opens collapsed when
               the saved details are complete, and a button that says "Checkout"
               and then asks for nothing is a pleasant surprise nobody planned

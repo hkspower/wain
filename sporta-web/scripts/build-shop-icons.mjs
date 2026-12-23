@@ -3,6 +3,8 @@
 //
 //   node scripts/build-shop-icons.mjs            writes src/components/iconset.js
 //   node scripts/build-shop-icons.mjs --check    exits 1 when that file is not what the masters say today
+//   node scripts/build-shop-icons.mjs --check <file>   the same question about another file (the suite asks it of a
+//                                                 copy with one drawing changed, to see that the answer can be "no")
 //
 // THE MASTERS ARE brand/iconset/*.svg (repo root /brand, which never ships): one hand-drawn set on a 24 grid, with the
 // Sporta swoosh on the bag, speed lines behind the truck and a dash trailing each arrow. The phone app is generated from
@@ -59,8 +61,9 @@ ${body}
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const text = build()
   if (process.argv.includes('--check')) {
+    const other = process.argv[process.argv.indexOf('--check') + 1]
     let have = ''
-    try { have = readFileSync(OUT, 'utf8') } catch { /* missing */ }
+    try { have = readFileSync(other && !other.startsWith('-') ? other : OUT, 'utf8') } catch { /* missing */ }
     if (have !== text) { console.error('src/components/iconset.js is not what brand/iconset says. Run: node scripts/build-shop-icons.mjs'); process.exit(1) }
     console.log(`ok: ${NAMES.length} icons match their masters`)
   } else {

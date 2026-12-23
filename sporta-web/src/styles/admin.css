@@ -284,12 +284,18 @@
 /* ---- figures: the tiles at the top of a screen ------------------------------------------------------------------- */
 .admin-shell .ax-tiles { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1024px) { .admin-shell .ax-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.admin-shell .ax-tile { display: block; min-width: 0; padding: 0.9rem 1rem; text-align: start; background: var(--ax-surface); border: 1px solid var(--ax-line); border-radius: 0.875rem; color: inherit; }
+/* A FIGURE IS SIZED TO ITS OWN TILE, NOT TO THE WINDOW (2026-12-23, found by test:admin-layout-1216). It was 4.2vw, and a
+ * fixed 1.5rem from 1280px; but a tile's width does not follow the window's. Four across at 1024px a tile is 174px wide,
+ * and "KWD 250,792.000" at 20.7px is 178px of ink: it ran 22px out of its tile and over the one beside it (10px out on a
+ * 320px phone). `nowrap` keeps a money figure on one line; this keeps that line inside the tile. 11cqi is 11% of the
+ * tile's own content width: fifteen characters measured 8.6em, so they take 0.95 of it, and a seven-figure amount
+ * (seventeen characters) still ends inside the tile's padding, down to a tile 138px wide. The first font-size is what a
+ * browser without container units keeps. */
+.admin-shell .ax-tile { display: block; min-width: 0; padding: 0.9rem 1rem; text-align: start; background: var(--ax-surface); border: 1px solid var(--ax-line); border-radius: 0.875rem; color: inherit; container-type: inline-size; }
 .admin-shell button.ax-tile { cursor: pointer; }
 .admin-shell button.ax-tile:hover { border-color: var(--ax-meta); }
 .admin-shell .ax-tile__label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 700; color: var(--ax-meta); }
-.admin-shell .ax-tile__value { margin-top: 0.35rem; font-size: clamp(0.95rem, 4.2vw, 1.25rem); line-height: 1.15; font-weight: 800; color: var(--ax-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (min-width: 1280px) { .admin-shell .ax-tile__value { font-size: 1.5rem; } }
+.admin-shell .ax-tile__value { margin-top: 0.35rem; font-size: clamp(0.95rem, 4.2vw, 1.25rem); font-size: clamp(0.8rem, 11cqi, 1.5rem); line-height: 1.15; font-weight: 800; color: var(--ax-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-shell .ax-tile__sub { margin-top: 0.2rem; font-size: 0.8125rem; line-height: 1.35; color: var(--ax-meta); }
 .admin-shell .ax-tile[data-act] { border-color: color-mix(in srgb, var(--ax-action-ink) 45%, var(--ax-line)); background: var(--ax-action-soft); }
 .admin-shell .ax-tile[data-act] .ax-tile__value { color: var(--ax-action-ink); }
