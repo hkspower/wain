@@ -1581,6 +1581,24 @@ try {
     const r = await s.page.evaluate(RESULT), f = await s.page.evaluate(FACTS, 390); await s.close()
     is(r.state === 'cash' && f.lang === 'ar' && f.dir === 'rtl' && r.h1 === T.ar.result.states.cash.title && r.lines[0]?.name === PA.name.ar && r.time === `${T.ar.result.time}: ${TIME.ar}`, 'a real cash checkout in Arabic: an Arabic confirmation, the piece by its Arabic name, the delivery time in Arabic', [r.state, f.lang, r.h1, r.lines[0]?.name, r.time])
   }
+  // AN ORDER FROM SPORTA AI'S ORDER SHEET reaches this page the same way (lib/checkout.js startCheckout). Its pieces are the
+  // chat's own draft and not the bag's, so a bag that has nothing to do with it must come through whole.
+  async function fromTheChat(opm = '') {
+    await rig.sql('delete from rate_limit')
+    const draft = JSON.stringify([{ slug: PA.slug, name_en: PA.name.en, name_ar: PA.name.ar, image: null, size: PA.size, qty: 2 }])
+    const s = await tab(390, { bag: [bagLine(PC, 3)], opm, init: `try { if (!sessionStorage.getItem('__draft')) { sessionStorage.setItem('__draft', '1'); sessionStorage.setItem('sporta.ai.order', ${JSON.stringify(draft)}) } } catch (e) {}` })
+    await s.page.goto(addr('/ai', 'en'), { waitUntil: 'load' }); await s.page.getByRole('button', { name: /Review order/ }).click({ timeout: 20000 }); await s.page.waitForSelector('#ao-name', { timeout: 15000 })
+    await s.page.fill('#ao-name', BUYER.name); await s.page.fill('#ao-phone', rig.freshPhone()); await s.page.selectOption('#ao-gov', 'hawalli'); await s.page.fill('#ao-area', BUYER.area); await s.page.fill('#ao-block', BUYER.block); await s.page.fill('#ao-street', BUYER.street); await s.page.fill('#ao-building', BUYER.building)
+    await s.page.waitForFunction(() => /\d+\.\d{3}/.test([...document.querySelectorAll('button')].find((b) => /Place order/.test(b.textContent))?.textContent ?? ''), null, { timeout: 15000 })
+    await s.page.getByRole('button', { name: /Place order/ }).click(); await s.page.waitForURL('**/payment/result**', { timeout: 30000 }); await settle(s.page, 350)
+    const r = await s.page.evaluate(RESULT), f = await s.page.evaluate(FACTS, 390), st = await stored(s.page), server = await rig.one(`select concat(payment_status, '/', payment_method, '/', amount) from orders where track_id='${r.id}'`); await s.close(); return { r, f, st, server }
+  }
+  {
+    const v = await fromTheChat()
+    is(v.r.state === 'cash' && v.server.startsWith('pending/cod/') && near(num(v.r.total), Number(v.server.split('/')[2])) && v.r.lines.length === 1 && v.r.lines[0].name === PA.name.en && v.r.lines[0].qty === `${T.en.invoice.qty} 2` && v.f.lang === 'en', "an order placed from Sporta AI's order sheet lands on the same confirmation, with the order the server made", [v.r.state, v.server, v.r.lines])
+    is(v.st.bag.join() === `${PC.slug}/${PC.size}/-x3` && v.st.recent.join() === v.r.id, 'and the bag, which had nothing to do with it, is untouched; the order is on this device\'s list', v.st)
+  }
+  mutant("an order from Sporta AI empties the shopper's bag", async () => (await fromTheChat('whole-bag')).st.bag.length === 1)
   {
     // the card is taken; meanwhile another tab adds a piece
     const x = await viaBank('captured', { bag: [bagLine(PA, 1), bagLine(PB, 1)], atBank: async (s) => {
