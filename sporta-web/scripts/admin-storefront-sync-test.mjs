@@ -366,8 +366,37 @@ async function quoteDelivery() {
   const htaccess = readFileSync(join(ROOT, 'dropin/php-store/.htaccess'), 'utf8')
   is(/Header set Cache-Control "no-store"/.test(htaccess), 'CACHE api/.htaccess marks every answer no-store')
   const apiSrc = readFileSync(join(ROOT, 'dropin/php-store/api.php'), 'utf8')
-  const publicCache = [...apiSrc.matchAll(/header\('Cache-Control: public[^']*'\)/g)].length
-  is(publicCache === 2, 'CACHE only the two hashed-image routes (slide_image, brand_logo) send a public cache header', `${publicCache}`)
+  // THE HASHED PICTURES, BY NAME (2026-12-23). This check counted the public cache headers in api.php and wanted two.
+  // There are four: the site icon (a780e2187, 2026-11-18) and the Instagram post picture (145517fec, 2026-12-22) joined
+  // the slide picture and the brand logo, each a picture served under an address that carries the hash of its content.
+  // The count has been wrong since the first of those (the project record has called it stale since 2026-11-19). The
+  // rule the count stood for is unchanged, and is asked more exactly than a count could: every public cache header in
+  // api.php belongs to one of the picture routes named here, and is the one-year immutable header and nothing else. A
+  // fifth route, a settings route among them, or a public header with another lifetime fails.
+  const HASHED_PICTURES = ['brand_logo', 'instagram_image', 'site_icon', 'slide_image']
+  const publicCacheOf = (src) => {
+    const found = []
+    let route = null
+    for (const line of src.split('\n')) {
+      const top = /^if \(\$r === '([a-z_]+)'/.exec(line) // a route is a top-level `if ($r === '...')` block
+      if (top) route = top[1]
+      const header = /header\('(Cache-Control: public[^']*)'\)/.exec(line)
+      if (header) found.push({ route, header: header[1] })
+    }
+    return {
+      found,
+      ok: found.map((f) => f.route).sort().join(',') === HASHED_PICTURES.join(',')
+        && found.every((f) => f.header === 'Cache-Control: public, max-age=31536000, immutable'),
+    }
+  }
+  const publicCache = publicCacheOf(apiSrc)
+  is(publicCache.ok, `CACHE only the hashed-picture routes (${HASHED_PICTURES.join(', ')}) send a public cache header, each for a year and immutable`,
+    publicCache.found.map((f) => `${f.route}: ${f.header.replace('Cache-Control: ', '')}`).join('; '))
+  // MUTANTS, on a copy of the source in memory: a settings route is given a public header, and a picture a short one.
+  const widened = apiSrc.replace("if ($r === 'content') {", "if ($r === 'content') {\n    header('Cache-Control: public, max-age=60');")
+  is(widened !== apiSrc && !publicCacheOf(widened).ok, 'MUTANT the content route sends a public cache header: the check notices')
+  const shortened = apiSrc.replace("header('Cache-Control: public, max-age=31536000, immutable');", "header('Cache-Control: public, max-age=300');")
+  is(shortened !== apiSrc && !publicCacheOf(shortened).ok, 'MUTANT a hashed picture is cached for five minutes only: the check notices')
   const sw = readFileSync(join(ROOT, 'public/sw.js'), 'utf8')
   // The worker's only mention of /api is the NEVER rule that makes it step aside (2026-11-18: the answers were once stored
   // when a response lacked no-store); a saved change is never hidden behind a stored answer. Nothing else may name /api.
