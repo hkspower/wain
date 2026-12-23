@@ -1696,14 +1696,15 @@
     },
     {
       "name": "admin-passcode-ui",
-      "needs": "browser",
+      "needs": "rig+browser",
       "parallelSafe": false,
       "timeoutSec": 900,
       "minOk": 17,
       "parse": "auto",
       "measured": true,
-      "measuredSec": 10,
+      "measuredSec": 11,
       "quick": false,
+      "note": "2026-12-23: needs was \"browser\"; the suite signs in on the rig's router (:8096) and resets its account in the rig's database, so it cannot run without the rig.",
       "triggers": [
         "@admin-addon",
         "public/sporta-admin-brands.full.js"
@@ -1726,26 +1727,29 @@
     },
     {
       "name": "admin-app",
-      "needs": "browser",
+      "needs": "rig+browser",
       "parallelSafe": false,
-      "timeoutSec": 900,
-      "minOk": 1,
+      "timeoutSec": 120,
+      "minOk": 6,
       "parse": "auto",
-      "measured": false,
+      "measuredSec": 3,
       "quick": false,
+      "note": "measured 2026-12-23 on the rig (6 ok, 3 s). needs was \"browser\": the suite opens /backends on the rig's router (:8096), so without the rig it cannot run. It reads the React admin's own head (src/admin/AdminApp.jsx), hence @storefront-src.",
       "triggers": [
         "@admin-addon",
+        "@storefront-src",
         "public/sporta-admin-brands.full.js"
       ]
     },
     {
       "name": "admin-install",
-      "needs": "browser",
+      "needs": "rig+browser",
       "parallelSafe": false,
       "timeoutSec": 600,
       "minOk": 22,
-      "note": "new 2026-12-17 (the admin as a home-screen app): the iPhone icon and its restore, the Settings install card in its four states; no mutation checks yet",
+      "note": "new 2026-12-17 (the admin as a home-screen app): the iPhone icon and its restore, the Settings install card in its four states; no mutation checks yet. 2026-12-23: 22 ok in 7 s on the rig; needs was \"browser\", and the suite signs in to the rig's admin (:8096).",
       "parse": "auto",
+      "measuredSec": 7,
       "quick": false,
       "triggers": [
         "@admin-addon",
@@ -1770,17 +1774,19 @@
     },
     {
       "name": "xbrl-ui",
-      "needs": "browser",
+      "needs": "rig+browser",
       "parallelSafe": false,
-      "timeoutSec": 900,
-      "minOk": 1,
+      "timeoutSec": 120,
+      "minOk": 4,
       "parse": "auto",
-      "measured": false,
+      "measuredSec": 5,
       "quick": false,
+      "note": "measured 2026-12-23 on the rig (4 ok, 5 s), the first run since the admin's sign-in became bilingual: the suite is English and now asks for ?lang=en. It signs in to the rig's admin (needs was \"browser\") and reads src/admin/Settings.jsx, hence @storefront-src.",
       "triggers": [
         "@php-all",
         "@rig",
-        "@storefront-js"
+        "@storefront-js",
+        "@storefront-src"
       ]
     },
     {
@@ -1819,6 +1825,7 @@
       "timeoutSec": 600,
       "minOk": 6,
       "parse": "auto",
+      "measuredSec": 1,
       "quick": false,
       "triggers": [
         "@admin-addon",
@@ -2751,11 +2758,11 @@
       "needs": "rig",
       "parallelSafe": false,
       "timeoutSec": 600,
-      "minOk": 672,
+      "minOk": 703,
       "parse": "auto",
-      "measuredSec": 91,
+      "measuredSec": 94,
       "quick": false,
-      "note": "run it ALONE: it fails different rate-limit checks when another process shares the rig's 127.0.0.1 counters (CLAUDE.md, 2026-11-18/19)",
+      "note": "run it ALONE: it fails different rate-limit checks when another process shares the rig's 127.0.0.1 counters (CLAUDE.md, 2026-11-18/19). minOk 672 -> 703 on 2026-12-23: the count of that day's run (it had grown to 702 while the registry stood still), plus one check for the 2-day returns default (delivered 3 days ago is outside it).",
       "triggers": [
         "@php-all",
         "@rig",
@@ -2782,10 +2789,11 @@
       "needs": "rig+browser",
       "parallelSafe": false,
       "timeoutSec": 120,
-      "minOk": 26,
+      "minOk": 27,
       "parse": "auto",
-      "measuredSec": 19,
+      "measuredSec": 20,
       "quick": false,
+      "note": "minOk 26 -> 27 on 2026-12-23: the Inventory check reads the size boxes of the rebuilt screen against MySQL, and has a mutant (the screen answered by a stand-in for the database).",
       "triggers": [
         "@php-all",
         "@rig",
@@ -3205,11 +3213,12 @@
       "name": "assistant-admin",
       "needs": "rig",
       "parallelSafe": false,
-      "timeoutSec": 600,
-      "minOk": 1,
+      "timeoutSec": 120,
+      "minOk": 98,
       "parse": "auto",
-      "measured": false,
+      "measuredSec": 4,
       "quick": false,
+      "note": "measured 2026-12-23 on the rig (98 ok, 4 s), the count the project record has given for it since 2026-11-18",
       "triggers": [
         "@php-all",
         "@rig",
