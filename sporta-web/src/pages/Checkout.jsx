@@ -12,9 +12,9 @@ import { startCheckout } from '../lib/checkout'
 import { usePageMeta } from '../lib/seo'
 import { GOVERNORATES, governorate, governorateOfArea, normalisePhone, toAsciiDigits } from '../lib/kuwait'
 import CheckoutSteps from '../components/CheckoutSteps'
-import FreeDelivery from '../components/FreeDelivery'
+import { CheckoutSums, Wait } from '../components/OrderSums'
 import { IconCheck } from '../components/icons'
-import { useFreeOver, useLivePrices, bagSavings, freeDelivery } from '../lib/useBagQuote'
+import { bagLines, soundQuote, totalFils, useFreeOver, useHeldRows, useLivePrices, bagSavings, freeDelivery } from '../lib/useBagQuote'
 import QuickCheckout from '../components/QuickCheckout'
 import AreaSelect from '../components/AreaSelect'
 import {
@@ -52,84 +52,88 @@ function cleanPhone(raw) {
   return d.slice(0, 8)
 }
 
-// The bag as the quote and the order see it: slug, quantity and the options (never a price).
-const bagLines = (items) => items.map((i) => ({
-  slug: i.slug, qty: i.qty,
-  ...(i.size ? { size: i.size } : {}),
-  ...(i.fit ? { fit: i.fit } : {}),
-}))
-
 // What the server will accept as an account email. Looser than its own check, which decides.
 const ACCOUNT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Checkout() {
   const { lang, t } = useLang()
   const { items, total } = useCart()
-  // The coupon. `applied` is the SERVER's answer — what it says the discount is
-  // worth for this exact bag — never a number worked out here. The checkout
-  // shows what it was told, and create_order recomputes it from the same code
-  // when the order is actually placed, so the two cannot disagree.
+  // THE DISCOUNT CODE. `code` is what is typed in the box; `coupon` is the code that is ON (accepted by the server for
+  // this bag). Only its name is kept: what it is worth is never worked out or remembered here. It is part of the
+  // question below, and the figure on the page is always the server's answer to that question.
   const [code, setCode] = useState('')
-  const [applied, setApplied] = useState(null)
+  const [coupon, setCoupon] = useState('')
   const [codeState, setCodeState] = useState({ busy: false, error: '' })
   const [formError, setFormError] = useState('')
+  const [form, setForm] = useState(loadDelivery)
+
   // THE QUOTE, AND WHY IT IS FETCHED RATHER THAN ADDED UP HERE.
   //
   // Delivery is 1.000 KWD and it would be one line to add locally — and that
   // line is how a shop ends up showing one total and charging another. The fee
-  // lives in the server's STORE_DELIVERY_FEE_FILS, and the same function that
-  // charges it answers here, so the number on screen is the number the bank
-  // gets. It is the identical rule the coupon already follows.
+  // lives on the server, and the same function that charges it answers here, so
+  // the number on screen is the number the order is placed at.
   //
-  // Asked with an EMPTY code: this is a pricing question, not a coupon
-  // attempt, so it never counts against the failed-code throttle.
-  const [quote, setQuote] = useState(null)
-  // The coupon, read by the quote below. A ref, not state: the quote must re-run when the BAG changes, not when the
-  // coupon changes, and the ref is always the coupon the summary shows.
-  const appliedRef = useRef(null)
-  useEffect(() => { appliedRef.current = applied }, [applied])
-  const [refresh, setRefresh] = useState(0)
+  // ONE QUESTION, ONE ANSWER, KEPT TOGETHER (PROMOTIONS 1223). The question is everything the price depends on: the bag,
+  // the code that is on, and the governorate (each governorate can have its own delivery fee, and the summary used to be
+  // priced without it: a shopper outside the base fee saw one total and was told "the total has changed" on pressing
+  // Pay). The answer is kept WITH its question and is drawn only while that is still the question:
+  //   - the bag changes in another tab, or the governorate, or the code: the old figures leave the page in the same
+  //     paint, and place holders stand until the new answer lands;
+  //   - an answer that arrives late, or after a newer one, is dropped (each question has its own `live`);
+  //   - an answer to a code typed for the OLD bag can no longer be drawn as this bag's total: typing a code only asks
+  //     whether it is good (Coupon below), and the figures come from this one question.
+  // `money` is one of three things, the same three as in lib/useBagQuote.js: undefined (the answer is on its way), null
+  // (the server could not answer; `token` says why when it said), or the server's answer for what is on the screen.
+  //
+  // With an EMPTY code this is a pricing question, not a coupon attempt, so it never counts against the failed-code
+  // throttle.
+  //
+  // THE GOVERNORATE IS SAID EVERY TIME, "none" included (null). public/sporta-features.js, an add-on written for the
+  // old storefront and still loaded by this one, adds the governorate it remembers (the last one picked, or the saved
+  // address) to a pricing request that names none. With the key always there, the figures follow the form and
+  // nothing else: taking the governorate back to "choose" shows the base fee again, not the fee of the one before.
+  const govId = governorate(form.governorate) ? form.governorate : ''
+  const ask = useMemo(() => JSON.stringify([bagLines(items), coupon, govId]), [items, coupon, govId])
+  const [answer, setAnswer] = useState(null)   // { ask, quote, token }
+  const [again, setAgain] = useState(0)
   useEffect(() => {
-    if (!items.length) { setQuote(null); return }
+    if (!items.length) return undefined
     let live = true
-    const coupon = appliedRef.current?.code ?? ''
-    phpDiscountCheck({ items: bagLines(items), code: coupon })
-      .then((q) => {
-        if (!live) return
-        setQuote(q)
-        // A kept coupon is re-checked against the NEW bag: the server answers what it is worth now.
-        if (coupon) setApplied({ ...q, code: coupon })
-      })
+    phpDiscountCheck({ items: bagLines(items), code: coupon, governorate: govId || null })
+      .then((q) => { if (live) setAnswer(soundQuote(q) ? { ask, quote: q } : { ask, quote: null, token: 'failed' }) })
       .catch((err) => {
         if (!live) return
-        if (coupon) {
-          // The bag changed and the code no longer qualifies (a minimum, a product). Drop it and say why, then price
-          // the bag without it, so the summary never shows a discount the server would refuse at Pay.
-          setApplied(null)
-          setFormError(t.checkout.err[err.token] ?? t.checkout.err.failed)
-          setRefresh((r) => r + 1)
+        const token = err?.token ?? 'failed'
+        if (coupon && /^discount_/.test(token)) {
+          // The bag changed and the code no longer qualifies (a minimum, a product). It is taken off and the box says
+          // why, in the server's own reason; the bag is then priced without it (this effect runs again), so the
+          // summary never shows a discount the server would refuse at Pay.
+          setCoupon('')
+          setCodeState({ busy: false, error: t.checkout.err[token] ?? t.checkout.err.failed })
           return
         }
-        // A failed quote must not block checking out: the order is priced again
-        // server-side anyway. The delivery line simply stays hidden.
-        setQuote(null)
+        // No answer. Nothing is drawn as a total, and no order is placed without one (see submit).
+        setAnswer({ ask, quote: null, token })
       })
     return () => { live = false }
-    // t is read for the message only; the language switch re-renders the page with the same quote.
+    // The question is read through `ask`; t is read for the message only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, refresh])
-  // What the summary shows: the coupon answer when there is one, otherwise the
-  // plain quote. Both come from the server.
-  const money = applied ?? quote
+  }, [ask, again])
+  const current = items.length && answer && answer.ask === ask ? answer : null
+  const money = current ? current.quote : undefined
+  const quote = money ?? null
+  const waiting = money === undefined
+  const askAgain = () => { setAnswer(null); setAgain((n) => n + 1) }
   // PROMOTIONS 1223. The bag's stored prices follow the shop's (so the lines add up to the server's subtotal), and the
   // summary says what the bag itself says: every discount by name, a free delivery as "Free", how far the goods are
   // from free delivery, and what the shopper saves.
-  const catalogue = useLivePrices()
-  const free = freeDelivery(money ?? null, useFreeOver())
-  const saved = bagSavings(items, catalogue, money)
+  const catalogue = useLivePrices({ quote, items })
+  const free = freeDelivery(money, useFreeOver())
+  const saved = bagSavings(items, catalogue, quote)
+  const held = useHeldRows(items, quote, saved, free)
   usePageMeta({ title: t.cart.checkout, path: '/checkout', robots: 'noindex, follow' })
 
-  const [form, setForm] = useState(loadDelivery)
   const [remember, setRemember] = useState(remembering)
   // QUICK CHECKOUT. Opens collapsed when the saved details are already complete
   // enough to order with — the returning-customer case — and expands to the
@@ -248,6 +252,12 @@ export default function Checkout() {
     if (token.startsWith('too_long_')) return t.checkout.err.tooLong
     return t.checkout.err[token] ?? t.checkout.err.failed
   }
+  // Why the server would not price the bag, when it gave a reason a shopper can act on (an item that is gone, a size
+  // that is missing, too many tries); otherwise `fallback`, which says only that the total could not be worked out.
+  const reasonFor = (token, fallback) =>
+    (token && token !== 'failed' && (token.startsWith('unavailable_') || token.startsWith('size_required_') || t.checkout.err[token])
+      ? messageFor(token)
+      : fallback)
 
   async function submit(ev) {
     ev.preventDefault()
@@ -272,32 +282,54 @@ export default function Checkout() {
     saveDelivery(form, remember)
 
     setBusy(true)
+    // THE TOTAL THE SHOPPER CONFIRMS (PROMOTIONS 1223). Pressing the button asks the server once more what this order
+    // comes to: the same question the summary asked (the bag, the code, the governorate). Then one of three things:
+    //   - NO ANSWER: nothing is ordered. An order placed without a total is an order at a price nobody was shown, and
+    //     that used to be possible whenever the summary's own question had failed.
+    //   - AN ANSWER THAT IS NOT THE TOTAL ON THE SCREEN (the price moved; or no total was on the screen yet, because
+    //     its answer was still on its way or had failed): nothing is ordered. The new total is drawn, the page says so,
+    //     and the shopper presses again once they have read it.
+    //   - THE TOTAL ON THE SCREEN: the order is sent WITH that figure (expected_total_fils), and the server refuses
+    //     (quote_changed) rather than charge any other.
+    // So the figure the order route is told is always the figure the shopper was looking at when they pressed.
+    let fresh
     try {
-      // THE TOTAL THE SHOPPER CONFIRMS. The summary may have been priced without their governorate (the delivery fee
-      // is the governorate's own), so the same question is asked again WITH it. If the answer differs from what they
-      // were shown, nothing is sent: they are shown the new total and asked to confirm it.
-      let expectedTotalFils
-      if (money) {
-        const fresh = await phpDiscountCheck({
-          items: bagLines(items), code: applied?.code ?? '', governorate: form.governorate || undefined,
-        })
-        if (fresh.total_fils !== money.total_fils) {
-          if (applied) setApplied({ ...fresh, code: applied.code })
-          else setQuote(fresh)
-          setFormError(messageFor('quote_changed'))
-          setBusy(false)
-          return
-        }
-        expectedTotalFils = fresh.total_fils
+      fresh = await phpDiscountCheck({ items: bagLines(items), code: coupon, governorate: govId || null })
+      if (!soundQuote(fresh)) throw Object.assign(new Error('failed'), { token: 'failed' })
+    } catch (error) {
+      const token = error?.token ?? 'failed'
+      if (coupon && /^discount_/.test(token)) {
+        // The code stopped qualifying between the summary and the button. It is taken off, the box says why, and the
+        // bag is priced again without it.
+        const why = t.checkout.err[token] ?? t.checkout.err.failed
+        setCoupon('')
+        setCodeState({ busy: false, error: why })
+        setFormError(why)
+      } else {
+        setAnswer({ ask, quote: null, token })
+        setFormError(reasonFor(token, t.checkout.err.total_unknown))
       }
+      setBusy(false)
+      return
+    }
+    if (!quote || totalFils(fresh) !== totalFils(quote)) {
+      setAnswer({ ask, quote: fresh })
+      setFormError(quote ? messageFor('quote_changed') : t.checkout.err.total_shown)
+      setBusy(false)
+      return
+    }
+    try {
       await startCheckout({ items, lang, paymentMethod: method,
-        discountCode: applied?.code ?? '', expectedTotalFils,
+        discountCode: coupon, expectedTotalFils: totalFils(fresh),
         createAccount: account.on, accountEmail: account.email.trim(),
         customer: { ...form, phone: normalisePhone(form.phone) } })
       // On success the browser is already navigating to the bank.
     } catch (error) {
       const token = error?.token ?? 'failed'
       setFormError(messageFor(token))
+      // The server found another total while placing the order: the summary asks again, so the figure it names is on
+      // the page before the shopper presses a second time.
+      if (token === 'quote_changed') askAgain()
       // A token that names a field sends the shopper straight back to it.
       const field = token.replace(/^(missing|too_long|invalid)_/, '')
       if (field in BLANK) {
@@ -310,6 +342,15 @@ export default function Checkout() {
   }
 
   const err = (k) => (errors[k] ? messageFor(errors[k]) : null)
+
+  // What both layouts draw under the bag's lines (components/OrderSums.jsx). When the server could not price the bag,
+  // the sentence says why if the server said why (an item that is gone, a size that is missing), and otherwise that the
+  // total could not be worked out.
+  const sums = {
+    quote, waiting, held, total, saved, free,
+    problem: !quote && !waiting ? reasonFor(current?.token, t.checkout.quoteFailed) : '',
+    onRetry: askAgain,
+  }
 
   // The collapsed path. Same form object, same validate(), same submit() — it
   // is the full checkout with nothing left to fill in, not a second one.
@@ -324,9 +365,7 @@ export default function Checkout() {
           methods={methods}
           accountOption={accountOption}
           items={items}
-          total={total}
-          money={money}
-          applied={applied}
+          sums={sums}
           method={method}
           onMethod={setMethod}
           onEdit={() => setQuick(false)}
@@ -565,52 +604,15 @@ export default function Checkout() {
               ))}
             </ul>
             <Coupon
-              items={items} lang={lang} code={code} setCode={setCode}
-              applied={applied} setApplied={setApplied}
+              items={items} govId={govId} code={code} setCode={setCode}
+              coupon={coupon} setCoupon={setCoupon}
               state={codeState} setState={setCodeState}
             />
 
-            {/* THE SUMS, all from the server's answer (`money`): the subtotal, each discount, delivery.
-                EVERY discount has a row, an automatic one too. They used to be read from the typed code's answer alone,
-                so an automatic rule ("5 KWD off over 40 KWD") took 5 KWD off the total with nothing on the page to say
-                why. A typed code is named by its code, in the page's language; an automatic rule by the owner's label.
-                DELIVERY ALWAYS HAS A ROW. A free delivery used to remove the row, the one moment it had something
-                good to say. */}
-            {money && (
-              <dl className="mt-4 space-y-1.5 border-t border-slate-200 pt-4 text-sm" data-checkout-sums>
-                <div className="flex justify-between gap-3 text-slate-600">
-                  <dt>{t.cart.subtotal}</dt>
-                  <dd className="amount tabular-nums">{formatKWD(money.subtotal, lang)}</dd>
-                </div>
-                {(money.applied ?? []).map((a, i) => (
-                  <div key={i} className="sale-save flex justify-between gap-3 font-semibold" data-checkout-discount>
-                    <dt className="min-w-0 break-words">{a.code ? t.promo.code.replace('{code}', a.code) : a.label}</dt>
-                    <dd className="amount tabular-nums">{formatKWD(-a.amount, lang)}</dd>
-                  </div>
-                ))}
-                <div className="flex justify-between gap-3 text-slate-600">
-                  <dt>{t.cart.delivery}</dt>
-                  <dd className="amount tabular-nums" data-checkout-delivery>
-                    {money.delivery > 0 ? formatKWD(money.delivery, lang) : <span className="sale-save font-semibold">{t.promo.free}</span>}
-                  </dd>
-                </div>
-                {saved > 0 && (
-                  <div className="sale-save flex justify-between gap-3 font-semibold" data-checkout-saved>
-                    <dt>{t.promo.save}</dt>
-                    <dd className="amount tabular-nums">{formatKWD(saved, lang)}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-            {/* Still short of free delivery: said here too, while a piece can still be added. Reached: the row above says "Free". */}
-            {free && !free.reached && <FreeDelivery free={free} className="mt-3" />}
-
-            <div className="mt-4 flex justify-between border-t border-slate-200 pt-4 text-lg font-bold">
-              <span>{t.cart.total}</span>
-              <span className="text-accent tabular-nums">
-                {formatKWD(money ? money.total : total, lang)}
-              </span>
-            </div>
+            {/* THE SUMS, all from the server's answer for what is on the screen: the subtotal, each discount, delivery,
+                what is saved, how far the goods are from free delivery, and the total (components/OrderSums.jsx, shared
+                with the quick checkout so the two cannot say different things). */}
+            <CheckoutSums {...sums} />
 
             {/* Payment method. A radio group rather than a dropdown: both
                 options need their consequence visible without a tap, because
@@ -638,15 +640,19 @@ export default function Checkout() {
           </div>
         </aside>
 
-        {/* Sticky pay bar — phones only. */}
-        <div className="action-bar safe-bottom flex items-center justify-between gap-3 px-4 pt-3 lg:hidden">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t.cart.total}</p>
-            <p className="text-accent truncate text-lg font-extrabold tabular-nums">
-              {formatKWD(money ? money.total : total, lang)}
+        {/* Sticky pay bar — phones only.
+            THE TOTAL IS NEVER CUT. It used to give way to the button (`truncate`), and the button's words do not wrap: on
+            a 320px phone the bar read "KWD 51.0…", and with cash on delivery, the longest label, on a 390px one too. The
+            figure a shopper is about to pay is the one thing on this bar that may not be shortened, so the total keeps
+            its width and the button's label takes two lines when it has to (.pay-bar__go). */}
+        <div className="action-bar safe-bottom flex items-center justify-between gap-3 px-4 pt-3 lg:hidden" data-pay-bar>
+          <div className="flex-none">
+            <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">{quote || waiting ? t.cart.total : t.cart.subtotal}</p>
+            <p className="text-accent amount text-lg font-extrabold tabular-nums" data-pay-bar-total>
+              {quote ? formatKWD(quote.total, lang) : waiting ? <Wait w="5.5rem" /> : formatKWD(total, lang)}
             </p>
           </div>
-          <button type="submit" disabled={busy} className="btn btn-primary flex-1">
+          <button type="submit" disabled={busy} className="btn btn-primary pay-bar__go min-w-0 flex-1">
             {busy ? t.checkout.redirecting : method === 'cod' ? t.checkout.placeOrder : t.checkout.payNow}
           </button>
         </div>
@@ -822,53 +828,64 @@ function Field({ id, label, hint, error, optional, className = '', children }) {
 
 // The coupon field.
 //
-// It asks the SERVER whether the code is good, and for how much, against this
-// exact bag — it never works out a discount here. That is the same rule that
-// stops the browser naming a price: create_order recomputes the code from the
-// same rows when the order is placed, so the figure shown here and the figure
-// charged are produced by one implementation and cannot drift.
+// It asks the SERVER whether the code is good for this exact bag, and never works out a discount here. That is the same
+// rule that stops the browser naming a price: create_order recomputes the code from the same rows when the order is
+// placed, so the figure shown and the figure charged are produced by one implementation and cannot drift.
 //
-// An unusable code says WHY. "Invalid code" for a code that is real but has
-// expired, or needs a bigger basket, sends the customer to look for a typo
-// that is not there — and a customer who believes they were given a discount
-// and was not is a complaint, not a lost sale.
-function Coupon({ items, lang, code, setCode, applied, setApplied, state, setState }) {
+// WHAT THE ANSWER IS USED FOR (PROMOTIONS 1223): yes or no, and why not. The code's NAME is switched on (`setCoupon`);
+// the figures in the summary are the page's own question, asked again with the code in it (see the quote in Checkout).
+// The answer to this question used to be drawn as the summary: when the bag changed in another tab while it was on its
+// way, the old bag's discount and total stood on the page as this bag's, until the shopper pressed Pay.
+//
+// An unusable code says WHY. "Invalid code" for a code that is real but has expired, or needs a bigger basket, sends the
+// customer to look for a typo that is not there, and a customer who believes they were given a discount and was not is
+// a complaint, not a lost sale.
+function Coupon({ items, govId, code, setCode, coupon, setCoupon, state, setState }) {
   const { t } = useLang()
+  const asking = useRef(false)
+  // Where the focus goes when the box turns into the "applied" row and back. Both changes take the pressed control off
+  // the page, and focus that is dropped falls to the top of the document: the next Tab was the skip link.
+  const boxRef = useRef(null)
+  const onRef = useRef(null)
+  const moved = useRef('')
+  useEffect(() => {
+    if (moved.current === 'on' && coupon) onRef.current?.focus({ preventScroll: true })
+    if (moved.current === 'off' && !coupon) boxRef.current?.focus({ preventScroll: true })
+    moved.current = ''
+  }, [coupon])
 
   async function apply(e) {
     e.preventDefault()
-    const entered = code.trim()
-    if (!entered) return
+    const entered = code.trim().toUpperCase()
+    // ONE QUESTION AT A TIME. The button says so (aria-disabled), but Enter in the box is a second way in, and three
+    // quick presses were three questions racing each other for the summary.
+    if (!entered || asking.current) return
+    asking.current = true
     setState({ busy: true, error: '' })
     try {
-      const res = await phpDiscountCheck({
-        items: items.map((i) => ({
-          slug: i.slug, qty: i.qty,
-          ...(i.size ? { size: i.size } : {}),
-          ...(i.fit ? { fit: i.fit } : {}),
-        })),
-        code: entered,
-      })
-      setApplied({ ...res, code: entered.toUpperCase() })
+      await phpDiscountCheck({ items: bagLines(items), code: entered, governorate: govId || null })
+      moved.current = 'on'
+      setCoupon(entered)
       setState({ busy: false, error: '' })
     } catch (err) {
-      setApplied(null)
       setState({ busy: false, error: t.checkout.err[err.token] ?? t.checkout.err.failed })
+    } finally {
+      asking.current = false
     }
   }
 
   // THE CODE IS ON. One row in the shop's own colours: a tick, the code, "applied", and a Remove the size of a finger.
   // (It was a mint-green box, the only light surface on a dark page, with a "Remove" 20px tall and, in Arabic, 22px wide.)
-  if (applied?.code) {
+  if (coupon) {
     return (
-      <div className="coupon-on mt-4 flex items-center justify-between gap-2 rounded-xl ps-3.5" data-coupon="applied">
+      <div ref={onRef} tabIndex={-1} className="coupon-on mt-4 flex items-center justify-between gap-2 rounded-xl ps-3.5" data-coupon="applied">
         <p role="status" className="flex min-w-0 items-center gap-2 py-2 text-sm font-semibold text-slate-800">
           <IconCheck size={16} className="shrink-0 text-accent" />
-          <span className="min-w-0 break-words"><code className="font-mono">{applied.code}</code> {t.checkout.couponApplied}</span>
+          <span className="min-w-0 break-words"><code className="font-mono">{coupon}</code> {t.checkout.couponApplied}</span>
         </p>
         <button
           type="button"
-          onClick={() => { setApplied(null); setCode(''); setState({ busy: false, error: '' }) }}
+          onClick={() => { moved.current = 'off'; setCoupon(''); setCode(''); setState({ busy: false, error: '' }) }}
           className="flex min-h-11 flex-none items-center px-3.5 text-sm font-semibold text-slate-800 underline underline-offset-2 hover:text-brand-bright"
         >
           {t.checkout.couponRemove}
@@ -877,8 +894,9 @@ function Coupon({ items, lang, code, setCode, applied, setApplied, state, setSta
     )
   }
 
+  const idle = state.busy || !code.trim()
   return (
-    <div className="mt-4" data-coupon="box">
+    <div ref={boxRef} tabIndex={-1} className="coupon-box mt-4" data-coupon="box">
       {/* Not a <form>: this sits inside the checkout form, and a nested form is
           invalid HTML that browsers resolve by submitting the OUTER one — so
           pressing Enter on a coupon would have placed the order. */}
@@ -896,13 +914,16 @@ function Coupon({ items, lang, code, setCode, applied, setApplied, state, setSta
           autoCapitalize="characters"
           spellCheck="false"
           dir="ltr"
+          maxLength={80}
           aria-invalid={!!state.error}
           aria-describedby={state.error ? 'e-coupon' : undefined}
           className={`${input(!!state.error)} min-w-0 flex-1 font-mono uppercase`}
         />
+        {/* aria-disabled, never disabled: a button that is switched off while it holds the focus drops the focus to the
+            top of the page, and that is exactly when this one was switched off (the moment it was pressed). */}
         <button
-          type="button" onClick={apply} disabled={state.busy || !code.trim()} aria-busy={state.busy}
-          className="flex min-h-11 flex-none items-center rounded-xl border border-slate-500 px-4 text-sm font-bold text-slate-800 hover:border-brand-bright hover:text-brand-bright disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-500"
+          type="button" onClick={apply} aria-disabled={idle} aria-busy={state.busy}
+          className="coupon-apply flex min-h-11 flex-none items-center rounded-xl border border-slate-500 px-4 text-sm font-bold text-slate-800 hover:border-brand-bright hover:text-brand-bright"
         >
           {state.busy ? t.checkout.couponApplying : t.checkout.applyCoupon}
         </button>
@@ -915,4 +936,3 @@ function Coupon({ items, lang, code, setCode, applied, setApplied, state, setSta
     </div>
   )
 }
-

@@ -1497,9 +1497,40 @@ a.tb-ann:focus-visible {
   color: #ff7b17;
 }
 
-/* Free delivery: the sentence, and a bar that fills with the bag. */
+/* A FIGURE THAT IS ON ITS WAY (components/OrderSums.jsx): a quiet block where the amount will stand, between a tap on
+   "+" and the server's answer for the new bag. It is as tall as lower-case letters and sits on the text's middle, so the
+   row it stands in keeps its height. It breathes slowly, unless the visitor asked for less motion. */
+.sum-wait {
+  display: inline-block;
+  block-size: 0.7em;
+  max-inline-size: 100%;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  vertical-align: middle;
+}
+@keyframes sum-wait {
+  to { opacity: 0.4; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sum-wait {
+    animation: sum-wait 0.9s ease-in-out infinite alternate;
+  }
+}
+
+/* Free delivery: the sentence, and a bar that fills with the bag. Positioned, so the line's own screen-reader status
+   (an .sr-only element, absolutely placed) is laid out inside it and not against the page. */
+.free-delivery {
+  position: relative;
+}
+.free-delivery__line {
+  min-block-size: 1.25rem;
+}
 .free-delivery__icon {
   color: #ff7b17;
+}
+/* While the next answer is on its way the bar stays where it was, dimmed: it moves on from there when the answer lands. */
+.free-delivery[data-free-delivery='pending'] .free-delivery__fill {
+  opacity: 0.35;
 }
 .free-delivery__track {
   height: 0.375rem;
@@ -1525,4 +1556,29 @@ a.tb-ann:focus-visible {
 .coupon-on {
   border: 1px solid rgb(255 123 23 / 0.55);
   background: rgb(255 123 23 / 0.1);
+}
+/* The code box and the applied row take the focus when one turns into the other (Checkout.jsx). They are not
+   controls, so they draw no ring of their own: the next Tab lands on the control inside. */
+.coupon-box:focus,
+.coupon-on:focus {
+  outline: none;
+}
+/* Apply, while there is nothing to apply or an answer is on its way. Said with aria-disabled, not `disabled`: a
+   button switched off while it holds the focus drops the focus to the top of the page. */
+.coupon-apply[aria-disabled='true'] {
+  border-color: rgb(255 255 255 / 0.12);
+  color: #9aa3ae;
+  cursor: not-allowed;
+}
+
+/* THE PHONE'S PAY BAR: THE TOTAL IS NEVER CUT. The button's words take two lines when the bar is narrow, so the figure
+   beside them keeps its whole width (it used to end in an ellipsis at 320px, and with the cash label at 390px). */
+.pay-bar__go {
+  height: auto;
+  min-height: 3rem;
+  padding: 0.375rem 0.875rem;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
 }

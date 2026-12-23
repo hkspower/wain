@@ -6,6 +6,7 @@ import { optionLine } from '../lib/options'
 import { formatKWD } from '../lib/format'
 import { LINE_ART, photoFit } from '../lib/productImage'
 import { IconTruck, IconLock } from './icons'
+import { CheckoutSums } from './OrderSums'
 
 // QUICK CHECKOUT — the whole order on one screen, for a shopper who has bought
 // here before.
@@ -29,9 +30,7 @@ export default function QuickCheckout({
   form,
   methods = null,
   items,
-  total,
-  money,
-  applied,
+  sums,
   accountOption,
   method,
   onMethod,
@@ -62,10 +61,11 @@ export default function QuickCheckout({
             <IconTruck size={20} className="text-accent" />
             {t.quick.deliverTo}
           </h2>
+          {/* 44px to a finger (it was 42x32, and 22x33 in Arabic); the negative margins keep the row its own height. */}
           <button
             type="button"
             onClick={onEdit}
-            className="text-accent -my-2 py-2 text-xs font-semibold underline underline-offset-2"
+            className="text-accent -my-3 -me-2 flex min-h-11 min-w-11 flex-none items-center justify-center px-2 text-sm font-semibold underline underline-offset-2"
           >
             {t.quick.edit}
           </button>
@@ -90,7 +90,7 @@ export default function QuickCheckout({
           {t.checkout.summary}
           <Link
             to="/cart"
-            className="text-accent text-xs font-semibold underline underline-offset-2"
+            className="text-accent -my-3 -me-2 inline-flex min-h-11 min-w-11 flex-none items-center justify-center px-2 text-sm font-semibold underline underline-offset-2"
           >
             {t.quick.editBag}
           </Link>
@@ -120,47 +120,11 @@ export default function QuickCheckout({
             </li>
           ))}
         </ul>
-        {/* The same figures the full form shows, from the SERVER's quote. Until the quote arrives the bag's own sum is
-            the only thing known, so it is labelled as a subtotal and no total is claimed. */}
-        {money ? (
-          <>
-            {applied?.applied?.length > 0 && (
-              <div className="mt-3 space-y-1.5 border-t border-slate-200 pt-3 text-sm">
-                <div className="flex justify-between text-slate-600">
-                  <span>{t.cart.subtotal}</span>
-                  <span className="tabular-nums">{formatKWD(applied.subtotal, lang)}</span>
-                </div>
-                {applied.applied.map((a, i) => (
-                  <div key={i} className="flex justify-between font-semibold text-emerald-700">
-                    <span>{a.label}</span>
-                    <span className="tabular-nums">−{formatKWD(a.amount, lang)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {money.delivery > 0 && (
-              <div className="mt-2 flex justify-between text-sm text-slate-600">
-                <span>{t.cart.delivery}</span>
-                <span className="tabular-nums">{formatKWD(money.delivery, lang)}</span>
-              </div>
-            )}
-            <div className="mt-3 flex justify-between border-t border-slate-200 pt-3 text-lg font-bold">
-              <span>
-                {t.cart.total}{' '}
-                <span className="text-sm font-medium text-slate-600">{t.checkout.itemsCount(count)}</span>
-              </span>
-              <span className="text-accent tabular-nums">{formatKWD(money.total, lang)}</span>
-            </div>
-          </>
-        ) : (
-          <div className="mt-3 flex justify-between border-t border-slate-200 pt-3 text-sm text-slate-600">
-            <span>
-              {t.cart.subtotal}{' '}
-              <span className="text-sm font-medium">{t.checkout.itemsCount(count)}</span>
-            </span>
-            <span className="tabular-nums">{formatKWD(total, lang)}</span>
-          </div>
-        )}
+        {/* The same sums the full form shows, in the same drawing (components/OrderSums.jsx): every discount by name,
+            delivery or "Free", what is saved, the gap to free delivery, and the total. All of it is the server's answer
+            for this bag, this address and the code that is on; while it is on its way the figures are place holders,
+            and when the server cannot answer nothing here is called a total. */}
+        <CheckoutSums {...sums} count={t.checkout.itemsCount(count)} />
       </section>
 
       {/* HOW IT IS PAID — radios, not a dropdown: the difference between paying
