@@ -481,14 +481,52 @@ if (HAVE_POPPLER) {
       await ctx.close()
     }
     // The cart open when Print is pressed: its 60% backdrop used to cover every page.
+    //
+    // THE BAG BUTTON IS FOUND BY WHAT IT DOES (the header's button that opens a dialog), not by its classes. It was
+    // `header button.tap.relative`; the top bar was rebuilt on 2026-12-23 (the button is `tb-tool tb-bag` now) and this
+    // block then could not run in either language (88 ok, 2 "could not run"). And the bag is CHECKED to be open before
+    // the sheet is printed: a click that opened nothing prints a clean page, which is exactly what this check wants to
+    // see, so it would have passed on a bag that never opened.
+    const bagOpen = (page) => page.evaluate(() => {
+      const d = document.querySelector('.cart-drawer')
+      if (!d) return { drawer: false }
+      const r = d.getBoundingClientRect()
+      const veil = d.previousElementSibling // the backdrop is the node before the drawer
+      return {
+        drawer: true, inWindow: r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1,
+        veil: veil ? Number(getComputedStyle(veil).opacity) : null, veilFixed: veil ? getComputedStyle(veil).position === 'fixed' : false,
+      }
+    })
+    const openBag = async (page) => {
+      await page.locator('header button[aria-haspopup="dialog"]').first().click()
+      await page.waitForFunction(() => {
+        const d = document.querySelector('.cart-drawer'), v = d?.previousElementSibling
+        if (!d || !v) return false
+        const r = d.getBoundingClientRect()
+        return r.left >= -1 && r.right <= innerWidth + 1 && Number(getComputedStyle(v).opacity) === 1
+      }, null, { timeout: 5000 }).catch(() => {})
+      return bagOpen(page)
+    }
     {
       const { ctx, page } = await open(SMALL, { lang })
-      await page.locator('header button.tap.relative').first().click()
-      await page.waitForTimeout(500)
+      const bag = await openBag(page)
+      is(bag.drawer && bag.inWindow && bag.veil === 1 && bag.veilFixed, `${lang}: (the bag is open, its backdrop at full strength, when Print is pressed)`, JSON.stringify(bag))
       await page.emulateMedia({ media: 'print' })
       const f = await pdfOf(page, `drawer-${lang}`)
       const s = raster(f, `drawer-${lang}`)[0]
       is(s.mean > 0.97, `${lang}: printing with the bag open does not print the backdrop`, `mean luminance ${s.mean.toFixed(3)} (was 0.85)`)
+      await ctx.close()
+    }
+    // MUTATION: the rule that keeps overlays off the paper is cut (index.css, @media print: `.cart-drawer, body > .fixed`
+    // are not displayed). With it cut the same sheet must come out dark, or the check above measures nothing.
+    {
+      const { ctx, page } = await open(SMALL, { lang })
+      const bag = await openBag(page)
+      await page.addStyleTag({ content: '@media print { .cart-drawer { display: flex !important } body > .fixed { display: block !important } }' })
+      await page.emulateMedia({ media: 'print' })
+      const f = await pdfOf(page, `drawer-cut-${lang}`)
+      const s = raster(f, `drawer-cut-${lang}`)[0]
+      is(bag.veil === 1 && s.mean <= 0.97, `${lang}: MUTANT overlays are printed again: the backdrop check notices`, `mean luminance ${s.mean.toFixed(3)}`)
       await ctx.close()
     }
   })

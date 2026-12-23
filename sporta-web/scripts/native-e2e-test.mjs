@@ -158,10 +158,42 @@ is(!!confirmed && confirmed.trim().length > 1, 'the result page confirms against
   const text = await ap.locator('main').innerText()
   is(text.includes(track), 'the order placed in this test is on the Orders screen', track)
 
+  // ADMIN UX 1223 (2026-12-23): Inventory is one row for each product with a box for each size, and a size's item code
+  // is its box's title (it was the text of a row of its own), so the code is no longer in the screen's text and the old
+  // check (`/A-CSJ-AR-L/` in main's text) could not pass. The check is stricter than it was: a count this test writes
+  // into MySQL itself (987, which nothing else in the rig uses) has to be the number in that size's box, and the size
+  // this test's own order took one piece of has to read what MySQL holds. A screen that showed anything but the
+  // database's rows would fail it.
+  await sql("update product_variants set stock = 987 where sku = 'A-CSJ-AR-L'")
   await ap.getByRole('button', { name: /Inventory|المخزون/ }).first().click()
-  await ap.waitForTimeout(800)
-  const inv2 = await ap.locator('main').innerText()
-  is(/A-CSJ-AR-L/.test(inv2), 'the inventory reads the MySQL variants')
+  await ap.locator('label.ax-stockcell[title="A-CSJ-AR-L"]').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {})
+  const onScreen = () => ap.evaluate(() => Object.fromEntries([...document.querySelectorAll('label.ax-stockcell')]
+    .filter((l) => l.getClientRects().length) // the table on a desktop; the phone's cards are in the page too, hidden
+    .map((l) => [l.title, l.querySelector('input')?.value ?? null])))
+  const inMySQL = async () => Object.fromEntries((await sql("select sku, stock from product_variants where sku in ('A-CSJ-AR-M', 'A-CSJ-AR-L')"))
+    .split('\n').map((line) => line.split('\t')))
+  const agree = (boxes, held) => boxes['A-CSJ-AR-L'] === '987' && held['A-CSJ-AR-L'] === '987'
+    && boxes['A-CSJ-AR-M'] != null && boxes['A-CSJ-AR-M'] === held['A-CSJ-AR-M']
+  const boxes = await onScreen()
+  const held = await inMySQL()
+  is(agree(boxes, held), 'the inventory reads the MySQL variants',
+    `screen L ${boxes['A-CSJ-AR-L']} / M ${boxes['A-CSJ-AR-M']}, MySQL L ${held['A-CSJ-AR-L']} / M ${held['A-CSJ-AR-M']}`)
+  // MUTATION: the same screen, answered by a stand-in for the database (the server's own answer with that one count
+  // changed). The comparison above must go red, or it would pass on a screen that shows something MySQL does not hold.
+  await ap.route('**/admin.php?r=variants*', async (route) => {
+    const res = await route.fetch()
+    const rows = await res.json()
+    for (const r of Array.isArray(rows) ? rows : []) if (r.sku === 'A-CSJ-AR-L') r.stock = 111
+    await route.fulfill({ response: res, json: rows })
+  })
+  await ap.getByRole('button', { name: /^(Refresh|تحديث)$/ }).first().click()
+  await ap.waitForFunction(() => [...document.querySelectorAll('label.ax-stockcell[title="A-CSJ-AR-L"] input')].some((i) => i.value === '111'),
+    null, { timeout: 10000 }).catch(() => {})
+  const stood = await onScreen()
+  is(stood['A-CSJ-AR-L'] === '111' && !agree(stood, await inMySQL()), 'MUTANT the Inventory screen is answered by a stand-in for MySQL: the check notices',
+    `screen L ${stood['A-CSJ-AR-L']}`)
+  await ap.unroute('**/admin.php?r=variants*')
+  await sql("update product_variants set stock = 1000 where sku = 'A-CSJ-AR-L'")
 
   // EVERY tab, not just the two above. A helper that admin/api.js had stopped
   // importing threw "php is not defined" on every screen, and the two tabs

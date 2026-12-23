@@ -27,7 +27,7 @@
 //   MUTATIONS  seven rules are cut one at a time (three in the stylesheet, one in a built chunk, three in the source,
 //              built once together); each must turn its own check red
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -72,7 +72,10 @@ function mutantRoot(label, edits) {
   for (const ent of readdirSync(ROOT, { withFileTypes: true })) {
     const name = ent.name
     if (['src', 'dist', '.git'].includes(name) || name.startsWith('.env')) continue
-    if (ent.isDirectory()) symlinkSync(join(ROOT, name), join(dir, name))
+    // A folder, or a LINK to one. In a git worktree node_modules is a link to the main checkout's; a link is not a
+    // "directory" to readdir, so it went to cpSync, which refuses it ("Recursive option not enabled, cannot copy a
+    // directory"), and every source mutant of this suite crashed there (seen 2026-12-23, 97 ok then the crash).
+    if (ent.isDirectory() || (ent.isSymbolicLink() && statSync(join(ROOT, name)).isDirectory())) symlinkSync(join(ROOT, name), join(dir, name))
     else cpSync(join(ROOT, name), join(dir, name))
   }
   for (const { file, from, to } of edits) {

@@ -102,6 +102,14 @@ const MUTANTS = [
     id: 'M18', what: 'a failed prefetch followed by a click ends on an empty page (no listener for the rejection)', sections: 'E', expect: ['E14'],
     edit: { 'vite.config.js': [["'addEventListener(\"error\",bad);addEventListener(\"unhandledrejection\",bad)})()</script>'", "'})()</script>'"]] },
   },
+  // ---- added 2026-12-23 with A11 (the checkout's own files, by name)
+  {
+    // Another lazy page takes a module that only the checkout used. The bundler then gives that module a file of its
+    // own, and the checkout page needs one more file than the five A11 names. Nothing is fetched on demand, so A10
+    // does not see it, and no file named for the checkout changes, so B7 does not either.
+    id: 'M19', what: 'another page takes the quick-checkout card, so the checkout needs a sixth file of its own', sections: 'A', expect: ['A11'],
+    edit: { 'src/pages/Wishlist.jsx': [['export default function Wishlist() {', `export { default as TakenFromTheCheckout } from '${UP}/components/QuickCheckout'\nexport default function Wishlist() {`]] },
+  },
 ]
 
 const want = process.argv.slice(2)

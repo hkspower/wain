@@ -23,7 +23,8 @@
 // of bd1071a3, and that stopped being a control when another lane changed the storefront (the admin's screens
 // became lazy chunks, and the entry gained a request): B6 failed on that lane's change, not this one's, and the
 // suite could not be green. What a future split of the checkout would change is held by the absolute checks
-// instead: A1/A2 (its own chunk, not in the document), A9 (the document's scripts), B7 (the three files it needs).
+// instead: A1/A2 (its own chunk, not in the document), A9 (the document's scripts), B7 (the three files named for it),
+// A10 (none of them fetches a part on demand) and A11 (every file the page needs beyond the rest of the shop, by name).
 //
 // What this change adds is what happens when a lazy page cannot be fetched (the network drops, or the tab
 // was opened before a deploy removed the old hashed file): the page used to be EMPTY. vite.config.js now puts
@@ -113,10 +114,23 @@ try {
     const brOf = (dist, names) => names.reduce((a, f) => a + br(readFileSync(join(dist, 'assets', f))), 0)
     const inEntry = closure(after, [entry, ...[...h.matchAll(/<link rel="modulepreload"[^>]*href="\/assets\/([^"]+\.js)"/g)].map((m) => m[1])])
     const nowFiles = closureNow.filter((f) => !inEntry.has(f))
-    const thenFiles = [file(before, /^Checkout-.*\.js$/), file(before, /^CheckoutSteps-.*\.js$/), file(before, /^checkout-.*\.js$/)]
+    // LIKE FOR LIKE (2026-12-23). `thenFiles` was three names written out (Checkout, CheckoutSteps, checkout) while
+    // `nowFiles` is every file the page needs beyond what every page loads. The two lists stopped being the same when
+    // other pages began to share the checkout's own modules, because the bundler gives a shared module a file of its
+    // own: the Sporta AI order sheet shares the area list (AreaSelect) since 2026-12-17, and the back office's quick
+    // order shares the order-number maker (attempt) since 2026-12-23. The control build has those two files as well.
+    // Counted on one side only, A4 read "10351 vs 8325" for a page that weighs exactly what its control weighs. Both
+    // sides are read the same way now; A11 below names the files, so a new one is seen for what it is.
+    const ownOf = (dist) => {
+      const doc = html(dist)
+      const first = /<script type="module"[^>]*src="\/assets\/([^"]+\.js)"/.exec(doc)?.[1]
+      const everyPage = closure(dist, [first, ...[...doc.matchAll(/<link rel="modulepreload"[^>]*href="\/assets\/([^"]+\.js)"/g)].map((m) => m[1])])
+      return [...closure(dist, [file(dist, /^Checkout-.*\.js$/)])].filter((f) => !everyPage.has(f))
+    }
+    const thenFiles = ownOf(before)
     const pageNow = brOf(after, nowFiles)
     const pageThen = brOf(before, thenFiles)
-    console.log(`     checkout page files, Brotli: ${pageThen} B before, ${pageNow} B now (${nowFiles.length} files)`)
+    console.log(`     checkout page files, Brotli: ${pageThen} B before (${thenFiles.length} files), ${pageNow} B now (${nowFiles.length} files)`)
     is(pageNow <= pageThen + 200, 'A4 the checkout page is not heavier than before', `${pageNow} vs ${pageThen}`)
     const htmlNow = br(readFileSync(join(after, 'index.html')))
     const htmlThen = br(readFileSync(join(before, 'index.html')))
@@ -140,6 +154,21 @@ try {
     const own = [page, file(after, /^CheckoutSteps-.*\.js$/), file(after, /^checkout-.*\.js$/)]
     const hops = own.filter((f) => f && /\bimport\(/.test(readFileSync(join(after, 'assets', f), 'utf8')))
     is(own.every(Boolean) && hops.length === 0, 'A10 the checkout page and the two files it needs ask for no further chunk (it is not split further: measured, it does not pay)', hops.join(',') || 'a file is missing')
+    // THE CHECKOUT'S OWN FILES, BY NAME (2026-12-23). B7 counts the files that are NAMED for the checkout (three). This
+    // reads the build for every file the page needs that the rest of the shop has not already loaded: five, each with
+    // its reason. None is fetched on demand (A10); the two shared ones travel with the page. A sixth is one more
+    // request before the form can be used: it fails here until it is written down with ITS reason.
+    // checkout-split-mutants.mjs M19 makes a sixth (another page takes the quick-checkout card) and this must fail.
+    const OWN = {
+      Checkout: 'the page',
+      CheckoutSteps: 'its step bar (the bag page shows the same bar)',
+      checkout: 'its helper, lib/checkout (the Sporta AI order sheet places its order with it, the result page clears the attempt)',
+      AreaSelect: 'the area list (the Sporta AI order sheet asks for the same address)',
+      attempt: "the order-number maker (the back office's quick order makes its numbers the same way)",
+    }
+    const ownNow = nowFiles.map(stemOf).sort()
+    is(ownNow.join(',') === Object.keys(OWN).sort().join(','),
+      `A11 the checkout needs exactly ${Object.keys(OWN).length} files of its own, each for a reason: ${Object.keys(OWN).join(', ')}`, ownNow.join(','))
   }
 
   browser = await launch()

@@ -12,7 +12,11 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })
 const page = await ctx.newPage()
 page.setDefaultTimeout(15000)
-await page.goto(`${BASE}/backends`, { waitUntil: 'networkidle' })
+// THIS IS AN ENGLISH SUITE, and it has to ask for English: the admin follows the shop's language, and the shop's default
+// is Arabic, so on the bare address the buttons below read «تسجيل الدخول» and «الإعدادات» and the suite waited 15 s for a
+// "Sign in" that was never drawn (it could not run at all from the day the sign-in became bilingual until 2026-12-23).
+// ?lang= is read by the boot script before the first paint. The statements section itself is written in English only.
+await page.goto(`${BASE}/backends?lang=en`, { waitUntil: 'networkidle' })
 await page.locator('#admin-email').fill('qa-admin@sporta.test')
 await page.locator('#admin-password').fill('correct-horse-battery-kw')
 await page.getByRole('button', { name: 'Sign in' }).click()

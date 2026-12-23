@@ -19,8 +19,11 @@ import { chromium } from 'playwright'
 
 const BASE = process.argv[2] ?? 'http://localhost:4173'
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })
-let fails = 0
-const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${what}`) }
+// "ok" in lower case and a "N passed, M failed" line at the end, as every other suite of this repo prints: the release
+// gate counts those. This suite printed "OK" and "all checks passed", so the gate read thirty passing checks as none
+// ("ok count 0 is below the registry's minOk", 2026-12-23) and could not tell a check that disappeared from one that ran.
+let fails = 0, passes = 0
+const check = (ok, what) => { if (ok) passes++; else fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`) }
 
 for (const lang of ['en', 'ar']) {
   const p = await b.newPage({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 3 })
@@ -84,5 +87,5 @@ for (const lang of ['en', 'ar']) {
   await p.close()
 }
 await b.close()
-console.log(fails ? `\n${fails} FAILED` : '\nall checks passed')
+console.log(`\n${passes} passed, ${fails} failed`)
 process.exitCode = fails ? 1 : 0
