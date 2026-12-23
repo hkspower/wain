@@ -186,7 +186,9 @@ function staticChecks(chunks, tag = '') {
 // (screens.js mayWarm), which is how the two groups below still meet a chunk that has not travelled yet: since 8ce43ef0f
 // (2026-12-19) every other screen's chunk is fetched in the background as soon as the shell is on screen, so a block or a
 // delay installed after the page has opened never meets a request.
-async function newPage(browser, server, { w = 1280, h = 800, phone = false, rtl = false, dark = false, saveData = false } = {}) {
+// `holdIdle`: the browser never reports an idle moment, so the background fetch of the other screens (which waits for one)
+// never starts. That is how the loading group can still watch ONE tab being warmed by a hover, a focus or a touch.
+async function newPage(browser, server, { w = 1280, h = 800, phone = false, rtl = false, dark = false, saveData = false, holdIdle = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block', locale: 'en-GB' })
   const page = await ctx.newPage()
   page.setDefaultTimeout(30000)
@@ -195,6 +197,7 @@ async function newPage(browser, server, { w = 1280, h = 800, phone = false, rtl 
   page.on('console', (m) => seen.console.push(`${m.type()}: ${m.text()}`))
   // Nothing outside this server: fonts and the like are not under test, and a request to the internet is a leak.
   await page.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname), (r) => r.abort())
+  if (holdIdle) await page.addInitScript(() => { window.requestIdleCallback = () => 0; window.cancelIdleCallback = () => {} })
   if (saveData) await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, get: () => ({ saveData: true, effectiveType: '4g', addEventListener() {}, removeEventListener() {} }) }) })
   await page.goto(`${server.origin}/backends${rtl ? '' : '?lang=en'}`, { waitUntil: 'load' })
   return { ctx, page, seen }
@@ -246,10 +249,23 @@ async function groupLoading(browser, server) {
     await w.ctx.close()
     await s2.close()
   }
+  is(seen.errors.length === 0, 'no page errors while the other screens arrive in the background', seen.errors.join(' | '))
+  await ctx.close()
+
+  // WARMING ON INTENT, watched in a browser that has not been idle yet. With the background fetch running, every chunk has already
+  // been asked for by the time a pointer could reach a tab, so "hovering fetches the chunk" passed whether or not hovering did
+  // anything (its mutant, no-warm-on-intent, let 0 checks fail). Here the background fetch is held, and each request below is the
+  // work of the hover, the focus, the touch or the click alone.
+  server.log.length = 0
+  const held = await newPage(browser, server, { holdIdle: true })
+  const page2 = held.page
+  await heading(page2, 'Overview').waitFor()
+  await sleep(400)
+  is(otherScreens.every((n) => chunkCount(server, n) === 0), 'until the browser has an idle moment, no other screen is asked for (the background fetch waits its turn)', requestedChunks(server).join())
   let current = 'Overview'
   for (const [id, label, h, intent] of SCREENS.filter((s) => s[3])) {
     const name = CHUNK_OF[id]
-    const tab = sideTab(page, label)
+    const tab = sideTab(page2, label)
     if (intent === 'hover') await tab.hover()
     else if (intent === 'focus') await tab.focus()
     else if (intent === 'touch') await tab.dispatchEvent('touchstart')
@@ -257,24 +273,24 @@ async function groupLoading(browser, server) {
     if (intent !== 'click') {
       const warmed = await until(() => chunkCount(server, name) >= 1, 6000)
       is(warmed, `${name}: ${intent === 'hover' ? 'hovering' : intent === 'focus' ? 'focusing' : 'touching'} its tab fetches its chunk ahead of the click`)
-      is(await heading(page, current).isVisible(), `${name}: warming does not navigate (${current} is still open)`)
+      is(await heading(page2, current).isVisible(), `${name}: warming does not navigate (${current} is still open)`)
     }
     await tab.click()
-    await heading(page, h).waitFor()
+    await heading(page2, h).waitFor()
     current = h
     is(true, `${name}: its tab opens the screen ("${h}")`)
     is(chunkCount(server, name) === 1, `${name}: its chunk was requested exactly once`, `${chunkCount(server, name)} requests`)
     if (id === 'profiles') is(listReqs(server).length === 1, 'Profiles: opening the tab asks for the list once')
   }
   // Back to tabs already loaded: no second request, no Suspense flash.
-  await sideTab(page, 'Overview').click()
-  await heading(page, 'Overview').waitFor()
-  await sideTab(page, 'Orders').click()
-  await heading(page, 'Orders').waitFor()
+  await sideTab(page2, 'Overview').click()
+  await heading(page2, 'Overview').waitFor()
+  await sideTab(page2, 'Orders').click()
+  await heading(page2, 'Orders').waitFor()
   is(SCREEN_CHUNKS.every((n) => chunkCount(server, n) === 1), 'every screen chunk was requested exactly once over the whole visit', SCREEN_CHUNKS.map((n) => `${n}:${chunkCount(server, n)}`).join(' '))
   is(requestedChunks(server).includes('downscaleImage'), 'the image helper was fetched once Brands/Slides were opened')
-  is(seen.errors.length === 0, 'no page errors while walking every tab', seen.errors.join(' | '))
-  await ctx.close()
+  is(held.seen.errors.length === 0, 'no page errors while walking every tab', held.seen.errors.join(' | '))
+  await held.ctx.close()
 
   // The Overview alert -> Orders deep link, with its filter, as it worked before the split.
   const b = await newPage(browser, server)
@@ -971,13 +987,17 @@ try {
     ], ({ server: s }) => groupFailure(browser, s), /recovers|Try again/)
     await mutant(browser, 'no-warm-on-intent', [
       { file: 'src/admin/AdminApp.jsx', from: '{...warmProps(tb.id)}', to: '', all: true },
+      { file: 'src/admin/AdminApp.jsx', from: '{...warmProps(id)}', to: '', all: true },
     ], ({ server: s }) => groupLoading(browser, s), /ahead of the click/)
     await mutant(browser, 'first-tab-not-warmed', [
-      { file: 'src/admin/AdminApp.jsx', from: '    loadScreen(FIRST_TAB).catch(() => {})\n', to: '' },
+      // ADMIN UX 1223: the first screen is the one the address names (?tab=), no longer always the Overview.
+      { file: 'src/admin/AdminApp.jsx', from: '    loadScreen(tabOf(new URLSearchParams(window.location.search))).catch(() => {})\n', to: '' },
     ], ({ server: s }) => groupLoading(browser, s), /first tab's chunk is requested while/)
-    await mutant(browser, 'table-frame-not-contained', [
-      { file: 'src/styles/admin.css', from: '  contain: inline-size;\n', to: '' },
-    ], ({ server: s }) => groupLayout(browser, s), /768 (LTR|RTL)\] no horizontal overflow/)
+    // The mutant "table-frame-not-contained" (admin.css without `contain: inline-size`) was dropped on 2026-12-23: it had stopped
+    // biting (0 of 28 checks failed). Since the shell wraps the content area in a box that may shrink (.ax-main, min-width 0), a wide
+    // table no longer widens the page with that rule cut (measured at 768px on Orders, Promotions, Discounts, Inventory and the
+    // Catalogue: 0px). The rule stays as a second guard. What DID make the page scroll sideways at 768px was a screen-reader-only
+    // heading escaping the frame; scripts/admin-ux-1223-test.mjs checks that at 768px with real rows, and has the mutant for it.
     await mutant(browser, 'fallback-has-no-height', [
       { file: 'src/admin/ScreenHost.jsx', from: 'admin-screen-fallback min-h-[70vh] space-y-5', to: 'admin-screen-fallback space-y-5' },
     ], ({ server: s }) => groupFallback(browser, s), /holds the content area/)

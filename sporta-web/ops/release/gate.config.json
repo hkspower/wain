@@ -361,6 +361,7 @@
       "whatsapp-ai",
       "instagram",
       "admin-instagram",
+      "admin-ux-1223",
       "app-feel-1220",
       "brand-plate-1220",
       "tile-label-1211",
@@ -4151,6 +4152,29 @@
             "@storefront-src",
             "@storefront-css",
             "@admin-addon"
+          ]
+        },
+        {
+          "name": "admin-ux-1223",
+          "needs": "browser",
+          "parallelSafe": false,
+          "timeoutSec": 900,
+          "minOk": 100,
+          "parse": "auto",
+          "measuredSec": 120,
+          "quick": false,
+          "note": "ADMIN UX 1223: the back office's top bar, work queues, order sheet, quick order (real orders through the shop's own route), inventory, promotions, discounts, overview, a tablet width; seven mutants. Builds the admin into a folder of its own; private MariaDB and PHP (race-rig).",
+          "triggers": [
+            "src/admin/**",
+            "src/styles/admin.css",
+            "src/styles/admin-mobile.css",
+            "src/lib/backend.js",
+            "src/lib/photoCopies.js",
+            "dropin/php-store/api.php",
+            "dropin/php-store/admin.php",
+            "dropin/php-store/store.php",
+            "scripts/lib/race-rig.mjs",
+            "scripts/admin-ux-1223-test.mjs"
           ]
         },
         {

@@ -66,6 +66,11 @@
    * sideways scrollbar at tablet widths. Containment leaves the frame exactly
    * as wide as the space it is given. */
   contain: inline-size;
+  /* A containing block for what is positioned inside it. A column heading that is only for a screen reader
+   * (.sr-only) is position: absolute; without this its containing block is the page, the frame does not clip
+   * it, and a heading that sits 216px past the edge made the PAGE scroll sideways by 216px at 768px
+   * (measured on Orders, Promotions and Discounts, 2026-12-23). */
+  position: relative;
 }
 .profiles-table { min-width: 44rem; }
 /* Wide enough for eight columns to be readable, narrow enough that a 1280px window needs no scrolling at all. */
@@ -245,7 +250,7 @@
 .admin-shell .ax-tag--on { background: var(--ax-ink); color: var(--ax-surface); }
 
 /* ---- filter tabs with counts --------------------------------------------------------------------------------- */
-.admin-shell .ax-tabs { display: flex; gap: 0.375rem; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+.admin-shell .ax-tabs { display: flex; gap: 0.375rem; overflow-x: auto; scrollbar-width: none; padding-block: 2px; position: relative; }
 .admin-shell .ax-tabs::-webkit-scrollbar { display: none; }
 .admin-shell .ax-tab {
   display: inline-flex; align-items: center; gap: 0.4rem; flex: none; min-height: 2.75rem; padding: 0.35rem 0.8rem;

@@ -23,8 +23,9 @@
 //              sale window (it moved three hours on every save), a percentage fills in the sale price
 //   discounts  the phone card is not squeezed into one word a line
 //   overview   what is waiting, as rows that open Orders on that queue
-//   MUTATIONS  six rules are cut one at a time (two in the stylesheet, one in a built chunk, three in the source, built
-//              once together); each must turn its own check red
+//   tablet     at 768px a wide table scrolls inside its own frame and the page does not
+//   MUTATIONS  seven rules are cut one at a time (three in the stylesheet, one in a built chunk, three in the source,
+//              built once together); each must turn its own check red
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -356,6 +357,28 @@ async function groupOrders(only) {
   await ctx.close()
 }
 
+// A TABLET (768px): the tables are shown, and they are wider than the space beside the menu. Each scrolls inside its own
+// frame; the PAGE must not grow a sideways scrollbar. What made it grow one (216px on Orders, 95 on Promotions, 68 on
+// Discounts, measured 2026-12-23) was a column heading that exists only for a screen reader: `.sr-only` is position:
+// absolute, a scrolling frame is not a containing block for it unless the frame is positioned, so the heading was laid
+// out past the edge of the PAGE. admin.css gives the frame `position: relative`; the mutant below takes it away.
+async function groupTablet(only) {
+  head('Tablet, 768px: a wide table scrolls inside its frame, the page does not')
+  await seed()
+  const { ctx, page, seen, go } = await open({ w: 768 })
+  for (const id of ['orders', 'promos', 'discounts', 'stock', 'catalog'].filter((s) => !only || only.includes(s))) {
+    await go(id)
+    await sleep(300)
+    const m = await page.evaluate(() => ({
+      side: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      table: [...document.querySelectorAll('main table')].some((t) => t.getBoundingClientRect().width > 0),
+    }))
+    is(m.table && m.side <= 0, `tablet ${id}: its table is shown and the page has no sideways scroll`, JSON.stringify(m))
+  }
+  if (!only) is(seen.errors.length === 0, 'no page error', seen.errors.join(' | '))
+  await ctx.close()
+}
+
 // The quick order. `only`: 'moved' re-runs just the "a total that moved is refused" step (for its mutant).
 async function groupNewOrder(only) {
   head('New order: an order for a customer who writes or calls')
@@ -567,6 +590,7 @@ let crashed = null
 try {
   await groupShell()
   await groupPhone()
+  await groupTablet()
   await groupOrders()
   await groupNewOrder()
   await groupInventory()
@@ -578,6 +602,8 @@ try {
     editStaged('AdminApp-', '.css', '.ax-num{text-align:end', '.ax-num{text-align:start'), () => groupOrders(['align']))
   await mutant('the screen\'s grid may grow as wide as its widest child', 'orders: no sideways scroll',
     editStaged('AdminApp-', '.css', '.ax-stack{grid-template-columns:minmax(0,1fr)', '.ax-stack{grid-template-columns:none'), () => groupPhone(['orders']))
+  await mutant('a table\'s frame no longer contains what is positioned inside it', 'tablet orders: its table is shown and the page has no sideways scroll',
+    editStaged('AdminApp-', '.css', 'contain:inline-size;position:relative;', 'contain:inline-size;'), () => groupTablet(['orders']))
   await mutant('the quick order stops naming the total the person saw', 'a total that moved is refused',
     editStaged('NewOrder-', '.js', 'expected_total_fils', 'x_expected_total_fils'), () => groupNewOrder('moved'))
   console.log('building the tree again with three rules cut in the source …')
