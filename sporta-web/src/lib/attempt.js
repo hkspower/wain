@@ -101,13 +101,14 @@ export function attemptIs(trackId) {
   }
 }
 
-// WHAT THIS TAB SENT FOR THE ORDER IT HAS JUST PLACED (ORDER PAGES 1223).
+// WHAT THIS BROWSER SENT FOR THE ORDER IT HAS JUST PLACED (ORDER PAGES 1223).
 //
 // Written by startCheckout() the moment the server has answered with the order, before the browser leaves for the
 // result page or for the bank. Three things the result page needs and cannot get from anywhere else once the
 // browser has been away:
 //
-//   id     the order's number, so nothing below is ever applied to another order's page;
+//   id     the order's number: nothing below is ever applied to another order's page, and a way back from the bank
+//          that names no order can still show the shopper which one to ask about;
 //   lang   the language the shopper was reading. The bank's way back does not always say it: a refused start and an
 //          answer the shop could not read come back with no order and no language, and a shopper who checked out in
 //          English then read the result in Arabic (measured through the test bank, 2026-12-23);
@@ -115,46 +116,61 @@ export function attemptIs(trackId) {
 //          order stands. It used to empty the whole bag, and it did so for any address that SAID "cod": a link
 //          with ?status=cod and no order emptied the bag of whoever opened it.
 //
-// sessionStorage, like the attempt above: it belongs to this tab and this visit and dies with them.
+// TWO COPIES. This tab's own (sessionStorage, like the attempt above) is asked first. The device's (localStorage) is
+// for a bank that comes back in ANOTHER tab: a shop installed on the home screen opens the bank in a view of its
+// own, and a banking app hands the shopper back to a new tab. With the tab's copy alone, a paid order then left its
+// pieces in the bag. The device keeps one order, for a day.
 const SENT_KEY = 'sporta.checkout.sent'
+const SENT_MS = 24 * 3600 * 1000
+// (a browser that blocks storage throws on the word itself, so a store is only named inside a try)
+const TAB = () => sessionStorage
+const DEVICE = () => localStorage
 
-const sentRead = () => {
+function sentRead(store) {
   try {
-    const s = JSON.parse(sessionStorage.getItem(SENT_KEY) || 'null')
-    return s && typeof s.id === 'string' && s.id ? s : null
+    const s = JSON.parse(store().getItem(SENT_KEY) || 'null')
+    if (!s || typeof s.id !== 'string' || !s.id) return null
+    if (store === DEVICE && !(Date.now() - Number(s.at) < SENT_MS)) return null
+    return s
   } catch {
     return null
+  }
+}
+
+function sentWrite(store, s) {
+  try {
+    store().setItem(SENT_KEY, JSON.stringify(s))
+    return true
+  } catch {
+    return false // private mode or a full quota: the result page then has the address and the default, as before
   }
 }
 
 export function rememberSent({ id, lang, items }) {
-  try {
-    sessionStorage.setItem(SENT_KEY, JSON.stringify({
-      id: String(id),
-      lang: lang === 'en' ? 'en' : 'ar',
-      lines: (items ?? []).map((i) => ({ slug: i.slug, size: i.size ?? null, fit: i.fit ?? null, qty: Number(i.qty) || 0 })),
-    }))
-  } catch {
-    /* private mode: the result page then has the address and the default, as before */
+  const sent = {
+    id: String(id),
+    lang: lang === 'en' ? 'en' : 'ar',
+    at: Date.now(),
+    lines: (items ?? []).map((i) => ({ slug: i.slug, size: i.size ?? null, fit: i.fit ?? null, qty: Number(i.qty) || 0 })),
   }
+  sentWrite(TAB, sent)
+  sentWrite(DEVICE, sent)
 }
 
-// { id, lang } of the order this tab sent, or null.
+// { id, lang } of the order this browser sent last (this tab's own, else the device's), or null.
 export function sentOrder() {
-  const s = sentRead()
+  const s = sentRead(TAB) ?? sentRead(DEVICE)
   return s ? { id: s.id, lang: s.lang === 'en' ? 'en' : s.lang === 'ar' ? 'ar' : null } : null
 }
 
-// The lines of that order, ONCE. They are taken out of the memory as they are read: a shopper who orders a jacket,
-// puts the same jacket in the bag again and then walks back to the first confirmation must not lose the second one.
+// The lines of that order, ONCE, whichever tab asks. They leave both copies as they are read: a shopper who orders a
+// jacket, puts the same jacket in the bag again and then walks back to the first confirmation must not lose the
+// second one. A copy of this order that has no lines any more says they were taken already.
 export function takeSentLines(trackId) {
-  const s = sentRead()
-  if (!s || s.id !== trackId || !Array.isArray(s.lines)) return null
-  try {
-    sessionStorage.setItem(SENT_KEY, JSON.stringify({ id: s.id, lang: s.lang }))
-  } catch {
-    return null
-  }
-  return s.lines.filter((l) => l && typeof l.slug === 'string' && Number(l.qty) > 0)
+  const copies = [TAB, DEVICE].map((store) => ({ store, s: sentRead(store) })).filter((c) => c.s?.id === trackId)
+  if (!copies.length || copies.some((c) => !Array.isArray(c.s.lines))) return null
+  const { id, lang, at, lines } = copies[0].s
+  // Not forgotten anywhere, not taken: a store that can be read and not written would hand them out again.
+  if (copies.filter((c) => sentWrite(c.store, { id, lang, at })).length !== copies.length) return null
+  return lines.filter((l) => l && typeof l.slug === 'string' && Number(l.qty) > 0)
 }
-

@@ -63,7 +63,7 @@ export function OrderNumber({ id, t, className = '' }) {
         <p className="text-sm font-semibold text-slate-600">{t.result.number}</p>
         <p className="op-number"><span dir="ltr" data-order-id>{id}</span></p>
       </div>
-      <button type="button" onClick={copy} aria-label={t.result.copyLabel} data-copied={copied || undefined} className="op-copy">
+      <button type="button" onClick={copy} aria-label={t.result.copyLabel} data-copied={copied || undefined} className="op-copy no-print">
         <span aria-hidden="true" className={copied ? 'invisible' : ''}>{t.result.copy}</span>
         <span aria-hidden="true" className={copied ? '' : 'invisible'}>{t.result.copied}</span>
       </button>
@@ -157,7 +157,7 @@ export function OrderSummary({ inv, amount, lang, t, totalLabel, note = '', clas
 // question in front of it ("Questions about this order?"), left out where there is no order to ask about.
 export function OrderHelp({ wa, t, ask = true, className = '' }) {
   return (
-    <p data-order-help className={`flex flex-wrap items-center justify-center gap-x-2 text-sm text-slate-600 ${className}`}>
+    <p data-order-help className={`no-print flex flex-wrap items-center justify-center gap-x-2 text-sm text-slate-600 ${className}`}>
       {ask && <span>{t.result.help}</span>}
       {wa ? (
         <a href={wa} target="_blank" rel="noopener noreferrer" data-order-wa className="op-link">

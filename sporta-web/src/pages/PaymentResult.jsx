@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
-import { attemptIs, clearAttemptIf, takeSentLines } from '../lib/checkout'
+import { attemptIs, clearAttemptIf, sentOrder, takeSentLines } from '../lib/checkout'
 import { phpContent, phpOrderInvoice, phpOrderStatus, phpShipping } from '../lib/backend'
 import { cleanOrderId, deliveryTime, orderInAddress, orderPath, orderStands, rememberOrder, resultKind, trackView, whatsappLink, within } from '../lib/orders'
 import { usePageMeta } from '../lib/seo'
@@ -24,6 +24,12 @@ import { OrderHelp, OrderNumber, OrderSummary } from '../components/OrderParts'
 // (?r=status), and what was in it from the public LIMITED invoice (?r=invoice, the very answer /invoice/<order>
 // draws, so nothing more than that page shows: never the name, the phone or the street). lib/orders.js resultKind
 // turns the answer into one of twelve states, each with its own plain sentence and its own next step.
+// One word of the address is stronger than the server's row, and only to be careful: "review", which asks the shopper
+// NOT to pay again. The shop's callback says it when the bank took the money and the shop could not write it down.
+//
+// WHICH ORDER, WHEN THE ADDRESS DOES NOT SAY. Two of the bank's ways back name none (a payment it refused to start,
+// an answer the shop could not read). The page then asks about the order this browser has just sent (lib/attempt.js),
+// so the shopper sees the number to quote and what the shop knows about it, and not a dead end.
 //
 // DRAWN ONCE, WHOLE. Until the answers are in, the page is a quiet outline of itself; then everything is drawn in
 // one go. An order summary that arrived a moment after the title pushed the buttons under a thumb that was already
@@ -62,9 +68,13 @@ export default function PaymentResult() {
   const [params, setParams] = useSearchParams()
   const { t, lang } = useLang()
   const cart = useCart()
+  const page = useRef(null)
   const hint = (params.get('status') || '').toLowerCase()
-  // The bank's own return names the order `trackid`; its "could not start" return names it `order`.
-  const id = orderInAddress(params, ['trackid', 'order'])
+  const reason = (params.get('reason') || '').toLowerCase()
+  // The bank's own return names the order `trackid`; its "could not start" return names it `order`. A return that
+  // names none is about the order this browser has just sent (read once: the page itself takes that memory's lines).
+  const [sent] = useState(() => sentOrder()?.id ?? '')
+  const id = orderInAddress(params, ['trackid', 'order']) || cleanOrderId(sent)
   const [round, setRound] = useState(0)
   const want = `${id}|${round}`
   const [answer, setAnswer] = useState(null)
@@ -95,13 +105,14 @@ export default function PaymentResult() {
   }, [want])
 
   const ready = answer && answer.for === want ? answer : null
-  const kind = ready ? resultKind({ id, row: ready.row, failed: ready.failed, hint }) : 'checking'
+  const kind = ready ? resultKind({ id, row: ready.row, failed: ready.failed, hint, reason }) : 'checking'
 
   // WHAT A STANDING ORDER CHANGES IN THIS BROWSER, once the SERVER has said it stands, and only for the order this
-  // very tab sent (lib/attempt.js):
+  // very browser sent (lib/attempt.js):
   //   * the pieces that were ordered leave the bag. Exactly those: a piece added in another tab while the shopper
   //     was at the bank stays, and so does a bag that had nothing to do with an order placed from Sporta AI. (A tab
-  //     that was checking out when the shop was updated has no list of lines; its whole bag goes, as it always did.)
+  //     that was checking out when the shop was updated remembers an attempt and no order sent; its whole bag goes,
+  //     as it always did.)
   //   * the checkout attempt ends, so the next bag is a new order and not this number again;
   //   * the number joins the short list of orders placed on this device, which the tracker offers. ONCE, with the
   //     lines: a number the shopper has since taken off that list stays off it when they walk back to this page.
@@ -110,15 +121,15 @@ export default function PaymentResult() {
   useEffect(() => {
     if (!ready || !id) return
     if (orderStands(kind)) {
-      // The lines this tab sent for THIS order, the first time the server says it stands: reading them takes them
-      // out of the tab's memory (lib/attempt.js), so everything below happens once for an order.
+      // The lines this browser sent for THIS order, the first time the server says it stands: reading them takes
+      // them out of its memory (lib/attempt.js), so everything below happens once for an order.
       const lines = takeSentLines(id)
       if (lines) {
         for (const l of lines) {
           const hit = cart.items.find((i) => i.slug === l.slug && (i.size ?? null) === (l.size ?? null) && (i.fit ?? null) === (l.fit ?? null))
           if (hit) cart.setQty(hit.key, hit.qty - l.qty)
         }
-      } else if (attemptIs(id)) {
+      } else if (attemptIs(id) && sentOrder()?.id !== id) {
         cart.clear()
       }
       if (lines) rememberOrder(id)
@@ -132,26 +143,34 @@ export default function PaymentResult() {
   // The tab names what the page says, once the order's real state is known.
   usePageMeta({ title: words?.title, path: '/payment/result', robots: 'noindex, follow' })
 
+  // "Check again" goes away with the answer it was standing in, and the keyboard's place with it. The page takes the
+  // focus first: it stays through the wait, and the status line says what was found.
+  const again = () => {
+    page.current?.focus()
+    setRound((r) => r + 1)
+  }
+
   return (
-    <section data-order-page="result" data-state={kind} className="op-page mx-auto w-full max-w-xl px-4 pb-12 pt-10 sm:pt-14">
+    <section ref={page} tabIndex={-1} data-order-page="result" data-state={kind} className="op-page mx-auto w-full max-w-xl px-4 pb-12 pt-10 sm:pt-14">
       {/* One line a screen reader hears: that the order is being checked, then what was found. */}
       <p role="status" aria-live="polite" className="sr-only">{words ? words.title : t.result.checking}</p>
       {ready
-        ? <Result kind={kind} words={words} id={id} data={ready} t={t} lang={lang} again={() => setRound((r) => r + 1)} />
-        : <Outline />}
+        ? <Result kind={kind} words={words} id={id} data={ready} t={t} lang={lang} again={again} />
+        : <Outline text={t.result.checking} />}
     </section>
   )
 }
 
-// The page before its answers: the shapes of what will be there, at about their sizes, and no words (the status line
-// above says what is happening). No heading yet on purpose: a heading that changes under the reader is worse than one
-// that arrives.
-function Outline() {
+// The page before its answers: the shapes of what will be there, at about their sizes, and one quiet line that says
+// what is happening (a slow line can hold this for some seconds, and a shopper who has just paid should not look at
+// grey shapes with no word). It is not a heading: a heading that changes under the reader is worse than one that
+// arrives. Hidden from a screen reader, which hears the status line above.
+function Outline({ text }) {
   return (
     <div aria-hidden="true" data-order-outline className="flex flex-col items-center">
       <div className="skeleton h-[4.5rem] w-[4.5rem] rounded-full" />
-      <div className="skeleton mt-5 h-8 w-56 max-w-full rounded-xl" />
-      <div className="skeleton mt-3 h-4 w-72 max-w-full rounded" />
+      <p data-order-checking className="mt-5 text-slate-600">{text}</p>
+      <div className="skeleton mt-3 h-8 w-56 max-w-full rounded-xl" />
       <div className="skeleton mt-8 h-[5.25rem] w-full rounded-2xl" />
       <div className="skeleton mt-4 h-64 w-full rounded-2xl" />
     </div>
@@ -183,6 +202,9 @@ function Result({ kind, words, id, data, t, lang, again }) {
   const totalLabel = kind === 'paid' ? R.totalPaid : view?.due ? R.totalCash : t.cart.total
   const time = fresh ? deliveryTime(shipping, inv?.address?.governorate, lang) : ''
   const retry = kind === 'failed' || kind === 'cancelled' || kind === 'unpaid' || kind === 'error'
+  // Being checked, and the shop's own record says so. While only the address says it (the record still reads "not
+  // paid"), the tracker would tell the shopper the opposite of this page, so it is not offered: asking again is.
+  const held = kind === 'review' && row?.payment_status === 'review'
   // The links to the order's other pages keep the language this page is read in (lib/orders.js orderPath).
   const trackTo = orderPath(`/track?id=${encodeURIComponent(shown)}`, lang)
   const invoiceTo = orderPath(`/invoice/${encodeURIComponent(shown)}`, lang)
@@ -204,7 +226,9 @@ function Result({ kind, words, id, data, t, lang, again }) {
         />
       )}
 
-      {row?.receipt && <Receipt r={row.receipt} kind={kind} t={t} lang={lang} />}
+      {/* The bank's record of the payment this page is about. When only the address says "being checked", the record in
+          the order's row is of another payment, or of none. */}
+      {row?.receipt && (kind !== 'review' || held) && <Receipt r={row.receipt} kind={kind} t={t} lang={lang} />}
 
       {fresh && (
         <section data-order-next aria-label={R.next} className="op-panel mt-4 text-start">
@@ -225,15 +249,14 @@ function Result({ kind, words, id, data, t, lang, again }) {
         </section>
       )}
 
-      <div data-order-actions className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-        {stands && <Link to={trackTo} data-order-track className="btn btn-primary">{R.track}</Link>}
+      <div data-order-actions className="no-print mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+        {(stands || held) && <Link to={trackTo} data-order-track className="btn btn-primary">{R.track}</Link>}
         {stands && <Link to={invoiceTo} data-order-invoice className="btn btn-ghost text-slate-900">{t.invoice.view}</Link>}
-        {kind === 'review' && row && <Link to={trackTo} data-order-track className="btn btn-primary">{R.track}</Link>}
         {retry && <Link to="/cart" data-order-retry className="btn btn-primary">{R.retry}</Link>}
-        {(kind === 'unchecked' || kind === 'unpaid') && (
-          <button type="button" onClick={again} data-order-again className={`btn ${kind === 'unchecked' ? 'btn-primary' : 'btn-ghost text-slate-900'}`}>{R.again}</button>
+        {(kind === 'unchecked' || kind === 'unpaid' || (kind === 'review' && !held && id)) && (
+          <button type="button" onClick={again} data-order-again className={`btn ${kind === 'unpaid' ? 'btn-ghost text-slate-900' : 'btn-primary'}`}>{R.again}</button>
         )}
-        {(kind === 'notfound' || (kind === 'review' && !row)) && <Link to={orderPath('/track', lang)} data-order-track-any className="btn btn-primary">{R.trackAny}</Link>}
+        {(kind === 'notfound' || (kind === 'review' && !id)) && <Link to={orderPath('/track', lang)} data-order-track-any className="btn btn-primary">{R.trackAny}</Link>}
         {(kind === 'refunded' || kind === 'voided' || kind === 'stopped') && <Link to="/shop" className="btn btn-primary">{R.shop}</Link>}
         {stands
           ? <Link to="/shop" className="btn btn-ghost text-slate-900">{R.shop}</Link>

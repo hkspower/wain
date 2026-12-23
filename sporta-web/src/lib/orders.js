@@ -7,14 +7,29 @@
 // truth. Every rule below starts from the row and uses the address only where the row cannot know: WHY a payment
 // that was not taken was not taken (declined or cancelled), and what to say when there is no row to ask about.
 
+import { toAsciiDigits } from './kuwait.js'
+
 // ------------------------------------------------------------------ the order number
-// An order number is letters and digits, at most 30 (the order route's own rule). What a shopper pastes is not always
-// that: the confirmation printed the number inside two invisible direction marks (U+2066, U+2069), so a copy of it
-// carried them and the tracker answered "No order found" for the number it had just been given (measured). Spaces,
-// hyphens and marks go; the letters are made capitals, which is how the shop writes them and how its database
-// compares them (one order per number, whatever the case).
+// A new order's number is letters and digits, at most 30 (the order route's own rule). What a shopper pastes is not
+// always that: the confirmation printed the number inside two invisible direction marks (U+2066, U+2069), so a copy of
+// it carried them and the tracker answered "No order found" for the number it had just been given (measured). Marks,
+// spaces and the full stop of the sentence it was copied from go; the letters are made capitals, which is how the shop
+// writes them and how its database compares them (one order per number, whatever the case). Digits typed on an Arabic
+// keyboard (٠-٩) are read as digits, like every number typed in this shop (lib/kuwait.js).
+//
+// A hyphen, a dot or an underscore INSIDE the number stays. The shop also holds orders from before that rule (2022 to
+// 2026), written by an import whose numbers this page cannot vouch for, and a number is asked for as it is written.
 export function cleanOrderId(value) {
-  return String(value ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 30)
+  return toAsciiDigits(value).replace(/[^A-Za-z0-9._-]/g, '').replace(/^[._-]+/, '').slice(0, 30).replace(/[._-]+$/, '').toUpperCase()
+}
+
+// What to ask the server for, in order: the number as it is written, then its letters and digits alone when that is
+// another text (somebody typed "SP-1A2B 3C4D"). One entry for a number of letters and digits, none for nothing.
+export function orderForms(value) {
+  const id = cleanOrderId(value)
+  if (!id) return []
+  const bare = id.replace(/[^A-Z0-9]/g, '')
+  return bare === id ? [id] : [id, bare]
 }
 
 // The order an address names: the first of `names` that holds one. `params` is a URLSearchParams.
@@ -53,17 +68,29 @@ export function orderPath(path, lang) {
 //   notfound   the server knows no order with that number
 //   unchecked  the server could not be asked
 //   error      no order to ask about and nothing better to say
-export function resultKind({ id = '', row = null, failed = false, hint = '' } = {}) {
-  // No order in the address: there is nothing to ask, so the address's own word is all there is. Only one of its
-  // words is kept, because only one is safe to repeat unchecked: "review" tells the shopper NOT to pay again.
-  if (!id) return hint === 'review' ? 'review' : 'error'
+const MONEY_SETTLED = ['paid', 'refunded', 'voided']
+export function resultKind({ id = '', row = null, failed = false, hint = '', reason = '' } = {}) {
+  const pay = String(row?.payment_status ?? '')
+  const cash = row?.payment_method === 'cod'
+  // "REVIEW" IS THE ONE WORD OF THE ADDRESS THAT OUTRANKS THE ROW, while the row does not say the money is settled.
+  // The shop's callback says it when the bank HAS taken the money and the shop could not write that down (its
+  // database was busy or away: knet.php database_write_failed), or could not read the bank's answer. The row then
+  // still reads "pending" or "failed", and a page that goes by the row tells a shopper who has just paid that they
+  // can try again. Believed when it is only typed, it costs nothing: all it does is ask not to pay again.
+  // A settled row wins (an old "review" address read again after the shop has settled or refunded the payment),
+  // except when the address names a SECOND payment taken on an order that had been given back.
+  if (hint === 'review' && !cash && (!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'
+  // Nothing to ask about: no other word of the address is safe to repeat unchecked.
+  if (!id) return 'error'
   if (failed) return 'unchecked'
   if (!row) return 'notfound'
-  const pay = String(row.payment_status ?? '')
   if (pay === 'refunded') return 'refunded'
   if (pay === 'voided') return 'voided'
-  // An order the shop cancelled is not "confirmed", paid for or not: nothing will be delivered. (A payment that
+  // An order the shop cancelled is not "confirmed", paid for or not: nothing will be delivered. (A card payment that
   // failed or is being checked is the bigger news for its own order, so those keep their own word below.)
+  // "failed" on a CASH order is not a bank's answer: only the card gateways write that word for a new order. It is how
+  // the shop's older orders say "did not happen" (27 of them), and "the bank did not accept the payment" is not true.
+  if (cash && pay === 'failed') return 'stopped'
   if (row.fulfilment_status === 'cancelled' && (pay === 'paid' || pay === 'pending')) return 'stopped'
   if (pay === 'paid') return 'paid'
   if (pay === 'review') return 'review'
@@ -75,10 +102,11 @@ export function resultKind({ id = '', row = null, failed = false, hint = '' } = 
     if (word) return word.startsWith('CANCEL') ? 'cancelled' : 'failed'
     return hint === 'cancelled' ? 'cancelled' : 'failed'
   }
-  if (row.payment_method === 'cod') return 'cash'
-  // A card order still waiting for its money. "success" in the address is forged or stale (the bank's answer is
-  // written to the order BEFORE the shopper is sent back), so it never reads as a payment.
-  return hint === 'cancelled' ? 'cancelled' : 'unpaid'
+  if (cash) return 'cash'
+  // A card order still waiting for its money, whatever the address says. "success" is forged or stale (the bank's
+  // answer is written to the order BEFORE the shopper is sent back). "cancelled" is most likely true, but the row does
+  // not say that nothing was taken, so the page does not either.
+  return 'unpaid'
 }
 
 // The order stands: the shop will deliver it. Only these may take the ordered pieces out of the bag and be offered
@@ -117,9 +145,11 @@ export const STEP_ORDER = ['unfulfilled', 'packed', 'shipped', 'delivered']
 //   steps   the four delivery steps with their state (done / now / next) and the time each was reached, or null when
 //           the order is not on its way to anybody (not paid for, being checked, cancelled)
 export function trackView(row) {
-  const pay = String(row?.payment_status ?? '')
   const cash = row?.payment_method === 'cod'
-  const ful = String(row?.fulfilment_status ?? '')
+  // "failed" on a cash order is the older orders' word for "did not happen" (see resultKind): it is a cancelled order.
+  const gone = cash && row?.payment_status === 'failed'
+  const pay = gone ? 'pending' : String(row?.payment_status ?? '')
+  const ful = gone ? 'cancelled' : String(row?.fulfilment_status ?? '')
   // A cancelled order that was never paid for is "Cancelled", not "Cash on delivery": nothing will be collected.
   const badge = pay === 'paid' ? 'paid' : pay === 'refunded' ? 'refunded' : pay === 'voided' ? 'voided'
     : pay === 'review' ? 'review' : pay === 'failed' ? 'failed' : ful === 'cancelled' ? 'cancelled' : cash ? 'cash' : 'unpaid'

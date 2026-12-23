@@ -79,22 +79,30 @@ function orderRules(O) {
   const K = (o) => O.resultKind(o)
   const id = 'SP1A2B3C4D5E'
 
-  t('a pasted number is cleaned: invisible marks, spaces, hyphens, case', () => O.cleanOrderId('\u2066sp-1a2b 3c4d5e\u2069\n') === id && O.cleanOrderId('\u200fSP1A2B3C4D5E\u200e') === id)
+  t('a pasted number is cleaned: invisible marks, spaces, case, the full stop after it', () => O.cleanOrderId('\u2066sp1a2b 3c4d5e\u2069\n') === id && O.cleanOrderId('\u200fSP1A2B3C4D5E\u200e.') === id && O.cleanOrderId(' -SP1A2B3C4D5E- ') === id)
+  t('digits typed on an Arabic keyboard are digits', () => O.cleanOrderId('SP\u0661A\u0662B\u0663C\u0664D\u0665E') === id && O.cleanOrderId('SP\u06f1A\u06f2B3C4D5E') === id)
+  t('a hyphen inside a number is kept, and the number without it is asked for second', () => O.cleanOrderId('spo-2022-000123') === 'SPO-2022-000123' && O.orderForms('SP-1A2B 3C4D5E').join() === `SP-1A2B3C4D5E,${id}` && O.orderForms(id).join() === id && O.orderForms(' - ').length === 0)
   t('an order number is 30 characters at most', () => O.cleanOrderId('a'.repeat(64)) === 'A'.repeat(30))
-  t('nothing typed is no number', () => O.cleanOrderId('') === '' && O.cleanOrderId(null) === '' && O.cleanOrderId(' - \u2066') === '' && O.cleanOrderId('\u0663\u0664\u0665') === '')
+  t('nothing typed is no number', () => O.cleanOrderId('') === '' && O.cleanOrderId(null) === '' && O.cleanOrderId(' - \u2066') === '' && O.cleanOrderId('\u0637\u0644\u0628') === '')
   t('the address names the order: the first name that holds one', () => O.orderInAddress(new URLSearchParams('trackid=&order=sp1a2b3c4d5e'), ['trackid', 'order']) === id
     && O.orderInAddress(new URLSearchParams('id=SP1A2B3C4D5E&trackid=SPZZZZZZZZZZ'), ['id', 'trackid']) === id && O.orderInAddress(new URLSearchParams('x=1'), ['id', 'trackid']) === '')
 
   t('"success" typed over an unpaid card order is "unpaid", never "paid"', () => K({ id, row: row('pending'), hint: 'success' }) === 'unpaid' && K({ id, row: row('pending'), hint: 'cod' }) === 'unpaid')
   t('"cod" or "success" typed with no order confirms nothing', () => K({ id: '', hint: 'cod' }) === 'error' && K({ id: '', hint: 'success' }) === 'error' && K({}) === 'error')
   t('with no order, only "review" is repeated (do not pay again)', () => K({ id: '', hint: 'review' }) === 'review' && K({ id: '', hint: 'failed' }) === 'error')
-  t('a cash order that stands is "cash", whatever the address says', () => K({ id, row: row('pending', 'cod'), hint: 'cod' }) === 'cash' && K({ id, row: row('pending', 'cod', 'shipped'), hint: 'failed' }) === 'cash')
+  // the bank took the money and the shop could not write it down: the callback says "review", the row still says "pending"
+  t('"review" from the bank is kept while the row does not say the money is settled: never "you can try again"', () => ['pending', 'failed', 'review'].every((p) => K({ id, row: row(p), hint: 'review' }) === 'review') && K({ id, row: row('pending', 'knet', 'cancelled'), hint: 'review' }) === 'review')
+  t('"review" is kept when the server knows no such order, or cannot be asked', () => K({ id, row: null, hint: 'review' }) === 'review' && K({ id, row: null, failed: true, hint: 'review' }) === 'review')
+  t('a settled payment outranks an old "review" address', () => K({ id, row: row('paid'), hint: 'review', reason: 'amount_mismatch' }) === 'paid' && K({ id, row: row('refunded'), hint: 'review', reason: 'amount_mismatch' }) === 'refunded' && K({ id, row: row('voided'), hint: 'review' }) === 'voided')
+  t('a second payment on a refunded order is "review", not "refunded"', () => K({ id, row: row('refunded'), hint: 'review', reason: 'duplicate_capture' }) === 'review' && K({ id, row: row('paid'), hint: 'review', reason: 'duplicate_capture' }) === 'paid')
+  t('a cash order that stands is "cash", whatever the address says', () => K({ id, row: row('pending', 'cod'), hint: 'cod' }) === 'cash' && K({ id, row: row('pending', 'cod', 'shipped'), hint: 'failed' }) === 'cash' && K({ id, row: row('pending', 'cod'), hint: 'review' }) === 'cash')
+  t('an older cash order marked "failed" did not happen: "stopped", never "the bank did not accept it"', () => K({ id, row: row('failed', 'cod', 'cancelled'), hint: 'cod' }) === 'stopped' && K({ id, row: row('failed', 'cod', 'shipped'), hint: '' }) === 'stopped')
   t('money in is "paid", whatever the address says', () => K({ id, row: row('paid'), hint: 'failed' }) === 'paid' && K({ id, row: row('paid', 'cod', 'delivered'), hint: '' }) === 'paid')
   t('a payment being checked is "review", whatever the address says', () => K({ id, row: row('review'), hint: 'success' }) === 'review')
   t("a payment not taken: the bank's own word decides declined or cancelled", () => K({ id, row: row('failed', 'knet', 'unfulfilled', { receipt: { result: 'CANCELED' } }), hint: 'failed' }) === 'cancelled'
     && K({ id, row: row('failed', 'knet', 'unfulfilled', { receipt: { result: 'NOT CAPTURED' } }), hint: 'cancelled' }) === 'failed')
   t("without the bank's word the address may only choose between the two \"nothing was taken\" sentences", () => K({ id, row: row('failed'), hint: 'cancelled' }) === 'cancelled' && K({ id, row: row('failed'), hint: 'success' }) === 'failed')
-  t('a card order stopped at the bank before any answer is "cancelled", not "paid" and not an error', () => K({ id, row: row('pending'), hint: 'cancelled' }) === 'cancelled')
+  t('a card order with no payment is "unpaid" whatever the address says: "no money was taken" is not claimed for it', () => ['cancelled', 'failed', 'error', ''].every((hint) => K({ id, row: row('pending'), hint }) === 'unpaid'))
   t('refunded and voided are said as such', () => K({ id, row: row('refunded'), hint: 'success' }) === 'refunded' && K({ id, row: row('voided'), hint: 'success' }) === 'voided')
   t('an order the shop cancelled is "stopped", cash or card', () => K({ id, row: row('pending', 'cod', 'cancelled'), hint: 'cod' }) === 'stopped' && K({ id, row: row('pending', 'knet', 'cancelled'), hint: 'success' }) === 'stopped')
   t('an order the shop cancelled after it was paid is "stopped" too, never "confirmed and paid"', () => K({ id, row: row('paid', 'knet', 'cancelled'), hint: 'success' }) === 'stopped' && K({ id, row: row('paid', 'cod', 'cancelled'), hint: 'cod' }) === 'stopped')
@@ -121,6 +129,7 @@ function orderRules(O) {
   t('tracker, failed / review / refunded / voided: the payment is the story, no steps', () => ['failed', 'review', 'refunded', 'voided'].every((p) => { const v = O.trackView(row(p)); return v.badge === p && v.note === p && v.steps === null && v.due === false }))
   t('tracker, a cancelled order: explained, no steps, nothing owed, no returns', () => { const v = O.trackView(row('pending', 'cod', 'cancelled')); return v.note === 'cancelled' && v.steps === null && v.due === false && v.delivered === false })
   t('tracker, a cancelled cash order is "Cancelled", not "Cash on delivery"', () => O.trackView(row('pending', 'cod', 'cancelled')).badge === 'cancelled' && O.trackView(row('pending', 'knet', 'cancelled')).badge === 'cancelled')
+  t('tracker, an older cash order marked "failed" is "Cancelled": no steps, nothing owed, not "Payment failed"', () => ['cancelled', 'shipped'].every((f) => { const v = O.trackView(row('failed', 'cod', f)); return v.badge === 'cancelled' && v.note === 'cancelled' && v.steps === null && v.due === false }) && O.trackView(row('failed', 'knet')).badge === 'failed')
   t('tracker, a cancelled order that was paid: "Paid", and told to ask about the refund', () => { const v = O.trackView(row('paid', 'knet', 'cancelled')); return v.badge === 'paid' && v.note === 'cancelledPaid' && v.steps === null && v.due === false })
   t('tracker, a step the server does not list is never drawn', () => { const v = O.trackView(row('pending', 'cod', 'teleported')); return v.note === 'unfulfilled' && v.steps.length === 4 && v.steps.every((s) => O.STEP_ORDER.includes(s.status)) })
 
@@ -164,15 +173,39 @@ function langRules(D) {
   return out
 }
 
-// lib/attempt.js keeps what this tab sent in sessionStorage: a stand-in store for Node.
+// lib/attempt.js keeps what was sent in this tab (sessionStorage) and, for a day, on the device (localStorage): two
+// stand-in stores for Node. `tab()` opens another tab of the same browser: a new session, the same device.
 function attemptRules(A) {
   const out = []
   const t = (name, fn) => out.push([name, safe(fn)])
-  const fresh = () => { const s = fakeStore(); Object.defineProperty(globalThis, 'sessionStorage', { value: s, configurable: true, writable: true }); return s }
+  const put = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
+  const fresh = () => { const s = fakeStore(); put('sessionStorage', s); put('localStorage', fakeStore()); return s }
+  const tab = () => { const s = fakeStore(); put('sessionStorage', s); return s }
   const items = [{ slug: 'a', size: 'M', fit: 'oversize', qty: 2, price: 9, name: 'x' }, { slug: 'b', qty: 1 }, { slug: 'c', size: 'L', qty: 0 }]
   t('what was sent is kept for this tab: the order, the language, the lines (and nothing else of them)', () => { const s = fresh(); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); const kept = JSON.parse(s.getItem('sporta.checkout.sent')); const o = A.sentOrder(); return o.id === 'SP1A2B3C4D5E' && o.lang === 'en' && JSON.stringify(kept.lines[0]) === JSON.stringify({ slug: 'a', size: 'M', fit: 'oversize', qty: 2 }) && kept.lines[1].size === null })
   t('the lines are taken ONCE', () => { fresh(); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'ar', items }); const first = A.takeSentLines('SP1A2B3C4D5E'); const second = A.takeSentLines('SP1A2B3C4D5E'); return first.length === 2 && first[0].slug === 'a' && first[0].qty === 2 && second === null && A.sentOrder().lang === 'ar' })
   t("another order's page takes nothing and leaves the memory whole", () => { fresh(); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); return A.takeSentLines('SPOTHER00001') === null && A.takeSentLines('SP1A2B3C4D5E').length === 2 })
+  t('a bank that comes back in another tab finds the order there too: its language and its lines, once', () => {
+    const first = fresh(); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); tab()
+    const o = A.sentOrder(), lines = A.takeSentLines('SP1A2B3C4D5E'), twice = A.takeSentLines('SP1A2B3C4D5E')
+    put('sessionStorage', first) // and back in the tab that sent it
+    return o.id === 'SP1A2B3C4D5E' && o.lang === 'en' && lines.length === 2 && twice === null && A.takeSentLines('SP1A2B3C4D5E') === null
+  })
+  t("this tab's own order is asked first, and keeps its lines when another tab has sent a newer one", () => {
+    const first = fresh(); A.rememberSent({ id: 'SPFIRST00001', lang: 'en', items }); tab(); A.rememberSent({ id: 'SPSECOND0002', lang: 'ar', items: [{ slug: 'z', qty: 1 }] }); put('sessionStorage', first)
+    return A.sentOrder().id === 'SPFIRST00001' && A.takeSentLines('SPFIRST00001').length === 2 && A.takeSentLines('SPSECOND0002').length === 1
+  })
+  t('the device keeps it for a day, no longer', () => {
+    fresh(); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); tab()
+    const kept = JSON.parse(localStorage.getItem('sporta.checkout.sent')); const aged = (h) => localStorage.setItem('sporta.checkout.sent', JSON.stringify({ ...kept, at: Date.now() - h * 3600000 }))
+    aged(23); const day = A.sentOrder()?.id; aged(25)
+    return day === 'SP1A2B3C4D5E' && A.sentOrder() === null && A.takeSentLines('SP1A2B3C4D5E') === null
+  })
+  t('a browser that blocks its storage is survived', () => {
+    const no = { getItem: () => { throw new Error('no') }, setItem: () => { throw new Error('no') }, removeItem: () => { throw new Error('no') } }
+    put('sessionStorage', no); put('localStorage', no); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); const none = A.sentOrder() === null && A.takeSentLines('SP1A2B3C4D5E') === null
+    const only = fresh(); put('localStorage', no); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); return none && only.getItem('sporta.checkout.sent') !== null && A.takeSentLines('SP1A2B3C4D5E').length === 2
+  })
   t('anything but English is remembered as Arabic (the default)', () => { fresh(); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'fr', items: [] }); return A.sentOrder().lang === 'ar' })
   t('no memory, or a broken one, is null and never a throw', () => { const s = fresh(); const none = A.sentOrder() === null && A.takeSentLines('SP1A2B3C4D5E') === null; s.setItem('sporta.checkout.sent', '{oops'); return none && A.sentOrder() === null && A.takeSentLines('SP1A2B3C4D5E') === null })
   t('attemptIs is true for this tab\'s attempt only', () => { const s = fresh(); s.setItem('sporta.checkout.attempt', JSON.stringify({ fp: 'x', id: 'SP1A2B3C4D5E' })); return A.attemptIs('SP1A2B3C4D5E') === true && A.attemptIs('SPOTHER00001') === false && A.attemptIs('') === false })
@@ -184,6 +217,7 @@ const SOURCES = {
   detect: readFileSync(join(SRC_DIR, 'i18n/detectLang.js'), 'utf8'),
   attempt: readFileSync(join(SRC_DIR, 'lib/attempt.js'), 'utf8'),
 }
+const KUWAIT = readFileSync(join(SRC_DIR, 'lib/kuwait.js'), 'utf8') // orders.js reads Arabic digits with it
 const rulesDir = mkdtempSync(join(tmpdir(), 'sporta-orderpages-rules-'))
 writeFileSync(join(rulesDir, 'package.json'), '{"type":"module"}\n')
 let copies = 0
@@ -194,7 +228,7 @@ async function mutatedCopy(file, from, to) {
   const dir = join(rulesDir, String(++copies))
   mkdirSync(join(dir, 'lib'), { recursive: true }); mkdirSync(join(dir, 'i18n'), { recursive: true })
   const text = (name) => (name === file ? SOURCES[name].replace(from, () => to) : SOURCES[name])
-  writeFileSync(join(dir, 'lib/orders.js'), text('orders')); writeFileSync(join(dir, 'lib/attempt.js'), text('attempt')); writeFileSync(join(dir, 'i18n/detectLang.js'), text('detect'))
+  writeFileSync(join(dir, 'lib/orders.js'), text('orders')); writeFileSync(join(dir, 'lib/attempt.js'), text('attempt')); writeFileSync(join(dir, 'lib/kuwait.js'), KUWAIT); writeFileSync(join(dir, 'i18n/detectLang.js'), text('detect'))
   return import(pathToFileURL(join(dir, { orders: 'lib/orders.js', attempt: 'lib/attempt.js', detect: 'i18n/detectLang.js' }[file])).href)
 }
 
@@ -214,19 +248,30 @@ for (const [name, ok] of attemptRules(ATTEMPT)) is(ok, `this tab's order: ${name
 
 // [file, what the cut does, the line, what it becomes, the rule that must go red]
 const NODE_MUTANTS = [
-  ['orders', 'a typed "success" is believed', "  return hint === 'cancelled' ? 'cancelled' : 'unpaid'\n}", "  return hint === 'success' ? 'paid' : hint === 'cancelled' ? 'cancelled' : 'unpaid'\n}", '"success" typed over an unpaid card order is "unpaid", never "paid"'],
-  ['orders', 'a typed "cod" with no order confirms', "if (!id) return hint === 'review' ? 'review' : 'error'", "if (!id) return hint === 'cod' ? 'cash' : hint === 'review' ? 'review' : 'error'", '"cod" or "success" typed with no order confirms nothing'],
-  ['orders', 'every word of the address is repeated when there is no order', "if (!id) return hint === 'review' ? 'review' : 'error'", "if (!id) return hint === 'review' || hint === 'failed' ? hint : 'error'", 'with no order, only "review" is repeated (do not pay again)'],
+  ['orders', 'a typed "success" is believed', "  return 'unpaid'\n}", "  return hint === 'success' ? 'paid' : 'unpaid'\n}", '"success" typed over an unpaid card order is "unpaid", never "paid"'],
+  ['orders', '"cancelled" in the address claims that no money was taken', "  return 'unpaid'\n}", "  return hint === 'cancelled' ? 'cancelled' : 'unpaid'\n}", 'a card order with no payment is "unpaid" whatever the address says: "no money was taken" is not claimed for it'],
+  ['orders', 'a typed "cod" with no order confirms', "if (!id) return 'error'", "if (!id) return hint === 'cod' ? 'cash' : 'error'", '"cod" or "success" typed with no order confirms nothing'],
+  ['orders', 'every word of the address is repeated when there is no order', "if (!id) return 'error'", "if (!id) return hint === 'failed' ? hint : 'error'", 'with no order, only "review" is repeated (do not pay again)'],
+  ['orders', 'the row outranks "review": a payment the shop could not write down reads "you can try again"', "  if (hint === 'review' && !cash &&", "  if (hint === 'review' && (!row || pay === 'review') && !cash &&", '"review" from the bank is kept while the row does not say the money is settled: never "you can try again"'],
+  ['orders', '"review" is dropped when the server cannot be asked', "  if (hint === 'review' && !cash &&", "  if (hint === 'review' && (row || !id) && !cash &&", '"review" is kept when the server knows no such order, or cannot be asked'],
+  ['orders', 'an old "review" address outranks a settled payment', "(!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'", "true) return 'review'", 'a settled payment outranks an old "review" address'],
+  ['orders', 'a second payment on a refunded order reads "refunded"', " || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'", ")) return 'review'", 'a second payment on a refunded order is "review", not "refunded"'],
+  ['orders', 'an older cash order marked "failed" reads "the bank did not accept the payment"', "  if (cash && pay === 'failed') return 'stopped'\n", '', 'an older cash order marked "failed" did not happen: "stopped", never "the bank did not accept it"'],
+  ['orders', 'the tracker calls it "Payment failed"', "const gone = cash && row?.payment_status === 'failed'", 'const gone = false', 'tracker, an older cash order marked "failed" is "Cancelled": no steps, nothing owed, not "Payment failed"'],
   ['orders', 'no answer reads as "not found"', "if (failed) return 'unchecked'", "if (failed) return 'notfound'", 'no answer from the server is "unchecked": not "notfound", not "paid"'],
   ['orders', "the address outranks the bank's word", "if (word) return word.startsWith('CANCEL') ? 'cancelled' : 'failed'", "if (word && !hint) return word.startsWith('CANCEL') ? 'cancelled' : 'failed'", "a payment not taken: the bank's own word decides declined or cancelled"],
   ['orders', 'a failed payment takes any word from the address', "return hint === 'cancelled' ? 'cancelled' : 'failed'\n  }", "return hint === 'cancelled' ? 'cancelled' : hint === 'success' ? 'paid' : 'failed'\n  }", "without the bank's word the address may only choose between the two \"nothing was taken\" sentences"],
   ['orders', 'a cancelled order still reads as confirmed', "  if (row.fulfilment_status === 'cancelled' && (pay === 'paid' || pay === 'pending')) return 'stopped'\n", '', 'an order the shop cancelled is "stopped", cash or card'],
   ['orders', 'a cancelled order that was paid reads as "confirmed and paid"', "(pay === 'paid' || pay === 'pending')) return 'stopped'", "pay === 'pending') return 'stopped'", 'an order the shop cancelled after it was paid is "stopped" too, never "confirmed and paid"'],
   ['orders', 'any cancelled order is "stopped", whatever its payment did', "(pay === 'paid' || pay === 'pending')) return 'stopped'", "pay !== 'x') return 'stopped'", 'a cancelled order keeps the word of its payment when that failed, is being checked or was given back'],
-  ['orders', 'a cash order is judged by the address', "if (row.payment_method === 'cod') return 'cash'", "if (row.payment_method === 'cod' && hint !== 'failed') return 'cash'", 'a cash order that stands is "cash", whatever the address says'],
+  ['orders', 'a cash order is judged by the address', "  if (cash) return 'cash'", "  if (cash && hint !== 'failed') return 'cash'", 'a cash order that stands is "cash", whatever the address says'],
   ['orders', 'a payment being checked "stands"', "export const orderStands = (kind) => kind === 'cash' || kind === 'paid'", "export const orderStands = (kind) => kind === 'cash' || kind === 'paid' || kind === 'review'", 'only "cash" and "paid" stand'],
-  ['orders', 'only white space is cleaned from a number', ".replace(/[^A-Za-z0-9]/g, '')", ".replace(/\\s/g, '')", 'a pasted number is cleaned: invisible marks, spaces, hyphens, case'],
-  ['orders', 'a number is not cut at 30', ".toUpperCase().slice(0, 30)", '.toUpperCase()', 'an order number is 30 characters at most'],
+  ['orders', 'only white space is cleaned from a number', ".replace(/[^A-Za-z0-9._-]/g, '')", ".replace(/\\s/g, '')", 'a pasted number is cleaned: invisible marks, spaces, case, the full stop after it'],
+  ['orders', 'the full stop after a pasted number stays', ".replace(/[._-]+$/, '').toUpperCase()", '.toUpperCase()', 'a pasted number is cleaned: invisible marks, spaces, case, the full stop after it'],
+  ['orders', 'Arabic digits are thrown away', 'return toAsciiDigits(value).replace(', "return String(value ?? '').replace(", 'digits typed on an Arabic keyboard are digits'],
+  ['orders', 'a hyphen inside a number is thrown away', ".replace(/[^A-Za-z0-9._-]/g, '')", ".replace(/[^A-Za-z0-9]/g, '')", 'a hyphen inside a number is kept, and the number without it is asked for second'],
+  ['orders', 'the number without its hyphen is never asked for', 'return bare === id ? [id] : [id, bare]', 'return [id]', 'a hyphen inside a number is kept, and the number without it is asked for second'],
+  ['orders', 'a number is not cut at 30', '.slice(0, 30).replace(', '.replace(', 'an order number is 30 characters at most'],
   ['orders', 'money is added as floating point', 'const fils = (v) => Math.round(Number(v ?? 0) * 1000)', 'const fils = (v) => Number(v ?? 0) * 1000', 'money is added in whole fils (1.019 + 3.012 is 4.031)'],
   ['orders', 'rows are printed whether or not they add up', 'const adds = lines.length > 0 && linesSum === subtotal && subtotal - discount + delivery === total', 'const adds = lines.length > 0', 'rows that do not add up to the total are not printed'],
   ['orders', 'rows are printed for an order with no lines', 'const adds = lines.length > 0 && linesSum === subtotal && subtotal - discount + delivery === total', 'const adds = subtotal - discount + delivery === total', 'an order with no lines shows its total alone'],
@@ -254,8 +299,12 @@ const NODE_MUTANTS = [
   ['detect', 'the checkout is forgotten', '  if (SUPPORTED.has(checkout)) return checkout\n', '', 'with neither, the language of the checkout is used'],
   ['detect', 'the checkout is used on every page', "  if (!/^\\/payment\\/result\\/?$/.test(String(pathname))) return null\n", '', 'the checkout counts on the result page only'],
   ['detect', 'the checkout is used for any order', '  if (named && named.toUpperCase() !== String(sent.id).toUpperCase()) return null\n', '', 'not for a result address that names another order'],
-  ['attempt', 'the lines can be taken twice', "    sessionStorage.setItem(SENT_KEY, JSON.stringify({ id: s.id, lang: s.lang }))\n  } catch {\n    return null\n  }\n  return s.lines", "  } catch {\n    return null\n  }\n  return s.lines", 'the lines are taken ONCE'],
-  ['attempt', "another order's page takes the lines", "if (!s || s.id !== trackId || !Array.isArray(s.lines)) return null", 'if (!s || !Array.isArray(s.lines)) return null', "another order's page takes nothing and leaves the memory whole"],
+  ['attempt', 'the lines can be taken twice', '  if (copies.filter((c) => sentWrite(c.store, { id, lang, at })).length !== copies.length) return null\n', '', 'the lines are taken ONCE'],
+  ['attempt', "another order's page takes the lines", ".filter((c) => c.s?.id === trackId)", '.filter((c) => c.s)', "another order's page takes nothing and leaves the memory whole"],
+  ['attempt', 'the device keeps nothing: a bank that comes back in another tab finds no order', '  sentWrite(DEVICE, sent)\n', '', 'a bank that comes back in another tab finds the order there too: its language and its lines, once'],
+  ['attempt', 'lines taken in another tab are taken again in the first', 'if (!copies.length || copies.some((c) => !Array.isArray(c.s.lines))) return null', 'if (!copies.length || !Array.isArray(copies[0].s.lines)) return null', 'a bank that comes back in another tab finds the order there too: its language and its lines, once'],
+  ['attempt', "the device's newer order is asked before this tab's own", 'const s = sentRead(TAB) ?? sentRead(DEVICE)', 'const s = sentRead(DEVICE) ?? sentRead(TAB)', "this tab's own order is asked first, and keeps its lines when another tab has sent a newer one"],
+  ['attempt', 'the device keeps an order for ever', '    if (store === DEVICE && !(Date.now() - Number(s.at) < SENT_MS)) return null\n', '', 'the device keeps it for a day, no longer'],
 ]
 const TABLES = { orders: orderRules, detect: langRules, attempt: attemptRules }
 for (const [file, what, from, to, ...rules] of NODE_MUTANTS) {
@@ -1323,7 +1372,8 @@ try {
   const missed = SWITCHES.filter((_, i) => hits[i] !== 1).map(([path, from]) => `${path}: ${from.slice(0, 50)}`)
   is(missed.length === 0, `the mutation build cut each of its ${SWITCHES.length} lines exactly once`, missed.join(' | '))
   const wired = new Set(SWITCHES.flatMap(([, , to]) => [...to.matchAll(/__opm [!=]== '([a-z-]+)'/g)].map((m) => m[1])))
-  const used = new Set(mutants.map((m) => /opm: '([a-z-]+)'/.exec(m.run.toString())?.[1] ?? (/(?:lost|newest)\([^)]*'([a-z-]+)'\)/.exec(m.run.toString())?.[1])).filter(Boolean))
+  // (a mutant names its switch as `opm: '...'`, or hands it to one of the helpers that open the pages for it)
+  const used = new Set(mutants.map((m) => /opm: '([a-z-]+)'/.exec(m.run.toString())?.[1] ?? (/(?:lost|newest|forgets)\([^)]*'([a-z-]+)'\)/.exec(m.run.toString())?.[1])).filter(Boolean))
   is([...wired].every((n) => used.has(n)) && [...used].every((n) => wired.has(n)), 'every switch of the mutation build is used by a mutant, and every mutant\'s switch exists', [[...wired].filter((n) => !used.has(n)), [...used].filter((n) => !wired.has(n))])
   stage(switchDir); rmSync(switchDir, { recursive: true, force: true })
   {

@@ -4,7 +4,7 @@ import LegalPage from '../components/LegalPage'
 // actually store, not from a template. If a field is added to checkout, it
 // belongs in section 1 here — a privacy policy that under-declares is worse
 // than none, because it is a specific false statement rather than a silence.
-const UPDATED = '2026-12-18'
+const UPDATED = '2026-12-23'
 
 const INTRO = {
   en: 'This explains what Sporta collects when you shop with us, why, and what we never collect.',
@@ -58,7 +58,8 @@ const SECTIONS = [
   {
     h: { en: '5. Cookies, and what stays in your own browser', ar: '٥. الكوكيز وما يبقى داخل متصفحك أنت' },
     p: [{
-      // Checked against the code on 2026-12-18, not written from a template: the account session cookie
+      // Checked against the code on 2026-12-18 (and on 2026-12-23 for the orders of this device: src/lib/orders.js
+      // `sporta.orders`, src/lib/attempt.js `sporta.checkout.sent`), not written from a template: the account session cookie
       // (dropin/php-store/customer-auth.php: __Host-sporta_customer, HttpOnly, SameSite=Strict, a session cookie, idle
       // 8 h and absolute 7 days); the staff session (dropin/php-store/store.php, admin only); the pixel cookies, which
       // exist only after the shopper accepts the notice (public/sporta-features.js, PIXELS-1203); and the campaign tag
@@ -74,6 +75,9 @@ const SECTIONS = [
     }, {
       en: 'Advertising pixels, only if you accept them. Meta and TikTok may then set their own cookies on this site, such as _fbp and _ttp. If you decline, neither sets anything.',
       ar: 'بكسلات الإعلانات، فقط إذا وافقت عليها. عندئذٍ قد تضع ميتا وتيك توك كوكيز خاصة بهما على هذا الموقع، مثل _fbp و_ttp. وإذا رفضت، فلن تضع أي منهما شيئًا.',
+    }, {
+      en: 'Your orders on this device. The numbers of your last five orders are kept in your browser for up to 60 days, so the order tracking page can offer them; you can remove each one there. The pieces of the order you have just placed are kept for up to a day, only to take them out of your bag when the order is confirmed. After a card payment, the key that opens the payment details is kept until you close the tab. None of this is sent to us by itself.',
+      ar: 'طلباتك على هذا الجهاز. تُحفظ أرقام آخر خمسة طلبات لك في متصفحك مدة تصل إلى ٦٠ يومًا لتعرضها صفحة تتبّع الطلب، ويمكنك إزالة أي رقم منها هناك. وتُحفظ قطع الطلب الذي أرسلته للتو مدة تصل إلى يوم، فقط لإزالتها من سلتك عند تأكيد الطلب. وبعد الدفع بالبطاقة يُحفظ المفتاح الذي يعرض تفاصيل الدفع حتى تغلق الصفحة. ولا يُرسَل شيء من ذلك إلينا من تلقاء نفسه.',
     }, {
       en: 'Campaign tags, for this visit only. If you arrive from an advertising link, the campaign name is kept in your browser until you close the tab, and saved with your order so we know which campaign brought it. Your Sporta AI order draft is kept the same way. Nothing of this remains after the tab closes.',
       ar: 'وسوم الحملات، لهذه الزيارة فقط. إذا وصلت من رابط إعلان، يُحفظ اسم الحملة في متصفحك حتى تغلق الصفحة، ويُحفظ مع طلبك لنعرف أي حملة جلبته. ومسودة طلبك في محادثة سبورتا AI تُحفظ بالطريقة نفسها. ولا يبقى شيء من ذلك بعد إغلاق الصفحة.',

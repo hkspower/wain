@@ -5,7 +5,7 @@
 //   2. ?lang=ar / ?lang=en on the URL       — so a campaign, a WhatsApp
 //      message or a QR code can open the shop in the right language.
 //      (2b. on /payment/result only, when the address names no language: the
-//      language of the checkout this tab sent to the bank. See langFromCheckout.)
+//      language of the checkout this browser sent to the bank. See langFromCheckout.)
 //   3. ARABIC.
 //
 // ARABIC IS THE DEFAULT, AND IT IS A DEFAULT RATHER THAN A GUESS.
@@ -65,10 +65,10 @@ export function langFromQuery(search = '') {
 // refused to start, and an answer the shop could not read, come back with no order and no language. A shopper who
 // had read the whole checkout in English (through ?lang=en, with nothing saved) then read the result in Arabic.
 //
-// So the tab remembers the language of the checkout it sent away (lib/attempt.js, sessionStorage), and on the result
-// page it is used when the address names no language. It ranks BELOW both explicit signals, the stored tap and
-// ?lang=, and it is still not a stored choice: it is this tab's own last page, not a preference.
-// It applies to no other page, and not to a result address that names a DIFFERENT order than the one this tab sent.
+// So the browser remembers the language of the checkout it sent away (lib/attempt.js: this tab's, else the device's
+// for a day), and on the result page it is used when the address names no language. It ranks BELOW both explicit
+// signals, the stored tap and ?lang=, and it is still not a stored choice: it is the last page read, not a preference.
+// It applies to no other page, and not to a result address that names a DIFFERENT order than the one that was sent.
 // A crawler has no such memory, so the bare address is Arabic for it exactly as before.
 //
 // `sent` is { id, lang } from sentOrder(), or null.

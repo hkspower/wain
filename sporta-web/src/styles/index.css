@@ -913,19 +913,28 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
   position: relative;
   min-height: calc(100svh - 7rem);
 }
+/* The page, and the tracker's result, take the focus when the control that had it goes away (a "Try again" that has
+   been answered). They are not controls, so they draw no ring; the next Tab goes on from there. */
+.op-page:focus,
+[data-track-result]:focus {
+  outline: none;
+}
 @media print {
   .op-page {
     min-height: 0;
   }
-  /* The confirmation and the tracker keep their dark sheet on paper: their words are the dark page's light ones, and
-     on the white the invoice's print rules give the page they could not be read. A browser leaves backgrounds off
-     paper unless it is told to keep them, so it is told (print-color-adjust). The invoice is the document that is
-     made for paper, and prints black on white. */
-  [data-order-page='result'],
-  [data-order-page='track'] {
-    background: #171a1e;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+  /* ON PAPER the confirmation and the tracker are black on white, like the invoice. Their words are the dark page's
+     light ones, which cannot be read on the white the print rules above give every sheet; and a printed charcoal page
+     is a page of ink. One rule for everything on them (the invoice has its own, class by class): dark words, no
+     fills, a grey line where the page has a line. `:root:root` outranks the dark theme's own !important remaps.
+     What is for the screen only (buttons, the lookup box, the links) carries .no-print. */
+  :root:root [data-order-page='result'] *,
+  :root:root [data-order-page='track'] *,
+  :root:root [data-order-page='result'] *::before {
+    color: #171a1e !important;
+    background-color: transparent !important;
+    border-color: #94a3b8 !important;
+    box-shadow: none !important;
   }
 }
 /* The answer arrives in one piece and settles in: a short fade, no travel, none for a visitor who asked for less motion. */
@@ -1174,7 +1183,7 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
   align-items: center;
   min-width: 0;
   min-height: 2.75rem;
-  padding-inline: 0.875rem 0.5rem;
+  padding-inline: 0.75rem;
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.02em;

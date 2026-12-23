@@ -3,10 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { OrderHelp, OrderSummary } from '../components/OrderParts'
 import { IconCheck, IconClose } from '../components/icons'
-import { cleanOrderId, forgetOrder, orderInAddress, orderPath, recentOrders, returnsOpen, trackView, whatsappLink, within } from '../lib/orders'
+import { cleanOrderId, forgetOrder, orderForms, orderInAddress, orderPath, recentOrders, returnsOpen, trackView, whatsappLink, within } from '../lib/orders'
 import { formatKWD, formatServerDateTime } from '../lib/format'
-import { phpContent, phpOrderInvoice } from '../lib/backend'
-import { phpOrderStatus } from '../lib/backend'
+import { phpContent, phpOrderInvoice, phpOrderStatus } from '../lib/backend'
 import { usePageMeta } from '../lib/seo'
 
 // ORDER TRACKING (ORDER PAGES 1223), by the order number of the confirmation page.
@@ -74,6 +73,10 @@ export default function TrackOrder() {
   // Pressing Track on the number that is already shown asks again (a shopper watching an order move).
   const [round, setRound] = useState(0)
   const [recent, setRecent] = useState(() => recentOrders())
+  // Where the focus goes when the control that had it goes away (a "Try again" that has been answered, the last
+  // recent order taken off the list): these two stay, so the keyboard keeps its place on the page.
+  const page = useRef(null)
+  const result = useRef(null)
 
   // The box and the card follow the address BEFORE the page is painted (a layout effect), so a link that names an
   // order never shows the empty form first.
@@ -86,17 +89,25 @@ export default function TrackOrder() {
     setId(asked)
     setState({ status: 'loading', id: asked })
     ;(async () => {
-      // The order's state is the answer the card cannot do without; the lines and the shop's number dress it and are
-      // waited for a few seconds at most. The card is drawn once, whole, and nothing is slid into it afterwards.
-      const [s, inv, content] = await Promise.all([
-        within(phpOrderStatus(asked).then((row) => ({ row }), () => ({ failed: true })), 12000, { failed: true }),
-        within(phpOrderInvoice(asked), 6000, null),
-        within(phpContent(), 4000, null),
-      ])
+      const contact = within(phpContent(), 4000, null)
+      let s, inv, form
+      // The number as it is written; then, for a hyphen somebody typed into it, its letters and digits alone
+      // (lib/orders.js orderForms: one form for nearly every number).
+      for (form of orderForms(asked)) {
+        // The order's state is the answer the card cannot do without; the lines dress it and are waited for a few
+        // seconds at most. The card is drawn once, whole, and nothing is slid into it afterwards.
+        ;[s, inv] = await Promise.all([
+          within(phpOrderStatus(form).then((row) => ({ row }), () => ({ failed: true })), 12000, { failed: true }),
+          within(phpOrderInvoice(form), 6000, null),
+        ])
+        if (mine !== ticket.current) return
+        if (s.failed || s.row) break
+      }
+      const content = await contact
       if (mine !== ticket.current) return
       if (s.failed) setState({ status: 'error', id: asked })
       else if (!s.row) setState({ status: 'notfound', id: asked, content })
-      else setState({ status: 'found', id: asked, row: s.row, inv, content })
+      else setState({ status: 'found', id: form, row: s.row, inv, content })
     })()
   }, [asked, round])
 
@@ -112,12 +123,30 @@ export default function TrackOrder() {
   }
 
   // The address of an order on this page. The rest of the address stays, and an English page says so in it
-  // (lib/orders.js orderPath), so a reload, or the link sent to somebody, opens in the language being read.
+  // (lib/orders.js orderPath), so a reload, or the link sent to somebody, opens in the language being READ: the
+  // address's own `lang` goes first, because the language may have been changed on the page since it was opened.
   const linkTo = (order) => {
     const next = new URLSearchParams(params)
     next.delete('trackid')
+    next.delete('lang')
     next.set('id', order)
     return orderPath(`/track?${next}`, lang)
+  }
+
+  // Take one order off this device's list. Its "remove" button goes with it, so the focus moves to the next one's
+  // (or the one before, at the end of the list), and to the page when none is left.
+  const forget = (order, n) => {
+    setRecent(forgetOrder(order))
+    requestAnimationFrame(() => {
+      const left = page.current?.querySelectorAll('.op-chip__x') ?? []
+      ;(left[Math.min(n, left.length - 1)] ?? page.current)?.focus()
+    })
+  }
+
+  // "Try again" is replaced by the answer: the result's own place takes the focus and keeps it.
+  const askAgain = () => {
+    result.current?.focus()
+    setRound((r) => r + 1)
   }
 
   const R = t.result
@@ -126,7 +155,8 @@ export default function TrackOrder() {
   // The number as the shop stores it, when the invoice gave it.
   const shown = found?.inv?.track_id ? String(found.inv.track_id) : state.id
   const wa = found ? whatsappLink(found.content, R.waText.replace('{id}', shown)) : null
-  const waBare = state.status === 'notfound' ? whatsappLink(state.content, R.waTextBare) : null
+  // Nothing found: the message says so, with the number that was looked up.
+  const waLost = state.status === 'notfound' ? whatsappLink(state.content, t.track.waText.replace('{id}', state.id)) : null
   const policy = found?.content?.returns
   const returnsWord = policy && policy.allow_return === false ? t.returns.aExchange
     : policy && policy.allow_exchange === false ? t.returns.aReturn : t.track.returns
@@ -136,11 +166,11 @@ export default function TrackOrder() {
         : found ? t.track.notes[view.note] : ''
 
   return (
-    <section data-order-page="track" data-state={state.status} className="op-page mx-auto w-full max-w-xl px-4 pb-12 pt-10 sm:pt-14">
+    <section ref={page} tabIndex={-1} data-order-page="track" data-state={state.status} className="op-page mx-auto w-full max-w-xl px-4 pb-12 pt-10 sm:pt-14">
       <h1 className="text-3xl font-extrabold text-slate-900">{t.track.title}</h1>
-      <p className="mt-2 text-slate-600">{t.track.sub}</p>
+      <p className="no-print mt-2 text-slate-600">{t.track.sub}</p>
 
-      <form onSubmit={submit} noValidate className="mt-6">
+      <form onSubmit={submit} noValidate className="no-print mt-6">
         <label htmlFor="track-id" className="mb-1.5 block text-sm font-bold text-slate-900">{t.track.label}</label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
@@ -154,15 +184,15 @@ export default function TrackOrder() {
       </form>
 
       {recent.length > 0 && (
-        <div data-track-recent className="mt-5">
+        <div data-track-recent className="no-print mt-5">
           <h2 className="text-sm font-bold text-slate-900">{t.track.recent}</h2>
           <ul className="mt-2 flex flex-wrap gap-2">
-            {recent.map((o) => (
+            {recent.map((o, n) => (
               <li key={o.id} className="op-chip">
                 <Link to={linkTo(o.id)} dir="ltr" aria-current={o.id === asked ? 'true' : undefined} className="op-chip__go">{o.id}</Link>
                 <button
                   type="button" className="op-chip__x" aria-label={t.track.forget.replace('{id}', o.id)}
-                  onClick={() => setRecent(forgetOrder(o.id))}
+                  onClick={() => forget(o.id, n)}
                 >
                   <IconClose size={16} />
                 </button>
@@ -176,21 +206,21 @@ export default function TrackOrder() {
       {/* One line a screen reader hears for each lookup: looking, then what was found. */}
       <p role="status" aria-live="polite" className="sr-only">{said}</p>
 
-      <div className="mt-8" data-track-result>
+      <div ref={result} tabIndex={-1} className="mt-8" data-track-result>
         {state.status === 'loading' && <div aria-hidden="true" className="skeleton h-72 rounded-3xl" />}
 
         {state.status === 'notfound' && (
           <div data-track-missing className="op-panel">
             <p className="font-semibold text-slate-900">{t.track.notfound}</p>
             <p className="mt-1 text-sm text-slate-600">{t.track.notfoundHelp}</p>
-            <OrderHelp wa={waBare} t={t} ask={false} className="mt-1 justify-start" />
+            <OrderHelp wa={waLost} t={t} ask={false} className="mt-1 justify-start" />
           </div>
         )}
 
         {state.status === 'error' && (
           <div data-track-error className="op-panel">
             <p className="font-semibold text-slate-900">{t.track.error}</p>
-            <button type="button" onClick={() => setRound((r) => r + 1)} className="btn btn-ghost mt-3 text-slate-900">{R.retry}</button>
+            <button type="button" onClick={askAgain} className="btn btn-ghost mt-3 text-slate-900">{R.retry}</button>
           </div>
         )}
 
@@ -223,7 +253,7 @@ export default function TrackOrder() {
               />
             )}
 
-            <div data-track-links className="mt-4 flex flex-wrap gap-x-6">
+            <div data-track-links className="no-print mt-4 flex flex-wrap gap-x-6">
               <Link to={orderPath(`/invoice/${encodeURIComponent(shown)}`, lang)} data-track-invoice className="op-link">{t.invoice.view}</Link>
               {/* Only while the owner's return window is open (lib/orders.js returnsOpen). */}
               {returnsOpen(view, policy) && <Link to={orderPath('/returns', lang)} data-track-returns className="op-link">{returnsWord}</Link>}

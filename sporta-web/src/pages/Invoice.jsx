@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { usePageMeta } from '../lib/seo'
 import { formatKWD, kuwaitSheetTime } from '../lib/format'
 import { ltr, dirFor } from '../lib/bidi'
-import { cleanOrderId, orderMoney, orderPath } from '../lib/orders'
+import { orderMoney, orderPath } from '../lib/orders'
 import { fitLabel } from '../lib/options'
 import { governorate } from '../lib/kuwait'
 import { phpOrderInvoice } from '../lib/backend'
@@ -52,7 +52,8 @@ import { IconBack } from '../components/icons'
 //   * THE BADGE SAYS WHAT THE MONEY DID. A cash order is not "awaiting payment" (nothing is late), and a payment that
 //     failed or was given back is not either.
 //   * THE WAY BACK is the order: "Track this order" (it was a link to the home page).
-//   * "No such order" and "could not ask" are told apart (lib/backend.js phpAsk).
+//   * "No such order" and "could not ask" are told apart (lib/backend.js phpAsk), and the second has a button to ask
+//     again: the page said "Please try again" and gave no way to.
 //   * An order from before the shop kept each line prints its total and says the lines are not listed, instead of
 //     "Subtotal 0.000 / Delivery 0.000" over a total that is not zero.
 export default function Invoice() {
@@ -63,6 +64,8 @@ export default function Invoice() {
   const invoiceKey = search.get('k') ?? ''
   const { lang, t, dir } = useLang()
   const [state, setState] = useState({ loading: true, data: null, error: null })
+  const [round, setRound] = useState(0)
+  const page = useRef(null) // keeps the focus when "Try again" is replaced by the answer
 
   usePageMeta({ title: t.invoice.title, path: `/invoice/${trackId}`, robots: 'noindex, nofollow' })
 
@@ -79,11 +82,11 @@ export default function Invoice() {
     return () => {
       alive = false
     }
-  }, [trackId, invoiceKey])
+  }, [trackId, invoiceKey, round])
 
   if (state.loading) {
     return (
-      <section data-order-page="invoice" data-state="loading" className="op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
+      <section ref={page} tabIndex={-1} data-order-page="invoice" data-state="loading" className="op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
         <p role="status" className="sr-only">{t.a11y.loading}</p>
         <div aria-hidden="true" className="skeleton mb-6 h-12 rounded-xl" />
         <div aria-hidden="true" className="skeleton h-[32rem] rounded-2xl" />
@@ -93,12 +96,21 @@ export default function Invoice() {
 
   if (!state.data) {
     return (
-      <section data-order-page="invoice" data-state={state.error} className="op-page mx-auto max-w-3xl px-4 py-20 text-center">
-        <p className="text-lg text-slate-900">
+      <section ref={page} tabIndex={-1} data-order-page="invoice" data-state={state.error} className="op-page mx-auto max-w-3xl px-4 py-20 text-center">
+        <p role="status" className="text-lg text-slate-900">
           {state.error === 'notfound' ? t.track.notfound : t.track.error}
         </p>
-        {state.error === 'notfound' && <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">{t.track.notfoundHelp}</p>}
-        <Link to={orderPath('/track', lang)} className="btn btn-primary mt-5 inline-flex">{t.result.trackAny}</Link>
+        {state.error === 'notfound'
+          ? <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">{t.track.notfoundHelp}</p>
+          : (
+            <button
+              type="button" data-invoice-again className="btn btn-primary me-3 mt-5"
+              onClick={() => { page.current?.focus(); setState({ loading: true, data: null, error: null }); setRound((r) => r + 1) }}
+            >
+              {t.result.retry}
+            </button>
+          )}
+        <Link to={orderPath('/track', lang)} className={`btn mt-5 inline-flex ${state.error === 'notfound' ? 'btn-primary' : 'btn-ghost text-slate-900'}`}>{t.result.trackAny}</Link>
       </section>
     )
   }
@@ -106,17 +118,18 @@ export default function Invoice() {
   const inv = state.data
   const gov = governorate(inv.address?.governorate)
   const paid = inv.payment_status === 'paid'
-  // What the money did, in the order's own words.
-  const cash = inv.payment_method === 'cod'
+  // What the money did, in the order's own words. `toCollect`: a cash order the driver has still to collect for.
+  const toCollect = inv.payment_method === 'cod' && inv.payment_status === 'pending'
   const badge = paid ? t.invoice.paid
-    : inv.payment_status === 'refunded' ? t.invoice.refunded
-      : inv.payment_status === 'failed' || inv.payment_status === 'voided' ? t.invoice.notPaid
-        : cash ? t.invoice.toPay : t.invoice.unpaid
+    : toCollect ? t.invoice.toPay
+      : inv.payment_status === 'refunded' ? t.invoice.refunded
+        : inv.payment_status === 'review' ? t.track.pay.review
+          : inv.payment_status === 'pending' ? t.invoice.unpaid : t.invoice.notPaid
   const items = inv.items ?? []
   // An order from before each line was kept: no lines, and a "subtotal" that is only its total.
   const bare = items.length === 0 && orderMoney(inv).total > 0
-  // The way back is the order this invoice belongs to.
-  const back = orderPath(`/track?id=${encodeURIComponent(cleanOrderId(inv.track_id || trackId))}`, lang)
+  // The way back is the order this invoice belongs to, by the number the shop holds for it.
+  const back = orderPath(`/track?id=${encodeURIComponent(inv.track_id || trackId)}`, lang)
   // The sum of the line totals — the goods before discount and delivery. It is
   // the fallback for the server's subtotal, and (with delivery/discount) for
   // the grand total, so a response missing a field still adds up on screen.
@@ -137,7 +150,7 @@ export default function Invoice() {
   ].filter(Boolean)
 
   return (
-    <section data-order-page="invoice" data-state="ready" className="invoice op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
+    <section ref={page} tabIndex={-1} data-order-page="invoice" data-state="ready" className="invoice op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
       {/* Not printed — the actions are for the screen only. Both are a finger's height (44px) by their own rules. */}
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
         <Link to={back} data-invoice-back className="op-link">
@@ -175,9 +188,11 @@ export default function Invoice() {
               {t.invoice.date} <span dir="ltr" data-invoice-date className="whitespace-nowrap tabular-nums">{ltr(kuwaitSheetTime(inv.placed_at))}</span>{' '}
               <span className="whitespace-nowrap">({t.invoice.kuwait})</span>
             </p>
-            {/* PAID is ink on the pale orange: the dark orange it used to be read 4.44:1 there at this size (measured). */}
-            <p data-invoice-badge className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold ${
-              paid ? 'bg-brand-light text-ink' : 'bg-amber-100 text-amber-900'
+            {/* Money that is in, or that the driver will collect: ink on the pale orange (the dark orange it used to be
+                read 4.44:1 there at this size, measured). Anything else is a plain edge. The pale yellow it had is not
+                one of the shop's colours, and "cash on delivery" is not a warning. The tracker's badge says the same. */}
+            <p data-invoice-badge className={`mt-2 inline-block rounded-full border px-3 py-1 text-xs font-bold ${
+              paid || toCollect ? 'border-transparent bg-brand-light text-ink' : 'border-slate-300 text-slate-700'
             }`}>
               {badge}
             </p>
@@ -362,9 +377,11 @@ export default function Invoice() {
 
         {/* Kuwait has no VAT as of this writing. Saying so is better than an
             invoice with a silent gap where a tax line would be — a company
-            accounts department will otherwise ask. */}
-        <p className="mt-6 text-xs leading-relaxed text-slate-600">{t.invoice.taxNote}</p>
-        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            accounts department will otherwise ask.
+            (leading-[1.625], not `leading-relaxed`: see the address above. The add-on rule put these two lines in the
+            middle of a sheet on which every other line starts at the edge.) */}
+        <p data-invoice-note className="mt-6 text-xs leading-[1.625] text-slate-600">{t.invoice.taxNote}</p>
+        <p data-invoice-note className="mt-2 text-xs leading-[1.625] text-slate-600">
           {t.invoice.footer}{' '}
           <span dir="ltr">www.sporta.com.kw</span> · <span dir="ltr">cs@sporta.com.kw</span>
         </p>
