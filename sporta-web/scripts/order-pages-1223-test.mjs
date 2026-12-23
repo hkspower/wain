@@ -214,6 +214,17 @@ function attemptRules(A) {
     aged(23); const day = A.sentOrder()?.id; aged(25)
     return day === 'SP1A2B3C4D5E' && A.sentOrder() === null && A.takeSentLines('SP1A2B3C4D5E') === null
   })
+  t("an order sent from Sporta AI carries the chat's draft, and hands it back once for another try; it is gone when the order stands", () => {
+    const draft = [{ slug: 'a', name_en: 'A', name_ar: 'ا', image: null, size: 'M', qty: 2 }], id = 'SP1A2B3C4D5E'
+    const s = fresh(); put('location', { pathname: '/ai' }); s.setItem('sporta.ai.order', JSON.stringify(draft)); A.rememberSent({ id, lang: 'en', items: [{ slug: 'a', size: 'M', qty: 2 }] })
+    const chat = A.sentOrder().chat; s.removeItem('sporta.ai.order') // (the sheet lets it go)
+    A.giveDraftBack('SPOTHER00001'); const other = s.getItem('sporta.ai.order'); A.giveDraftBack(id); const back = s.getItem('sporta.ai.order')
+    s.setItem('sporta.ai.order', '[{"slug":"b"}]'); A.giveDraftBack(id); const newer = s.getItem('sporta.ai.order')
+    const elsewhere = tab(); A.giveDraftBack(id); const there = elsewhere.getItem('sporta.ai.order'); put('sessionStorage', s)
+    A.takeSentLines(id); const after = A.sentOrder().chat; put('location', undefined)
+    return chat === true && other === null && back === JSON.stringify(draft) && newer === '[{"slug":"b"}]' && there === JSON.stringify(draft) && after === false
+  })
+  t("an order sent from the checkout carries no draft, whatever the chat holds", () => { const s = fresh(); put('location', { pathname: '/checkout' }); s.setItem('sporta.ai.order', '[{"slug":"a"}]'); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); const kept = JSON.parse(s.getItem('sporta.checkout.sent')); put('location', undefined); return A.sentOrder().chat === false && kept.draft === undefined })
   t('a browser that blocks its storage is survived', () => {
     const no = { getItem: () => { throw new Error('no') }, setItem: () => { throw new Error('no') }, removeItem: () => { throw new Error('no') } }
     put('sessionStorage', no); put('localStorage', no); A.rememberSent({ id: 'SP1A2B3C4D5E', lang: 'en', items }); const none = A.sentOrder() === null && A.takeSentLines('SP1A2B3C4D5E') === null
@@ -320,6 +331,9 @@ const NODE_MUTANTS = [
   ['attempt', 'the device keeps nothing: a bank that comes back in another tab finds no order', '  sentWrite(DEVICE, sent)\n', '', 'a bank that comes back in another tab finds the order there too: its language and its lines, once'],
   ['attempt', 'lines taken in another tab are taken again in the first', 'if (!copies.length || copies.some((c) => !Array.isArray(c.s.lines))) return null', 'if (!copies.length || !Array.isArray(copies[0].s.lines)) return null', 'a bank that comes back in another tab finds the order there too: its language and its lines, once'],
   ['attempt', "the device's newer order is asked before this tab's own", 'const s = sentRead(TAB) ?? sentRead(DEVICE)', 'const s = sentRead(DEVICE) ?? sentRead(TAB)', "this tab's own order is asked first, and keeps its lines when another tab has sent a newer one"],
+  ['attempt', "the chat's draft is not kept with its order", '    ...(draft ? { draft } : {}),\n', '', "an order sent from Sporta AI carries the chat's draft, and hands it back once for another try; it is gone when the order stands"],
+  ['attempt', 'a draft begun since is written over', 'if (s && !TAB().getItem(CHAT_DRAFT))', 'if (s)', "an order sent from Sporta AI carries the chat's draft, and hands it back once for another try; it is gone when the order stands"],
+  ['attempt', 'an order from the checkout carries the chat\'s draft', "    if (!/^\\/ai\\/?$/.test(location.pathname)) return null\n", '', 'an order sent from the checkout carries no draft, whatever the chat holds'],
   ['attempt', 'the device keeps an order for ever', '    if (store === DEVICE && !(Date.now() - Number(s.at) < SENT_MS)) return null\n', '', 'the device keeps it for a day, no longer'],
 ]
 const TABLES = { orders: orderRules, detect: langRules, attempt: attemptRules }
@@ -360,7 +374,9 @@ const SWITCHES = [
   ['/src/components/OrderParts.jsx', 'const total = inv ? m.total : Number(amount ?? 0)', "const total = inv || globalThis.__opm === 'inv-only' ? m.total : Number(amount ?? 0)"],
   ['/src/components/OrderParts.jsx', "{t.result.to}{' '}", "{globalThis.__opm === 'name' ? inv.customer_name : ''}{t.result.to}{' '}"],
   ['/src/pages/PaymentResult.jsx', '} else if (attemptIs(id) && sentOrder()?.id !== id) {', "} else if ((attemptIs(id) && (sentOrder()?.id !== id || globalThis.__opm === 'clear-again')) || globalThis.__opm === 'foreign-bag') {"],
-  ['/src/pages/PaymentResult.jsx', "useState(() => sentOrder()?.id ?? '')", "useState(() => (globalThis.__opm === 'no-sent-id' ? '' : sentOrder()?.id ?? ''))"],
+  ['/src/pages/PaymentResult.jsx', 'useState(sentOrder)', "useState(() => (globalThis.__opm === 'no-sent-id' ? null : sentOrder()))"],
+  ['/src/pages/PaymentResult.jsx', "const chat = Boolean(sent?.chat) && sent.id === id", "const chat = globalThis.__opm !== 'to-the-bag' && Boolean(sent?.chat) && sent.id === id"],
+  ['/src/lib/attempt.js', "if (s && !TAB().getItem(CHAT_DRAFT))", "if (globalThis.__opm !== 'no-draft' && s && !TAB().getItem(CHAT_DRAFT))"],
   ['/src/pages/PaymentResult.jsx', "    page.current?.focus()\n    setRound((r) => r + 1)", "    if (globalThis.__opm !== 'drop-focus') page.current?.focus()\n    setRound((r) => r + 1)"],
   ['/src/pages/PaymentResult.jsx', '{(stands || held) && <Link to={trackTo}', "{(stands || held || (globalThis.__opm === 'review-track' && kind === 'review')) && <Link to={trackTo}"],
   ['/src/pages/PaymentResult.jsx', "{row?.receipt && (kind !== 'review' || held) && <Receipt", "{row?.receipt && (kind !== 'review' || held || globalThis.__opm === 'other-receipt') && <Receipt"],
@@ -1620,13 +1636,17 @@ try {
   }
   // AN ORDER FROM SPORTA AI'S ORDER SHEET reaches this page the same way (lib/checkout.js startCheckout). Its pieces are the
   // chat's own draft and not the bag's, so a bag that has nothing to do with it must come through whole.
-  async function fromTheChat(opm = '') {
-    await rig.sql('delete from rate_limit')
+  async function chatSheet(opm) {
     const draft = JSON.stringify([{ slug: PA.slug, name_en: PA.name.en, name_ar: PA.name.ar, image: null, size: PA.size, qty: 2 }])
     const s = await tab(390, { bag: [bagLine(PC, 3)], opm, init: `try { if (!sessionStorage.getItem('__draft')) { sessionStorage.setItem('__draft', '1'); sessionStorage.setItem('sporta.ai.order', ${JSON.stringify(draft)}) } } catch (e) {}` })
     await s.page.goto(addr('/ai', 'en'), { waitUntil: 'load' }); await s.page.getByRole('button', { name: /Review order/ }).click({ timeout: 20000 }); await s.page.waitForSelector('#ao-name', { timeout: 15000 })
     await s.page.fill('#ao-name', BUYER.name); await s.page.fill('#ao-phone', rig.freshPhone()); await s.page.selectOption('#ao-gov', 'hawalli'); await s.page.fill('#ao-area', BUYER.area); await s.page.fill('#ao-block', BUYER.block); await s.page.fill('#ao-street', BUYER.street); await s.page.fill('#ao-building', BUYER.building)
     await s.page.waitForFunction(() => /\d+\.\d{3}/.test([...document.querySelectorAll('button')].find((b) => /Place order/.test(b.textContent))?.textContent ?? ''), null, { timeout: 15000 })
+    return s
+  }
+  async function fromTheChat(opm = '') {
+    await rig.sql('delete from rate_limit')
+    const s = await chatSheet(opm)
     await s.page.getByRole('button', { name: /Place order/ }).click(); await s.page.waitForURL('**/payment/result**', { timeout: 30000 }); await settle(s.page, 350)
     const r = await s.page.evaluate(RESULT), f = await s.page.evaluate(FACTS, 390), st = await stored(s.page), server = await rig.one(`select concat(payment_status, '/', payment_method, '/', amount) from orders where track_id='${r.id}'`); await s.close(); return { r, f, st, server }
   }
@@ -1635,6 +1655,17 @@ try {
     is(v.r.state === 'cash' && v.server.startsWith('pending/cod/') && near(num(v.r.total), Number(v.server.split('/')[2])) && v.r.lines.length === 1 && v.r.lines[0].name === PA.name.en && v.r.lines[0].qty === `${T.en.invoice.qty} 2` && v.f.lang === 'en', "an order placed from Sporta AI's order sheet lands on the same confirmation, with the order the server made", [v.r.state, v.server, v.r.lines])
     is(v.st.bag.join() === `${PC.slug}/${PC.size}/-x3` && v.st.recent.join() === v.r.id, 'and the bag, which had nothing to do with it, is untouched; the order is on this device\'s list', v.st)
   }
+  // paid by card from the chat and declined: "Try again" goes back to the chat, with the pieces still in its order
+  async function chatRetry(opm = '') {
+    await rig.sql('delete from rate_limit')
+    const s = await chatSheet(opm); await s.page.check('input[name="ao-pay"][value="knet"]'); await s.page.waitForTimeout(400)
+    await s.page.getByRole('button', { name: /Place order/ }).click(); await s.page.waitForURL('**/kpg/PaymentHTTP.htm**', { timeout: 30000 }); await s.page.click('#notcaptured'); await s.page.waitForURL('**/payment/result**', { timeout: 30000 }); await settle(s.page, 350)
+    const r = await s.page.evaluate(RESULT); await s.page.click('[data-order-retry]'); await s.page.waitForTimeout(1500)
+    const at = new URL(s.page.url()).pathname, tray = await s.page.getByRole('button', { name: /Review order/ }).textContent({ timeout: 4000 }).catch(() => null), st = await stored(s.page); await s.close(); return { state: r.state, to: r.actions.find((a) => a.retry)?.href, at, tray, bag: st.bag }
+  }
+  { const v = await chatRetry(); is(v.state === 'failed' && v.to === '/ai' && v.at === '/ai' && /· 2$/.test((v.tray ?? '').trim()) && v.bag.length === 1, 'a card payment for an order from Sporta AI is declined: "Try again" goes back to the chat with its pieces still in the order (the bag never held them)', v) }
+  mutant('"Try again" after an order from the chat goes to the bag, which does not hold it', async () => (await chatRetry('to-the-bag')).to === '/ai')
+  mutant('"Try again" goes back to an empty chat', async () => /· 2$/.test(((await chatRetry('no-draft')).tray ?? '').trim()))
   mutant("an order from Sporta AI empties the shopper's bag", async () => (await fromTheChat('whole-bag')).st.bag.length === 1)
   {
     // the card is taken; meanwhile another tab adds a piece

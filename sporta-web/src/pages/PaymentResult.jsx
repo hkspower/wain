@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
-import { attemptIs, clearAttemptIf, sentOrder, takeSentLines } from '../lib/checkout'
+import { attemptIs, clearAttemptIf, giveDraftBack, sentOrder, takeSentLines } from '../lib/checkout'
 import { phpContent, phpOrderInvoice, phpOrderStatus, phpShipping } from '../lib/backend'
 import { cleanOrderId, deliveryTime, orderInAddress, orderPath, orderStands, rememberOrder, resultKind, trackView, whatsappLink, within } from '../lib/orders'
 import { usePageMeta } from '../lib/seo'
@@ -73,8 +73,9 @@ export default function PaymentResult() {
   const reason = (params.get('reason') || '').toLowerCase()
   // The bank's own return names the order `trackid`; its "could not start" return names it `order`. A return that
   // names none is about the order this browser has just sent (read once: the page itself takes that memory's lines).
-  const [sent] = useState(() => sentOrder()?.id ?? '')
-  const id = orderInAddress(params, ['trackid', 'order']) || cleanOrderId(sent)
+  const [sent] = useState(sentOrder)
+  const id = orderInAddress(params, ['trackid', 'order']) || cleanOrderId(sent?.id)
+  const chat = Boolean(sent?.chat) && sent.id === id
   const [round, setRound] = useState(0)
   const want = `${id}|${round}`
   const [answer, setAnswer] = useState(null)
@@ -157,7 +158,7 @@ export default function PaymentResult() {
       {/* One line a screen reader hears: that the order is being checked, then what was found. */}
       <p role="status" aria-live="polite" className="sr-only">{words ? words.title : t.result.checking}</p>
       {ready
-        ? <Result kind={kind} words={words} id={id} data={ready} t={t} lang={lang} again={again} />
+        ? <Result kind={kind} words={words} id={id} chat={chat} data={ready} t={t} lang={lang} again={again} />
         : <Outline text={t.result.checking} />}
     </section>
   )
@@ -179,7 +180,7 @@ function Outline({ text }) {
   )
 }
 
-function Result({ kind, words, id, data, t, lang, again }) {
+function Result({ kind, words, id, chat, data, t, lang, again }) {
   const { row, inv, content, shipping } = data
   const R = t.result
   const stands = orderStands(kind)
@@ -254,7 +255,8 @@ function Result({ kind, words, id, data, t, lang, again }) {
       <div data-order-actions className="no-print mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
         {(stands || held) && <Link to={trackTo} data-order-track className="btn btn-primary">{R.track}</Link>}
         {stands && <Link to={invoiceTo} data-order-invoice className="btn btn-ghost text-slate-900">{t.invoice.view}</Link>}
-        {retry && <Link to="/cart" data-order-retry className="btn btn-primary">{R.retry}</Link>}
+        {/* Another try starts where the order was made: the bag, or the chat with its draft put back (lib/attempt.js). */}
+        {retry && <Link to={chat ? '/ai' : '/cart'} onClick={() => { if (chat) giveDraftBack(id) }} data-order-retry className="btn btn-primary">{R.retry}</Link>}
         {(kind === 'unchecked' || kind === 'unpaid' || (kind === 'review' && !held && id)) && (
           <button type="button" onClick={again} data-order-again className={`btn ${kind === 'unpaid' ? 'btn-ghost text-slate-900' : 'btn-primary'}`}>{R.again}</button>
         )}

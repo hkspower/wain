@@ -116,6 +116,10 @@ export function attemptIs(trackId) {
 //          order stands. It used to empty the whole bag, and it did so for any address that SAID "cod": a link
 //          with ?status=cod and no order emptied the bag of whoever opened it.
 //
+//   draft  only for an order sent from Sporta AI's order sheet (/ai): the chat's own draft of it. The sheet lets the
+//          draft go as it leaves, and the bag never held these pieces, so "Try again" after a payment that was not
+//          taken led to an empty bag. The copy lets the result page hand the draft back (giveDraftBack).
+//
 // TWO COPIES. This tab's own (sessionStorage, like the attempt above) is asked first. The device's (localStorage) is
 // for a bank that comes back in ANOTHER tab: a shop installed on the home screen opens the bank in a view of its
 // own, and a banking app hands the shopper back to a new tab. With the tab's copy alone, a paid order then left its
@@ -146,21 +150,46 @@ function sentWrite(store, s) {
   }
 }
 
+// The chat's draft (components/AssistantPanel.jsx keeps it under this name), when the order is being sent from the chat.
+const CHAT_DRAFT = 'sporta.ai.order'
+function chatDraft() {
+  try {
+    if (!/^\/ai\/?$/.test(location.pathname)) return null
+    const d = JSON.parse(TAB().getItem(CHAT_DRAFT) || 'null')
+    return Array.isArray(d) && d.length ? d : null
+  } catch {
+    return null
+  }
+}
+
 export function rememberSent({ id, lang, items }) {
+  const draft = chatDraft()
   const sent = {
     id: String(id),
     lang: lang === 'en' ? 'en' : 'ar',
     at: Date.now(),
     lines: (items ?? []).map((i) => ({ slug: i.slug, size: i.size ?? null, fit: i.fit ?? null, qty: Number(i.qty) || 0 })),
+    ...(draft ? { draft } : {}),
   }
   sentWrite(TAB, sent)
   sentWrite(DEVICE, sent)
 }
 
-// { id, lang } of the order this browser sent last (this tab's own, else the device's), or null.
+// { id, lang, chat } of the order this browser sent last (this tab's own, else the device's), or null. `chat` is true
+// when it was sent from Sporta AI's order sheet.
 export function sentOrder() {
   const s = sentRead(TAB) ?? sentRead(DEVICE)
-  return s ? { id: s.id, lang: s.lang === 'en' ? 'en' : s.lang === 'ar' ? 'ar' : null } : null
+  return s ? { id: s.id, lang: s.lang === 'en' ? 'en' : s.lang === 'ar' ? 'ar' : null, chat: Array.isArray(s.draft) } : null
+}
+
+// Put that order's draft back in the chat of this tab, for another try. A draft begun since is left alone.
+export function giveDraftBack(trackId) {
+  const s = [TAB, DEVICE].map(sentRead).find((c) => c?.id === trackId && Array.isArray(c.draft))
+  try {
+    if (s && !TAB().getItem(CHAT_DRAFT)) TAB().setItem(CHAT_DRAFT, JSON.stringify(s.draft))
+  } catch {
+    /* private mode: the chat starts empty */
+  }
 }
 
 // The lines of that order, ONCE, whichever tab asks. They leave both copies as they are read: a shopper who orders a
