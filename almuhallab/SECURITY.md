@@ -10,24 +10,25 @@ enforced by `design/test_suite.py` or marked as a limit.
 
 ## Where the site actually runs, and what that costs
 
-The site is deployed to **GitHub Pages** (`.github/workflows/pages.yml`).
-`almuhallab/.htaccess` exists for Apache/LiteSpeed hosts and **GitHub Pages
-ignores it entirely** — so every header it sets is inert in production:
+The site is served by **Apache on the owner's own server**, behind Traefik, and Apache
+reads `almuhallab/.htaccess`. Asked on 2026-12-23, `https://www.almuhallab-code.com/`
+answered every header the file sets:
 
-| Header in `.htaccess` | Live on GitHub Pages? | Covered another way? |
+| Header | Live? | Set by |
 |---|---|---|
-| `Referrer-Policy: no-referrer` | ❌ | ✅ `<meta name="referrer">` on every page |
-| `X-Content-Type-Options: nosniff` | ❌ | ❌ — no static equivalent |
-| `X-Frame-Options: SAMEORIGIN` | ❌ | ⚠️ frame-buster script (below) |
-| `Permissions-Policy` | ❌ | ❌ — no static equivalent |
-| `Strict-Transport-Security` | ❌ | ⚠️ GitHub Pages sends HSTS when *Enforce HTTPS* is on — **check that setting** |
+| `Referrer-Policy: no-referrer` | ✅ | `.htaccess`, and `<meta name="referrer">` on every page |
+| `X-Content-Type-Options: nosniff` | ✅ | `.htaccess` |
+| `X-Frame-Options: SAMEORIGIN` | ✅ | `.htaccess`, and the frame-buster below |
+| `Permissions-Policy` | ✅ | `.htaccess` |
+| `Strict-Transport-Security` | ✅ | Traefik, in front of Apache |
+
+A host that ignores `.htaccess` sends none of these but the first. `design/htaccess_check.py`
+asks a real Apache how it reads the file, address by address; `design/ssl_check.py` asks the
+live site about its certificate and its redirects, from the owner's own machine.
 
 ### HTTPS
 
-Only the host can 301 a plaintext request; a static file cannot send a
-redirect. On GitHub Pages that is one checkbox — **Settings → Pages → Enforce
-HTTPS** — and nothing in this repository can set it. Turn it on.
-
+Only the host can 301 a plaintext request, and it does (`docs/HTTPS.md`).
 What the pages do themselves, either way:
 
 - **`upgrade-insecure-requests`** in the CSP of all nine pages. Unlike
@@ -38,21 +39,16 @@ What the pages do themselves, either way:
   that first request — nothing client-side can — but it protects every request
   after it. `localhost` is exempt so local testing still works.
 
-Neither is a substitute for the checkbox. Both are pinned by the suite.
-
-**If these headers matter to you, move hosting to a server that reads
-`.htaccess`** (the file is already written and correct for that case). On
-GitHub Pages they cannot be delivered from a static file.
+Neither is a substitute for the redirect. Both are pinned by the suite.
 
 ### Clickjacking
 
 `frame-ancestors` is **ignored inside a `<meta>` CSP**, and `X-Frame-Options`
 exists only as a real header. So `nokhatha.html`, `nizam.html` and `admin.html`
 carry a frame-buster: if the page finds itself framed it hides itself and
-navigates the top window away. This is weaker than a header — a sandboxed frame
-can block the navigation, which is why the page hides *first* and navigates
-second — and it is a mitigation, not a fix. The fix is a server that sends the
-header.
+navigates the top window away. This is weaker than the header the live server sends —
+a sandboxed frame can block the navigation, which is why the page hides *first* and
+navigates second — and it is there for a copy of the site served by something else.
 
 ---
 

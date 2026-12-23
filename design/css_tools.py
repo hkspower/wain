@@ -52,7 +52,8 @@ def vocabulary(markup):
     page = re.sub(r"<script.*?</script>", "", markup, flags=re.S)
     classes |= {w for v in re.findall(r'\bclass="([^"]*)"', page) for w in v.split()}
     ids |= set(re.findall(r'\bid="([^"]+)"', page))
-    return classes, ids, set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"}
+    kinds = {f"type={t}" for t in re.findall(r'\btype="([\w-]+)"', markup)}      # a tick box is not every field
+    return classes, ids, set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"} | kinds
 
 
 def usable(selector, classes, ids, tags):
@@ -62,6 +63,8 @@ def usable(selector, classes, ids, tags):
     if one:
         return any(usable(selector[:one.start()] + s + selector[one.end():], classes, ids, tags) for s in split(one[1]))
     core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+", " ", selector)
+    if any(f"type={t}" not in tags for t in re.findall(r'\[type="([\w-]+)"\]', core)):
+        return False
     core = re.sub(r"\[[^\]]*\]", " ", core)
     stems = tuple(w for w in classes if w.endswith("-") and len(w) > 2)      # "status-" + name
     return (all(n in classes or n.startswith(stems) for n in re.findall(r"\.([\w-]+)", core))

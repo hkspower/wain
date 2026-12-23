@@ -13,7 +13,7 @@ inside it, entered at `/nokhatha` — not the front door.
 | File | Page |
 |------|------|
 | `index.html` | **Almuhallab Code** — the company site: what النوخذة is, services, work, how we work, contact |
-| `nokhatha.html` | **النوخذة portal** — landing, registration, login, dashboard, plans |
+| `nokhatha.html` | **النوخذة portal** — landing, registration, login, dashboard, what it includes |
 | `nizam.html` | **النظام الموحد** — one page, four tabs: المركز المالي · صافي · XBRL · التوصيل |
 | `safi.html`, `xbrl.html`, `delivery.html` | redirects to the matching tab (keeps old links working) |
 | `admin.html` | **Admin console** — customers, operations, finance, settings |
@@ -80,19 +80,19 @@ and the admin console keep working.
 `admin.html` is the operator view, behind its own PBKDF2 passphrase (separate
 from customer accounts, 30-minute sessions, 5-try lockout):
 
-- **Overview** — six KPIs and four charts: signups over eight weeks, plan
-  distribution, the order pipeline, and portfolio profit/loss
-- **Customers** — search, filter by plan or status, sort any column, change a
-  plan, suspend or activate, delete, and bulk actions. A suspended account is
+- **Overview** — six KPIs and the charts: signups over eight weeks, the order
+  pipeline, and portfolio profit/loss
+- **Customers** — search, filter by status, sort any column, suspend or
+  activate, delete, and bulk actions. A suspended account is
   refused at the portal login, so the action has real effect
 - **Operations** — every order with filters, plus per-courier performance
 - **Finance** — portfolio aggregate with charts, and the XBRL filing history
-- **Settings** — plan/revenue table, full JSON backup export and import, a
+- **Settings** — full JSON backup export and import, a
   guarded wipe, passphrase change, and an audit log of every admin action
 
 Charts are inline SVG with a hover layer — no chart library, so the strict CSP
 holds. Colour follows the encoding: ordinal ramps where order carries meaning
-(plan tiers, pipeline stages) and a diverging pair for profit/loss, where the
+(pipeline stages) and a diverging pair for profit/loss, where the
 sign is shown by bar direction and a signed label as well as hue.
 
 ## Install as an app
@@ -118,12 +118,10 @@ Opening files directly (`file://`) works for everything except offline install.
 
 ## Publish it live
 
-`.github/workflows/pages.yml` deploys this folder to **GitHub Pages** on every
-push to `main`. Enable it once in the repo: **Settings → Pages → Source:
-"GitHub Actions"**. The site then serves at
-`https://<owner>.github.io/<repo>/`. Any other static host (Netlify,
-Cloudflare Pages, or your own server) works the same way — just serve this
-folder.
+The live site is this folder on the owner's own Apache server. It is published only on the
+owner's word: the files that changed go up, each is checked by its hash, and the live
+addresses are asked afterwards. Any static host can serve the folder as it is; one that does
+not read `.htaccess` loses the headers and the short addresses (`SECURITY.md`).
 
 ## Typography
 
@@ -195,7 +193,6 @@ Turning it on, easiest first:
 | **Cloudflare** (free, in front of any host) | Speed → Optimization → enable HTTP/3 (with QUIC) |
 | **Hostinger** (LiteSpeed) | hPanel → Advanced → enable QUIC / HTTP/3 |
 | **Own server** | use the Caddy or nginx config in `design/http3/` |
-| **GitHub Pages** | not available — Pages terminates at HTTP/2 |
 
 The site already meets HTTP/3's prerequisites: HTTPS is forced, HSTS is set, and
 the service worker precaches every page, so after the first visit the transport
@@ -204,18 +201,8 @@ matters little anyway.
 ## ⚠️ Status — what's real and what isn't
 
 Everything above works today, entirely in the browser. Accounts, portfolios,
-reports, and orders are stored in each visitor's own browser — there is **no
-shared database and no payment yet**. Production needs a backend:
-
-1. **Payment gateway** (Kuwait-friendly): [MyFatoorah](https://myfatoorah.com),
-   [Tap Payments](https://tap.company), or Stripe — recurring-subscription
-   APIs plus webhooks to activate/deactivate plans.
-2. **Auth + database**: e.g. Supabase (email auth + Postgres) or Firebase.
-   Replace the `localStorage` calls with API calls; hash passwords
-   server-side (bcrypt/argon2) in addition to the client-side PBKDF2.
-3. **Service backends**: live market prices for SAFI, an XBRL filing channel,
-   and shared multi-branch order data for Delivery — all behind a server that
-   checks each customer's plan.
-
-The plan/unit gating logic (`UNITS`, `PLANS`, `minPlan`) in `index.html` is the
-single source of truth to port to that backend.
+reports, and orders are stored in each visitor's own browser: there is **no shared
+database**, and النوخذة is free, so there is no payment either. Records kept in one browser are
+not in another, which is why the tools offer a backup to download and restore. Records shared
+between devices or people would need a server with its own accounts; `docs/API.md` lists the
+calls (`window.Nokhatha`) such a server would stand behind.

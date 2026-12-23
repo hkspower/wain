@@ -307,7 +307,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
     files["components/order.html"] = card(
         "Components", "بطاقة الطلب",
         "طرفية الشعار نفسها: ما يضغطه الزائر يُكتب في الجملة، وزر واحد يرسلها.",
-        f"""    <div class="card term" style="max-width:420px">
+        f"""    <div class="term" style="max-width:420px">
       <div class="say"><p><svg class="prompt" viewBox="0 0 24 24" aria-hidden="true">{ICONS["prompt"]}</svg>أريد <b>موقعاً</b> و<b>تطبيق جوال</b><i class="cur"></i></p></div>
       <div class="chips"><button class="chip" aria-pressed="true">موقع</button><button class="chip" aria-pressed="true">تطبيق جوال</button><button class="chip" aria-pressed="false">نظام خاص</button></div>
       <a class="btn primary send" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{ICONS["whatsapp"]}</svg> أرسل عبر واتساب</a>

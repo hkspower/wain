@@ -349,12 +349,11 @@ SCRIPT = """
 
 # ── the company page's stylesheet, cut down to what this markup can use ──────
 def still(css):
-    """These pages hold still: no keyframes, no glides, and nothing that would start one. And
-    their own title is smaller than the first page's on a wide screen: OWN says so."""
+    """These pages hold still: no keyframes, no glides, and nothing that would start one."""
     out = []
     for head, block in rules(css):
         if head.startswith("@media"):
-            block = still(block.replace(re.search(r"\.duo h1 \{[^}]*\}|$", block)[0], ""))
+            block = still(block)
         elif head.startswith(("@keyframes", "::view-transition")):
             continue
         elif not head.startswith("@font-face"):
@@ -367,7 +366,11 @@ def still(css):
 def page(p):
     b = body(p)
     seen = vocabulary(b + "<script>'scrolled ordering'</script>")      # and the two classes its script puts on the page
-    css = still(bare(shared_css.whole() + HOME[HOME.index(shared_css.CLOSE):HOME.index("</style>")]))
+    css = bare(shared_css.whole() + HOME[HOME.index(shared_css.CLOSE):HOME.index("</style>")])
+    for larger in (" font-size: clamp(36px, 11.4vw, 60px);", ".duo h1 { font-size: clamp(46px, 5.3vw, 58px); }"):
+        assert css.count(larger) == 1, f"the first page's title says its size another way now: {larger}"
+        css = css.replace(larger, "")      # these pages' own title is smaller, and OWN says so
+    css = still(css)
     style = cut(css, *seen).replace('url("fonts/', 'url("/fonts/')
     own = cut(bare(OWN), *seen)
     used = sorted(set(re.findall(r'href="#i-([\w-]+)"', b)))
