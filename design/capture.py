@@ -137,11 +137,11 @@ with sync_playwright() as p:
         page.wait_for_timeout(180)
     # advance the pipeline so every status is represented
     for _ in range(3):
-        page.click('button[data-next="0"]'); page.wait_for_timeout(150)
+        page.click('button[data-next="ORD-0001"]'); page.wait_for_timeout(150)
     for _ in range(2):
-        page.click('button[data-next="1"]'); page.wait_for_timeout(150)
-    page.click('button[data-next="2"]'); page.wait_for_timeout(150)
-    page.click('button[data-cancel="4"]'); page.wait_for_timeout(300)
+        page.click('button[data-next="ORD-0002"]'); page.wait_for_timeout(150)
+    page.click('button[data-next="ORD-0003"]'); page.wait_for_timeout(150)
+    page.click('button[data-cancel="ORD-0005"]'); page.wait_for_timeout(300)
     page.wait_for_timeout(400)
     snap(page, "08-delivery", "التوصيل — Delivery operations", "/nizam.html#/delivery")
 

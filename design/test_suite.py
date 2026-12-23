@@ -800,6 +800,7 @@ def browser_checks():
         journey_checks(br)
         service_checks(br)
         flow_checks(br)
+        record_checks(br)
         colour_checks(br)
         order_checks(br)
         topbar_checks(br)
@@ -1445,7 +1446,7 @@ def scan_checks(pg, br):
     check(S, "computed totals carry the same thousands separator as every "
              "other figure", tot == "50,000.000", tot)
     dp.click("#xbrl-preview"); dp.wait_for_timeout(250)
-    xml = dp.inner_text("#xbrl-out")
+    xml = dp.text_content("#xbrl-out")
     check(S, "the XBRL instance itself stays machine-readable",
           "50000.000" in xml and "50,000.000" not in xml)
     c.close()
@@ -1769,7 +1770,7 @@ def integration_checks(pg):
 
     order(7.5); order(12.25)
     for _ in range(3):                                   # deliver the first only
-        pg.click('button[data-next="0"]'); pg.wait_for_timeout(150)
+        pg.click('button[data-next="ORD-0001"]'); pg.wait_for_timeout(150)
 
     holdings = pg.evaluate("JSON.parse(localStorage.getItem('nokhatha-safi-v1'))")
     market = sum(h["qty"] * h["price"] / 1000 for h in holdings)
@@ -1876,7 +1877,7 @@ def xbrl_checks(pg):
           and "313.500" in pg.inner_text("#xbrl-audit"))     # 10% of 3135.000
 
     pg.click("#xbrl-preview"); pg.wait_for_timeout(400)
-    xml = pg.inner_text("#xbrl-out")
+    xml = pg.text_content("#xbrl-out")
     try:
         ET.fromstring(xml); wf = True; err = ""
     except Exception as e:
@@ -1962,7 +1963,7 @@ def xbrl_checks(pg):
     # quarter ending on a 31st — month arithmetic must not overflow
     clear(); fill(dict(period="Q2", periodEnd="2026-05-31", capital=100.000, cash=100.000))
     pg.click("#xbrl-preview"); pg.wait_for_timeout(400)
-    m = re.search(r"<startDate>([\d-]+)</startDate>", pg.inner_text("#xbrl-out"))
+    m = re.search(r"<startDate>([\d-]+)</startDate>", pg.text_content("#xbrl-out"))
     start2 = m.group(1) if m else "?"
     check(S, "quarter ending 31 May starts 1 March (no month overflow)",
           start2 == "2026-03-01", f"start={start2}")
@@ -1970,7 +1971,7 @@ def xbrl_checks(pg):
     # entity name is XML-escaped
     pg.fill('input[name="entity"]', 'A & B <script>"x"')
     pg.click("#xbrl-preview"); pg.wait_for_timeout(300)
-    out = pg.inner_text("#xbrl-out")
+    out = pg.text_content("#xbrl-out")
     check(S, "entity name is XML-escaped", "&amp;" in out and "<script>" not in out)
     pg.evaluate("localStorage.removeItem('nokhatha-xbrl-reports-v1')")
 
@@ -1986,7 +1987,7 @@ def timezone_checks(br):
         p.select_option('select[name="period"]', "FY")
         p.fill('input[name="periodEnd"]', "2026-12-31")
         p.click("#xbrl-preview"); p.wait_for_timeout(350)
-        m = re.search(r"<startDate>([\d-]+)</startDate>", p.inner_text("#xbrl-out"))
+        m = re.search(r"<startDate>([\d-]+)</startDate>", p.text_content("#xbrl-out"))
         got[tz] = m.group(1) if m else "?"
         c.close()
     check(S, "the period start is identical in every timezone",
@@ -2044,7 +2045,7 @@ def delivery_checks(pg):
 
     # advance the first order to delivered; revenue counts only delivered
     for _ in range(3):
-        pg.click('button[data-next="0"]'); pg.wait_for_timeout(160)
+        pg.click('button[data-next="ORD-0001"]'); pg.wait_for_timeout(160)
     check(S, "status advances to delivered", "تم التسليم" in pg.inner_text("#del-orders"))
     check(S, "revenue counts only delivered orders",
           pg.inner_text("#s-revenue").replace(",", "") == "7.500",
@@ -2053,7 +2054,7 @@ def delivery_checks(pg):
     check(S, "in-progress excludes delivered", pg.inner_text("#s-active") == "2",
           pg.inner_text("#s-active"))
 
-    pg.click('button[data-cancel="1"]')
+    pg.click('button[data-cancel="ORD-0002"]')
     pg.on("dialog", lambda d: d.accept())
     pg.wait_for_timeout(300)
 
@@ -2375,7 +2376,7 @@ def api_checks(pg):
     check(S, "a listener fires on write, and stops when removed",
           r["fired"] == 1, str(r["fired"]))
     check(S, "export carries every unit",
-          r["exportKeys"] == "couriers,exportedAt,orders,reports,safi,version",
+          r["exportKeys"] == "couriers,draft,exportedAt,orders,reports,safi,version",
           r["exportKeys"])
 
     # the derived figures come from the one place they are defined, so the
@@ -2431,7 +2432,7 @@ def api_checks(pg):
     check(S, "importing 200 records stays well under a second",
           rt["ms"] < 400, f"{rt['ms']:.0f}ms")
     check(S, "a ticker repeated inside one batch is caught",
-          rt["dupInBatch"] == {"added": 1, "skipped": 1}, str(rt["dupInBatch"]))
+          rt["dupInBatch"] == {"added": 1, "skipped": 1, "draft": False}, str(rt["dupInBatch"]))
 
     # «check api» (owner's request, 2026-12-23): each of these answered ok, or said nothing
     deep = pg.evaluate("""() => {
@@ -2460,7 +2461,7 @@ def api_checks(pg):
         check(S, says, deep[key] is True, str(deep[key]))
     pg.evaluate("() => { localStorage.clear(); window.__heard = []; Nokhatha.on(e => __heard.push(e.unit)); }")
     pg.goto(f"{BASE}/nizam.html#/safi"); pg.wait_for_timeout(150); open_forms(pg)
-    for k, v in {"ticker": "NBK", "name": "الوطني", "qty": "5", "cost": "1", "price": "1"}.items(): pg.fill(f'#safi-form [name="{k}"]', v)
+    for k, v in {"ticker": "NBK", "name": "الوطني", "qty": "5", "cost": "900", "price": "900"}.items(): pg.fill(f'#safi-form [name="{k}"]', v)
     pg.click("#safi-form button[type=submit]"); pg.click("button[data-del-safi]"); pg.click("#toast button")
     pg.goto(f"{BASE}/nizam.html#/delivery"); pg.wait_for_timeout(150); open_forms(pg)
     for k, v in {"customer": "عميل", "phone": "99990000", "address": "السالمية", "items": "طلب", "amount": "2"}.items(): pg.fill(f'#del-form [name="{k}"]', v)
@@ -3752,9 +3753,9 @@ def flow_checks(br):
     p.fill("#del-form [name=phone]", "55550000"); p.tap("#del-form button[type=submit]"); p.wait_for_timeout(80)
     check(S, "a short phone number is explained, and an amount in fils is accepted",
           phone == [["phone", "أرقام فقط، من 7 إلى 15 رقماً"]] and store("nokhatha-delivery-orders-v1")[0]["amount"] == 5.525, str(phone))
-    p.tap("button[data-next='0']"); p.wait_for_timeout(60); moved = store("nokhatha-delivery-orders-v1")[0]["status"]
+    p.tap("button[data-next]"); p.wait_for_timeout(60); moved = store("nokhatha-delivery-orders-v1")[0]["status"]
     p.tap("#toast button"); p.wait_for_timeout(60); undone = store("nokhatha-delivery-orders-v1")[0]["status"]
-    p.tap("button[data-cancel='0']"); p.wait_for_timeout(60); cancelled = store("nokhatha-delivery-orders-v1")[0]["status"]
+    p.tap("button[data-cancel]"); p.wait_for_timeout(60); cancelled = store("nokhatha-delivery-orders-v1")[0]["status"]
     p.tap("#toast button"); p.wait_for_timeout(60)
     check(S, "a step taken by mistake, or a cancellation, can be taken back",
           [moved, undone, cancelled, store("nokhatha-delivery-orders-v1")[0]["status"]] == [1, 0, 4, 0])
@@ -3844,6 +3845,121 @@ def flow_checks(br):
           got == [["نورة ٢", "+96599990004", "ق ٥", 7.25]], str(got))
     check(S, "none of this raised an error", not errs, str(errs[:2]))
     c.close()
+
+def record_checks(br):
+    """No figure is lost and none is stuck: what a customer's own use of النوخذة found («review
+    ux ui», the owner's request, 2026-12-23). Buying more of a share erased the first purchase,
+    a button wrote zero over a year's revenue, and a trial order stayed in the filing for good."""
+    S = "records"
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce", accept_downloads=True)
+    p = c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e)))
+
+    def go(url):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(120)
+
+    def store(key):
+        return p.evaluate("k => JSON.parse(localStorage.getItem('nokhatha-' + k) || 'null')", key)
+
+    def press(q):
+        p.locator(q).first.tap(); p.wait_for_timeout(70)
+
+    def said():
+        return p.evaluate("document.getElementById('toast').firstChild.data")
+
+    def share(t, q, co, pr):
+        p.evaluate("document.getElementById('safi-add').open = true")
+        for k, v in (("ticker", t), ("name", t), ("qty", q), ("cost", co), ("price", pr)): p.fill(f"#safi-form [name={k}]", str(v))
+        press("#safi-form button[type=submit]")
+
+    def held():
+        return {h["ticker"]: [h["qty"], h["cost"], h["price"]] for h in store("safi-v1") or []}
+
+    # ── shares
+    go("nizam.html#/safi"); p.evaluate("localStorage.clear()"); go("nizam.html#/safi")
+    share("NBK", 1500, 912, 968); share("NBK", 500, 950, 970); more, words = held(), said()
+    press("#toast button"); back = held()
+    check(S, "buying more of a share adds to it at the average, says so, and can be taken back",
+          more == {"NBK": [2000, 921.5, 970]} and "2,000 سهم" in words and "921.5" in words and back == {"NBK": [1500, 912, 968]}, f"{more} {words} {back}")
+    share("ZAIN", 1500, 0.95, 1)
+    hints = [e.inner_text() for e in p.locator("#safi-form .hint").all()]
+    check(S, "a price typed in dinars is not kept as fils: the field says the figure in fils",
+          len(hints) == 2 and "950" in hints[0] and "1000" in hints[1] and "ZAIN" not in held(), str(hints))
+    share("ZAIN", 1500, 853.27, 900)
+    check(S, "a real average is accepted to the last figure", held().get("ZAIN") == [1500, 853.27, 900], str(held()))
+    press("[data-edit-safi='0']"); p.fill("#safi-form [name=ticker]", "ZAIN"); press("#safi-form button[type=submit]")
+    onto = p.locator("#safi-form .hint").count(); p.fill("#safi-form [name=ticker]", "NBK"); p.fill("#safi-form [name=price]", "1000"); press("#safi-form button[type=submit]")
+    edited, shut = held(), not p.eval_on_selector("#safi-add", "e => e.open"); press("#toast button")
+    check(S, "a share is corrected without touching another, the form folds after it, and that can be taken back too",
+          onto == 1 and edited["NBK"] == [1500, 912, 1000] and shut and held()["NBK"] == [1500, 912, 968] and len(held()) == 2, f"{onto} {edited} {shut} {held()}")
+    p.evaluate("() => { const l = JSON.parse(localStorage.getItem('nokhatha-safi-v1')); l[0].priced = '2026-11-02'; l[1].priced = '<b>'; localStorage.setItem('nokhatha-safi-v1', JSON.stringify(l)); }"); go("nizam.html#/safi")
+    check(S, "the value says how old its oldest price is, and how many companies it is of",
+          [p.inner_text("#s-priced"), p.inner_text("#s-count")] == ["2026-11-02", "2"] and "عدد الشركات" in p.inner_text("#safi-tiles"), p.inner_text("#safi-tiles"))
+
+    # ── the filing
+    FILL = "v => { const f = document.getElementById('xbrl-form'); for (const k in v) f.elements[k].value = v[k]; f.elements.cash.dispatchEvent(new Event('input', {bubbles: true})); }"
+    p.evaluate("localStorage.clear()"); go("nizam.html#/xbrl")
+    p.evaluate(FILL, {"entity": "شركة الساحل", "crn": "123456", "periodEnd": "2026-12-31", "cash": "20000", "ppe": "5000", "payables": "3000", "capital": "10000",
+                      "revenue": "32000", "cogs": "12000", "adminExp": "6000", "eosb": "1000", "statRes": "5000", "retained": "-7000"})
+    line = lambda: [p.input_value("[name=revenue]"), p.input_value("[name=investments]")]
+    press("#xbrl-derive"); none = [line(), said()]
+    p.evaluate("() => { Nokhatha.addHolding({ticker: 'NBK', qty: 1000, price: 900}); Nokhatha.addOrder({id: '1', amount: 8.5, status: 3}); }")
+    press("#xbrl-derive"); filled, words = line(), said(); press("#toast button"); undone = line()
+    check(S, "filling from the records never writes zero over a figure, names what it replaces, and can be taken back",
+          none[0] == ["32000", "0"] and filled == ["8.500", "900.000"] and "32,000.000" in words and undone == ["32000", "0"], f"{none} {filled} {words} {undone}")
+    press("#xbrl-validate"); bad = p.inner_text("#xbrl-check"); p.evaluate(FILL, {"retained": "-8000"}); good = p.inner_text("#xbrl-check")
+    check(S, "a check once made follows the figures as they change", "غير متوازنة" in bad and "القائمة متوازنة" in good and "لا ملاحظات" in p.inner_text("#xbrl-audit"), f"{bad} | {good}")
+    press("#xbrl-preview"); sheet = p.inner_text("#xbrl-sheet")
+    check(S, "the preview is a statement to read, with the lines that hold something and their totals",
+          all(w in sheet for w in ("شركة الساحل", "النقد وما في حكمه", "20,000.000", "إجمالي الأصول", "25,000.000")) and "المخزون" not in sheet and "<" not in sheet, sheet[:200])
+    files = []
+    for _ in range(2):
+        with p.expect_download() as d: p.locator("#xbrl-form button[type=submit]").tap()
+        files.append(pathlib.Path(d.value.path()).read_text()); p.wait_for_timeout(80)
+    with p.expect_download() as d: p.locator("[data-again]").tap()
+    files.append(pathlib.Path(d.value.path()).read_text())
+    check(S, "a filing made twice is kept once, and its file can be had again, the same to the letter",
+          len(store("xbrl-reports-v1")) == 1 and len(set(files)) == 1 and "<ifrs-full:Revenue" in files[0], f"{len(store('xbrl-reports-v1'))} kept, {len(set(files))} different files")
+    check(S, "and the page says what comes next", p.is_visible("#xbrl-next") and "وزارة التجارة" in p.inner_text("#xbrl-next"))
+    press("[data-drop-report]"); gone = len(store("xbrl-reports-v1")); press("#toast button")
+    check(S, "a kept filing can be deleted, and comes back", [gone, len(store("xbrl-reports-v1"))] == [0, 1])
+    user = """() => { localStorage.setItem('nokhatha-users-v1', JSON.stringify({'m@example.com': {name: 'محمد', email: 'm@example.com', plan: 0, salt: 'a', hash: 'b'}}));
+      localStorage.setItem('nokhatha-session-v1', JSON.stringify({email: 'm@example.com', exp: Date.now() + 3600000})); }"""
+    p.evaluate(user); go("nokhatha.html")
+    done = [p.is_visible("#page-dashboard"), p.locator("#mcp-grid-dash .now").nth(2).inner_text(), p.locator("#mcp-grid-dash .now").first.inner_text()]
+    check(S, "whoever is signed in opens on their figures, where a finished filing is not called a draft and companies are counted as companies",
+          done[0] and "تقرير واحد" in done[1] and "شركة واحدة" in done[2], str(done))
+    go("nizam.html#/xbrl"); p.evaluate(FILL, {"cash": "20001"}); p.wait_for_timeout(420)
+    copy = p.evaluate("Nokhatha.export()"); p.evaluate("localStorage.clear()"); go("nizam.html#/position")
+    p.set_input_files("#backup-file", {"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(copy).encode()}); p.wait_for_timeout(150)
+    check(S, "the copy to keep carries the filing half typed, and says so when it comes back",
+          (store("xbrl-draft-v1") or {}).get("cash") == "20001" and "مسودة الميزانية" in said(), f"{said()} {(store('xbrl-draft-v1') or {}).get('cash')}")
+
+    # ── orders
+    p.evaluate("localStorage.clear()"); go("nizam.html#/delivery")
+    p.evaluate("Nokhatha.addOrder({id: 'ORD-0001', customer: 'تجربة', phone: '99990000', address: 'السالمية', items: 'مجبوس', amount: 5, courier: 'سالم'})")
+    steps = []
+    for _ in range(3): steps.append(p.inner_text("[data-next]")); press("[data-next]")
+    order = lambda: next(({k: o[k] for k in ("amount", "status", "courier")} for o in store("delivery-orders-v1")), None)
+    check(S, "an order's button says what it does, and the order says when it came",
+          steps == ["ابدأ التحضير", "أرسله للتوصيل", "أكّد التسليم"] and "اليوم" in p.inner_text(".order") and not p.locator("[data-next]").count(), str(steps))
+    press("[data-fix]"); p.fill("#del-form [name=amount]", "7.25"); press("#del-save"); fixed = [order(), p.inner_text("#s-revenue"), len(store("delivery-orders-v1"))]
+    press("#toast button")
+    check(S, "a delivered order can be corrected, and the revenue follows", fixed == [{"amount": 7.25, "status": 3, "courier": "سالم"}, "7.250", 1] and order()["amount"] == 5, str(fixed))
+    press("[data-reopen]"); reopened = order()["status"]; press("[data-cancel]"); press("[data-reopen]"); again = order()["status"]
+    press("[data-cancel]"); press("[data-drop]"); dropped = order(); press("#toast button")
+    check(S, "an order can be opened again or deleted, and a deleted one comes back", [reopened, again, dropped, order()["status"]] == [2, 0, None, 4], f"{reopened} {again} {dropped} {order()}")
+
+    # ── finding the way
+    tabs = p.eval_on_selector_all("#tabs button", "n => n.map(b => [b.dataset.tab, b.textContent.trim()])")
+    heads = p.evaluate("Object.fromEntries([...document.querySelectorAll('.tab')].map(t => [t.id.slice(4), t.querySelector('.title').firstChild.data.trim()]))")
+    check(S, "a tool has one name, on its tab and over its screen", len(tabs) == 5 and all(heads[k].startswith(v) for k, v in tabs), f"{tabs} {heads}")
+    p.locator("#plus summary").tap(); p.wait_for_timeout(50); p.locator(".menu summary").tap(); p.wait_for_timeout(80)
+    check(S, "the menu and the plus are never open together", p.evaluate("[document.getElementById('plus').open, document.querySelector('.menu').open]") == [False, True])
+    p.keyboard.press("Escape"); p.evaluate("Nokhatha.addOrder({id: 'ORD-0002', customer: 'سارة', amount: 3})"); go("nizam.html#/position")
+    press(".rows li a"); p.wait_for_timeout(100)
+    check(S, "a record on المركز المالي leads to where it is kept", p.evaluate("location.hash") == "#/delivery" and p.is_visible("#del-log"), p.evaluate("location.hash"))
+    check(S, "none of this raised an error", not errs, str(errs[:2])); c.close()
+
 
 def journey_checks(br):
     """What a visitor does on the company page: find a section on a phone, open
@@ -3974,9 +4090,9 @@ def ux_checks(br):
             if not fit[0] or not 24 <= fit[1] <= 60: tight.append(f"{w}px {tab} {fit}")
             if tab == "delivery":
                 cols = p.evaluate("""() => { const o = [...document.querySelectorAll('.order')], at = (s, k) => new Set(o.map(e => Math.round(e.querySelector(s).getBoundingClientRect()[k]))).size;
-                  return [o.length, at('.who', 'right'), at('.amount', 'left'), at('.at, .status', 'right'), document.querySelectorAll('.who > span:not(:has(a))').length]; }""")
+                  return [o.length, at('.who b', 'right'), at('.amount', 'left'), at('.at, .status', 'right'), document.querySelectorAll('.who > span:not(:has(a))').length]; }""")
                 n = 1 if w < 768 else 2
-                if cols != [4, n, n, n, 3]: ragged.append(f"{w}px {cols}")
+                if cols != [4, n, n, n, 4]: ragged.append(f"{w}px {cols}")
             c.close()
     check(S, "the figure a screen opens on fits its card, whatever it comes to", not tight, " | ".join(tight))
     check(S, "names, amounts and states line up from order to order", not ragged, " | ".join(ragged))
@@ -4015,6 +4131,7 @@ def ux_checks(br):
 
     # the console's charts, on a phone, with records in them
     c, p = open_at(390, "admin.html")
+    p.fill('input[name="pass"]', "short"); p.click("#gate-btn"); short = p.inner_text("#gate-err")
     p.fill('input[name="pass"]', "suite-pass-12345"); p.fill('input[name="confirm"]', "suite-pass-12345")
     p.click("#gate-btn"); p.wait_for_selector("#charts svg", state="visible", timeout=15000)
     # and on a tablet, where two stand together: drawn for a whole row, they were shrunk to half
@@ -4029,6 +4146,15 @@ def ux_checks(br):
     texts = [t for t, _ in words]
     check(S, "a bar carries a figure, and break-even carries no sign",
           "طلب" not in texts and texts.count("1") >= 4 and "0.000" in texts and "+0.000" not in texts, str(texts))
+    # an account made now, and one a week ago to the hour: this week was always drawn empty
+    p.evaluate("""() => { const at = d => new Date(Date.now() - d * 864e5).toISOString(), u = (n, d) => [n, {name: n, email: n, plan: 0, salt: 'a', hash: 'b', createdAt: at(d)}];
+      localStorage.setItem('nokhatha-users-v1', JSON.stringify(Object.fromEntries([u('a@x.co', 0), u('b@x.co', 0), u('c@x.co', 0), u('d@x.co', 7)]))); }""")
+    p.reload(); p.wait_for_selector("#charts svg", state="visible", timeout=15000)
+    weeks = p.eval_on_selector("#charts svg", "s => [...s.querySelectorAll('[data-tip]')].map(e => e.dataset.tip)")
+    axis = p.eval_on_selector("#charts svg", "s => [...s.querySelectorAll('text[text-anchor=end]')].map(t => t.textContent)")
+    now = p.evaluate("(d => String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date())")
+    check(S, "the chart of sign-ups counts this week up to today, on a scale of whole accounts, and the gate speaks Arabic",
+          len(weeks) == 8 and weeks[7].startswith(now) and "3" in weeks[7] and weeks[6].endswith("حساب واحد") and all(a.isdigit() for a in axis) and "10 أحرف" in short, f"{weeks[5:]} {axis} {short}")
     c.close()
 
 
@@ -4077,12 +4203,14 @@ def design_checks(br):
       localStorage.setItem('nokhatha-users-v1', JSON.stringify({'a@example.com': {name: 'محمد', email: 'a@example.com', plan: 0, status: 'active',
         createdAt: '2026-12-01T10:00:00Z', salt: '00', hash: '00'}}));
       localStorage.setItem('nokhatha-session-v1', JSON.stringify({email: 'a@example.com', exp: Date.now() + 3600000}));"""
+    # signed in, except on the two screens that only a stranger is shown
+    stranger = "if (/#.(register|login)$/.test(location.hash)) localStorage.removeItem('nokhatha-session-v1');"
     found, total = {k: [] for k in ("lines", "cards", "faces", "signs", "tables", "open")}, dict.fromkeys(("icons", "held", "black", "moves", "lists", "grids"), 0)
-    urls = ["index.html", quote(SERVICES[2]) + "/", "nokhatha.html", *(f"nokhatha.html#/{x}" for x in ("register", "login", "pricing", "dashboard")),
+    urls = ["index.html", quote(SERVICES[2]) + "/", "nokhatha.html#/", *(f"nokhatha.html#/{x}" for x in ("register", "login", "pricing", "dashboard")),
             *(f"nizam.html#/{x}" for x in ("position", "safi", "xbrl", "delivery", "social")), "coming-soon.html", "admin.html"]
     for w in (390, 900, 1280):
         c = br.new_context(viewport={"width": w, "height": 900}, locale="ar-KW", service_workers="block", reduced_motion="reduce")
-        c.add_init_script(seed); p = c.new_page()
+        c.add_init_script(seed + stranger); p = c.new_page()
         def look(where):
             got = p.evaluate(LOOK)
             for k in found: found[k] += [f"{w}px {where}: {x}" for x in got[k]]
@@ -4127,8 +4255,8 @@ def design_checks(br):
         a, b = p.eval_on_selector_all(".hero .duo > *", "n => n.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, (r.top + r.bottom) / 2].map(Math.round); })")
         if b[1] > a[0] or abs(a[2] - b[2]) > 1: apart.append(f"{w}px claim {a} order {b}")
     check(S, "on a wide screen the claim and the order stand side by side, on one centre line", not apart, " | ".join(apart))
-    c.add_init_script(seed); p.set_viewport_size({"width": 1280, "height": 900}); under = []
-    for page, first, second in (("", ".hero > :first-child", ".hero > .offer"), ("register", ".title", ".auth"), ("login", ".title", ".auth"), ("pricing", ".title", "#plans"), ("dashboard", ".dash-head", "#mcp-grid-dash")):
+    c.add_init_script(seed + stranger); p.set_viewport_size({"width": 1280, "height": 900}); under = []
+    for page, first, second in (("", ".hero > :first-child", ".hero > .offer"), ("register", ".title", ".auth"), ("login", ".title", ".auth"), ("pricing", ".title", "#plans"), ("dashboard", "#mcp-grid-dash > .sum", "#mcp-grid-dash > .rows")):
         p.goto("about:blank"); p.goto(f"{BASE}/nokhatha.html#/{page}", wait_until="networkidle"); p.wait_for_timeout(150)
         a, b = (p.eval_on_selector(f".page.visible > {s}", "e => { const r = e.getBoundingClientRect(); return [r.left, r.right].map(Math.round); }") for s in (first, second))
         if a[0] < b[1] or b[1] - b[0] < 400: under.append(f"{page or 'home'} {a} {b}")

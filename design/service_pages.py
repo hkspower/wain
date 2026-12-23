@@ -44,6 +44,9 @@ OWN = """
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--hint); }
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
+    /* English hangs no dots under a line: set as far apart as Arabic, its headlines came to pieces */
+    html[dir="ltr"] { --lh-head: 1.25; }
+    html[dir="ltr"] h1 { line-height: var(--lh-head); }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     .lead + .marks { margin-top: 16px; }
     #ask { margin-top: 24px; }

@@ -697,7 +697,7 @@
     if (pts.length < 2) return noData("لا توجد بيانات كافية بعد.");
     var W = plotW(), H = 190, P = { t: 12, r: 20, b: 26, l: 40 };
     var max = Math.max.apply(null, pts.map(function (p) { return p.v; })) || 1;
-    var nice = Math.ceil(max * 1.15) || 1;
+    var nice = 2 * Math.ceil(max * .575);                             // even: half of it is on the scale too, and there is no half an account
     var x = function (i) { return P.l + i * (W - P.l - P.r) / (pts.length - 1); };
     var y = function (v) { return P.t + (1 - v / nice) * (H - P.t - P.b); };
     var line = pts.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.v).toFixed(1); }).join(" ");
@@ -830,16 +830,16 @@
       ["طلبات سُلّمت", delivered.length + " من " + o.length],
       ["إيراد التوصيل (د.ك)", kwd(rev)], ["قيمة المحفظة (د.ك)", kwd(aum)]]);
 
-    /* signups over the last 8 weeks */
-    var weeks = [], now = new Date();
+    /* signups over the last 8 weeks. A week is the seven days that end on the day written
+       under it, today for the last one: they used to begin on it, and this week was always empty */
+    var weeks = [], end = new Date(); end.setHours(24, 0, 0, 0);
     for (var i = 7; i >= 0; i--) {
-      var d = new Date(now); d.setDate(d.getDate() - i * 7);
-      weeks.push({ k: d.toISOString().slice(5, 10), t: d.getTime(), v: 0 });
+      var d = new Date(end); d.setDate(d.getDate() - i * 7 - 1);
+      weeks.push({ k: String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), v: 0 });
     }
     u.forEach(function (a) {
-      var t = new Date(a.createdAt).getTime();
-      if (!isFinite(t)) return;
-      for (var i = weeks.length - 1; i >= 0; i--) if (t >= weeks[i].t) { weeks[i].v++; break; }
+      var ago = Math.floor((end - new Date(a.createdAt)) / 6048e5);
+      if (ago >= 0 && ago < 8) weeks[7 - ago].v++;
     });
 
     var pipe = [0, 1, 2, 3].map(function (s) { return { k: STATUSES[s], v: o.filter(function (a) { return a.status === s; }).length }; });
@@ -848,7 +848,7 @@
 
     inRow = 3;
     el("charts").innerHTML =
-      fig("تسجيل العملاء", "عدد الحسابات الجديدة في كل أسبوع، آخر 8 أسابيع.",
+      fig("تسجيل العملاء", "الحسابات الجديدة كل أسبوع، والتاريخ آخر أيامه.",
           areaChart(weeks, function (v) { return ar(v, "حساب", "حسابان", "حسابات", "حساب واحد"); })) +
       fig("مسار الطلبات", "عدد الطلبات في كل مرحلة.",
           ordinalBars(pipe, String, function (v) { return ar(v, "طلب", "طلبان", "طلبات", "طلب واحد"); }),
@@ -950,7 +950,7 @@
     var val = h.reduce(function (s, a) { return s + a.value; }, 0);
     el("safi-kpis").innerHTML = sum("القيمة السوقية (د.ك)", kwd(val), [
       ["التكلفة", kwd(cost)], ["الربح/الخسارة", signed(val - cost)], ["النسبة", pct(cost ? (val - cost) / cost * 100 : 0)],
-      ["عدد الأسهم", h.length], ["تقارير XBRL", rd(K.xbrl, []).length]]);
+      ["عدد الشركات", h.length], ["تقارير XBRL", rd(K.xbrl, []).length]]);
 
     inRow = 2;
     el("safi-charts").innerHTML =
@@ -1137,6 +1137,7 @@
   }
   paintGate();
 
+  el("gate-form").noValidate = el("pw-form").noValidate = true;      // what is wrong is said here, in Arabic, not by the browser
   el("gate-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target, err = el("gate-err"), pw = f.pass.value;

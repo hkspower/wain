@@ -387,6 +387,8 @@
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--hint); }
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
+    html[dir="ltr"] { --lh-head: 1.25; }
+    html[dir="ltr"] h1 { line-height: var(--lh-head); }
     .lead + .marks { margin-top: 16px; }
     #ask { margin-top: 24px; }
     @media (min-width: 641px) {

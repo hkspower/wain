@@ -6,7 +6,7 @@
 تعمل في `nizam.html` بعد تحميل الصفحة.
 
 ```js
-Nokhatha.version              // "1.1.0"
+Nokhatha.version              // "1.2.0"
 ```
 
 ---
@@ -27,11 +27,13 @@ Nokhatha.version              // "1.1.0"
 ## القراءة
 
 ```js
-Nokhatha.holdings()    // [{ticker, name, qty, cost, price}, …]
+Nokhatha.holdings()    // [{ticker, name, qty, cost, price, priced}, …]
+                       // priced: يوم كتابة السعر "2026-12-23"، أو "" إن لم يُعرف
 Nokhatha.orders()      // [{id, customer, phone, address, items, amount,
                        //   courier, status, createdAt}, …]
 Nokhatha.couriers()    // [{name, phone}, …]
-Nokhatha.reports()     // تقارير XBRL المحفوظة
+Nokhatha.reports()     // تقارير XBRL المحفوظة، ومعها lines: بنود الميزانية
+                       //   كما كُتبت، أو null لتقرير حُفظ قبل 1.2.0
 Nokhatha.statuses()    // ["جديد","قيد التحضير","في الطريق","تم التسليم","ملغي"]
 Nokhatha.totals()      // الأرقام المشتقّة — من المكان الوحيد الذي تُعرَّف فيه
 ```
@@ -95,18 +97,22 @@ Nokhatha.clear("safi")                   // safi · delivery · couriers · repo
 
 ```js
 const backup = Nokhatha.export();
-// {version, exportedAt, safi, orders, couriers, reports}
+// {version, exportedAt, safi, orders, couriers, reports, draft}
+// draft: الميزانية التي لم تكتمل كما كُتبت، أو null إن لم يُكتب منها شيء
 
 Nokhatha.import(backup);                 // يستبدل
 Nokhatha.import(backup, {merge: true});  // يضيف ويتخطّى المتعارض
-// يستعيد كل ما يصدّره export: الأسهم والطلبات والمناديب والتقارير المحفوظة
-// → {ok, value: {added, skipped}}
+// يستعيد كل ما يصدّره export: الأسهم والطلبات والمناديب والتقارير والمسودة
+// → {ok, value: {added, skipped, draft}}
 ```
 
 **يستبدل افتراضياً.** دمج مجموعتَي سجلات دون أن يُقال لك كيف يُحلّ التعارض
 طريقٌ إلى اختراع مجموعة ثالثة؛ فالمتعارض **يُبقي المخزَّن ويُعَدّ** لا يُخمَّن
 فيه. ولا يُستبدل إلا ما ورد في الملف: استيرادٌ يحمل `safi` وحدها لا يمسّ
 الطلبات.
+
+**والمسودة لا تُكتب فوق مسودة.** مع `merge` تعود مسودة الميزانية إلى جهاز لم
+يُكتب فيه شيء منها، و`draft: true` في الجواب يقول إنها عادت.
 
 **والاستيراد كلّه أو لا شيء.** إن لم تتّسع المساحة لإحدى القوائم عادت كلها كما
 كانت، والجواب `ok: false`. كان الاستيراد الذي يفشل في الطلبات قد استبدل الأسهم
@@ -161,4 +167,4 @@ console.log(`الربح ${t.portfolio.pl.toFixed(3)} (${t.portfolio.pct.toFixed(
   'none'` تمنع ذلك أصلاً.
 - **لا تُرجع HTML** ولا نصّاً منسّقاً. تُرجع بيانات؛ والهروب من المحارف شأن
   الجهة التي تعرضها.
-- **لا تنشئ مفاتيح تخزين جديدة.** الأربعة نفسها التي تستعملها الشاشات.
+- **لا تنشئ مفاتيح تخزين جديدة.** الخمسة نفسها التي تستعملها الشاشات.

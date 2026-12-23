@@ -184,7 +184,7 @@
       main { padding-top: 24px; padding-bottom: 56px; }
     }
     h2.title { font-size: var(--t-title); margin: 0 0 20px; }
-    h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
+    h2.title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .sub { font-size: var(--t-lead); margin: 0 0 24px; }
@@ -224,7 +224,6 @@
     .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; }
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
     .rows ul { margin: 0; padding: 0; list-style: none; }
-    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
     .rows li + li { border-top: 1px solid var(--rule); }
     .rows small { color: var(--muted); font-size: var(--t-small); }
     .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; }
@@ -285,8 +284,7 @@
     .plan-badge { flex: none; color: var(--muted); }
     a.sum { display: block; }
     /* a tool is one row: its name, what is in it now, and the whole row opens it */
-    .rows > li.unit { display: block; padding: 0; }
-    .unit a { display: flex; align-items: center; gap: 12px; min-height: 80px; padding: 12px 0; text-decoration: none; }
+    .unit a { display: flex; align-items: center; gap: 12px; min-height: 80px; padding: 12px 0; line-height: var(--lh-head); text-decoration: none; }
     .unit .t { flex: 1; min-width: 0; }
     .unit .now { color: var(--muted); font-size: var(--t-small); }
     .unit .now b { color: var(--text); }
@@ -465,7 +463,10 @@
         <p class="error" id="login-error"></p>
         <button class="btn primary end" type="submit">دخول</button>
       </form>
-      <p class="form-note">ليس لديك حساب؟ <a href="#/register">سجّل الآن</a></p>
+      <div class="form-note">
+        <p>ليس لديك حساب؟ <a href="#/register">سجّل الآن</a></p>
+        <p>نسيت كلمة المرور؟ هي على هذا الجهاز وحده، ولا نقدر أن نعيدها لك. سجلاتك لم تضع: <a href="nizam.html">افتح الأدوات</a> بلا حساب.</p>
+      </div>
     </section>
 
     <!-- Dashboard -->
@@ -679,7 +680,8 @@
         var held = list("nokhatha-safi-v1").filter(function (h) { return h.ticker; });
         var orders = list("nokhatha-delivery-orders-v1").filter(function (o) { return o.id; });
         var reports = list("nokhatha-xbrl-reports-v1").length, draft = false;
-        try { draft = !!localStorage.getItem("nokhatha-xbrl-draft-v1"); } catch (e) {}
+        /* a filing whose file has been made is finished: it is not asked for again */
+        try { var d = JSON.parse(localStorage.getItem("nokhatha-xbrl-draft-v1")); draft = !!d && !d.filed; } catch (e) {}
         var value = held.reduce(function (s, h) { return s + Math.floor(num(h.qty, 1e9)) * num(h.price, 1e7) / 1000; }, 0);
         var state = function (o) { return Math.floor(num(o.status, 4)); };
         var active = orders.filter(function (o) { return state(o) < 3; }).length;
@@ -687,7 +689,7 @@
         var money = function (n) { return "<b>" + kwd(n) + "</b> د.ك"; };
         return {
           total: kwd(value + earned), value: kwd(value), earned: kwd(earned),
-          safi: held.length ? money(value) + " · " + ar(held.length, "سهم", "سهمان", "أسهم", "سهم واحد") : "أضف أول سهم",
+          safi: held.length ? money(value) + " · " + ar(held.length, "شركة", "شركتان", "شركات", "شركة واحدة") : "أضف أول سهم",
           delivery: orders.length ? "<b>" + active + "</b> قيد التنفيذ من " + ar(orders.length, "طلب", "طلبين", "طلبات", "طلب واحد") : "أضف أول طلب",
           xbrl: draft ? "مسودة محفوظة\u00a0— أكملها" : reports ? ar(reports, "تقرير محفوظ", "تقريران محفوظان", "تقارير محفوظة", "تقرير واحد محفوظ") : "جهّز أول ميزانية"
         };
@@ -790,7 +792,9 @@
       /* ---------- router ---------- */
       var pages = { "/": "page-home", "/pricing": "page-pricing", "/register": "page-register", "/login": "page-login", "/dashboard": "page-dashboard" };
       function route() {
-        var path = (location.hash || "#/").slice(1);
+        /* opened with no place named, and that is how the installed app opens: whoever is
+           signed in is at their figures, not at the page that tells strangers what this is */
+        var path = (location.hash || (currentUser() ? "#/dashboard" : "#/")).slice(1);
         if (!pages[path]) path = "/";
         /* a screen that is not this visitor's leads to the one that is. Replaced, not added:
            with a step of its own in the history, Back came straight here again */
@@ -894,7 +898,7 @@
       });
 
       document.getElementById("nav-logout").addEventListener("click", function () {
-        setSession(null); toast("تم تسجيل الخروج"); location.hash = "#/";
+        setSession(null); toast("خرجت من حسابك. سجلاتك باقية على هذا الجهاز."); location.hash = "#/";
       });
 
       /* ---------- subscribe ---------- */

@@ -173,7 +173,7 @@
       main { padding-top: 24px; padding-bottom: 56px; }
     }
     h2.title { font-size: var(--t-title); margin: 0 0 20px; }
-    h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
+    h2.title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
@@ -226,6 +226,7 @@
       .cards td, .cards td:first-child, .cards td:last-child { border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
+      .cards td:has(> .acts) { grid-column: 1 / -1; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
     }
     .check { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
@@ -317,7 +318,6 @@
     }
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
     .rows ul { margin: 0; padding: 0; list-style: none; }
-    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
     .rows li + li, .rows .count + ul { border-top: 1px solid var(--rule); }
     .rows .v { font-weight: 700; }
     .rows small { color: var(--muted); font-size: var(--t-small); }
@@ -364,6 +364,9 @@
       #backup h3 { margin-bottom: 4px; }
       #backup .row { grid-area: 1 / 2 / 3; margin: 0; }
     }
+    /* a row leads to the record it stands for */
+    .rows li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); text-decoration: none; }
+    @media (hover: hover) { .rows li > a:hover b { text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 5px; } }
     /* a list says under its name what it comes to */
     .rows .note { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); }
     .rows .count { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; padding: 16px 0 12px; font-size: var(--t-name); }
@@ -483,6 +486,16 @@
       .verdict { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 168px; max-height: calc(100vh - 192px); overflow-y: auto; margin: 0; }
       #xbrl-form > .end { grid-column: 1 / -1; }
     }
+    /* what comes after the file, and the filing read as a statement */
+    #xbrl-next, #xbrl-view { margin: 12px 0 0; }
+    #xbrl-sheet { min-width: 0; max-width: 640px; }
+    #xbrl-sheet caption { padding-bottom: 12px; font-size: var(--t-name); font-weight: 700; line-height: var(--lh-head); text-align: right; }
+    #xbrl-sheet small { display: block; font-size: var(--t-small); font-weight: 500; color: var(--muted); line-height: var(--lh-text); }
+    #xbrl-sheet th { padding: 20px 0 4px; background: none; color: var(--text); font-size: var(--t-body); }
+    #xbrl-sheet td { padding: 8px 0; white-space: normal; }
+    #xbrl-sheet td + td { text-align: left; }
+    #xbrl-sheet .total td { font-weight: 700; }
+    #xbrl-view summary { padding: 12px 0; font-weight: 600; }
     pre { --fill: var(--grey); padding: 16px;
       overflow-x: auto; font-family: var(--mono); font-size: var(--t-cap); line-height: var(--lh-text); direction: ltr;
       text-align: left; max-height: 400px; }
@@ -496,15 +509,17 @@
     /* a card to an order, two to a row where there is room: strung along one wide row, a name
        and its amount stood half a screen apart */
     .orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 12px; margin-top: 20px; }
-    .order { display: grid; gap: 12px 16px; align-content: start; grid-template-columns: minmax(0, 1fr) auto; }
-    .order .at, .order > .status, .order .todo { grid-column: 1 / -1; }
-    .order .who { min-width: 0; }
+    .order { display: grid; gap: 6px 16px; align-content: start; grid-template-columns: minmax(0, 1fr) auto; }
+    .order .who { display: contents; }                       /* the name beside the amount, and the facts across the card */
+    .order .amount { grid-area: 1 / 2; }
+    .order .who > span, .order .at, .order > .status, .order .todo { grid-column: 1 / -1; }
+    .order .at, .order > .status, .order .todo { margin-top: 6px; }
     .order > .status { justify-self: start; }
     .order .at { font-size: var(--t-small); font-weight: 700; }
     .order .todo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .order .who b { display: block; font-size: var(--t-lead); }
     .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
-    .order .who > span { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: var(--t-small); color: var(--muted); }
+    .order .who > span { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--t-small); color: var(--muted); }
     /* a fact keeps its icon: a long address wraps under itself, not away from its pin */
     .order .fact { display: flex; gap: 6px; }
     .order .fact .ic { --s: 17; height: 1.6em; }      /* as tall as its first line */
@@ -556,7 +571,7 @@
       .table-wrap { overflow: visible; }
       table { min-width: 0; }
       th, td { padding: 6px 8px; }
-      #safi-list td:last-child, #safi-list th:last-child { display: none; }   /* the actions column */
+      #safi-list td:last-child, #safi-list th:last-child, td:has(> .acts), #xbrl-view details, #xbrl-next { display: none; }   /* what is pressed, not read */
       .sum, .rows > li, .order { break-inside: avoid; }
       h2 { margin: 8px 0 6px; }
     }
@@ -597,6 +612,7 @@
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4.23 14.96A8.7 8.7 0 1 1 9.04 19.77L3.6 20.4Z"/><path fill="currentColor" stroke-width="0.87" d="M16.63 13.6L15.65 14.59C13.43 15.82 8.18 10.57 9.41 8.35L10.4 7.37L12.04 9.01L11.22 10C11.58 11.1 12.9 12.42 14 12.78L14.99 11.96Z"/></symbol>
     <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.25" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"/></symbol>
+    <symbol id="i-handset" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.68" d="M20.15 15.88L18.25 17.79C13.98 20.16 3.84 10.02 6.21 5.75L8.12 3.85L11.28 7.01L9.7 8.92C10.41 11.05 12.95 13.59 15.08 14.3L16.99 12.72Z"/></symbol>
     <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><circle cx="17" cy="17" r="3.5"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M12 17.5h8"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
@@ -607,12 +623,14 @@
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.23 14.96A8.7 8.7 0 1 1 9.04 19.77L3.6 20.4Z"/><path d="M8.6 10h7.4"/><path d="M8.6 13.6h4.8"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.8V12l3.6 2.1"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7 10.6l5 5 5-5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v3"/><path d="M7 17H5.5a2 2 0 0 1-2-2v-4.5A2.5 2.5 0 0 1 6 8h12a2.5 2.5 0 0 1 2.5 2.5V15a2 2 0 0 1-2 2H17"/><rect x="7" y="13.5" width="10" height="7" rx="1.5"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66L20.2 8.8"/><path d="M20.2 4v4.8h-4.8"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4l5.1 5.1"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12C4.7 7.8 8 5.7 12 5.7s7.3 2.1 9.5 6.3c-2.2 4.2-5.5 6.3-9.5 6.3S4.7 16.2 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5c4.6-4.5 7-8.3 7-11.5a7 7 0 1 0-14 0c0 3.2 2.4 7 7 11.5Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12a1 1 0 0 1 1 .9l.9 10.4a2 2 0 0 1-2 2.2H6.1a2 2 0 0 1-2-2.2L5 8.9A1 1 0 0 1 6 8Z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/></symbol>
     <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.1 5.85A2.2 2.2 0 0 1 13.9 5.85L20.47 17.09A2.2 2.2 0 0 1 18.57 20.4L5.43 20.4A2.2 2.2 0 0 1 3.53 17.09Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r="1.25" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2.5h-6A2.5 2.5 0 0 0 5 5v14a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 19V8Z"/><path d="M13.5 2.5V8H19"/><path d="M9 13h6"/><path d="M9 17h6"/></symbol>
@@ -634,7 +652,7 @@
         <summary aria-label="القائمة"><svg class="ic open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close"/></svg></summary>
         <nav aria-label="القائمة">
           <a href="nokhatha.html">الرئيسية</a>
-          <a href="#/social">قنوات الشركة</a>
+          <a href="#/social">قنوات المهلب كود</a>
           <a href="#/position" data-show="backup">نسخة احتياطية</a>
           <a href="index.html">موقع المهلب كود</a>
         </nav>
@@ -652,7 +670,7 @@
       </div>
     </details>
     <button data-tab="delivery"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>التوصيل</button>
-    <button data-tab="xbrl"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>XBRL</button>
+    <button data-tab="xbrl"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>الميزانية</button>
     <button data-tab="social" class="wide"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>التواصل</button>
     </nav>
   </div>
@@ -698,7 +716,7 @@
 
     <!-- ═══════════ SAFI ═══════════ -->
     <section class="tab" id="tab-safi">
-      <h2 class="title">المحفظة <small>SAFI portfolio</small></h2>
+      <h2 class="title">صافي <small>SAFI portfolio</small></h2>
       <div class="sum across" id="safi-tiles"></div>
 
       <details class="drop adder" id="safi-add">
@@ -707,9 +725,9 @@
         <label>رمز السهم <input name="ticker" required maxlength="12" placeholder="ZAIN"
           autocapitalize="characters" /></label>
         <label class="long">اسم الشركة <input name="name" required maxlength="80" placeholder="زين" /></label>
-        <label>الكمية <input name="qty" type="number" min="1" step="1" required placeholder="1000" /></label>
-        <label>متوسط التكلفة (فلس) <input name="cost" type="number" min="0" step="0.1" required placeholder="850" /></label>
-        <label>السعر الحالي (فلس) <input name="price" type="number" min="0" step="0.1" required placeholder="900" /></label>
+        <label>الكمية <input name="qty" type="number" min="1" step="1" inputmode="numeric" required placeholder="1000" /></label>
+        <label>التكلفة (فلس) <input name="cost" type="number" min="0" step="0.001" inputmode="decimal" required placeholder="850" /></label>
+        <label>السعر (فلس) <input name="price" type="number" min="0" step="0.001" inputmode="decimal" required placeholder="900" /></label>
         <div class="acts"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="reset" id="safi-cancel" hidden>إلغاء</button></div>
       </form>
 
@@ -780,10 +798,10 @@
         <details class="drop part" open>
           <summary><h3>الأصول المتداولة</h3><b class="v" data-total="currentAssets">0.000</b><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="fields lines" role="group" aria-label="الأصول المتداولة">
-          <label>النقد وما في حكمه <input name="cash" type="number" min="0" step="0.001" value="0" /></label>
-          <label>ذمم مدينة تجارية <input name="receivables" type="number" min="0" step="0.001" value="0" /></label>
-          <label>المخزون <input name="inventory" type="number" min="0" step="0.001" value="0" /></label>
-          <label>أصول متداولة أخرى <input name="otherCA" type="number" min="0" step="0.001" value="0" /></label>
+          <label>النقد وما في حكمه <input name="cash" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>ذمم مدينة تجارية <input name="receivables" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>المخزون <input name="inventory" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>أصول متداولة أخرى <input name="otherCA" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
           <label class="total">إجمالي الأصول المتداولة <input name="currentAssets" type="text" readonly /></label>
           </div>
         </details>
@@ -791,9 +809,9 @@
         <details class="drop part" open>
           <summary><h3>الأصول غير المتداولة</h3><b class="v" data-total="nonCurrentAssets">0.000</b><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="fields lines" role="group" aria-label="الأصول غير المتداولة">
-          <label>ممتلكات ومعدات (صافي) <input name="ppe" type="number" min="0" step="0.001" value="0" /></label>
-          <label>استثمارات مالية <input name="investments" type="number" min="0" step="0.001" value="0" /></label>
-          <label>أصول غير متداولة أخرى <input name="otherNCA" type="number" min="0" step="0.001" value="0" /></label>
+          <label>ممتلكات ومعدات (صافي) <input name="ppe" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>استثمارات مالية <input name="investments" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>أصول غير متداولة أخرى <input name="otherNCA" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
           <label class="total">إجمالي الأصول غير المتداولة <input name="nonCurrentAssets" type="text" readonly /></label>
           <label class="total grand">إجمالي الأصول <input name="totalAssets" type="text" readonly /></label>
           </div>
@@ -802,13 +820,13 @@
         <details class="drop part" open>
           <summary><h3>الالتزامات</h3><b class="v" data-total="liabilities">0.000</b><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="fields lines" role="group" aria-label="الالتزامات">
-          <label>دائنون وذمم دائنة <input name="payables" type="number" min="0" step="0.001" value="0" /></label>
-          <label>قروض قصيرة الأجل <input name="stBorrow" type="number" min="0" step="0.001" value="0" /></label>
-          <label>التزامات متداولة أخرى <input name="otherCL" type="number" min="0" step="0.001" value="0" /></label>
+          <label>دائنون وذمم دائنة <input name="payables" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>قروض قصيرة الأجل <input name="stBorrow" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>التزامات متداولة أخرى <input name="otherCL" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
           <label class="total">إجمالي الالتزامات المتداولة <input name="currentLiabilities" type="text" readonly /></label>
-          <label>قروض طويلة الأجل <input name="ltBorrow" type="number" min="0" step="0.001" value="0" /></label>
-          <label>مخصص مكافأة نهاية الخدمة <input name="eosb" type="number" min="0" step="0.001" value="0" /></label>
-          <label>التزامات غير متداولة أخرى <input name="otherNCL" type="number" min="0" step="0.001" value="0" /></label>
+          <label>قروض طويلة الأجل <input name="ltBorrow" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>مخصص مكافأة نهاية الخدمة <input name="eosb" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>التزامات غير متداولة أخرى <input name="otherNCL" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
           <label class="total">إجمالي الالتزامات غير المتداولة <input name="nonCurrentLiabilities" type="text" readonly /></label>
           </div>
         </details>
@@ -816,9 +834,9 @@
         <details class="drop part" open>
           <summary><h3>حقوق الملكية</h3><b class="v" data-total="equity">0.000</b><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="fields lines" role="group" aria-label="حقوق الملكية">
-          <label>رأس المال المدفوع <input name="capital" type="number" min="0" step="0.001" value="0" /></label>
-          <label>الاحتياطي القانوني <input name="statRes" type="number" min="0" step="0.001" value="0" /></label>
-          <label>الاحتياطي الاختياري <input name="volRes" type="number" min="0" step="0.001" value="0" /></label>
+          <label>رأس المال المدفوع <input name="capital" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>الاحتياطي القانوني <input name="statRes" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>الاحتياطي الاختياري <input name="volRes" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
           <label>أرباح (خسائر) مرحّلة <input name="retained" type="number" step="0.001" value="0" /></label>
           <label class="total">نتيجة السنة (تلقائي) <input name="yearResult" type="text" readonly /></label>
           <label class="total grand">إجمالي حقوق الملكية <input name="equity" type="text" readonly /></label>
@@ -828,11 +846,11 @@
         <details class="drop part" open>
           <summary><h3>قائمة الدخل</h3><b class="v" data-total="netIncome">0.000</b><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="fields lines" role="group" aria-label="قائمة الدخل">
-          <label>الإيرادات <input name="revenue" type="number" min="0" step="0.001" value="0" /></label>
-          <label>تكلفة الإيرادات <input name="cogs" type="number" min="0" step="0.001" value="0" /></label>
-          <label>مصاريف إدارية وعمومية <input name="adminExp" type="number" min="0" step="0.001" value="0" /></label>
-          <label>مصاريف أخرى <input name="otherExp" type="number" min="0" step="0.001" value="0" /></label>
-          <label>إيرادات أخرى <input name="otherInc" type="number" min="0" step="0.001" value="0" /></label>
+          <label>الإيرادات <input name="revenue" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>تكلفة الإيرادات <input name="cogs" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>مصاريف إدارية وعمومية <input name="adminExp" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>مصاريف أخرى <input name="otherExp" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
+          <label>إيرادات أخرى <input name="otherInc" type="number" min="0" step="0.001" inputmode="decimal" value="0" /></label>
           <label class="total">صافي الربح (تلقائي) <input name="netIncome" type="text" readonly /></label>
           </div>
         </details>
@@ -848,12 +866,17 @@
         </aside>
         <button class="btn primary end" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> توليد وتنزيل XBRL</button>
       </form>
-      <pre id="xbrl-out" hidden></pre>
+      <p class="check ok" id="xbrl-next" hidden><b>الخطوة التالية:</b> ارفع الملف الذي نزل على جهازك في بوابة وزارة التجارة والصناعة. النوخذة لا يقدّمه عنك.</p>
+      <div class="flow" id="xbrl-view" hidden>
+        <table id="xbrl-sheet"></table>
+        <div class="row"><button class="btn" type="button" id="xbrl-print"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg> طباعة</button></div>
+        <details class="drop"><summary>الملف كما ينزل <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><pre id="xbrl-out"></pre></details>
+      </div>
 
       <h2>التقارير المحفوظة</h2>
       <div class="table-wrap cards">
         <table>
-          <thead><tr><th>المنشأة</th><th>السجل</th><th>النهاية</th><th>الأصول</th><th>الإيرادات</th><th>صافي الربح</th></tr></thead>
+          <thead><tr><th>المنشأة</th><th>السجل</th><th>النهاية</th><th>الأصول</th><th>الإيرادات</th><th>صافي الربح</th><th></th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
         </table>
         <div class="empty" id="xbrl-empty">لا توجد تقارير محفوظة بعد.</div>
@@ -862,19 +885,19 @@
 
     <!-- ═══════════ Delivery ═══════════ -->
     <section class="tab" id="tab-delivery">
-      <h2 class="title">الطلبات <small>Delivery</small></h2>
+      <h2 class="title">التوصيل <small>Delivery</small></h2>
       <div class="sum across" id="del-tiles"></div>
 
       <details class="drop adder" id="del-add">
-      <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2>طلب جديد</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="del-add-title">طلب جديد</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <form class="entry" id="del-form">
         <label>اسم العميل <input name="customer" required maxlength="80" placeholder="أم محمد" /></label>
         <label>الهاتف <input name="phone" required maxlength="15" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
         <label>العنوان <input name="address" required maxlength="160" placeholder="حولي، ق 2" /></label>
         <label>الطلب <input name="items" required maxlength="160" placeholder="مجبوس ×2" /></label>
-        <label>المبلغ (د.ك) <input name="amount" type="number" min="0" step="0.001" required placeholder="5.500" /></label>
+        <label>المبلغ (د.ك) <input name="amount" type="number" min="0" step="0.001" inputmode="decimal" required placeholder="5.500" /></label>
         <label>المندوب <select name="courier" id="del-courier"><option value="">بلا مندوب</option></select></label>
-        <button class="btn primary" type="submit">إضافة الطلب</button>
+        <div class="acts"><button class="btn primary" type="submit" id="del-save">إضافة الطلب</button><button class="btn" type="reset" id="del-cancel" hidden>إلغاء</button></div>
       </form>
       </details>
 
@@ -903,8 +926,8 @@
          follower counts and no engagement figures: this page cannot measure
          either without inventing it. -->
     <section class="tab" id="tab-social">
-      <h2 class="title">القنوات <small>Social</small></h2>
-      <p class="note">قنوات الشركة كما هي في الموقع.</p>
+      <h2 class="title">التواصل <small>Social</small></h2>
+      <p class="note">قنوات المهلب كود كما هي في الموقع.</p>
       <div class="deck" id="soc-channels"></div>
 
       <h2>صور جاهزة</h2>
@@ -988,6 +1011,7 @@
   var STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز — المساحة ممتلئة أو التصفح الخاص مفعّل.";
 
   var STATUSES = ["جديد", "قيد التحضير", "في الطريق", "تم التسليم", "ملغي"];
+  var STEPS = ["ابدأ التحضير", "أرسله للتوصيل", "أكّد التسليم"];     // what the button does, not the state it leads to
   var DELIVERED = 3, CANCELLED = 4;
 
   /* Escapes for BOTH contexts this output lands in. The old version set
@@ -1108,9 +1132,16 @@
     return l.map(function (h) {
       var qty = Math.floor(clamp(h && h.qty, 1e9));
       return { ticker: cleanTicker((h && h.ticker) || ""), name: String((h && h.name) || "").slice(0, 80),
-               qty: qty, cost: clamp(h && h.cost, 1e7), price: clamp(h && h.price, 1e7) };
+               qty: qty, cost: clamp(h && h.cost, 1e7), price: clamp(h && h.price, 1e7), priced: day(h && h.priced) };
     }).filter(function (h) { return h.ticker; });
   }
+  /* a day as it is written everywhere here, 2026-12-23, and nothing else */
+  function day(v) { return /^\d{4}-\d\d-\d\d$/.test(v) ? String(v) : ""; }
+  /* inside an Arabic sentence a date came out back to front */
+  function dated(v) { return "\u200e" + day(v); }
+  function two(n) { return String(n).padStart(2, "0"); }
+  function today(d) { d = d || new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }
+  function stock(n) { return ar(n, "سهم", "سهمان", "أسهم", "سهم واحد").replace(/^\d+/, function (d) { return Number(d).toLocaleString("en-US"); }); }
   function orders() {
     var l = rd(K.orders, []); if (!Array.isArray(l)) return [];
     return l.map(function (o) {
@@ -1134,7 +1165,9 @@
     var h = holdings(), cost = 0, value = 0;
     h.forEach(function (x) { cost += x.qty * x.cost / 1000; value += x.qty * x.price / 1000; });
     return { count: h.length, cost: cost, value: value, pl: value - cost,
-             pct: cost > 0 ? (value - cost) / cost * 100 : 0 };
+             pct: cost > 0 ? (value - cost) / cost * 100 : 0,
+             /* the total is as fresh as its oldest price */
+             priced: h.map(function (x) { return x.priced; }).filter(Boolean).sort()[0] || "" };
   }
   function deliveryStats() {
     var o = orders();
@@ -1178,12 +1211,12 @@
     var more = function (n, tab, word) { return n > 5 ? '<p class="note"><a href="#/' + tab + '">' + word + " (" + n + ")</a></p>" : ""; };
     el("pos-lists").innerHTML =
       (h.length ? '<div class="rows"><h2 class="count">الأسهم <span class="' + tone(p.portfolio.pl) + '"><bdi dir="ltr" id="p-pl">' + signed(p.portfolio.pl) + '</bdi></span></h2><ul>' + shares.map(function (x) {
-        return "<li><b>" + esc(x.name || x.ticker) + '</b><span class="v">' + kwd(x.value) + "</span><small>" + ar(x.qty, "سهم", "سهمان", "أسهم", "سهم واحد").replace(/^\d+/, function (n) { return Number(n).toLocaleString("en-US"); }) +
-          '</small><small class="' + tone(x.pl) + '"><bdi dir="ltr">' + signed(x.pl) + "</bdi></small></li>";
+        return '<li><a href="#/safi" data-show="safi-list"><b>' + esc(x.name || x.ticker) + '</b><span class="v">' + kwd(x.value) + "</span><small>" + stock(x.qty) +
+          '</small><small class="' + tone(x.pl) + '"><bdi dir="ltr">' + signed(x.pl) + "</bdi></small></a></li>";
       }).join("") + "</ul>" + more(h.length, "safi", "كل الأسهم") + "</div>" : "") +
       (p.delivery.total ? '<div class="rows"><h2 class="count">طلبات قيد التنفيذ <span><b id="p-active">' + p.delivery.active + "</b> من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد") + "</span></h2>" +
         (road.length ? '<ul>' + road.slice(0, 5).map(function (o) {
-          return "<li><b>" + esc(o.customer) + '</b><span class="v">' + kwd(o.amount) + "</span><small>" + STATUSES[o.status] + "</small>" + seg(o.status) + "</li>";
+          return '<li><a href="#/delivery" data-show="del-log"><b>' + esc(o.customer) + '</b><span class="v">' + kwd(o.amount) + "</span><small>" + STATUSES[o.status] + "</small>" + seg(o.status) + "</a></li>";
         }).join("") + "</ul>" + more(road.length, "delivery", "كل الطلبات") : '<p class="note">سُلّم كل ما عندك من طلبات.</p>') + "</div>" : "");
 
     el("flow-lines").innerHTML = [
@@ -1214,7 +1247,7 @@
       ["التكلفة", "s-cost", kwd(t.cost)],
       ["الربح/الخسارة", "s-pl", signed(t.pl), tone(t.pl)],
       ["النسبة", "s-pct", pct(t.pct)],
-      ["عدد الأسهم", "s-count", t.count]]);
+      ["عدد الشركات", "s-count", t.count]].concat(t.priced ? [["أقدم سعر", "s-priced", t.priced]] : []));
     el("safi-tiles").hidden = !h.length;               // zeros say nothing: the form comes first
     el("safi-rows").innerHTML = h.map(function (x, i) {
       var cost = x.qty * x.cost / 1000, value = x.qty * x.price / 1000, pl = value - cost;
@@ -1233,30 +1266,49 @@
     el("safi-tools").hidden = !h.length;               // nothing to export or print yet
     fold("safi-add", !h.length);
   }
-  el("safi-form").addEventListener("reset", function () { el("safi-add-title").textContent = "إضافة سهم"; el("safi-cancel").hidden = true; });
+  var changing = null;                        // the share the form holds, while one is being changed
+  el("safi-form").addEventListener("reset", function () { changing = null; el("safi-add-title").textContent = "إضافة سهم"; el("safi-cancel").hidden = true; });
   el("safi-cancel").addEventListener("click", function () { el("safi-add").open = false; show("safi-list"); });
   el("safi-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var f = e.target, t = cleanTicker(f.ticker.value);
+    var f = e.target, t = cleanTicker(f.ticker.value), was = changing, list = holdings();
     if (!valid(f)) return;
     if (!t) { mark(f.ticker, "حروف إنجليزية وأرقام فقط"); f.ticker.focus(); return; }
-    var qty = Math.floor(clamp(f.qty.value, 1e9));
-    if (qty < 1) { toast("الكمية يجب أن تكون 1 على الأقل"); return; }
-    var list = holdings();
-    var entry = { ticker: t, name: f.name.value.trim().slice(0, 80), qty: qty,
-                  cost: clamp(f.cost.value, 1e7), price: clamp(f.price.value, 1e7) };
-    var i = list.findIndex(function (x) { return x.ticker === t; });
-    if (i >= 0) list[i] = entry; else list.push(entry);
+    if (was && was !== t && list.some(function (x) { return x.ticker === t; })) { mark(f.ticker, "هذا الرمز مضاف من قبل"); f.ticker.focus(); return; }
+    /* a share is priced in fils and a person thinks in dinars: 0.95 was kept as one fils, and
+       1,500 shares were worth a dinar and a half */
+    var small = [f.cost, f.price].filter(function (i) { return i.value > 0 && i.value < 3; });
+    small.forEach(function (i) { mark(i, "بالفلس: " + Math.round(i.value * 1e6) / 1e3 + " بدل " + i.value); });
+    if (small[0]) { small[0].focus(); return; }
+    var i = list.findIndex(function (x) { return x.ticker === (was || t); }), old = list[i];
+    var entry = { ticker: t, name: f.name.value.trim().slice(0, 80), qty: Math.floor(clamp(f.qty.value, 1e9)),
+                  cost: clamp(f.cost.value, 1e7), price: clamp(f.price.value, 1e7), priced: today() };
+    /* bought more of a share: the two purchases are one holding at their average. The second
+       used to take the place of the first, and the first was gone */
+    if (old && !was) {
+      entry.cost = Math.round((old.qty * old.cost + entry.qty * entry.cost) / (old.qty + entry.qty) * 1000) / 1000;
+      entry.qty = Math.min(old.qty + entry.qty, 1e9);
+    }
+    if (old) list[i] = entry; else list.push(entry);
     if (!wr(K.safi, list)) { toast(STORAGE_FULL); return; }
     f.reset(); fire("safi");
-    toast(i >= 0 ? "تم تحديث " + t : "تمت إضافة " + t, "عرض", function () { show("safi-list"); });
+    if (!old) { toast("تمت إضافة " + t, "عرض", function () { show("safi-list"); }); return; }
+    if (was) { el("safi-add").open = false; show("safi-list"); }
+    toast(was ? "تم تحديث " + t : t + ": صار عندك " + stock(entry.qty) + " بمتوسط " + entry.cost + " فلس", "تراجع", function () {
+      /* that one share as it was, unless it has changed again since */
+      var now = holdings(), at = now.findIndex(function (x) { return x.ticker === t; });
+      if (JSON.stringify(now[at]) !== JSON.stringify(entry)) return;
+      now[at] = old;
+      if (!wr(K.safi, now)) { toast(STORAGE_FULL); return; }
+      fire("safi"); toast("رجع " + old.ticker + " كما كان");
+    });
   });
   el("safi-rows").addEventListener("click", function (e) {
     var ed = e.target.closest("button[data-edit-safi]"), b = e.target.closest("button[data-del-safi]");
     if (ed) {
       /* the price is what changes from day to day: everything else is filled in */
       var x = holdings()[Number(ed.getAttribute("data-edit-safi"))], f = el("safi-form"); if (!x) return;
-      f.reset();
+      f.reset(); changing = x.ticker;
       ["ticker", "name", "qty", "cost", "price"].forEach(function (k) { f[k].value = x[k]; });
       el("safi-add-title").textContent = "تحديث " + x.ticker; el("safi-cancel").hidden = false;
       el("safi-add").open = true; show("safi-add");
@@ -1312,13 +1364,18 @@
   /* every total on the statement is computed, never typed. In whole fils: to a computer
      1000.55 − 1000.5 − 0.05 is a hair below zero, and a year that broke even read «-0.000» */
   function fils(v) { return Math.round(v * 1000) / 1000 || 0; }
+  function lines(d) {
+    var n = function (k) { return Number(d[k]) || 0; };
+    var ca  = fils(n("cash") + n("receivables") + n("inventory") + n("otherCA"));
+    var nca = fils(n("ppe") + n("investments") + n("otherNCA"));
+    var cl  = fils(n("payables") + n("stBorrow") + n("otherCL"));
+    var ncl = fils(n("ltBorrow") + n("eosb") + n("otherNCL"));
+    var net = fils(n("revenue") - n("cogs") - n("adminExp") - n("otherExp") + n("otherInc"));
+    var eq  = fils(n("capital") + n("statRes") + n("volRes") + n("retained") + net);
+    return { n: n, ca: ca, nca: nca, assets: ca + nca, cl: cl, ncl: ncl, liab: cl + ncl, net: net, eq: eq };
+  }
   function recalc() {
-    var ca  = fils(xnum("cash") + xnum("receivables") + xnum("inventory") + xnum("otherCA"));
-    var nca = fils(xnum("ppe") + xnum("investments") + xnum("otherNCA"));
-    var cl  = fils(xnum("payables") + xnum("stBorrow") + xnum("otherCL"));
-    var ncl = fils(xnum("ltBorrow") + xnum("eosb") + xnum("otherNCL"));
-    var net = fils(xnum("revenue") - xnum("cogs") - xnum("adminExp") - xnum("otherExp") + xnum("otherInc"));
-    var eq  = fils(xnum("capital") + xnum("statRes") + xnum("volRes") + xnum("retained") + net);
+    var t = lines(draftOf()), ca = t.ca, nca = t.nca, cl = t.cl, ncl = t.ncl, net = t.net, eq = t.eq;
     xf.currentAssets.value = kwd(ca);
     xf.nonCurrentAssets.value = kwd(nca);
     xf.totalAssets.value = kwd(ca + nca);
@@ -1331,12 +1388,16 @@
     [].forEach.call(xf.querySelectorAll("[data-total]"), function (v) { v.textContent = totals[v.getAttribute("data-total")]; });
     el("xbrl-sum").innerHTML = sum("إجمالي الأصول (د.ك)", "x-assets", kwd(ca + nca), [
       ["الالتزامات", "x-liab", kwd(cl + ncl)], ["حقوق الملكية", "x-equity", amount(eq)], ["صافي الربح", "x-net", signed(net)]]);
-    return { ca: ca, nca: nca, assets: ca + nca, cl: cl, ncl: ncl,
-             liab: cl + ncl, net: net, eq: eq };
+    return t;
   }
   xf.addEventListener("input", function (e) {
     recalc();
     if (e.target.classList) e.target.classList.remove("derived");   // an edited field is no longer derived
+    /* what was said about the sheet is said again about the sheet as it is now: a budget put
+       right went on reading «غير متوازنة», with the old figures */
+    if (checked) xvalidate();
+    if (!el("xbrl-view").hidden) preview();
+    el("xbrl-next").hidden = true;
     keepDraft();
   });
   if (matchMedia("(max-width: 640px)").matches) [].slice.call(xf.querySelectorAll(".part"), 1).forEach(function (d) { d.open = false; });
@@ -1367,9 +1428,10 @@
     });
     recalc();
   }
+  var checked = false;                        // the sheet has been checked once: from then on the check follows it
   function clearAudit() {
-    el("xbrl-check").className = "check"; el("xbrl-check").textContent = "أدخل البنود ثم اضغط «افحص الميزانية».";
-    el("xbrl-audit").textContent = ""; el("xbrl-out").hidden = true;
+    checked = false; el("xbrl-check").className = "check"; el("xbrl-check").textContent = "أدخل البنود ثم اضغط «افحص الميزانية».";
+    el("xbrl-audit").textContent = ""; el("xbrl-view").hidden = el("xbrl-next").hidden = true;
   }
   el("xbrl-clear").addEventListener("click", function () {
     var d = draftOf();
@@ -1378,13 +1440,19 @@
   });
 
   el("xbrl-derive").addEventListener("click", function () {
-    var p = position();
-    xf.investments.value = p.nonCurrentAssets.toFixed(3);
-    xf.revenue.value = p.revenue.toFixed(3);
-    xf.investments.classList.add("derived");
-    xf.revenue.classList.add("derived");
-    recalc(); xvalidate(false); saveDraft();
-    toast("تم الملء من صافي والتوصيل");
+    var p = position(), was = draftOf(), put = [];
+    [["investments", p.nonCurrentAssets, "الاستثمارات"], ["revenue", p.revenue, "الإيرادات"]].forEach(function (x) {
+      /* nothing in the records is not a zero: it used to be written over a figure typed by hand */
+      if (!x[1]) return;
+      var old = xnum(x[0]); xf[x[0]].value = x[1].toFixed(3); xf[x[0]].classList.add("derived");
+      put.push(x[2] + " " + kwd(x[1]) + (old && fils(old - x[1]) ? " بدل " + kwd(old) : ""));
+    });
+    if (!put.length) { toast("لا أسهم في صافي ولا طلبات مسلّمة بعد"); return; }
+    recalc(); if (checked) xvalidate(); saveDraft();
+    toast("من سجلاتك: " + put.join("، "), "تراجع", function () {
+      putDraft(was); if (checked) xvalidate(); saveDraft();
+      [].forEach.call(xf.querySelectorAll(".derived"), function (i) { i.classList.remove("derived"); });
+    });
   });
 
   /* ---- the audit engine: each rule reports what is wrong AND how to fix it ---- */
@@ -1440,6 +1508,7 @@
   }
 
   function xvalidate(announce) {
+    checked = true;
     var r = audit(), t = r.totals;
     var diff = t.assets - (t.liab + t.eq), ok = Math.abs(diff) < 0.0005;
     var c = el("xbrl-check");
@@ -1459,7 +1528,7 @@
             '<br /><span class="note">' + esc(tie(f.fix)) + "</span>" +
             (f.at ? '<br /><button type="button" class="btn sm" data-goto="' + f.at + '">اذهب إلى الحقل</button>' : "") + "</div>";
         }).join("")
-      : (announce ? '<div class="check ok" style="margin:12px 0">لا ملاحظات&nbsp;— الميزانية جاهزة للتوليد والإيداع.</div>' : "");
+      : '<div class="check ok" style="margin:12px 0">لا ملاحظات&nbsp;— الميزانية جاهزة للتوليد والإيداع.</div>';
     if (ok && announce && !r.findings.length) toast("الميزانية سليمة");
     return { ok: ok, errs: r.findings.filter(function (f) { return f.lvl === "err"; }).length };
   }
@@ -1475,16 +1544,15 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
                     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  function buildXbrl() {
-    var t = recalc();
-    var end = xf.periodEnd.value;
+  function buildXbrl(d) {
+    var t = lines(d), n = t.n, end = d.periodEnd;
     // UTC throughout, anchored to the first of the opening month: local-midnight
     // parsing shifts the date east of Greenwich, and subtracting months from a
     // 31st overflows into the wrong month.
     var parts = end.split("-").map(Number);
-    var months = xf.period.value === "FY" ? 12 : 3;
+    var months = d.period === "FY" ? 12 : 3;
     var startStr = new Date(Date.UTC(parts[0], parts[1] - 1 - (months - 1), 1)).toISOString().slice(0, 10);
-    var crn = xf.crn.value.trim().replace(/[^0-9]/g, "").slice(0, 10);
+    var crn = d.crn.trim().replace(/[^0-9]/g, "").slice(0, 10);
     function fact(tag, ctx, v) {
       return '  <ifrs-full:' + tag + ' contextRef="' + ctx + '" unitRef="KWD" decimals="3">' +
              Number(v).toFixed(3) + "</ifrs-full:" + tag + ">";
@@ -1506,79 +1574,106 @@
       "    <period><startDate>" + startStr + "</startDate><endDate>" + end + "</endDate></period>",
       "  </context>",
       '  <unit id="KWD"><measure>iso4217:KWD</measure></unit>',
-      "  <!-- " + escXml(xf.entity.value) + " — CR " + escXml(crn) + " — " + xf.period.value + " ending " + end + " -->",
-      fact("CashAndCashEquivalents", "AsOf", xnum("cash")),
-      fact("TradeAndOtherCurrentReceivables", "AsOf", xnum("receivables")),
-      fact("Inventories", "AsOf", xnum("inventory")),
-      fact("OtherCurrentAssets", "AsOf", xnum("otherCA")),
+      "  <!-- " + escXml(d.entity) + " — CR " + escXml(crn) + " — " + d.period + " ending " + end + " -->",
+      fact("CashAndCashEquivalents", "AsOf", n("cash")),
+      fact("TradeAndOtherCurrentReceivables", "AsOf", n("receivables")),
+      fact("Inventories", "AsOf", n("inventory")),
+      fact("OtherCurrentAssets", "AsOf", n("otherCA")),
       fact("CurrentAssets", "AsOf", t.ca),
-      fact("PropertyPlantAndEquipment", "AsOf", xnum("ppe")),
-      fact("OtherNoncurrentFinancialAssets", "AsOf", xnum("investments")),
-      fact("OtherNoncurrentAssets", "AsOf", xnum("otherNCA")),
+      fact("PropertyPlantAndEquipment", "AsOf", n("ppe")),
+      fact("OtherNoncurrentFinancialAssets", "AsOf", n("investments")),
+      fact("OtherNoncurrentAssets", "AsOf", n("otherNCA")),
       fact("NoncurrentAssets", "AsOf", t.nca),
       fact("Assets", "AsOf", t.assets),
-      fact("TradeAndOtherCurrentPayables", "AsOf", xnum("payables")),
-      fact("ShorttermBorrowings", "AsOf", xnum("stBorrow")),
-      fact("OtherCurrentLiabilities", "AsOf", xnum("otherCL")),
+      fact("TradeAndOtherCurrentPayables", "AsOf", n("payables")),
+      fact("ShorttermBorrowings", "AsOf", n("stBorrow")),
+      fact("OtherCurrentLiabilities", "AsOf", n("otherCL")),
       fact("CurrentLiabilities", "AsOf", t.cl),
-      fact("LongtermBorrowings", "AsOf", xnum("ltBorrow")),
-      fact("NoncurrentProvisionsForEmployeeBenefits", "AsOf", xnum("eosb")),
-      fact("OtherNoncurrentLiabilities", "AsOf", xnum("otherNCL")),
+      fact("LongtermBorrowings", "AsOf", n("ltBorrow")),
+      fact("NoncurrentProvisionsForEmployeeBenefits", "AsOf", n("eosb")),
+      fact("OtherNoncurrentLiabilities", "AsOf", n("otherNCL")),
       fact("NoncurrentLiabilities", "AsOf", t.ncl),
       fact("Liabilities", "AsOf", t.liab),
-      fact("IssuedCapital", "AsOf", xnum("capital")),
-      fact("OtherReserves", "AsOf", xnum("statRes") + xnum("volRes")),
-      fact("RetainedEarnings", "AsOf", xnum("retained") + t.net),
+      fact("IssuedCapital", "AsOf", n("capital")),
+      fact("OtherReserves", "AsOf", n("statRes") + n("volRes")),
+      fact("RetainedEarnings", "AsOf", n("retained") + t.net),
       fact("Equity", "AsOf", t.eq),
       fact("EquityAndLiabilities", "AsOf", t.liab + t.eq),
-      fact("Revenue", "Duration", xnum("revenue")),
-      fact("CostOfSales", "Duration", xnum("cogs")),
-      fact("GrossProfit", "Duration", xnum("revenue") - xnum("cogs")),
-      fact("ExpensesByNature", "Duration", xnum("cogs") + xnum("adminExp") + xnum("otherExp")),
+      fact("Revenue", "Duration", n("revenue")),
+      fact("CostOfSales", "Duration", n("cogs")),
+      fact("GrossProfit", "Duration", n("revenue") - n("cogs")),
+      fact("ExpensesByNature", "Duration", n("cogs") + n("adminExp") + n("otherExp")),
       fact("ProfitLoss", "Duration", t.net),
       "</xbrl>"
     ].join("\n");
   }
-  el("xbrl-preview").addEventListener("click", function () {
-    if (!valid(xf)) return;
-    var o = el("xbrl-out"); o.textContent = buildXbrl(); o.hidden = false;
-  });
-  xf.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var full = valid(xf), v = xvalidate(true);
-    if (!full) { toast("أكمل الحقول المعلّمة بالأحمر"); return; }
-    if (v.errs) { toast("صحّح الأخطاء قبل التوليد — " + ar(v.errs, "خطأ", "خطآن", "أخطاء", "خطأ واحد")); return; }
-    var t = recalc();
-    var xml = buildXbrl();
-    var hist = rd(K.reports, []); if (!Array.isArray(hist)) hist = [];
-    hist.push({ entity: xf.entity.value.trim().slice(0, 120), crn: xf.crn.value.trim().slice(0, 10),
-                legal: xf.legal.value, period: xf.period.value, periodEnd: xf.periodEnd.value,
-                assets: t.assets, equity: t.eq,
-                revenue: xnum("revenue"), profit: t.net,
-                filedAt: new Date().toISOString() });
-    var kept = wr(K.reports, hist.slice(-200));
+  /* what the filing says, read as a statement: the parts of the form with a figure in them,
+     and their totals. The file itself is folded under it */
+  function preview() {
+    var d = draftOf(), pick = function (i) { return i.options[i.selectedIndex].text; };
+    el("xbrl-sheet").innerHTML = "<caption>" + esc(d.entity) + "<small>السجل " + esc(d.crn) + "، " + esc(pick(xf.legal)) + "<br />" + esc(tie(pick(xf.period))) + " حتى " + dated(d.periodEnd) + ". المبالغ بالدينار الكويتي.</small></caption>" +
+      [].slice.call(xf.querySelectorAll(".part"), 1).map(function (part) {
+        return '<tbody><tr><th colspan="2" scope="colgroup">' + part.querySelector("h3").textContent + "</th></tr>" + [].map.call(part.querySelectorAll("label"), function (l) {
+          var i = l.querySelector("input");
+          return !i.readOnly && !xnum(i.name) ? "" : "<tr" + (i.readOnly ? ' class="total"' : "") + "><td>" + esc(l.firstChild.data.replace("(تلقائي)", "").trim()) + '</td><td><bdi dir="ltr">' + (i.readOnly ? i.value : kwd(xnum(i.name))) + "</bdi></td></tr>";
+        }).join("") + "</tbody>";
+      }).join("");
+    el("xbrl-out").textContent = buildXbrl(d); el("xbrl-view").hidden = false;
+  }
+  el("xbrl-preview").addEventListener("click", function () { if (valid(xf)) { preview(); show("xbrl-view"); } });
+  el("xbrl-print").addEventListener("click", function () { window.print(); });
+  function saveFile(d) {
     var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
-    a.download = "xbrl-" + (xf.entity.value.trim().replace(/[^\w؀-ۿ-]+/g, "-").slice(0, 60) || "report") +
-                 "-" + xf.period.value + "-" + xf.periodEnd.value + ".xml";
+    a.href = URL.createObjectURL(new Blob([buildXbrl(d)], { type: "application/xml" }));
+    a.download = "xbrl-" + (d.entity.trim().replace(/[^\w؀-ۿ-]+/g, "-").slice(0, 60) || "report") + "-" + d.period + "-" + d.periodEnd + ".xml";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
+  }
+  /* the lines a person types; a kept filing holds them all, so its file can be had again */
+  var LINES = [].filter.call(xf.elements, function (i) { return i.type === "number"; }).map(function (i) { return i.name; });
+  xf.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var full = valid(xf), v = xvalidate(true), d = draftOf(), t = lines(d);
+    if (!full) { toast("أكمل الحقول المعلّمة بالأحمر"); return; }
+    if (v.errs) { toast("صحّح الأخطاء قبل التوليد — " + ar(v.errs, "خطأ", "خطآن", "أخطاء", "خطأ واحد")); return; }
+    var now = makeReport({ entity: d.entity.trim(), crn: d.crn.trim(), legal: d.legal, period: d.period, periodEnd: d.periodEnd,
+      assets: t.assets, equity: t.eq, revenue: t.n("revenue"), profit: t.net, filedAt: new Date().toISOString(), lines: d });
+    /* the same company and the same year is the same filing, put right: not a second one */
+    var kept = wr(K.reports, reports().filter(function (x) { return x.crn !== now.crn || x.period !== now.period || x.periodEnd !== now.periodEnd; }).concat(now).slice(-200));
+    saveFile(d);
     // the XML downloads either way, the file is the deliverable, but nobody is told it
     // was filed away when it was not
-    if (kept) fire("reports");
-    toast(kept ? "تم توليد الملف وحفظ التقرير" : "نُزّل الملف، ولم يُحفظ التقرير. " + STORAGE_FULL);
+    if (kept) {
+      fire("reports");
+      clearTimeout(draftTimer); draftTimer = 0; d.filed = "1"; wr(K.draft, d);      // finished: the dashboard no longer asks for it
+    }
+    el("xbrl-next").hidden = false; glide(el("xbrl-next"), "center");
+    toast(kept ? "نزل الملف وحُفظ التقرير" : "نزل الملف، ولم يُحفظ التقرير. " + STORAGE_FULL);
   });
   function renderXbrlHistory() {
-    var reps = rd(K.reports, []); if (!Array.isArray(reps)) reps = [];
-    el("xbrl-rows").innerHTML = reps.slice().reverse().map(function (r) {
-      var profit = Number(r && r.profit) || 0;
-      return '<tr><td data-label="المنشأة">' + esc((r && r.entity) || "—") + '</td><td data-label="السجل">' + esc((r && r.crn) || (r && r.period) || "—") +
-        '</td><td data-label="النهاية">' + esc((r && r.periodEnd) || "—") + '</td><td data-label="الأصول">' + kwd(clamp(r && r.assets, 1e12)) +
-        '</td><td data-label="الإيرادات">' + kwd(clamp(r && r.revenue, 1e12)) + '</td><td data-label="صافي الربح" class="' + ["down", "", "up"][sgn(profit) + 1] +
-        '">' + signed(profit) + "</td></tr>";
-    }).join("");
+    var reps = reports();
+    el("xbrl-rows").innerHTML = reps.map(function (r, i) {
+      return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="السجل">' + esc(r.crn || r.period || "—") +
+        '</td><td data-label="النهاية">' + esc(r.periodEnd || "—") + '</td><td data-label="الأصول">' + kwd(r.assets) +
+        '</td><td data-label="الإيرادات">' + kwd(r.revenue) + '</td><td data-label="صافي الربح" class="' + ["down", "", "up"][sgn(r.profit) + 1] +
+        '">' + signed(r.profit) + '</td><td><div class="acts">' + (r.lines ? '<button class="btn sm" data-again="' + i + '">' + ic("download") + "تنزيل</button>" : "") +
+        '<button class="btn sm danger" data-drop-report="' + i + '" aria-label="حذف تقرير ' + esc(r.entity) + " " + esc(r.periodEnd) + '">حذف</button></div></td></tr>';
+    }).reverse().join("");
     el("xbrl-empty").style.display = reps.length ? "none" : "block";
   }
+  el("xbrl-rows").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var list = reports(), at = Number(b.dataset.again || b.dataset.dropReport), one = list[at]; if (!one) return;
+    if (b.dataset.again) { saveFile(Object.assign({}, one.lines, { entity: one.entity, crn: one.crn, period: one.period, periodEnd: one.periodEnd })); toast("نزل ملف " + dated(one.periodEnd)); return; }
+    list.splice(at, 1);
+    if (!wr(K.reports, list)) { toast(STORAGE_FULL); return; }
+    fire("reports");
+    toast("حُذف تقرير " + dated(one.periodEnd), "تراجع", function () {
+      var now = reports(); now.splice(at, 0, one);
+      if (!wr(K.reports, now)) { toast(STORAGE_FULL); return; }
+      fire("reports"); toast("رجع تقرير " + dated(one.periodEnd));
+    });
+  });
 
   /* ════════════════════ Delivery ════════════════════ */
   var delFilter = -1;
@@ -1587,14 +1682,23 @@
     list.forEach(function (o) { var n = Number(String(o.id).slice(4)); if (isFinite(n) && n > max) max = n; });
     return "ORD-" + String(max + 1).padStart(4, "0");
   }
+  /* the couriers to choose from, with the one an order already has even if he has left */
+  function named(cs, has) {
+    var l = cs.map(function (c) { return c.name; });
+    return has && l.indexOf(has) < 0 ? l.concat(has) : l;
+  }
   /* a courier is usually chosen after the order arrives, not while it is typed */
   function assign(o, cs) {
     if (o.status >= DELIVERED || !(cs.length || o.courier)) return "";
-    var names = cs.map(function (c) { return c.name; });
-    if (o.courier && names.indexOf(o.courier) < 0) names.push(o.courier);
     return '<label class="assign">المندوب <select data-assign="' + esc(o.id) + '"><option value="">بلا مندوب</option>' +
-      names.map(function (n) { return "<option" + (n === o.courier ? " selected" : "") + ' value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("") +
+      named(cs, o.courier).map(function (n) { return "<option" + (n === o.courier ? " selected" : "") + ' value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("") +
       "</select></label>";
+  }
+  /* when an order came in: «اليوم 14:05», «أمس 21:30», then its day */
+  function came(iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    var ago = Math.round((new Date(today()) - new Date(today(d))) / 864e5);
+    return ago === 0 || ago === 1 ? ["اليوم ", "أمس "][ago] + two(d.getHours()) + ":" + two(d.getMinutes()) : today(d);
   }
   function setOrder(id, change) {
     var list = orders(), o = list.filter(function (x) { return x.id === id; })[0]; if (!o) return false;
@@ -1609,8 +1713,7 @@
 
     var cs = couriers();
     var sel = el("del-courier"), keep = sel.value;
-    sel.innerHTML = '<option value="">بلا مندوب</option>' +
-      cs.map(function (c) { return '<option value="' + esc(c.name) + '">' + esc(c.name) + "</option>"; }).join("");
+    sel.innerHTML = '<option value="">بلا مندوب</option>' + named(cs, keep).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
     sel.value = keep;
     el("del-couriers").innerHTML = cs.length
       ? cs.map(function (c, i) {
@@ -1630,31 +1733,51 @@
       }).join("");
 
     var list = all.filter(function (o) { return delFilter < 0 || o.status === delFilter; });
-    var fact = function (icon, words) { return words ? '<span class="fact">' + ic(icon) + "<span>" + words + "</span></span>" : ""; };
+    var fact = function (icon, words) { return words ? '<span class="fact">' + icon + "<span>" + words + "</span></span>" : ""; };
     el("del-orders").innerHTML = list.slice().reverse().map(function (o) {
-      var idx = all.findIndex(function (x) { return x.id === o.id; });
-      var adv = o.status < DELIVERED
-        ? '<button class="btn sm primary" data-next="' + idx + '">' + ic("arrow") + STATUSES[o.status + 1] + "</button>" : "";
-      var can = o.status < DELIVERED
-        ? '<button class="btn sm danger" data-cancel="' + idx + '">إلغاء</button>' : "";
+      var on = o.status < DELIVERED, act = function (what, words, cls) {
+        return '<button class="btn sm' + (cls || "") + '" data-' + what + '="' + esc(o.id) + '">' + words + "</button>";
+      };
       return '<div class="order"><div class="who"><b>' + esc(o.customer) +
         ' <small>' + esc(o.id) + "</small></b>" +
-        "<span>" + fact("handset", '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") + fact("pin", esc(o.address)) + "</span>" +
-        (o.items || o.courier ? "<span>" + fact("bag", esc(o.items)) + fact("delivery", esc(o.courier)) + "</span>" : "") + "</div>" +
-        '<div class="amount">' + kwd(o.amount) + "</div>" + (o.status > DELIVERED ? '<span class="status off">' + STATUSES[o.status] + "</span>" : '<div class="at">' + STATUSES[o.status] + seg(o.status) + "</div>") + (adv ? '<div class="todo">' + adv + can + assign(o, cs) + "</div>" : "") + "</div>";
+        "<span>" + fact(ic("handset"), '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") + fact(ic("pin"), esc(o.address)) + "</span>" +
+        "<span>" + fact(ic("bag"), esc(o.items)) + fact(ic("clock"), came(o.createdAt)) + (on ? "" : fact(ic("delivery"), esc(o.courier))) + "</span></div>" +
+        '<div class="amount">' + kwd(o.amount) + "</div>" + (o.status > DELIVERED ? '<span class="status off">' + STATUSES[o.status] + "</span>" : '<div class="at">' + STATUSES[o.status] + seg(o.status) + "</div>") +
+        '<div class="todo">' + (on ? act("next", STEPS[o.status], " primary") : act("reopen", "أعد فتحه")) + (o.status > DELIVERED ? "" : act("fix", "تعديل")) +
+        (on ? act("cancel", "إلغاء", " danger") : act("drop", "حذف", " danger")) + assign(o, cs) + "</div></div>";
     }).join("");
     el("del-empty").style.display = list.length ? "none" : "block";
     el("del-empty").textContent = all.length ? "لا توجد طلبات بهذه الحالة." : "لا توجد طلبات بعد.";
   }
+  /* the form that takes an order is the one that corrects it: an address, an amount and a
+     trial order used to stay as they were typed, and an amount goes on into the filing */
+  var fixing = null, ORDER = ["customer", "phone", "address", "items", "amount", "courier"];
+  function fixOrder(o) {
+    var f = el("del-form"); f.reset(); fixing = o.id;
+    f.courier.innerHTML = '<option value="">بلا مندوب</option>' + named(couriers(), o.courier).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
+    ORDER.forEach(function (k) { f[k].value = o[k]; });
+    el("del-add-title").textContent = "تعديل طلب " + o.customer; el("del-save").textContent = "حفظ التعديل"; el("del-cancel").hidden = false;
+    el("del-add").open = true; show("del-add"); f.customer.focus({ preventScroll: true });
+  }
+  el("del-form").addEventListener("reset", function () {
+    fixing = null; el("del-add-title").textContent = "طلب جديد"; el("del-save").textContent = "إضافة الطلب"; el("del-cancel").hidden = true;
+  });
+  el("del-cancel").addEventListener("click", function () { el("del-add").open = false; show("del-log"); });
   el("del-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var f = e.target, list = orders();
+    var f = e.target, list = orders(), id = fixing;
     if (!valid(f)) return;
-    list.push({ id: nextId(list), customer: f.customer.value.trim().slice(0, 80),
-                phone: f.phone.value.replace(/[^0-9+ ]/g, "").slice(0, 15),
-                address: f.address.value.trim().slice(0, 160), items: f.items.value.trim().slice(0, 160),
-                amount: clamp(f.amount.value, 1e6), courier: f.courier.value, status: 0,
-                createdAt: new Date().toISOString() });
+    var said = { customer: f.customer.value.trim().slice(0, 80), phone: f.phone.value.replace(/[^0-9+ ]/g, "").slice(0, 15),
+                 address: f.address.value.trim().slice(0, 160), items: f.items.value.trim().slice(0, 160),
+                 amount: clamp(f.amount.value, 1e6), courier: f.courier.value };
+    if (id) {
+      var was = list.filter(function (x) { return x.id === id; })[0]; if (!was) { f.reset(); return; }
+      if (!setOrder(id, function (x) { ORDER.forEach(function (k) { x[k] = said[k]; }); })) return;
+      f.reset(); el("del-add").open = false; show("del-log");
+      toast("عُدّل طلب " + said.customer, "تراجع", function () { setOrder(id, function (x) { ORDER.forEach(function (k) { if (x[k] === said[k]) x[k] = was[k]; }); }); });
+      return;
+    }
+    said.id = nextId(list); said.status = 0; said.createdAt = new Date().toISOString(); list.push(said);
     if (!wr(K.orders, list)) { toast(STORAGE_FULL); return; }
     if (delFilter > 0) delFilter = -1;          // the new order must not land behind a filter
     f.reset(); fire("delivery"); toast("تمت إضافة الطلب", "عرض", function () { show("del-log"); });
@@ -1684,15 +1807,27 @@
     delFilter = Number(b.getAttribute("data-filter")); renderDelivery();
   });
   el("del-orders").addEventListener("click", function (e) {
-    var n = e.target.closest("button[data-next]"), c = e.target.closest("button[data-cancel]");
-    if (!n && !c) return;
-    var o = orders()[Number((n || c).getAttribute(n ? "data-next" : "data-cancel"))];
-    if (!o || o.status >= DELIVERED) return;
-    var was = o.status, to = n ? was + 1 : CANCELLED;
-    if (!setOrder(o.id, function (x) { x.status = to; })) return;
-    toast(n ? o.customer + ": " + STATUSES[to] : "أُلغي طلب " + o.customer, "تراجع", function () {
+    var b = e.target.closest("button"), d = b ? b.dataset : {}, id = d.next || d.fix || d.cancel || d.reopen || d.drop, list = orders();
+    var at = list.findIndex(function (x) { return x.id === id; }), o = list[at]; if (!o) return;
+    if (d.fix) { fixOrder(o); return; }
+    if (d.drop) {
+      list.splice(at, 1);
+      if (!wr(K.orders, list)) { toast(STORAGE_FULL); return; }
+      fire("delivery");
+      toast("حُذف طلب " + o.customer, "تراجع", function () {
+        var now = orders(); if (now.some(function (x) { return x.id === id; })) return;
+        now.splice(at, 0, o);
+        if (!wr(K.orders, now)) { toast(STORAGE_FULL); return; }
+        fire("delivery"); toast("رجع طلب " + o.customer);
+      });
+      return;
+    }
+    /* back from the end it is on the road again; back from cancelled it starts over */
+    var was = o.status, to = d.next ? was + 1 : d.cancel ? CANCELLED : was === DELIVERED ? DELIVERED - 1 : 0;
+    if ((d.next || d.cancel) && was >= DELIVERED || !setOrder(id, function (x) { x.status = to; })) return;
+    toast(d.cancel ? "أُلغي طلب " + o.customer : o.customer + ": " + STATUSES[to], "تراجع", function () {
       /* only the step just taken: an order moved on since is left alone */
-      setOrder(o.id, function (x) { if (x.status === to) x.status = was; });
+      setOrder(id, function (x) { if (x.status === to) x.status = was; });
     });
   });
   el("del-orders").addEventListener("change", function (e) {
@@ -1869,10 +2004,14 @@
     e.preventDefault();
     location.hash = a.getAttribute("href"); route();
     box = el(a.getAttribute("data-show")); form = box.querySelector("form");
-    if (!el("safi-cancel").hidden) el("safi-form").reset();       // a share being changed is not a new one
+    if (changing) el("safi-form").reset();       // what is being changed is not a new one
+    if (fixing) el("del-form").reset();
     if (form) box.open = true;
     show(box.id);
     if (form) form.querySelector("input").focus({ preventScroll: true });
+  });
+  [el("plus"), document.querySelector(".menu")].forEach(function (d, i, both) {
+    d.addEventListener("toggle", function () { if (d.open) both[1 - i].open = false; });
   });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
@@ -1928,7 +2067,7 @@
      There is no server, and this does not add one. Everything runs in the
      visitor's own browser against their own storage, which is what lets the
      site keep saying the records never leave the device. */
-  var API_VERSION = "1.1.0";
+  var API_VERSION = "1.2.0";
   var listeners = [];
 
   /* After every write that happened, whoever made it: the screens are drawn again, and
@@ -1976,7 +2115,7 @@
     if (existing.some(function (x) { return x.ticker === ticker; }))
       return fail("هذا الرمز مضاف بالفعل: " + ticker);
     return ok({ ticker: ticker, name: String(h.name || "").slice(0, 80),
-                qty: qty, cost: cost, price: price });
+                qty: qty, cost: cost, price: price, priced: day(h.priced) });
   }
 
   /* A date that survives a round trip. addOrder used to stamp every record
@@ -2015,8 +2154,10 @@
     function n(v) { v = Number(v); return isFinite(v) ? Math.max(-1e12, Math.min(v, 1e12)) : 0; }
     return { entity: String(r.entity).slice(0, 120), crn: String(r.crn || "").slice(0, 10),
              legal: String(r.legal || "").slice(0, 8), period: String(r.period || "").slice(0, 4),
-             periodEnd: String(r.periodEnd || "").slice(0, 10), assets: n(r.assets), equity: n(r.equity),
-             revenue: n(r.revenue), profit: n(r.profit), filedAt: isoOr(new Date().toISOString(), r.filedAt) };
+             periodEnd: day(r.periodEnd), assets: n(r.assets), equity: n(r.equity),
+             revenue: n(r.revenue), profit: n(r.profit), filedAt: isoOr(new Date().toISOString(), r.filedAt),
+             /* what was typed, line by line: with it the file can be written again */
+             lines: r.lines && typeof r.lines === "object" ? LINES.reduce(function (o, k) { o[k] = n(r.lines[k]); return o; }, {}) : null };
   }
 
   /* read through the same sieve as everything else: what is in storage can be written by hand */
@@ -2042,6 +2183,7 @@
     addHolding: function (h) {
       var list = holdings(), r = makeHolding(h, list);
       if (!r.ok) return r;
+      r.value.priced = r.value.priced || today();        // given now; a restored one keeps the day it had, or none
       list.push(r.value);
       return saveList(K.safi, list, "safi");
     },
@@ -2073,7 +2215,9 @@
     export: function () {
       return { version: API_VERSION, exportedAt: new Date().toISOString(),
                safi: holdings(), orders: orders(),
-               couriers: couriers(), reports: reports() };
+               couriers: couriers(), reports: reports(),
+               /* the filing as far as it has been typed: the longest form here, and a new phone began it again */
+               draft: JSON.stringify(draftOf()) === blank ? null : draftOf() };
     },
     import: function (data, opts) {
       // Replaces by default. Merging two sets of records without being told
@@ -2122,7 +2266,8 @@
         });
         lists.push([K.reports, rs.slice(-200)]);
       }
-      if (!lists.length) return fail("لا سجلات للنوخذة في هذه البيانات");
+      var typed = data.draft && typeof data.draft === "object" && (!merge || JSON.stringify(draftOf()) === blank) ? data.draft : null;
+      if (!lists.length && !typed) return fail("لا سجلات للنوخذة في هذه البيانات");
       // All of them or none. The shares used to be replaced before the orders were found
       // not to fit, so a restore that answered «failed» had already taken the old ones
       var was = lists.map(function (w) { return rd(w[0], null); });
@@ -2131,8 +2276,9 @@
         while (i--) { if (was[i] === null) localStorage.removeItem(lists[i][0]); else wr(lists[i][0], was[i]); }
         return fail(STORAGE_FULL);
       }
+      if (typed) { putDraft(typed); saveDraft(); }
       fire("all");
-      return ok({ added: added, skipped: skipped });
+      return ok({ added: added, skipped: skipped, draft: !!typed });
     },
     clear: function (unit) {
       var map = { safi: K.safi, delivery: K.orders,
@@ -2177,8 +2323,8 @@
         toast("هذا الملف ليس نسخة من النوخذة"); return;
       }
       var r = window.Nokhatha.import(data, { merge: true });
-      toast(!r.ok ? r.error : r.value.added
-        ? "أُضيف " + ar(r.value.added, "سجل", "سجلان", "سجلات", "سجل واحد")
+      toast(!r.ok ? r.error : r.value.added || r.value.draft
+        ? "أُضيف " + [r.value.added ? ar(r.value.added, "سجل", "سجلان", "سجلات", "سجل واحد") : "", r.value.draft ? "مسودة الميزانية" : ""].filter(Boolean).join(" و")
         : "كل ما في النسخة موجود عندك");
     };
     rd_.readAsText(file);

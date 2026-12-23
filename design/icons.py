@@ -122,6 +122,7 @@ ICONS = {
     "sliders": path("M4 7.5h8.2") + ring(14.8, 7.5, 2.6) + path("M17.4 7.5H20") + path("M4 16.5h2.6") + ring(9.2, 16.5, 2.6) + path("M11.8 16.5H20"),
     "plus": path("M12 5v14") + path("M5 12h14"),
     "check": path("M4.5 12.8l5 5L19.5 7"),
+    "clock": ring(12, 12, 9) + path("M12 6.8V12l3.6 2.1"),
     "download": path("M12 4v11.5") + path("M7 10.6l5 5 5-5") + TRAY,
     "upload": path("M12 15.5V4") + path("M7 9l5-5 5 5") + TRAY,
     "print": path("M7 8V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v3")

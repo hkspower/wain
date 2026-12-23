@@ -245,7 +245,7 @@ APP = """
     /* ── words ── */
     h2.title { font-size: var(--t-title); margin: 0 0 20px; }
     /* a screen's name, in both languages */
-    h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
+    h2.title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     /* a line of about seventy letters: across the whole page it was twice that */
     .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
@@ -323,6 +323,7 @@ APP = """
       .cards td, .cards td:first-child, .cards td:last-child { border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
+      .cards td:has(> .acts) { grid-column: 1 / -1; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
     }
 
@@ -440,7 +441,6 @@ APP = """
     /* a card of records: its name and what they come to, then a row for each */
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
     .rows ul { margin: 0; padding: 0; list-style: none; }
-    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
     .rows li + li, .rows .count + ul { border-top: 1px solid var(--rule); }
     .rows .v { font-weight: 700; }
     .rows small { color: var(--muted); font-size: var(--t-small); }
