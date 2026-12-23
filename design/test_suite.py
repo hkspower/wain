@@ -2863,7 +2863,7 @@ def alignment_checks(br):
     ROWS = """() => { const g = document.createRange(), out = [], start = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, x = -1e9;
         while ((n = w.nextNode())) { if (!n.data.trim() || !n.parentElement.checkVisibility()) continue; g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width) x = Math.max(x, r.right); } return x; };
       const room = parseFloat(getComputedStyle(document.querySelector('.card, .sum')).getPropertyValue('--in')) + 1.5;
-      document.querySelectorAll('.svc, .work, .stat, .other a, .cells li, .fleet .card, .soc, .order, .flow, .rows, .fig, .stat b, .stat span').forEach(e => { if (!e.checkVisibility()) return;
+      document.querySelectorAll('.svc, .work:not(:only-child), .stat, .other a, .cells li, .fleet .card, .soc, .order, .flow, .rows, .fig, .stat b, .stat span').forEach(e => { if (!e.checkVisibility()) return;
         const box = e.closest('.stat') || e, cell = e.matches('.cells li'), x = start(e); if (x < 0) return;
         const off = Math.round(box.getBoundingClientRect().right - x - room + (cell ? 1.5 : 0)); out.push([(e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 14), off]); });
       return out; }"""
@@ -3219,17 +3219,17 @@ def order_checks(br):
         AT = "[...document.querySelectorAll('#order .chip, #order .send')].map(e => Math.round(e.getBoundingClientRect().top + scrollY)).join()"
         if w >= 360 and p.evaluate("document.querySelector('#order .send').getBoundingClientRect().bottom > innerHeight"): low.append(f"{w}x{h}")
         was = p.evaluate(AT); first = text(p)
-        for i in range(7):
+        for i in range(8):
             p.locator("#order .chip").nth(i).click()
             if p.evaluate(AT) != was: slid.append(f"{w}px at choice {i + 1}")
         fit = p.evaluate("[document.querySelector('.say p').offsetHeight <= document.querySelector('.say').clientHeight, parseFloat(getComputedStyle(document.querySelector('.say p')).fontSize)]")
         if not fit[0] or fit[1] < 16: small.append(f"{w}px {fit}")
-        for i in range(7): p.locator("#order .chip").nth(i).click()
+        for i in range(8): p.locator("#order .chip").nth(i).click()
         if text(p) != first or not p.is_visible("#order .tip"): slid.append(f"{w}px does not come back")
         c.close()
     check(S, "the order's button is on the first screen of a phone", not low, ", ".join(low))
     check(S, "nothing under the sentence moves as it grows, and it empties again", not slid, " | ".join(slid[:4]))
-    check(S, "all seven choices fit in the sentence, at a size that reads", not small, " | ".join(small))
+    check(S, "all eight choices fit in the sentence, at a size that reads", not small, " | ".join(small))
 
     c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW")
     p = c.new_page(); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
@@ -4059,7 +4059,7 @@ def ux_checks(br):
     said, cards = p.evaluate("() => [document.querySelector('#own .sub').textContent, document.querySelectorAll('#own .work').length]")
     check(S, "the number of businesses said is the number shown", "أربعة" in said and cards == 4, f"{said!r} · {cards}")
     check(S, "nothing is chosen for the visitor", p.locator(".chip[aria-pressed=true]").count() == 0
-          and p.locator(".chip").count() == 7 and "موقع" not in unquote(p.get_attribute("#order .send", "href")).replace("موقعكم", ""), unquote(p.get_attribute("#order .send", "href")))
+          and p.locator(".chip").count() == 8 and "موقع" not in unquote(p.get_attribute("#order .send", "href")).replace("موقعكم", ""), unquote(p.get_attribute("#order .send", "href")))
     broken = p.eval_on_selector_all("#services h3", """n => n.filter(e => { const g = document.createRange(); g.selectNodeContents(e);
       return new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 2; }).map(e => e.textContent)""")
     check(S, "on a phone a service's name takes two lines at most", not broken, str(broken))
@@ -4164,21 +4164,26 @@ def design_checks(br):
     padding», «improve text style», «use modern layout»)."""
     S = "design"
     LOOK = r"""() => {
-      const out = {lines: [], cards: [], faces: [], signs: [], tables: [], open: [], icons: 0, held: 0, black: 0, moves: 0, lists: 0, grids: 0};
+      const out = {lines: [], cards: [], firm: [], faces: [], signs: [], tables: [], open: [], icons: 0, held: 0, used: 0, black: 0, moves: 0, lists: 0, grids: 0};
       const seen = e => e.checkVisibility() && e.getBoundingClientRect().width > 0;
       const css = (e, p) => getComputedStyle(e)[p], name = e => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || e.id).split(' ')[0];
       // the bar's mark, the gate's and the menu's three lines are drawn heavier on purpose
       document.querySelectorAll('svg.ic').forEach(e => { if (!seen(e) || e.closest('.brand, .menu summary, .gate .ico')) return;
         const px = parseFloat(css(e, 'strokeWidth')) * e.getBoundingClientRect().width / 24; out.icons++;
         if (Math.abs(px - 1.75) > .04) out.lines.push(name(e.parentElement) + ' ' + px.toFixed(2)); });
-      const wide = innerWidth > 900, line = 'rgb(' + [1, 3, 5].map(i => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--border').trim().slice(i, i + 2), 16)).join(', ') + ')';
+      const wide = innerWidth > 900, tone = t => 'rgb(' + [1, 3, 5].map(i => parseInt(getComputedStyle(document.documentElement).getPropertyValue(t).trim().slice(i, i + 2), 16)).join(', ') + ')', line = tone('--rule');
       // the width as it is asked for: this browser rounds 1.5px down to what it can draw
       const shape = e => [css(e, 'borderTopLeftRadius'), parseFloat(css(e, 'borderTopWidth')) ? getComputedStyle(e).getPropertyValue('--line').trim() : 'none', css(e, 'borderTopColor')].join(' ');
       document.querySelectorAll('.card:not(.term, .offer), .adder, .part, .order, .soc, .rows, .start, .flow, .fig, .verdict, ' + (wide ? '.table-wrap' : '.table-wrap:not(.cards), .cards tbody tr')).forEach(e => { if (!seen(e)) return; out.held++;
-        if (shape(e) !== '20px 1.5px ' + line) out.cards.push(name(e) + ' ' + shape(e)); });
+        // a picture has no line round it: the hairline is drawn over it
+        const over = e.matches('.svc, .work, .other .card, .shot') && getComputedStyle(e, '::after');
+        if (over ? css(e, 'borderTopWidth') !== '0px' || [over.position, over.borderTopWidth, over.borderTopLeftRadius].join() !== 'absolute,1px,20px' : shape(e) !== '20px 1px ' + line) out.cards.push(name(e) + ' ' + shape(e)); });
+      // what is pressed or filled in has the firmer line, or it is lost in the card that holds it
+      document.querySelectorAll('.btn, .chip, .status, .pill, input:not([type=checkbox], [readonly]), select').forEach(e => { if (!seen(e) || e.closest('header, .also')) return; out.used++;
+        if (getComputedStyle(e).getPropertyValue('--line').trim() !== '1.5px' || css(e, 'borderTopColor') === line) out.firm.push(name(e) + ' ' + css(e, 'borderTopColor')); });
       // and the logo's black, for the order and for the figure a screen is for
       document.querySelectorAll('.term, .sum').forEach(e => { if (!seen(e)) return; out.black++;
-        if (shape(e) !== '28px 1.5px rgb(0, 0, 0)' || css(e, 'backgroundColor') !== 'rgb(0, 0, 0)') out.cards.push(name(e) + ' ' + shape(e)); });
+        if (shape(e) !== '28px 1px rgb(0, 0, 0)' || css(e, 'backgroundColor') !== 'rgb(0, 0, 0)') out.cards.push(name(e) + ' ' + shape(e)); });
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
       while (n = walk.nextNode()) { const e = n.parentElement; if (!n.data.trim() || e.closest('script, style, code, pre') || !seen(e)) continue;
         if (!/^"?Alexandria/.test(css(e, 'fontFamily'))) out.faces.push(n.data.trim().slice(0, 20));
@@ -4205,7 +4210,7 @@ def design_checks(br):
       localStorage.setItem('nokhatha-session-v1', JSON.stringify({email: 'a@example.com', exp: Date.now() + 3600000}));"""
     # signed in, except on the two screens that only a stranger is shown
     stranger = "if (/#.(register|login)$/.test(location.hash)) localStorage.removeItem('nokhatha-session-v1');"
-    found, total = {k: [] for k in ("lines", "cards", "faces", "signs", "tables", "open")}, dict.fromkeys(("icons", "held", "black", "moves", "lists", "grids"), 0)
+    found, total = {k: [] for k in ("lines", "cards", "firm", "faces", "signs", "tables", "open")}, dict.fromkeys(("icons", "held", "used", "black", "moves", "lists", "grids"), 0)
     urls = ["index.html", quote(SERVICES[2]) + "/", "nokhatha.html#/", *(f"nokhatha.html#/{x}" for x in ("register", "login", "pricing", "dashboard")),
             *(f"nizam.html#/{x}" for x in ("position", "safi", "xbrl", "delivery", "social")), "coming-soon.html", "admin.html"]
     for w in (390, 900, 1280):
@@ -4227,6 +4232,7 @@ def design_checks(br):
                 check(S, f"{w}px: the console's tick boxes are big enough to tick", len(boxes) >= 1 and min(boxes) >= 20, str(boxes))
         c.close()
     check(S, "an icon's line is 1.75px on the screen whatever its size", total["icons"] > 150 and not found["lines"], f'{total["icons"]} icons; ' + " | ".join(found["lines"][:4]))
+    check(S, "what is pressed or filled in has a firmer line than the card that holds it", total["used"] > 200 and not found["firm"], f'{total["used"]} buttons and fields; ' + " | ".join(found["firm"][:4]))
     check(S, "every card has the same corner and the same line, white or black", total["held"] > 150 and total["black"] > 20 and not found["cards"], f'{total["held"]} white, {total["black"]} black; ' + " | ".join(found["cards"][:4]))
     check(S, "the words are in one face, and the code face is for code", not found["faces"], " | ".join(found["faces"][:5]))
     check(S, "a gain and a loss are written one way on every screen", total["moves"] >= 16 and not found["signs"], f'{total["moves"]} figures; ' + " | ".join(found["signs"][:5]))

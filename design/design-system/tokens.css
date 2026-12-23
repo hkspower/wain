@@ -15,6 +15,7 @@
       /* on white: words, and the lines from a hairline to the edge of a field */
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      --over: rgba(26, 48, 76, .14);      /* --rule again, for over a picture: on white the two are one colour */
       /* on black: solid colours, never white at an alpha, so every contrast figure is a real one */
       --on-black: #ffffff; --on-black-soft: #b8bbc0;
       /* a gain and a loss, right and wrong, and nothing else */

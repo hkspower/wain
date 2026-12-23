@@ -72,6 +72,7 @@
       --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a;
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      --over: rgba(26, 48, 76, .14);
       --on-black: #ffffff; --on-black-soft: #b8bbc0;
       --good: #02783d; --danger: #ce1925;
       --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
@@ -114,8 +115,8 @@
     nav.site a, nav.tabs button, .btn, .status, input:not([type="checkbox"]), select, .check, pre, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a, .sum, #toast, .ico, .covers img, .plus summary { --round: 14px; border-radius: var(--round); }
     nav.site a, nav.tabs button, .btn, .status, input:not([type="checkbox"]), select, .check, pre, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a, .sum { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, nav.tabs button, .btn, .status { --round: 999px; }
-    .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a { --round: 20px; }
-    .sum { --round: 28px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+    .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a { --round: 20px; --line: 1px; --edge: var(--rule); }
+    .sum { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
     .ico, .covers img, .plus summary { --round: 50%; }
     /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
@@ -222,11 +223,10 @@
       .cards thead { display: none; }
       .cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
       .cards td { font-variant-numeric: normal; }
-      .cards tr { --line: 1.5px; --fill: var(--bg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--in); }
+      .cards tr { --line: 1px; --fill: var(--bg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--in); }
       .cards td, .cards td:first-child, .cards td:last-child { border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
-      .cards td:has(> .acts) { grid-column: 1 / -1; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
     }
     .check { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
@@ -1102,12 +1102,12 @@
       if (e.target.getAttribute("aria-invalid")) mark(e.target, e.target.validity.valid ? "" : say(e.target));
     });
     f.addEventListener("reset", function () { [].forEach.call(f.elements, function (i) { if (i.name) mark(i, ""); }); });
-    /* An Arabic keyboard writes ٥ where the page writes 5. A field for figures threw it away,
+    /* An Arabic keyboard writes its own digits where the page writes 5. A field for figures threw it away,
        and a phone number typed that way was refused as «not digits». It goes in as a 5 */
     f.addEventListener("beforeinput", function (e) {
-      if (!e.data || !/[٠-٩۰-۹٫]/.test(e.data) || !e.target.matches('[type="number"], [inputmode]')) return;
+      if (!e.data || !/[\u0660-\u0669\u06f0-\u06f9\u066b]/.test(e.data) || !e.target.matches('[type="number"], [inputmode]')) return;
       e.preventDefault();
-      document.execCommand("insertText", false, e.data.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; }).replace(/٫/g, "."));
+      document.execCommand("insertText", false, e.data.replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[\u06f0-\u06f9]/g, function (d) { return d.charCodeAt(0) - 1776; }).replace(/\u066b/g, "."));
     });
     /* and a phone number is kept as its digits: with the spaces it came with, its last ones
        were out of sight in the field */

@@ -98,6 +98,14 @@
       "@type": "Answer",
       "text": "نعم، نصمم النسختين بحيث تكونان متوازنتين بصرياً وليست ترجمة مقلوبة."
      }
+    },
+    {
+     "@type": "Question",
+     "name": "كم السعر؟",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "السعر يعتمد على ما تحتاجه: شعار وحده، أو هوية كاملة بتطبيقاتها. أرسل لنا تفاصيل نشاطك ونرجع لك بعرض واضح."
+     }
     }
    ]
   }
@@ -116,6 +124,7 @@
       
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      --over: rgba(26, 48, 76, .14);      
       
       --on-black: #ffffff; --on-black-soft: #b8bbc0;
       
@@ -165,8 +174,10 @@
     nav.site a, .btn, .base .top, .card, .term, .tile { --round: 14px; border-radius: var(--round); }
     nav.site a, .btn, .base .top, .card, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn, .base .top { --round: 999px; }
-    .card { --round: 20px; }
-    .term { --round: 28px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+    .card { --round: 20px; --line: 1px; --edge: var(--rule); }
+    .other .card, .shot { --line: 0px; --edge: var(--over); position: relative; }
+    .other .card::after, .shot::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
+    .term { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
     .tile { --round: 50%; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
     .btn.primary { --edge: var(--amber); --fill: var(--amber); color: var(--black); }
@@ -330,9 +341,6 @@
     }
     :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
-    @media (max-width: 1000px) {
-      .lead.wide { display: none; }
-    }
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
@@ -340,14 +348,15 @@
       html.scrolled .brand .logo { width: 128px; }
       .menu { display: block; }
       .bar-actions { gap: 0; }
-      .bar-actions > .btn { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
-      html.ordering .bar-actions > .btn { opacity: 0; visibility: hidden; }
-      html:not(.scrolled) .bar-actions > .btn { display: none; }
+      .bar-actions > .primary { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
+      html.ordering .bar-actions > .primary { opacity: 0; visibility: hidden; }
+      html:not(.scrolled) .bar-actions > .primary { display: none; }
       html:has(.menu[open]) { overflow: hidden; }
       .mast-space { height: calc(78px + var(--top)); }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
-      .hero { padding-top: 32px; }
+      .hero { padding-top: 24px; }
+      .hero .lead { margin-top: 8px; }
       .send { font-size: var(--t-lead); }
       .fbrand .logo { width: 192px; }
       .fmap { border-top: 1px solid var(--ord-4); }
@@ -379,7 +388,8 @@
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) {
-      .bar-actions .lang { display: none; }
+      .bar-actions .lang { padding-inline: 8px; min-width: 44px; }
+      html.scrolled .bar-actions .lang { display: none; }
     }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
     .skip:focus { top: 8px; }
@@ -448,7 +458,7 @@
   })();
 </script>
 </head>
-<body id="top">
+<body id="top" data-ar="مرحبا، أبي أعرف أكثر عن تصميم شعار وهوية لنشاطي" data-en="Hello, I would like to know more about a logo and identity for my business">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -491,7 +501,7 @@
     <div class="inner duo">
       <div>
         <ol class="crumbs">
-          <li><a href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a></li>
+          <li><a href="/"><span class="ar-only">المهلب كود</span><span class="en-only" lang="en">Almuhallab Code</span></a></li>
           <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
           <li aria-current="page"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></li>
         </ol>
@@ -520,6 +530,7 @@
         <li><h3><span class="ar-only">مطبوعات</span><span class="en-only" lang="en">Collateral</span></h3><p><span class="ar-only">كرت شخصي، ترويسة، توقيع إيميل، وقوالب سوشيال ميديا جاهزة.</span><span class="en-only" lang="en">Business card, letterhead, email signature and ready social templates.</span></p></li>
       </ul>
     </section>
+
 
     <section class="block" id="how">
       <h2 class="section"><span class="ar-only">أربع مراحل واضحة</span><span class="en-only" lang="en">Four clear stages</span></h2>
@@ -550,6 +561,10 @@
         <details class="drop">
           <summary><h3><span class="ar-only">تصممون الهوية بالعربي والإنجليزي؟</span><span class="en-only" lang="en">Do you design in both Arabic and English?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body"><p><span class="ar-only">نعم، نصمم النسختين بحيث تكونان متوازنتين بصرياً وليست ترجمة مقلوبة.</span><span class="en-only" lang="en">Yes, both versions are designed to sit in visual balance — not one flipped translation of the other.</span></p></div>
+        </details>
+        <details class="drop">
+          <summary><h3><span class="ar-only">كم السعر؟</span><span class="en-only" lang="en">How much does it cost?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body"><p><span class="ar-only">السعر يعتمد على ما تحتاجه: شعار وحده، أو هوية كاملة بتطبيقاتها. أرسل لنا تفاصيل نشاطك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Pricing depends on what you need: a logo alone, or a full identity with everything it goes on. Tell us about your business and we will come back with a clear quote.</span></p></div>
         </details>
       </div>
     </section>
@@ -597,7 +612,7 @@
       <div class="card term">
         <div>
           <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg><span class="ar-only">تبي هوية تشبهك؟</span><span class="en-only" lang="en">Want an identity that fits?</span>&#8288;<i class="cur"></i></h2>
-          <p class="tip"><span class="ar-only">ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
+          <p class="tip"><span class="ar-only">أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
         </div>
         <div>
           <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
@@ -624,7 +639,8 @@
           <a href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></a>
           <a href="/#svc-software"><span class="ar-only">برمجيات مخصّصة</span><span class="en-only" lang="en">Custom software</span></a>
           <a href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><span class="ar-only">حلول الذكاء الاصطناعي</span><span class="en-only" lang="en">AI solutions</span></a>
-          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="ar-only">تصميم UI/UX</span><span class="en-only" lang="en">UI/UX design</span></a>
+          <a href="/#svc-design"><span class="ar-only">التصميم والشعارات</span><span class="en-only" lang="en">Design and logos</span></a>
+          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="ar-only">شعار وهوية</span><span class="en-only" lang="en">Logo and identity</span></a>
           <a href="/#svc-cloud"><span class="ar-only">الحلول السحابية</span><span class="en-only" lang="en">Cloud solutions</span></a>
           <a href="/#svc-games"><span class="ar-only">تطوير الألعاب</span><span class="en-only" lang="en">Game development</span></a>
         </nav>
@@ -649,8 +665,11 @@
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");
     var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null;
     try { saved = localStorage.getItem(key); } catch (e) {}
+    /* the message that opens in WhatsApp is in the language the page is read in */
+    var ways = document.querySelectorAll('a[href^="https://wa.me/"]');
     function speak(l) {
       root.setAttribute("data-lang", l); root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr";
+      ways.forEach(function (a) { a.href = "https://wa.me/96565894110?text=" + encodeURIComponent(document.body.dataset[l]); });
       swaps.forEach(function (b) {
         var full = b.closest(".menu");
         b.textContent = l === "ar" ? (full ? "English" : "EN") : (full ? "العربية" : "AR");

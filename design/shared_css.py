@@ -57,6 +57,7 @@ SCALE = """
       /* on white: words, and the lines from a hairline to the edge of a field */
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      --over: rgba(26, 48, 76, .14);      /* --rule again, for over a picture: on white the two are one colour */
       /* on black: solid colours, never white at an alpha, so every contrast figure is a real one */
       --on-black: #ffffff; --on-black-soft: #b8bbc0;
       /* a gain and a loss, right and wrong, and nothing else */
@@ -128,8 +129,12 @@ SHAPES = """
     /* Design B, «اطلب» (chosen by the owner, 2026-12-22). What is pressed is a pill, what is
        filled in is a field with soft corners, what belongs together stands in a card, and a
        disc carries an icon, a letter or a number. The order, and the one figure a screen is
-       for, stand on black, because the logo does. Every edge is 1.5px: black round what is
-       pressed, a mid grey round what is filled in, the clear grey of --border round a card.
+       for, stand on black, because the logo does.
+       An edge says what its thing is for (the owner's request, 2026-12-23, «improve borders»;
+       a card, the button on it and the field in it all wore one grey line, and none stood
+       out). What only holds has a hairline, the same one that parts its rows. What is pressed
+       or filled in has a line half as thick again, and darker. A picture has none round it:
+       the hairline is drawn over it, so a dark cover has no pale halo.
        A shape asks for what it wants through these variables, and never declares a border, a
        background or a radius of its own */
     nav.site a, nav.tabs button, .btn, .chip, .callfab, .base .top, .pill, .status, .plan-badge,
@@ -144,8 +149,10 @@ SHAPES = """
       --line: 1.5px; --edge: var(--border); --fill: var(--bg);
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, nav.tabs button, .btn, .chip, .callfab, .base .top, .pill, .status, .plan-badge { --round: 999px; }
-    .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .fig, .verdict, .quick a { --round: 20px; }
-    .term, .sum { --round: 28px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+    .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .fig, .verdict, .quick a, .gate form { --round: 20px; --line: 1px; --edge: var(--rule); }
+    .svc, .work, .other .card, .shot { --line: 0px; --edge: var(--over); position: relative; }
+    .svc::after, .work::after, .other .card::after, .shot::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
+    .term, .sum { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
     .tile, .ico, .avatar, .covers img, .plus summary { --round: 50%; }
 """
 
@@ -319,11 +326,11 @@ APP = """
       .cards thead { display: none; }
       .cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
       .cards td { font-variant-numeric: normal; }
-      .cards tr { --line: 1.5px; --fill: var(--bg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--in); }
+      .cards tr { --line: 1px; --fill: var(--bg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--in); }
       .cards td, .cards td:first-child, .cards td:last-child { border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
-      .cards td:has(> .acts) { grid-column: 1 / -1; }
+      .cards td:has(> .acts, > .rowacts) { grid-column: 1 / -1; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
     }
 

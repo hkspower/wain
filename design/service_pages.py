@@ -27,17 +27,26 @@ BASE = "https://www.almuhallab-code.com"
 WORDS = json.loads((ROOT / "design" / "service_pages.json").read_text(encoding="utf-8"))
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
 TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc-design"}
-# the footer's seven, in the first page's order: four have a page of their own, and the rest open there
+# the footer's list, in the first page's order: four have a page of their own, and the rest open there
 PAGE = {q["key"]: f'/{quote(q["slug"])}/' for q in WORDS}
 SERVED = [(PAGE["web"], ["تطوير المواقع", "Websites"]), (PAGE["mobile"], ["تطبيقات الجوال", "Mobile apps"]),
           ("/#svc-software", ["برمجيات مخصّصة", "Custom software"]), (PAGE["ai"], ["حلول الذكاء الاصطناعي", "AI solutions"]),
-          (PAGE["design"], ["تصميم UI/UX", "UI/UX design"]), ("/#svc-cloud", ["الحلول السحابية", "Cloud solutions"]),
+          ("/#svc-design", ["التصميم والشعارات", "Design and logos"]), (PAGE["design"], ["شعار وهوية", "Logo and identity"]), ("/#svc-cloud", ["الحلول السحابية", "Cloud solutions"]),
           ("/#svc-games", ["تطوير الألعاب", "Game development"])]
+
+# what the company built for itself, shown on the page of the service it proves: the first page's own cards
+WORK = {"sporta": ("سبورتا", "Sporta", "A sportswear shop in Kuwait that delivers within 24 hours."),
+        "wain": ("وين", "Wain", "The best places in Kuwait: food, coffee, beaches and markets."),
+        "q-arena": ("Q Arena", "Q Arena", "A group quiz game for phones.")}
+PROOF = {"web": (("sporta", "wain"), ["مشروعان نملكهما ونديرهما بأنفسنا.", "Two projects we own and run ourselves."]),
+         "mobile": (("q-arena",), ["مشروع نملكه ونديره بأنفسنا.", "A project we own and run ourselves."])}
+AGENT = re.search(r'AGENT_URL = "([^"]+)"', HOME)[1]
 
 OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    @media (max-width: 640px) { .bar-actions .lang { display: none; } }
+    /* on a phone the order button takes its place once the page has moved */
+    @media (max-width: 640px) { .bar-actions .lang { padding-inline: 8px; min-width: 44px; } html.scrolled .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
@@ -78,6 +87,13 @@ OWN = """
     @media (max-width: 640px) { .other a:first-child { grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
     @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other .scene { height: 150px; } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
+    /* a project alone: its picture beside its words */
+    @media (min-width: 641px) {
+      .work:only-child { grid-column: 1 / -1; grid-template: 1fr 1fr / 1fr 1fr auto; padding: 0; }
+      .work:only-child img { grid-area: 1 / 1 / 3 / 2; margin: 0; }
+      .work:only-child h3, .work:only-child .dom { align-self: end; }
+      .work:only-child p { grid-column: 2 / -1; }
+    }
     /* a conversation, as the agent would have it */
     .chat { margin: 0; padding: var(--in); display: flex; flex-direction: column; gap: 8px; }
     .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; line-height: var(--lh-head); }
@@ -128,6 +144,25 @@ def section(head, inner, sid="", cls="block"):
     lead = f'\n      <p class="sub">{two(head["lead"])}</p>' if "lead" in head else ""
     return (f'    <section class="{cls}"{f" id={chr(34)}{sid}{chr(34)}" if sid else ""}>\n      '
             f'<h2 class="section">{two(head["title"], title)}</h2>{lead}\n{inner}\n    </section>\n')
+
+
+def proof(p):
+    """What can be seen for oneself: the projects a service built, or the assistant that answers here."""
+    if p["key"] == "ai":
+        return section({"title": ["جرّب واحداً بنفسك", "Try one yourself"], "lead": ["البحار، مساعدنا الصوتي، يرد على زوار المهلب كود.", "Al-Bahhar, our voice assistant, answers Almuhallab Code's visitors in Arabic."]},
+                       f'''      <div class="asks"><a class="btn ink" href="{AGENT}" target="_blank" rel="noopener">{ic("mic")} {two(["كلّم البحار، في نافذة جديدة", "Talk to him, in a new tab"])}</a></div>''')
+    if p["key"] not in PROOF:
+        return ""
+    keys, lead = PROOF[p["key"]]
+    cards = []
+    for key in keys:
+        card = re.search(rf'<a class="card work"[^>]*><img src="work/{key}\.webp".*?</a>', HOME, re.S)[0]
+        name, en, what = WORK[key]
+        says = re.search(r"<p>(.*?)</p>", card)[1]
+        assert f"<h3>{name}</h3>" in card, f"{name} is not what the first page calls {key}"
+        cards.append("        " + card.replace('src="work/', 'src="/work/').replace(f"<p>{says}</p>", f"<p>{two([says, what])}</p>")
+                     .replace(f"<h3>{name}</h3>", f"<h3>{two([name, en]) if name != en else name}</h3>"))
+    return section({"title": ["من أعمالنا", "Our own work"], "lead": lead}, '      <div class="works">\n' + "\n".join(cards) + "\n      </div>")
 
 
 def body(p):
@@ -194,7 +229,7 @@ def body(p):
     <div class="inner duo">
       <div>
         <ol class="crumbs">
-          <li><a href="/">{two(["الرئيسية", "Home"])}</a></li>
+          <li><a href="/">{two(["المهلب كود", "Almuhallab Code"])}</a></li>
           <li><a href="/#services">{two(["الخدمات", "Services"])}</a></li>
           <li aria-current="page">{two(p["crumb"])}</li>
         </ol>
@@ -208,6 +243,7 @@ def body(p):
   </section>
   <main id="main">
 {section(p["what"], f'      <ul class="card cells">{chr(10)}{feats}{chr(10)}      </ul>')}
+{proof(p)}
 {section(p["how"], f'      <ol class="card steps">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
     <section class="block asked">
       <h2 class="section">{two(p["faq"]["title"], title)}</h2>
@@ -261,8 +297,11 @@ SCRIPT = """
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");
     var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null;
     try { saved = localStorage.getItem(key); } catch (e) {}
+    /* the message that opens in WhatsApp is in the language the page is read in */
+    var ways = document.querySelectorAll('a[href^="https://wa.me/"]');
     function speak(l) {
       root.setAttribute("data-lang", l); root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr";
+      ways.forEach(function (a) { a.href = "https://wa.me/96565894110?text=" + encodeURIComponent(document.body.dataset[l]); });
       swaps.forEach(function (b) {
         var full = b.closest(".menu");
         b.textContent = l === "ar" ? (full ? "English" : "EN") : (full ? "العربية" : "AR");
@@ -414,7 +453,7 @@ def page(p):
   </style>
 {upgrade}
 </head>
-<body id="top">
+<body id="top" data-ar="{esc(p["ask"])}" data-en="{esc(p["ask_en"])}">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     {sprite}
   </svg>

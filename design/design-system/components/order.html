@@ -11,8 +11,8 @@
     nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term, .tile { --round: 14px; border-radius: var(--round); }
 nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
 nav.site a, .btn, .chip, .callfab, .base .top, .status { --round: 999px; }
-.card, .order { --round: 20px; }
-.term { --round: 28px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+.card, .order { --round: 20px; --line: 1px; --edge: var(--rule); }
+.term { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
 /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
 .btn.primary { --edge: var(--amber); --fill: var(--amber); color: var(--black); }
@@ -76,13 +76,10 @@ header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); co
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
        underneath the masthead. */
     :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
-.bar-actions > .btn { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
-html.ordering .bar-actions > .btn { opacity: 0; visibility: hidden; }
-/* beside the full logo there is no room for it: on a short phone it stood on the letters */
-      html:not(.scrolled) .bar-actions > .btn { display: none; }
 .send { font-size: var(--t-lead); }
 :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
 .bar-actions .btn { padding-inline: 16px; }
+.say { min-height: 4em; }
 .send { font-size: var(--t-body); }</style>
 </head>
 <body>

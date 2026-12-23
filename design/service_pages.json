@@ -40,6 +40,7 @@
    ]
   ],
   "ask": "مرحبا، أبي أعرف أكثر عن تصميم موقع لنشاطي",
+  "ask_en": "Hello, I would like to know more about a website for my business",
   "ask_label": [
    "اطلب عرض على واتساب",
    "Ask on WhatsApp"
@@ -218,7 +219,7 @@
       "How much does it cost?"
      ],
      [
-      "السعر يعتمد على عدد الصفحات والمزايا المطلوبة. ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+      "السعر يعتمد على عدد الصفحات والمزايا المطلوبة. أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
       "Pricing depends on the number of pages and the features required. Send us your project details and we will come back with a clear quote."
      ]
     ]
@@ -230,7 +231,7 @@
     "Ready for a site that fits you?"
    ],
    "lead": [
-    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
     "Send us your project details and we will come back with a clear quote."
    ]
   }
@@ -276,6 +277,7 @@
    ]
   ],
   "ask": "مرحبا، عندي فكرة تطبيق وأبي أعرف أكثر",
+  "ask_en": "Hello, I have an app idea and would like to know more",
   "ask_label": [
    "اطلب عرض على واتساب",
    "Ask on WhatsApp"
@@ -450,12 +452,22 @@
     ],
     [
      [
-      "وش يصير بعد الإطلاق؟",
+      "وبعد الإطلاق؟",
       "What happens after launch?"
      ],
      [
       "نوفر متابعة وتحديثات دورية للتوافق مع إصدارات iOS و Android الجديدة.",
       "We provide ongoing maintenance and updates to stay compatible with new iOS and Android releases."
+     ]
+    ],
+    [
+     [
+      "كم السعر؟",
+      "How much does it cost?"
+     ],
+     [
+      "السعر يعتمد على عدد الشاشات والمزايا المطلوبة. أرسل لنا فكرتك ونرجع لك بعرض واضح.",
+      "Pricing depends on the number of screens and features. Send us your idea and we will come back with a clear quote."
      ]
     ]
    ]
@@ -466,7 +478,7 @@
     "Got an app idea?"
    ],
    "lead": [
-    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
     "Send us your project details and we will come back with a clear quote."
    ]
   }
@@ -475,7 +487,7 @@
   "slug": "موظف-ذكاء-اصطناعي",
   "key": "ai",
   "title": "موظف ذكاء اصطناعي لنشاطك 24/7 | المهلب",
-  "description": "موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملاءك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب.",
+  "description": "موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملائك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب.",
   "image_alt": "موظف ذكاء اصطناعي للأعمال من المهلب كود",
   "service": {
    "name": "AI Agent for Your Business, 24/7",
@@ -494,7 +506,7 @@
    "An AI employee<br>that never sleeps."
   ],
   "lead": [
-   "مو شات بوت بردود جاهزة. موظف مدرّب على منتجاتك وأسعارك وسياساتك، يرد بلهجة عملاءك، يجاوب على الأسئلة، ياخذ الطلب، ويحوّل الحالات الصعبة لك أنت.",
+   "مو شات بوت بردود جاهزة. موظف مدرّب على منتجاتك وأسعارك وسياساتك، يرد بلهجة عملائك، يجاوب على الأسئلة، ياخذ الطلب، ويحوّل الحالات الصعبة لك أنت.",
    "Not a canned chatbot. An agent trained on your products, prices and policies — it answers in your customers' own dialect, takes the order, and hands the hard cases to you."
   ],
   "facts": [
@@ -512,6 +524,7 @@
    ]
   ],
   "ask": "مرحبا، أبي أعرف أكثر عن موظف الذكاء الاصطناعي لنشاطي",
+  "ask_en": "Hello, I would like to know more about an AI employee for my business",
   "ask_label": [
    "اطلب عرض على واتساب",
    "Ask on WhatsApp"
@@ -578,12 +591,12 @@
     ],
     [
      [
-      "مفاتيحك محمية",
-      "Your keys stay safe"
+      "اتصال آمن",
+      "A secure connection"
      ],
      [
-      "كل الاتصالات تمر من خادم آمن — لا يظهر أي مفتاح في متصفح العميل إطلاقاً.",
-      "All calls route through a secure server — no API key is ever exposed in the customer's browser."
+      "كل الاتصالات تمر من خادم آمن — والعميل يشوف الجواب فقط.",
+      "Every call goes through a secure server — the customer sees the answer and nothing else."
      ]
     ]
    ]
@@ -618,7 +631,7 @@
       "Set the tone"
      ],
      [
-      "نحدد أسلوبه ولهجته وحدوده — وش يقول ووش ما يقول أبداً.",
+      "نحدد أسلوبه ولهجته وحدوده — ما يقوله وما لا يقوله أبداً.",
       "We set its tone, dialect and limits — what it may say, and what it must never say."
      ]
     ],
@@ -638,7 +651,7 @@
       "Monitor & improve"
      ],
      [
-      "نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملاءك.",
+      "نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملائك.",
       "We review conversations and keep improving its answers as customer questions evolve."
      ]
     ]
@@ -666,7 +679,7 @@
     ],
     [
      [
-      "وش يصير إذا ما عرف الجواب؟",
+      "وإذا ما عرف الجواب؟",
       "What if it does not know the answer?"
      ],
      [
@@ -690,8 +703,18 @@
       "Is my data safe?"
      ],
      [
-      "كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك.",
-      "Every call routes through a secure server, no key is exposed in the browser, and the conversations remain yours."
+      "نعم. كل الاتصالات تمر من خادم آمن، والمحادثات تبقى ملكك وحدك.",
+      "Yes. Every call goes through a secure server, and the conversations stay yours alone."
+     ]
+    ],
+    [
+     [
+      "كم السعر؟",
+      "How much does it cost?"
+     ],
+     [
+      "السعر يعتمد على القنوات والأنظمة التي نربطه بها. أرسل لنا تفاصيل نشاطك ونرجع لك بعرض واضح.",
+      "Pricing depends on the channels and systems we connect it to. Tell us about your business and we will come back with a clear quote."
      ]
     ]
    ]
@@ -702,7 +725,7 @@
     "Want an employee that never sleeps?"
    ],
    "lead": [
-    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
     "Send us your project details and we will come back with a clear quote."
    ]
   },
@@ -792,6 +815,7 @@
    ]
   ],
   "ask": "مرحبا، أبي أعرف أكثر عن تصميم شعار وهوية لنشاطي",
+  "ask_en": "Hello, I would like to know more about a logo and identity for my business",
   "ask_label": [
    "اطلب عرض على واتساب",
    "Ask on WhatsApp"
@@ -973,6 +997,16 @@
       "نعم، نصمم النسختين بحيث تكونان متوازنتين بصرياً وليست ترجمة مقلوبة.",
       "Yes, both versions are designed to sit in visual balance — not one flipped translation of the other."
      ]
+    ],
+    [
+     [
+      "كم السعر؟",
+      "How much does it cost?"
+     ],
+     [
+      "السعر يعتمد على ما تحتاجه: شعار وحده، أو هوية كاملة بتطبيقاتها. أرسل لنا تفاصيل نشاطك ونرجع لك بعرض واضح.",
+      "Pricing depends on what you need: a logo alone, or a full identity with everything it goes on. Tell us about your business and we will come back with a clear quote."
+     ]
     ]
    ]
   },
@@ -982,7 +1016,7 @@
     "Want an identity that fits?"
    ],
    "lead": [
-    "ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
+    "أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.",
     "Send us your project details and we will come back with a clear quote."
    ]
   }

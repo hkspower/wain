@@ -236,6 +236,7 @@
       --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a;
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      --over: rgba(26, 48, 76, .14);
       --on-black: #ffffff; --on-black-soft: #b8bbc0;
       --good: #02783d; --danger: #ce1925;
       --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
@@ -278,8 +279,10 @@
     nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term, .tile { --round: 14px; border-radius: var(--round); }
     nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn, .chip, .callfab, .base .top, .status { --round: 999px; }
-    .card, .order { --round: 20px; }
-    .term { --round: 28px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+    .card, .order { --round: 20px; --line: 1px; --edge: var(--rule); }
+    .svc, .work { --line: 0px; --edge: var(--over); position: relative; }
+    .svc::after, .work::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
+    .term { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
     .tile { --round: 50%; }
     /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
@@ -492,7 +495,7 @@
     .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
     @media (hover: hover) { .svc:hover, .work:hover { --edge: var(--text); } }
-    /* the picture you press grows into its place, and the others move up round it */
+    /* the picture you press grows into its place, and the one it replaces takes its own */
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--slow); animation-timing-function: var(--ease); }
     @media (min-width: 641px) {
       .svcs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -714,8 +717,8 @@
     :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
 
-    /* the lead is the wide screen's: on a phone the order comes straight after the claim */
-    @media (max-width: 1000px) { .lead.wide { display: none; } }
+    /* a phone says who this is and goes straight to the order; the rest of the line is the wide screen's */
+    @media (max-width: 1000px) { .lead .more { display: none; } }
 
     /* ═══════ mobile ═══════ */
     @media (max-width: 640px) {
@@ -727,16 +730,18 @@
       html.scrolled .brand .logo { width: 128px; }
       .menu { display: block; }
       .bar-actions { gap: 0; }                  /* the menu's target is wider than its icon: that is the gap */
-      .bar-actions > .btn { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
-      html.ordering .bar-actions > .btn { opacity: 0; visibility: hidden; }
+      .bar-actions > .primary { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
+      html.ordering .bar-actions > .primary { opacity: 0; visibility: hidden; }
       /* beside the full logo there is no room for it: on a short phone it stood on the letters */
-      html:not(.scrolled) .bar-actions > .btn { display: none; }
+      html:not(.scrolled) .bar-actions > .primary { display: none; }
       html:has(.menu[open]) { overflow: hidden; }
       html:has(.menu[open]) .callfab { display: none; }
       .mast-space { height: calc(78px + var(--top)); }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
-      .hero { padding-top: 32px; }
+      .hero { padding-top: 24px; }
+      .hero h1 .en { display: none; }            /* its place is the company's own name */
+      .hero .lead { margin-top: 8px; }
       .send { font-size: var(--t-lead); }
       .stat { padding-block: 12px 16px; }
       .stat span { font-size: var(--t-small); }
@@ -770,6 +775,7 @@
     /* the narrowest phones: logo, action and menu still on one line */
     @media (max-width: 374px) {
       .bar-actions .btn { padding-inline: 16px; }
+      .say { min-height: 4em; }                        /* all eight choices are a fourth line here */
       .send { font-size: var(--t-body); }              /* its words stay on one line, and an address is whole */
       .channel .chev, .svc:not([open]) .chev { display: none; }
     }
@@ -845,7 +851,7 @@
       <div>
         <h1>نبني أنظمة،<br />لا مجرّد مواقع.
           <span class="en" dir="ltr">We build systems, not just websites.</span></h1>
-        <p class="lead wide">شركة برمجة كويتية تبني المواقع والتطبيقات والأنظمة الخاصة، وتشغّل مشاريعها بنفسها.</p>
+        <p class="lead"><b>المهلب كود</b>، شركة برمجة كويتية<span class="more"> تبني المواقع والتطبيقات والأنظمة الخاصة، وتشغّل مشاريعها بنفسها</span>.</p>
       </div>
       <div class="card term" id="order">
         <div class="say">
@@ -856,6 +862,7 @@
         <div class="chips" role="group" aria-labelledby="tip">
           <button class="chip" type="button" aria-pressed="false" data-need="web" data-say="موقعاً">موقع</button>
           <button class="chip" type="button" aria-pressed="false" data-need="mobile" data-say="تطبيق جوال">تطبيق جوال</button>
+          <button class="chip" type="button" aria-pressed="false" data-need="logo" data-say="شعاراً وهوية">شعار</button>
           <button class="chip" type="button" aria-pressed="false" data-need="software" data-say="نظاماً خاصاً">نظام خاص</button>
           <button class="chip" type="button" aria-pressed="false" data-need="ai" data-say="ذكاءً اصطناعياً">ذكاء اصطناعي</button>
           <button class="chip" type="button" aria-pressed="false" data-need="design" data-say="تصميماً">تصميم</button>
@@ -953,10 +960,10 @@
             <circle cx="56" cy="84" r="3.5"/>
             <g class="rise"><path d="M184 40l14-14 8 8-14 14z"/><path d="M184 40l-4 12 12-4"/></g>
           </svg>
-          <h3>تصميم UI/UX</h3><small dir="ltr">Design</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <h3>التصميم والشعارات</h3><small dir="ltr">Design</small><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="body">
-          <p>ترى الشاشات وتعدّلها قبل أن تُبرمج.</p>
-          <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تصميم الشعارات والهوية</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>نماذج أولية</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>أنظمة تصميم</li></ul>
+          <p>شعار وهوية لنشاطك، وشاشات تراها وتعدّلها قبل أن تُبرمج.</p>
+          <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تصميم الشعارات والهوية</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تصميم UI/UX</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>نماذج أولية</li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>أنظمة تصميم</li></ul>
           <div class="asks"><a class="btn ink" href="#order" data-need="design">اطلب هذه الخدمة</a>
             <a class="btn" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/">الشعار والهوية</a></div>
         </div>
@@ -1008,11 +1015,11 @@
       <p class="sub">أربعة مشاريع نملكها ونديرها بأنفسنا.</p>
       <div class="works">
         <a class="card work" href="https://www.sporta.com.kw" rel="noopener"><img src="work/sporta.webp" width="1000" height="525" loading="lazy" decoding="async" alt="" />
-          <h3>سبورتا</h3><span class="dom" dir="ltr">sporta.com.kw</span><p>متجر ملابس رياضية في الكويت.</p></a>
+          <h3>سبورتا</h3><span class="dom" dir="ltr">sporta.com.kw</span><p>متجر ملابس رياضية في الكويت، يوصل خلال 24 ساعة.</p></a>
         <a class="card work" href="https://www.wainkw.com" rel="noopener"><img src="work/wain.webp" width="1000" height="525" loading="lazy" decoding="async" alt="" />
-          <h3>وين</h3><span class="dom" dir="ltr">wainkw.com</span><p>دليل لأحلى الأماكن في الكويت.</p></a>
+          <h3>وين</h3><span class="dom" dir="ltr">wainkw.com</span><p>أحلى الأماكن في الكويت: مطاعم وقهوة وشواطئ وأسواق.</p></a>
         <a class="card work" href="https://www.nightracergame.com" rel="noopener"><img src="work/night-racers.webp" width="1000" height="525" loading="lazy" decoding="async" alt="" />
-          <h3>متسابقو الليل</h3><span class="dom" dir="ltr">nightracergame.com</span><p>لعبة سباق على شارع الخليج، تُلعب في المتصفح.</p></a>
+          <h3>متسابقو الليل</h3><span class="dom" dir="ltr">nightracergame.com</span><p>لعبة سباق على شارع الخليج، بلا تنزيل ولا حساب.</p></a>
         <a class="card work" href="https://playqarena.com" rel="noopener"><img src="work/q-arena.webp" width="1000" height="525" loading="lazy" decoding="async" alt="" />
           <h3>Q Arena</h3><span class="dom" dir="ltr">playqarena.com</span><p>لعبة أسئلة جماعية للجوال.</p></a>
       </div>
@@ -1022,12 +1029,12 @@
          the three commitments used to say the same things twice. -->
     <section class="block" id="why">
       <h2 class="section">لماذا المهلب كود</h2>
-      <p class="sub">أربعة أشياء تتحقق منها بنفسك.</p>
+      <p class="sub">هذا الموقع من عملنا، وهذه أرقامه.</p>
       <div class="stats">
         <div class="card stat"><b class="num" data-count="789">789</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت بعد أول زيارة</span></div>
         <div class="card stat"><b class="num" data-count="0">0</b><span>برامج تتبّع وملفات من مواقع أخرى</span></div>
-        <div class="card stat"><b><i>عربي</i></b><span>من البداية، لا&nbsp;نسخة مقلوبة</span></div>
+        <div class="card stat"><b><i>عربي</i></b><span>من أول سطر، وليس ترجمة لموقع أجنبي</span></div>
       </div>
     </section>
 
@@ -1068,12 +1075,13 @@
           <summary><h3>كم السعر؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body">
             <p>يعتمد على حجم المشروع ومزاياه. أرسل لنا تفاصيله ونرجع لك بعرض واضح.</p>
+            <div class="asks"><a class="btn ink" href="#order">اختر ما تحتاجه وأرسله</a></div>
           </div>
         </details>
         <details class="drop">
           <summary><h3>هل يكون المشروع ملكي؟</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body">
-            <p>نعم. التطبيق يُنشر باسم شركتك، والشعار والهوية لك بكل ملفاتهما المفتوحة.</p>
+            <p>نعم. التطبيق يُنشر باسم شركتك وملكيته الكاملة لك، والشعار والهوية لك بكل ملفاتهما المفتوحة.</p>
           </div>
         </details>
         <details class="drop">
@@ -1135,10 +1143,10 @@
        the foot of this file). Ships hidden so no dead control can reach a
        visitor before the agent exists. -->
   <a class="callfab" id="callfab" hidden rel="noopener" target="_blank"
-     aria-label="اتصل بالبحار — المساعد الصوتي لشركة المهلب">
+     aria-label="اسأل بصوتك: البحار، مساعد المهلب كود الصوتي. يفتح في نافذة جديدة">
     <span class="halo" aria-hidden="true"></span>
     <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>
-    <span class="fabtext"><b>البحار</b><span>مساعد صوتي — كلّمه الآن</span></span>
+    <span class="fabtext"><b>اسأل بصوتك</b><span>البحار، مساعدنا الصوتي</span></span>
   </a>
 
   <footer>
@@ -1154,7 +1162,8 @@
           <a href="#svc-mobile">تطبيقات الجوال</a>
           <a href="#svc-software">برمجيات مخصّصة</a>
           <a href="#svc-ai">حلول الذكاء الاصطناعي</a>
-          <a href="#svc-design">تصميم UI/UX</a>
+          <a href="#svc-design">التصميم والشعارات</a>
+          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/">شعار وهوية</a>
           <a href="#svc-cloud">الحلول السحابية</a>
           <a href="#svc-games">تطوير الألعاب</a>
         </nav>
@@ -1350,6 +1359,8 @@
       var card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
       var tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
       var chips = [].slice.call(card.querySelectorAll(".chip")), shown = "أريد", timer;
+      /* every other way to WhatsApp on the page: once something is chosen it carries it too */
+      var ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
       function chosen() { return chips.filter(function (c) { return c.getAttribute("aria-pressed") === "true"; }).map(function (c) { return c.dataset.say; }); }
       /* the first `n` letters of the sentence, what was chosen in amber */
       function write(words, n) {
@@ -1374,6 +1385,7 @@
         tip.hidden = words.length > 0;
         told.textContent = words.length ? all + "." : "";
         send.href = "https://wa.me/96565894110?text=" + encodeURIComponent("السلام عليكم، " + (words.length ? all : "أريد التواصل معكم بخصوص مشروع") + ".");
+        ways.forEach(function (w) { w[0].href = words.length ? send.href : w[1]; });
         /* the largest size at which the whole of it fits, before a letter is typed */
         write(words, all.length);
         said.parentNode.style.fontSize = "";
@@ -1401,16 +1413,23 @@
       } };
     })();
 
-    /* The services. On a wide screen one is always open, in the big place; on a phone the
+    /* The services. On a wide screen one is always open, in the big place, and the one
+       pressed changes places with it: the other five stay where they are. On a phone the
        big place is the first picture's until another is pressed. A link to a service opens
        it, and is opened before the browser jumps: done after, the page would move under
        the jump. */
     (function () {
       var svcs = [].slice.call(document.querySelectorAll(".svc")), wide = matchMedia("(min-width: 1001px)");
       function open(el, yes) {
-        svcs.forEach(function (d) { if (d !== el) d.open = false; });     /* `name` does it too, where it is known */
+        svcs.forEach(function (d) {
+          if (d === el) return;
+          if (d.open && yes) d.style.order = el.style.order;
+          d.open = false;                                                 /* `name` does it too, where it is known */
+        });
         el.open = yes;
       }
+      function places() { svcs.forEach(function (d, i) { d.style.order = wide.matches ? i : ""; }); }
+      places(); wide.addEventListener("change", places);
       function turn(el, yes) {
         /* on a phone the picture pressed stays under the finger: when one above it
            changes height, the page moves by as much in the same frame */

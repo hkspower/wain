@@ -10,21 +10,21 @@
   <link rel="preload" as="font" type="font/woff2" href="/fonts/alexandria-arabic.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/alexandria-latin.woff2" crossorigin />
   <title>موظف ذكاء اصطناعي لنشاطك 24/7 | المهلب</title>
-  <meta name="description" content="موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملاءك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب." />
+  <meta name="description" content="موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملائك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب." />
   <link rel="canonical" href="https://www.almuhallab-code.com/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="المهلب كود — Almuhallab Code" />
   <meta property="og:locale" content="ar_KW" />
   <meta property="og:url" content="https://www.almuhallab-code.com/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/" />
   <meta property="og:title" content="موظف ذكاء اصطناعي لنشاطك 24/7 | المهلب" />
-  <meta property="og:description" content="موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملاءك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب." />
+  <meta property="og:description" content="موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملائك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب." />
   <meta property="og:image" content="https://www.almuhallab-code.com/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="موظف ذكاء اصطناعي للأعمال من المهلب كود" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="موظف ذكاء اصطناعي لنشاطك 24/7 | المهلب" />
-  <meta name="twitter:description" content="موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملاءك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب." />
+  <meta name="twitter:description" content="موظف ذكاء اصطناعي مدرّب على نشاطك يرد على عملائك 24 ساعة، يبيع، ويحجز، ويسجل الطلبات — على الموقع والواتساب." />
   <meta name="twitter:image" content="https://www.almuhallab-code.com/og.png" />
   <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -77,7 +77,7 @@
     },
     {
      "@type": "Question",
-     "name": "وش يصير إذا ما عرف الجواب؟",
+     "name": "وإذا ما عرف الجواب؟",
      "acceptedAnswer": {
       "@type": "Answer",
       "text": "ما يخترع. يعتذر بأدب ويحوّل المحادثة لك مع ملخص كامل عشان تكمل أنت."
@@ -96,7 +96,15 @@
      "name": "بياناتي محفوظة؟",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك."
+      "text": "نعم. كل الاتصالات تمر من خادم آمن، والمحادثات تبقى ملكك وحدك."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "كم السعر؟",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "السعر يعتمد على القنوات والأنظمة التي نربطه بها. أرسل لنا تفاصيل نشاطك ونرجع لك بعرض واضح."
      }
     }
    ]
@@ -116,6 +124,7 @@
       
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      --over: rgba(26, 48, 76, .14);      
       
       --on-black: #ffffff; --on-black-soft: #b8bbc0;
       
@@ -165,8 +174,10 @@
     nav.site a, .btn, .base .top, .card, .term, .tile { --round: 14px; border-radius: var(--round); }
     nav.site a, .btn, .base .top, .card, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn, .base .top { --round: 999px; }
-    .card { --round: 20px; }
-    .term { --round: 28px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+    .card { --round: 20px; --line: 1px; --edge: var(--rule); }
+    .other .card { --line: 0px; --edge: var(--over); position: relative; }
+    .other .card::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
+    .term { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
     .tile { --round: 50%; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
     .btn.primary { --edge: var(--amber); --fill: var(--amber); color: var(--black); }
@@ -232,6 +243,10 @@
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black-soft); font-size: var(--t-small); }
     .btn.primary { position: relative; overflow: hidden; }
+    .btn.ink { --fill: var(--text); color: var(--on-black); }
+    @media (hover: hover) {
+      .btn.ink:hover { --edge: var(--amber); --fill: var(--amber); color: var(--black); }
+    }
     .channel:focus-visible { outline-offset: -5px; border-radius: 20px; }
     main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
     .hero { padding: 56px var(--side) 0; }
@@ -254,6 +269,11 @@
     .marks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-weight: 600; }
     .marks li { display: flex; align-items: center; gap: 4px; }
     .marks .ic { --s: 16; }
+    .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
+    @media (min-width: 1001px) {
+      .asks .btn { flex: none; padding-inline: 16px; }
+    }
     .scene { display: block; width: 100%; padding: 12px; border-bottom: 1px solid var(--rule); background: var(--grey); stroke: var(--text); fill: none; stroke-width: 1.75px; stroke-linecap: square; }
     .scene * { vector-effect: non-scaling-stroke; }
     .scene .soft { stroke: var(--border-input); }
@@ -331,9 +351,6 @@
     }
     :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
-    @media (max-width: 1000px) {
-      .lead.wide { display: none; }
-    }
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
@@ -341,14 +358,15 @@
       html.scrolled .brand .logo { width: 128px; }
       .menu { display: block; }
       .bar-actions { gap: 0; }
-      .bar-actions > .btn { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
-      html.ordering .bar-actions > .btn { opacity: 0; visibility: hidden; }
-      html:not(.scrolled) .bar-actions > .btn { display: none; }
+      .bar-actions > .primary { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
+      html.ordering .bar-actions > .primary { opacity: 0; visibility: hidden; }
+      html:not(.scrolled) .bar-actions > .primary { display: none; }
       html:has(.menu[open]) { overflow: hidden; }
       .mast-space { height: calc(78px + var(--top)); }
       main { padding-bottom: 56px; }
       .block { padding-top: 56px; }
-      .hero { padding-top: 32px; }
+      .hero { padding-top: 24px; }
+      .hero .lead { margin-top: 8px; }
       .send { font-size: var(--t-lead); }
       .fbrand .logo { width: 192px; }
       .fmap { border-top: 1px solid var(--ord-4); }
@@ -380,7 +398,8 @@
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) {
-      .bar-actions .lang { display: none; }
+      .bar-actions .lang { padding-inline: 8px; min-width: 44px; }
+      html.scrolled .bar-actions .lang { display: none; }
     }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
     .skip:focus { top: 8px; }
@@ -451,7 +470,7 @@
   })();
 </script>
 </head>
-<body id="top">
+<body id="top" data-ar="مرحبا، أبي أعرف أكثر عن موظف الذكاء الاصطناعي لنشاطي" data-en="Hello, I would like to know more about an AI employee for my business">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V5"/><circle cx="12" cy="3.7" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.3" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
@@ -460,6 +479,7 @@
     <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.25" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M12 17.5h8"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0"/><path d="M12 18.5v3"/></symbol>
     <symbol id="i-prompt" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" d="M4 6l6 6-6 6M13 18h7"/></symbol>
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4.23 14.96A8.7 8.7 0 1 1 9.04 19.77L3.6 20.4Z"/><path fill="currentColor" stroke-width="0.87" d="M16.63 13.6L15.65 14.59C13.43 15.82 8.18 10.57 9.41 8.35L10.4 7.37L12.04 9.01L11.22 10C11.58 11.1 12.9 12.42 14 12.78L14.99 11.96Z"/></symbol>
   </svg>
@@ -495,12 +515,12 @@
     <div class="inner duo">
       <div>
         <ol class="crumbs">
-          <li><a href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a></li>
+          <li><a href="/"><span class="ar-only">المهلب كود</span><span class="en-only" lang="en">Almuhallab Code</span></a></li>
           <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
           <li aria-current="page"><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></li>
         </ol>
         <h1><span class="ar-only">موظف ذكاء اصطناعي<br />يشتغل 24/7.</span><span class="en-only" lang="en">An AI employee<br />that never sleeps.</span></h1>
-        <p class="lead"><span class="ar-only">مو شات بوت بردود جاهزة. موظف مدرّب على منتجاتك وأسعارك وسياساتك، يرد بلهجة عملاءك، يجاوب على الأسئلة، ياخذ الطلب، ويحوّل الحالات الصعبة لك أنت.</span><span class="en-only" lang="en">Not a canned chatbot. An agent trained on your products, prices and policies — it answers in your customers&#x27; own dialect, takes the order, and hands the hard cases to you.</span></p>
+        <p class="lead"><span class="ar-only">مو شات بوت بردود جاهزة. موظف مدرّب على منتجاتك وأسعارك وسياساتك، يرد بلهجة عملائك، يجاوب على الأسئلة، ياخذ الطلب، ويحوّل الحالات الصعبة لك أنت.</span><span class="en-only" lang="en">Not a canned chatbot. An agent trained on your products, prices and policies — it answers in your customers&#x27; own dialect, takes the order, and hands the hard cases to you.</span></p>
         <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">يرد 24/7</span><span class="en-only" lang="en">Answers 24/7</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">موقعك وواتساب</span><span class="en-only" lang="en">Your site and WhatsApp</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">عربي وإنجليزي</span><span class="en-only" lang="en">Arabic and English</span></li></ul>
         <a class="btn primary send" id="ask" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
       </div>
@@ -523,8 +543,14 @@
         <li><h3><span class="ar-only">عربي طبيعي</span><span class="en-only" lang="en">Natural Arabic</span></h3><p><span class="ar-only">يفهم العربية بمرونة ويرد بأسلوب طبيعي، وينتقل للإنجليزي تلقائياً إذا العميل كتب بالإنجليزي.</span><span class="en-only" lang="en">Understands and replies in Natural Arabic, and switches to English automatically when the customer does.</span></p></li>
         <li><h3><span class="ar-only">واتساب والموقع</span><span class="en-only" lang="en">WhatsApp &amp; web</span></h3><p><span class="ar-only">نفس الموظف يشتغل على موقعك وعلى واتساب الأعمال بنفس المعرفة والأسلوب.</span><span class="en-only" lang="en">The same agent works on your site and on WhatsApp Business with identical knowledge and tone.</span></p></li>
         <li><h3><span class="ar-only">يسجل ويحجز</span><span class="en-only" lang="en">Books and records</span></h3><p><span class="ar-only">ياخذ الحجز أو الطلب ويسجله في نظامك مباشرة، ويرسل لك تنبيه.</span><span class="en-only" lang="en">Takes the booking or order, writes it straight into your system and alerts you.</span></p></li>
-        <li><h3><span class="ar-only">مفاتيحك محمية</span><span class="en-only" lang="en">Your keys stay safe</span></h3><p><span class="ar-only">كل الاتصالات تمر من خادم آمن — لا يظهر أي مفتاح في متصفح العميل إطلاقاً.</span><span class="en-only" lang="en">All calls route through a secure server — no API key is ever exposed in the customer&#x27;s browser.</span></p></li>
+        <li><h3><span class="ar-only">اتصال آمن</span><span class="en-only" lang="en">A secure connection</span></h3><p><span class="ar-only">كل الاتصالات تمر من خادم آمن — والعميل يشوف الجواب فقط.</span><span class="en-only" lang="en">Every call goes through a secure server — the customer sees the answer and nothing else.</span></p></li>
       </ul>
+    </section>
+
+    <section class="block">
+      <h2 class="section"><span class="ar-only">جرّب واحداً بنفسك</span><span class="en-only" lang="en">Try one yourself</span></h2>
+      <p class="sub"><span class="ar-only">البحار، مساعدنا الصوتي، يرد على زوار المهلب كود.</span><span class="en-only" lang="en">Al-Bahhar, our voice assistant, answers Almuhallab Code&#x27;s visitors in Arabic.</span></p>
+      <div class="asks"><a class="btn ink" href="https://elevenlabs.io/app/talk-to?agent_id=agent_0001kzjwcvwtfnqrfmrg8132nv3e" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg> <span class="ar-only">كلّم البحار، في نافذة جديدة</span><span class="en-only" lang="en">Talk to him, in a new tab</span></a></div>
     </section>
 
     <section class="block" id="how">
@@ -532,9 +558,9 @@
       <p class="sub"><span class="ar-only">تعرف وين وصل مشروعك في أي وقت.</span><span class="en-only" lang="en">You always know where your project stands.</span></p>
       <ol class="card steps">
         <li><div><b><span class="ar-only">تدريب</span><span class="en-only" lang="en">Train</span></b><p><span class="ar-only">نجمع منتجاتك وأسعارك وأسئلتك المتكررة وسياساتك ونبني منها معرفة الموظف.</span><span class="en-only" lang="en">We gather your products, prices, FAQs and policies and turn them into the agent&#x27;s knowledge base.</span></p></div></li>
-        <li><div><b><span class="ar-only">ضبط الشخصية</span><span class="en-only" lang="en">Set the tone</span></b><p><span class="ar-only">نحدد أسلوبه ولهجته وحدوده — وش يقول ووش ما يقول أبداً.</span><span class="en-only" lang="en">We set its tone, dialect and limits — what it may say, and what it must never say.</span></p></div></li>
+        <li><div><b><span class="ar-only">ضبط الشخصية</span><span class="en-only" lang="en">Set the tone</span></b><p><span class="ar-only">نحدد أسلوبه ولهجته وحدوده — ما يقوله وما لا يقوله أبداً.</span><span class="en-only" lang="en">We set its tone, dialect and limits — what it may say, and what it must never say.</span></p></div></li>
         <li><div><b><span class="ar-only">ربط</span><span class="en-only" lang="en">Connect</span></b><p><span class="ar-only">نربطه بموقعك وواتساب ونظام الطلبات، ونجرب معك سيناريوهات حقيقية.</span><span class="en-only" lang="en">We connect it to your site, WhatsApp and order system, and test real scenarios with you.</span></p></div></li>
-        <li><div><b><span class="ar-only">مراقبة وتحسين</span><span class="en-only" lang="en">Monitor &amp; improve</span></b><p><span class="ar-only">نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملاءك.</span><span class="en-only" lang="en">We review conversations and keep improving its answers as customer questions evolve.</span></p></div></li>
+        <li><div><b><span class="ar-only">مراقبة وتحسين</span><span class="en-only" lang="en">Monitor &amp; improve</span></b><p><span class="ar-only">نراجع المحادثات ونحسّن ردوده باستمرار كل ما زادت أسئلة عملائك.</span><span class="en-only" lang="en">We review conversations and keep improving its answers as customer questions evolve.</span></p></div></li>
       </ol>
     </section>
 
@@ -546,7 +572,7 @@
           <div class="body"><p><span class="ar-only">الشات بوت العادي يتبع سيناريو ثابت وينهار أول ما يسأل العميل سؤال خارج السيناريو. الموظف الذكي يفهم السؤال مهما كانت صيغته ويرد من معرفة نشاطك.</span><span class="en-only" lang="en">A normal chatbot follows a fixed script and breaks the moment a customer asks something off-script. This agent understands the question however it is phrased and answers from your business knowledge.</span></p></div>
         </details>
         <details class="drop">
-          <summary><h3><span class="ar-only">وش يصير إذا ما عرف الجواب؟</span><span class="en-only" lang="en">What if it does not know the answer?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <summary><h3><span class="ar-only">وإذا ما عرف الجواب؟</span><span class="en-only" lang="en">What if it does not know the answer?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="body"><p><span class="ar-only">ما يخترع. يعتذر بأدب ويحوّل المحادثة لك مع ملخص كامل عشان تكمل أنت.</span><span class="en-only" lang="en">It does not invent answers. It apologises and hands the conversation to you with a full summary so you can take over.</span></p></div>
         </details>
         <details class="drop">
@@ -555,7 +581,11 @@
         </details>
         <details class="drop">
           <summary><h3><span class="ar-only">بياناتي محفوظة؟</span><span class="en-only" lang="en">Is my data safe?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <div class="body"><p><span class="ar-only">كل الاتصالات تمر من خادم آمن ولا يُعرض أي مفتاح في المتصفح، والمحادثات تبقى ملكك.</span><span class="en-only" lang="en">Every call routes through a secure server, no key is exposed in the browser, and the conversations remain yours.</span></p></div>
+          <div class="body"><p><span class="ar-only">نعم. كل الاتصالات تمر من خادم آمن، والمحادثات تبقى ملكك وحدك.</span><span class="en-only" lang="en">Yes. Every call goes through a secure server, and the conversations stay yours alone.</span></p></div>
+        </details>
+        <details class="drop">
+          <summary><h3><span class="ar-only">كم السعر؟</span><span class="en-only" lang="en">How much does it cost?</span></h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body"><p><span class="ar-only">السعر يعتمد على القنوات والأنظمة التي نربطه بها. أرسل لنا تفاصيل نشاطك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Pricing depends on the channels and systems we connect it to. Tell us about your business and we will come back with a clear quote.</span></p></div>
         </details>
       </div>
     </section>
@@ -597,7 +627,7 @@
       <div class="card term">
         <div>
           <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg><span class="ar-only">تبي موظف ما ينام؟</span><span class="en-only" lang="en">Want an employee that never sleeps?</span>&#8288;<i class="cur"></i></h2>
-          <p class="tip"><span class="ar-only">ارسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
+          <p class="tip"><span class="ar-only">أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
         </div>
         <div>
           <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%88%D8%B8%D9%81%20%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
@@ -624,7 +654,8 @@
           <a href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></a>
           <a href="/#svc-software"><span class="ar-only">برمجيات مخصّصة</span><span class="en-only" lang="en">Custom software</span></a>
           <a href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><span class="ar-only">حلول الذكاء الاصطناعي</span><span class="en-only" lang="en">AI solutions</span></a>
-          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="ar-only">تصميم UI/UX</span><span class="en-only" lang="en">UI/UX design</span></a>
+          <a href="/#svc-design"><span class="ar-only">التصميم والشعارات</span><span class="en-only" lang="en">Design and logos</span></a>
+          <a href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><span class="ar-only">شعار وهوية</span><span class="en-only" lang="en">Logo and identity</span></a>
           <a href="/#svc-cloud"><span class="ar-only">الحلول السحابية</span><span class="en-only" lang="en">Cloud solutions</span></a>
           <a href="/#svc-games"><span class="ar-only">تطوير الألعاب</span><span class="en-only" lang="en">Game development</span></a>
         </nav>
@@ -649,8 +680,11 @@
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");
     var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null;
     try { saved = localStorage.getItem(key); } catch (e) {}
+    /* the message that opens in WhatsApp is in the language the page is read in */
+    var ways = document.querySelectorAll('a[href^="https://wa.me/"]');
     function speak(l) {
       root.setAttribute("data-lang", l); root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr";
+      ways.forEach(function (a) { a.href = "https://wa.me/96565894110?text=" + encodeURIComponent(document.body.dataset[l]); });
       swaps.forEach(function (b) {
         var full = b.closest(".menu");
         b.textContent = l === "ar" ? (full ? "English" : "EN") : (full ? "العربية" : "AR");
