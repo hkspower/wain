@@ -91,6 +91,10 @@ const MUTANTS = [
     edit: { 'vite.config.js': [["if (id.includes('vite/preload-helper')) return 'react-vendor'", "if (id.includes('vite/preload-helper')) return 'preload-helper'"]] },
   },
   {
+    id: 'M20', what: 'the shared modules are left to the bundler again: a file for each', sections: 'A', expect: ['A9'],
+    edit: { 'vite.config.js': [["return 'app-shared'", 'return undefined']] },
+  },
+  {
     id: 'M16', what: 'the message card touches both screen edges on a narrow phone', sections: 'E', expect: ['E13'],
     edit: { 'vite.config.js': [['max-width:min(28rem,calc(100% - 2rem));', 'max-width:28rem;']] },
   },

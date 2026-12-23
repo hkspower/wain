@@ -1225,10 +1225,12 @@ try {
       const m = await s.page.evaluate(() => { const w = document.querySelector('[data-bag-summary] [data-sum-wait]'), f = document.querySelector('.free-delivery__fill'); return { asked: matchMedia('(prefers-reduced-motion: reduce)').matches, wait: w ? getComputedStyle(w).animationName : 'missing', fill: f ? getComputedStyle(f).transitionDuration : 'missing' } })
       await ctx.close(); return m
     }
-    const still = (m) => m.asked && m.wait === 'none' && /^0s/.test(m.fill)
+    // (the shop's stylesheet turns every transition into 0.01ms for this visitor, not into 0: under a millisecond is standing still)
+    const seconds = (v) => parseFloat(v)
+    const still = (m) => m.asked && m.wait === 'none' && seconds(m.fill) < 0.001
     {
       const usual = await motion(false), calm = await motion(true)
-      is(!usual.asked && usual.wait === 'sum-wait' && !/^0s/.test(usual.fill) && still(calm), 'with "reduce motion" on, a place holder does not pulse and the free-delivery bar does not slide (they do otherwise)', JSON.stringify({ usual, calm }))
+      is(!usual.asked && usual.wait === 'sum-wait' && seconds(usual.fill) > 0.05 && still(calm), 'with "reduce motion" on, a place holder does not pulse and the free-delivery bar does not slide (they do otherwise)', JSON.stringify({ usual, calm }))
     }
     mutant('the place holders pulse and the bar slides whatever the visitor asked', async () => still(await motion(true, '.sum-wait{animation:sum-wait .9s ease-in-out infinite alternate!important}.free-delivery__fill{transition:inline-size .4s ease!important}')))
   })

@@ -1886,11 +1886,11 @@
       "needs": "browser",
       "parallelSafe": true,
       "timeoutSec": 1800,
-      "minOk": 100,
+      "minOk": 101,
       "parse": "auto",
       "measuredSec": 294,
       "quick": false,
-      "note": "minOk 0 -> 100 on 2026-12-23 (100 ok, 1 failed: A9, see known-failures.json; with A9 fixed it is 101). A4 compares like with like now (every file the page needs beyond the rest of the shop, on both sides: it read 10351 vs 8325 for a page that weighs what its control weighs, because two shared files were counted on one side only), and A11 names those files (five, each with its reason; mutant M19 in checkout-split-mutants.mjs). The mutant runner's control for section A cannot be green while A9 fails, and its M15 (which expects A9) proves nothing until then.",
+      "note": "minOk 100 -> 101 on 2026-12-23: A9 passes. It counts the scripts of the document and had been a recorded failure since 2026-11-19 (one shared file, `backend`), then failed on five after the shop-side round. The modules that the entry and the lazy pages share now travel in one file on purpose (`app-shared`, named in vite.config.js), and A9 allows exactly that one beside the entry, the runtime and the framework (mutants M15 and M20). A4 compares like with like (every file the page needs beyond the rest of the shop, on both sides), and A11 names those files, each with its reason (mutant M19).",
       "triggers": [
         "@storefront-js",
         "@storefront-css",

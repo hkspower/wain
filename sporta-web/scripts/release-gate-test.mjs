@@ -542,7 +542,7 @@ function ciViolations(repoRoot) {
   ok(new Set(knownNames).size === knownNames.length, 'known-failures: no suite twice')
   ok(kn.suites.every((k) => k.reason && k.evidence && k.since && typeof k.expect?.fail === 'number'), 'known-failures: every entry has a reason, evidence, a date and a count')
   ok(kn.suites.every((k) => (k.expect.fail === 0 ? !!k.expect.contains : (k.expect.names ?? []).length > 0)), 'known-failures: an entry names its failing checks (or, for a crash, the text it prints)')
-  for (const n of ['file-names', 'unknown-files', 'xss-config', 'vps-preflight', 'admin-social', 'abandoned-ui', 'race-client', 'admin-trim-release', 'site-content', 'storefront-polish', 'mobile-1112', 'mobile-1112b', 'sog-1112', 'fonts-used', 'vps-deploy', 'checkout-split', 'sizes-weight', 'grid']) ok(knownNames.includes(n), `known-failures: ${n} is recorded`)
+  for (const n of ['file-names', 'unknown-files', 'xss-config', 'vps-preflight', 'admin-social', 'abandoned-ui', 'race-client', 'admin-trim-release', 'site-content', 'storefront-polish', 'mobile-1112', 'mobile-1112b', 'sog-1112', 'fonts-used', 'vps-deploy', 'sizes-weight', 'grid']) ok(knownNames.includes(n), `known-failures: ${n} is recorded`)
   // the counts of the records; changed on 2026-11-20: file-names 21 -> 28 (seven example import paths in the gate's own files), abandoned-ui 6 -> 16 (its
   // panel checks fail and the suite then dies on a TimeoutError), admin-buttons 2 -> 1 ([5] and [6] fixed), admin-shipping and admin-ai-switch removed (pass now)
   const counts = { 'file-names': 28, 'unknown-files': 4, 'xss-config': 3, 'vps-preflight': 1, 'admin-social': 2, 'abandoned-ui': 16, 'race-client': 4, 'admin-trim-release': 1, 'site-content': 1, 'storefront-polish': 8, 'mobile-1112': 1, 'mobile-1112b': 1, grid: 3 }
@@ -605,7 +605,7 @@ function ciViolations(repoRoot) {
   ruleCheck('F2: ... and at or above the minimum it stays KNOWN', () => scenario({ ...one({}, { lines: ['ok a', 'FAIL alpha thing', '60 passed, 1 failed'], exit: 1 }), known: [KMIN] }),
     (r) => r.verdict('s') === 'KNOWN')
   const real = JSON.parse(fs.readFileSync(path.join(WEB, 'ops/release/known-failures.json'), 'utf8')).suites
-  ok(real.filter((k) => k.expect.fail > 0).every((k) => k.expect.minOk > 0 || ['fonts-used', 'checkout-split', 'vps-preflight', 'abandoned-ui', 'race-client', 'xss-config', 'admin-trim-release', 'grid', 'admin-save'].includes(k.suite) || k.expect.minOk === undefined), 'F2: the real known-failures entries that carry minOk carry a positive one')
+  ok(real.filter((k) => k.expect.fail > 0).every((k) => k.expect.minOk > 0 || ['fonts-used', 'vps-preflight', 'abandoned-ui', 'race-client', 'xss-config', 'admin-trim-release', 'grid', 'admin-save'].includes(k.suite) || k.expect.minOk === undefined), 'F2: the real known-failures entries that carry minOk carry a positive one')
   ok(['file-names', 'unknown-files', 'storefront-polish'].every((n) => real.find((k) => k.suite === n)?.expect.minOk > 0), 'F2: the big known-failing suites record an ok minimum')
 }
 // F3: an empty selection is never green
