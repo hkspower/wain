@@ -19,7 +19,7 @@ import { OptionBox, Chip, ChipRow, ColourSwatches } from '../components/OptionBo
 import { SIZE_LADDER, normalizeSize, fitsFor, fitLabel } from '../lib/options'
 import { colourwaysOf } from '../lib/colourways'
 import { ahedDetail, AHED_PRODUCTS } from '../lib/ahed'
-import { fetchStock, LOW_STOCK_AT } from '../lib/stock'
+import { fetchStockTable, fetchStock, LOW_STOCK_AT } from '../lib/stock'
 import { IconTruck, IconLock, IconReturn, IconPlus, IconMinus, IconHeart, IconRuler } from '../components/icons'
 
 // THE SEARCH SNIPPET, not the shopper's description. Products carry a one-line
@@ -63,6 +63,13 @@ export default function ProductDetail() {
   // The catalogue the shop is selling from (the live list, or the bundled one only when the API cannot be read).
   // The related products are taken from it, so a link never points at a product the shop has taken off.
   const [catalogue, setCatalogue] = useState(null)
+  // Which sizes every product has: the same one shared request the cards below make.
+  const [stockTable, setStockTable] = useState(null)
+  useEffect(() => {
+    let on = true
+    fetchStockTable().then((m) => on && setStockTable(m), () => {})
+    return () => { on = false }
+  }, [])
   useEffect(() => {
     let alive = true
     setLive(null)
@@ -208,15 +215,19 @@ export default function ProductDetail() {
     const mine = AHED_PRODUCTS[slug]
     const rank = (p) => {
       const o = AHED_PRODUCTS[p.slug]
-      if (!mine || !o || o.collection !== mine.collection) return 3
-      return o.colour === mine.colour ? 0 : 1
+      // A piece with no size left comes after every piece that can be bought.
+      const rows = Object.values(stockTable?.[p.slug] || {})
+      const gone = rows.length > 0 && rows.every((r) => !r?.inStock && !(Number(r?.stock) > 0)) ? 10 : 0
+      if (!mine || !o || o.collection !== mine.collection) return gone + 3
+      return gone + (o.colour === mine.colour ? 0 : 1)
     }
     return (catalogue || PRODUCTS).filter((p) => p.slug !== slug)
       .map((p) => [rank(p), p])
       .sort((a, b) => a[0] - b[0])
-      .slice(0, 4)
+      // Six, and the grid draws as many as it has columns (rowFit): the row is never left with one card on a line of its own.
+      .slice(0, 6)
       .map(([, p]) => p)
-  }, [slug, catalogue])
+  }, [slug, catalogue, stockTable])
 
   // Clear a selection that has just gone out of stock, rather than letting the
   // customer carry a sold-out size into the cart.
@@ -333,7 +344,7 @@ export default function ProductDetail() {
           <ProductGallery images={productImages(product)} alt={product.name[lang]} />
           {/* Who you are buying from, and who made it, directly under the
               photograph — the two facts a shopper checks before the price. */}
-          <BrandPlate detail={ahed} brand={product.brand} />
+          <BrandPlate detail={ahed} brand={product.brand} narrow={productImages(product).length < 2} />
         </div>
         <div>
           {/* HIERARCHY. The title and the price used to be two different
@@ -450,7 +461,7 @@ export default function ProductDetail() {
                     worst kind of shift. */}
                 <div className="mt-2 min-h-10">
                   {/* Scarcity, only where it is a fact. */}
-                  {lowNote && <p className="text-sm font-semibold text-amber-700">{lowNote}</p>}
+                  {lowNote && <p className="text-accent text-sm font-semibold">{lowNote}</p>}
                   {stock && ahed && <p className="text-xs text-slate-600">{t.spec.sizesShipped}</p>}
                 </div>
               </OptionBox>
@@ -475,7 +486,8 @@ export default function ProductDetail() {
             )}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+          {/* Quantity and Add share a row, Add taking the rest of it; Buy now has the next one (from 768px). */}
+          <div className="buy-row mt-6">
             <div className="flex items-center rounded-xl border border-slate-300 bg-white">
               <button className="tap flex min-h-11 min-w-11 items-center justify-center px-4 text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty((q) => Math.max(1, q - 1))}><IconMinus size={16} /></button>
               <span className="w-10 text-center font-semibold" aria-live="polite">{qty}</span>
@@ -487,7 +499,7 @@ export default function ProductDetail() {
             {/* On a phone the sticky Buy now bar below is the one buy button; a second one beside Add only competes with it. Desktop has no bar. */}
             <button
               onClick={() => handleAdd() && navigate('/checkout')}
-              className="btn btn-ghost hidden text-accent md:inline-flex"
+              className="btn btn-ghost buy-wide hidden text-accent md:inline-flex"
             >
               {t.shop.buyNow}
             </button>
@@ -504,7 +516,7 @@ export default function ProductDetail() {
                 the parcel. Sitting under a badge that reads "free 2-day
                 returns", the silence read as a promise. */}
             {product.noExchange && (
-              <li className="flex items-center gap-3 font-semibold text-amber-700">
+              <li className="flex items-center gap-3 font-semibold text-accent">
                 <IconReturn size={20} /> {t.trust.noExchange}
               </li>
             )}
@@ -520,7 +532,7 @@ export default function ProductDetail() {
       {/* Cross-sell — complete the look */}
       <div className="mt-16">
         <h2 className="mb-6 text-2xl font-extrabold text-slate-900">{t.cross.title}</h2>
-        <ProductGrid>
+        <ProductGrid rowFit className="related-grid">
           {related.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
