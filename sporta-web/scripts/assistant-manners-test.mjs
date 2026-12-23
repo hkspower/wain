@@ -156,7 +156,7 @@ const LEFT = [
   ['this jacket is useless in the rain', null], ['i received the wrong item', 'contact'], ['this is not what i ordered', 'contact'], ['هذا مو اللي طلبته', 'contact'], ['wrong size', 'contact'], ['i want to return it', 'returns'],
   ["i don't like it can i return it", 'returns'], ['yes i received it but it is damaged', 'contact'], ['wait how much is delivery', 'delivery'], ['sorry where is my order', 'order_status'], ['help me track my order', 'order_status'],
   ['i want something for the gym', 'search'], ['thank you but where is my order', 'order_status'], ['cancel my order', 'cancel'], ['what is cotton', 'info'], ['what is the return policy', 'returns'], ['لو سمحت كم التوصيل', 'delivery'],
-  ['your prices are ridiculous', 'contact'], ['the site is useless', 'contact'], ['ما ابي الطلب', 'cancel'], ['stop sending me messages', 'contact'], ['good quality?', 'info'], ['nice shorts', 'search'], ['anything under 5', 'search'],
+  ['your prices are ridiculous', 'contact'], ['the site is useless', 'contact'], ['ما ابي الطلب', 'cancel'], ['stop sending me messages', 'contact'], ['k', 'thanks'], ['good quality?', 'info'], ['nice shorts', 'search'], ['anything under 5', 'search'],
   ['شي جديد', 'recommend'], ['ابي شي رخيص', 'search'], ['do you deliver on friday', 'delivery'], ['can i order from saudi', 'delivery'], ['i want to order leggings', 'search'], ['ابي اطلب ليقنز', 'search'], ['محتار بين L و XL', 'sizes'], ['M?', 'sizes'],
   ['SP1UYQXK2LHQ06N', 'order_status'], ['no pockets?', null], ['is the second one free', null], ['i love the sculpt jacket', null], ['thanks', 'thanks'], ['bye', 'thanks'], ['can i talk to a person', 'contact'], ['who are you', 'info'],
 ]

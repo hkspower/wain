@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
+import { translations } from '../i18n/translations'
 import { useCart } from '../lib/cart'
 import { phpBase } from '../lib/backend'
 import { formatKWD } from '../lib/format'
 import { photoFit } from '../lib/productImage'
 import OrderSheet, { cleanLines } from './AssistantOrder'
-import { IconArrowRight, IconArrowUp, IconClose, IconGlobe, IconMic, IconRetry, IconStop, IconVolume, IconVolumeOff } from './icons'
+import { IconArrowRight, IconArrowUp, IconClose, IconGlobe, IconMic, IconRetry, IconStop, IconVolume, IconVolumeOff, IconWhatsApp } from './icons'
 import { MIN_UNITS, revealPlan, unitsOf } from '../lib/replyUnits'
 import { giveWay, hush, play, rest, setSounds, soundsOn, typeSounds, wake } from '../lib/aiSounds'
 
@@ -95,6 +96,10 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   const { t, lang, toggle } = useLang()
   const T = t.assistant
   const ar = lang === 'ar'
+  // AN ANSWER IS IN THE LANGUAGE OF THE QUESTION (assistant-manners.php): the shop opens in Arabic, and "where is my order" typed
+  // there is answered in English. Its bubble, its cards and what it offers next follow the answer; the panel keeps the page's.
+  const words = (m) => (m.lang === 'ar' || m.lang === 'en' ? translations[m.lang].assistant : T)
+  const rtl = (m) => (m.lang ? m.lang === 'ar' : ar)
   const cart = useCart()
   const navigate = useNavigate()
   // Every line of the conversation has an id of its own: it is the React key, and it is how the one answer that is
@@ -114,16 +119,17 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // What a screen reader is told, and how many times it has been told something (the count is the key of the node, so
   // the same sentence said twice is two announcements and not one). The line is emptied a few seconds after each
   // announcement: it is the last thing in the panel, and a reader walking the panel must not find an old answer there.
-  const [said, setSaid] = useState({ n: 0, text: '' })
+  const [said, setSaid] = useState({ n: 0, text: '', lang: undefined })
   // WHAT THE LAST ANSWER WAS ABOUT, as the shop wrote it down (assistant-mind.php): handed back with the next question, so "in
   // black?", "the second one" and "what is it made of?" are read together with it. The shop keeps no conversation: this note is
-  // all there is of one, it lives in this tab, and the shop cleans it like any other message.
-  const about = useRef(null)
+  // all there is of one, it lives in this tab, and the shop cleans it like any other message. `g: 1` says that a welcome is on the
+  // screen already, so "hi" is answered with a hello and not with a second introduction.
+  const about = useRef({ g: 1 })
   const alive = useRef(true)
   const saidTimer = useRef(0)
   const request = useRef(null)
-  const say = (text) => {
-    setSaid((s) => ({ n: s.n + 1, text }))
+  const say = (text, inLang) => {
+    setSaid((s) => ({ n: s.n + 1, text, lang: inLang }))
     clearTimeout(saidTimer.current)
     saidTimer.current = setTimeout(() => { if (alive.current) setSaid((s) => ({ n: s.n, text: '' })) }, SAID_FOR)
   }
@@ -467,7 +473,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       const res = await fetch(`${phpBase()}/api.php?r=assistant`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(about.current ? { message: msg, lang, about: about.current } : { message: msg, lang }),
+        body: JSON.stringify({ message: msg, lang, about: about.current }),
         signal: going?.signal,
       })
       // A body that is not JSON (an error page from the host) reads as null,
@@ -486,8 +492,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // `q` is the question this answers: what a "not helpful" vote sends back (Rate below). `next` is what people usually ask
       // after an answer like this one (Next below).
       else {
-        answer = { text: String(d.reply), data: d.data, speak: d.speak, auto: spoken || handsFree, q: msg, next: nextOf(d.next) }
-        about.current = d.about && typeof d.about === 'object' ? d.about : null
+        answer = { text: String(d.reply), data: d.data, speak: d.speak, auto: spoken || handsFree, q: msg, next: nextOf(d.next),
+          lang: d.lang === 'ar' || d.lang === 'en' ? d.lang : lang, person: personOf(d, msg) }
+        about.current = d.about && typeof d.about === 'object' ? d.about : { g: 1 }
       }
     } catch {
       // No connection on the device: the visitor can fix that, so say so
@@ -529,12 +536,12 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     if (answer.retry) { fx('failed'); rest() } else if (!spoken && calm()) { fx('answer'); rest() }
     // Heard once: the answer, and what stands under it. An answer that the shop's own voice is about to read is not
     // also handed to the screen reader (two voices at once); if that voice cannot play, the Speaker hands it over.
-    if (!(answer.auto && answer.speak)) say(heardOf(reply))
+    if (!(answer.auto && answer.speak)) say(heardOf(reply), reply.lang)
   }
   const heardOf = (m) => {
     const cards = m.data?.kind === 'products' && Array.isArray(m.data.items) ? m.data.items.length : 0
-    if (cards) return `${m.text} ${T.productsBelow(cards)}`
-    if (m.data?.kind === 'order') return `${m.text} ${T.orderBelow}`
+    if (cards) return `${m.text} ${words(m).productsBelow(cards)}`
+    if (m.data?.kind === 'order') return `${m.text} ${words(m).orderBelow}`
     return m.text
   }
   // The same for a line the panel says by itself (the microphone was refused): it is drawn and it is read out.
@@ -550,7 +557,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
     fetch(`${phpBase()}/api.php?r=assistant_feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ helpful, question: m.q, answer: m.text, lang }),
+      body: JSON.stringify({ helpful, question: m.q, answer: m.text, lang: m.lang ?? lang }),
       keepalive: true,
     }).catch(() => {})
   }
@@ -559,6 +566,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // mark, one line and the greeting in the middle of the room, the starter questions and the box under them. The same row
   // of the conversation, drawn differently; it becomes an ordinary answer bubble when a question goes out.
   const fresh = log.length < 2 && !busy
+  // The first answer that is not in the page's language.
+  const otherAt = log.find((m) => m.from === 'ai' && m.lang && m.lang !== lang)?.id
   // Back to where the shopper came from when that was a page of this shop (the router keeps count in the history), else home.
   const goBack = (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(window.history.state?.idx > 0)) return
@@ -685,21 +694,20 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                 <Mark />
                 <div className="min-w-0 flex-1">
                   <span className="sr-only">{T.name}: </span>
-                  {/* The direction of the PAGE, not dir="auto": the shop answers in the page's language, and an
-                      Arabic answer that begins with an order number or "KNET" would be laid out left to right with
-                      its full stop at the wrong end. While its words are being uncovered a tap on the answer shows
+                  {/* The direction of the ANSWER'S language, not dir="auto": an Arabic answer that begins with an order
+                      number or "KNET" would be laid out left to right with its full stop at the wrong end. While its words are being uncovered a tap on the answer shows
                       all of it at once. From 640px the line is capped at 36rem: on a wide screen an uncapped bubble
                       was 110 characters a line. */}
-                  <div dir={ar ? 'rtl' : 'ltr'} data-ai-bubble onClick={typing ? (e) => { if (!selectedIn(e.currentTarget)) finish() } : undefined}
+                  <div dir={rtl(m) ? 'rtl' : 'ltr'} lang={m.lang} data-ai-bubble onClick={typing ? (e) => { if (!selectedIn(e.currentTarget)) finish() } : undefined}
                     className="inline-block max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-es-md bg-slate-100 px-4 py-3 text-start text-[0.9375rem] leading-relaxed text-slate-800 sm:max-w-[min(75%,36rem)] dark:bg-slate-800 dark:text-slate-100">
-                    {typing ? <Reveal text={m.text} rtl={ar} onDone={finish} onType={typeAloud} /> : m.text}
+                    {typing ? <Reveal text={m.text} rtl={rtl(m)} onDone={finish} onType={typeAloud} /> : m.text}
                   </div>
                 </div>
               </div>
               {/* Text and the order card keep the answer's 36rem line; product cards take the width, two to a row. */}
               <div data-ai-under className={`${m.data?.kind === 'products' ? 'sm:ms-9' : 'sm:ms-9 sm:max-w-[min(100%,36rem)]'}${typing ? ' ai-after' : ''}`}
-                style={typing ? { '--after': `${revealPlan(unitsOf(m.text, ar)).total}ms` } : undefined}>
-                {m.speak && <Speaker text={m.text} sig={m.speak} lang={lang} T={T} auto={m.auto} onSilent={() => say(heardOf(m))}
+                style={typing ? { '--after': `${revealPlan(unitsOf(m.text, rtl(m))).total}ms` } : undefined}>
+                {m.speak && <Speaker text={m.text} sig={m.speak} lang={m.lang ?? lang} T={T} auto={m.auto} onSilent={() => say(heardOf(m), m.lang)}
                   onAutoUsed={() => setLog((l) => l.map((x) => (x.id === m.id && x.auto ? { ...x, auto: false } : x)))} />}
                 {/* Only under the LAST line, and never while a question is on its way: an old failure is not something
                     to ask again about, and two questions in the air would answer each other. */}
@@ -712,11 +720,31 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                     </button>
                   </div>
                 )}
-                {m.data?.kind === 'order' && <OrderCard d={m.data} T={T} ar={ar} />}
-                {m.data?.kind === 'products' && <ProductRow items={m.data.items} T={T} ar={ar} lines={lines} onAdd={add} />}
+                {(m.data?.kind === 'order' || m.data?.kind === 'products') && (
+                  <div dir={rtl(m) ? 'rtl' : 'ltr'} lang={m.lang}>
+                    {m.data.kind === 'order' ? <OrderCard d={m.data} T={words(m)} ar={rtl(m)} />
+                      : <ProductRow items={m.data.items} T={words(m)} ar={rtl(m)} lines={lines} onAdd={add} />}
+                  </div>
+                )}
+                {/* The answer sends the shopper to a person: the way there is a tap, not a number to copy. */}
+                {m.person && (
+                  <a data-ai-person href={m.person} target="_blank" rel="noopener noreferrer" lang={m.lang} dir={rtl(m) ? 'rtl' : 'ltr'}
+                    className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-bright px-4 py-2 text-sm font-bold text-ink">
+                    <IconWhatsApp size={18} />
+                    {words(m).rate.whatsapp}
+                  </a>
+                )}
                 {/* Only under the latest answer. Their place is held while the words are being uncovered (.ai-after), so showing
                     them moves nothing: drawn after them they pushed the end of the answer under the question box. */}
-                {i === log.length - 1 && !busy && m.next?.length > 0 && <Next asks={m.next} T={T} onAsk={(q) => send(q, { from: 'chip' })} />}
+                {i === log.length - 1 && !busy && m.next?.length > 0 && <Next asks={m.next} T={T} lang={m.lang} rtl={rtl(m)} onAsk={(q) => send(q, { from: 'chip' })} />}
+                {/* The shopper writes in the other language: the whole shop can follow, once offered. */}
+                {m.id === otherAt && i === log.length - 1 && !busy && (
+                  <button type="button" data-ai-switch lang={m.lang} dir={rtl(m) ? 'rtl' : 'ltr'} onClick={() => { toggle(); listRef.current?.focus({ preventScroll: true }) }}
+                    className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-1 text-[0.8125rem] font-semibold text-brand-bright underline underline-offset-4">
+                    <IconGlobe size={16} />
+                    {words(m).showIn}
+                  </button>
+                )}
                 {m.q && i === log.length - 1 && !busy && <Rate m={m} T={T} onRate={rate} />}
               </div>
             </div>
@@ -880,7 +908,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           answer that is word for word the one before it is still announced. LAST in the panel and emptied after a
           few seconds: a reader walking the panel from the top must not meet the last answer before the greeting. */}
       <div data-ai-status role="status" aria-live="polite" className="sr-only">
-        {said.text ? <span key={said.n}>{said.text}</span> : null}
+        {said.text ? <span key={said.n} lang={said.lang}>{said.text}</span> : null}
       </div>
     </div>
   )
@@ -895,7 +923,7 @@ function Rate({ m, T, onRate }) {
       <p data-ai-rate className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-slate-500 dark:text-slate-400">
         <span>{m.rated ? R.thanks : `${R.sorry} ${R.thanks}`}</span>
         {!m.rated && (
-          <a href="https://wa.me/96522091914" target="_blank" rel="noopener noreferrer"
+          <a href={`https://wa.me/96522091914?text=${encodeURIComponent(m.q)}`} target="_blank" rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center font-semibold text-brand-bright underline">{R.whatsapp}</a>
         )}
       </p>
@@ -911,14 +939,21 @@ function Rate({ m, T, onRate }) {
   )
 }
 
-// The questions the shop says usually come next, as taps. Only text, short, and at most three: whatever arrives is a question the
+// WHATSAPP, WITH THE QUESTION ALREADY WRITTEN. An answer that ends with a person (a complaint, a cancellation, two questions in a row
+// that were not understood) names the shop's number, and the number in the answer is the one the owner set.
+const personOf = (d, q) => {
+  const n = ['contact', 'cancel'].includes(d.intent) ? String(d.reply).match(/\+?965[\s-]?\d{4}[\s-]?\d{4}/)?.[0].replace(/\D/g, '') : null
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent(q)}` : null
+}
+
+// The questions the shop says usually come next, as taps. Only text, short, and at most four: whatever arrives is a question the
 // shopper could have typed, and it is sent the same way.
-const nextOf = (v) => (Array.isArray(v) ? v.filter((q) => typeof q === 'string' && q.trim() && q.length <= 80).slice(0, 3) : [])
-function Next({ asks, T, onAsk }) {
+const nextOf = (v) => (Array.isArray(v) ? v.filter((q) => typeof q === 'string' && q.trim() && q.length <= 80).slice(0, 4) : [])
+function Next({ asks, T, lang, rtl, onAsk }) {
   return (
-    <div data-ai-next role="group" aria-label={T.next} className="mt-3 flex flex-wrap gap-2">
+    <div data-ai-next role="group" aria-label={T.next} dir={rtl ? 'rtl' : 'ltr'} className="mt-3 flex flex-wrap gap-2">
       {asks.map((q) => (
-        <button key={q} type="button" onClick={() => onAsk(q)}
+        <button key={q} type="button" lang={lang} onClick={() => onAsk(q)}
           className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-4 py-2 text-start text-[0.8125rem] font-semibold leading-snug text-slate-800 transition-colors hover:border-brand-bright hover:text-brand-bright dark:border-slate-700 dark:text-slate-100">
           {q}
         </button>

@@ -492,6 +492,7 @@ function assistant_manners_finish(array $cfg, array $out, string $message, array
                            'Sorry, I am not getting what you need. WhatsApp us on ' . $phone . ' and someone on our team will help you, or ask me about a piece, your order, delivery or a return.');
         $out['next'] = [$L('شي للجيم', 'Something for the gym'), $L('وين طلبي؟', 'Where is my order?'), $L('كم رسوم التوصيل؟', 'How much is delivery?')];
         $out['data'] = null;
+        $out['intent'] = 'contact';
     } elseif (($out['intent'] ?? '') === 'greeting') {
         $welcome = (string) assistant_canned($cfg, 'greeting', $ar);
         $own = trim((string) ($cfg[$ar ? 'assistant_welcome_ar' : 'assistant_welcome_en'] ?? '')) !== '';

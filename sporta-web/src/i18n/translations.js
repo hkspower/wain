@@ -276,6 +276,8 @@ export const translations = {
       starters: ['Something for the gym', 'What brands do you have?', 'Where is my order?', 'Can I return an item?'],
       // The questions offered under an answer (assistant-mind.php chooses them): the name of the group, for a screen reader.
       next: 'Suggested questions',
+      // Under the first answer that is not in the page's language (the shop answers in the language it is written to).
+      showIn: 'Show the whole shop in English',
       amount: 'Total',
       payment: 'Payment',
       paid: 'Paid',
@@ -885,6 +887,7 @@ export const translations = {
       tooFast: 'وصلتني أسئلة كثيرة في وقت واحد. انتظر لحظة ثم أعد السؤال.',
       starters: ['شي للجيم', 'شنو الماركات عندكم؟', 'وين طلبي؟', 'أقدر أرجّع قطعة؟'],
       next: 'أسئلة مقترحة',
+      showIn: 'اعرض المتجر كله بالعربي',
       amount: 'الإجمالي',
       payment: 'الدفع',
       paid: 'مدفوع',

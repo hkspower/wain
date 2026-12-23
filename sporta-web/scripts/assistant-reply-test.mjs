@@ -63,8 +63,10 @@ const is = (cond, what, got) => {
 const section = (t) => print(`\n=== ${t} ${'='.repeat(Math.max(0, 58 - t.length))}`)
 const parts = []
 const part = (title, run) => parts.push([title, run])
+// PARTS=L,K runs only the parts whose title starts with one of those letters (while working on one of them; the gate runs all).
+const only = (process.env.PARTS || '').split(',').filter(Boolean)
 async function runParts() {
-  const next = parts.slice()
+  const next = parts.filter(([title]) => !only.length || only.some((p) => title.startsWith(p)))
   await Promise.all(Array.from({ length: Math.min(LANES, next.length) }, async () => {
     for (let one = next.shift(); one; one = next.shift()) {
       const lines = []
@@ -743,7 +745,8 @@ part('D. focus: a short answer by its end, a tall one by its first line, the pag
   await ctx.close()
 }
 for (const [w, mobile, lang] of [[320, true, 'en'], [390, true, 'en'], [390, true, 'ar'], [1280, false, 'en']]) {
-  const { ctx, page } = await open({ w, mobile, lang, h: w === 1280 ? 800 : w === 320 ? 640 : 844, answers: [{ body: CARDS }] })
+  // (a low window on a desktop: the chat is the whole of it, and in 800px four cards, two to a row, fit)
+  const { ctx, page } = await open({ w, mobile, lang, h: w === 1280 ? 560 : w === 320 ? 640 : 844, answers: [{ body: CARDS }] })
   await ask(page, 'hoodies')
   await answered(page)
   const l = await last(page)
@@ -1401,6 +1404,78 @@ for (const [what, opts, want] of [
 })
 
 // ------------------------------------------------------------ mutations
+const EN_CARDS = { ...CARDS, lang: 'en', next: ['Show me more', 'Anything cheaper?', 'When will it arrive?', 'Something for the gym', 'one too many'], about: { i: 'hoodies', n: 4, p: 4, t: '', l: 'i', m: 0, g: 2, v: 'en', w: '' } }
+const foreign = (page) => page.evaluate(() => {
+  const row = [...document.querySelectorAll('[data-ai-row="ai"]')].pop()
+  const bub = row.querySelector('[data-ai-bubble]'), card = row.querySelector('article'), next = row.querySelector('[data-ai-next]'), sw = row.querySelector('[data-ai-switch]')
+  const cs = (el) => el && getComputedStyle(el).direction
+  return { page: document.documentElement.dir, bubble: cs(bub), bubbleLang: bub.lang, card: cs(card), button: card && [...card.querySelectorAll('button')].pop()?.textContent.trim(), price: card?.textContent.match(/KWD\s[\d.]+|[\d.]+\sد\.ك/)?.[0],
+           next: cs(next), chips: next ? [...next.querySelectorAll('button')].map((b) => b.textContent) : [], chipLang: next?.querySelector('button')?.lang, sw: sw?.textContent.trim(), swH: sw?.getBoundingClientRect().height ?? 0,
+           box: cs(document.querySelector('form textarea')), said: document.querySelector('[data-ai-status] span')?.lang, sideways: document.documentElement.scrollWidth > window.innerWidth }
+})
+part('L. an answer in the language it was asked in, on a page in the other one', async () => {
+  for (const w of [390, 1280]) {
+    const { ctx, page, asked } = await open({ lang: 'ar', w, mobile: w === 390, h: 844, answers: [{ body: EN_CARDS }, { body: { reply: EN, lang: 'en', about: { t: 'delivery', l: 't', g: 2, v: 'en' } } }, { body: { reply: AR, lang: 'ar' } }] })
+    await ask(page, 'show me hoodies')
+    await page.waitForTimeout(80)
+    await answered(page, 200)
+    const a = await foreign(page)
+    is(a.page === 'rtl' && a.bubble === 'ltr' && a.bubbleLang === 'en' && a.box === 'rtl', `[${w}] an English answer on the Arabic page reads left to right, and the page stays as it was`, JSON.stringify(a))
+    is(a.card === 'ltr' && a.button === 'Choose a size' && /^KWD/.test(a.price ?? ''), `[${w}] its cards are in English too: the button says what the answer says`, JSON.stringify([a.card, a.button, a.price]))
+    is(a.next === 'ltr' && a.chips.length === 4 && a.chipLang === 'en', `[${w}] and so is what it offers next, four at most`, JSON.stringify(a.chips))
+    is(a.said === 'en', `[${w}] a screen reader is told its language`, String(a.said))
+    is(a.sw === 'Show the whole shop in English' && a.swH >= 43.5 && !a.sideways, `[${w}] the whole shop is offered in English, once`, JSON.stringify([a.sw, a.swH, a.sideways]))
+    await ask(page, 'how much is delivery'); await answered(page, 100)
+    is((await foreign(page)).sw === undefined, `[${w}] …not again under the next answer`)
+    is(JSON.stringify(asked[0].about) === '{"g":1}' && asked[0].lang === 'ar' && asked[1].about?.v === 'en' && asked[1].about?.i === 'hoodies', `[${w}] the first question says a welcome is on the screen, the next one carries the note`, JSON.stringify(asked.map((x) => x.about)))
+    await ask(page, 'متى يوصل'); await answered(page, 100)
+    const c = await foreign(page)
+    is(c.bubble === 'rtl' && c.bubbleLang === 'ar' && c.sw === undefined, `[${w}] an Arabic question is answered right to left again`, JSON.stringify([c.bubble, c.sw]))
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await open({ lang: 'ar', answers: [{ body: { reply: EN, lang: 'en' } }] })
+    await ask(page); await answered(page)
+    await page.click('[data-ai-switch]')
+    await page.waitForTimeout(400)
+    const r = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir, rows: document.querySelectorAll('[data-ai-row]').length, sw: !!document.querySelector('[data-ai-switch]'), active: document.activeElement === document.body ? 'BODY' : 'in the panel' }))
+    is(r.lang === 'en' && r.dir === 'ltr' && r.rows === 3 && !r.sw, 'a tap on it turns the shop to English and keeps the conversation', JSON.stringify(r))
+    is(r.active !== 'BODY', 'and the focus is not dropped on the page', r.active)
+    await ctx.close()
+  }
+  {
+    // an answer from a server that does not say its language is in the page's
+    const { ctx, page } = await open({ lang: 'ar', answers: [{ body: { reply: AR } }] })
+    await ask(page); await answered(page)
+    const r = await foreign(page)
+    is(r.bubble === 'rtl' && r.sw === undefined, 'an answer that does not say its language is in the page\'s', JSON.stringify([r.bubble, r.sw]))
+    await ctx.close()
+  }
+  await mutant('an English answer is laid out in the direction of the Arabic page', { lang: 'ar', css: '[data-ai-bubble]{direction:rtl !important}', answers: [{ body: { reply: EN, lang: 'en' } }] },
+    async ({ page }) => { await ask(page); await answered(page); return (await foreign(page)).bubble !== 'ltr' })
+  await mutant('the first question does not say that a welcome is on the screen', { patchJs: (t) => t.replace(/useRef\)?\(\{g:1\}\)/, (m) => m.replace('{g:1}', 'null')), answers: [{ body: { reply: 'Hi. How can I help?' } }] },
+    async ({ page, asked }) => { await ask(page, 'hi'); await answered(page); return JSON.stringify(asked[0].about) !== '{"g":1}' })
+})
+part('M. an answer that ends with a person has the way there', async () => {
+  const say = 'I am sorry about this. WhatsApp us on +965 22091914 and someone on our team will help you.'
+  const person = (page) => page.evaluate(() => { const a = [...document.querySelectorAll('[data-ai-row="ai"]')].pop().querySelector('[data-ai-person]'); const r = a?.getBoundingClientRect(); return a && { href: a.href, text: a.textContent.trim(), h: r.height, rel: a.rel, target: a.target, svg: !!a.querySelector('svg') } })
+  for (const lang of ['en', 'ar']) {
+    const { ctx, page } = await open({ lang, answers: [{ body: { intent: 'contact', reply: say, lang } }, { body: { intent: 'delivery', reply: `Ask us on WhatsApp +965 22091914 before ordering. ${EN}`, lang } }, { body: { intent: 'contact', reply: 'Write to us by e-mail.', lang } }, { body: { intent: 'cancel', reply: 'راسلنا على واتساب \u200E+965 6555 1234 ومعك رقم الطلب.', lang } }] })
+    await ask(page, 'my order & a refund?'); await answered(page, 100)
+    const a = await person(page)
+    is(a && a.href === 'https://wa.me/96522091914?text=my%20order%20%26%20a%20refund%3F' && a.target === '_blank' && /noopener/.test(a.rel), `[${lang}] a complaint is answered with a WhatsApp button, and the question is already written`, JSON.stringify(a))
+    is(a && a.h >= 43.5 && a.svg && a.text === (lang === 'ar' ? 'راسلنا على واتساب' : 'Ask us on WhatsApp'), `[${lang}] it can be tapped, and says where it goes`, JSON.stringify(a))
+    await ask(page, 'how long is delivery'); await answered(page, 100)
+    is(!(await person(page)), `[${lang}] an answer that only names the number has none`)
+    await ask(page, 'complaint'); await answered(page, 100)
+    is(!(await person(page)), `[${lang}] and no button without a number`)
+    await ask(page, 'cancel it'); await answered(page, 100)
+    is((await person(page))?.href === 'https://wa.me/96565551234?text=cancel%20it', `[${lang}] the number is the one in the answer`, JSON.stringify(await person(page)))
+    await ctx.close()
+  }
+  await mutant('the button is on every answer that names the number', { patchJs: (t) => t.replace(/\[`contact`,`cancel`\]\.includes\(\w+\.intent\)|\["contact","cancel"\]\.includes\(\w+\.intent\)/, 'true'), answers: [{ body: { intent: 'delivery', reply: `${EN} +965 22091914` } }] },
+    async ({ page }) => { await ask(page); await answered(page); return !!(await person(page)) })
+})
 part('mutation checks: with each rule cut, its own check goes red', async () => {
 await mutant('thinking is not held (its least time is 0)', { init: noHold },
   async ({ page }) => { await ask(page); await answered(page); const A = await rec(page); return !(at(A, 'think-') - at(A, 'think+') >= THINK - 80) })
@@ -1484,7 +1559,7 @@ await mutant('the height of the page version is the old guess again (100dvh - 10
     return Math.abs(gap) > 1
   })
 await mutant('the floor of the page version is tall again (the box falls under the fold of a small phone)',
-  { css: '[role="region"][aria-label]{min-height:34rem !important}', w: 320, h: 568 },
+  { css: '[role="region"][aria-label]{min-height:40rem !important}', w: 320, h: 568 },
   // the panel itself runs past the bottom of the screen (the box inside it stands a gutter above that edge, so the
   // box alone would still look "on the screen" by a few pixels)
   async ({ page }) => (await page.evaluate(() => document.querySelector('[role="region"]').getBoundingClientRect().bottom > window.innerHeight + 1)))
@@ -1542,16 +1617,16 @@ await mutant('forced colours: the ring is gone again',
   async ({ page }) => { await ask(page); await page.waitForTimeout(500); return (await page.evaluate(() => getComputedStyle(document.querySelector('[data-ai-thinking]').lastElementChild).outlineStyle)) !== 'solid' })
 
 await mutant('the panel has only its old 16rem floor (a short screen clips the question box again)',
-  { css: '[role="region"][aria-label]{min-height:16rem !important}', w: 844, h: 390, init: BAG },
+  { css: '[role="region"][aria-label]{min-height:16rem !important}', w: 390, h: 420, init: BAG_AND_TRAY },
   async ({ page }) => { const r = await shortProbe(page); return !(r.logH >= 130 && r.formClip <= 0 && r.sendClip <= 0) })
 await mutant('a voice that the browser refused is not handed to the screen reader',
   { init: VOICE_BLOCKED, patchJs: (t) => t.replace(/(\w+)&&!(\w+)\.current&&\(\2\.current=!0,(\w+)\?\.\(\)\)/, '0'), answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] },
   async ({ page }) => { await speakIt(page); await page.waitForTimeout(1200); return !heard(await rec(page)).some((x) => x.includes('Spoken reply here')) })
 await mutant('an answer that its own voice reads is announced as well (two voices at once)',
-  { init: VOICE_PLAYS, patchJs: (t) => t.replace(/(\w+)\.auto&&\1\.speak\|\|(\w+)\((\w+)\((\w+)\)\)/, '$2($3($4))'), answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] },
+  { init: VOICE_PLAYS, patchJs: (t) => t.replace(/(\w+)\.auto&&\1\.speak\|\|(\w+)\((\w+)\((\w+)\),\4\.lang\)/, '$2($3($4),$4.lang)'), answers: [{ body: { reply: 'Spoken reply here.', speak: 'sig' } }] },
   async ({ page }) => { await speakIt(page); await page.waitForTimeout(1200); return heard(await rec(page)).some((x) => x.includes('Spoken reply here')) })
 await mutant('the throttle gets the generic failure sentence',
-  { patchJs: (t) => t.replace(/(\w+)\.status===429\?\{text:(\w+)\.tooFast,retry:(\w+)\}:/, ''), answers: [{ status: 429, body: { error: 'x' } }] },
+  { patchJs: (t) => t.replace(/(\w+)\.status===429\?(?:\w+=)?\{text:(\w+)\.tooFast,retry:(\w+)\}:/, ''), answers: [{ status: 429, body: { error: 'x' } }] },
   async ({ page }) => { await ask(page); await answered(page); return !(await last(page)).text.startsWith('That was a lot of questions at once') })
 await mutant('an announcement is one node whatever it says (the same sentence twice is heard once)',
   { patchJs: (t) => t.replace(/children:(\w+)\.text\},\1\.n\)/, 'children:$1.text})'),
