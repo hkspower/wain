@@ -33,7 +33,7 @@ export const ROUND3 = [
     ['you pulled 14 KD from my account', 'contact/money'],
     // controls
     ['في خصم؟', 'recommend'], ['do you have a discount', 'recommend'], ['can I pay with my card', 'payment'],
-    ['هل في خصم على الجاكيت', 'recommend'], ['خصم الطلاب', 'recommend'],
+    ['هل في خصم على الجاكيت', 'recommend'], ['خصم الطلاب', 'info'],   // 2026-12-23: the student-discount answer of the knowledge layer (discount_first), not the shelf
   ]],
   ['#4 a generic problem with paying is a checkout problem for a person', [
     ['I have a problem with my payment', 'contact/checkout_problem'], ['payment issue', 'contact/checkout_problem'],

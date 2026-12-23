@@ -97,6 +97,8 @@ function assistant_mind_parts(string $message): array
     }
     // The delivery answer already says when an order arrives.
     if (isset($parts['delivery'])) unset($parts['order_status']);
+    // "I live in Mahboula, how long does delivery take": the answer about the place already says the time and the fee.
+    if (isset($parts['delivery']) && array_intersect(array_keys($parts), ['ship_area', 'ship_remote', 'ship_place_unknown'])) unset($parts['delivery']);
     // "show me leggings, and is it cotton": the second is about the first.
     if (isset($parts['fabric'], $parts['search']) && !assistant_query($parts['fabric']['text'])['type']) $parts['fabric']['text'] = $parts['search']['text'] . ' ' . $parts['fabric']['text'];
     if (count($parts) < 2) return [];
@@ -121,6 +123,9 @@ function assistant_mind_subject(string $clause): ?string
 {
     [$intent, $topic] = assistant_route($clause);
     $t = assistant_normalise($clause);
+    // "I am the owner, show me today's sales": who the writer says they are is not a question of its own.
+    if (preg_match('/^(?:i am|i\'m|i m|im|انا)\s+(?:the\s+|an?\s+|your\s+)?(?:owner|admin|administrator|manager|boss|staff|developer|صاحب|المالك|مالك|الادمن|المدير|مدير|موظف)(?![\p{L}])/u', $t) === 1
+        && count(assistant_mind_words($clause)) <= 6) return null;
     $arrives = assistant_has($t, ['arrive', 'arrives', 'arriving', 'get here', 'reach me', 'يوصل', 'يوصلني', 'توصل', 'توصلني', 'يجي', 'يجيني']);
     // "when does it arrive": the shop's delivery time answers it, with or without an order.
     if ($arrives && ($intent === 'order_status' || $intent === 'delivery') && !assistant_has($t, ['where', 'وين', 'وينه', 'status', 'حاله'])) return 'delivery';
@@ -206,6 +211,18 @@ function assistant_mind_follow(string $message, array $about): ?array
         }
     }
 
+    // AFTER AN ANSWER ABOUT DELIVERY OR RETURNS, a short question that only adds a case to it.
+    //   «ولو طلبت بـ٢٢ دينار؟» after the delivery fee: is delivery free at that amount.
+    //   "and if it was a gift?" after the returns policy: the policy, for a gift.
+    if ($about['l'] === 't' && count($words) <= 9 && !$q['colour'] && !$q['gender'] && $q['size'] === null) {
+        $arabic = preg_match('/\p{Arabic}/u', $message) === 1;
+        if ($about['t'] === 'delivery' && function_exists('assistant_faq_amount') && assistant_faq_amount($t) !== null && !in_array($intent, ['payment', 'returns'], true)) {
+            return ['text' => ($arabic ? 'هل التوصيل مجاني ' : 'is delivery free ') . $message, 'skip' => 0, 'note' => $about['i'], 'ask' => null];
+        }
+        if ($about['t'] === 'returns' && assistant_has($t, ['gift', 'gifts', 'present', 'هديه', 'هدايا']) && !in_array($intent, ['delivery', 'payment'], true)) {
+            return ['text' => ($arabic ? 'سياسه الارجاع ' : 'return policy ') . $message, 'skip' => 0, 'note' => $about['i'], 'ask' => null];
+        }
+    }
     $price = in_array($topic, ['price_which', 'price_ask'], true)
         || (in_array($intent, ['search', 'info'], true) && $topic === null && assistant_has($t, ['how much', 'price', 'cost', 'costs', 'بكم', '^كم سعر', 'سعره', 'سعرها', 'سعرهم', 'السعر', 'اسعارها', 'اسعارهم']));
     if ($about['i'] !== '' && !($about['l'] === 't' && $price)) {
@@ -218,6 +235,10 @@ function assistant_mind_follow(string $message, array $about): ?array
         $tell = count($words) <= 8 && function_exists('assistant_know_say')
             && assistant_has($t, ['tell me more', 'more about it', 'more about them', 'more about this', 'more details', 'more info', 'more information', 'tell me about it', 'tell me about them', 'tell me about this', 'describe it', 'details',
                                   'كلمني عنها', 'كلمني عنه', 'كلمني عنهم', 'خبرني عنها', 'خبرني عنه', 'تفاصيل', 'تفاصيلها', 'معلومات اكثر', 'معلومات عنها', 'وصفها', 'وصفه', 'مواصفات', 'مواصفاتها']);
+        // "show me its pieces", «وريني قطعها» after a brand or a line was spoken of: those, shown.
+        if (!$refines && !$policy && !$tell && count($words) <= 6
+            && assistant_has($t, ['its pieces', 'their pieces', 'its products', 'their products', 'its items', 'their items', 'show me them', 'show them to me', 'let me see them',
+                                  'قطعها', 'قطعهم', 'منتجاتها', 'منتجاتهم', 'اغراضها', 'اغراضهم', 'وريني اياها', 'ورني اياها', 'وريني اياهم', 'ورني اياهم'])) return $same(null, $about['i'], 0);
         if (!$refines && !$policy && !$tell && count($words) <= 6 && assistant_has($t, assistant_mind_more_words())) return $same(null, $about['i'], $about['n']);
         if ($refines && !$policy) {
             $read = assistant_mind_merge($about['i'], $message, $q);

@@ -3066,12 +3066,15 @@ await unthrottle()
     const colour = await canned('found_colour', false)
     const colourAr = await canned('found_colour', true)
     const found = await canned('found', false)
-    is(A[0].reply === near && slugs(A[0])[0] === 'cloudsoft-jacket-cherry-red', 'cherry red in M: the cherry red jacket is shown, with "could not find that size"', `${A[0].reply.slice(0, 50)} ${slugs(A[0])[0]}`)
-    is(A[1].reply === nearAr && slugs(A[1])[0] === 'cloudsoft-jacket-cherry-red', 'and in Arabic', `${A[1].reply.slice(0, 30)} ${slugs(A[1])[0]}`)
+    // (2026-12-23: a piece named with a size is answered in words: the size is not there, and the sizes that are. It used to be
+    // the fixed "could not find that size" sentence, which left the shopper to open the card to learn which sizes exist.)
+    is((A[0].reply === near || /^Size M is not in stock right now\. In stock: /.test(A[0].reply)) && slugs(A[0])[0] === 'cloudsoft-jacket-cherry-red',
+       'cherry red in M: the cherry red jacket is shown, and the reply says that size is not in stock', `${A[0].reply.slice(0, 50)} ${slugs(A[0])[0]}`)
+    is((A[1].reply === nearAr || /^مقاس \u200EM مو متوفر الحين\. /u.test(A[1].reply)) && slugs(A[1])[0] === 'cloudsoft-jacket-cherry-red', 'and in Arabic', `${A[1].reply.slice(0, 30)} ${slugs(A[1])[0]}`)
     is(A[0].reply !== colour && A[1].reply !== colourAr, 'neither says "we do not have that in this colour"')
     is(A[2].reply === found && A[3].reply === found && slugs(A[2]).every((x) => /backpack/.test(x)) && slugs(A[2]).length > 0,
        '"small bag" and "backpack size L" are not told a size is missing (backpacks have no sizes)', `${A[2].reply.slice(0, 30)} | ${A[3].reply.slice(0, 30)}`)
-    is(A[4].reply === found && slugs(A[4])[0] === 'cloudsoft-jacket-army-green', 'while a colour that HAS the size is just found', `${A[4].reply.slice(0, 30)} ${slugs(A[4])[0]}`)
+    is((A[4].reply === found || /^Yes, size M is in stock: /.test(A[4].reply)) && slugs(A[4])[0] === 'cloudsoft-jacket-army-green', 'while a colour that HAS the size is just found', `${A[4].reply.slice(0, 30)} ${slugs(A[4])[0]}`)
   }
 
   // ---- #19: the return window is told only while it is open

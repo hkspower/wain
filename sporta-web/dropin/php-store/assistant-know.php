@@ -126,6 +126,8 @@ const ASSISTANT_KNOW_FEATURES = [
     'seamless' => [['seamless', 'بدون خياطه', 'بدون خياطات', 'سيملس'], null, ['a seamless knit', 'قماش بدون خياطة'], false],
     'compress' => [['compression', 'ضاغط', 'ضاغطه'], null, ['compression fabric', 'قماش ضاغط'], false],
     'reflect'  => [['reflective', 'reflector*', 'عاكس', 'عاكسه'], null, ['reflective parts', 'أجزاء عاكسة'], false],
+    'warm'     => [['warmest', 'warmer', 'how warm', 'warm enough', 'is it warm', 'are they warm', 'thicker', 'thickest', 'how thick', 'thick fabric', 'ادفي', 'ادفا', 'الادفي', 'الادفا', 'كم دافي', 'ثخين', 'ثخينه', 'سماكه', 'سماكته', 'سماكتها'], null, ['how warm it is', 'مدى دفئها'], false],
+    'pill'     => [['pill', 'pills', 'pilling', 'pilled', 'bobble*', 'bobbling', 'fuzz', 'fuzzy', 'lint', 'يوبر', 'توبر', 'يوبرون', 'توبير', 'التوبير', 'يطلع وبر', 'تطلع وبر', 'يطلع كور', 'يطلع كرات', 'ينسل', 'تنسل'], null, ['whether the fabric pills', 'توبير القماش'], false],
     'sheer'    => [['squat proof', 'squat-proof', 'squatproof', 'see through', 'see-through', 'seethrough', 'transparent', 'sheer', 'opaque', '^يشف', '^تشف', 'شفاف', 'شفافه'], null, ['how sheer the fabric is', 'شفافية القماش'], false],
 ];
 
@@ -177,7 +179,7 @@ const ASSISTANT_KNOW_NEEDS = [
     'home' => [['for home', 'at home', 'for the house', 'around the house', 'lounge', 'loungewear', 'lounging', 'casual', 'everyday', 'every day wear', 'for every day', 'day to day', 'daily wear', 'comfortable', 'comfy', 'comfiest', 'relaxing', 'للبيت', 'بالبيت', 'حق البيت', 'كاجوال', 'كجوال', '^يومي$', '^يوميه$', 'كل يوم', 'مريح', 'مريحه', 'لبس عادي'],
         ['sweat', 'legging', 'jacket', 'pant', 'tshirt', 'short', 'top'], ['soft', 'light'],
         ['For home and every day, soft and easy pieces', 'للبيت ولكل يوم، قطع ناعمة ومريحة']],
-    'gym' => [['gym', 'the gym', 'workout*', 'work out', 'working out', 'training', 'to train', 'exercise', 'fitness', 'weight lifting', 'weightlifting', 'lifting weights', 'crossfit', 'cross fit', 'hiit', 'zumba', 'boxing', 'cardio', 'aerobics', 'جيم', 'الجيم', '^نادي$', '^النادي$', '^للنادي$', '^بالنادي$', 'تمرين', 'التمرين', 'تمارين', '^حديد$', '^الحديد$', 'كروس فت', 'كروسفت', 'كروس فيت', 'زومبا', 'بوكسينج', 'ملاكمه', 'كارديو', 'لياقه', 'اتمرن', 'نتمرن'],
+    'gym' => [['gym', 'the gym', 'workout*', 'work out', 'working out', 'training', 'to train', 'exercise', 'fitness', 'weight lifting', 'weightlifting', 'lifting weights', 'lift weights', 'lifts weights', 'who lifts', 'he lifts', 'she lifts', 'i lift', 'bodybuild*', 'crossfit', 'cross fit', 'hiit', 'zumba', 'boxing', 'cardio', 'aerobics', 'جيم', 'الجيم', 'للجيم', 'بالجيم', '^نادي$', '^النادي$', '^للنادي$', '^بالنادي$', 'تمرين', 'التمرين', 'تمارين', '^حديد$', '^الحديد$', 'كروس فت', 'كروسفت', 'كروس فيت', 'زومبا', 'بوكسينج', 'ملاكمه', 'كارديو', 'لياقه', 'اتمرن', 'نتمرن', 'يتمرن', 'تتمرن', 'كمال اجسام', 'يلعب حديد', 'تلعب حديد', 'العب حديد'],
         ['legging', 'top', 'short', 'tshirt', 'tank', 'jacket', 'bra'], ['wick', 'stretch', 'breath'],
         ['For the gym you want pieces that move with you and dry fast', 'للجيم تبي قطع تتحرك معك وتنشف بسرعة']],
 ];
@@ -273,7 +275,7 @@ function assistant_know_leans(array $cat): array
     $of = [];
     foreach ($cat['rows'] as $p) if (($p['brand_slug'] ?? null) !== null && $p['_gender'] !== null) $of[$p['brand_slug']][$p['_gender']] = ($of[$p['brand_slug']][$p['_gender']] ?? 0) + 1;
     $out = [];
-    foreach ($of as $brand => $n) if (count($n) === 1 && array_sum($n) >= 3) $out[$brand] = array_key_first($n);
+    foreach ($of as $brand => $n) if (count($n) === 1 && array_sum($n) >= 2) $out[$brand] = array_key_first($n);
     return $out;
 }
 
@@ -358,8 +360,15 @@ function assistant_know_need(string $t, ?array $q = null, ?array $cat = null, bo
 {
     if (assistant_know_has($t, ['run out', 'ran out', 'running out', 'running late', 'warm up', 'warm-up', 'in the long run'])) return null;
     $f = assistant_prefold($t);
+    // THE WEATHER BEATS THE ACTIVITY. «أمشي بالممشى بالحر» is a walk, and what decides the pieces is the heat: the walking answer
+    // offered a jacket "for when it cools down". Only the words that name the season or the weather count here, not "something
+    // light", which is said of a gym outfit as well.
+    $weather = null;
+    if (assistant_know_has($f, ASSISTANT_KNOW_WEATHER['heat'])) $weather = 'heat';
+    elseif (assistant_know_has($f, ASSISTANT_KNOW_WEATHER['cold'])) $weather = 'cold';
     foreach (ASSISTANT_KNOW_NEEDS as $k => $n) {
         if (!assistant_know_has($f, $n[0])) continue;
+        if ($weather !== null && in_array($k, ['run', 'ball', 'walk', 'start', 'gym', 'cycle', 'yoga', 'home', 'travel'], true)) $k = $weather;
         if ($sure) return $k;
         $q ??= assistant_query($t);
         $rest = array_values(array_filter(assistant_know_other_words($q, $n[0]), fn ($w) => !assistant_know_names_brand($w) && !isset($cat['brands'][$w])));
@@ -370,8 +379,15 @@ function assistant_know_need(string $t, ?array $q = null, ?array $cat = null, bo
     return null;
 }
 
+/** The words that name the season or the weather itself (assistant_know_need). */
+const ASSISTANT_KNOW_WEATHER = [
+    'heat' => ['hot weather', 'the heat', 'in heat', 'summer', 'hot day*', 'hot climate', 'للصيف', '^الصيف', '^بالصيف', 'صيفي', 'صيفيه', '^للحر$', '^الحر$', '^بالحر$', '^حر$', 'الجو حار'],
+    'cold' => ['winter', 'cold weather', 'cold day*', 'cold night*', 'cold evening*', 'the cold', 'for cold', 'chilly', 'شتا', 'شتاء', 'شتوي', 'شتويه', 'للبرد', 'البرد', '^بالبرد', '^برد$'],
+];
+
 /** Words that ask for something to wear, or for an idea of it. */
 const ASSISTANT_KNOW_WEAR = ['something', 'anything', 'clothes', 'clothing', 'wear', 'wearing', 'outfit*', 'gear', 'apparel', 'dress for', 'recommend', 'suggest', 'ideas', 'pieces', 'stuff', 'good for', 'best for', 'suitable',
+    'what do you have', 'what have you got', 'what you got', 'what do you sell', 'شنو عندكم', 'شنو عندك', 'وش عندكم', 'ايش عندكم', 'شو عندكم',
     'شي', 'شيء', 'لبس', 'ملابس', 'البس', 'نلبس', 'يلبس', 'تلبس', 'تنصح', 'تنصحني', 'تنصحوني', 'تنصحون', 'اقترح', 'اقتراح', 'قطعه', 'قطع', 'يناسب', 'تناسب', 'مناسب', 'مناسبه', 'طقم'];
 
 /** The words of a message that no list explains: not a filler, a garment, a colour, or one of $known. */
@@ -524,6 +540,8 @@ function assistant_know_pick(array $cat, array $kinds, array $prefer, array $q, 
             // A jacket of a line whose every other piece is in Women is not what a man asking for a jacket is shown.
             $lean = $p['_gender'] === null ? ($leans[$p['brand_slug'] ?? ''] ?? null) : null;
             if ($lean === 'women' && !in_array('women', $only, true)) return false;
+            // …and the sweatshirt of a brand whose every other piece is in Men is not what is shown for her.
+            if ($lean === 'men' && !in_array('men', $only, true)) return false;
         }
         if ($q['max'] !== null && $p['_fils'] > $q['max']) return false;
         if ($q['min'] !== null && $p['_fils'] < $q['min']) return false;
@@ -537,6 +555,11 @@ function assistant_know_pick(array $cat, array $kinds, array $prefer, array $q, 
             ? in_array($q['size'], $p['_sizes'], true) || (int) $p['nvar'] === 0
             : (bool) array_intersect_key($p['_colour'], $q['colour'])));
         if (array_filter($some, fn ($p) => in_array(assistant_know_kind($p), $kinds, true))) $pool = $some;
+    }
+    // "Not tight", «شي واسع»: the kinds that cling are left out when another kind suits the need.
+    if (!empty($q['loose'])) {
+        $easy = array_values(array_diff($kinds, ['legging', 'bra', 'top']));
+        if (array_filter($pool, fn ($p) => in_array(assistant_know_kind($p), $easy, true))) $kinds = $easy;
     }
     $shelves = [];
     foreach ($pool as $p) {
@@ -727,11 +750,22 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
     $t = assistant_normalise($message);
     $q = assistant_query($message);
     if (!$q['gender']) {
-        if (assistant_know_has($t, ['for her', 'she', 'حقها', '^لها$', 'لبنت', 'لبنتي', 'لوالدتي', 'لاختي'])) $q['gender'] = ['women' => true];
-        elseif (assistant_know_has($t, ['for him', 'he', 'حقه', '^له$', 'لولدي', 'لوالدي', 'لاخوي'])) $q['gender'] = ['men' => true];
+        // Who it is for, said the way a gift is asked about: «حق مرتي», "for a guy who lifts", «لرفيجتي».
+        if (assistant_know_has($t, ['for her', 'she', 'a girl', 'a lady', 'my girl', 'my daughter', 'my aunt', 'my niece', 'my grandmother', 'my grandma', 'حقها', '^لها$', 'لبنت', 'لبنتي', 'بنتي', 'لوالدتي', 'والدتي', 'لاختي',
+            'مرتي', 'حرمتي', 'خالتي', 'عمتي', 'صديقتي', 'رفيجتي', 'ربيعتي', 'يدتي', 'جدتي', 'خطيبتي', 'حبيبتي'])) $q['gender'] = ['women' => true];
+        elseif (assistant_know_has($t, ['for him', 'he', 'a guy', 'my guy', 'a boy', 'my man', 'my son', 'my uncle', 'my nephew', 'my grandfather', 'my grandpa', 'حقه', '^له$', 'لولدي', 'ولدي', 'لوالدي', 'والدي', 'لاخوي',
+            'ريلي', 'رجلي', 'خالي', 'عمي', 'صديقي', 'رفيجي', 'ربيعي', 'يدي', 'جدي', 'خطيبي', 'حبيبي'])) $q['gender'] = ['men' => true];
     }
     $cat = assistant_catalogue($db);
     if (!$cat['rows']) return null;
+    // «بنطلون وتوب» in a shop whose only trousers are leggings: the leggings are what there is, and the answer says so. Not for a
+    // man: he is told there are no trousers (the search's own answer).
+    $asLeggings = false;
+    if (isset($q['type']['pant']) && !isset($q['gender']['men']) && !array_filter($cat['rows'], fn ($p) => isset($p['_type']['pant'])) && array_filter($cat['rows'], fn ($p) => isset($p['_type']['legging']))) {
+        unset($q['type']['pant']);
+        $q['type']['legging'] = true;
+        $asLeggings = true;
+    }
     // Something that broke is a person's job, whatever part of the piece it names.
     if (assistant_know_has($t, ['broke', 'broken', 'ripped', 'torn', 'tore', 'damaged', 'stuck', 'fell off', 'came off', 'خربان', 'خرب', 'خربت', 'انكسر', 'مكسور', 'انشق', 'مشقوق', 'مقطوع', 'انقطع', 'تلف'])) return null;
     // A sale, what is new, and a code are the shelf's questions.
@@ -743,7 +777,7 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
     $ph = $ar ? "\u{200E}" . $phone : $phone;
     // The subject the router settled stays the subject. "not our subject" becomes a recommendation, and a search answered in words is no
     // failed search (that is mailed to the shop).
-    $say = fn (string $reply, ?array $data = null, array $more = []): array => $more + ['reply' => $reply, 'data' => $data, 'missed' => false,
+    $say = fn (string $reply, ?array $data = null, array $more = []): array => $more + ['reply' => ($asLeggings && $skip === 0 ? $L('ما عندنا بناطيل الحين، فهذي بالليقنز. ', 'We have no trousers right now, so this is with leggings. ') : '') . $reply, 'data' => $data, 'missed' => false,
         'intent' => $intent === 'chat' ? 'recommend' : ($intent === 'search' && !$data ? 'info' : $intent), 'next' => null];
     $moreLine = (string) assistant_canned($cfg, 'found_more', $ar);
     $endLine = (string) assistant_canned($cfg, 'no_more', $ar);
@@ -755,6 +789,13 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
     [$strong, $weak] = assistant_know_asked($t, $q);
     $brands = assistant_know_brands_named($t, $q, $cat);
     $lines = assistant_know_lines_named($t, $q, $cat);
+    // "is it only the tank from Vanquish, or anything else?", «بس تانك ولا في غيرها»: everything there is from the brand, whatever
+    // piece was named beside it.
+    if ($q['type'] && count($brands) === 1 && !$lines
+        && assistant_know_has($t, ['or others', 'or other', 'or anything else', 'or something else', 'anything else', 'something else', 'or more', 'ولا في غيرها', 'ولا في غيره', 'ولا فيه غيرها', 'ولا فيه غيره',
+                                   'ولا عندكم غيرها', 'ولا عندكم غيره', 'غيرها', 'غيره', 'شي ثاني'])) {
+        $q['type'] = [];
+    }
     $about = assistant_know_has($t, ['tell me about', 'about', 'what is', 'what are', "what's", 'whats', 'describe', 'description', 'details', 'detail', 'features', 'specs', 'specification*', 'info', 'information', 'explain',
         'more on', 'why', 'worth', 'any good', 'is it good', 'are they good', 'شنو', 'شنهو', 'وش', 'ايش', 'ما هو', 'ما هي', 'كلمني عن', 'خبرني عن', 'قول لي عن', 'قولي عن', 'عرفني', 'احكي لي', 'معلومات', 'تفاصيل', 'مميزات', 'مواصفات', 'وصف', 'نبذه', 'شرايك', 'شرايكم', 'وش رايك', 'رايك', 'يستاهل', 'تستاهل', 'اسال عن', 'استفسر عن', 'سوال عن', 'استفسار عن']);
 
@@ -773,7 +814,10 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
     }
 
     // ---------------------------------------------------------- 2. materials
-    if ($materials || $asksFabric) {
+    // «الخامة تشف؟», "does the fabric pill", "el 5ama breathable?": the word "fabric" beside something a piece HAS is a question about
+    // that thing (below, 3), not "which fabric do you mean".
+    $ofFabric = $strong && !$materials && !$q['type'] && !$lines && !$brands;
+    if (($materials || $asksFabric) && !$ofFabric) {
         assistant_know_last('material');
         // ("what material is best for the heat": the material is the thing asked about, so what it is for needs no other word.)
         $r = assistant_know_material_answer($db, $cfg, $cat, $t, $q, $materials, $asksFabric, $need ?? assistant_know_need($t, $q, $cat, true), $ar, $skip, $ph, $say, $L, $refined, $intent, $topic, $brands, $lines);
@@ -781,7 +825,7 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
         if ($materials) return null;
     }
     // How to wash a piece whose page carries a care line.
-    if ($topic === 'care') {
+    if ($topic === 'care' && !$ofFabric) {
         $groups = assistant_know_groups($t, $q, $cat, $ar);
         $have = array_filter($groups, fn ($rows) => assistant_know_piece($rows[0])['line'] !== null);
         if (!$have || count($have) !== count($groups)) return null;
@@ -794,7 +838,7 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
     // ---------------------------------------------------------- 3. what a piece has
     $asked = $strong ?: ($need === null ? $weak : []);
     $loose = $asked && !$q['type'] && !$lines && !$brands;
-    if ($asked && (!$loose || assistant_know_has($t, ASSISTANT_KNOW_WEAR) || !assistant_know_other_words($q, array_merge(...array_map(fn ($k) => ASSISTANT_KNOW_FEATURES[$k][0], $asked))))) {
+    if ($asked && (!$loose || ($ofFabric && $asksFabric) || assistant_know_has($t, ASSISTANT_KNOW_WEAR) || !assistant_know_other_words($q, array_merge(...array_map(fn ($k) => ASSISTANT_KNOW_FEATURES[$k][0], $asked))))) {
         assistant_know_last('feature:' . $asked[0]);
         $r = assistant_know_feature_answer($db, $cat, $t, $q, $asked, $need, $ar, $skip, $ph, $say, $L, $moreLine, $endLine);
         if ($r !== null) return $r;
@@ -888,6 +932,8 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
         && !assistant_know_has($t, ['wrap*', 'receipt', 'free gift*', 'gift box*', 'gift bag*', 'gift with', 'birthday gift', 'تغليف', 'تغلفون', 'مجانيه', 'هديه مجاني*', 'بوكس', 'كرت', 'مع الطلب', 'هديه من سبورتا']);
     $again = !empty($cfg['_again']);
     if ($brands) $q['brands'] = array_keys($brands);
+    // A gift "for my sister who loves yoga": what she does is what the gift is for, whatever other words the message holds.
+    if ($gift && $need === null) $need = assistant_know_need($t, $q, $cat, true);
     if ($gift && !$q['type'] && !$q['unstocked']) assistant_know_last('gift');
     elseif ($need !== null) assistant_know_last('need:' . $need);
     if ($gift && !$q['type'] && !$q['unstocked']) return assistant_know_gift($db, $cfg, $cat, $q, $need, $ar, $skip, $again, $say, $L, $moreLine, $endLine);
@@ -975,6 +1021,32 @@ function assistant_know_material_answer(PDO $db, array $cfg, array $cat, string 
     }
     if ($q['unstocked'] || ($refined && ($materials || $need === null))) return null;
 
+    // WITHOUT IT. "Polyester gives me a rash, what do you have without it" was shown the three polyester jackets. The pieces whose
+    // page names a fabric with none of it are the answer; the ones with nothing written are said to be unknown, never free of it.
+    // (Nothing is said about skin: that is not ours to say.)
+    $real = array_values(array_diff($materials, ['dryfit', 'fleece', 'mesh']));
+    if ($real && assistant_know_has($t, ['without', 'free of', 'free from', 'allergic', 'allergy', 'rash', 'rashes', 'irritat*', 'itch', 'itchy', 'itches', 'avoid', 'not made of', 'no polyester', 'no nylon', 'no cotton',
+                                         'no elastane', 'no spandex', 'non polyester', 'بدون', 'بلا', 'حساسيه', 'يحسسني', 'تحسسني', 'يحكني', 'تحكني', 'ما ابي', 'مابي', 'ما ابغي'])) {
+        $free = $with = [];
+        foreach ($cat['rows'] as $p) {
+            $x = assistant_know_piece($p);
+            if ($x['fabric'] === null) continue;
+            if (array_intersect(array_keys($x['mix']), $real)) $with[assistant_faq_base_name($p, $ar)] = true;
+            else $free[assistant_faq_base_name($p, $ar)][] = $p;
+        }
+        $mname = assistant_know_or(array_map(fn ($m) => assistant_know_material_name($m, $ar), $real), $ar);
+        $un = assistant_know_unwritten($cat['rows'], $ar, $ph);
+        if (!$free) {
+            return $say($L('ما فيه قطعة عندنا مكتوب في صفحتها خامة بدون ' . $mname . '.', 'None of our pieces has a fabric without ' . $mname . ' written on its page.') . ($un !== '' ? ' ' . $un : ''), null, ['next' => assistant_know_material_next($ar)]);
+        }
+        $out = [];
+        foreach (array_slice($free, 0, 6, true) as $name => $rows) $out[] = '• ' . $name . ': ' . assistant_know_piece($rows[0])['fabric'][$i];
+        $rows = assistant_know_by_kind(array_values(array_filter(array_merge(...array_values($free)), fn ($p) => $p['_in_stock'])));
+        return $say($L('بدون ' . $mname . "، حسب المكتوب في صفحاتها:\n", 'Without ' . $mname . ", by what their pages say:\n") . implode("\n", $out)
+                    . ($with ? "\n" . $L('وفيها ' . $mname . ': ' . assistant_faq_list(array_keys($with), true) . '.', 'With ' . $mname . ': ' . assistant_faq_list(array_keys($with), false) . '.') : '')
+                    . ($un !== '' ? "\n" . $un : ''),
+                    $rows ? assistant_know_cards($db, $rows, $ar, $skip) : null);
+    }
     // Something about the material itself: does it shrink, smell, feel hot.
     if ($materials) {
         $out = [];
@@ -984,7 +1056,6 @@ function assistant_know_material_answer(PDO $db, array $cfg, array $cat, string 
             $out[] = ($wash && $col === 1 && $x[2] !== null) ? $x[2][$i] : ($x[$col] ?? $x[1])[$i];
         }
         $reply = implode($ar ? "\n" : "\n", $out);
-        $real = array_values(array_diff($materials, ['dryfit', 'fleece', 'mesh']));
         if (count($materials) >= 2 && $col === 1 && !$wash) {
             $reply .= "\n" . $L('للتمرين: بوليستر أو نايلون مع شوية إيلاستان. ولليوم العادي: القطن.', 'For training: polyester or nylon with some elastane. For an easy day: cotton.');
         }
@@ -1176,6 +1247,12 @@ function assistant_know_feature_answer(PDO $db, array $cat, string $t, array $q,
     $f = $asked[0];
     [, $pattern, $label] = ASSISTANT_KNOW_FEATURES[$f];
     $what = $label[$i];
+    if ($f === 'pill') {
+        // Asked often, and no page says it. What is general about washing is said as general.
+        $data = $named ? assistant_know_cards($db, assistant_know_mixed(array_values($groups)), $ar, $skip) : null;
+        return $say($L('ما عندنا صفحة تذكر إذا القماش يوبّر مع الغسيل، فما أقدر أوعدك. وبشكل عام: الغسيل بماء بارد والقطعة مقلوبة وبدون منعّم يحافظ على سطح القماش.',
+                       'None of our pages says whether a fabric pills after washing, so I cannot promise it. As a general rule, a cold wash, inside out and without fabric softener, keeps the surface of a fabric smooth.'), $data);
+    }
     if ($f === 'sheer') {
         $data = $named ? assistant_know_cards($db, assistant_know_mixed(array_values($groups)), $ar, $skip) : null;
         return $say($L('ما عندنا صفحة تذكر إذا القماش يشف عند الانحناء، فما أقدر أوعدك. الألوان الغامقة، والمقاس اللي مو مشدود على الجسم، أقلها شفافية.',
@@ -1383,7 +1460,9 @@ function assistant_know_need_answer(PDO $db, array $cat, string $need, array $q,
     $page = array_slice($rows, 0, ASSISTANT_KNOW_CARDS);
     if ($again) return $say(assistant_know_again($page, $ar) . assistant_know_why($page, $prefer, $ar), $data);
     if ($need === 'swim') return $say($line . $L('. هني: ', '. Here: ') . assistant_know_kinds_text($page, $ar) . '.', $data, ['missed' => true]);
-    return $say($line . $L('. هني: ', '. Here: ') . assistant_know_kinds_text($page, $ar) . '.' . assistant_know_why($page, $prefer, $ar), $data);
+    // Asked for loose pieces: how loose one sits is on no page, and that is said rather than promised.
+    $fit = !empty($q['loose']) && $need !== 'modest' ? $L(' وسع كل قطعة تشوفه في صورها، لأنه مو مكتوب في صفحتها.', ' How loose each one sits is best seen in its photos: it is not written on its page.') : '';
+    return $say($line . $L('. هني: ', '. Here: ') . assistant_know_kinds_text($page, $ar) . '.' . $fit . assistant_know_why($page, $prefer, $ar), $data);
 }
 
 function assistant_know_gift(PDO $db, array $cfg, array $cat, array $q, ?string $need, bool $ar, int $skip, bool $again, callable $say, callable $L, string $moreLine, string $endLine): ?array
@@ -1403,10 +1482,64 @@ function assistant_know_gift(PDO $db, array $cfg, array $cat, array $q, ?string 
     $exchange = ($r['allow_exchange'] ?? null) === true;
     $reply = $L('للهدية: ' . (isset($q['gender']['women']) ? 'جاكيت أو طقم من نفس اللون يعجب كثير' : 'قطعة يلبسها كل يوم أسهل اختيار') . '.',
                 'For a gift: ' . (isset($q['gender']['women']) ? 'a jacket, or a set in one colour, is an easy choice' : 'a piece that can be worn every day is an easy choice') . '.');
+    if ($need !== null && !in_array($need, ['swim', 'cycle', 'abaya', 'sweat', 'modest'], true)) $reply .= ' ' . ASSISTANT_KNOW_NEEDS[$need][3][$ar ? 1 : 0] . '.';
     if ($one) $reply .= $L(' وإذا ما تعرف المقاس، ' . assistant_faq_base_name($one[0], true) . ' مقاسه واحد.', ' If you do not know the size, the ' . assistant_faq_base_name($one[0], false) . ' is one size.');
     if ($exchange && $days > 0) $reply .= $L(' وإذا المقاس ما ناسب، تقدر تطلب استبدال القطعة خلال ' . assistant_faq_days($days, true) . ' من الاستلام، وهي غير ملبوسة وبطاقاتها عليها.',
                                              ' If the size is wrong, you can ask to exchange the piece within ' . assistant_faq_days($days, false) . ' of delivery, unworn and with its tags.');
     return $say($reply, $data);
+}
+
+/**
+ * A PIECE NAMED BESIDE ANOTHER QUESTION: [reply, cards], or null when the message names none.
+ *
+ * «ابي جاكيت ديفاين بس خايف ما اقدر ارجعه» got the returns rule and no jacket; "do the Sculpt leggings run small?" got the fit
+ * advice and no leggings; «مقاس الكاب واحد ولا في مقاسات؟» got the size-guide sentence while the cap's own row says ONE. The
+ * answer that was given stands. Under it come the pieces that were named, and for a question about size: which of their sizes
+ * are in stock, and what their page says about how they sit.
+ *
+ * A piece is named by its line, its brand or a word of its own name; a kind alone ("can I return a jacket?") names one only
+ * when the shop has a single piece of that kind (the cap, the sweatshirt).
+ */
+function assistant_know_beside(PDO $db, array $cfg, string $message, string $intent, ?string $topic, string $reply, bool $ar): ?array
+{
+    if (!in_array($intent, ['returns', 'delivery', 'payment', 'sizes'], true)
+        && !($intent === 'info' && in_array($topic, ['authentic', 'warranty', 'quality', 'colour_photo', 'gift_wrap', 'is_new'], true))) return null;
+    if (in_array($topic, ['size_kids', 'size_range', 'size_labels', 'size_which', 'ship_abroad', 'refund_info', 'secret_typed', 'guard'], true)) return null;
+    if (assistant_find_track($message) !== null || assistant_find_phone($message) !== null || str_contains($message, 'removed]')) return null;
+    $t = assistant_normalise($message);
+    $q = assistant_query($message);
+    if ($q['unstocked']) return null;
+    $cat = assistant_catalogue($db);
+    if (!$cat['rows']) return null;
+    $lines = assistant_know_lines_named($t, $q, $cat);
+    $brands = assistant_know_brands_named($t, $q, $cat);
+    // "define "free delivery" for me", "sculpt my body": the English names of two lines are verbs as well. Where
+    // assistant_know_lines_named() did not take the word for the line, it names no piece here either.
+    if (!$lines) $q['free'] = array_values(array_diff($q['free'], ['define', 'sculpt']));
+    $words = array_filter($q['free'], fn ($w) => isset($cat['lines'][$w]));
+    if (!$q['type'] && !$lines && !$brands && !$words) return null;
+    $groups = assistant_know_groups($t, $q, $cat, $ar);
+    if (!$groups || count($groups) > 3) return null;
+    if (!$lines && !$brands && !$words && count($groups) !== 1) return null;
+    $rows = assistant_know_by_kind(array_merge(...array_values($groups)));
+    $data = assistant_know_cards($db, $rows, $ar);
+    if (!$data) return null;
+    // A piece that has no sizes to choose (the cap): that is the whole answer to a question about its size.
+    $one = array_filter($data['items'], fn ($p) => $p['in_stock'] && (!$p['has_sizes'] || $p['sizes'] === ['ONE']));
+    if ($intent === 'sizes' && $topic === null && count($groups) === 1 && count($one) === count($data['items'])) {
+        $name = assistant_faq_base_name($rows[0], $ar);
+        return [$ar ? $name . ' مقاسه واحد (ONE)، ومتوفر الحين.' : 'The ' . $name . ' comes in one size (ONE), and it is in stock.', $data];
+    }
+    if ($intent === 'sizes' && count($groups) === 1 && $topic !== 'size_length') {
+        $said = [];
+        foreach (assistant_know_piece($rows[0])['features'] as $line) {
+            if (preg_match('/second-skin|sculpting cut|high waist|contour|loose|relaxed|oversize|slim/i', $line[0]) === 1) $said[] = $ar ? $line[1] : assistant_know_small($line[0]);
+        }
+        if ($said) $reply .= "\n\n" . ($ar ? 'مكتوب في صفحتها: ' : 'Its page says: ') . implode($ar ? '؛ ' : '; ', $said) . '.';
+        $sizes = function_exists('assistant_mind_say') ? assistant_mind_say('sizes', $data['items'], $ar) : '';
+        if ($sizes !== '') $reply .= "\n\n" . $sizes;
+    }
+    return [$reply, $data];
 }
 
 /** A kind of garment the shop has none of right now: said, with what there is. Null when that is not the case. */

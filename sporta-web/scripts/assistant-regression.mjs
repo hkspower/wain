@@ -671,7 +671,7 @@ is the discount deducted automatically?
 check out
 ok take me to checkout
 
-# suite search/found
+# suite search/found|outlet
 do you have white t-shirts
 t-shirt
 sweatshirt navy
@@ -1528,7 +1528,7 @@ hi?
 السلام
 ياهلا
 
-# common delivery/delivery
+# common delivery/delivery|courier_calls
 the courier is here
 will the courier call me
 can you send it tomorrow
@@ -1668,7 +1668,7 @@ the colour is different in person
 hi, my order hasn't arrived
 طلبي معلق
 
-# common delivery/delivery
+# common delivery/delivery|courier_calls
 can you call before delivering
 المندوب يتصل قبل ما يجي؟
 ممكن المندوب يتصل علي قبل؟
@@ -2423,6 +2423,17 @@ top and leggings set
 # not_of
 sculpt shorts
 cloudsoft shorts
+# named
+how much is the define jacket
+leggings black size m
+black leggings size xs
+black leggings xs
+# extreme
+cheapest jacket
+cheapest leggings
+cheapest leggings? thanks
+# feature:warm
+which jacket is warmer
 `
 // ANSWERED BETTER SINCE 2026-12-22 (assistant-manners.php): they used to be "I could not find anything" and count as right, because
 // nothing better was known to say. `# <kind>` is what assistant_manners_last() must say; the old answer is still accepted.

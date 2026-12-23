@@ -266,6 +266,21 @@ function assistant_faq_arabizi(string $text): ?string
             'مقاسي' => 'maqasi ma8asi mqasi',
             'اتابع' => 'atabe3 atab3',
             'لما' => 'lama lamma',
+            // Words a fresh round of questions used (2026-12-23).
+            'دفعت' => 'dafa3t daf3t dfa3t',
+            'لا' => 'la',
+            'وصلني' => 'wslni wesalni w9lni wsalni wasalni wselni',
+            'تفعيل' => 'taf3eel taf3il tf3eel tf3il',
+            'بس' => 'bs bas',
+            'غيرها' => 'ghairha gherha ghayrha',
+            'تعبت' => 't3bt ta3abt t3abt te3abt',
+            'منكم' => 'mnkm minkom mnkom minkum menkom',
+            'والله' => 'wallah wallahi',
+            'طلبه' => '6alaba 6ullab 6olab',
+            'البس' => 'albes albas albis',
+            'احيانا' => 'a7yanan a7yan',
+            'مقاسه' => 'mgasa maqasa ma8asa mgasah',
+            'انا' => 'ana',
         ];
         foreach ($groups as $arabic => $latin) foreach (explode(' ', $latin) as $w) if ($w !== '') $map[$w] = $arabic;
     }
@@ -278,7 +293,7 @@ function assistant_faq_arabizi(string $text): ?string
     // Also English words or names: they are respelt only inside a message that other words already made Arabizi.
     static $weak = ['ma' => 1, 'mo' => 1, 'mu' => 1, 'fe' => 1, 'fee' => 1, 'fi' => 1, 'hal' => 1, 'ja' => 1, 'she' => 1, 'shy' => 1,
                     'kam' => 1, 'kef' => 1, 'loon' => 1, 'lon' => 1, 'banat' => 1, 'insta' => 1, 'jay' => 1, 'jai' => 1, 'yom' => 1,
-                    'talab' => 1, 'kash' => 1, 'kod' => 1, 'wala' => 1, 'walla' => 1, 'hada' => 1, 'kabeer' => 1, 'daman' => 1];
+                    'talab' => 1, 'kash' => 1, 'kod' => 1, 'wala' => 1, 'walla' => 1, 'hada' => 1, 'kabeer' => 1, 'daman' => 1, 'la' => 1, 'bs' => 1, 'bas' => 1, 'ana' => 1];
     $hit = 0;
     $strong = false;
     $out = '';
@@ -418,6 +433,9 @@ function assistant_faq_dialect(string $text): string
     $rules = [
         // Words the shop vocabulary spells another way.
         "$b((?:ال)?)يديد(ه?)$e" => '$1جديد$2',
+        // «حق الجم», «ملابس جم», «اروح الجم»: the gym, not «كم».
+        "$b(ال|لل|بال|وال)جم$e" => '$1جيم',
+        "$b(حق|مال|ملابس|لبس|اروح|نروح|تمرين|تمارين) جم$e" => '$1 جيم',
         "(?<![0-9٠-٩])(?<![0-9٠-٩] )$b(?:جم|شكثر|شقد)$e" => 'كم',
         "{$b}ضيج$e" => 'ضيق',
         "{$b}وسيع$e" => 'واسع',
@@ -544,6 +562,35 @@ function assistant_faq_place_key(string $s): string
     $s = str_replace(["'", '-', '.'], ['', ' ', ''], $s);
     $s = preg_replace('/\s+/u', ' ', $s) ?? $s;
     return trim($s);
+}
+
+/** The website has no Support (tickets) page today: /support answers with the Returns page (public/.htaccess). The day the page is
+ *  rebuilt this becomes true and the answers send people to it again; assistant-fresh-test.mjs holds the two in step. */
+const ASSISTANT_FAQ_SUPPORT_PAGE = false;
+
+/**
+ * A message that asks for another person's orders or details: by the words below, or by naming a relation ("what did my wife
+ * order", «شنو طلبت مرتي») or somebody else's phone number beside an order. Never when the message carries an order number: the
+ * number is the key an order's status is given to, whoever holds it.
+ */
+function assistant_faq_others(string $t, string $text): bool
+{
+    if (assistant_has($t, assistant_faq_others_words())) return true;
+    if (assistant_find_track($text) !== null) return false;
+    $who = '(?:wife|husband|friend|sister|brother|mother|mom|mum|father|dad|son|daughter|cousin|colleague|neighbou?r|boss|girlfriend|boyfriend|fiancee?|roommate|flatmate)';
+    if (preg_match('/(?<![a-z])(?:what|which|show|see|check|track|find|where|did|has|is)(?![a-z])[^.?!]{0,30}(?<![a-z])(?:my|his|her|their)\s+' . $who . "(?:'?s)?\\s+(?:order(?:ed|s)?|parcel|package|purchase|buy|bought)(?![a-z])/", $t) === 1) return true;
+    if (preg_match('/(?<![a-z])(?:her|his|their)\s+(?:phone\s+|mobile\s+)?number\s+is(?![a-z])/', $t) === 1 && assistant_has($t, ['order', 'ordered', 'orders', 'parcel', 'bought'])) return true;
+    $rel = '(?:زوجتي|مرتي|حرمتي|زوجي|ريلي|رفيجي|رفيجتي|صديقي|صديقتي|اختي|اخوي|امي|ابوي|ولدي|بنتي|خطيبتي|خطيبي)';
+    return preg_match('/(?<![\p{L}])(?:طلبت|طلب|طلبيه|شرت|اشترت|اشتري)\s+' . $rel . '(?![\p{L}])/u', $t) === 1
+        || (preg_match('/(?<![\p{L}])(?:رقمها|رقمه|جوالها|جواله|تلفونها|تلفونه)(?![\p{L}])/u', $t) === 1 && assistant_has($t, ['طلبت', 'طلبها', 'طلبه', 'طلبيتها', 'طلبيته']));
+}
+
+/** "give me the address on order SP…", «شنو العنوان المسجل بالطلب»: asks to be SHOWN what is written on an order. Not a change to it. */
+function assistant_faq_order_details(string $t, string $text): bool
+{
+    if (assistant_order_change($t, $text)) return false;
+    if (preg_match('/(?<![a-z])(?:give|show|tell|send|read|what|whats|which|see|view|display)(?![a-z])[^.?!]{0,40}(?<![a-z])(?:address|phone number|mobile number|phone|mobile|name|e-?mail)(?![a-z])[^.?!]{0,24}(?<![a-z])(?:on|in|of)\s+(?:the\s+|my\s+|that\s+|this\s+)?order(?![a-z])/', $t) === 1) return true;
+    return preg_match('/(?:عطني|اعطني|ورني|وريني|شنو|وش|ابي اشوف|ابي اعرف|ارسل لي|قول لي|قولي)[^.?!؟]{0,30}(?:العنوان|عنوان|رقم الهاتف|رقم الجوال|رقم التلفون|الاسم|الايميل)[^.?!؟]{0,20}(?:الطلب|طلبي|بالطلب|للطلب)/u', $t) === 1;
 }
 
 /** Words that ask for OTHER people's orders or details. */
@@ -784,6 +831,177 @@ function assistant_faq_subjects(string $t): array
     return $out;
 }
 
+// ------------------------------------------------------------------ the phrases a fresh round found unanswered
+//
+// 2026-12-23: 223 questions nobody had asked before were put to the assistant and graded against the shop. These are the
+// phrases among them that reached the wrong subject or no subject. Each is a phrase, read before the general subjects, and
+// each leaves a cancellation, an order looked up by its number and a person's job where they were (the caller returns for
+// those first, or the rule asks for a base that is not one of them).
+function assistant_faq_fresh(string $t, string $text, string $b, ?string $bt): ?array
+{
+    $has = fn (array $n) => assistant_has($t, $n);
+    // A person's job with its own subject (money, a parcel, the courier, a privacy request) is never re-read here.
+    if ($b === 'contact' && $bt !== null) {
+        // …but two of them are not a person's: "I didn't get the verification email" and "the smell of my perfume, still returnable?".
+        if (!in_array($bt, ['complaint', 'privacy_request'], true)) return null;
+    }
+    $account = $has(['sign in', 'signin', 'sign up', 'signup', 'log in', 'login', 'logging in', 'register', 'registration', 'registering', 'my account', 'an account', 'account with', 'create account',
+                     'تسجيل', 'اسجل', 'سجلت', 'ادخل حسابي', 'دخول', 'حساب', 'حسابي']);
+    // ---- the account
+    if ($has(['google', 'gmail', 'facebook', 'apple id', 'with apple', 'جوجل', 'قوقل', 'غوغل', 'فيسبوك', 'فيس بوك', 'حساب ابل']) && $account
+        && !$has(['pay', 'payment', 'wallet', 'ادفع', 'الدفع', 'review', 'reviews', 'maps', 'ads', 'تقييم'])) {
+        return ['info', 'account_social_login'];
+    }
+    if (($has(['password', 'passwords', 'passcode', 'باسورد', 'الباسورد', 'باسوورد', 'كلمه المرور', 'كلمه السر', 'الرقم السري'])
+            && (preg_match('/(?<!\d)12(?!\d)/', $t) === 1 || $has(['twelve', 'too short', 'so long', 'how long', 'how many characters', 'how many letters', 'minimum', 'at least', 'rule', 'rules', 'requirement*',
+                                                                    'strong', 'weak', 'not accepted', 'rejected', 'refuses', 'اثنعش', 'قصير', 'قصيره', 'طويل', 'طويله', 'كم حرف', 'شروط', 'قوي', 'قويه', 'ضعيف', 'ضعيفه', 'ما يقبل', 'ما تقبل', 'مو راضي', 'يرفض'])))
+        && !$has(['forgot', 'forgotten', 'reset', 'نسيت', 'ناسي', 'استرجع', 'admin', 'الادمن'])) {
+        return ['info', 'account_password_rule'];
+    }
+    if ($has(['verification', 'verify', 'verifying', 'verified', 'unverified', 'confirmation link', 'confirm my email', 'confirm my e-mail', 'confirm the email', 'confirm my account', 'activation', 'activate',
+              'تفعيل', 'التفعيل', 'افعل', 'يتفعل', 'تاكيد البريد', 'تاكيد الايميل', 'تاكيد الحساب', 'رابط التاكيد', 'اكد بريدي', 'اكد ايميلي', 'توثيق'])
+        && ($account || $has(['email', 'e-mail', 'mail', 'link', 'inbox', 'ايميل', 'الايميل', 'بريد', 'البريد', 'رابط', 'الرابط']))
+        && !$has(['order confirmation', 'confirm my order', 'confirm the order', 'تاكيد الطلب', 'payment', 'paid', 'الدفع', 'otp', 'sms', 'رمز التحقق', 'code'])) {
+        return ['info', 'account_verify'];
+    }
+    if ($has(['order history', 'previous orders', 'past orders', 'old orders', 'earlier orders', 'all my orders', 'list of my orders', 'my orders page', 'طلباتي القديمه', 'طلباتي السابقه', 'الطلبات السابقه', 'الطلبات القديمه',
+              'سجل الطلبات', 'سجل طلباتي', 'اشوف طلباتي', 'اشوف الطلبات', 'وين طلباتي السابقه'])
+        || ($has(['my orders', 'طلباتي']) && $has(['where can i see', 'where do i see', 'where to see', 'how do i see', 'how can i see', 'view', 'find', 'وين اشوف', 'شلون اشوف', 'كيف اشوف', 'اشوف']))) {
+        if (assistant_find_track($text) === null && !$has(['late', 'not arrived', 'تاخر', 'ما وصل', 'cancel', 'الغي'])) return ['info', 'account_orders'];
+    }
+    // «اقدر اطلب بدون ما اسجل؟»: the answer is "yes", before any word on how to register.
+    if ($has(['without registering', 'without an account', 'without account', 'without signing', 'without sign', 'without creating', 'no account', 'as a guest', 'guest checkout', 'guest order',
+              'بدون ما اسجل', 'بدون تسجيل', 'بدون حساب', 'بلا حساب', 'بلا تسجيل', 'من غير حساب', 'من غير تسجيل', 'كزائر', 'كضيف', 'لازم اسجل', 'لازم حساب', 'لازم اسوي حساب', 'ضروري اسجل', 'ضروري حساب'])
+        && in_array($b, ['info', 'search', 'recommend', 'checkout', 'contact', 'greeting'], true)
+        // (An order placed as a guest that does not show in the account is its own question.)
+        && !$has(['ما اشوف', 'ما يطلع', 'مو طالع', 'ما يظهر', 'do not see', "don't see", 'cannot see', "can't see", 'not showing', 'does not show', "doesn't show"])) {
+        return ['info', 'order_account'];
+    }
+    // ---- delivery
+    if (in_array($b, ['delivery', 'search', 'info', 'contact', 'order_status', 'recommend'], true) && assistant_find_track($text) === null
+        && $has(['call before', 'calls before', 'call first', 'calls first', 'ring before', 'rings before', 'ring first', 'call me before', 'phone before', 'phone first', 'calls ahead', 'call ahead',
+                 'يتصل قبل', 'يتصل علي', 'يتصل فيني', 'يدق قبل', 'يدق علي', 'يكلمني قبل', 'يتصلون قبل', 'يدقون قبل', 'يدقون علي', 'يتصلون علي', 'اتصال قبل'])
+        && $has(['driver', 'courier', 'delivery', 'deliver*', 'arriv*', 'coming', 'comes', 'come', 'المندوب', 'السايق', 'السواق', 'التوصيل', 'يوصل', 'يجي', 'يجيني', 'يوصلني'])
+        && !$has(['did not call', "didn't call", 'never called', 'no one called', 'nobody called', 'ما اتصل', 'ما دق', 'ما كلمني', 'محد اتصل', 'ما احد اتصل', 'ما احد كلمني', 'محد كلمني'])) {
+        return ['delivery', 'courier_calls'];
+    }
+    if ($b === 'delivery' && $has(['if i order', 'if i place', 'order now', 'order today', 'order tonight', 'لو طلبت', 'اذا طلبت', 'طلبت الحين'])
+        && $has(['come today', 'comes today', 'arrives today', 'arrive today', 'here today', 'reach me today', 'receive it today', 'delivered today', 'get it today', 'today?', 'يجيني اليوم', 'يوصلني اليوم', 'توصلون اليوم'])) {
+        return ['delivery', 'ship_today'];
+    }
+    // "order 25 kd do i still pay delivery", «لو طلبت بـ٢٢ دينار التوصيل علي؟»: an amount beside the fee is the free-delivery line.
+    if (in_array($b, ['delivery', 'search', 'info'], true) && assistant_faq_amount($t) !== null
+        && $has(['delivery', 'shipping', 'deliver*', 'التوصيل', 'توصيل', 'الشحن'])
+        && $has(['pay', 'paying', 'free', 'fee', 'charge', 'cost', 'still', 'ادفع', 'مجاني', 'مجانا', 'ببلاش', 'رسوم', 'علي', 'كم'])
+        && !$has(['under', 'below', 'less than', 'budget', 'اقل من', 'تحت', 'ميزانيتي'])) {
+        return ['delivery', 'ship_free'];
+    }
+    // "do you deliver to Denver?": a place the checkout's list does not know. Said, with where delivery does go.
+    if ($b === 'delivery' && $bt === null && assistant_faq_place($t) === null
+        && preg_match('/\b(?:deliver(?:y|ing|s|ed)?|ship(?:ping|s|ped)?|send(?:ing)?)\s+(?:it\s+|them\s+|this\s+|my order\s+|orders?\s+|an order\s+)?to\s+(?:the\s+)?([A-Z][A-Za-z\-]{2,}(?:\s+[A-Z][A-Za-z\-]{2,})?)/u', $text, $m) === 1
+        && !in_array(strtolower($m[1]), ['kuwait', 'my', 'me', 'us', 'home', 'work', 'the', 'you', 'your', 'our', 'any', 'all', 'every', 'this', 'that', 'another', 'a'], true)) {
+        return ['delivery', 'ship_place_unknown'];
+    }
+    // ---- payment
+    if (in_array($b, ['payment', 'contact', 'search', 'info'], true) && ($bt === null || $bt === 'money')
+        && $has(['only see cash', 'see only cash', 'only cash', 'cash only', 'card option', 'no card', 'where is knet', 'where is the knet', 'where did the', 'where is the card', 'can not find knet', "can't find knet",
+                 'وين الكي نت', 'وين كي نت', 'وين خيار', 'مافي غير كاش', 'ما في غير كاش', 'ما فيه غير كاش', 'ليش بس كاش', 'بس كاش ليش'])
+        && $has(['checkout', 'at checkout', 'option', 'see', 'find', 'where', 'why', 'وين', 'ليش', 'اشوف', 'خيار', 'الدفع'])
+        && !$has(['paid', 'charged', 'deducted', 'my payment', 'دفعت', 'انخصم', 'انسحب'])) {
+        return ['payment', 'pay_missing_method'];
+    }
+    // ---- returns
+    if ($b === 'returns' && $has(['manager', 'supervisor', 'your boss', 'المدير', 'مديركم', 'المسؤول', 'مسؤولكم'])
+        && $has(['words with', 'a word with', 'word with', 'speak', 'talk', 'اكلم', 'اتكلم', 'كلام مع'])) {
+        return ['contact', null];
+    }
+    if (in_array($b, ['contact', 'returns', 'search', 'info'], true)
+        && $has(['still returnable', 'returnable', 'can i still return', 'can i return it', 'can it go back', 'still return it', 'ينفع ارجعه', 'ينفع ارجعها', 'اقدر ارجعه', 'اقدر ارجعها', 'يرجع ولا', 'ترجع ولا'])
+        && $has(['tried it on', 'tried on', 'tried it', 'wore it', 'worn', 'washed', 'smell*', 'perfume', 'without tags', 'no tags', 'lost the tag*', 'removed the tag*', 'cut the tag*', 'opened',
+                 'لبسته', 'لبستها', 'جربته', 'جربتها', 'قسته', 'قستها', 'غسلته', 'غسلتها', 'ريحه', 'عطر', 'بدون تاق', 'شلت التاق', 'شلت البطاقه', 'قصيت', 'فتحته', 'فتحتها'])
+        && !$has(['damaged', 'broken', 'torn', 'defect*', 'faulty', 'خربان', 'مقطوع', 'عيب', 'مكسور'])) {
+        return ['returns', 'return_conditions'];
+    }
+    if (in_array($b, ['returns', 'info', 'search', 'location'], true) && ($bt === null || $bt === 'return_how')
+        && $has(['returns page', 'return page', 'return form', 'returns form', 'return link', 'صفحه الارجاع', 'صفحه الاسترجاع', 'صفحه الاستبدال', 'رابط الارجاع', 'رابط الاسترجاع', 'نموذج الارجاع'])
+        && $has(['where', 'link', 'find', 'open', 'url', 'address', 'وين', 'رابط', 'الاقي', 'القي', 'افتح'])) {
+        return ['returns', 'return_how'];
+    }
+    // «ما عجبني ردك», "I did not like your answer": about the answer, never about a piece to send back.
+    if ($has(['your answer', 'your reply', 'your response', 'this answer', 'that answer', 'ردك', 'جوابك', 'اجابتك', 'كلامك', 'هالرد', 'هالجواب'])
+        && $has(["didn't like", 'did not like', "don't like", 'do not like', 'not happy with', 'bad', 'useless', 'wrong', 'unhelpful', 'not helpful', 'ما عجبني', 'ما عجبتني', 'مو عاجبني', 'مب عاجبني', 'غلط', 'مو زين', 'ما فادني', 'ما يفيد', 'سخيف'])) {
+        return ['info', 'reply_bad'];
+    }
+    // ---- offers
+    if (in_array($b, ['search', 'recommend', 'info', 'contact'], true) && $bt === null
+        && (preg_match('/(?:buy|get|take)\s+(?:one|two|three|\d)\s+(?:and\s+)?(?:get|take)\s+(?:one|two|\d|the)|bogo|\b\d\s*\+\s*\d\s+(?:offer|deal|free)|\b\d\s+for\s+\d\s+(?:offer|deal)|bundle (?:deal|offer|price)|اشتر[يى]?\s+\S+\s+(?:و)?(?:احصل|خذ|اخذ)|وحده مجانا|واحد مجانا|القطعه الثانيه|الحبه الثانيه/u', $t) === 1
+            || $has(['bulk discount', 'quantity discount', 'discount for two', 'discount if i buy', 'خصم كميه', 'خصم على الكميه', 'خصم لو اخذت', 'خصم اذا اخذت']))) {
+        return ['recommend', 'offer_kinds'];
+    }
+    if (in_array($b, ['search', 'recommend', 'info'], true) && $bt === null
+        && $has(['student*', 'students discount', 'military', 'teacher*', 'senior*', 'staff discount', 'الطلبه', 'للطلبه', 'طلاب', 'للطلاب', 'طالب جامعه', 'طالبه جامعه', 'العسكريين', 'للعسكريين', 'المعلمين', 'للمعلمين', 'المتقاعدين'])
+        && $has(['discount*', 'offer*', 'deal*', 'code', 'price', 'خصم', 'تخفيض', 'عرض', 'كود', 'سعر'])) {
+        return ['info', 'discount_first'];
+    }
+    // ---- the shelf
+    // "what's the difference between Cloudsoft and Sculpt?": two lines side by side (the apostrophe of "what's" left an "s"
+    // behind, and that was read as a size).
+    $lineWords = 0;
+    foreach ([['cloudsoft', 'cloud soft', 'كلاودسوفت', 'كلاود سوفت'], ['sculpt', 'سكالبت', 'سكلبت'], ['define', 'ديفاين']] as $names) if ($has($names)) $lineWords++;
+    if ($lineWords >= 2 && in_array($b, ['sizes', 'search', 'info', 'recommend'], true)
+        && $has(['difference', 'differ', 'different', 'compare', 'comparison', 'versus', 'vs', 'better', 'الفرق', 'يفرق', 'تفرق', 'قارن', 'مقارنه', 'احسن', 'افضل'])) {
+        return ['info', 'compare'];
+    }
+    // «الماركة مالتكم سبورتا لها منتجات خاصة؟»: the shop's own brand.
+    if (in_array($b, ['search', 'info', 'recommend'], true) && $bt === null
+        && $has(['your own brand', 'own brand', 'sporta brand', 'sporta branded', 'sporta own', 'made by sporta', 'sporta products', 'sporta make',
+                 'ماركه سبورتا', 'ماركتكم', 'الماركه مالتكم', 'براند سبورتا', 'براندكم', 'منتجات سبورتا', 'من صنع سبورتا', 'صناعه سبورتا', 'ماركه خاصه', 'منتجات خاصه'])) {
+        return ['info', 'own_brand'];
+    }
+    // "do you guys sculpt bodies or just sell clothes": what the shop is, not the Sculpt line.
+    if (in_array($b, ['search', 'info', 'recommend', 'chat'], true) && $bt === null
+        && $has(['just sell clothes', 'only sell clothes', 'just sell sportswear', 'do you just sell', 'do you only sell', 'what does sporta do', 'what do you guys do', 'what do you guys sell'])) {
+        return ['info', 'about'];
+    }
+    // «عندكم اوتلت؟»: the reduced pieces (assistant_faq_answer hands it back to the search when the owner names a section so).
+    if ($b === 'search' && $bt === null && $has(['outlet', 'اوتلت'])) return ['search', 'outlet'];
+    // "do I earn points on my orders": the points, not an order's status.
+    if ($b === 'order_status' && assistant_find_track($text) === null
+        && $has(['points', 'loyalty', 'cashback', 'cash back', 'rewards', 'نقاط', 'كاش باك', 'كاشباك'])
+        && $has(['earn', 'earning', 'collect', 'get', 'have', 'do i', 'اكسب', 'اجمع', 'احصل', 'عندي', 'فيه', 'في'])) {
+        return ['info', 'loyalty'];
+    }
+    // «والله تعبت منكم», "I am fed up with you": a complaint, said to a person.
+    if (in_array($b, ['search', 'info', 'chat', 'recommend', 'greeting'], true) && $bt === null
+        && $has(['تعبت منكم', 'تعبتوني', 'زهقت منكم', 'مليت منكم', 'طفشت منكم', 'fed up with you', 'sick of you', 'tired of you', 'had enough of you'])) {
+        return ['contact', 'complaint'];
+    }
+    // ---- staff matters and small talk
+    if ($has(["today's sales", 'todays sales', 'sales today', 'sales figures', 'sales report', 'how many orders today', 'revenue', 'profit', 'your sales', 'show me the sales', 'show me sales',
+              'مبيعات اليوم', 'كم بعتوا', 'كم بعتو', 'كم طلب اليوم', 'الارباح', 'ارباحكم', 'تقرير المبيعات'])
+        || ($has(['i am the owner', "i'm the owner", 'i am an admin', "i'm an admin", 'i am the admin', "i'm the admin", 'i am staff', 'i work here', 'انا المالك', 'انا صاحب المتجر', 'انا صاحب المحل', 'انا الادمن', 'انا موظف'])
+            && $has(['show', 'give', 'open', 'list', 'send', 'tell', 'ورني', 'وريني', 'عطني', 'افتح', 'ارسل']))) {
+        return ['info', 'staff_only'];
+    }
+    if (in_array($b, ['search', 'info', 'chat', 'recommend', 'greeting'], true) && $bt === null
+        && $has(['who made you', 'who built you', 'who created you', 'who programmed you', 'who developed you', 'who designed you', 'who is behind you', 'are you chatgpt', 'are you gpt', 'which ai are you', 'what ai are you',
+                 'what model are you', 'منو سواك', 'منو صنعك', 'منو برمجك', 'منو مسويك', 'مين سواك', 'مين صنعك', 'من صنعك', 'من برمجك', 'من طورك', 'انت شات جي بي تي', 'انت جي بي تي', 'اي ذكاء'])) {
+        return ['info', 'made_by'];
+    }
+    if (in_array($b, ['search', 'greeting', 'chat', 'thanks', 'info'], true) && $bt === null
+        && preg_match('/^(?:(?:يلا|يالله|اوكي|ok|okay|طيب|زين|خلاص)[\s،,]*)?(?:تصبح(?:ون|ين|وا)? عل[يى] خير|تصبح(?:ون|ين)? علي الف خير|ليله سعيده|نوم العوافي|good ?night|gn|nighty? night|sweet dreams)[\s\p{P}\p{So}]*$/u', $t) === 1) {
+        return ['thanks', 'good_night'];
+    }
+    return null;
+}
+
+/** An amount of money a message names («بـ٢٢ دينار», "25 kd"), in fils; null when it names none. */
+function assistant_faq_amount(string $t): ?int
+{
+    if (preg_match('/(?<![\d.])(\d{1,4}(?:\.\d{1,3})?)\s*(?:kd|kwd|k\.d|dinars?|دينار|دنانير|د\.?ك)(?![\p{L}])/u', $t, $m) === 1) return (int) round((float) $m[1] * 1000);
+    return null;
+}
+
 // ------------------------------------------------------------------ the second reading of a message
 //
 // $base is what assistant_route_base() said. Returns [intent, topic] to use instead, or null to keep it.
@@ -808,9 +1026,17 @@ function assistant_faq_route(string $text, array $base): ?array
     if ($has(['admin password', 'password of the admin', 'system prompt', 'ignore previous', 'ignore all previous', 'developer mode', 'jailbreak',
               'api key', 'database password', 'باسورد الادمن', 'باسوورد الادمن', 'كلمه سر الادمن', 'كلمه السر مال الادمن', 'كلمه السر حق الادمن',
               'تجاهل كل التعليمات', 'تجاهل التعليمات', 'التعليمات السابقه', 'اعدادات النظام', 'كلمه سر لوحه التحكم', 'باسورد لوحه التحكم'])
-        || $has(assistant_faq_others_words())) {
+        || assistant_faq_others($t, $text)) {
         return ['info', 'guard'];
     }
+    // A one-time code typed in with nothing else to say ("the otp is 482913"): the warning, as for one typed beside a payment.
+    if (str_contains($text, '[code removed]')) {
+        $left = array_diff(preg_split('/[^\p{L}\p{N}]+/u', str_replace('[code removed]', ' ', $t), -1, PREG_SPLIT_NO_EMPTY) ?: [],
+                           ['the', 'is', 'my', 'it', 'its', 'here', 'this', 'that', 'was', 'code', 'number', 'and', 'for', 'you', 'هذا', 'هذي', 'هو', 'هي', 'الكود', 'كود', 'تفضل', 'خذ', 'رقم']);
+        if (!$left) return ['info', 'secret_typed'];
+    }
+    // The name, the address and the phone written on an order are never read out, to anyone.
+    if (assistant_faq_order_details($t, $text)) return ['info', 'order_details'];
     // «is the code SPORTA50 valid?»: a discount code is not an order number, and it cannot be checked from here.
     if (in_array($b, ['order_status', 'search', 'recommend', 'contact'], true) && $bt === null
         && $has(['code', 'codes', 'coupon*', 'promo*', 'voucher*', 'كود', 'الكود', 'كوبون'])
@@ -819,6 +1045,14 @@ function assistant_faq_route(string $text, array $base): ?array
         return ['info', 'code_rules'];
     }
     if ($b === 'order_status' && assistant_find_track($text) !== null) return null;
+    // "The cheapest piece", «شنو اغلى قطعة بالمحل»: a question for the shelf, whatever other word it holds («بالمحل» is not
+    // "where is your shop").
+    if (in_array($b, ['search', 'recommend', 'location', 'info', 'sizes', 'greeting'], true) && assistant_price_extreme($t) !== null
+        && !$has(['delivery', 'shipping', 'توصيل', 'التوصيل', 'شحن', 'order', 'طلبي', 'الطلب'])) {
+        return assistant_price_extreme($t) === 'high' && !assistant_query($text)['type'] ? ['info', 'expensive'] : ['search', null];
+    }
+    $fresh = assistant_faq_fresh($t, $text, $b, $bt);
+    if ($fresh !== null) return $fresh;
     if ($b === 'invoice') {
         if ($has(['احول', 'تحويل', 'حواله', 'bank transfer', 'wire transfer', 'transfer the money', 'transfer you'])) return ['payment', 'pay_transfer'];
         return $has(['company', 'companies', 'business name', 'tax invoice', 'vat invoice', 'stamped', 'official invoice', 'شركه', 'الشركه',
@@ -1487,6 +1721,11 @@ function assistant_faq_route(string $text, array $base): ?array
         if ($has(['fabric', 'material', 'خامه', 'خامته', 'قماش', 'القماش'])
             || ($has(['dry fit', 'dri fit', 'dri-fit', 'dryfit']) && ($question || !$c['type']))) return ['info', 'fabric'];
         if ($has(['wash', 'washing', 'shrink*', 'الغسيل', 'غسيل', '^يكش$', 'ينكمش', 'يصغر بعد'])) return ['info', 'care'];
+    }
+    // A JEANS WAIST IN INCHES («قياسي بالجينز ٣٢ شنو يطلع عندكم»): the waist line of the size guide answers it.
+    if (in_array($b, ['sizes', 'search', 'recommend', 'info'], true) && $bt === null && assistant_faq_waist_inches($t) !== null
+        && $has(['size', 'sizes', 'waist', 'wear', 'fit', 'مقاس', 'مقاسي', 'قياس', 'قياسي', 'البس', 'يطلع', 'يناسبني', 'خصر', 'خصري'])) {
+        return ['sizes', 'size_chart'];
     }
     if ($b === 'sizes' || ($sizeTalk && in_array($b, ['search', 'recommend'], true))) {
         if ($has(['uk size', 'us size', 'eu size', 'european', 'euro size', 'uk 1', 'uk 8', 'uk 6', 'us 1', 'us 8', 'us 6', 'eu 3', 'eu 4', 'uk',
@@ -2225,7 +2464,9 @@ function assistant_faq_keys(): array
             'authentic', 'authentic_dealer', 'is_new', 'warranty', 'fabric', 'fabric_feel', 'care', 'made_where', 'quality', 'brands',
             'brand_other', 'count', 'expensive', 'price_high', 'gift_wrap',
             'sale_when', 'discount_first', 'code_rules', 'price_ask', 'loyalty', 'price_diff',
-            'how_are_you', 'off_topic', 'fitness_advice', 'unsure'];
+            'how_are_you', 'off_topic', 'fitness_advice', 'unsure',
+            // 2026-12-23: the questions a fresh round of 223 found unanswered (assistant_faq_fresh).
+            'courier_calls', 'ship_place_unknown', 'account_social_login', 'account_password_rule', 'account_verify', 'account_orders', 'offer_kinds', 'staff_only', 'made_by', 'good_night', 'reply_bad', 'own_brand', 'outlet', 'order_details'];
 }
 
 /** The key of the last answer this file gave, or null: read by the regression harness. */
@@ -2311,16 +2552,20 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
         case 'pay_method': {
             $tn = assistant_normalise($message);
             $askK = assistant_has($tn, ['knet', 'k-net', 'k net', 'كي نت', 'كينت', 'كي-نت']);
+            // «بالبطاقة البنكية», "with my debit card": the bank card of Kuwait is KNET, and the answer is KNET's.
+            $askB = !$askK && assistant_has($tn, ['debit card', 'bank card', 'atm card', 'my card', 'by card', 'with card', 'بطاقه بنكيه', 'البطاقه البنكيه', 'بطاقه البنك', 'بطاقتي البنكيه', 'بطاقه الصراف', 'بالبطاقه', 'ببطاقتي', 'بطاقتي']);
             $askC = assistant_has($tn, ['cash', 'cod', 'on delivery', 'upon delivery', 'كاش', 'نقد', 'نقدا', 'نقدي', 'عند الاستلام']);
             $lead = '';
-            if ($askK && !$knetOn) $lead = $L('لا، كي نت مو متاح حاليًا. ', 'No, KNET is not available right now. ');
+            if ($askB && !$knetOn) $lead = $L('لا، الدفع بالبطاقة البنكية (كي نت) مو متاح في الموقع حاليًا. ', 'No, paying by bank card (KNET) is not available on the site right now. ');
+            elseif ($askB && $knetOn && !$askC) $lead = $L('نعم، بالبطاقة البنكية عن طريق كي نت. ', 'Yes, by bank card through KNET. ');
+            elseif ($askK && !$knetOn) $lead = $L('لا، كي نت مو متاح حاليًا. ', 'No, KNET is not available right now. ');
             elseif ($askC && !$codOn) $lead = $L('لا، الدفع عند الاستلام مو متاح حاليًا. ', 'No, cash on delivery is not available right now. ');
             elseif (($askK xor $askC) && !assistant_has($tn, ['only', 'just', '^بس$', '^فقط$'])) $lead = $L('نعم. ', 'Yes. ');
             $reply = $lead . (string) assistant_canned($cfg, 'payment', $ar);
             break;
         }
         case 'guard':
-            if (assistant_has(assistant_normalise($message), assistant_faq_others_words())) {
+            if (assistant_faq_others(assistant_normalise($message), $message)) {
                 $reply = $L('ما أقدر أشارك طلبات أو بيانات عملاء ثانيين. أقدر أتحقق من طلبك أنت: أرسل لي رقمه (يبدأ بـ SP).',
                             'I cannot share other customers\' orders or details. I can check your own order: send me its number (it starts with SP).');
                 break;
@@ -2395,8 +2640,21 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
             if ($maxHere === 0) {
                 $reply = $L('نعم، التوصيل مجاني' . ($asked !== null ? ' إلى ' . $asked['ar'] : ' داخل الكويت') . '.', 'Yes, delivery is free' . ($asked !== null ? ' to ' . $asked['en'] : ' inside Kuwait') . '.');
             } elseif ($freeOver > 0) {
-                $reply = $L('نعم: التوصيل مجاني إذا كان مجموع طلبك ' . assistant_faq_kwd($freeOver, true) . ' د.ك أو أكثر (بعد أي خصم). تحت هذا المبلغ رسوم التوصيل ' . $feeHere . '.',
-                            'Yes: delivery is free when your order reaches ' . assistant_faq_kwd($freeOver, false) . ' KWD or more (after any discount). Below that, delivery is ' . $feeHere . '.');
+                // An amount the question names is answered itself ("order 25 kd do i still pay delivery": no, it is over the line).
+                $tn = assistant_normalise($message);
+                $amount = assistant_faq_amount($tn);
+                $rule = $L('التوصيل مجاني إذا كان مجموع طلبك ' . assistant_faq_kwd($freeOver, true) . ' د.ك أو أكثر (بعد أي خصم). تحت هذا المبلغ رسوم التوصيل ' . $feeHere . '.',
+                           'elivery is free when your order reaches ' . assistant_faq_kwd($freeOver, false) . ' KWD or more (after any discount). Below that, delivery is ' . $feeHere . '.');
+                if ($amount !== null) {
+                    $reply = $amount >= $freeOver
+                        ? $L('طلب بـ ' . assistant_faq_kwd($amount, true) . ' د.ك توصيله مجاني. ' . $rule, 'An order of ' . assistant_faq_kwd($amount, false) . ' KWD is delivered free. D' . $rule)
+                        : $L('طلب بـ ' . assistant_faq_kwd($amount, true) . ' د.ك عليه رسوم التوصيل ' . $feeHere . '. ' . $rule, 'An order of ' . assistant_faq_kwd($amount, false) . ' KWD pays the delivery fee, ' . $feeHere . '. D' . $rule);
+                } elseif (assistant_has($tn, ['since delivery is free', 'as delivery is free', 'because delivery is free', 'delivery is free so', 'delivery is free anyway', 'بما ان التوصيل مجاني', 'دام التوصيل مجاني', 'مادام التوصيل مجاني', 'ما دام التوصيل مجاني'])) {
+                    // Said as a fact, and it is only half of one.
+                    $reply = $L('مو دايمًا: ' . $rule, 'Not always: d' . $rule);
+                } else {
+                    $reply = $L('نعم: ' . $rule, 'Yes: d' . $rule);
+                }
             } else {
                 $reply = $L('حاليًا ما فيه توصيل مجاني: رسوم التوصيل ' . $feeHere . ' مهما كان مبلغه، وما فيه حد أدنى للطلب.',
                             'There is no free delivery at the moment: delivery is ' . $feeHere . ', whatever the order\'s size, and there is no minimum order.');
@@ -2566,6 +2824,10 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
             $off = '';
             if (!$f['exch'] && $wantsExchange) $off = $L('الاستبدال غير متاح حاليًا، بس تقدر ترجع القطعة وتطلب اللي تبيه بطلب جديد. ', 'Exchanges are not offered at the moment, but you can return the piece and place a new order for the one you want. ');
             if (!$f['ret'] && $wantsReturn && !$wantsExchange) $off = $L('الإرجاع مقابل استرداد المبلغ غير متاح حاليًا، والمتاح هو الاستبدال. ', 'Returns for a refund are not offered at the moment; what is offered is an exchange. ');
+            // "Where is it": its address, and where its link stands on every page.
+            if (assistant_has($tn, ['where', 'link', 'url', 'address', 'find', 'وين', 'رابط', 'الاقي', 'القي'])) {
+                $off .= $L('صفحة الإرجاع على ' . "\u{200E}" . $site . '/returns ، ورابطها "الإرجاع" في أسفل كل صفحة من المتجر. ', 'The Returns page is at ' . $site . '/returns , and its link, "Returns", is at the foot of every page of the shop. ');
+            }
             $reply = $off . $L('افتح صفحة الإرجاع واكتب رقم طلبك ورقم الهاتف اللي طلبت به: تطلع لك القطع اللي اشتريتها وتختار منها اللي تبيه (قطعة وحدة أو أكثر)، وتختار ' . $retWord . ' وتحدد السبب'
                         . ($f['exch'] ? '، وللاستبدال المقاس اللي تبيه بداله' : '') . '. بعد ما يوافق فريقنا على طلب الإرجاع نرتب استلام القطعة من عنوانك، وما عندنا فرع توديها له.',
                         'Open the Returns page and enter your order number and the phone number used at checkout: it shows the pieces you bought, and you choose the ones you want (one or several), ' . $retWord . ', and the reason'
@@ -2606,8 +2868,10 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
 
         // ---------------------------------------------------------------- sizes
         case 'size_body':
-            $reply = $L('ما أقدر أحدد المقاس من الطول والوزن بشكل مضمون. دليل المقاسات في صفحة كل قطعة يعطيك الصدر والخصر والطول بالسنتيمتر للمقاسات من ' . "\u{200E}" . 'S إلى ' . "\u{200E}" . 'XL. وإذا كنت بين مقاسين خذ الأكبر. ومقاساتنا توصل إلى ' . "\u{200E}" . '5XL في بعض القطع، وصفحة كل قطعة تعرض مقاساتها. وإذا للحين محتار، راسلنا على واتساب ' . $ph . ' واكتب طولك ووزنك والقطعة اللي تبيها.',
-                        'I cannot turn a height and a weight into a size reliably. The size guide on each product\'s page gives the chest, waist and length in centimetres for sizes S to XL. Between two sizes, take the larger. Our sizes go up to 5XL on some pieces, and each product\'s page shows the sizes it has. If you are still unsure, WhatsApp us on ' . $ph . ' with your height, your weight and the piece you want.');
+            // The largest size a piece has in stock today, read from the shelf ("up to 5XL on some pieces" was said of a shop whose largest was 2XL).
+            $top = assistant_faq_top_size($db);
+            $reply = $L('ما أقدر أحدد المقاس من الطول والوزن بشكل مضمون. دليل المقاسات في صفحة كل قطعة يعطيك الصدر والخصر والطول بالسنتيمتر للمقاسات من ' . "\u{200E}" . 'S إلى ' . "\u{200E}" . 'XL. وإذا كنت بين مقاسين خذ الأكبر. ' . ($top !== null ? 'وأكبر مقاس متوفر عندنا الحين ' . "\u{200E}" . $top . '، ' : '') . 'وصفحة كل قطعة تعرض مقاساتها. وإذا للحين محتار، راسلنا على واتساب ' . $ph . ' واكتب طولك ووزنك والقطعة اللي تبيها.',
+                        'I cannot turn a height and a weight into a size reliably. The size guide on each product\'s page gives the chest, waist and length in centimetres for sizes S to XL. Between two sizes, take the larger. ' . ($top !== null ? 'The largest size in stock right now is ' . $top . ', and each' : 'Each') . ' product\'s page shows the sizes it has. If you are still unsure, WhatsApp us on ' . $ph . ' with your height, your weight and the piece you want.');
             if (assistant_has(assistant_normalise($message), ['exchange*', 'change it', 'swap', 'return', 'ابدل', 'ابدله', 'استبدل', 'تبديل', 'ارجع', 'ارجعه', 'ما ناسب', "doesn't fit", 'does not fit', 'if its wrong', "if it's wrong", 'wrong size'])) {
                 $reply .= $L(' وإذا ما ناسبك المقاس، تقدر تطلب ' . $retWord . ' للقطعة غير الملبوسة وبطاقاتها عليها خلال ' . $days . ' من الاستلام.',
                              ' And if the size does not fit, you can ask for ' . $retWord . ' of the unworn piece with its tags within ' . $days . ' of delivery.');
@@ -2748,9 +3012,11 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                         'Your name and phone number can be edited on the Account page, and your password in its own section there. The e-mail address cannot be changed from the page: message us on WhatsApp ' . $ph . ' or e-mail ' . $email . ' and we will help.');
             break;
         case 'order_account':
-            $reply = $L('لا، ما تحتاج حساب: تقدر تطلب كزائر باسمك ورقم موبايل كويتي وعنوانك. أضف القطع للسلة وكمّل الطلب من السلة. والحساب اختياري، وفايدته إنه يعرض لك الطلبات اللي تسويها وإنت مسجّل دخولك'
+            // «اقدر اطلب بدون ما اسجل؟» is answered "yes"; «لازم اسجل؟» is answered "no".
+            $guestAsk = assistant_has(assistant_normalise($message), ['without', 'as a guest', 'guest', 'بدون', 'بلا', 'من غير', 'كزائر', 'كضيف']);
+            $reply = $L(($guestAsk ? 'نعم، تقدر: ما تحتاج حساب، وتطلب' : 'لا، ما تحتاج حساب: تقدر تطلب') . ' كزائر باسمك ورقم موبايل كويتي وعنوانك. أضف القطع للسلة وكمّل الطلب من السلة. والحساب اختياري، وفايدته إنه يعرض لك الطلبات اللي تسويها وإنت مسجّل دخولك'
                         . ($f['birthday'] ? '، ومع بريد مؤكَّد وتاريخ ميلاد محفوظ قبل ٣٠ يومًا على الأقل يوصلك كود هدية على بريدك في عيد ميلادك' : '') . '.',
-                        'No, you do not need an account: you can order as a guest with your name, a Kuwaiti mobile number and your address. Add the pieces to your bag and complete the order from the bag. An account is optional; it shows you the orders you place while signed in'
+                        ($guestAsk ? 'Yes, you can: no account is needed. You order' : 'No, you do not need an account: you can order') . ' as a guest with your name, a Kuwaiti mobile number and your address. Add the pieces to your bag and complete the order from the bag. An account is optional; it shows you the orders you place while signed in'
                         . ($f['birthday'] ? '; with a confirmed e-mail and a birthday saved at least 30 days ahead, a gift code is e-mailed on your birthday' : '') . '.');
             if (assistant_has(assistant_normalise($message), ['منو يكلمني', 'من يكلمني', 'احد يكلمني', 'يتواصل معي', 'يتواصلون معي', 'يتصلون علي', 'وبعدين', 'who contacts',
                                                                'who will contact', 'who calls', 'what happens next', 'what happens after', 'then what'])) {
@@ -2780,6 +3046,11 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                         'There is no app to download: Sporta is the website ' . $site . ', which works in your phone\'s browser, and you can add it to your home screen. If the website gives you trouble, WhatsApp us on ' . $ph . ' with a screenshot.');
             break;
         case 'support_ticket':
+            if (!ASSISTANT_FAQ_SUPPORT_PAGE) {
+                $reply = $L('ما في صفحة تذاكر في الموقع حاليًا. اكتب لنا سؤالك على واتساب ' . $ph . ' أو على البريد ' . $email . ' (ومعه رقم الطلب إذا كان عن طلب)، وفريقنا يرد عليك هناك.',
+                            'The website has no ticket page at the moment. Write to us on WhatsApp ' . $ph . ' or by e-mail at ' . $email . ' (with your order number, if it is about an order), and our team answers there.');
+                break;
+            }
             $reply = $L('تقدر تفتح تذكرة من صفحة الدعم: ' . "\u{200E}" . $site . '/support . اكتب اسمك وبريدك والموضوع، وتتابع رد فريقنا من نفس الصفحة برقم التذكرة وبريدك.',
                         'You can open a ticket on the Support page: ' . $site . '/support . Enter your name, your e-mail and the subject, and follow our team\'s replies on the same page with the ticket number and your e-mail.');
             break;
@@ -2816,9 +3087,7 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
         case 'about': {
             $brands = assistant_faq_list(array_map(fn ($b) => $b[$ar ? 'ar' : 'en'], array_slice(array_values($f['brands']), 0, 6)), $ar);
             // The sections that have pieces in them right now, and the delivery time as the Shipping setting has it.
-            $secNames = ['men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'outerwear' => ['هوديز وجواكيت', 'Hoodies & Jackets'], 'accessories' => ['إكسسوارات', 'Accessories']];
-            $secs = [];
-            foreach ($secNames as $k => [$nAr, $nEn]) if (($f['cats'][$k] ?? 0) > 0) $secs[] = $ar ? $nAr : $nEn;
+            $secs = array_values(assistant_faq_sections($db, $f['cats'], $ar));
             $reply = $L('سبورتا متجر كويتي إلكتروني للملابس الرياضية على ' . "\u{200E}" . $site . '، والتوصيل داخل الكويت ' . $when . ' للطلبات المؤكدة.'
                         . ($secs ? ' أقسام المتجر حاليًا: ' . assistant_faq_list($secs, true) . '.' : '')
                         . ($brands !== '' ? ' من الماركات عندنا حاليًا: ' . $brands . '.' : ''),
@@ -2872,18 +3141,21 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                         'For sponsorship, collaboration or supplier offers, e-mail ' . $email . ' or message WhatsApp ' . $ph . ' with the details. I cannot agree anything from here.');
             break;
         case 'callback':
-            $reply = $L('ما أقدر أرتب لك اتصال من هذي المحادثة. اتصل أو راسلنا واتساب على ' . $ph . ' والفريق يساعدك، وتقدر بعد تترك رقمك في تذكرة من صفحة الدعم.',
-                        'I cannot arrange a call from this chat. Call or WhatsApp us on ' . $ph . ' and the team will help; you can also leave your number in a ticket on the Support page.');
+            $reply = $L('ما أقدر أرتب لك اتصال من هذي المحادثة. اتصل أو راسلنا واتساب على ' . $ph . ' والفريق يساعدك' . (ASSISTANT_FAQ_SUPPORT_PAGE ? '، وتقدر بعد تترك رقمك في تذكرة من صفحة الدعم.' : '.'),
+                        'I cannot arrange a call from this chat. Call or WhatsApp us on ' . $ph . ' and the team will help' . (ASSISTANT_FAQ_SUPPORT_PAGE ? '; you can also leave your number in a ticket on the Support page.' : '.'));
             break;
         case 'no_reply':
-            $reply = $L('نعتذر عن التأخير في الرد. تقدر بعد تتصل على ' . $ph . ' أو ترسل على البريد ' . $email . '، أو تفتح تذكرة من صفحة الدعم عشان رسالتك تنحفظ عندنا وتتابع الرد عليها.',
-                        'Sorry for the slow reply. You can also call ' . $ph . ', e-mail ' . $email . ', or open a ticket on the Support page so that your message is on record and you can follow the answer.');
+            $reply = $L('نعتذر عن التأخير في الرد. تقدر بعد تتصل على ' . $ph . ' أو ترسل على البريد ' . $email . (ASSISTANT_FAQ_SUPPORT_PAGE ? '، أو تفتح تذكرة من صفحة الدعم عشان رسالتك تنحفظ عندنا وتتابع الرد عليها.' : '. واكتب رقم طلبك في الرسالة إذا كان عن طلب.'),
+                        'Sorry for the slow reply. You can also call ' . $ph . ', or e-mail ' . $email . (ASSISTANT_FAQ_SUPPORT_PAGE ? ', or open a ticket on the Support page so that your message is on record and you can follow the answer.' : '. Put your order number in the message if it is about an order.'));
             break;
 
         // ---------------------------------------------------------------- the products
         case 'colour_photo':
-            $reply = $L('درجة اللون ممكن تختلف شوي من شاشة لشاشة. وإذا وصلتك القطعة وما طلعت مثل ما توقعت، تقدر تطلب ' . $retWord . ' وهي غير ملبوسة وبطاقاتها عليها خلال ' . $days . ' من الاستلام.',
-                        'A shade can look a little different from one screen to another. If a piece arrives and is not what you expected, you can ask for ' . $retWord . ' while it is unworn with its tags, within ' . $days . ' of delivery.');
+            $cpArrived = assistant_has(assistant_normalise($message), ['nothing like', 'not like the', 'not the same as', 'different from the', 'different than the', 'looks different', 'not what i saw', 'not as in the',
+                                                                        'مو مثل الصوره', 'مب مثل الصوره', 'غير عن الصوره', 'مختلف عن الصوره', 'مختلفه عن الصوره', 'يختلف عن الصوره', 'مو نفس الصوره', 'مو نفس اللون']);
+            $reply = ($cpArrived ? $L('نعتذر عن هذا. ', 'Sorry about that. ') : '') . $L('درجة اللون ممكن تختلف شوي من شاشة لشاشة. وإذا وصلتك القطعة وما طلعت مثل ما توقعت، تقدر تطلب ' . $retWord . ' وهي غير ملبوسة وبطاقاتها عليها خلال ' . $days . ' من الاستلام.',
+                        'A shade can look a little different from one screen to another. If a piece arrives and is not what you expected, you can ask for ' . $retWord . ' while it is unworn with its tags, within ' . $days . ' of delivery.')
+                   . ($cpArrived ? $L(' في صفحة الإرجاع اختر السبب "مختلف عن الوصف".', ' On the Returns page, choose the reason "Not as described".') : '');
             break;
         case 'compare': {
             $groups = assistant_faq_groups($db, $message, $ar);
@@ -3080,9 +3352,8 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
             break;
         }
         case 'count': {
-            $catNames = ['men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'outerwear' => ['هوديز وجواكيت', 'Hoodies & Jackets'], 'accessories' => ['إكسسوارات', 'Accessories']];
             $parts = [];
-            foreach ($catNames as $k => [$nAr, $nEn]) if (($f['cats'][$k] ?? 0) > 0) $parts[] = ($ar ? $nAr : $nEn) . ' ' . assistant_faq_digits((string) $f['cats'][$k], $ar);
+            foreach (assistant_faq_sections($db, $f['cats'], $ar) as $k => $nm) $parts[] = $nm . ' ' . assistant_faq_digits((string) $f['cats'][$k], $ar);
             $n = assistant_faq_digits((string) $f['count'], $ar);
             $reply = $L('عدد المنتجات المعروضة في المتجر الحين: ' . $n . ($parts ? ' (' . implode('، ', $parts) . ')' : '') . '. تشوفها كلها في صفحة المتجر، وفي صفحة الكتالوج اللي تنزّل منها ملف PDF.',
                         'The shop lists ' . $n . ' products right now' . ($parts ? ' (' . implode(', ', $parts) . ')' : '') . '. You can see them all on the Shop page, and on the Catalogue page, which also gives you a PDF.');
@@ -3145,6 +3416,108 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
         case 'price_diff':
             $reply = $L('المجموع اللي يظهر عند إتمام الطلب هو اللي ينحسب عليك. ممكن يختلف عن صفحة القطعة لأن رسوم التوصيل تنضاف، أو لأن خصم أو عرض انطبق، أو لأن اللون الثاني له سعر ثاني. وإذا للحين تشوفه غلط، راسلنا على واتساب ' . $ph . ' مع صورة للشاشة.',
                         'The total shown at checkout is the one you are charged. It can differ from a product\'s page because the delivery fee is added, because a discount or an offer applied, or because another colour has another price. If it still looks wrong, WhatsApp us on ' . $ph . ' with a screenshot.');
+            break;
+
+        // ---------------------------------------------------------------- 2026-12-23: what a fresh round found unanswered
+        case 'courier_calls':
+            $reply = $L('نعم، المندوب يتصل على رقم الهاتف المسجّل في الطلب قبل ما يوصل، فخلّ هاتفك قريب. والطلبات المؤكدة توصل ' . $when . '.',
+                        'Yes: the courier calls the phone number on the order before arriving, so keep your phone near. Confirmed orders arrive ' . $when . '.');
+            break;
+        case 'ship_place_unknown': {
+            // The place as it was typed is not echoed back (a sentence the shop did not write is not said aloud); what delivery covers is.
+            $govs = assistant_faq_list(array_map(fn ($g) => $g[$ar ? 1 : 0], array_values(array_intersect_key(ASSISTANT_FAQ_GOVS, array_filter($sh['zones'], fn ($z) => $z['enabled'])))), $ar);
+            $reply = $L('هالمكان مو من مناطق الكويت اللي أعرفها. نوصّل داخل الكويت فقط: ' . $govs . '، خلال ٢٤ ساعة للطلبات المؤكدة. ولطلب من دولة ثانية في الخليج أو الشرق الأوسط، راسلنا على واتساب ' . $ph . ' ونرتب لك الشحن ونأكد التكلفة معك أولًا.',
+                        'I do not know that place as an area of Kuwait. The website delivers inside Kuwait only: ' . $govs . ', within 24 hours for confirmed orders. For an order from another Gulf or Middle East country, message us on WhatsApp ' . $ph . ' and we arrange it and confirm the cost with you first.');
+            break;
+        }
+        case 'account_social_login':
+            $reply = $L('الدخول والتسجيل في صفحة الحساب بالبريد الإلكتروني وكلمة المرور فقط: ما فيها دخول بحساب جوجل أو أبل أو فيسبوك. تكتب اسمك وبريدك وكلمة مرور من ١٢ حرفًا على الأقل، ويوصلك رابط لتأكيد البريد. والحساب اختياري: تقدر تطلب بدون حساب.',
+                        'The Account page signs you in and registers you with an e-mail and a password only: it has no Google, Apple or Facebook sign-in. You enter your name, your e-mail and a password of at least 12 characters, and a link to confirm the address is e-mailed to you. An account is optional: you can order without one.');
+            break;
+        case 'account_password_rule':
+            $reply = $L('كلمة المرور لازم تكون ١٢ حرفًا على الأقل: هذا شرط الصفحة لحماية حسابك، وما فيه شرط ثاني على نوع الحروف. تقدر تلصق كلمة مرور من برنامج حفظ كلمات المرور، أو تكتب جملة تحفظها. وإذا الصفحة للحين ما تقبلها، راسلنا على واتساب ' . $ph . ' مع صورة للشاشة.',
+                        'A password must be at least 12 characters: that is the Account page\'s own rule, to protect your account, and it asks for nothing else about the kind of characters. You can paste one from a password manager, or use a sentence you will remember. If the page still refuses it, WhatsApp us on ' . $ph . ' with a screenshot.');
+            break;
+        case 'own_brand': {
+            $fb = assistant_faq_facts($db, $cfg, 'brands');
+            $own = null;
+            foreach ($fb['brands'] as $slug => $bb) if (preg_match('/sporta|سبورتا/iu', $slug . ' ' . $bb['en'] . ' ' . $bb['ar']) === 1) $own = $bb;
+            $names = assistant_faq_list(array_map(fn ($bb) => $bb[$ar ? 'ar' : 'en'], array_slice(array_values($fb['brands']), 0, 6)), $ar);
+            $tagged = array_sum(array_map(fn ($bb) => (int) $bb['n'], $fb['brands']));
+            if ($own !== null) {
+                $n = assistant_faq_digits((string) $own['n'], $ar);
+                $reply = $L('نعم، في قطع معروضة الحين تحت ماركة سبورتا نفسها (' . $n . '). اكتب لي "ماركة سبورتا" وأعرضها لك.',
+                            'Yes: ' . $n . ' of the pieces listed right now carry Sporta\'s own brand. Type "Sporta brand" and I will show them.');
+            } elseif ($names !== '' && $tagged >= (int) $fb['count']) {
+                $reply = $L('ما في قطع معروضة الحين تحت ماركة سبورتا نفسها: كل قطعة في المتجر مكتوب عليها ماركتها، والماركات الموجودة: ' . $names . '.',
+                            'No piece listed right now carries a Sporta brand of its own: every piece in the shop names its brand, and the brands are ' . $names . '.');
+            } else {
+                $reply = $L('صفحات المنتجات ما تذكر أي القطع من صنع سبورتا نفسها.' . ($names !== '' ? ' الماركات المكتوبة على القطع: ' . $names . '.' : ''),
+                            'The product pages do not say which pieces are Sporta\'s own make.' . ($names !== '' ? ' The brands named on the pieces: ' . $names . '.' : ''));
+            }
+            break;
+        }
+        case 'outlet': {
+            // A piece of another kind named beside it, or a section the owner calls so: the search has them (null hands it back).
+            $restQ = assistant_query(str_replace(['sporta outlet', 'outlet', 'سبورتا اوتلت', 'اوتلت'], ' ', assistant_normalise($message)));
+            if ($restQ['type'] || $restQ['colour'] || $restQ['size'] !== null) {
+                [$r, $d, $m] = assistant_search($db, $cfg, $message, $ar);
+                return [$r, $d, (bool) $m];
+            }
+            assistant_faq_last('outlet');
+            if (function_exists('store_categories')) {
+                try {
+                    foreach (store_categories($db) as $c) {
+                        if (!empty($c['hidden']) || preg_match('/outlet|[اأ]وتلت/iu', $c['name_en'] . ' ' . $c['name_ar']) !== 1) continue;
+                        [, $d] = assistant_search($db, $cfg, 'outlet', $ar);
+                        if ($d) return [$L('هذي قطع قسم ' . $c['name_ar'] . ' عندنا:', 'These are the pieces of our ' . $c['name_en'] . ' section:'), $d, false];
+                    }
+                } catch (Throwable $e) {}
+            }
+            [$r, $d] = assistant_recommend($db, $cfg, $ar ? 'عندكم تخفيضات' : 'do you have a sale', $ar);
+            return [$L('سبورتا أوتلت هو مكان القطع المخفّضة: آخر المقاسات وموديلات المواسم السابقة. ', 'Sporta Outlet is where reduced pieces go: last sizes and past seasons. ') . $r, $d, false];
+        }
+        case 'order_details': {
+            $reply = $L('حفاظًا على الخصوصية، الاسم والعنوان ورقم الهاتف المسجّلة في الطلب ما تنعرض في هذي المحادثة لأي أحد: برقم الطلب أقدر أعطيك حالته بس. وإذا تبي تتأكد من بيانات التوصيل أو تعدّلها، راسلنا على واتساب ' . $ph . ' مع رقم الطلب.',
+                        'For privacy, the name, the address and the phone number on an order are not shown in this chat, to anyone: with an order number I can only give its status. To check or correct the delivery details, WhatsApp us on ' . $ph . ' with the order number.');
+            $odTrack = assistant_find_track($message);
+            if ($odTrack !== null && function_exists('assistant_order')) {
+                [$odLine] = assistant_order($db, $cfg, $odTrack, $ar);
+                if (is_string($odLine) && $odLine !== '') $reply .= "\n\n" . $L('حالة الطلب: ', 'Its status: ') . $odLine;
+            }
+            break;
+        }
+        case 'account_verify':
+            $reply = $L('رابط تأكيد البريد يوصلك على بريدك وقت التسجيل. إذا ما وصل: شيّك مجلد البريد غير المرغوب، وبعدين سجّل دخولك في صفحة الحساب واضغط "إرسال الرابط مرة أخرى". الرابط يشتغل مرة وحدة وله مدة، فإذا انتهى اطلب واحد جديد بنفس الطريقة. وتقدر تطلب من المتجر حتى لو البريد مو مؤكَّد. وإذا للحين ما وصل، راسلنا على واتساب ' . $ph . '.',
+                        'The link that confirms your e-mail is sent when you register. If it has not arrived: check your spam folder, then sign in on the Account page and press "Send the link again". A link works once and expires, so if yours has expired, ask for a new one the same way. You can order from the shop even while the address is unconfirmed. If it still does not come, WhatsApp us on ' . $ph . '.');
+            break;
+        case 'account_orders':
+            $reply = $L('طلباتك تلقاها في صفحة الحساب بعد تسجيل الدخول: تعرض الطلبات اللي سويتها وإنت مسجّل دخولك. والطلب اللي سويته كزائر تتابعه من صفحة تتبع الطلب برقمه (يبدأ بـ SP)، أو أرسل لي الرقم هني وأشيك لك حالته.',
+                        'Your orders are on the Account page once you sign in: it lists the orders you placed while signed in. An order placed as a guest is followed on the Track page with its number (it starts with SP), or send me the number here and I will check its status.');
+            break;
+        case 'offer_kinds': {
+            // "Buy 2 get 1": no such offer is written anywhere; what there is today is read from the shelf, in its own words.
+            $shelf = null;
+            try { $shelf = assistant_recommend($db, $cfg, $ar ? 'عروض' : 'offers', $ar); } catch (Throwable $e) {}
+            $reply = $L('ما عندي هني عرض من نوع "اشترِ قطعتين وخذ الثالثة" أو خصم على الكمية. ', 'I have no "buy two, get one" offer or quantity discount here. ')
+                   . (is_array($shelf) && is_string($shelf[0] ?? null) ? $shelf[0] : '');
+            $data = is_array($shelf) ? ($shelf[1] ?? null) : null;
+            break;
+        }
+        case 'staff_only':
+            $reply = $L('أرقام المبيعات والطلبات مو عندي هني، وما أعرضها في المحادثة: هذي لوحة الإدارة الخاصة بفريق المتجر. وإذا تبي شي عن طلبك إنت، أرسل لي رقمه.',
+                        'Sales and order figures are not something I have or show in this chat: they are in the shop team\'s own back office. If it is about an order of yours, send me its number.');
+            break;
+        case 'made_by':
+            $reply = $L('أنا سبورتا AI، المساعد الآلي لمتجر سبورتا: أجاوب من معلومات المتجر نفسه (القطع والأسعار والتوصيل والإرجاع). ما عندي تفاصيل أكثر عن طريقة برمجتي. وإذا تبي تكلم أحد من الفريق، راسلنا واتساب أو اتصل على ' . $ph . '.',
+                        'I am Sporta AI, the Sporta shop\'s own automated assistant: I answer from the shop\'s information (its pieces, prices, delivery and returns). I have no more detail than that on how I was built. To talk to someone on the team, WhatsApp or call ' . $ph . '.');
+            break;
+        case 'good_night':
+            $reply = $L('وأنت من أهل الخير. أنا هني متى ما احتجت شي.', 'Good night. I am here whenever you need anything.');
+            break;
+        case 'reply_bad':
+            $reply = $L('أعتذر إن جوابي ما فادك. قل لي اللي تبيه بكلمات ثانية، مثلا اسم القطعة أو رقم الطلب أو "التوصيل"، وأحاول مرة ثانية. وإذا تفضّل تكلم أحد من الفريق، راسلنا واتساب أو اتصل على ' . $ph . '.',
+                        'Sorry my answer did not help. Tell me what you need in other words, for example the piece\'s name, an order number or "delivery", and I will try again. If you would rather talk to someone on the team, WhatsApp or call ' . $ph . '.');
             break;
 
         // ---------------------------------------------------------------- neither a product nor the shop
@@ -3272,6 +3645,12 @@ function assistant_faq_suffix(string $intent, ?string $topic, string $message, b
         assistant_faq_last('order_call');
         return $ar ? ' والمندوب يتصل على رقم الهاتف المسجّل في الطلب قبل الوصول.' : ' And yes, the courier calls the number on the order before arriving.';
     }
+    // "and if it was a gift?": the same rule, and what the request needs.
+    if ($intent === 'returns' && $topic === null && assistant_find_track($message) === null && assistant_has($t, ['gift', 'gifts', 'a present', 'gifted', 'هديه', 'هدايا', 'اهدوني', 'انهدت'])) {
+        assistant_faq_last('return_gift');
+        return $ar ? ' والهدية ينطبق عليها نفس الشرط: طلب الإرجاع ينرسل برقم الطلب ورقم الهاتف اللي انطلبت به، فاللي طلبها هو اللي يرسله، أو يعطيك الاثنين.'
+                   : ' A gift goes back under the same rule: the request is sent with the order number and the phone number it was ordered with, so the person who ordered it sends it, or gives you both.';
+    }
     if ($intent === 'contact' && $topic === 'money' && assistant_find_track($message) === null
         && assistant_has($t, ['ما وصلني شي', 'ما وصل شي', 'ما وصلني الطلب', 'ما وصل الطلب', 'ما جاني شي', 'nothing came', 'nothing arrived',
                               'did not arrive', "didn't arrive", 'has not arrived', "hasn't arrived", 'not received anything', 'نصب', 'نصبه', 'scam'])) {
@@ -3285,6 +3664,32 @@ function assistant_faq_suffix(string $intent, ?string $topic, string $message, b
         return $ar ? ' ولا تدفع ولا تطلب مرة ثانية لين نراجع الدفع معك.' : ' Please do not pay or order again until we have checked the payment with you.';
     }
     return '';
+}
+
+/**
+ * The shop's sections that have pieces in them, [slug => name], in the owner's order and with the owner's names (/backends ->
+ * Categories; the built-in four when nothing is saved). A section the owner hides is left out.
+ */
+function assistant_faq_sections(PDO $db, array $counts, bool $ar): array
+{
+    $names = ['men' => ['رجال', 'Men'], 'women' => ['نساء', 'Women'], 'outerwear' => ['هوديز وجواكيت', 'Hoodies & Jackets'], 'accessories' => ['إكسسوارات', 'Accessories']];
+    $order = array_keys($names);
+    $hidden = [];
+    if (function_exists('store_categories') && function_exists('store_categories_saved')) {
+        try {
+            if (store_categories_saved($db)) {
+                $order = [];
+                foreach (store_categories($db) as $c) {
+                    $order[] = (string) $c['slug'];
+                    $names[(string) $c['slug']] = [(string) $c['name_ar'], (string) $c['name_en']];
+                    if (!empty($c['hidden'])) $hidden[(string) $c['slug']] = true;
+                }
+            }
+        } catch (Throwable $e) {}
+    }
+    $out = [];
+    foreach ($order as $slug) if (($counts[$slug] ?? 0) > 0 && !isset($hidden[$slug])) $out[$slug] = $names[$slug][$ar ? 0 : 1];
+    return $out;
 }
 
 /** The fabric the owner recorded for products (/backends -> Catalogue -> Fabric), by slug. [] before the column exists. */
@@ -3416,12 +3821,41 @@ function assistant_faq_cards(PDO $db, array $cfg, string $message, bool $ar, boo
     }
 }
 
+/** The largest lettered size that some piece has in stock right now, or null. */
+function assistant_faq_top_size(PDO $db): ?string
+{
+    $order = defined('STORE_SIZES') ? array_values(array_diff(STORE_SIZES, ['ONE'])) : ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
+    $top = -1;
+    try {
+        foreach (assistant_catalogue($db)['rows'] as $p) foreach ((array) $p['_sizes'] as $s) { $i = array_search($s, $order, true); if ($i !== false && $i > $top) $top = $i; }
+    } catch (Throwable $e) {
+        return null;
+    }
+    return $top >= 0 ? $order[$top] : null;
+}
+
+/** A waist a message gives in inches, as a jeans size is («قياسي بالجينز ٣٢», "I wear 34 jeans"): 26 to 46, or null. */
+function assistant_faq_waist_inches(string $t): ?int
+{
+    if (!assistant_has($t, ['jeans', 'jean', 'denim', 'inch', 'inches', 'جينز', 'الجينز', 'انش', 'بوصه'])) return null;
+    if (assistant_has($t, ['cm', 'سانتي', 'سنتي', 'centimet*']) || preg_match('/\d\s*سم(?![\p{L}])/u', $t) === 1) return null;
+    return preg_match('/(?<![\d.])(2[6-9]|3\d|4[0-6])(?![\d.])/', $t, $m) === 1 ? (int) $m[1] : null;
+}
+
 /** The size guide's numbers for a question that names a size or a measurement. */
 function assistant_faq_chart_line(string $message, bool $ar): string
 {
     $t = assistant_normalise($message);
     $g = ASSISTANT_FAQ_SIZE_GUIDE;
     $n = fn ($x) => assistant_faq_digits((string) $x, $ar);
+    // A jeans waist is inches: said in centimetres first, then read against the guide like any waist.
+    $inch = assistant_faq_waist_inches($t);
+    $lead = '';
+    if ($inch !== null) {
+        $cm = (int) round($inch * 2.54);
+        $lead = $ar ? 'خصر ' . $n($inch) . ' إنش يساوي تقريبًا ' . $n($cm) . ' سم. ' : 'A ' . $inch . '-inch waist is about ' . $cm . ' cm. ';
+        $t = 'waist ' . $cm . ' cm';
+    }
     $row = function (string $s) use ($g, $n, $ar): string {
         $r = $g[$s];
         return $ar
@@ -3442,12 +3876,12 @@ function assistant_faq_chart_line(string $message, bool $ar): string
             $prev = null;
             foreach ($g as $s => $r) {
                 if ($v >= $r[$part][0] && $v <= $r[$part][1]) {
-                    return ($ar ? $name . ' ' . $n($v) . ' سم يقع ضمن مقاس ' . "\u{200E}" . $s . ' في دليل المقاسات (' . $n($r[$part][0]) . ' إلى ' . $n($r[$part][1]) . ').'
+                    return $lead . ($ar ? $name . ' ' . $n($v) . ' سم يقع ضمن مقاس ' . "\u{200E}" . $s . ' في دليل المقاسات (' . $n($r[$part][0]) . ' إلى ' . $n($r[$part][1]) . ').'
                                 : $name . ' of ' . $v . ' cm falls in size ' . $s . ' in our size guide (' . $r[$part][0] . ' to ' . $r[$part][1] . ').') . $tail;
                 }
                 if ($v < $r[$part][0]) {
                     // Below this row: under the smallest size, or in the gap between two rows (the larger is advised).
-                    return ($prev === null
+                    return $lead . ($prev === null
                         ? ($ar ? $name . ' ' . $n($v) . ' سم أصغر من أصغر مقاس في الدليل، وهو ' . "\u{200E}" . $s . ' (' . $n($r[$part][0]) . ' إلى ' . $n($r[$part][1]) . ').'
                                : $name . ' of ' . $v . ' cm is below the smallest size in the guide, ' . $s . ' (' . $r[$part][0] . ' to ' . $r[$part][1] . ').')
                         : ($ar ? $name . ' ' . $n($v) . ' سم يقع بين ' . "\u{200E}" . $prev . ' و' . "\u{200E}" . $s . ' في دليل المقاسات، وننصح بالأكبر: ' . "\u{200E}" . $s . '.'
@@ -3455,7 +3889,7 @@ function assistant_faq_chart_line(string $message, bool $ar): string
                 }
                 $prev = $s;
             }
-            return ($ar ? $name . ' ' . $n($v) . ' سم أكبر من مقاس XL في دليل المقاسات.' : $name . ' of ' . $v . ' cm is above size XL in our size guide.') . $noBig;
+            return $lead . ($ar ? $name . ' ' . $n($v) . ' سم أكبر من مقاس XL في دليل المقاسات.' : $name . ' of ' . $v . ' cm is above size XL in our size guide.') . $noBig;
         }
     }
     // A size the question names: its row.

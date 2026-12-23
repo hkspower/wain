@@ -1399,6 +1399,7 @@ function assistant_order_change(string $t, string $text): bool
     // The things that need no order beside them.
     if (preg_match('/(?<![a-z])' . $change . '(?![a-z])[^.?!]{0,30}(?<![a-z])(?:address|phone|mobile|telephone|email|location|delivery time|delivery date|delivery area|house|building|block|street|flat|apartment)(?![a-z])/', $t) === 1
         || preg_match('/(?<![a-z])(?:wrong|incorrect)\s+(?:delivery\s+)?address(?![a-z])/', $t) === 1
+        || preg_match('/(?<![\p{L}])(?:اغير|نغير|تغيير|اعدل|نعدل|تعديل|اصحح|تصحيح|ابدل|تبديل)\s+(?:ال)?عنوان(?![\p{L}])/u', $t) === 1
         || assistant_has($t, ['wrong address', 'change address', 'change my address', 'change the address',
                               'اغير العنوان', 'تغيير العنوان', 'العنوان غلط', 'عنوان غلط', 'غيرت العنوان',
                               'اعدل العنوان', 'تعديل العنوان', 'اغير عنواني', 'تغيير عنواني', 'اعدل عنواني',
@@ -1460,12 +1461,18 @@ function assistant_order_change(string $t, string $text): bool
 // phone number on it.
 function assistant_no_number(string $t): bool
 {
-    return assistant_has($t, ['order number', 'tracking number', 'tracking id', 'track id', 'tracking code', 'رقم الطلب',
+    if (assistant_has($t, ['order number', 'tracking number', 'tracking id', 'track id', 'tracking code', 'رقم الطلب',
                               'رقم التتبع', 'رقم طلبي', 'رقم الطلبيه', 'كود التتبع'])
         && assistant_has($t, ['lost', 'forgot', 'forgotten', 'dont have', "don't have", 'do not have', 'no order number',
                               'without', 'cant find', "can't find", 'cannot find', 'can not find', 'dont know', "don't know",
                               'do not know', 'dont remember', "don't remember", 'ما عندي', 'ما معي', 'نسيت', 'ضيعت', 'ضاع',
-                              'ضاعت', 'ما لقيت', 'ما اعرف', 'ما اذكر', 'ما اتذكر', 'مو معي', 'مب معي', 'مسحت']);
+                              'ضاعت', 'ما لقيت', 'ما اعرف', 'ما اذكر', 'ما اتذكر', 'مو معي', 'مب معي', 'مسحت'])) return true;
+    // "where is my order, I lost the number", «رقم طلبي ما احفظه بس جوالي …»: the number named apart from the order, or by a
+    // word the list above does not hold. An order has to be the subject.
+    if (!assistant_has($t, ['order', 'orders', 'parcel', 'package', 'shipment', 'طلب', 'طلبي', 'الطلب', 'طلبيه', 'طلبيتي', 'الطلبيه', 'اوردر', 'الاوردر', 'شحنه', 'شحنتي'])) return false;
+    return preg_match('/(?<![a-z])(?:lost|forgot|forgotten|misplaced|deleted|(?:don\'?t|do not|cant|can\'?t|cannot)\s+(?:have|know|remember|find))\s+(?:the|its|my|that)\s+(?:number|no|id|code|reference)(?![a-z])/', $t) === 1
+        || preg_match('/(?:نسيت|ضيعت|ضاع|مسحت|ما احفظ|مو حافظ|مب حافظ|مو حافظه|ما اذكر|ما اتذكر|ما اعرف)\s+(?:ال)?رقم(?:ه|ها)?(?![\p{L}])/u', $t) === 1
+        || preg_match('/(?<![\p{L}])(?:ال)?رقم(?:ه|ها)?\s+(?:\S+\s+){0,2}?(?:ما احفظه|ما احفظها|مو حافظه|مب حافظه|مو حافظها|ضاع|ضايع|نسيته|ضيعته|مسحته|مو عندي|مب عندي)(?![\p{L}])/u', $t) === 1;
 }
 
 // WHAT "IT DID NOT COME" SOUNDS LIKE, as a status question — read by the
@@ -3090,6 +3097,9 @@ function assistant_vocab(): array
             'help', 'question', 'hi', 'hello', 'hey', 'sporta', 'سبورتا', 'small', 'medium', 'large', 'xxl', 'xxxl',
             '2xl', '3xl', 'kd', 'kwd', 'dinar', 'dinars', 'fils', 'under', 'below', 'less', 'than', 'cheap',
             'cheaper', 'cheapest', 'max',
+            // The words a price question is made of ("the most expensive piece in the shop", «مو غالي», «ارخص قطعة تبيعونها»).
+            'expensive', 'inexpensive', 'affordable', 'pricey', 'priciest', 'dearest', 'most', 'least', 'lowest', 'highest', 'priced',
+            'اغلي', 'الاغلي', 'غالي', 'غاليه', 'المحل', 'محل', 'محلكم', 'المتجر', 'متجر', 'متجركم', 'تبيعونها', 'تبيعونه', 'تبيعوها', 'معقول',
             // THE WORDS A BUDGET IS MADE OF (round three, finding 12): "my budget is 10 KD", "around 10 KD", "between 10 and 15",
             // «ميزانيتي ١٠», «تقريبا ١٠», «بين ٥ و١٠» - read by assistant_query, and not products. As free words they were on no
             // card and every budget search ended "I could not find anything in the shop".
@@ -3140,7 +3150,7 @@ function assistant_vocab(): array
         // list says nothing.
         'unstocked' => $set([
             'shoe', 'shoes', 'sneaker', 'sneakers', 'trainers', 'boot', 'boots', 'sock', 'socks', 'protein',
-            'supplement', 'supplements', 'mat', 'swimwear', 'swimsuit', 'tracksuit',
+            'supplement', 'supplements', 'mat', 'swimwear', 'swimsuit', 'tracksuit', 'ticket', 'tickets', 'تذكره', 'تذاكر',
             'bottle', 'حذاء', 'احذية', 'جزمة', 'جزم', 'كوتش', 'جوارب', 'شراب', 'شرابات', 'بروتين', 'مكملات',
             'مايوه', 'تراكسوت', 'شوز', 'سنيكرز',
             // «بدلة رياضية» is a tracksuit (stemmed «بدل»), never the returns
@@ -3191,6 +3201,42 @@ function assistant_size_token(string $f): ?string
     return null;
 }
 
+/**
+ * "the cheapest piece", «شنو اغلى قطعة عندكم»: 'low', 'high' or null. The superlative only: "why is it so expensive" is about a
+ * price and "anything cheaper?" continues a search, and each has its own answer.
+ */
+function assistant_price_extreme(string $t): ?string
+{
+    $thing = '(?:شي|شيء|قطعه|قطعة|حاجه|منتج|وحده|واحد|سعر|ما\s)';
+    if (preg_match('/(?<![a-z])(?:cheapest|least expensive|lowest[- ]priced?|lowest price)(?![a-z])|(?<!\p{L})(?:ال)?ارخص\s+' . $thing . '|(?<!\p{L})الارخص(?!\p{L})/u', $t) === 1) return 'low';
+    if (preg_match('/(?<![a-z])(?:most expensive|priciest|dearest|highest[- ]priced?|highest price)(?![a-z])|(?<!\p{L})(?:ال)?اغل[يى]\s+' . $thing . '|(?<!\p{L})الاغل[يى](?!\p{L})/u', $t) === 1) return 'high';
+    return null;
+}
+
+/** The colours a shopper may name, as they are said back: [English, Arabic]. */
+const ASSISTANT_COLOUR_NAMES = ['black' => ['black', 'أسود'], 'navy' => ['navy', 'كحلي'], 'grey' => ['grey', 'رمادي'], 'red' => ['red', 'أحمر'], 'green' => ['green', 'أخضر'], 'brown' => ['brown', 'بني'],
+    'white' => ['white', 'أبيض'], 'pink' => ['pink', 'وردي'], 'purple' => ['purple', 'بنفسجي'], 'blue' => ['blue', 'أزرق'], 'yellow' => ['yellow', 'أصفر'], 'orange' => ['orange', 'برتقالي'],
+    'beige' => ['beige', 'بيج'], 'gold' => ['gold', 'ذهبي'], 'silver' => ['silver', 'فضي'], 'maroon' => ['maroon', 'عنابي'], 'turquoise' => ['turquoise', 'تركواز']];
+
+/** The colours the shop has pieces of right now, the commonest first: [key => [English, Arabic]]. */
+function assistant_colours_here(array $cat): array
+{
+    $n = [];
+    foreach ($cat['rows'] as $p) if ($p['_in_stock']) foreach (array_keys($p['_colour']) as $c) $n[$c] = ($n[$c] ?? 0) + 1;
+    arsort($n);
+    return array_intersect_key(array_replace(array_fill_keys(array_keys($n), null), ASSISTANT_COLOUR_NAMES), $n);
+}
+
+/** What a message asks of the pieces it names: 'price', 'sizes', or null. */
+function assistant_search_asks(string $t): ?string
+{
+    if (preg_match('/(?<![a-z])(?:how much|what(?:\'s| is) the price|price of|prices? for|the price|cost of|how many (?:kd|dinars?))(?![a-z])|(?<!\p{L})(?:بكم|بجم|كم سعر|كم السعر|كم سعره|كم سعرها|سعره|سعرها|سعرهم|اسعاره|اسعارها|كم يكلف|كم تكلف|كم قيمه|كم قيمته|كم حقه|كم حقها)(?!\p{L})/u', $t) === 1) return 'price';
+    if (preg_match('/(?<![a-z])(?:bestseller|(?:best|top)[- ]?sell(?:er|ers|ing)|most popular|sells? (?:the )?most)(?![a-z])|(?:ال)?اكثر\s+(?:مبيع|مبيعا|طلب|طلبا|شي ينباع)|الاكثر مبيع/u', $t) === 1) return 'best';
+    if (preg_match('/(?<![a-z])(?:wash|washes|washing|washed|shrinks?|shrunk|dryer|tumble|iron|ironing|bleach|fades?)(?![a-z])|(?<!\p{L})(?:يصغر|تصغر|يكش|تكش|ينكمش|تنكمش|اغسل|اغسله|اغسلها|غسلت|غسلته|غسلتها|ينغسل|تنغسل|الغسيل|غسيل|مجفف|نشافه|اكوي|اكويه|يبهت|تبهت)(?!\p{L})/u', $t) === 1) return 'care';
+    if (preg_match('/(?<![a-z])(?:what|which) sizes?(?![a-z])|(?<![a-z])sizes? (?:are |is )?(?:left|available|in stock|do you have|you have|does it come)|(?<![a-z])(?:available|remaining) sizes?(?![a-z])|comes? in (?:what|which) sizes?|(?<!\p{L})(?:شنو|اي|ايش|وش|شو)\s+(?:ال)?مقاسات?|(?<!\p{L})(?:ال)?مقاسات\s+(?:ال)?(?:متوفره|موجوده|باقيه|الباقيه)|مقاساته|مقاساتها|مقاساتهم/u', $t) === 1) return 'sizes';
+    return null;
+}
+
 // What a message asks for, as search reads it: the concepts it names, the
 // words left over, a size, a budget, and whether it wants the cheapest.
 function assistant_query(string $text): array
@@ -3198,10 +3244,21 @@ function assistant_query(string $text): array
     $t = assistant_normalise($text);
     $f = assistant_prefold($t);
     $v = assistant_vocab();
+    // "NOT TIGHT" IS NOT "TIGHTS". "something for running, not tight" was read as leggings (tights), the one piece that was
+    // ruled out. A negated "tight", and the words for a loose cut, ask for pieces that do not cling; they are taken out of the
+    // words that are searched.
+    $loose = false;
+    $f = preg_replace_callback('/(?<![\p{L}\p{N}])(?:(?:not|nothing|no|isn\'t|aren\'t|without being)\s+(?:too\s+|so\s+|very\s+|that\s+|super\s+|skin\s*)?(?:tight|tights|fitted|clingy|skin ?tight)|non[- ]tight|loose(?:r|[- ]fit(?:ting)?)?|baggy|roomy|relaxed fit|oversized?)(?![\p{L}\p{N}])'
+        . '|(?<![\p{L}\p{N}])(?:(?:مو|مب|مش|موب|غير|بدون|ما ابي|ما ابيه|ما ابيها|مابي)\s+(?:شي\s+)?(?:ضيق|ضيقه|لاصق|لاصقه|ماسك|ماسكه|مخصر|مخصره)|واسع|واسعه|وسيع|وسيعه|فضفاض|فضفاضه)(?![\p{L}\p{N}])/u',
+        function () use (&$loose) { $loose = true; return ' '; }, $f) ?? $f;
+    // "Is it tight?", "too tight": the adjective, never the garment (that one is "tights").
+    $f = preg_replace('/(?<![a-z])tight(?![a-z])/', ' ', $f) ?? $f;
+    $extreme = assistant_price_extreme($f);
     $q = ['t' => $t, 'seq' => [], 'type' => [], 'colour' => [], 'gender' => [], 'free' => [], 'generic' => false,
           'unstocked' => false, 'unstocked_words' => [], 'colour_words' => [],
-          'size' => assistant_size_token($f), 'max' => null, 'min' => null,
-          'cheap' => (bool) preg_match('/(?<![a-z])(?:cheap|cheaper|cheapest)(?![a-z])|ارخص|رخيص/u', $f)];
+          'size' => assistant_size_token($f), 'max' => null, 'min' => null, 'loose' => $loose, 'low' => $extreme === 'low', 'dear' => $extreme === 'high',
+          // «مو غالي», "not too expensive", "affordable": the cheaper pieces first, as "cheap" always meant.
+          'cheap' => (bool) preg_match('/(?<![a-z])(?:cheap|cheaper|cheapest|inexpensive|affordable|budget[- ]friendly|low[- ]priced?|least expensive|not (?:too |so |that |very )?(?:expensive|pricey))(?![a-z])|ارخص|رخيص|(?:مو|مب|مش|موب|غير)\s+غالي|سعر(?:ه|ها)?\s+(?:زين|معقول|حلو|مناسب)/u', $f)];
     // A budget: "under 5 kd", «أقل من ١٠ دينار». Digits are already ASCII. ROUND THREE (finding 12), in the order the shopper
     // means them:
     //   * "between 10 and 15", "from 10 to 15", "10-15 kd", «بين ١٠ و١٥» - BOTH bounds (min and max), inclusive;
@@ -3635,7 +3692,9 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip
     $cat = assistant_catalogue($db);
     [$brands, $free] = assistant_split_brands($q, $cat);
     $named = $q['type'] || $q['colour'] || $q['gender'] || $brands;
-    $filtered = $q['max'] !== null || $q['cheap'] || $q['size'] !== null;
+    $filtered = $q['max'] !== null || $q['cheap'] || $q['dear'] || $q['loose'] || $q['size'] !== null;
+    $L = fn (string $a, string $e): string => $ar ? $a : $e;
+    $kwd = fn (int $fils): string => function_exists('assistant_faq_kwd') ? assistant_faq_kwd($fils, $ar) . ($ar ? ' د.ك' : ' KWD') : number_format($fils / 1000, 3, '.', '') . ($ar ? ' د.ك' : ' KWD');
     // A COLOUR ASKED FOR WITH NO ITEM: «في اللون», «ابي لون ثاني», "the colour", "what colors". Nothing in it names a product,
     // so there is nothing to search: ask which item, which the shopper can answer. Not a failed search, and no staff email.
     if (!$q['type'] && !$q['colour'] && !$q['gender'] && !$brands && !$filtered && !$q['unstocked']
@@ -3672,6 +3731,24 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip
         $score = assistant_score($p, $q, $free, $brands, $cat);
         if (!$browse && $score === 0) continue;
         $hits[] = [$score, $p];
+    }
+    // "NOT TIGHT", «شي واسع»: the kinds that cling are put aside when anything else answers the question. How loose a piece
+    // sits is on no page, so the sentence below says where to see it.
+    $loose = false;
+    if ($q['loose'] && $hits) {
+        $easy = array_values(array_filter($hits, fn ($h) => !array_intersect_key($h[1]['_type'], ['legging' => 1, 'bra' => 1, 'top' => 1])));
+        if ($easy) { $hits = $easy; $loose = !$q['type']; }
+    }
+    // A COLOUR THE SHOP HAS NOTHING IN, asked for by itself («عندكم شي وردي؟»): said, with the colours there are. It used to
+    // be "I could not find anything that matches", which is what a typo is told.
+    if (!$hits && $q['colour'] && !$q['type'] && !$brands && !$free && !$q['unstocked']) {
+        $here = assistant_colours_here($cat);
+        $asked = array_values(array_filter(array_map(fn ($c) => ASSISTANT_COLOUR_NAMES[$c][$ar ? 1 : 0] ?? null, array_keys(array_diff_key($q['colour'], $here)))));
+        $have = array_values(array_filter(array_map(fn ($n) => $n[$ar ? 1 : 0] ?? null, $here)));
+        if ($asked && $have) {
+            $list = function_exists('assistant_faq_list') ? assistant_faq_list($have, $ar) : implode($ar ? '، ' : ', ', $have);
+            return [$L('ما عندنا شي باللون ال' . $asked[0] . ' الحين. الألوان الموجودة عندنا: ' . $list . '.', 'We have nothing in ' . $asked[0] . ' right now. The colours we have: ' . $list . '.'), null, true, $asked];
+        }
     }
 
     // A size the shopper named, in stock. If nothing has it, the closest
@@ -3710,6 +3787,16 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip
     $live = array_values(array_filter($hits, fn ($h) => $h[1]['_in_stock']));
     $allOut = $hits && !$live;
     if ($live) $hits = $live;
+    // A COLOUR THAT IS THERE IS THE ANSWER. "black leggings" showed the two black ones and then eight in other colours under
+    // "Here is what I found:", and «في منها اسود؟» after hoodies did the same. When pieces of the colour asked for are among the
+    // matches, they are the matches. (When none is, the cards stay and the reply says the colour is not there: found_colour.)
+    // Only when a best match is itself of that colour: "pink sculpt" in a shop with no pink Sculpt still leads with Sculpt and
+    // says the colour is missing, and is not answered with a pink bra.
+    if ($q['colour'] && $hits) {
+        $topScore = max(array_map(fn ($h) => $h[0], $hits));
+        $inColour = array_values(array_filter($hits, fn ($h) => (bool) array_intersect_key($h[1]['_colour'], $q['colour'])));
+        if ($inColour && array_filter($inColour, fn ($h) => $h[0] === $topScore)) $hits = $inColour;
+    }
 
     if (!$hits) {
         // SAID PLAINLY, when it is something the shop does not sell: the
@@ -3724,17 +3811,59 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip
         return [assistant_canned($cfg, 'no_idea', $ar), null, true, $asked];
     }
 
+    // "The cheapest", "the most expensive": the price orders the whole answer. "Cheap" alone orders the pieces that match equally well.
+    $extreme = $q['low'] ? 1 : ($q['dear'] ? -1 : 0);
     usort($hits, fn ($a, $b) =>
-        [$b[0], $b[1]['_in_stock'], $q['cheap'] ? $a[1]['_fils'] : 0, $b[1]['_sale'], (int) $b[1]['featured'],
+        [$extreme * $a[1]['_fils'], $b[0], $b[1]['_in_stock'], $q['cheap'] ? $a[1]['_fils'] : 0, $b[1]['_sale'], (int) $b[1]['featured'],
          (int) $a[1]['featured_sort'], $a[1]['name_en']]
         <=>
-        [$a[0], $a[1]['_in_stock'], $q['cheap'] ? $b[1]['_fils'] : 0, $a[1]['_sale'], (int) $a[1]['featured'],
+        [$extreme * $b[1]['_fils'], $a[0], $a[1]['_in_stock'], $q['cheap'] ? $b[1]['_fils'] : 0, $a[1]['_sale'], (int) $a[1]['featured'],
          (int) $b[1]['featured_sort'], $b[1]['name_en']]);
     if ($skip > 0 && $skip >= count($hits)) return [assistant_canned($cfg, 'no_more', $ar), null, false, $asked];
+    // THE PIECE THAT WAS NAMED, AND WHAT WAS ASKED OF IT. "What sizes are left in the black Sculpt leggings" showed ten leggings and
+    // said nothing of sizes; «التانك الكحلي في منه ميديم؟» showed the tank and did not say which sizes it does have. When the
+    // words single out one to three pieces (they alone carry the top score), those are the answer: their price, their sizes, or
+    // whether the size is there, in words, over their own cards.
+    $told = null;
+    if ($skip === 0 && !$allOut && ($named || $free) && function_exists('assistant_mind_say')) {
+        $best = array_values(array_filter($hits, fn ($h) => $h[0] === $hits[0][0]));
+        $ask = assistant_search_asks($q['t']);
+        // Not when the message is about something else that only shares a word with a piece: "a ticket to the Denver Nuggets game" is
+        // not the cap. Every word that could name a product has to be on the pieces themselves.
+        $other = array_filter(array_diff($free, ['left', 'remaining', 'remain', 'bestseller', 'منه', 'منها', 'فيه', 'فيها', 'باقي', 'الباقي', 'باقيه']),
+            fn ($w) => !array_filter($best, fn ($h) => assistant_word_hit($h[1]['_tok'], $w)));
+        // (How to wash it is asked in words that are on no card, so that question is let through.)
+        if (count($best) <= 3 && (!$other || $ask === 'care') && ($ask !== null || $q['size'] !== null) && $extreme === 0) {
+            $items = assistant_products_payload($db, array_map(fn ($h) => $h[1], $best), $ar)['items'];
+            $names = function_exists('assistant_faq_list') ? assistant_faq_list(array_column($items, 'name'), $ar) : implode(', ', array_column($items, 'name'));
+            if ($q['size'] !== null && $ask !== 'price' && $ask !== 'care') {
+                $sz = ($ar ? "\u{200E}" : '') . $q['size'];
+                $with = array_values(array_filter($items, fn ($p) => in_array($q['size'], $p['sizes'], true)));
+                if ($with) {
+                    $told = $L('نعم، مقاس ' . $sz . ' متوفر: ' . assistant_faq_list(array_column($with, 'name'), true) . '.', 'Yes, size ' . $sz . ' is in stock: ' . assistant_faq_list(array_column($with, 'name'), false) . '.');
+                } elseif (array_filter($items, fn ($p) => $p['has_sizes'])) {
+                    $told = $L('مقاس ' . $sz . ' مو متوفر الحين. ', 'Size ' . $sz . ' is not in stock right now. ') . assistant_mind_say('sizes', $items, $ar);
+                }
+            } elseif ($ask === 'care') {
+                // How to wash it, from its own page; a page that carries no care line is said to carry none.
+                $told = function_exists('assistant_know_say') ? assistant_know_say($db, $cfg, 'care', array_column($items, 'slug'), $text, $ar) : '';
+            } elseif ($ask === 'best') {
+                // Nothing here reads sales, so no piece is called the best seller: that is said, over the piece that was named.
+                $told = $L('ما عندي هني أرقام المبيعات، فما أقدر أقول لك إذا هي الأكثر مبيعًا. هذي القطعة اللي سألت عنها:', 'I do not have sales figures here, so I cannot say whether it sells the most. This is the piece you asked about:');
+            } elseif ($ask !== null) {
+                $told = assistant_mind_say($ask, $items, $ar);
+            }
+            if ($told !== null && $told !== '') $hits = $best; else $told = null;
+        }
+    }
     $rows = array_map(fn ($h) => $h[1], array_slice($hits, $skip, 4));
     $payload = assistant_products_payload($db, $rows, $ar);
     $payload['more'] = max(0, count($hits) - $skip - count($rows));
     if ($skip > 0) return [assistant_canned($cfg, 'found_more', $ar), $payload, false, $asked];
+    if ($told !== null) {
+        if (function_exists('assistant_know_last')) assistant_know_last('named');
+        return [$told, $payload, false, $asked];
+    }
 
     // EVERYTHING THAT MATCHED IS SOLD OUT. "Here is what I found:" over a cap whose every size is at 0, with a Choose-size
     // button, sent the customer to a sold-out page and the shop never said so (second review). It is said plainly, the
@@ -3752,7 +3881,11 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip
     // I found:" over them. When the only kind of thing named is unstocked and
     // nothing else asked for is on the top card, it is said plainly, over the
     // same cards — and staff hear about the miss.
-    if ($q['unstocked'] && !$q['type'] && !$brands && !$hitTop) {
+    // …and "a ticket to the Denver Nuggets game" is not the Nuggets cap, nor "Vanquish shoes" the Vanquish tank: the thing asked for
+    // is not sold, whatever other word of the message is on a card. (The day a card carries the word itself, it is found.)
+    $soldAs = false;
+    foreach ($q['unstocked_words'] as $w) if (assistant_word_hit($rows[0]['_tok'], $w)) $soldAs = true;
+    if ($q['unstocked'] && !$q['type'] && !$soldAs) {
         return [assistant_canned($cfg, 'not_carried', $ar), $payload, true, $asked];
     }
 
@@ -3785,7 +3918,23 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip
         }
     }
     $key = $colourMiss ? 'found_colour' : ($relaxed ? 'found_near' : ($otherMiss ? 'found_other' : 'found'));
-    return [assistant_canned($cfg, $key, $ar), $payload, $colourMiss || $otherMiss, $asked];
+    $reply = (string) assistant_canned($cfg, $key, $ar);
+    if ($key === 'found' && $extreme !== 0) {
+        if (function_exists('assistant_know_last')) assistant_know_last('extreme');
+        // The price that was asked for is said, with the piece that carries it: a card alone leaves the shopper to work it out.
+        $top = $rows[0];
+        $name = trim((string) ($ar ? ($top['name_ar'] ?: $top['name_en']) : ($top['name_en'] ?: $top['name_ar'])));
+        $among = $named || $free;
+        $reply = $extreme > 0
+            ? $L(($among ? 'أرخص سعر فيها ' : 'أرخص سعر عندنا ') . $kwd((int) $top['_fils']) . ': ' . $name . '. والباقي بعده من الأرخص للأغلى.',
+                 'The lowest price ' . ($among ? 'among these' : 'in the shop') . ' is ' . $kwd((int) $top['_fils']) . ': ' . $name . '. The rest follow, cheapest first.')
+            : $L(($among ? 'أغلى سعر فيها ' : 'أغلى سعر عندنا ') . $kwd((int) $top['_fils']) . ': ' . $name . '. والباقي بعده من الأغلى للأرخص.',
+                 'The highest price ' . ($among ? 'among these' : 'in the shop') . ' is ' . $kwd((int) $top['_fils']) . ': ' . $name . '. The rest follow, dearest first.');
+    } elseif ($key === 'found' && $loose) {
+        if (function_exists('assistant_know_last')) assistant_know_last('loose');
+        $reply = $L('هذي القطع اللي ما تلصق على الجسم. وسع كل قطعة تشوفه في صورها، لأنه مو مكتوب في صفحتها:', 'These are the pieces that do not cling. How loose each one sits is best seen in its photos: it is not written on its page.');
+    }
+    return [$reply, $payload, $colourMiss || $otherMiss, $asked];
 }
 
 // THE SHELF: what the shop puts in front of someone who asks for ideas.
@@ -4509,8 +4658,8 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
         ],
         // An order past its promise: neither "within 24 hours" nor "on its way".
         'stage_late' => [
-            'ar' => 'طلبك تأخر أكثر مما نتوقع. راسلنا على واتساب ' . $phoneRtl . ' مع رقم الطلب ونتابعه فورًا.',
-            'en' => 'Your order is taking longer than we expect. WhatsApp us on ' . $phone . ' with the order number and we will chase it up.',
+            'ar' => 'نعتذر منك: طلبك تأخر أكثر مما نتوقع. راسلنا على واتساب ' . $phoneRtl . ' مع رقم الطلب ونتابعه فورًا.',
+            'en' => 'We are sorry: your order is taking longer than we expect. WhatsApp us on ' . $phone . ' with the order number and we will chase it up.',
         ],
         'stage_received' => [
             'ar' => 'استلمنا طلبك وهو بانتظار التأكيد من فريقنا قبل التجهيز. إذا مرّ وقت طويل، أرسل لنا رقم الطلب على واتساب ' . $phoneRtl . '.',
@@ -5658,6 +5807,33 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     // RETURNS AND EXCHANGES, CHECKED FROM CHAT (assistant_return_check): a return or exchange question that names an order or a phone
     // is answered from the verified lookup, before the policy answers below. With neither named, those answers stand as they were.
     $returnsTopic = false;
+    // A REFUND ASKED OF AN ORDER BY ITS NUMBER («SP… متى ترجع فلوسي»): when the order's own record says the money went back, or
+    // the payment was voided, that is the answer. Any other state keeps the refund sentence, which ends with a person.
+    if ($intent === 'contact' && ($rfTrack = assistant_find_track($message)) !== null
+        && assistant_has(assistant_normalise($message), ['refund', 'refunded', 'money back', 'my money', 'فلوسي', 'فلوس', 'المبلغ', 'مبلغي', 'استرداد', 'استرجاع المبلغ'])) {
+        [$rfLine] = assistant_order($db, $cfg, $rfTrack, $ar);
+        if (in_array($rfLine, [assistant_canned($cfg, 'stage_refunded', $ar), assistant_canned($cfg, 'stage_voided', $ar)], true)) {
+            $reply = $rfLine;
+            $intent = 'order_status';
+            $topic = null;
+        }
+    }
+    // AN ORDER THAT WAS CANCELLED, REFUNDED OR VOIDED has nothing to send back. Said from the order's own state (what anyone who
+    // holds the number is told about it), before a phone number is asked for: «طلبي SP… ابي ارجعه» of a cancelled order was asked
+    // for the phone and told about the two days, and with both it heard "has not been delivered yet".
+    if ($reply === null && $intent === 'returns' && ($goneTrack = assistant_find_track($message)) !== null) {
+        [$goneLine] = assistant_order($db, $cfg, $goneTrack, $ar);
+        if ($goneLine === assistant_canned($cfg, 'stage_cancelled', $ar)) {
+            $gonePhone = (string) ($cfg['shop_phone'] ?? '+965 22091914');
+            $reply = $ar
+                ? 'الطلب ' . "\u{200E}" . $goneTrack . ' ملغي، فما في شي منه ترجعه أو تستبدله. وإذا عندك سؤال عنه، راسلنا على واتساب ' . "\u{200E}" . $gonePhone . ' مع رقم الطلب.'
+                : 'Order ' . $goneTrack . ' has been cancelled, so there is nothing of it to return or exchange. If you have a question about it, message us on WhatsApp ' . $gonePhone . ' with the order number.';
+            $returnsTopic = true;
+        } elseif (in_array($goneLine, [assistant_canned($cfg, 'stage_refunded', $ar), assistant_canned($cfg, 'stage_voided', $ar)], true)) {
+            $reply = $goneLine;
+            $returnsTopic = true;
+        }
+    }
     if ($reply === null && $intent === 'returns' && function_exists('assistant_return_check')) {
         $rc = assistant_return_check($db, $message, $ar);
         if ($rc !== null) {
@@ -5784,6 +5960,11 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
         if (function_exists('assistant_faq_suffix') && is_string($reply)) {
             $reply .= assistant_faq_suffix($intent, $topic, $message, $ar, $intent === 'order_status' && $data !== null);
         }
+    }
+    // A piece named beside the question («ابي جاكيت ديفاين بس خايف ما اقدر ارجعه»): the answer, and the piece under it.
+    if ($data === null && is_string($reply) && $skip === 0 && function_exists('assistant_know_beside')) {
+        $beside = assistant_know_beside($db, $cfg, $message, $intent, $topic, $reply, $ar);
+        if ($beside !== null) [$reply, $data] = $beside;
     }
 
     // The model, if there is one, only rewords what is already true. Its
