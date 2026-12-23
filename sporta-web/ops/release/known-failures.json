@@ -240,11 +240,12 @@
     {
       "suite": "checkout-split",
       "since": "2026-11-19",
-      "reason": "a helper chunk is loaded on the first visit (A9); the H1 layout-shift checks flake under load and are reruns, not recorded",
-      "evidence": "97 ok, 3 failed (A9 + two load-sensitive H1)",
+      "reason": "a helper chunk is loaded on the first visit (A9); the H1 layout-shift checks flake under load and are reruns, not recorded. PINNED on 2026-12-23 to the ONE file this was recorded for: every page loaded index, rolldown-runtime, react-vendor and backend (1.3 kB Brotli) up to commit c831434f7, and loads four more from its child 5ab4cedcb on (LanguageContext, options, format, discount; four files then eight, read from a build of each commit). The A9 line is the same line for one extra file or for five, so this entry called the new failure KNOWN; with expect.contains it covers the recorded shape only. Getting back to green is one of two things: fix it (A9 then passes: delete this entry, and take checkout-split out of the list in scripts/release-gate-test.mjs section H), or the owner accepts the eight files (then, and only then, change expect.contains to the new list).",
+      "evidence": "97 ok, 3 failed (A9 + two load-sensitive H1) on 2026-11-19. 2026-12-23, built from 407526a6c (before this round): 'document: index,rolldown-runtime,react-vendor,backend'; from aea7b83c7: 'document: index,rolldown-runtime,react-vendor,LanguageContext,options,format,discount,backend' (100 ok, 1 failed).",
       "expect": {
         "exit": 1,
         "fail": 1,
+        "contains": "document: index,rolldown-runtime,react-vendor,backend;",
         "names": [
           "A9 the first visit to any page loads only the entry"
         ]
