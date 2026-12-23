@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { usePageMeta } from '../lib/seo'
-import { formatKWD } from '../lib/format'
-import { ltr, stamp, dirFor } from '../lib/bidi'
+import { formatKWD, kuwaitSheetTime } from '../lib/format'
+import { ltr, dirFor } from '../lib/bidi'
+import { cleanOrderId, orderMoney, orderPath } from '../lib/orders'
 import { fitLabel } from '../lib/options'
 import { governorate } from '../lib/kuwait'
 import { phpOrderInvoice } from '../lib/backend'
+import { IconBack } from '../components/icons'
 
 // The customer's invoice, at /invoice/<order number>.
 //
@@ -39,6 +41,20 @@ import { phpOrderInvoice } from '../lib/backend'
 // PRINTING is the point of the page — a customer prints it or saves a PDF, and
 // a warehouse or a company accounts department may be the one reading it. The
 // print rules live in styles/index.css under @media print.
+//
+// ORDER PAGES 1223, measured on this page and fixed here:
+//   * THE DATES ARE KUWAIT'S. The server keeps UTC and sends "2026-12-23 03:52:28" with no zone; the page read that as
+//     the device's own time, so an order placed at 06:52 in Kuwait was dated 03:52, and one placed just after midnight
+//     was dated the day before, on an invoice. The tracker already showed Kuwait time: the two disagreed by three hours.
+//   * NOTHING JUMPS. The page was one line of text until the answer came, and the footer stood right under it: when
+//     the invoice arrived the footer was thrown down the screen (layout shift 0.54 on a phone, 0.26 on a desktop). The
+//     page now holds a screen's height from its first paint and shows the sheet's outline while it waits.
+//   * THE BADGE SAYS WHAT THE MONEY DID. A cash order is not "awaiting payment" (nothing is late), and a payment that
+//     failed or was given back is not either.
+//   * THE WAY BACK is the order: "Track this order" (it was a link to the home page).
+//   * "No such order" and "could not ask" are told apart (lib/backend.js phpAsk).
+//   * An order from before the shop kept each line prints its total and says the lines are not listed, instead of
+//     "Subtotal 0.000 / Delivery 0.000" over a total that is not zero.
 export default function Invoice() {
   const { trackId = '' } = useParams()
   // ?k= is the signed key the server issues with a new order and in the
@@ -66,24 +82,41 @@ export default function Invoice() {
   }, [trackId, invoiceKey])
 
   if (state.loading) {
-    return <p className="mx-auto max-w-3xl px-4 py-20 text-center text-slate-600">{t.a11y.loading}…</p>
+    return (
+      <section data-order-page="invoice" data-state="loading" className="op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
+        <p role="status" className="sr-only">{t.a11y.loading}</p>
+        <div aria-hidden="true" className="skeleton mb-6 h-12 rounded-xl" />
+        <div aria-hidden="true" className="skeleton h-[32rem] rounded-2xl" />
+      </section>
+    )
   }
 
   if (!state.data) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-        <p className="text-lg text-slate-600">
+      <section data-order-page="invoice" data-state={state.error} className="op-page mx-auto max-w-3xl px-4 py-20 text-center">
+        <p className="text-lg text-slate-900">
           {state.error === 'notfound' ? t.track.notfound : t.track.error}
         </p>
-        <Link to="/track" className="btn btn-primary mt-5 inline-flex">{t.track.cta}</Link>
-      </div>
+        {state.error === 'notfound' && <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">{t.track.notfoundHelp}</p>}
+        <Link to={orderPath('/track', lang)} className="btn btn-primary mt-5 inline-flex">{t.result.trackAny}</Link>
+      </section>
     )
   }
 
   const inv = state.data
   const gov = governorate(inv.address?.governorate)
   const paid = inv.payment_status === 'paid'
+  // What the money did, in the order's own words.
+  const cash = inv.payment_method === 'cod'
+  const badge = paid ? t.invoice.paid
+    : inv.payment_status === 'refunded' ? t.invoice.refunded
+      : inv.payment_status === 'failed' || inv.payment_status === 'voided' ? t.invoice.notPaid
+        : cash ? t.invoice.toPay : t.invoice.unpaid
   const items = inv.items ?? []
+  // An order from before each line was kept: no lines, and a "subtotal" that is only its total.
+  const bare = items.length === 0 && orderMoney(inv).total > 0
+  // The way back is the order this invoice belongs to.
+  const back = orderPath(`/track?id=${encodeURIComponent(cleanOrderId(inv.track_id || trackId))}`, lang)
   // The sum of the line totals — the goods before discount and delivery. It is
   // the fallback for the server's subtotal, and (with delivery/discount) for
   // the grand total, so a response missing a field still adds up on screen.
@@ -104,13 +137,14 @@ export default function Invoice() {
   ].filter(Boolean)
 
   return (
-    <section className="invoice mx-auto max-w-3xl px-3 py-10 sm:px-4">
-      {/* Not printed — the actions are for the screen only. */}
+    <section data-order-page="invoice" data-state="ready" className="invoice op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
+      {/* Not printed — the actions are for the screen only. Both are a finger's height (44px) by their own rules. */}
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/" className="tap text-accent inline-flex items-center text-sm font-semibold underline underline-offset-2">
-          {t.nav.home}
+        <Link to={back} data-invoice-back className="op-link">
+          <IconBack size={16} />
+          {t.invoice.back}
         </Link>
-        <button type="button" onClick={() => window.print()} className="btn btn-primary btn-sm">
+        <button type="button" onClick={() => window.print()} className="btn btn-primary">
           {t.invoice.print}
         </button>
       </div>
@@ -136,13 +170,16 @@ export default function Invoice() {
               {t.invoice.number}{' '}
               <span dir="ltr" className="font-bold tabular-nums">{ltr(inv.track_id)}</span>
             </p>
+            {/* Kuwait's clock, and said so: the server's own figure is UTC. */}
             <p className="text-sm text-slate-600">
-              {t.invoice.date} <span dir="ltr" className="tabular-nums">{stamp(inv.placed_at)}</span>
+              {t.invoice.date} <span dir="ltr" data-invoice-date className="whitespace-nowrap tabular-nums">{ltr(kuwaitSheetTime(inv.placed_at))}</span>{' '}
+              <span className="whitespace-nowrap">({t.invoice.kuwait})</span>
             </p>
-            <p className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold ${
-              paid ? 'bg-brand-light text-brand-dark' : 'bg-amber-100 text-amber-900'
+            {/* PAID is ink on the pale orange: the dark orange it used to be read 4.44:1 there at this size (measured). */}
+            <p data-invoice-badge className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold ${
+              paid ? 'bg-brand-light text-ink' : 'bg-amber-100 text-amber-900'
             }`}>
-              {paid ? t.invoice.paid : t.invoice.unpaid}
+              {badge}
             </p>
           </div>
         </header>
@@ -186,7 +223,7 @@ export default function Invoice() {
             </p>
             {inv.paid_at && (
               <p className="text-sm text-slate-600">
-                {t.invoice.paidOn} <span dir="ltr" className="tabular-nums">{stamp(inv.paid_at)}</span>
+                {t.invoice.paidOn} <span dir="ltr" data-invoice-paid className="whitespace-nowrap tabular-nums">{ltr(kuwaitSheetTime(inv.paid_at))}</span>
               </p>
             )}
           </div>
@@ -196,14 +233,15 @@ export default function Invoice() {
             a hard-coded text-right puts the total under the item names in
             Arabic instead of at the end of its own column. */}
         <table className="mt-6 w-full border-collapse text-[13px] sm:text-sm print:mt-4" dir={dir}>
-          <thead>
+          {/* No lines, no column headings: an order from before each line was kept prints its total alone. */}
+          {items.length > 0 && <thead>
             <tr className="border-b border-slate-300 text-xs uppercase tracking-wide text-slate-600">
               <th className="py-2 text-start font-bold">{t.invoice.item}</th>
               <th className="py-2 text-center font-bold">{t.invoice.qty}</th>
               <th className="py-2 text-end font-bold">{t.invoice.unitPrice}</th>
               <th className="py-2 text-end font-bold">{t.invoice.lineTotal}</th>
             </tr>
-          </thead>
+          </thead>}
           <tbody>
             {items.map((i, n) => {
               const opts = [i.size, i.fit ? fitLabel(i.fit, lang) : null].filter(Boolean)
@@ -259,12 +297,14 @@ export default function Invoice() {
                 difference is named. Discount appears only when there is one;
                 subtotal and delivery are always present. Values fall back to
                 the arithmetic if an older cached response lacks a field. */}
-            <tr>
-              <td colSpan={3} className="pe-4 pt-4 text-end text-sm text-slate-600">{t.invoice.subtotal}</td>
-              <td className="pt-4 text-end tabular-nums text-slate-700">
-                {formatKWD(goodsSubtotal, lang)}
-              </td>
-            </tr>
+            {!bare && (
+              <tr>
+                <td colSpan={3} className="pe-4 pt-4 text-end text-sm text-slate-600">{t.invoice.subtotal}</td>
+                <td className="pt-4 text-end tabular-nums text-slate-700">
+                  {formatKWD(goodsSubtotal, lang)}
+                </td>
+              </tr>
+            )}
             {discountAmount > 0 && (
               <tr>
                 {/* The line is always named in the reader's language; the
@@ -297,12 +337,14 @@ export default function Invoice() {
                 </td>
               </tr>
             )}
-            <tr>
-              <td colSpan={3} className="pe-4 text-end text-sm text-slate-600">{t.invoice.delivery}</td>
-              <td className="text-end tabular-nums text-slate-700">
-                {formatKWD(deliveryFee, lang)}
-              </td>
-            </tr>
+            {!bare && (
+              <tr>
+                <td colSpan={3} className="pe-4 text-end text-sm text-slate-600">{t.invoice.delivery}</td>
+                <td className="text-end tabular-nums text-slate-700">
+                  {formatKWD(deliveryFee, lang)}
+                </td>
+              </tr>
+            )}
             <tr>
               <td colSpan={3} className="pe-4 pt-3 text-end text-sm font-bold text-slate-700">{t.cart.total}</td>
               <td className="text-accent pt-3 text-end font-display text-base font-extrabold tabular-nums sm:text-lg">
@@ -311,6 +353,8 @@ export default function Invoice() {
             </tr>
           </tfoot>
         </table>
+
+        {bare && <p data-invoice-bare className="mt-4 text-sm text-slate-700">{t.invoice.noLines}</p>}
 
         {/* Kuwait has no VAT as of this writing. Saying so is better than an
             invoice with a silent gap where a tax line would be — a company

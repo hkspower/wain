@@ -1,11 +1,11 @@
 import { configValue } from './runtimeConfig'
-import { attemptTrackId, clearAttempt, clearAttemptIf, makeTrackId } from './attempt'
+import { attemptTrackId, attemptIs, clearAttempt, clearAttemptIf, makeTrackId, rememberSent, sentOrder, takeSentLines } from './attempt'
 import { phpCreateOrder } from './backend'
 
 // Re-exported so the pages that use them keep importing from one place: a page
 // should not have to know that the attempt logic lives in its own file to be
 // testable.
-export { attemptTrackId, clearAttempt, clearAttemptIf, makeTrackId }
+export { attemptTrackId, attemptIs, clearAttempt, clearAttemptIf, makeTrackId, sentOrder, takeSentLines }
 
 // Base URL of the PHP payment endpoints on Hostinger. Classic KNET (KPG) lives
 // in public_html/knet/. (For the CBK REST-JSON T-Pay model it would be /pay.)
@@ -103,6 +103,12 @@ export async function startCheckout({ items, lang = 'en', customer, paymentMetho
     throw new CheckoutError(e.token ?? 'failed', e.message)
   }
   if (!data?.track_id) throw new CheckoutError('failed')
+
+  // WHAT THE RESULT PAGE WILL NEED, kept in this tab BEFORE the browser leaves (ORDER PAGES 1223, lib/attempt.js):
+  // the order's number, the language the shopper is reading and the lines that were ordered. The bank's way back
+  // does not always carry the language, and the result page takes exactly these lines out of the bag once the
+  // server says the order stands.
+  rememberSent({ id: data.track_id, lang, items })
 
   // Cash on delivery never touches the bank. The order is recorded and the
   // shopper goes straight to the result page — sending them to pay.php would

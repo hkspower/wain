@@ -7,6 +7,7 @@ import { CartProvider } from './lib/cart.jsx'
 import { WishlistProvider } from './lib/wishlist.jsx'
 import { ThemeProvider } from './lib/theme.jsx'
 import { captureAttribution } from './lib/attribution.js'
+import { adoptLang } from './i18n/detectLang.js'
 // The home-screen install event is kept from startup, not from when the admin opens (see the module's own note).
 import './lib/installPrompt.js'
 import './styles/index.css'
@@ -16,6 +17,10 @@ import './styles/index.css'
 // checkout the campaign is several clicks in the past, and an order that cannot
 // name its campaign is an ad budget spent on instinct.
 captureAttribution()
+
+// The page's language, settled before the first render. The boot script in index.html has already decided; this
+// adds the one case it cannot see (the result page after the bank, i18n/detectLang.js) and changes nothing else.
+adoptLang()
 
 // The signal the boot watchdog in index.html waits for. Set from inside the
 // tree rather than after render(), because render() only SCHEDULES work — a
