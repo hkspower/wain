@@ -69,6 +69,8 @@ export function orderPath(path, lang) {
 //   unchecked  the server could not be asked
 //   error      no order to ask about and nothing better to say
 const MONEY_SETTLED = ['paid', 'refunded', 'voided']
+// The T-Pay (CBK) return's words for "the shopper came back and the shop could not find out what happened".
+const NOT_KNOWN = ['verify_failed', 'no_result', 'unresolved']
 export function resultKind({ id = '', row = null, failed = false, hint = '', reason = '' } = {}) {
   const pay = String(row?.payment_status ?? '')
   const cash = row?.payment_method === 'cod'
@@ -76,10 +78,12 @@ export function resultKind({ id = '', row = null, failed = false, hint = '', rea
   // The shop's callback says it when the bank HAS taken the money and the shop could not write that down (its
   // database was busy or away: knet.php database_write_failed), or could not read the bank's answer. The row then
   // still reads "pending" or "failed", and a page that goes by the row tells a shopper who has just paid that they
-  // can try again. Believed when it is only typed, it costs nothing: all it does is ask not to pay again.
+  // can try again. The CBK return says the same thing in other words: an "error" whose reason is that the payment
+  // could not be looked up. Believed when it is only typed, it costs nothing: all it does is ask not to pay again.
   // A settled row wins (an old "review" address read again after the shop has settled or refunded the payment),
   // except when the address names a SECOND payment taken on an order that had been given back.
-  if (hint === 'review' && !cash && (!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'
+  const careful = hint === 'review' || (hint === 'error' && NOT_KNOWN.includes(reason))
+  if (careful && !cash && (!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'
   // Nothing to ask about: no other word of the address is safe to repeat unchecked.
   if (!id) return 'error'
   if (failed) return 'unchecked'

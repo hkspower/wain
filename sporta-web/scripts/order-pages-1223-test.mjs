@@ -40,11 +40,13 @@
 //     the clean build; the switch build is used for the mutation pass only.
 //
 // Development aids: ORDER_PAGES_ONLY=rules runs the Node part alone (no build, no browser); ORDER_PAGES_SHOTS=<dir>
-// saves a full-page picture of every page it opens.
+// saves a full-page picture of every page it opens; ORDER_PAGES_OVERLAY=<dir> lays that folder's top-level files over the
+// build before it is served (the add-on files as they are live: a website release does not carry them). With
+// RACE_TREE=<a dropin folder> (scripts/lib/race-rig.mjs) the server is the live one too.
 import { execFileSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import http from 'node:http'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -57,6 +59,7 @@ const is = (ok, msg, detail = '') => { if (ok) { pass++; console.log('ok   ' + m
 const near = (a, b, by = 0.0005) => Math.abs(Number(a) - Number(b)) <= by
 const ONLY = process.env.ORDER_PAGES_ONLY || ''
 const SHOTS = process.env.ORDER_PAGES_SHOTS || ''
+const OVERLAY = process.env.ORDER_PAGES_OVERLAY || ''
 const HERE = new URL('.', import.meta.url).pathname
 const SRC_DIR = join(HERE, '..', 'src')
 
@@ -92,6 +95,8 @@ function orderRules(O) {
   t('with no order, only "review" is repeated (do not pay again)', () => K({ id: '', hint: 'review' }) === 'review' && K({ id: '', hint: 'failed' }) === 'error')
   // the bank took the money and the shop could not write it down: the callback says "review", the row still says "pending"
   t('"review" from the bank is kept while the row does not say the money is settled: never "you can try again"', () => ['pending', 'failed', 'review'].every((p) => K({ id, row: row(p), hint: 'review' }) === 'review') && K({ id, row: row('pending', 'knet', 'cancelled'), hint: 'review' }) === 'review')
+  t('a payment the shop could not look up is "review" too: the money may be in', () => ['verify_failed', 'no_result', 'unresolved'].every((reason) => K({ id, row: row('pending'), hint: 'error', reason }) === 'review' && K({ id: '', hint: 'error', reason }) === 'review' && K({ id, row: row('paid'), hint: 'error', reason }) === 'paid')
+    && K({ id, row: row('pending'), hint: 'error', reason: 'bank_error' }) === 'unpaid' && K({ id: '', hint: 'error', reason: 'missing_encrp' }) === 'error')
   t('"review" is kept when the server knows no such order, or cannot be asked', () => K({ id, row: null, hint: 'review' }) === 'review' && K({ id, row: null, failed: true, hint: 'review' }) === 'review')
   t('a settled payment outranks an old "review" address', () => K({ id, row: row('paid'), hint: 'review', reason: 'amount_mismatch' }) === 'paid' && K({ id, row: row('refunded'), hint: 'review', reason: 'amount_mismatch' }) === 'refunded' && K({ id, row: row('voided'), hint: 'review' }) === 'voided')
   t('a second payment on a refunded order is "review", not "refunded"', () => K({ id, row: row('refunded'), hint: 'review', reason: 'duplicate_capture' }) === 'review' && K({ id, row: row('paid'), hint: 'review', reason: 'duplicate_capture' }) === 'paid')
@@ -252,8 +257,9 @@ const NODE_MUTANTS = [
   ['orders', '"cancelled" in the address claims that no money was taken', "  return 'unpaid'\n}", "  return hint === 'cancelled' ? 'cancelled' : 'unpaid'\n}", 'a card order with no payment is "unpaid" whatever the address says: "no money was taken" is not claimed for it'],
   ['orders', 'a typed "cod" with no order confirms', "if (!id) return 'error'", "if (!id) return hint === 'cod' ? 'cash' : 'error'", '"cod" or "success" typed with no order confirms nothing'],
   ['orders', 'every word of the address is repeated when there is no order', "if (!id) return 'error'", "if (!id) return hint === 'failed' ? hint : 'error'", 'with no order, only "review" is repeated (do not pay again)'],
-  ['orders', 'the row outranks "review": a payment the shop could not write down reads "you can try again"', "  if (hint === 'review' && !cash &&", "  if (hint === 'review' && (!row || pay === 'review') && !cash &&", '"review" from the bank is kept while the row does not say the money is settled: never "you can try again"'],
-  ['orders', '"review" is dropped when the server cannot be asked', "  if (hint === 'review' && !cash &&", "  if (hint === 'review' && (row || !id) && !cash &&", '"review" is kept when the server knows no such order, or cannot be asked'],
+  ['orders', 'a payment the shop could not look up reads "you can try again"', "const careful = hint === 'review' || (hint === 'error' && NOT_KNOWN.includes(reason))", "const careful = hint === 'review'", 'a payment the shop could not look up is "review" too: the money may be in'],
+  ['orders', 'the row outranks "review": a payment the shop could not write down reads "you can try again"', '  if (careful && !cash &&', "  if (careful && (!row || pay === 'review') && !cash &&", '"review" from the bank is kept while the row does not say the money is settled: never "you can try again"'],
+  ['orders', '"review" is dropped when the server cannot be asked', '  if (careful && !cash &&', '  if (careful && (row || !id) && !cash &&', '"review" is kept when the server knows no such order, or cannot be asked'],
   ['orders', 'an old "review" address outranks a settled payment', "(!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'", "true) return 'review'", 'a settled payment outranks an old "review" address'],
   ['orders', 'a second payment on a refunded order reads "refunded"', " || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'", ")) return 'review'", 'a second payment on a refunded order is "review", not "refunded"'],
   ['orders', 'an older cash order marked "failed" reads "the bank did not accept the payment"', "  if (cash && pay === 'failed') return 'stopped'\n", '', 'an older cash order marked "failed" did not happen: "stopped", never "the bank did not accept it"'],
@@ -319,16 +325,20 @@ rmSync(rulesDir, { recursive: true, force: true })
 // The wiring: a second build in which each cut is ONE changed line behind a switch. A line that is not found exactly
 // once fails the suite (a mutant that cuts nothing proves nothing).
 const SWITCHES = [
-  ['/src/lib/orders.js', "  return hint === 'cancelled' ? 'cancelled' : 'unpaid'\n}", "  return globalThis.__opm === 'address-believed' && hint === 'success' ? 'paid' : hint === 'cancelled' ? 'cancelled' : 'unpaid'\n}"],
-  ['/src/lib/orders.js', "if (!id) return hint === 'review' ? 'review' : 'error'", "if (!id) return globalThis.__opm === 'cod-believed' && hint === 'cod' ? 'cash' : hint === 'review' ? 'review' : 'error'"],
-  ['/src/lib/orders.js', "return String(value ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 30)", "return globalThis.__opm === 'no-clean' ? String(value ?? '').trim() : String(value ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 30)"],
+  ['/src/lib/orders.js', "  return 'unpaid'\n}", "  return globalThis.__opm === 'address-believed' && hint === 'success' ? 'paid' : 'unpaid'\n}"],
+  ['/src/lib/orders.js', "if (!id) return 'error'", "if (!id) return globalThis.__opm === 'cod-believed' && hint === 'cod' ? 'cash' : 'error'"],
+  ['/src/lib/orders.js', '  if (careful && !cash &&', "  if (careful && !(globalThis.__opm === 'row-wins' && row) && !cash &&"],
+  ['/src/lib/orders.js', "  if (cash && pay === 'failed') return 'stopped'", "  if (cash && pay === 'failed' && globalThis.__opm !== 'cash-failed') return 'stopped'"],
+  ['/src/lib/orders.js', 'return toAsciiDigits(value).replace(', "return globalThis.__opm === 'no-clean' ? String(value ?? '').trim() : toAsciiDigits(value).replace("],
   ['/src/lib/orders.js', 'const adds = lines.length > 0 && linesSum === subtotal && subtotal - discount + delivery === total', "const adds = globalThis.__opm === 'adds' || (lines.length > 0 && linesSum === subtotal && subtotal - discount + delivery === total)"],
   ['/src/lib/orders.js', "const n = String(content?.contact?.whatsapp ?? '').replace(/\\D/g, '')", "const n = String(content?.contact?.whatsapp ?? '').replace(/\\D/g, '') || (globalThis.__opm === 'typed-wa' ? '96500000000' : '')"],
   ['/src/lib/orders.js', "return typeof text === 'string' ? text.trim().slice(0, 120) : ''", "return globalThis.__opm === 'no-time' ? '' : globalThis.__opm === 'own-time' && !(typeof text === 'string' && text.trim()) ? 'Within 24 hours' : typeof text === 'string' ? text.trim().slice(0, 120) : ''"],
   ['/src/lib/orders.js', "if (lang !== 'en' || /[?&]lang=/.test(to)) return to", "if (globalThis.__opm === 'no-lang-link' || lang !== 'en' || /[?&]lang=/.test(to)) return to"],
-  ['/src/lib/attempt.js', "    sessionStorage.setItem(SENT_KEY, JSON.stringify({ id: s.id, lang: s.lang }))\n  } catch {\n    return null\n  }\n  return s.lines", "    if (globalThis.__opm !== 'lines-twice') sessionStorage.setItem(SENT_KEY, JSON.stringify({ id: s.id, lang: s.lang }))\n  } catch {\n    return null\n  }\n  return s.lines"],
+  ['/src/lib/attempt.js', '  if (copies.filter((c) => sentWrite(c.store, { id, lang, at })).length !== copies.length) return null', "  if (globalThis.__opm !== 'lines-twice' && copies.filter((c) => sentWrite(c.store, { id, lang, at })).length !== copies.length) return null"],
+  ['/src/lib/attempt.js', '  sentWrite(DEVICE, sent)', "  if (globalThis.__opm !== 'tab-only') sentWrite(DEVICE, sent)"],
   ['/src/lib/checkout.js', '  rememberSent({ id: data.track_id, lang, items })', "  if (globalThis.__opm !== 'no-memory') rememberSent({ id: data.track_id, lang, items })"],
   ['/src/lib/backend.js', "  if (!res.ok) throw new Error(`http_${res.status}`)\n  return res.json()", "  if (!res.ok && globalThis.__opm === 'refusal-null') return null\n  if (!res.ok) throw new Error(`http_${res.status}`)\n  return res.json()"],
+  ['/src/lib/backend.js', 'if (!d && contentOnce === asked) contentOnce = null', "if (!d && contentOnce === asked && globalThis.__opm !== 'keep-failed-content') contentOnce = null"],
   ['/src/main.jsx', '\nadoptLang()\n', "\nif (globalThis.__opm !== 'no-adopt') adoptLang()\n"],
   ['/src/i18n/detectLang.js', '  if (SUPPORTED.has(saved)) return saved\n\n  const fromUrl', "  if (SUPPORTED.has(saved) && !(globalThis.__opm === 'memory-first' && SUPPORTED.has(checkout))) return saved\n\n  const fromUrl"],
   ['/src/i18n/detectLang.js', '  if (named && named.toUpperCase() !== String(sent.id).toUpperCase()) return null', "  if (globalThis.__opm !== 'any-order' && named && named.toUpperCase() !== String(sent.id).toUpperCase()) return null"],
@@ -339,7 +349,11 @@ const SWITCHES = [
   ['/src/components/OrderParts.jsx', "setState(ok ? 'copied' : 'failed')", "setState(ok || globalThis.__opm === 'always-copied' ? 'copied' : 'failed')"],
   ['/src/components/OrderParts.jsx', 'const total = inv ? m.total : Number(amount ?? 0)', "const total = inv || globalThis.__opm === 'inv-only' ? m.total : Number(amount ?? 0)"],
   ['/src/components/OrderParts.jsx', "{t.result.to}{' '}", "{globalThis.__opm === 'name' ? inv.customer_name : ''}{t.result.to}{' '}"],
-  ['/src/pages/PaymentResult.jsx', '} else if (attemptIs(id)) {', "} else if (attemptIs(id) || globalThis.__opm === 'foreign-bag') {"],
+  ['/src/pages/PaymentResult.jsx', '} else if (attemptIs(id) && sentOrder()?.id !== id) {', "} else if ((attemptIs(id) && (sentOrder()?.id !== id || globalThis.__opm === 'clear-again')) || globalThis.__opm === 'foreign-bag') {"],
+  ['/src/pages/PaymentResult.jsx', "useState(() => sentOrder()?.id ?? '')", "useState(() => (globalThis.__opm === 'no-sent-id' ? '' : sentOrder()?.id ?? ''))"],
+  ['/src/pages/PaymentResult.jsx', "    page.current?.focus()\n    setRound((r) => r + 1)", "    if (globalThis.__opm !== 'drop-focus') page.current?.focus()\n    setRound((r) => r + 1)"],
+  ['/src/pages/PaymentResult.jsx', '{(stands || held) && <Link to={trackTo}', "{(stands || held || (globalThis.__opm === 'review-track' && kind === 'review')) && <Link to={trackTo}"],
+  ['/src/pages/PaymentResult.jsx', "{row?.receipt && (kind !== 'review' || held) && <Receipt", "{row?.receipt && (kind !== 'review' || held || globalThis.__opm === 'other-receipt') && <Receipt"],
   ['/src/pages/PaymentResult.jsx', 'if (hit) cart.setQty(hit.key, hit.qty - l.qty)', "if (globalThis.__opm === 'whole-bag') cart.clear(); else if (hit) cart.setQty(hit.key, hit.qty - l.qty)"],
   ['/src/pages/PaymentResult.jsx', 'if (lines) rememberOrder(id)', "if (lines || globalThis.__opm === 'remember-all' || (globalThis.__opm === 'remember-again' && (sessionStorage.getItem('sporta.checkout.sent') || '').includes(id))) rememberOrder(id)"],
   ['/src/pages/PaymentResult.jsx', "if (orderStands(kind) || kind === 'stopped' || closed) clearAttemptIf(id)", "if (globalThis.__opm !== 'keep-attempt' && (orderStands(kind) || kind === 'stopped' || closed)) clearAttemptIf(id)"],
@@ -353,11 +367,18 @@ const SWITCHES = [
   ['/src/pages/PaymentResult.jsx', '<Sentence text={R.steps.payCash} amount={formatKWD(amount, lang)} />', "<Sentence text={R.steps.payCash} amount={formatKWD(globalThis.__opm === 'due-subtotal' ? inv?.subtotal : amount, lang)} />"],
   ['/src/pages/TrackOrder.jsx', "const asked = orderInAddress(params, ['id', 'trackid'])", "const asked = orderInAddress(params, globalThis.__opm === 'no-id' ? ['trackid'] : globalThis.__opm === 'no-trackid' ? ['id'] : ['id', 'trackid'])"],
   ['/src/pages/TrackOrder.jsx', '            {found.inv && (', "            {(found.inv || globalThis.__opm === 'summary-always') && ("],
-  ['/src/pages/TrackOrder.jsx', '      if (mine !== ticket.current) return', "      if (mine !== ticket.current && globalThis.__opm !== 'no-ticket') return"],
+  ['/src/pages/TrackOrder.jsx', '        if (mine !== ticket.current) return\n        if (s.failed || s.row) break', "        if (mine !== ticket.current && globalThis.__opm !== 'no-ticket') return\n        if (s.failed || s.row) break"],
+  ['/src/pages/TrackOrder.jsx', '      const content = await contact\n      if (mine !== ticket.current) return', "      const content = await contact\n      if (mine !== ticket.current && globalThis.__opm !== 'no-ticket') return"],
+  ['/src/pages/TrackOrder.jsx', 'for (form of orderForms(asked)) {', "for (form of globalThis.__opm === 'one-form' ? [asked] : orderForms(asked)) {"],
+  ['/src/pages/TrackOrder.jsx', "    next.delete('lang')", "    if (globalThis.__opm !== 'keep-lang') next.delete('lang')"],
+  ['/src/pages/TrackOrder.jsx', "whatsappLink(state.content, t.track.waText.replace('{id}', state.id))", "whatsappLink(state.content, globalThis.__opm === 'wa-payment' ? R.waTextBare : t.track.waText.replace('{id}', state.id))"],
+  ['/src/pages/TrackOrder.jsx', '    result.current?.focus()', "    if (globalThis.__opm !== 'drop-focus') result.current?.focus()"],
+  ['/src/pages/TrackOrder.jsx', ';(left[Math.min(n, left.length - 1)] ?? page.current)?.focus()', ";(globalThis.__opm === 'drop-focus' ? null : left[Math.min(n, left.length - 1)] ?? page.current)?.focus()"],
   ['/src/pages/TrackOrder.jsx', "    setId(asked)\n    setState({ status: 'loading', id: asked })", "    setId(globalThis.__opm === 'empty-box' ? '' : asked)\n    setState({ status: 'loading', id: asked })"],
   ['/src/pages/TrackOrder.jsx', "const at = s.at ? formatServerDateTime(s.at, lang, '') : ''", "const at = s.at ? (globalThis.__opm === 'utc' ? String(s.at).slice(0, 16) : formatServerDateTime(s.at, lang, '')) : ''"],
   ['/src/pages/TrackOrder.jsx', "{returnsOpen(view, policy) && <Link to={orderPath('/returns', lang)}", "{(returnsOpen(view, policy) || globalThis.__opm === 'returns-always') && <Link to={orderPath('/returns', lang)}"],
   ['/src/pages/Invoice.jsx', 'data-invoice-date className="whitespace-nowrap tabular-nums">{ltr(kuwaitSheetTime(inv.placed_at))}', "data-invoice-date className=\"whitespace-nowrap tabular-nums\">{ltr(globalThis.__opm === 'inv-utc' ? String(inv.placed_at).slice(0, 16).replace('T', ' ') : kuwaitSheetTime(inv.placed_at))}"],
+  ['/src/pages/Invoice.jsx', 'page.current?.focus(); setState(', "if (globalThis.__opm !== 'drop-focus') page.current?.focus(); setState("],
   ['/src/pages/Invoice.jsx', 'const bare = items.length === 0 && orderMoney(inv).total > 0', "const bare = globalThis.__opm !== 'inv-rows' && items.length === 0 && orderMoney(inv).total > 0"],
 ]
 {
@@ -365,6 +386,9 @@ const SWITCHES = [
   const missing = SWITCHES.filter(([path, from]) => readFileSync(join(SRC_DIR, '..', path), 'utf8').split(from).length !== 2).map(([path, from]) => `${path}: ${from.slice(0, 60)}`)
   is(missing.length === 0, `the ${SWITCHES.length} lines the mutation build cuts are each in their file exactly once`, missing.join(' | '))
 }
+// the names of the switches; which of them a mutant has turned on is noted where a tab is opened
+const WIRED = new Set(SWITCHES.flatMap(([, , to]) => [...to.matchAll(/__opm [!=]== '([a-z-]+)'/g)].map((m) => m[1])))
+const turnedOn = new Set()
 
 if (ONLY === 'rules') { console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0) }
 
@@ -380,7 +404,11 @@ const rig = await startRig({ workers: 8 })
 if (rig.skip) { console.log(`${rig.broken ? 'NOT RUN' : 'SKIP'} order-pages-1223: ${rig.skip}`); rmSync(out, { recursive: true, force: true }); process.exit(rig.broken ? 1 : 0) }
 const SITE = rig.SITE
 // The payment endpoints are on the shop's own host here (the build's default is the live site's address).
-const stage = (dir) => { cpSync(dir, rig.STAGE, { recursive: true }); writeFileSync(join(rig.STAGE, 'config.js'), "window.SPORTA_CONFIG = { payBaseUrl: '/knet', cbkBaseUrl: '/pay', phpApiUrl: '' }\n") }
+const stage = (dir) => {
+  cpSync(dir, rig.STAGE, { recursive: true })
+  for (const f of OVERLAY ? readdirSync(OVERLAY) : []) { if (!['index.html', 'sw.js', 'config.js'].includes(f) && statSync(join(OVERLAY, f)).isFile()) cpSync(join(OVERLAY, f), join(rig.STAGE, f)) }
+  writeFileSync(join(rig.STAGE, 'config.js'), "window.SPORTA_CONFIG = { payBaseUrl: '/knet', cbkBaseUrl: '/pay', phpApiUrl: '' }\n")
+}
 stage(out)
 
 // THE BANK. The page KNET would show, with one link per way a payment can end. It speaks the Tranportal protocol the
@@ -480,7 +508,8 @@ try {
   const TWO = [{ slug: PA.slug, size: PA.size, qty: 1, fit: 'oversize' }, { slug: PB.slug, size: PB.size, qty: 1 }]
 
   const ID = { cash: 'SPCASH0000001', notime: 'SPCASH0000002', paid: 'SPPAID0000001', declined: 'SPDECL0000001', cancelled: 'SPCANC0000001', review: 'SPREVW0000001', unpaid: 'SPPEND0000001',
-    old: 'SPOLD00000001', packed: 'SPPACK0000001', shipped: 'SPSHIP0000001', done: 'SPDONE0000001', stopped: 'SPSTOP0000001', paidStopped: 'SPPDST0000001', refunded: 'SPRFND0000001', voided: 'SPVOID0000001', tpay: 'SPTPAY0000001', none: 'SPNOPE0000001' }
+    lost: 'SPLOST0000001', lost2: 'SPLOST0000002', second: 'SPSCND0000001',
+    old: 'SPOLD00000001', oldFailed: 'SPOLD00000002', hyphen: 'SPO-2022-000123', packed: 'SPPACK0000001', shipped: 'SPSHIP0000001', done: 'SPDONE0000001', stopped: 'SPSTOP0000001', paidStopped: 'SPPDST0000001', refunded: 'SPRFND0000001', voided: 'SPVOID0000001', tpay: 'SPTPAY0000001', none: 'SPNOPE0000001' }
   const cashO = await mk(ID.cash, 'cod', { items: TWO, code: 'WELCOME10' })
   await mk(ID.notime, 'cod', { customer: { governorate: 'capital', area: 'Kaifan' } })
   const paidO = await mk(ID.paid, 'knet', { items: [{ slug: PA.slug, size: PA.size, qty: big }] })
@@ -495,8 +524,25 @@ try {
   await mk(ID.review, 'knet')
   CB.review = await pays(ID.review, 'CAPTURED', '0.100')
   await mk(ID.unpaid, 'knet')
-  // from before the shop kept each line: a row, no lines, its "subtotal" only its total
-  await rig.sql(`insert into orders (track_id, amount, subtotal, payment_status, payment_method, fulfilment_status, customer_name, customer_phone, customer_governorate, customer_area, created_at, fulfilled_at, paid_at) values ('${ID.old}', 12.500, 12.500, 'paid', 'cod', 'delivered', 'Old Shopper', '99001122', 'capital', 'Kaifan', '2026-09-30 21:57:58', '2026-10-01 09:10:00', '2026-10-01 09:10:00')`)
+  // THE BANK TOOK THE MONEY AND THE SHOP COULD NOT WRITE IT DOWN: the settlement's one UPDATE is made to fail (a column it
+  // writes is away for a moment), as it does when the database is busy or gone. The callback answers "review"; the order
+  // keeps the word it had: "pending" on a first payment, "failed" on one that had been declined before.
+  const lostO = await mk(ID.lost, 'knet')
+  const lost2O = await mk(ID.lost2, 'knet'); await pays(ID.lost2, 'NOT CAPTURED', lost2O.amount)
+  await rig.sql('alter table orders rename column cbk_receipt to cbk_receipt_away')
+  CB.lost = await pays(ID.lost, 'CAPTURED', lostO.amount)
+  CB.lost2 = await pays(ID.lost2, 'CAPTURED', lost2O.amount)
+  await rig.sql('alter table orders rename column cbk_receipt_away to cbk_receipt')
+  // a refunded order, and then a SECOND payment taken on it (the old bank page, opened again)
+  const scO = await mk(ID.second, 'knet'); CB.first = await pays(ID.second, 'CAPTURED', scO.amount, { paymentid: '100202700001' })
+  await rig.sql(`update orders set payment_status = 'refunded' where track_id = '${ID.second}'`)
+  CB.second = await pays(ID.second, 'CAPTURED', scO.amount, { paymentid: '100202700002' })
+  // The shop's older orders, as its import left them: a row, no lines, its "subtotal" only its total; a cash order that did
+  // not happen carries the word "failed"; and a number may hold a hyphen.
+  const older = (track, amount, pay, ful, area, at, done) => rig.sql(`insert into orders (track_id, amount, subtotal, payment_status, payment_method, fulfilment_status, customer_name, customer_phone, customer_governorate, customer_area, created_at, fulfilled_at, paid_at) values ('${track}', ${amount}, ${amount}, '${pay}', 'cod', '${ful}', 'Old Shopper', '99001122', 'capital', '${area}', '${at}', ${done ? `'${done}'` : 'null'}, ${done && pay === 'paid' ? `'${done}'` : 'null'})`)
+  await older(ID.old, '12.500', 'paid', 'delivered', 'Kaifan', '2026-09-30 21:57:58', '2026-10-01 09:10:00')
+  await older(ID.oldFailed, '9.000', 'failed', 'cancelled', 'Kaifan', '2024-03-05 10:00:00', null)
+  await older(ID.hyphen, '7.500', 'paid', 'delivered', 'Kaifan', '2022-05-12 08:30:00', '2022-05-13 09:00:00')
   await mk(ID.packed, 'cod'); await moveTo(ID.packed, ['packed'])
   await mk(ID.shipped, 'cod', { items: TWO }); await moveTo(ID.shipped, ['packed', 'shipped'])
   await mk(ID.done, 'cod'); await moveTo(ID.done, ['packed', 'shipped', 'delivered'])
@@ -510,16 +556,21 @@ try {
   let tpO
   try { tpO = await mk(ID.tpay, 'tpay', { lang: 'en' }) } catch { tpO = await mk(ID.tpay, 'knet', { lang: 'en' }); await rig.sql(`update orders set payment_method = 'tpay' where track_id = '${ID.tpay}'`) }
   CB.tpay = await rig.cbkCallback({ Status: '1', PayId: ID.tpay, TrackId: 'GW1', PaymentId: '777000111222', Amount: tpO.amount.toFixed(3), ReferenceId: 'R1' })
+  // the T-Pay gateway cannot say what happened to a payment (its own "-1"): the shop leaves the order alone
+  CB.unknown = await rig.cbkCallback({ Status: '-1' })
 
   const states = Object.fromEntries((await rig.sql('select track_id, payment_status, payment_method, fulfilment_status, amount from orders order by id')).split('\n').map((l) => { const [t, p, m, f, a] = l.split('\t'); return [t, { pay: p, method: m, ful: f, amount: Number(a) }] }))
   const want = { [ID.cash]: 'pending/cod/unfulfilled', [ID.paid]: 'paid/knet/unfulfilled', [ID.declined]: 'failed/knet/unfulfilled', [ID.cancelled]: 'failed/knet/unfulfilled', [ID.review]: 'review/knet/unfulfilled', [ID.unpaid]: 'pending/knet/unfulfilled',
-    [ID.old]: 'paid/cod/delivered', [ID.packed]: 'pending/cod/packed', [ID.shipped]: 'pending/cod/shipped', [ID.done]: 'pending/cod/delivered', [ID.stopped]: 'pending/cod/cancelled', [ID.paidStopped]: 'paid/knet/cancelled', [ID.refunded]: 'refunded/knet/unfulfilled', [ID.voided]: 'voided/knet/unfulfilled', [ID.tpay]: 'paid/tpay/unfulfilled' }
+    [ID.old]: 'paid/cod/delivered', [ID.oldFailed]: 'failed/cod/cancelled', [ID.hyphen]: 'paid/cod/delivered', [ID.lost]: 'pending/knet/unfulfilled', [ID.lost2]: 'failed/knet/unfulfilled', [ID.second]: 'refunded/knet/unfulfilled', [ID.packed]: 'pending/cod/packed', [ID.shipped]: 'pending/cod/shipped', [ID.done]: 'pending/cod/delivered', [ID.stopped]: 'pending/cod/cancelled', [ID.paidStopped]: 'paid/knet/cancelled', [ID.refunded]: 'refunded/knet/unfulfilled', [ID.voided]: 'voided/knet/unfulfilled', [ID.tpay]: 'paid/tpay/unfulfilled' }
   const wrong = Object.entries(want).filter(([t, w]) => `${states[t]?.pay}/${states[t]?.method}/${states[t]?.ful}` !== w).map(([t]) => `${t}=${states[t]?.pay}/${states[t]?.method}/${states[t]?.ful}`)
   is(wrong.length === 0, 'setup: the orders are in the states the pages are read in (cash, paid, declined, cancelled, review, unpaid, old, packed, shipped, delivered, cancelled by the shop before and after payment, refunded, voided, T-Pay)', wrong.join(' '))
   is(Number(await rig.one(`select count(*) from order_items where order_id = ${await idOf(ID.old)}`)) === 0 && Number(await rig.one(`select count(*) from order_items where order_id = ${await idOf(ID.cash)}`)) === 2, 'setup: the old order has no line rows; the cash order has two')
   const landing = (cb) => { try { const u = new URL(cb.location); return u.pathname + u.search } catch { return '' } }
   is(/[?&]k=[0-9]{9,11}\.[a-f0-9]{32}/.test(landing(CB.paid)) && /status=success/.test(landing(CB.paid)) && /status=review/.test(landing(CB.review)) && /status=(failed|cancelled)/.test(landing(CB.declined)) && /status=cancelled/.test(landing(CB.cancelled)),
     "setup: the shop's own callback sends the shopper back with the state, and with the receipt key for a payment taken", [CB.paid.location, CB.review.location, CB.declined.location, CB.cancelled.location].map((x) => x.replace(SITE, '')))
+  is(['lost', 'lost2'].every((k) => /status=review/.test(landing(CB[k])) && landing(CB[k]).includes(ID[k])) && /status=review/.test(landing(CB.second)) && /reason=duplicate_capture/.test(landing(CB.second)),
+    'setup: a payment the shop could not write down comes back as "review" over an order that still reads "not paid" (or "declined"), and so does a second payment on a refunded one', [CB.lost.location, CB.lost2.location, CB.second.location].map((x) => x.replace(SITE, '')))
+  is(landing(CB.unknown) === '/payment/result?status=error&reason=unresolved', 'setup: a T-Pay payment the shop cannot look up comes back as an "error" with that reason, and names no order', CB.unknown.location)
   is(/status=success/.test(landing(CB.tpay)) && !/lang=/.test(landing(CB.tpay)), "setup: the T-Pay (CBK) callback sends the shopper back WITHOUT a language", CB.tpay.location.replace(SITE, ''))
 
   // the server's own truth for each order, read once
@@ -543,7 +594,7 @@ try {
       try {
         if (window.__frames.length < 900) {
           const p = document.querySelector('[data-order-page]')
-          if (p) { const box = document.querySelector('#track-id'); window.__frames.push({ page: p.dataset.orderPage, state: p.dataset.state, h1: !!document.querySelector('main h1'), num: !!document.querySelector('[data-order-number]'), sum: !!document.querySelector('[data-order-summary]'), lines: document.querySelectorAll('[data-order-lines] > li').length, next: !!document.querySelector('[data-order-next]'), acts: !!document.querySelector('[data-order-actions]'), card: !!document.querySelector('[data-track-card]'), box: box ? box.value : null, lang: document.documentElement.lang }) }
+          if (p) { const box = document.querySelector('#track-id'), wait = document.querySelector('[data-order-checking]'); window.__frames.push({ page: p.dataset.orderPage, state: p.dataset.state, said: wait && wait.getClientRects().length ? wait.textContent : '', h1: !!document.querySelector('main h1'), num: !!document.querySelector('[data-order-number]'), sum: !!document.querySelector('[data-order-summary]'), lines: document.querySelectorAll('[data-order-lines] > li').length, next: !!document.querySelector('[data-order-next]'), acts: !!document.querySelector('[data-order-actions]'), card: !!document.querySelector('[data-track-card]'), box: box ? box.value : null, lang: document.documentElement.lang }) }
         }
       } catch (e) {}
       requestAnimationFrame(tick)
@@ -566,7 +617,7 @@ try {
         if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); if (s) sessionStorage.setItem('sporta.checkout.sent', s); if (a) sessionStorage.setItem('sporta.checkout.attempt', a) }
       } catch (e) {}
     }, [bag ? JSON.stringify(bag) : '', saved ?? '', recent ? JSON.stringify(recent) : '', sent ? JSON.stringify(sent) : '', attempt ? JSON.stringify(attempt) : ''])
-    if (opm) await ctx.addInitScript(`globalThis.__opm = ${JSON.stringify(opm)}`)
+    if (opm) { if (!WIRED.has(opm)) throw new Error(`no such switch: ${opm}`); turnedOn.add(opm); await ctx.addInitScript(`globalThis.__opm = ${JSON.stringify(opm)}`) }
     if (css) await ctx.addInitScript(styleAtStart(css))
     if (init) await ctx.addInitScript(init)
     await ctx.route(/typekit|fonts\.googleapis|gstatic|google-analytics|googletagmanager|facebook|tiktok|sporta\.test/, (r) => r.abort())
@@ -731,7 +782,12 @@ try {
     // the WORDS of a cell (not its box), from their left edge to their right edge, and the room between neighbours
     const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); const rs = [...g.getClientRects()].filter((x) => x.width > 0); return rs.length ? { l: Math.min(...rs.map((x) => x.left)), r: Math.max(...rs.map((x) => x.right)) } : null }
     const between = (cells) => { const w = cells.map(words).filter(Boolean).sort((a, b) => a.l - b.l); return w.slice(1).map((x, i) => Math.round((x.l - w[i].r) * 10) / 10) }
-    return { state: sec?.dataset.state ?? null, h1: txt(q('main h1')), date: txt(q('[data-invoice-date]')), dateLines: lines(q('[data-invoice-date]')), paidOn: txt(q('[data-invoice-paid]')), badge: txt(q('[data-invoice-badge]')), back: q('[data-invoice-back]')?.getAttribute('href') ?? null, backWord: txt(q('[data-invoice-back]')),
+    // the badge's ground as red, green, blue, or null when it has none; where each closing note's words start
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+    const ground = (el) => { if (!el) return null; cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(0,0,0,0)'; cx.fillStyle = getComputedStyle(el).backgroundColor; cx.fillRect(0, 0, 1, 1); const c = [...cx.getImageData(0, 0, 1, 1).data]; return c[3] ? c.slice(0, 3) : null }
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl', table = q('article table')?.getBoundingClientRect()
+    const starts = qa('[data-invoice-note]').map((p) => { const w = words(p); return w && table ? Math.round(rtl ? table.right - w.r : w.l - table.left) : null })
+    return { badgeGround: ground(q('[data-invoice-badge]')), noteStarts: starts, state: sec?.dataset.state ?? null, h1: txt(q('main h1')), date: txt(q('[data-invoice-date]')), dateLines: lines(q('[data-invoice-date]')), paidOn: txt(q('[data-invoice-paid]')), badge: txt(q('[data-invoice-badge]')), back: q('[data-invoice-back]')?.getAttribute('href') ?? null, backWord: txt(q('[data-invoice-back]')),
       bar: qa('.no-print > *').map((c) => box(c)), bare: txt(q('[data-invoice-bare]')), rows: qa('tbody tr').length, heads: qa('thead th').length, headGaps: between(qa('thead th')), figureGaps: between(qa('tbody tr:first-child td')), foot: qa('tfoot tr').map((tr) => txt(tr)), head: txt(q('article header')), billed: txt(q('article > div')),
       text: (q('main')?.innerText ?? '').replace(/\s+/g, ' '), url: location.pathname + location.search, links: qa('main a').map((a) => a.getAttribute('href')) }
   }
@@ -788,6 +844,7 @@ try {
       is(c.cls <= 0.01, `${at}: nothing moves after the first paint (layout shift ${c.cls})`, c.shifts)
       const partial = fr.filter((x) => x.h1 && !(x.num && x.sum && x.lines === inv.items.length && x.next && x.acts)).length
       is(fr.length > 4 && fr.some((x) => x.state === 'checking' && !x.h1) && partial === 0 && fr.every((x) => x.lang === lang), `${at}: drawn once, whole: an outline, then everything together (no frame with the title and something missing, none in the other language)`, [fr.length, partial, fr.slice(0, 2)])
+      is(fr.filter((x) => x.state === 'checking').every((x) => x.said === R(lang).checking), `${at}: while it waits the page says "${R(lang).checking}", in words and not in grey shapes alone`, [...new Set(fr.map((x) => x.said))])
       is(r.said === R(lang).states.cash.title && r.title.includes(R(lang).states.cash.title), `${at}: a screen reader hears the answer, and the tab is named for it`, [r.said, r.title])
       await s.close()
 
@@ -809,6 +866,7 @@ try {
   mutant('the page no longer holds a screen\'s height (the footer is thrown down when the answer lands)', async () => {
     const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { delay: { status: 220, invoice: 380 }, css: '.op-page{min-height:0!important}' }); const c = await cls(s.page); await s.close(); return c.cls <= 0.01
   })
+  mutant('the wait is grey shapes with no word', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { delay: { status: 220 }, css: '[data-order-checking]{display:none!important}' }); const fr = await frames(s.page); await s.close(); return fr.filter((x) => x.state === 'checking').every((x) => x.said === R('en').checking) })
   mutant('a 12px order number', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-number{font-size:12px!important}' }); const r = await s.page.evaluate(RESULT); await s.close(); return r.idFont >= 21.5 })
   mutant('a Copy button under 44px', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-copy{min-height:0!important;min-width:0!important;padding:0 2px!important;font-size:12px!important}' }); const r = await s.page.evaluate(RESULT), f = await s.page.evaluate(FACTS, 390); await s.close(); return r.copy.h >= 43.5 && r.copy.w >= 43.5 && f.small.length === 0 })
   mutant('a link under 44px (the help link as plain text)', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-link{min-height:0!important;display:inline!important}' }); const f = await s.page.evaluate(FACTS, 390); await s.close(); return f.small.length === 0 })
@@ -823,16 +881,23 @@ try {
     ['declined', landing(CB.declined), 'failed', { retry: true, number: true, bank: 'NOT CAPTURED' }],
     ['cancelled', landing(CB.cancelled), 'cancelled', { retry: true, number: true, bank: 'CANCELED' }],
     ['review', landing(CB.review), 'review', { number: true, order: true, track: true }],
+    ['the bank took the money and the shop could not write it down', landing(CB.lost), 'review', { number: true, order: true, again: true, noRecord: true }],
+    ['declined, then taken on a second try and not written down', landing(CB.lost2), 'review', { number: true, order: true, again: true, noRecord: true }],
+    ['a second payment on a refunded order', landing(CB.second), 'review', { number: true, order: true, again: true, noRecord: true }],
+    ['"review" for an order the shop does not know', `/payment/result?status=review&trackid=${ID.none}`, 'review', { number: true, again: true }],
     ['"success" typed over an unpaid order', `/payment/result?status=success&trackid=${ID.unpaid}`, 'unpaid', { retry: true, again: true, number: true }],
+    ['"cancelled" typed over an unpaid order', `/payment/result?status=cancelled&trackid=${ID.unpaid}`, 'unpaid', { retry: true, again: true, number: true }],
     ['"success" typed over a declined order', `/payment/result?status=success&trackid=${ID.declined}`, 'failed', { retry: true, number: true }],
     ["the bank refused to start, naming the order", `/payment/result?status=error&reason=bank_error&order=${ID.unpaid}&payid=100202999111`, 'unpaid', { retry: true, again: true, number: true }],
     ['the bank refused to start, naming nothing', '/payment/result?status=error&reason=bank_error', 'error', { retry: true }],
     ["the bank's answer could not be read", '/payment/result?status=review&trackid=&payid=&ref=&reason=invalid_track_id', 'review', { trackAny: true }],
+    ['a T-Pay payment the shop could not look up', landing(CB.unknown), 'review', { trackAny: true }],
     ['"cod" typed with no order', '/payment/result?status=cod', 'error', { retry: true }],
     ['an order the shop does not know', `/payment/result?status=cod&trackid=${ID.none}`, 'notfound', { number: true, trackAny: true }],
     ['refunded', `/payment/result?status=success&trackid=${ID.refunded}`, 'refunded', { number: true, shop: true }],
     ['voided', `/payment/result?status=success&trackid=${ID.voided}`, 'voided', { number: true, shop: true }],
     ['cancelled by the shop', `/payment/result?status=cod&trackid=${ID.stopped}`, 'stopped', { number: true, shop: true }],
+    ['an older cash order that did not happen ("failed")', `/payment/result?status=cod&trackid=${ID.oldFailed}`, 'stopped', { number: true, shop: true }],
     ['paid, then cancelled by the shop', `/payment/result?status=success&trackid=${ID.paidStopped}`, 'stopped', { number: true, shop: true, msg: 'stoppedPaid' }],
   ]
   for (const lang of ['ar', 'en']) {
@@ -847,7 +912,7 @@ try {
       is((r.id !== null) === Boolean(x.number) && r.summary === Boolean(x.order) && r.next.length === 0, `${at}: ${x.number ? 'the order number' : 'no order number'}, ${x.order ? 'the order' : 'no order summary'}, no "what happens next"`, [r.id, r.summary, r.next.length])
       // the bank's own record is shown only to the shopper the bank sent back (the key in the address), and for a
       // payment still being checked it is the numbers alone
-      const keyed = /[?&]k=/.test(path)
+      const keyed = /[?&]k=/.test(path) && !x.noRecord
       is(keyed ? r.receipt !== null && Boolean(r.receipt['payment-id']) && (kind === 'review' ? r.receipt.result === undefined && r.receipt.amount === undefined : r.receipt.result === R(lang).receipt.results[x.bank]) : r.receipt === null,
         `${at}: ${keyed ? (kind === 'review' ? "the bank's numbers for this payment, without \"approved\" or an amount" : `the bank's own record ("${R(lang).receipt.results[x.bank]}")`) : "no bank record (the address carries no key)"}`, r.receipt)
       const has = { retry: r.actions.some((a) => a.retry && a.href === '/cart' && a.text === R(lang).retry), again: r.actions.some((a) => a.again && a.text === R(lang).again), track: r.actions.some((a) => a.track), trackAny: r.actions.some((a) => a.href === (lang === 'en' ? '/track?lang=en' : '/track')), shop: r.actions.some((a) => a.href === '/shop') }
@@ -860,6 +925,19 @@ try {
     // review: the one state where trying again would charge twice
     const s = await open(landing(CB.review), 390, 'en'); const r = await s.page.evaluate(RESULT); await s.close()
     is(/Do not pay again/.test(r.msg) && !r.actions.some((a) => a.retry) && r.wa !== null && near(num(r.total), TRUTH.review.inv.amount) && r.totalName === T.en.cart.total, 'review: "Do not pay again", no way to try again, the order and its total, WhatsApp', [r.msg, r.actions.map((a) => a.href), r.totalName])
+    // and it holds when the server cannot be asked at all (its database is what was away)
+    const s0 = await tab(390, { fail: { status: 500, invoice: 500 }, bag: [bagLine(PC, 1)] }); await go(s0, landing(CB.lost), 'en', { name: 'result-review-unchecked-en' }); const r0 = await s0.page.evaluate(RESULT), st0 = await stored(s0.page); await s0.close()
+    is(r0.state === 'review' && /Do not pay again/.test(r0.msg) && r0.id === ID.lost && !r0.actions.some((a) => a.retry || a.track) && r0.actions.some((a) => a.again) && st0.bag.length === 1, 'the money was taken, not written down, and the server does not answer: still "Do not pay again", with the number and Check again', [r0.state, r0.msg, r0.actions.map((a) => a.href ?? a.text)])
+    // the bank's record in the order's row is of ANOTHER payment (the refunded one): a tab that still holds its key does not show it here
+    const key1 = /[?&]k=([0-9]{9,11}\.[a-f0-9]{32})/.exec(landing(CB.first))?.[1] ?? ''
+    const keep = `sessionStorage.setItem('sporta.receipt.${ID.second}', '${key1}')`
+    const s1 = await open(landing(CB.second), 390, 'en', { init: keep }); const r1 = await s1.page.evaluate(RESULT); await s1.close()
+    const s1b = await open(`/payment/result?status=refunded&trackid=${ID.second}`, 390, 'en', { init: keep }); const r1b = await s1b.page.evaluate(RESULT); await s1b.close()
+    is(key1 !== '' && r1.state === 'review' && r1.receipt === null && r1b.state === 'refunded' && r1b.receipt?.['payment-id'] === '100202700001', "a second payment being checked does not show the first payment's numbers; the refunded order's own page does", [r1.state, r1.receipt, r1b.state, r1b.receipt])
+    mutant("the first payment's numbers are shown for the second one", async () => { const x = await open(landing(CB.second), 390, 'en', { init: keep, opm: 'other-receipt' }); const q = await x.page.evaluate(RESULT); await x.close(); return q.receipt === null })
+    mutant('a payment the shop could not write down reads "you can try again"', async () => { const x = await open(landing(CB.lost), 390, 'en', { opm: 'row-wins' }); const q = await x.page.evaluate(RESULT); await x.close(); return q.state === 'review' && !q.actions.some((a) => a.retry) })
+    mutant('while only the bank says "being checked", the tracker (which says "not paid") is offered', async () => { const x = await open(landing(CB.lost), 390, 'en', { opm: 'review-track' }); const q = await x.page.evaluate(RESULT); await x.close(); return !q.actions.some((a) => a.track) })
+    mutant('an older cash order that did not happen reads "the bank did not accept the payment"', async () => { const x = await open(`/payment/result?status=cod&trackid=${ID.oldFailed}`, 390, 'en', { opm: 'cash-failed' }); const q = await x.page.evaluate(RESULT); await x.close(); return q.state === 'stopped' })
     const s2 = await open(landing(CB.declined), 390, 'en'); const r2 = await s2.page.evaluate(RESULT); await s2.close()
     is(/no money was taken/.test(r2.msg) && /no money was taken/.test(T.en.result.states.cancelled.msg) && /لم يُخصم أي مبلغ/.test(T.ar.result.states.failed.msg) && /لا تدفع مرة أخرى/.test(T.ar.result.states.review.msg), 'declined and cancelled say that no money was taken; review says not to pay again, in both languages', r2.msg)
   }
@@ -875,6 +953,16 @@ try {
     const r2 = await s.page.evaluate(RESULT); await s.close()
     is(r2.state === 'cash' && r2.summary && r2.h1 === T.en.result.states.cash.title, 'Check again asks the server again and shows what it says', [r2.state, r2.h1])
   }
+  // the connection was away for everything: Check again brings the shop's WhatsApp number as well as the order
+  async function backOnline(opm = '') {
+    const s = await tab(390, { fail: { status: 500, content: 500, invoice: 500 }, opm }); await go(s, `/payment/result?status=cod&trackid=${ID.cash}`, 'en')
+    const before = await s.page.evaluate(RESULT)
+    for (const r of ['status', 'content', 'invoice']) await s.page.unroute(`**/api/api.php?r=${r}*`)
+    await s.page.click('[data-order-again]'); await s.page.waitForFunction(() => document.querySelector('[data-order-page]')?.dataset.state === 'cash', null, { timeout: 15000 }).catch(() => {})
+    const after = await s.page.evaluate(RESULT); await s.close(); return { before, after }
+  }
+  { const v = await backOnline(); is(v.before.state === 'unchecked' && v.before.wa === null && v.before.contact === '/contact' && v.after.state === 'cash' && v.after.wa !== null, "the connection was away: the contact page is offered, and Check again brings the order and the shop's WhatsApp number", [v.before.state, v.before.contact, v.after.state, v.after.wa]) }
+  mutant("the shop's number, not read once, is not read again", async () => { const v = await backOnline('keep-failed-content'); return v.after.wa !== null })
   {
     // the order's lines cannot be read (the invoice call fails): the page is drawn without them and is still right
     const s = await tab(390, { fail: { invoice: 500 } }); await go(s, `/payment/result?status=cod&trackid=${ID.cash}`, 'en')
@@ -947,16 +1035,33 @@ try {
     const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { opm: 'pieces', delay: { status: 220, invoice: 700 } }); const fr = await frames(s.page); await s.close()
     return fr.filter((x) => x.h1 && !(x.num && x.sum && x.lines === 2 && x.next && x.acts)).length === 0
   })
-  {
-    // paper: the confirmation and the tracker keep their dark sheet, and say so to the printer
-    const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en'); await s.page.emulateMedia({ media: 'print' })
-    const p = await s.page.evaluate(() => { const el = document.querySelector('[data-order-page]'), cs = getComputedStyle(el); return { adjust: cs.printColorAdjust || cs.webkitPrintColorAdjust, bg: cs.backgroundColor, min: cs.minHeight } }); await s.close()
-    is(p.adjust === 'exact' && p.bg === 'rgb(23, 26, 30)' && (p.min === '0px' || p.min === 'auto'), 'on paper the confirmation keeps its dark sheet (its words are light) and asks the printer to print it; no screen height is held', p)
+  // paper: the confirmation and the tracker are black on white, whatever theme the screen is in, and hold no buttons
+  const PAPER = () => {
+    const sec = document.querySelector('[data-order-page]'), cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+    const rgba = (col) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(0,0,0,0)'; cx.fillStyle = col; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data] }
+    const L = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
+    const onWhite = (col) => { const c = rgba(col), a = c[3] / 255; return 1.05 / (L([0, 1, 2].map((i) => c[i] * a + 255 * (1 - a))) + 0.05) }
+    const shown = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }
+    const faint = [], dark = []
+    const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) { const el = n.parentElement; if (!n.nodeValue.trim() || !el || el.closest('.sr-only') || !shown(el)) continue; const c = onWhite(getComputedStyle(el).color); if (c < 4.5) faint.push(`${n.nodeValue.trim().slice(0, 20)} ${c.toFixed(1)}`) }
+    for (const li of sec.querySelectorAll('.op-next > li')) { const c = onWhite(getComputedStyle(li, '::before').color); if (c < 4.5) faint.push(`step number ${c.toFixed(1)}`) }
+    for (const el of [document.documentElement, document.body, sec, ...sec.querySelectorAll('*')]) { if (!shown(el)) continue; const c = rgba(getComputedStyle(el).backgroundColor); if (c[3] > 30 && L(c) < 0.6) dark.push(`${el.tagName}.${String(el.className.baseVal ?? el.className).slice(0, 24)}`) }
+    return { faint, dark, controls: [...sec.querySelectorAll('a, button, input')].filter(shown).map((x) => x.textContent.trim().slice(0, 20) || x.tagName), min: getComputedStyle(sec).minHeight, text: sec.innerText.replace(/\s+/g, ' ') }
   }
-  mutant('on paper the light words are left on white', async () => {
-    const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '@media print{[data-order-page]{print-color-adjust:economy!important;-webkit-print-color-adjust:economy!important}}' }); await s.page.emulateMedia({ media: 'print' })
-    const a = await s.page.evaluate(() => { const cs = getComputedStyle(document.querySelector('[data-order-page]')); return cs.printColorAdjust || cs.webkitPrintColorAdjust }); await s.close(); return a === 'exact'
-  })
+  async function onPaper(path, lang, css = '') { const s = await open(path, 390, lang, { css }); await s.page.emulateMedia({ media: 'print' }); const p = await s.page.evaluate(PAPER); await s.close(); return p }
+  for (const lang of ['ar', 'en']) {
+    for (const [what, path, id] of [['the confirmation', `/payment/result?status=cod&trackid=${ID.cash}`, ID.cash], ['the tracker', `/track?id=${ID.shipped}`, ID.shipped]]) {
+      const p = await onPaper(path, lang)
+      is(p.faint.length === 0 && p.dark.length === 0 && p.controls.length === 0 && (p.min === '0px' || p.min === 'auto') && p.text.includes(id) && p.text.includes('Salmiya'), `on paper ${what} (${lang}) is dark words on white, with no fills, no buttons and no empty screen height; the number and the order are on it`, [p.faint.slice(0, 2), p.dark.slice(0, 2), p.controls, p.min])
+    }
+  }
+  const PRINTED = `/payment/result?status=cod&trackid=${ID.cash}`
+  mutant('on paper the words stay light', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root:root:root [data-order-page] *{color:#9aa3ae!important}}'); return p.faint.length === 0 })
+  mutant('on paper the step numbers stay orange', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root:root:root [data-order-page] *::before{color:#ff7b17!important}}'); return p.faint.length === 0 })
+  mutant('on paper the panels stay charcoal', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root:root:root [data-order-page] .op-panel{background-color:#1b2026!important}}'); return p.dark.length === 0 })
+  mutant('the buttons are printed', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root .no-print{display:block!important}}'); return p.controls.length === 0 })
+  mutant('a printed page holds a screen\'s height', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root .op-page{min-height:60rem!important}}'); return p.min === '0px' || p.min === 'auto' })
 
   // ---------- the bag and this device, with the tab's memory written as the checkout writes it
   console.log('# C2. the bag, the attempt and the recent orders')
@@ -1089,6 +1194,8 @@ try {
     ['packed', ID.packed, { pay: 'cash', note: 'packed', steps: 'done,now,next,next', due: true }],
     ['delivered', ID.done, { pay: 'cash', note: 'delivered', steps: 'done,done,done,done', due: false, returns: true }],
     ['an order with no line rows', ID.old, { pay: 'paid', note: 'delivered', steps: 'done,done,done,done', due: false, noLines: true }],
+    ['an older cash order that did not happen ("failed")', ID.oldFailed, { pay: 'cancelled', note: 'cancelled' }],
+    ['an older number with hyphens in it', ID.hyphen, { pay: 'paid', note: 'delivered', steps: 'done,done,done,done', due: false }],
     ['paid by card', ID.paid, { pay: 'paid', note: 'unfulfilled', steps: 'now,next,next,next', due: false }],
     ['declined', ID.declined, { pay: 'failed', note: 'failed' }],
     ['review', ID.review, { pay: 'review', note: 'review' }],
@@ -1124,8 +1231,8 @@ try {
       const nf = await open(`/track?id=${ID.none}`, lang === 'ar' ? 390 : 1280, lang, { delay: { status: 250 }, name: `track-notfound-${lang}` })
       const fn = await nf.page.evaluate(FACTS, lang === 'ar' ? 390 : 1280), kn = await nf.page.evaluate(TRACK), cn = await cls(nf.page)
       sound(`tracker, not found, ${lang}`, nf, fn, lang)
-      is(kn.state === 'notfound' && kn.box === ID.none && kn.missing.startsWith(K(lang).notfound) && kn.missing.includes(K(lang).notfoundHelp) && /SP1A2B3C4D5E/.test(kn.missing) && kn.wa === `https://wa.me/${WA}?text=${encodeURIComponent(R(lang).waTextBare)}` && kn.cards === 0 && cn.cls <= 0.01,
-        `tracker, not found, ${lang}: it helps: what a number looks like, where to find it, WhatsApp; the box keeps the number; nothing jumps (${cn.cls})`, [kn.state, kn.box, kn.missing, kn.wa, cn.cls])
+      is(kn.state === 'notfound' && kn.box === ID.none && kn.missing.startsWith(K(lang).notfound) && kn.missing.includes(K(lang).notfoundHelp) && /SP1A2B3C4D5E/.test(kn.missing) && kn.wa === `https://wa.me/${WA}?text=${encodeURIComponent(K(lang).waText.replace('{id}', ID.none))}` && kn.cards === 0 && cn.cls <= 0.01,
+        `tracker, not found, ${lang}: it helps: what a number looks like, where to find it, WhatsApp with the number that was looked up; the box keeps it; nothing jumps (${cn.cls})`, [kn.state, kn.box, kn.missing, kn.wa, cn.cls])
       await nf.close()
     }
     const s = await tab(390, { fail: { status: 503 } }); await go(s, `/track?id=${ID.cash}`, 'en', { name: 'track-error-en' })
@@ -1137,6 +1244,7 @@ try {
     const k2 = await s.page.evaluate(TRACK); await s.close()
     is(k2.state === 'found' && k2.id === ID.cash, 'Try again asks again and shows the order', k2.state)
   }
+  mutant('"No order found" opens WhatsApp about a payment', async () => { const s = await open(`/track?id=${ID.none}`, 390, 'en', { opm: 'wa-payment' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.wa === `https://wa.me/${WA}?text=${encodeURIComponent(K('en').waText.replace('{id}', ID.none))}` })
   mutant('a refusal from the server reads as "No order found" on the tracker', async () => { const s = await tab(390, { fail: { status: 503 }, opm: 'refusal-null' }); await go(s, `/track?id=${ID.cash}`, 'en'); const k = await s.page.evaluate(TRACK); await s.close(); return k.state === 'error' })
   mutant('the box\'s edge cannot be seen', async () => { const s = await tab(390, { css: '.op-input{border-color:rgb(255 255 255 / 0.12)!important}' }); await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('#track-id'); const k = await s.page.evaluate(TRACK); await s.close(); return contrast(k.boxEdge, k.boxGround) >= 3 })
   {
@@ -1145,16 +1253,17 @@ try {
     await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('[data-track-recent]')
     await s.page.waitForTimeout(500)
     is(!s.reqs.some((u) => u.includes(ID.cash) || u.includes(ID.shipped)), "the remembered orders are never looked up by themselves: no request names one until the shopper asks", s.reqs.filter((u) => u.includes('SP')).slice(0, 2))
-    await s.page.fill('#track-id', `\u2066sp-ship 0000001\u2069 `); await s.page.press('#track-id', 'Enter')
+    // (the zeros as an Arabic keyboard types them, U+0660)
+    await s.page.fill('#track-id', `\u2066spship \u0660\u06600000\u0661\u2069. `); await s.page.press('#track-id', 'Enter')
     await s.page.waitForFunction(() => document.querySelector('[data-order-page]')?.dataset.state === 'found', null, { timeout: 15000 }).catch(() => {})
     const k = await s.page.evaluate(TRACK)
-    is(k.state === 'found' && k.id === ID.shipped && k.box === ID.shipped && k.url === `/track?lang=en&id=${ID.shipped}`, 'a number pasted with invisible marks, a hyphen, a space and small letters finds its order; Enter submits; the address now names the order and keeps the language', [k.state, k.id, k.box, k.url])
+    is(k.state === 'found' && k.id === ID.shipped && k.box === ID.shipped && k.url === `/track?id=${ID.shipped}&lang=en`, 'a number pasted with invisible marks, a space, small letters, Arabic digits and a full stop finds its order; Enter submits; the address now names the order and keeps the language', [k.state, k.id, k.box, k.url])
     const asked = s.reqs.filter((u) => /r=(status|invoice)/.test(u))
     is(asked.length === 2 && asked.every((u) => u.includes(`id=${ID.shipped}`) && u.startsWith(SITE)), 'and the only lookups are that order\'s state and its limited invoice, on the shop\'s own address', asked.map((u) => u.replace(SITE, '')))
     await s.page.click(`[data-track-recent] .op-chip__go:has-text("${ID.cash}")`)
     await s.page.waitForFunction((id) => document.querySelector('[data-track-card] [data-order-id]')?.textContent === id, ID.cash, { timeout: 15000 }).catch(() => {})
     const k2 = await s.page.evaluate(TRACK)
-    is(k2.id === ID.cash && k2.box === ID.cash && k2.url === `/track?lang=en&id=${ID.cash}`, 'a recent order opens with one tap', [k2.id, k2.url])
+    is(k2.id === ID.cash && k2.box === ID.cash && k2.url === `/track?id=${ID.cash}&lang=en`, 'a recent order opens with one tap', [k2.id, k2.url])
     await s.page.goBack(); await s.page.waitForFunction((id) => document.querySelector('[data-track-card] [data-order-id]')?.textContent === id, ID.shipped, { timeout: 15000 }).catch(() => {})
     const k3 = await s.page.evaluate(TRACK)
     is(k3.id === ID.shipped && k3.box === ID.shipped, 'the back button goes to the order looked at before', [k3.id, k3.box])
@@ -1165,6 +1274,31 @@ try {
     const k5 = await s.page.evaluate(TRACK); await s.close()
     is(k5.state === 'found' && k5.id === ID.shipped && k5.box === ID.shipped && k5.recent.length === 1, 'a reload keeps the order on screen, the number in the box and the shorter list', [k5.state, k5.box, k5.recent.length])
   }
+  // a hyphen somebody typed into a number that has none: the number is asked for as it was typed, then without it
+  async function hyphenTyped(opm = '') {
+    const s = await tab(390, { opm }); await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('#track-id')
+    await s.page.fill('#track-id', 'SP-SHIP 0000001'); await s.page.press('#track-id', 'Enter')
+    await s.page.waitForFunction(() => ['found', 'notfound', 'error'].includes(document.querySelector('[data-order-page]')?.dataset.state), null, { timeout: 15000 }).catch(() => {})
+    const k = await s.page.evaluate(TRACK), asked = s.reqs.filter((u) => /r=status/.test(u)).map((u) => new URL(u).searchParams.get('id')); await s.close(); return { k, asked }
+  }
+  { const v = await hyphenTyped(); is(v.k.state === 'found' && v.k.id === ID.shipped && v.asked.join() === `SP-SHIP0000001,${ID.shipped}`, 'a number typed with a hyphen it does not have still finds its order (asked for as typed, then without it)', [v.k.state, v.k.id, v.asked]) }
+  mutant('a number typed with a hyphen is not found', async () => { const v = await hyphenTyped('one-form'); return v.k.state === 'found' })
+  {
+    // an older order whose number HAS hyphens: found as it is, in one question, and its invoice leads back to it
+    const s = await open(`/track?id=${ID.hyphen.toLowerCase()}`, 390, 'en'); const k = await s.page.evaluate(TRACK), asked = s.reqs.filter((u) => /r=status/.test(u)).length; await s.close()
+    const i = await open(`/invoice/${ID.hyphen}`, 390, 'en'); const v = await i.page.evaluate(INVOICE); await i.close()
+    is(k.state === 'found' && k.id === ID.hyphen && near(num(k.amount), 7.5) && asked === 1 && v.back === `/track?id=${ID.hyphen}&lang=en`, 'an older order whose number holds hyphens is found by it, and its invoice leads back to it', [k.state, k.id, asked, v.back])
+  }
+  // the language is changed ON the page, after an English address: the next link says the language being read
+  async function toggled(opm = '') {
+    const s = await tab(390, { opm }); await s.page.goto(`${SITE}/track?lang=en`, { waitUntil: 'load' }); await s.page.waitForSelector('#track-id')
+    await s.page.click('header .tb-lang'); await s.page.waitForFunction(() => document.documentElement.lang === 'ar')
+    await s.page.fill('#track-id', ID.shipped); await s.page.press('#track-id', 'Enter')
+    await s.page.waitForFunction(() => document.querySelector('[data-order-page]')?.dataset.state === 'found', null, { timeout: 15000 }).catch(() => {})
+    const k = await s.page.evaluate(TRACK), f = await s.page.evaluate(FACTS, 390); await s.close(); return { url: k.url, lang: f.lang, state: k.state }
+  }
+  { const v = await toggled(); is(v.state === 'found' && v.lang === 'ar' && v.url === `/track?id=${ID.shipped}`, 'the language changed on the page: the address of the next order no longer says English (a link copied from it opens in Arabic, the language that was being read)', v) }
+  mutant('the address keeps the language the page was opened in', async () => { const v = await toggled('keep-lang'); return !/lang=en/.test(v.url) })
   mutant('a page script looks a remembered order up by itself', async () => {
     const s = await tab(390, { recent: [{ id: ID.cash, at: Date.now() }], init: `addEventListener('load', () => fetch('/api/api.php?r=status&id=${ID.cash}'))` })
     await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('[data-track-recent]'); await s.page.waitForTimeout(500); const hit = s.reqs.some((u) => u.includes(ID.cash)); await s.close(); return !hit
@@ -1173,6 +1307,30 @@ try {
     const s = await tab(390, { opm: 'no-clean' }); await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('#track-id')
     await s.page.fill('#track-id', `\u2066sp-ship 0000001\u2069 `); await s.page.press('#track-id', 'Enter'); await s.page.waitForTimeout(1500); const k = await s.page.evaluate(TRACK); await s.close(); return k.state === 'found' && k.id === ID.shipped
   })
+  // The control that was pressed goes away with the answer it stood in. The keyboard's place must not go with it (back to the
+  // top of the page): the page, or the result's own place, holds the focus; a removed order hands it to the next one.
+  const HOLDS = () => { const a = document.activeElement; return !a || a === document.body ? 'nothing' : a.hasAttribute('data-track-result') ? 'the result' : a.hasAttribute('data-order-page') ? 'the page' : a.classList.contains('op-chip__x') ? a.getAttribute('aria-label') : a.tagName }
+  async function focusAfter(path, states, button, opm = '') {
+    const [route, done] = states, s = await tab(390, { fail: { [route]: 500 }, opm }); await go(s, path, 'en'); await s.page.unroute(`**/api/api.php?r=${route}*`)
+    await s.page.focus(button); await s.page.keyboard.press('Enter'); await s.page.waitForFunction((d) => document.querySelector('[data-order-page]')?.dataset.state === d, done, { timeout: 15000 }).catch(() => {}); await s.page.waitForTimeout(150)
+    const at = await s.page.evaluate(HOLDS), state = await s.page.evaluate(() => document.querySelector('[data-order-page]')?.dataset.state), ring = await s.page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle); await s.close(); return { at, state, ring }
+  }
+  async function focusForget(opm = '') {
+    const s = await tab(390, { recent: [{ id: ID.cash, at: Date.now() - 1000 }, { id: ID.shipped, at: Date.now() - 2000 }], opm }); await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('.op-chip__x')
+    await s.page.focus('.op-chip__x'); await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(200); const one = await s.page.evaluate(HOLDS)
+    await s.page.focus('.op-chip__x'); await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(200); const none = await s.page.evaluate(HOLDS), left = (await stored(s.page)).recent.length; await s.close(); return { one, none, left }
+  }
+  {
+    const a = await focusAfter(`/payment/result?status=cod&trackid=${ID.cash}`, ['status', 'cash'], '[data-order-again]'), b = await focusAfter(`/track?id=${ID.cash}`, ['status', 'found'], '[data-track-error] button'), c = await focusAfter(`/invoice/${ID.cash}`, ['invoice', 'ready'], '[data-invoice-again]')
+    is(a.state === 'cash' && a.at === 'the page' && b.state === 'found' && b.at === 'the result' && c.state === 'ready' && c.at === 'the page' && [a, b, c].every((x) => x.ring === 'none'), 'after "Check again" / "Try again" (confirmation, tracker, invoice) the keyboard is still on the page, with no ring drawn round a block of text', [a, b, c])
+    const f = await focusForget()
+    is(f.one === K('en').forget.replace('{id}', ID.shipped) && f.none === 'the page' && f.left === 0, 'after "remove" the focus is on the next order\'s "remove", and on the page when the list is empty', f)
+  }
+  mutant('the focus falls to the top of the page (confirmation)', async () => (await focusAfter(`/payment/result?status=cod&trackid=${ID.cash}`, ['status', 'cash'], '[data-order-again]', 'drop-focus')).at === 'the page')
+  mutant('the focus falls to the top of the page (tracker)', async () => (await focusAfter(`/track?id=${ID.cash}`, ['status', 'found'], '[data-track-error] button', 'drop-focus')).at === 'the result')
+  mutant('the focus falls to the top of the page (invoice)', async () => (await focusAfter(`/invoice/${ID.cash}`, ['invoice', 'ready'], '[data-invoice-again]', 'drop-focus')).at === 'the page')
+  mutant('the focus falls to the top of the page (a removed order)', async () => { const f = await focusForget('drop-focus'); return f.one !== 'nothing' && f.none !== 'nothing' })
+  mutant('a ring is drawn round the whole page when it holds the focus', async () => { const s = await tab(390, { fail: { status: 500 }, css: ':root .op-page:focus{outline:2px solid #ff7b17!important}' }); await go(s, `/payment/result?status=cod&trackid=${ID.cash}`, 'en'); await s.page.focus('[data-order-page]'); const ring = await s.page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle); await s.close(); return ring === 'none' })
   async function newest(opm = '') {
     const s = await tab(390, { opm }); await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('#track-id')
     // the first question is answered late, the second at once
@@ -1200,10 +1358,12 @@ try {
       is(v.date === kuwait(await placedUtc(ID.shipped)).sheet && v.head.includes(T[lang].invoice.kuwait) && v.dateLines === 1, `${at}: the order date is Kuwait's, says so, and is not broken between its day and its hour`, [v.date, await placedUtc(ID.shipped), v.dateLines])
       is(v.badge === T[lang].invoice.toPay && v.rows === 2 && v.heads === 4, `${at}: a cash order is "${T[lang].invoice.toPay}" (nothing is late), with its two lines under their headings`, [v.badge, v.rows, v.heads])
       is(v.headGaps.length === 3 && Math.min(...v.headGaps) >= 12 && v.figureGaps.length === 3 && Math.min(...v.figureGaps) >= 6, `${at}: each column heading stands clear of the next (at least 12px between their words: ${v.headGaps.join(', ')}), and so do the figures under them`, [v.headGaps, v.figureGaps])
+      is(v.noteStarts.length === 2 && v.noteStarts.every((x) => Math.abs(x) <= 1), `${at}: the two closing notes start at the sheet's edge, like every other line on it`, v.noteStarts)
       is(c.cls <= 0.01, `${at}: nothing moves when the invoice arrives (layout shift ${c.cls})`, c.shifts)
       await s.close()
     }
   }
+  mutant('the closing notes stand in the middle of the sheet', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'ar', { css: '[data-invoice-note]{text-align:center!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.noteStarts.every((x) => Math.abs(x) <= 1) })
   mutant('the invoice no longer holds a screen\'s height', async () => { const s = await open(`/invoice/${ID.shipped}`, 768, 'en', { delay: { invoice: 380 }, css: '.op-page{min-height:0!important}' }); const c = await cls(s.page); await s.close(); return c.cls <= 0.01 })
   mutant('the invoice date breaks between its day and its hour', async () => { const s = await open(`/invoice/${ID.shipped}`, 320, 'ar', { css: '[data-invoice-date]{white-space:normal!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.dateLines === 1 })
   mutant('the unit price heading stands against the quantity heading', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'ar', { css: 'thead th,tbody td{padding-inline:0!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return Math.min(...v.headGaps) >= 12 })
@@ -1218,11 +1378,19 @@ try {
     const r = await open(`/invoice/${ID.refunded}`, 390, 'en'); const vr = await r.page.evaluate(INVOICE); await r.close()
     const d = await open(`/invoice/${ID.declined}`, 390, 'en'); const vd = await d.page.evaluate(INVOICE); await d.close()
     const u = await open(`/invoice/${ID.unpaid}`, 390, 'en'); const vu = await u.page.evaluate(INVOICE); await u.close()
-    is(vp.badge === T.ar.invoice.paid && vr.badge === T.en.invoice.refunded && vd.badge === T.en.invoice.notPaid && vu.badge === T.en.invoice.unpaid, 'the badge says what the money did: paid, refunded, not paid, awaiting payment', [vp.badge, vr.badge, vd.badge, vu.badge])
+    const w = await open(`/invoice/${ID.review}`, 390, 'en'); const vw = await w.page.evaluate(INVOICE); await w.close()
+    const y = await open(`/invoice/${ID.oldFailed}`, 390, 'en'); const vy = await y.page.evaluate(INVOICE); await y.close()
+    is(vp.badge === T.ar.invoice.paid && vr.badge === T.en.invoice.refunded && vd.badge === T.en.invoice.notPaid && vu.badge === T.en.invoice.unpaid && vw.badge === T.en.track.pay.review && vy.badge === T.en.invoice.notPaid, 'the badge says what the money did: paid, refunded, not paid, awaiting payment, being checked', [vp.badge, vr.badge, vd.badge, vu.badge, vw.badge, vy.badge])
+    // one orange: money that is in or will be collected stands on the shop's pale orange, anything else on no colour
+    const cashI = await open(`/invoice/${ID.shipped}`, 390, 'en'); const vc = await cashI.page.evaluate(INVOICE); await cashI.close()
+    const orange = (c) => { if (!c) return false; const [q, g, b] = c, mx = Math.max(q, g, b), mn = Math.min(q, g, b); if (mx - mn < 12 || mx !== q) return false; const h = ((g - b) / (mx - mn)) * 60; return h > 12 && h < 36 }
+    is(orange(vp.badgeGround) && orange(vc.badgeGround) && [vr, vd, vu, vw, vy].every((v) => v.badgeGround === null), "the badge's colours are the shop's: pale orange for money that is in or will be collected, a plain edge for the rest (no yellow)", [vp, vc, vr, vd, vu, vw, vy].map((v) => v.badgeGround))
+    mutant('the badge is yellow', async () => { const z = await open(`/invoice/${ID.shipped}`, 390, 'en', { css: '[data-invoice-badge]{background:#fef3c7!important}' }); const v = await z.page.evaluate(INVOICE); await z.close(); return orange(v.badgeGround) })
     const nf = await open(`/invoice/${ID.none}`, 390, 'en', { name: 'invoice-notfound-en' }); const vn = await nf.page.evaluate(INVOICE), fn = await nf.page.evaluate(FACTS, 390); await nf.close()
     is(vn.state === 'notfound' && vn.text.includes(T.en.track.notfound) && vn.text.includes(T.en.track.notfoundHelp) && vn.links.includes('/track?lang=en') && fn.small.length === 0 && fn.sideways <= 0, 'an invoice that does not exist: says so, helps, and offers the tracker', [vn.state, vn.links])
-    const er = await tab(390, { fail: { invoice: 500 } }); await go(er, `/invoice/${ID.cash}`, 'en'); const ve = await er.page.evaluate(INVOICE); await er.close()
-    is(ve.state === 'error' && ve.text.includes(T.en.track.error) && !ve.text.includes(T.en.track.notfound), 'an invoice the server could not give: "Could not check right now", not "No order found"', [ve.state, ve.text.slice(0, 80)])
+    const er = await tab(390, { fail: { invoice: 500 } }); await go(er, `/invoice/${ID.cash}`, 'en', { name: 'invoice-error-en' }); const ve = await er.page.evaluate(INVOICE), fe = await er.page.evaluate(FACTS, 390)
+    await er.page.unroute('**/api/api.php?r=invoice*'); await er.page.click('[data-invoice-again]'); await er.page.waitForFunction(() => document.querySelector('[data-order-page]')?.dataset.state === 'ready', null, { timeout: 15000 }).catch(() => {}); const ve2 = await er.page.evaluate(INVOICE); await er.close()
+    is(ve.state === 'error' && ve.text.includes(T.en.track.error) && !ve.text.includes(T.en.track.notfound) && fe.small.length === 0 && ve2.state === 'ready' && ve2.rows === 2, 'an invoice the server could not give: "Could not check right now", not "No order found", and Try again brings it', [ve.state, ve.text.slice(0, 80), fe.small, ve2.state])
   }
   mutant('an invoice with no lines prints "Subtotal" and "Delivery"', async () => { const s = await open(`/invoice/${ID.old}`, 390, 'en', { opm: 'inv-rows' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.foot.length === 1 })
 
@@ -1328,14 +1496,41 @@ try {
   {
     const a = await lost('errorbare')
     is(!/lang=/.test(a.r.url) && !/trackid=\w|order=\w/.test(a.r.url) && a.server === 'pending/knet/en', 'the bank refuses to start and names nothing: the address the shopper lands on has no order and no language', a.r.url)
-    is(a.f.lang === 'en' && a.f.dir === 'ltr' && a.r.state === 'error' && a.r.h1 === T.en.result.states.error.title && a.r.actions.some((x) => x.retry) && a.st.lang === null && a.fr.every((x) => x.lang === 'en'),
+    is(a.f.lang === 'en' && a.f.dir === 'ltr' && a.r.h1 === T.en.result.states.unpaid.title && a.r.actions.some((x) => x.retry) && a.st.lang === null && a.fr.every((x) => x.lang === 'en'),
       'and the result page is still in the language of the checkout (English, through ?lang=en, nothing saved), from its first frame; nothing is stored as a choice', [a.f.lang, a.r.h1, a.st.lang])
+    is(a.r.state === 'unpaid' && a.r.id === a.track && a.r.wa === `https://wa.me/${WA}?text=${encodeURIComponent(R('en').waText.replace('{id}', a.track))}` && a.st.bag.length === 1 && a.st.attempt?.id === a.track,
+      'it knows which order was sent all the same: the number to quote is on the page and in the WhatsApp message, and what the page says is what the server knows of that order', [a.r.state, a.r.id, a.track])
     const b = await lost('garbage')
-    is(!/lang=/.test(b.r.url) && b.f.lang === 'en' && b.r.state === 'review' && b.r.h1 === T.en.result.states.review.title && /Do not pay again/.test(b.r.msg) && b.r.id === null && !b.r.actions.some((x) => x.retry) && b.r.actions.some((x) => x.href === '/track?lang=en'),
-      "an answer from the bank the shop cannot read: still English, and still \"do not pay again\" (no order number to show, the tracker offered)", [b.r.url, b.f.lang, b.r.state])
+    is(!/lang=/.test(b.r.url) && b.f.lang === 'en' && b.r.state === 'review' && b.r.h1 === T.en.result.states.review.title && /Do not pay again/.test(b.r.msg) && b.r.id === b.track && b.server === 'pending/knet/en' && !b.r.actions.some((x) => x.retry || x.track) && b.r.actions.some((x) => x.again),
+      "an answer from the bank the shop cannot read: still English, still \"do not pay again\" though the order reads \"pending\", with its number and Check again", [b.r.url, b.f.lang, b.r.state, b.r.id])
   }
   mutant('the checkout no longer remembers what it sent', async () => { const a = await lost('errorbare', 'no-memory'); return a.f.lang === 'en' })
-  mutant('the app starts without the remembered language', async () => { const a = await lost('errorbare', 'no-adopt'); return a.f.lang === 'en' && a.r.h1 === T.en.result.states.error.title })
+  mutant('the app starts without the remembered language', async () => { const a = await lost('errorbare', 'no-adopt'); return a.f.lang === 'en' && a.r.h1 === T.en.result.states.unpaid.title })
+  mutant('a way back that names no order shows no number to quote', async () => { const a = await lost('errorbare', 'no-sent-id'); return a.r.id === a.track })
+
+  // THE BANK COMES BACK IN ANOTHER TAB (a shop on the home screen, a banking app): a new session, the same device
+  async function twoTabs(opm = '') {
+    await rig.sql('delete from rate_limit')
+    const s = await tab(390, { bag: [bagLine(PA, 1), bagLine(PB, 1)], opm })
+    await checkout(s, 'knet', 'en'); await s.page.waitForURL('**/kpg/PaymentHTTP.htm**', { timeout: 30000 })
+    const track = await s.page.textContent('#track'), pay = new URL(await s.page.getAttribute('#captured', 'href'), s.page.url()).href
+    const bare = await s.ctx.newPage(); await bare.goto(`${SITE}/payment/result?status=error&reason=bank_error`, { waitUntil: 'load' }); await settle(bare)
+    const first = { r: await bare.evaluate(RESULT), f: await bare.evaluate(FACTS, 390) }; await bare.close()
+    const other = await s.ctx.newPage(); await other.goto(pay); await other.waitForURL('**/payment/result**', { timeout: 30000 }); await settle(other, 350)
+    const r = await other.evaluate(RESULT), st = await stored(other)
+    // a piece is put in the bag since; then the first tab comes back to the same order as well
+    await other.evaluate((line) => { const bag = JSON.parse(localStorage.getItem('sporta_cart') || '[]'); bag.push(line); localStorage.setItem('sporta_cart', JSON.stringify(bag)) }, bagLine(PC, 1))
+    await s.page.goto(`${SITE}/payment/result?status=success&trackid=${track}&lang=en`, { waitUntil: 'load' }); await settle(s.page, 350)
+    const again = { r: await s.page.evaluate(RESULT), st: await stored(s.page) }; await s.close(); return { track, first, r, st, again }
+  }
+  {
+    const v = await twoTabs()
+    is(v.first.f.lang === 'en' && v.first.r.id === v.track && v.first.r.state === 'unpaid', 'a bare way back from the bank, opened in another tab: the language and the number of the order that was sent', [v.first.f.lang, v.first.r.id, v.first.r.state])
+    is(v.r.state === 'paid' && v.r.id === v.track && v.st.bag.length === 0 && v.st.recent.join() === v.track, 'the payment comes back in another tab: the ordered pieces leave the bag there, and the order joins the list', [v.r.state, v.st.bag, v.st.recent])
+    is(v.again.r.state === 'paid' && v.again.st.bag.join() === `${PC.slug}/${PC.size}/-x1` && v.again.st.attempt === null, 'and the first tab, coming back later, takes nothing more: a piece added since is still in the bag', [v.again.st.bag, v.again.st.attempt])
+  }
+  mutant('only the tab that ordered remembers: a payment that comes back in another tab leaves its pieces in the bag', async () => { const v = await twoTabs('tab-only'); return v.st.bag.length === 0 })
+  mutant('the first tab empties the bag again', async () => { const v = await twoTabs('clear-again'); return v.again.st.bag.length === 1 })
   {
     // the T-Pay (CBK) return never carries a language; this tab's memory says which it was
     const sent = { id: ID.tpay, lang: 'en' }
@@ -1371,10 +1566,6 @@ try {
   } }] })
   const missed = SWITCHES.filter((_, i) => hits[i] !== 1).map(([path, from]) => `${path}: ${from.slice(0, 50)}`)
   is(missed.length === 0, `the mutation build cut each of its ${SWITCHES.length} lines exactly once`, missed.join(' | '))
-  const wired = new Set(SWITCHES.flatMap(([, , to]) => [...to.matchAll(/__opm [!=]== '([a-z-]+)'/g)].map((m) => m[1])))
-  // (a mutant names its switch as `opm: '...'`, or hands it to one of the helpers that open the pages for it)
-  const used = new Set(mutants.map((m) => /opm: '([a-z-]+)'/.exec(m.run.toString())?.[1] ?? (/(?:lost|newest|forgets)\([^)]*'([a-z-]+)'\)/.exec(m.run.toString())?.[1])).filter(Boolean))
-  is([...wired].every((n) => used.has(n)) && [...used].every((n) => wired.has(n)), 'every switch of the mutation build is used by a mutant, and every mutant\'s switch exists', [[...wired].filter((n) => !used.has(n)), [...used].filter((n) => !wired.has(n))])
   stage(switchDir); rmSync(switchDir, { recursive: true, force: true })
   {
     // the switch build with no switch on is the shop as it is: one page, read again
@@ -1382,7 +1573,7 @@ try {
     is(r.state === 'cash' && near(num(r.total), TRUTH.cash.inv.amount) && r.lines.length === 2 && r.time !== null, 'the mutation build with every switch off behaves as the clean build', [r.state, r.total])
   }
   for (const m of mutants) { let ok; try { ok = await m.run() } catch (e) { ok = `threw ${String(e.message).slice(0, 120)}` } is(ok === false, `MUTANT ${m.name}: its check goes red`, ok === true ? 'the check still passed' : ok) }
-  stage(out)
+  is([...WIRED].every((n) => turnedOn.has(n)), `every one of the ${WIRED.size} switches of the mutation build was turned on by a mutant`, [...WIRED].filter((n) => !turnedOn.has(n)))
 } catch (e) { fail++; console.log('FAIL the run stopped:', e.stack) } finally {
   await browser.close().catch(() => {}); await new Promise((r) => bank.close(r)); rig.stop(); rmSync(out, { recursive: true, force: true })
 }
