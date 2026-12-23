@@ -312,7 +312,7 @@ export default function AdminApp() {
     <div className="mx-auto max-w-5xl gutter py-2 sm:py-3">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <WainLogo className="size-10" />
+          <WainLogo className="h-7 w-auto shrink-0" />
           <div>
             <h1 className="font-display text-2xl font-bold text-ink-900">لوحة التحكّم</h1>
             <p className="text-xs text-ink-500">
@@ -660,7 +660,7 @@ function SignIn({ error, onSubmit }: { error: string; onSubmit: (secret: string)
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-sm flex-col justify-center px-2.5">
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
-        <WainLogo className="size-14" />
+        <WainLogo className="h-12 w-auto" />
         <h1 className="font-display text-2xl font-bold text-ink-900">لوحة التحكّم</h1>
       </div>
       <form onSubmit={submit} className="space-y-4 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">

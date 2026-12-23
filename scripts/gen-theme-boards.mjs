@@ -3,7 +3,7 @@
  * The theme, as canvas artboards:  npm run design:boards
  *
  * Writes design/Palette.dc.html, design/Type.dc.html and design/Surfaces.dc.html
- * — the three boards a logo has to be designed against — straight from
+ * — the theme, and the logo on the grounds it lands on — straight from
  * `src/app/theme.css` and `src/components/WainLogo.tsx`.
  *
  * GENERATED, for the reason gen-design-system.mjs already gives about the icon
@@ -15,21 +15,21 @@
  * artboard would be the third.
  *
  * So these three boards trace real values and nothing else. The four hand-drawn
- * boards beside them — Main, AppMark, Mono, Placements — are design work and
- * stay hand-written; this script never touches them.
+ * boards beside them (Main, AppMark, Mono, Placements) are a study of the mark
+ * the site had until 22 December; this script never touches them.
  *
  *   --check   compare only, write nothing, exit 1 if the boards are stale.
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { logoPin, logoWord } from "./lib/logo.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // theme.css holds the whole @theme block — colours through shadows — split
 // out of globals.css. This script only ever wanted tokens, so it reads the
 // file that is now only tokens.
 const CSS = readFileSync(join(ROOT, "src/app/theme.css"), "utf8");
-const LOGO = readFileSync(join(ROOT, "src/components/WainLogo.tsx"), "utf8");
 const CHECK = process.argv.includes("--check");
 
 /* ── read the tokens ─────────────────────────────────────────────────────── */
@@ -47,9 +47,9 @@ const colour = (name) => {
 /** Ramps in the order the site thinks about them, not alphabetically. */
 const RAMPS = [
   { id: "sand", note: "paper and the warm neutrals", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
-  { id: "sea", note: "Kuwait's water — the mark's blue", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] },
-  { id: "sun", note: "heat and the dial; kept OUT of the mark", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
-  { id: "coral", note: "the ؟ and every call to act", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
+  { id: "sea", note: "Kuwait's water: links, tiles, the place header", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] },
+  { id: "sun", note: "heat, and the home picture's sun", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
+  { id: "coral", note: "every call to act", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
   { id: "palm", note: "green, used sparingly — status and outdoors", steps: [400, 500, 600, 700, 800] },
   { id: "ink", note: "type, from hint to headline", steps: [400, 500, 600, 700, 800, 900] },
 ];
@@ -65,28 +65,12 @@ const scale = STEPS.map((s) => ({
   leading: tokens.get(`text-${s}--line-height`) ?? "—",
 }));
 
-/* ── the mark, lifted from the component rather than retyped ─────────────── */
+/* ── the logo, from the component rather than retyped ────────────────────── */
 
-const grab = (re, what) => {
-  const m = LOGO.match(re);
-  if (!m) throw new Error(`gen-theme-boards: could not find ${what} in WainLogo.tsx`);
-  return m[1];
-};
-const MARK = {
-  viewBox: grab(/viewBox="([^"]+)"/, "the viewBox"),
-  kuwait: grab(/d="(M 31 24[^"]+)"/, "the Kuwait path"),
-  pin: grab(/d="(M 58 54\.5[^"]+)"/, "the pin path"),
-  glyphT: grab(/transform="(translate\(58 [^"]+)"/, "the ؟ transform"),
-  glyph: grab(/d="(M -4\.4[^"]+)"/, "the ؟ arc"),
-};
-
-/** Flat-fill mark at a given size, on whatever ground it is dropped onto. */
-const mark = (size, sea, coral, keyline) => `<svg viewBox="${MARK.viewBox}" style="width:${size}px;height:${Math.round(size * 92 / 84)}px;flex:none" aria-hidden="true">
-        <path d="${MARK.kuwait}" fill="${sea}" stroke="${keyline}" stroke-width="3.5" stroke-linejoin="round"></path>
-        <path d="${MARK.pin}" fill="${coral}" stroke="${keyline}" stroke-width="3.5" stroke-linejoin="round"></path>
-        <g transform="${MARK.glyphT}" fill="none" stroke="${keyline}" stroke-width="3" stroke-linecap="round"><path d="${MARK.glyph}"></path></g>
-        <circle cx="58" cy="36.8" r="2" fill="${keyline}"></circle>
-      </svg>`;
+/** The word at its smallest, and the pin beside it at the size a tab bar has. */
+const mark = (on) => `${logoWord(88, on)}
+        ${logoWord(56, on)}
+        ${logoPin(24, on)}`;
 
 /* ── the boards ──────────────────────────────────────────────────────────── */
 
@@ -133,7 +117,7 @@ const heading = (label, line) =>
 /* Palette ------------------------------------------------------------------ */
 const palette = sheet(1180, 870,
   [heading("Palette · مسمّيات الألوان",
-    "Every value below is read from <code>theme.css</code> at generation time — these are the site's tokens, not an approximation of them. A mark may use sea and coral; sun is the dial's and stays out of it."),
+    "Every value below is read from <code>theme.css</code> at generation time — these are the site's tokens, not an approximation of them. The logo's own five colours are not among them: they are on its sheet, <code>brand-source/logo/wain-brand-sheet.png</code>."),
    `  <div style="display:flex; flex-direction:column; gap:18px;">`,
    ...RAMPS.map((r) => `    <div style="display:flex; align-items:center; gap:18px;">
       <div style="width:150px; flex:none;">
@@ -173,12 +157,11 @@ const type = sheet(940, 800,
 /* Surfaces ----------------------------------------------------------------- */
 const surfaces = sheet(1180, 730,
   [heading("Surfaces · where the mark has to survive",
-    "The place hero's ground and a place's tile: one of each since 22 December, where there was one per category. A logo is judged here rather than on white: this is the ground it actually lands on, at the two sizes that matter — 40px and the navbar's 24px."),
+    "The place hero's ground and a place's tile: one of each since 22 December, where there was one per category. The logo is judged here rather than on white: this is the ground it lands on, at 88px, at its smallest (56px), and as the pin alone."),
    `  <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px;">`,
    `    <div style="border-radius:15px; overflow:hidden; border:1px solid ${colour("line")};">
-      <div style="height:104px; background:linear-gradient(160deg, ${colour("hero-1")}, ${colour("hero-2")} 55%, ${colour("hero-3")}); display:flex; align-items:center; justify-content:center; gap:14px;">
-        ${mark(40, colour("sea-600"), colour("coral-600"), "#ffffff")}
-        ${mark(24, colour("sea-600"), colour("coral-600"), "#ffffff")}
+      <div style="height:104px; background:linear-gradient(160deg, ${colour("hero-1")}, ${colour("hero-2")} 55%, ${colour("hero-3")}); display:flex; align-items:center; justify-content:center; gap:18px;">
+        ${mark("dark")}
       </div>
       <div style="padding:9px 11px; background:${colour("sea-100")}; display:flex; justify-content:space-between; align-items:center;">
         <span dir="rtl" style="font-size:12px; font-weight:600; color:${colour("sea-700")};">أبراج الكويت</span>
@@ -188,16 +171,14 @@ const surfaces = sheet(1180, 730,
    `  </div>`,
    `  <div style="display:flex; gap:26px; align-items:center; border-top:1px solid ${colour("line")}; padding-top:18px;">
     <div style="display:flex; align-items:center; gap:14px; background:${colour("sand-50")}; border:1px solid ${colour("line")}; border-radius:15px; padding:12px 16px;">
-      ${mark(40, colour("sea-600"), colour("coral-600"), "#ffffff")}
-      ${mark(24, colour("sea-600"), colour("coral-600"), "#ffffff")}
+      ${mark("light")}
       <span class="hex">on paper</span>
     </div>
     <div style="display:flex; align-items:center; gap:14px; background:${colour("ink-900")}; border-radius:15px; padding:12px 16px;">
-      ${mark(40, colour("sea-400"), colour("coral-500"), "#ffffff")}
-      ${mark(24, colour("sea-400"), colour("coral-500"), "#ffffff")}
+      ${mark("dark")}
       <span class="hex" style="color:${colour("sand-200")};">on ink</span>
     </div>
-    <span class="cap" style="max-width:36ch;">The keyline stays white on every ground, and this board is how we know. It was drawn once with the keyline set to the ink beneath it: the ؟ and its dot are keyline, so they vanished, and the mark became a blue shape with a red blob. The keyline is not an outline round the mark — it is what draws the ؟.</span>
+    <span class="cap" style="max-width:36ch;">The owner's own, since 22 December. The red is lighter on a dark ground, because #d01227 sinks into it. Keep the width of the pin's eye clear on every side; under 56px wide it is the pin alone.</span>
   </div>`,
   ].join("\n"));
 

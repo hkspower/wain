@@ -1,31 +1,46 @@
 # Brand source
 
-Master logo files, lockups and colour variants.
+The masters. **Design sources, not site assets**: nothing on wainkw.com links to
+them, so they live outside `public/` and are never uploaded.
 
-These are **design sources, not site assets** — nothing on wainkw.com links to
-them, so they live outside `public/` and are no longer uploaded on every
-deploy (they were costing ~330 KB per upload while never being requested).
+## `logo/` — the logo, from the owner, 22 December
 
-Still served from `public/brand/`:
+The word «وين», whose و is a map pin. SVG, in colour, on dark, white and black:
+the Arabic word, the English one, both together, and the pin alone. The brand
+sheet (`wain-brand-sheet.png`) has the five colours and the two rules: keep the
+width of the pin's eye clear on every side, and never the word under 56px wide —
+below that it is the pin alone.
 
-- `app-icon-192.png`, `app-icon-512.png`, `app-icon-maskable-512.png` —
-  referenced by the web app manifest; these are what the installed app uses.
-- `kuwait-mix.png` — the Kuwait composite. **Nothing on the site links to it**;
-  it is kept at a stable public URL on purpose, so it can be shared directly.
-  That costs 193 KB on every upload and every host backup for a URL no page
-  points at, so it is worth revisiting — but it is deliberate, not an oversight,
-  and `scripts/audit-assets.mjs` names it as such rather than reporting it as
-  dead weight.
+What is made from it:
 
-`wain-logo.svg` moved here from `public/brand/` — nothing fetched it. The
-`WainLogo` component **is** the rendered logo; this file is the master it
-mirrors, which is the definition of a design source. Keep the two in sync.
+- **The site's own files**, copied as they came: `src/app/icon.svg`,
+  `favicon.ico`, `apple-icon.png`, `public/brand/app-icon-{192,512,maskable-512}.png`
+  (the installed app and Android's shortcut) and `public/og.jpg` (the picture a
+  shared link shows).
+- `src/components/WainLogo.tsx` **is** the logo a page draws, the same shapes.
+  `scripts/lib/logo.mjs` reads it for the share cards (`npm run og`) and the
+  design boards, and stops if it no longer matches the files here.
+- `npm run icon:app` draws the stores' icons, the iPhone's dark and tinted
+  ones, and every launch screen. Android's icon is his vector, unchanged.
+- `play-store-512.png` is for the Play Store listing; nothing reads it.
 
-Use these files for anything off-site: print, social banners, partner decks.
+## `previous-logo/`
 
-`home-hero.png` (1080×1920) is the home page's hero, supplied by the owner on
-2 October and used as it is. Nothing serves this file; `npm run home-hero`
-writes the AVIF/WebP sizes the site serves (`public/home/`) and the app's copy
+The mark until 22 December (Kuwait's outline with a pin on it). Nothing uses it.
+
+## `home-hero.png`
+
+The home page's picture (1080×1920), supplied by the owner on 2 October. His new
+logo went onto it on 22 December, in the place of the old word; the rest is as
+it was. Nothing serves this file: `npm run home-hero` writes the AVIF/WebP sizes
+the site serves (`public/home/`) and the app's copy
 (`flutter_app/assets/img/home-hero.webp`) from it. Replacing it means
-re-measuring the sun in `scripts/gen-home-hero.mjs` — `audit:home-hero`
+re-measuring the sun in `scripts/gen-home-hero.mjs`; `audit:home-hero`
 re-measures the disc and stops if the numbers no longer fit the picture.
+
+## `public/brand/kuwait-mix.png`
+
+The Kuwait composite, drawn by `scripts/og-compose.html`. **Nothing on the site
+links to it**; it is kept at a stable public address on purpose, so it can be
+shared directly. `scripts/audit-assets.mjs` names it as such rather than
+reporting it as dead weight.

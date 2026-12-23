@@ -25,6 +25,7 @@
  * point it at a server you are already running instead.
  */
 import sharp from "sharp";
+import { logoWord } from "./lib/logo.mjs";
 
 // Playwright is NOT a dependency of this project: the generated cards are
 // committed, so a normal build and deploy never needs it. It is only required
@@ -81,9 +82,10 @@ function card({ nameAr, name, areaAr, rating, art }) {
     <div style="margin-top:16px;font-size:26px;color:#daeefa;">${areaAr}</div>
   </div>
 
-  <!-- Under it: whose card this is. -->
-  <div dir="rtl" style="position:absolute;right:64px;top:${ground + 52}px;display:flex;align-items:center;gap:18px;">
-    <span style="font-size:40px;font-weight:700;line-height:1;">وين<span style="color:#8dccee;">؟</span></span>
+  <!-- Under it: whose card this is. 224px here is the logo's smallest, 56px,
+       in the 300px picture a chat shows; the gap is the clear space it asks for. -->
+  <div dir="rtl" style="position:absolute;right:64px;top:${ground + 40}px;display:flex;align-items:center;gap:28px;">
+    ${logoWord(224, "dark")}
     ${rating ? `<span style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.13);
                  padding:9px 16px;border-radius:999px;font-size:22px;font-weight:600;line-height:1;">
       <svg viewBox="0 0 24 24" style="width:20px;height:20px;" fill="#fbb724"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>

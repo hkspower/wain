@@ -49,6 +49,28 @@ void main() {
     );
   });
 
+  test('Android\'s icon is the drawing itself, not a picture of it', () {
+    final icon = read('$res/mipmap-anydpi-v26/launcher_icon.xml');
+    for (final layer in ['foreground', 'monochrome']) {
+      expect(
+        icon,
+        contains('<$layer android:drawable="@drawable/ic_launcher_$layer"'),
+      );
+      expect(read('$res/drawable/ic_launcher_$layer.xml'), contains('<vector'));
+      // A picture of the same name in a density folder would win over it.
+      for (final d in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+        expect(
+          File('$res/drawable-$d/ic_launcher_$layer.png').existsSync(),
+          isFalse,
+        );
+      }
+    }
+    expect(
+      read('$res/values/colors.xml'),
+      contains('ic_launcher_background">#D01227<'),
+    );
+  });
+
   test('the orientation lock survived the generator', () {
     // flutter_native_splash rewrites the manifest and dropped
     // screenOrientation the first time it ran; the manifest was restored.

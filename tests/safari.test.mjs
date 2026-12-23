@@ -481,7 +481,9 @@ if (existsSync(join(OUT, "index.html"))) {
      fresh page on an iPhone said nothing, and «اسمعها» read «وقّف الصوت»
      over the silence (8 October). The engine here is a stand-in that keeps
      WebKit's rule — a trusted input event, and the task it runs in, is a tap
-     — and the page is told it is Apple's, since the fix is for Apple only. */
+     — and the page is told it is Apple's, since the fix is for Apple only.
+     Her recordings are kept out of these two: they are about the device's
+     voice, which is what an answer falls back to. */
   {
     const engine = ({ ever }) => {
       Object.defineProperty(Navigator.prototype, "vendor", { configurable: true, get: () => "Apple Computer, Inc." });
@@ -515,6 +517,7 @@ if (existsSync(join(OUT, "index.html"))) {
 
     let ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: IPHONE, locale: "ar-KW" });
     await ctx.addInitScript(engine, { ever: true });
+    await ctx.route("**/voice/**", (r) => r.fulfill({ status: 404, body: "" }));
     let page = await ctx.newPage();
     await page.goto(base + "/search/", { waitUntil: "networkidle" });
     await page.locator('input[type="search"]').first().click({ timeout: 6000 }).catch(() => {});
@@ -531,6 +534,7 @@ if (existsSync(join(OUT, "index.html"))) {
 
     ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: IPHONE, locale: "ar-KW" });
     await ctx.addInitScript(engine, { ever: false });
+    await ctx.route("**/voice/**", (r) => r.fulfill({ status: 404, body: "" }));
     page = await ctx.newPage();
     await page.goto(base + "/search/?q=" + encodeURIComponent("قهوة"), { waitUntil: "networkidle" });
     const button = page.locator("button[aria-pressed]", { hasText: /اسمعها|وقّف الصوت/ }).first();
@@ -541,6 +545,54 @@ if (existsSync(join(OUT, "index.html"))) {
     ok(`the engine was asked and took nothing, so the check means something (${tried})`, tried > 0);
     ok(`and «اسمعها» comes back rather than sticking on «وقّف الصوت» (aria-pressed ${pressed})`, pressed === "false");
     await ctx.close();
+
+    /* Her recordings, on the same iPhone. An <audio> element there plays only
+       once its own play() has run inside a tap, and voice.ts waits for the
+       list of files before it plays, by which time the tap is over: «اسمعها»
+       on a fresh page said nothing until it was pressed a second time, and an
+       answer read out after a search never came at all (22 December). */
+    const element = () => {
+      let gesture = false;
+      for (const t of ["pointerdown", "pointerup", "click", "keydown", "keyup", "touchend"])
+        window.addEventListener(t, (e) => {
+          if (!e.isTrusted) return;
+          gesture = true;
+          setTimeout(() => { gesture = false; }, 0);
+        }, true);
+      window.__clips = [];
+      window.__refused = [];
+      const allowed = new WeakSet();
+      HTMLMediaElement.prototype.play = function () {
+        const file = (this.src || "").split("/").pop();
+        if (gesture) allowed.add(this);
+        if (!allowed.has(this)) {
+          window.__refused.push(file);
+          return Promise.reject(new DOMException("a tap is needed", "NotAllowedError"));
+        }
+        if (/\.mp3$/.test(file)) window.__clips.push(file);
+        setTimeout(() => this.onended?.(new Event("ended")), 30);
+        return Promise.resolve();
+      };
+    };
+    for (const [how, on] of [["«اسمعها» says it on the first press", false], ["with the voice on, the answer after a search is said", true]]) {
+      ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: IPHONE, locale: "ar-KW" });
+      await ctx.addInitScript(engine, { ever: true });
+      await ctx.addInitScript(element);
+      if (!on) await ctx.addInitScript(() => localStorage.setItem("wain-voice-enabled", "0"));
+      page = await ctx.newPage();
+      await page.goto(base + "/search/" + (on ? "" : "?q=" + encodeURIComponent("قهوة")), { waitUntil: "networkidle" });
+      if (on) {
+        await page.locator('input[type="search"]').first().tap({ timeout: 6000 }).catch(() => {});
+        await page.keyboard.type("قهوة");
+      } else {
+        await page.locator("button[aria-pressed]", { hasText: /اسمعها/ }).first().tap({ timeout: 6000 }).catch(() => {});
+      }
+      await page.waitForFunction(() => window.__clips.length > 0 || window.__refused.length > 0, null, { timeout: 6000 }).catch(() => {});
+      const said = await page.evaluate(() => ({ clips: window.__clips, refused: window.__refused }));
+      ok(`her recordings on an iPhone: ${how} (${said.clips[0] ?? "nothing"}, ${said.refused.length} refused)`,
+        said.clips.length > 0 && said.refused.length === 0);
+      await ctx.close();
+    }
   }
 
   /* «أضفها للتقويم» where a download cannot reach a calendar. An iPhone's
@@ -606,6 +658,14 @@ if (existsSync(join(OUT, "index.html"))) {
     ok("the worker is in control of the page, so the check means something", controlled);
     ok(`a second read of the back end is a fresh one (${reads.a}, then ${reads.b})`, reads.b > reads.a);
     ok(`nothing from /api/ is kept in Cache Storage (${reads.kept.join(", ") || "none"})`, reads.kept.length === 0);
+    // Safari will not play a recording a worker hands it whole: an <audio>
+    // asks in ranges, and only the browser's own answer keeps to them.
+    const seen = [];
+    page.on("response", (r) => { if (r.url().includes("/voice/")) seen.push([r.status(), r.fromServiceWorker()]); });
+    await page.evaluate(() => fetch("/voice/shouq/hello.mp3").then((r) => r.arrayBuffer()).catch(() => {}));
+    await page.waitForTimeout(300);
+    ok(`her recordings come straight from the site, not through the worker (${JSON.stringify(seen)})`,
+      seen.length > 0 && seen.every(([status, worker]) => status === 200 && !worker));
     await ctx.close();
   }
   await browser.close();

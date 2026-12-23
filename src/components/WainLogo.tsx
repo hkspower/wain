@@ -1,48 +1,36 @@
 /**
- * The Wain mark: a stylised Kuwait silhouette with a pin planted at Kuwait
- * City, the pin's head carrying the ؟ of «وين؟». Master artwork lives in
- * brand-source/wain-logo.svg — keep the two in sync. It lives there rather
- * than in public/ because nothing fetches it: this component IS the rendered
- * logo, and the file is the master it is drawn from. In public/ it shipped to
- * every visitor and was downloaded by none of them.
+ * The Wain logo: the word «وين», whose و is a map pin. The owner's own, handed
+ * over on 22 December as a full set; the masters are in brand-source/logo/ and
+ * the two shapes below are theirs, letter for letter. Nothing fetches those
+ * files: this component IS the logo a page draws.
+ *
+ * `tone` is the ground it stands on: his red on light, his lighter red on dark
+ * (#d01227 sinks into black), and all white on the red itself or on a picture.
+ * His rules: never under 56px wide, and the width of the pin's eye kept clear on
+ * every side. Below that size it is the pin alone (WainPin).
  */
-export default function WainLogo({ className = "size-9" }: { className?: string }) {
+const LETTERS =
+  "M532 -232L612 -232A12 12 0 0 1 624 -220L624 -104A104 104 0 0 1 520 0L390.15 0A26 26 0 0 0 364.63 21.05A184 184 0 0 1 184 170A184 184 0 0 1 0 -14L0 -128A12 12 0 0 1 12 -140L92 -140A12 12 0 0 1 104 -128L104 -14A80 80 0 0 0 184 66A80 80 0 0 0 264 -14L264 -18A86 86 0 0 1 350 -104L494 -104A26 26 0 0 0 520 -130L520 -220A12 12 0 0 1 532 -232ZM128 -208A56 56 0 1 1 240 -208A56 56 0 1 1 128 -208ZM388 94A49 49 0 1 1 486 94A49 49 0 1 1 388 94ZM502 94A49 49 0 1 1 600 94A49 49 0 1 1 502 94Z";
+const PIN =
+  "M303.63 141.4C310.89 245.29 211.31 355.66 53.6 441.95A12 12 0 0 1 36.35 427.95C60.35 348.72 60.5 279.42 35.56 249.7A152 152 0 1 1 303.63 141.4ZM95 152A57 57 0 1 0 209 152A57 57 0 1 0 95 152Z";
+const INK = { light: "#14120f", dark: "#ffffff", white: "#ffffff" } as const;
+const RED = { light: "#d01227", dark: "#e8192f", white: "#ffffff" } as const;
+type Tone = keyof typeof RED;
+
+export default function WainLogo({ className = "h-8 w-auto", tone = "light" }: { className?: string; tone?: Tone }) {
   return (
-    <svg viewBox="14 8 84 92" className={className} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="wl-sea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#57b0e3" />
-          <stop offset="1" stopColor="#2277b4" />
-        </linearGradient>
-        <linearGradient id="wl-coral" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ef4d43" />
-          <stop offset="1" stopColor="#b9241b" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M 31 24 Q 27.4 24.4 27.2 28 L 25.2 78 Q 25 82 28.8 82.8 L 70 90.5 Q 74 91.2 75.8 87.6 L 84.6 70 Q 86 66.8 84.6 63.6 L 79.6 53.4 Q 78 50 74.2 50.6 L 66.5 51.7 Q 61 52.5 61 47.8 Q 61 43.4 66.5 43 L 72.8 42.6 Q 76.6 42.3 77.6 38.6 L 79.6 31.4 Q 80.4 28.6 83 27.2 L 86.4 25.4 Q 89.6 23.6 88.2 20.4 Q 86.9 17.4 83.6 18 L 74.4 19.6 Q 72.4 20 70.4 20.2 L 31 24 Z"
-        fill="url(#wl-sea)"
-        stroke="#ffffff"
-        strokeWidth="3.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M 58 54.5 C 50.5 44 45.5 38.5 45.5 30 C 45.5 22 51 16.5 58 16.5 C 65 16.5 70.5 22 70.5 30 C 70.5 38.5 65.5 44 58 54.5 Z"
-        fill="url(#wl-coral)"
-        stroke="#ffffff"
-        strokeWidth="3.5"
-        strokeLinejoin="round"
-      />
-      <g
-        transform="translate(58 28) scale(-1 1)"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="3"
-        strokeLinecap="round"
-      >
-        <path d="M -4.4 -4.2 A 4.9 4.9 0 1 1 0 1.9 L 0 3.6" />
-      </g>
-      <circle cx="58" cy="36.8" r="2" fill="#ffffff" />
+    <svg viewBox="0 -270 974 443.4" className={className} aria-hidden="true" focusable="false">
+      <path d={LETTERS} fill={INK[tone]} />
+      <path d={PIN} transform="translate(670 -270)" fill={RED[tone]} fillRule="evenodd" />
+    </svg>
+  );
+}
+
+/** The pin alone, for a space too small for the word. */
+export function WainPin({ className = "h-8 w-auto", tone = "light" }: { className?: string; tone?: Tone }) {
+  return (
+    <svg viewBox="0 0 304 443.4" className={className} aria-hidden="true" focusable="false">
+      <path d={PIN} fill={RED[tone]} fillRule="evenodd" />
     </svg>
   );
 }

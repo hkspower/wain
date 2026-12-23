@@ -6,9 +6,9 @@
 export const HOME_HERO = {
   width: 1080,
   height: 1920,
-  avif: "/home/hero-7f6c3666ee-720.avif 720w, /home/hero-7f6c3666ee-1080.avif 1080w",
-  webp: "/home/hero-7f6c3666ee-720.webp 720w, /home/hero-7f6c3666ee-1080.webp 1080w",
-  src: "/home/hero-7f6c3666ee-1080.webp",
+  avif: "/home/hero-aff7ea36d1-720.avif 720w, /home/hero-aff7ea36d1-1080.avif 1080w",
+  webp: "/home/hero-aff7ea36d1-720.webp 720w, /home/hero-aff7ea36d1-1080.webp 1080w",
+  src: "/home/hero-aff7ea36d1-1080.webp",
   /** The sun disc, in % of the picture's width (x, r) and height (y). */
   sun: { x: 50, y: 52.292, r: 26.389 },
   /** Where the label may sit, in % of the picture's width and height. */

@@ -46,7 +46,6 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   vector_graphics: ^1.2.3
-  flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.8
 
 flutter:
@@ -71,28 +70,17 @@ flutter:
     - assets/img/
     - assets/img/landmarks/
 
-# The app icon is the site's own mark (ios-config/app-icon-1024.png, rendered by
-# `npm run icon:app`); the adaptive foreground is the site's maskable PNG. Both
-# have the same cream ground, so the adaptive layer is seamless. iOS rejects an
-# icon with transparency at upload, hence remove_alpha_ios.
-flutter_launcher_icons:
-  android: "launcher_icon"
-  ios: true
-  image_path: "assets/img/app-icon-1024.png"
-  remove_alpha_ios: true
-  adaptive_icon_background: "#fdfaf3"
-  adaptive_icon_foreground: "assets/img/app-icon-maskable-512.png"
-  web:
-    generate: true
-    image_path: "assets/img/app-icon-1024.png"
-    background_color: "#fdfaf3"
-    theme_color: "#2277b4"
+# The app icon is the owner's own files, and no tool draws it: Android has his
+# vector (android/app/src/main/res/drawable/ic_launcher_foreground.xml and the
+# one-colour one beside it) and iOS one 1024 with its dark and tinted twins
+# (`npm run icon:app`). flutter_launcher_icons is gone on purpose: run again, it
+# writes the vector over with blurred pictures cut from a 1024.
 
-# The launch screen: the mark on the app's own sand, light AND dark, so there
-# is no flash of white (iOS template) or black (Android's night theme) before
-# the first frame. The image is rendered from the logo by
-# `npm run icon:app` (scripts/gen-app-icon.mjs). Regenerate the native files
-# with `dart run flutter_native_splash:create` after changing either.
+# The launch screen: the logo's pin on the app's own sand, light AND dark, so
+# there is no flash of white (iOS template) or black (Android's night theme)
+# before the first frame. `npm run icon:app` draws the pin at every size the
+# phones ask for; `dart run flutter_native_splash:create` is needed only to
+# change the ground, and it drops the portrait lock on the way.
 flutter_native_splash:
   color: "#fdfaf3"
   image: assets/img/splash-mark.png

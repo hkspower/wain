@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Source for public/og.jpg and brand-source/kuwait-mix.png: the one image
-     mixing Kuwait's famous places with the flag, in the site's line-art
-     style. To re-render: copy this file into out/, serve out/, screenshot
-     the <svg> at 1200x630 (deviceScaleFactor 2). The stylesheet href is the
-     built CSS bundle - update its hash after a rebuild. -->
+<!-- Source for public/brand/kuwait-mix.png: the one picture mixing Kuwait's
+     famous places with the flag, in the site's line art. To render it again:
+     open this file from disk and picture the <svg> at 1200x630, scale 2.
+     (public/og.jpg came from here too until 22 December; it is the owner's own
+     picture now.) -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="/_next/static/css/e6da604c4e3b2629.css">
 <style>
+  @font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;src:url(../flutter_app/assets/fonts/IBMPlexSansArabic-Bold.ttf)}
   html,body{margin:0;padding:0}
   body{width:1200px;height:630px;overflow:hidden;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
   svg{display:block}
@@ -34,9 +34,12 @@
   <circle cx="400" cy="74" r="42" fill="#fccb4d" opacity="0.55"/>
   <circle cx="400" cy="74" r="58" fill="#fccb4d" opacity="0.18"/>
 
-  <!-- وين؟ wordmark + tagline (RTL start = right) -->
-  <text x="1140" y="102" text-anchor="start" font-size="64" font-weight="700" fill="#14120f">وين<tspan fill="#dc2f25">؟</tspan></text>
-  <text x="1140" y="158" text-anchor="start" font-size="30" font-weight="700" fill="#dc2f25">وين الطلعة اليوم؟</text>
+  <!-- the logo + tagline (RTL start = right) -->
+  <g transform="translate(990 79.58) scale(0.15400)">
+    <path d="M532 -232L612 -232A12 12 0 0 1 624 -220L624 -104A104 104 0 0 1 520 0L390.15 0A26 26 0 0 0 364.63 21.05A184 184 0 0 1 184 170A184 184 0 0 1 0 -14L0 -128A12 12 0 0 1 12 -140L92 -140A12 12 0 0 1 104 -128L104 -14A80 80 0 0 0 184 66A80 80 0 0 0 264 -14L264 -18A86 86 0 0 1 350 -104L494 -104A26 26 0 0 0 520 -130L520 -220A12 12 0 0 1 532 -232ZM128 -208A56 56 0 1 1 240 -208A56 56 0 1 1 128 -208ZM388 94A49 49 0 1 1 486 94A49 49 0 1 1 388 94ZM502 94A49 49 0 1 1 600 94A49 49 0 1 1 502 94Z" fill="#14120f"/>
+    <path d="M303.63 141.4C310.89 245.29 211.31 355.66 53.6 441.95A12 12 0 0 1 36.35 427.95C60.35 348.72 60.5 279.42 35.56 249.7A152 152 0 1 1 303.63 141.4ZM95 152A57 57 0 1 0 209 152A57 57 0 1 0 95 152Z" transform="translate(670 -270)" fill="#d01227" fill-rule="evenodd"/>
+  </g>
+  <text x="1140" y="158" text-anchor="start" font-size="30" font-weight="700" fill="#d01227">وين الطلعة اليوم؟</text>
 
   <!-- Kuwaiti flag: pole on the right of the flag, flying leftward (RTL) -->
   <g>

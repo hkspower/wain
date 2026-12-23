@@ -39,7 +39,8 @@ be served to the public:
 **is** the rendered logo and nothing ever fetched the file. That is the
 definition of a design source, and `brand-source/README.md` already said design
 sources live outside `public/` — it just listed this one as an exception to its
-own rule.
+own rule. (That was the logo until 22 December; it is in
+`brand-source/previous-logo/` now, and the master is `brand-source/logo/`.)
 
 `og/README.md` documented how the cards are generated. Useful, but it was being
 published at `wainkw.com/og/README.md`.

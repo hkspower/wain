@@ -10,6 +10,9 @@ anything changes — so the artboards are what to edit, never the seeded page.
 
 ## wain-identity
 
+**The identity until 22 December.** The logo is the owner's own set now, in
+`brand-source/logo/`; this is the record of the mark before it.
+
 The brand identity system: the mark, the وين؟ wordmark, the three lockups, the
 app icon and its maskable safe area, the favicon step-down, colour variants,
 clear space and misuse.

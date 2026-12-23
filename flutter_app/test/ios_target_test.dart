@@ -99,7 +99,10 @@ void _uploadReadiness() {
     // ends the app on first use without this key, the same way it did for a
     // missing microphone string.
     expect(value('NSSpeechRecognitionUsageDescription'), isNotEmpty);
-    expect(value('NSSpeechRecognitionUsageDescription'), isNot(contains('شوق')));
+    expect(
+      value('NSSpeechRecognitionUsageDescription'),
+      isNot(contains('شوق')),
+    );
   });
 
   // flutter_webrtc, under livekit under elevenlabs_agents, calls
@@ -118,12 +121,24 @@ void _uploadReadiness() {
     );
   });
 
-  test('the store icon has no alpha channel (refused at upload)', () {
-    final png = File(
-      'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png',
-    ).readAsBytesSync();
-    // IHDR colour type at byte 25: 2 = RGB, 6 = RGBA.
-    expect(png[25], 2);
+  // One 1024 for each way an iPhone can show icons; Xcode cuts the rest.
+  test('the icon is there in light, dark and tinted, with no alpha', () {
+    const set = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+    final contents = File('$set/Contents.json').readAsStringSync();
+    final files = RegExp(r'"filename": "([^"]+)"')
+        .allMatches(contents)
+        .map((m) => m.group(1)!)
+        .toList();
+    expect(files, hasLength(3));
+    expect(contents, contains('"value": "dark"'));
+    expect(contents, contains('"value": "tinted"'));
+    for (final f in files) {
+      final png = File('$set/$f').readAsBytesSync();
+      final side = png.buffer.asByteData();
+      expect([side.getUint32(16), side.getUint32(20)], [1024, 1024], reason: f);
+      // IHDR colour type at byte 25: 2 = RGB, 6 = RGBA, refused at upload.
+      expect(png[25], 2, reason: f);
+    }
   });
 
   test('the bundle id is the one the App Store record is made for', () {
