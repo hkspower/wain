@@ -226,22 +226,21 @@ export function lineSale(line, catalogue) {
 // THE ROWS KEEP THEIR PLACES WHILE AN ANSWER IS ON ITS WAY. A summary's rows come and go with the answer (a discount,
 // "You save", the free-delivery line), and between a tap on "+" and the new answer there is none. Without this the rows
 // closed up and opened again a quarter of a second later, and the checkout button moved under the thumb.
-// What is kept is the SHAPE of the last answer that was drawn: which rows there were and what they are called. Never a
-// figure: every amount in a kept row is a place holder until the new answer fills it.
+// What is kept is the SHAPE of the last answer that was drawn: how many discount rows it had, whether "You save" had a
+// row, whether the bag was short of free delivery. Never a word and never a figure: a kept row is a place holder from
+// end to end until the new answer fills it (a discount's name, "Over 40 KWD: 5 KWD off", is a claim about the last bag
+// as much as its amount is).
 //
 // The shape of the last bag that was priced is also remembered (beside the bag itself, in this browser), so the same bag
 // opened again (the bag page, then the checkout; a reload; the way back from a product; tomorrow) is drawn with its rows
 // already in place and nothing moves when the answer lands. A bag that has not been priced before has no shape yet: its
 // rows arrive with the answer.
 const ROWS_KEY = 'sporta_sum_rows'
+const MOST_ROWS = 6
 const cleanRows = (r) => {
-  if (!r || typeof r !== 'object' || !Array.isArray(r.applied)) return null
-  const word = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 120) : '')
-  return {
-    applied: r.applied.slice(0, 6).filter((a) => a && typeof a === 'object').map((a) => ({ label: word(a.label), code: word(a.code) || null })),
-    saved: r.saved === true,
-    short: r.short === true,
-  }
+  if (!r || typeof r !== 'object') return null
+  const n = Number(r.applied)
+  return { applied: Number.isInteger(n) && n > 0 ? Math.min(n, MOST_ROWS) : 0, saved: r.saved === true, short: r.short === true }
 }
 function recallRows(ask) {
   try {
@@ -256,7 +255,7 @@ export function useHeldRows(items, quote, saved, free) {
   // The saving is known a moment after the answer (it needs the shop's list too): until then the row's last state stands.
   if (quote) {
     held.current = {
-      applied: (quote.applied ?? []).map((a) => ({ label: a.label, code: a.code ?? null })),
+      applied: Math.min((quote.applied ?? []).length, MOST_ROWS),
       saved: saved === undefined ? !!held.current?.saved : saved > 0,
       // Was the bag short of free delivery? (The checkout draws the line only then.)
       short: !free ? false : free.pending ? !!held.current?.short : !free.reached,
@@ -268,6 +267,6 @@ export function useHeldRows(items, quote, saved, free) {
     try { localStorage.setItem(ROWS_KEY, JSON.stringify({ ask, rows: shape })) } catch { /* private mode: not remembered */ }
     // `shape` is rebuilt on every render; what it says is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ask, quote, shape?.saved, shape?.short])
+  }, [ask, quote, shape?.applied, shape?.saved, shape?.short])
   return shape
 }

@@ -8,8 +8,8 @@ import FreeDelivery from './FreeDelivery'
 // EVERY FIGURE HERE IS THE SERVER'S, OR IT IS NOT A FIGURE. The three states of an answer (lib/useBagQuote.js):
 //   `quote` is an object   the server's answer for the bag on the screen: its figures are drawn
 //   `waiting`              the question is on its way: every amount is a place holder (<Wait/>). The rows of the last
-//                          answer keep their places (`held`: their names, never their amounts), so nothing moves under a
-//                          thumb between a tap on "+" and the new answer.
+//                          answer keep their places (`held`: how many there were, never their names or amounts), so
+//                          nothing moves under a thumb between a tap on "+" and the new answer.
 //   neither                the server could not answer: no discount and no saving is claimed, the subtotal is the lines'
 //                          own sum under its own name, and delivery says `unknown` (the caller's words).
 // A total that was worked out for another bag is never drawn here: the caller hands in `quote` only while it is the
@@ -27,7 +27,9 @@ export default function SumRows({
 }) {
   const { t, lang } = useLang()
   const at = (name) => ({ [`data-${mark}-${name}`]: '' })
-  const applied = quote ? (quote.applied ?? []) : waiting ? (held?.applied ?? []) : []
+  const applied = quote ? (quote.applied ?? []) : []
+  // While the answer is on its way: as many rows as the last answer had discounts, each a place holder from end to end.
+  const kept = !quote && waiting ? (held?.applied ?? 0) : 0
   // What is saved is known a moment after the answer (lib/useBagQuote.js: it needs the shop's list too). Until then a
   // row that was there keeps its place and waits; it is not drawn early with a smaller figure.
   const savedKnown = !!quote && saved !== undefined
@@ -48,7 +50,13 @@ export default function SumRows({
       {discounts && applied.map((a, n) => (
         <div key={n} className={`sale-save flex justify-between gap-3 font-semibold ${rowClassName}`} {...at('discount')}>
           <dt className="min-w-0 break-words">{a.code ? t.promo.code.replace('{code}', a.code) : a.label}</dt>
-          <dd className="amount tabular-nums">{quote ? formatKWD(-a.amount, lang) : <Wait w="4rem" />}</dd>
+          <dd className="amount tabular-nums">{formatKWD(-a.amount, lang)}</dd>
+        </div>
+      ))}
+      {discounts && Array.from({ length: kept }, (_, n) => (
+        <div key={`kept-${n}`} className={`flex justify-between gap-3 ${rowClassName}`} {...at('discount')}>
+          <dt className="min-w-0 flex-1"><Wait w="60%" /></dt>
+          <dd className="amount tabular-nums"><Wait w="4rem" /></dd>
         </div>
       ))}
       {/* DELIVERY ALWAYS HAS A ROW. A free delivery used to remove it, the one moment it had something good to say. */}
