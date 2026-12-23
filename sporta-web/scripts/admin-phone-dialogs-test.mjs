@@ -53,19 +53,31 @@ async function openAdmin({ theme = 'light', width = 390 } = {}) {
   return { ctx, page }
 }
 
-// Five screens are on the phone tab bar; the rest live behind Menu.
+// Four screens are on the phone tab bar; the rest live behind Menu (the drawer, which is the desktop's sidebar).
+//
+// A SCREEN IS OPENED BY ITS ID, NOT BY ITS WORDS (ADMIN UX 1223, 2026-12-23). The menu item was found by its label
+// (`^Orders$`). An item now carries an icon and, when something is waiting, a count ("Orders 3"), so on a rig that has
+// orders to pack the Orders screen was never opened: the dark-card check below then failed for want of a card, and the
+// check after it did not run at all. data-tab is the sidebar and the drawer, data-mtab the phone's bottom bar.
+const SCREEN_ID = { Overview: 'overview', Orders: 'orders', Catalogue: 'catalog', Inventory: 'stock', Brands: 'brands', Slides: 'slides', Promotions: 'promos', Discounts: 'discounts', Settings: 'settings' }
 async function openScreen(page, name) {
-  const re = new RegExp(`^${name}$`)
-  for (const v of await page.locator('button', { hasText: re }).all()) {
-    if (await v.isVisible()) { await v.click(); await page.waitForTimeout(1100); return true }
+  const id = SCREEN_ID[name]
+  if (!id) throw new Error(`this suite does not know a screen called ${name}`)
+  try {
+    const side = page.locator(`.admin-sidebar [data-tab="${id}"]`)
+    const bar = page.locator(`.m-tabbar [data-mtab="${id}"]`)
+    if (await side.isVisible()) await side.click()
+    else if (await bar.isVisible()) await bar.click()
+    else {
+      await page.locator('.m-tabbar [data-mtab="more"]').click({ timeout: 5000 })
+      await side.click({ timeout: 5000 })
+    }
+    await page.waitForFunction((want) => (new URLSearchParams(location.search).get('tab') ?? 'overview') === want, id, { timeout: 10000 })
+    await page.waitForTimeout(1200)
+    return true
+  } catch {
+    return false // every caller says FAIL for a screen that did not open (or, in a mutant, reads it as "not noticed")
   }
-  const menu = page.locator('.m-tabbar__item').filter({ hasText: /Menu/i }).first()
-  if (!(await menu.count())) return false
-  await menu.click(); await page.waitForTimeout(700)
-  for (const v of await page.locator('button', { hasText: re }).all()) {
-    if (await v.isVisible()) { await v.click(); await page.waitForTimeout(1300); return true }
-  }
-  return false
 }
 
 // Is each of a dialog's own buttons the thing a finger would actually hit?
@@ -250,9 +262,16 @@ section('each brand card has exactly one Remove')
 
 // ---------------------------------------------------- 4. mutations
 section('mutation checks: with each rule cut, its own check goes red')
+// A mutant counts only when the thing it breaks was really on screen: a screen that did not open, or a dialog that did
+// not appear, is "not noticed" (it used to read as noticed, which is how three of these passed on 2026-12-23 while
+// the Orders screen behind them had never opened).
 async function mutant(name, { theme = 'light', width = 390, screen, opener, patch, probe }) {
   const { ctx, page } = await openAdmin({ theme, width })
-  if (screen) await openScreen(page, screen)
+  if (screen && !(await openScreen(page, screen))) {
+    is(false, `MUTANT ${name}: the check notices`, `the ${screen} screen did not open, so nothing was measured`)
+    await ctx.close()
+    return
+  }
   await page.evaluate(patch)
   await page.waitForTimeout(200)
   if (opener) {
@@ -281,7 +300,7 @@ await mutant('the screen fade keeps its `both` fill mode (the stacking-context t
         return !!hit && (b === hit || b.contains(hit))
       })
     })
-    return !hits || hits.some((own) => !own)
+    return !!hits && hits.length > 0 && hits.some((own) => !own)
   },
 })
 
@@ -294,9 +313,9 @@ await mutant('the dialog drops back to the tab bar\'s own z-index', {
   },
   probe: async (page) => page.evaluate(() => {
     const dlg = document.querySelector('[role="dialog"]') || document.querySelector('.fixed.inset-0 form')
-    if (!dlg) return true
+    if (!dlg) return false // no dialog: nothing was measured
     const save = [...dlg.querySelectorAll('button')].find((b) => /save/i.test(b.textContent || ''))
-    if (!save) return true
+    if (!save) return false
     const r = save.getBoundingClientRect()
     const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - Math.min(8, r.height / 2))
     return !hit || !(save === hit || save.contains(hit))
@@ -316,7 +335,7 @@ await mutant('the dark tokens go back to their light values', {
   },
   probe: async (page) => {
     const c = await contrastOf(page, '.m-row', '.m-row__title')
-    return !c || c.ratio < 4.5
+    return !!c && c.ratio < 4.5
   },
 })
 
