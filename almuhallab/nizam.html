@@ -354,11 +354,15 @@
     @media (max-width: 640px) {
       .tab:not(#tab-xbrl, #tab-social) > .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     }
-    /* the total stands beside the records that make it, and stays in sight as they go by */
+    /* on a wide screen the total, and what it feeds in the filing, stand beside the records that make it */
     .money, #pos-lists { display: grid; gap: 12px; }
+    #backup { margin-top: 12px; }
     @media (min-width: 1001px) {
-      .money { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-      .money > :first-child { position: sticky; top: 168px; }
+      .money { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: start; }
+      .money > :nth-child(2) { grid-area: 1 / 2 / 3; }
+      #backup { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; align-items: center; }
+      #backup h3 { margin-bottom: 4px; }
+      #backup .row { grid-area: 1 / 2 / 3; margin: 0; }
     }
     /* a list says under its name what it comes to */
     .rows .note { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); }
@@ -500,8 +504,10 @@
     .order .todo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .order .who b { display: block; font-size: var(--t-lead); }
     .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
-    .order .who > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-size: var(--t-small); color: var(--muted); }
-    .order .who .ic { --s: 17; }
+    .order .who > span { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: var(--t-small); color: var(--muted); }
+    /* a fact keeps its icon: a long address wraps under itself, not away from its pin */
+    .order .fact { display: flex; gap: 6px; }
+    .order .fact .ic { --s: 17; height: 1.6em; }      /* as tall as its first line */
     .order .amount { font-size: var(--t-lead); font-weight: 800; }
     /* social centre: a card that carries a block of copyable text. Only a
        handle or a path is set LTR-isolated — Arabic copy keeps the page's own
@@ -527,7 +533,6 @@
     /* cards side by side where there is room for two or three, one under another where not */
     .deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; margin-top: 20px; }
     /* the link between modules, stated rather than implied: what it is, where it goes, how much */
-    .deck.pair { margin-top: 12px; }
     .flow { padding: var(--in); }
     .flow h3 { margin: 0 0 12px; font-size: var(--t-name); }
     .flow .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rule); }
@@ -592,7 +597,6 @@
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4.23 14.96A8.7 8.7 0 1 1 9.04 19.77L3.6 20.4Z"/><path fill="currentColor" stroke-width="0.87" d="M16.63 13.6L15.65 14.59C13.43 15.82 8.18 10.57 9.41 8.35L10.4 7.37L12.04 9.01L11.22 10C11.58 11.1 12.9 12.42 14 12.78L14.99 11.96Z"/></symbol>
     <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.25" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"/></symbol>
-    <symbol id="i-handset" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.68" d="M20.15 15.88L18.25 17.79C13.98 20.16 3.84 10.02 6.21 5.75L8.12 3.85L11.28 7.01L9.7 8.92C10.41 11.05 12.95 13.59 15.08 14.3L16.99 12.72Z"/></symbol>
     <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><circle cx="17" cy="17" r="3.5"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M12 17.5h8"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
@@ -609,7 +613,6 @@
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66L20.2 8.8"/><path d="M20.2 4v4.8h-4.8"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4l5.1 5.1"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12C4.7 7.8 8 5.7 12 5.7s7.3 2.1 9.5 6.3c-2.2 4.2-5.5 6.3-9.5 6.3S4.7 16.2 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5c4.6-4.5 7-8.3 7-11.5a7 7 0 1 0-14 0c0 3.2 2.4 7 7 11.5Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12a1 1 0 0 1 1 .9l.9 10.4a2 2 0 0 1-2 2.2H6.1a2 2 0 0 1-2-2.2L5 8.9A1 1 0 0 1 6 8Z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/></symbol>
     <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.1 5.85A2.2 2.2 0 0 1 13.9 5.85L20.47 17.09A2.2 2.2 0 0 1 18.57 20.4L5.43 20.4A2.2 2.2 0 0 1 3.53 17.09Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r="1.25" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2.5h-6A2.5 2.5 0 0 0 5 5v14a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 19V8Z"/><path d="M13.5 2.5V8H19"/><path d="M9 13h6"/><path d="M9 17h6"/></symbol>
@@ -674,13 +677,11 @@
           </div>
           <div id="pos-lists"></div>
         </div>
-      </div>
-
-      <div class="deck pair">
-      <div class="flow" id="flow">
-        <h3>ما ينتقل إلى الميزانية</h3>
-        <div id="flow-lines"></div>
-        <p class="note">يكفي أن تضغط «املأ من سجلاتي» في الميزانية، وتعدّل ما تشاء بعدها.</p>
+        <div class="flow" id="flow">
+          <h3>ما ينتقل إلى الميزانية</h3>
+          <div id="flow-lines"></div>
+          <p class="note">يكفي أن تضغط «املأ من سجلاتي» في الميزانية، وتعدّل ما تشاء بعدها.</p>
+        </div>
       </div>
 
       <div class="flow" id="backup">
@@ -692,7 +693,6 @@
           <button class="btn" type="button" id="backup-load"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> استعادة نسخة</button>
           <input type="file" id="backup-file" accept="application/json,.json" aria-label="ملف النسخة الاحتياطية" hidden />
         </div>
-      </div>
       </div>
     </section>
 
@@ -1630,6 +1630,7 @@
       }).join("");
 
     var list = all.filter(function (o) { return delFilter < 0 || o.status === delFilter; });
+    var fact = function (icon, words) { return words ? '<span class="fact">' + ic(icon) + "<span>" + words + "</span></span>" : ""; };
     el("del-orders").innerHTML = list.slice().reverse().map(function (o) {
       var idx = all.findIndex(function (x) { return x.id === o.id; });
       var adv = o.status < DELIVERED
@@ -1638,9 +1639,8 @@
         ? '<button class="btn sm danger" data-cancel="' + idx + '">إلغاء</button>' : "";
       return '<div class="order"><div class="who"><b>' + esc(o.customer) +
         ' <small>' + esc(o.id) + "</small></b>" +
-        "<span>" + ic("handset") + '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a> · " + ic("pin") + esc(o.address) + "</span>" +
-        (o.items || o.courier ? "<span>" + (o.items ? ic("bag") + esc(o.items) : "") + (o.items && o.courier ? " · " : "") +
-          (o.courier ? ic("delivery") + esc(o.courier) : "") + "</span>" : "") + "</div>" +
+        "<span>" + fact("handset", '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") + fact("pin", esc(o.address)) + "</span>" +
+        (o.items || o.courier ? "<span>" + fact("bag", esc(o.items)) + fact("delivery", esc(o.courier)) + "</span>" : "") + "</div>" +
         '<div class="amount">' + kwd(o.amount) + "</div>" + (o.status > DELIVERED ? '<span class="status off">' + STATUSES[o.status] + "</span>" : '<div class="at">' + STATUSES[o.status] + seg(o.status) + "</div>") + (adv ? '<div class="todo">' + adv + can + assign(o, cs) + "</div>" : "") + "</div>";
     }).join("");
     el("del-empty").style.display = list.length ? "none" : "block";

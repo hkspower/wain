@@ -585,6 +585,10 @@ def seo_checks():
                          "--check"], capture_output=True, text=True)
     check(S, "the page's icons are the ones design/icons.py draws",
           ic.returncode == 0, (ic.stdout + ic.stderr).strip()[:160])
+    pk = subprocess.run([sys.executable, str(ROOT.parent / "design" / "icon_pack.py"),
+                         "--check"], capture_output=True, text=True)
+    check(S, "the icon pack is what the drawings say, and its sheet names every icon",
+          pk.returncode == 0, (pk.stdout + pk.stderr).strip()[-160:])
 
     # a services company that declares no services leaves search engines guessing
     graph_all = json.loads(ld.group(1))["@graph"] if ld else []
@@ -2877,9 +2881,9 @@ def alignment_checks(br):
     lines["fifths"] = p.evaluate(EDGE, [[".svc:nth-child(2)", "right"], [".drops", "right"], [".fmap", "right"]])
     lines["last fifth"] = p.evaluate(EDGE, [[".svc:nth-child(4)", "right"], [".fmap:last-child", "right"]])
     p.goto(f"{BASE}/nizam.html#/position", wait_until="networkidle"); p.wait_for_timeout(200)
-    lines["the app's halves"] = p.evaluate(EDGE, [[".money > :nth-child(2)", "right"], [".deck.pair > :nth-child(2)", "right"]])
+    half = p.evaluate(EDGE, [[".money > :nth-child(2)", "right"]])
     p.goto(f"{BASE}/nokhatha.html", wait_until="networkidle"); p.wait_for_timeout(200)
-    lines["the portal's"] = p.evaluate(EDGE, [[".offer", "right"], [".fleet .card:nth-child(3)", "right"]]); c.close()
+    lines["the app's halves"] = half + p.evaluate(EDGE, [[".offer", "right"], [".fleet .card:nth-child(3)", "right"]]); c.close()
     check(S, "the columns of a wide screen share their lines, section after section", all(max(v) - min(v) <= 1 for v in lines.values()), str(lines))
 
 
@@ -3503,6 +3507,21 @@ def screen_checks(br):
         p.locator(f'#tabs button[data-tab="{tab}"]').evaluate("e => e.click()")
         for w in (360, 390, 768, 1280): p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(15); cut += [f"console {tab} {w}px: {x}" for x in p.evaluate(CUT)]
     check(S, "every hint and every choice shows whole in its field", not cut, " | ".join(cut[:4]))
+    # and from top to bottom. A field hides whatever leaves the height its typeface declares: the tail
+    # of a final ي did, and every name typed here lost its dots (design/font_files.py)
+    INK = """shots => Promise.all(shots.map(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const k = document.createElement('canvas'), W = i.width - 12, H = i.height - 12; k.width = i.width; k.height = i.height;
+      const x = k.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(6, 6, W, H).data; let a = -1, b = -1; for (let j = 0; j < d.length; j += 4) if (d[j] < 110) { b = Math.floor(j / 4 / W); if (a < 0) a = b; } return b - a + 1; }))"""
+    FIELDS = """() => { const seen = new Set(); return [...document.querySelectorAll('input, select')].filter(e => { const s = getComputedStyle(e), k = e.tagName + s.fontSize + s.height;
+      if (!e.checkVisibility() || !/^(text|select-one)$/.test(e.type) || seen.has(k)) return false; seen.add(k); e.style.backgroundImage = 'none'; if (e.value !== undefined && e.tagName === 'INPUT') e.value = 'جي'; else e.options[Math.max(0, e.selectedIndex)].text = 'جي'; return true; })
+      .map((e, i) => { e.dataset.tall = i; const r = document.createElement('span'); r.textContent = 'جي'; r.dataset.free = i; r.style.cssText = `position: fixed; z-index: 999; top: 90px; left: ${60 * i}px; padding: 16px 12px; background: #fff; color: #111317; font: 400 ${getComputedStyle(e).fontSize}/2 var(--sans)`; document.body.append(r); return e.name || e.id; }); }"""
+    short, tried = [], 0
+    for url in ("nokhatha.html#/register", "nizam.html#/safi", "nizam.html#/xbrl", "nizam.html#/delivery"):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}"); p.wait_for_timeout(200); open_forms(p); p.set_viewport_size({"width": 1280, "height": 844}); p.evaluate("document.fonts.ready")
+        for i, name in enumerate(p.evaluate(FIELDS)):
+            box = p.locator(f'[data-tall="{i}"]'); box.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); tried += 1
+            held, free = p.evaluate(INK, [base64.b64encode(q.screenshot()).decode() for q in (box, p.locator(f'[data-free="{i}"]'))])
+            if free < 10 or abs(held - free) > 1: short.append(f"{url} {name}: {held}px of {free}")
+    check(S, "a letter typed in a field shows whole, down to the dots under it", tried > 5 and not short, f"{tried} fields | " + " | ".join(short[:4]))
 
     # ── words of one size, side by side, sit on one line. A share's symbol in the code face stood
     # five pixels above its numbers: nothing set a line spacing, so each font used its own
@@ -3673,6 +3692,9 @@ def flow_checks(br):
         return p.eval_on_selector_all(f"{form} [aria-invalid=true]",
                                       "n=>n.map(i=>[i.name, (document.getElementById(i.getAttribute('aria-describedby'))||{}).textContent])")
 
+    # a stranger sent from the dashboard to the sign-in screen can still go back where they came from
+    go("nokhatha.html"); p.evaluate("location.hash = '#/dashboard'"); p.wait_for_timeout(120); sent = p.evaluate("location.hash"); p.go_back(); p.wait_for_timeout(120)
+    check(S, "Back leaves the sign-in screen a stranger was sent to", sent == "#/login" and p.is_visible("#page-home"), f"{sent}, then {p.evaluate('location.hash')}")
     # an English phone: every message must still be the site's own Arabic one
     go("nokhatha.html#/register")
     p.tap("#form-register button[type=submit]")

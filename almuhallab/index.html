@@ -1241,51 +1241,21 @@
         zones.forEach(function (z) { zio.observe(z); });
       }
 
-      /* Naming zones by hand only protects the zones somebody thought of. A
-         sweep of the whole scroll range found the pill sitting on eleven
-         other things on a phone — a section heading, a product title, card
-         headings — none of them in that list. So the rule is now the thing
-         it always meant: if the pill is on a heading, the pill moves. */
-      /* Headings, and anything you could need to press. Body copy and card
-         labels are deliberately NOT in this list: a small disc in a corner
-         clipping a line is what every floating button does, and dodging all
-         of it left the pill hidden for three quarters of a phone page —
-         which is not a working button either. Measured both ways. */
+      /* Naming zones by hand only protects the zones somebody thought of: a sweep of
+         the whole page found the pill on eleven other things. So it steps aside for
+         any title and anything that can be pressed, the address on a card included.
+         Body copy is not on the list: dodging every line kept the pill hidden for
+         three quarters of a phone page, which is no working button either. */
       var titles = [].slice.call(document.querySelectorAll(
         /* the order card whole: a black disc on the black card reads as part of it.
-           The counters too: a disc in the corner of a figure and its label is a
-           figure covered, not a line clipped */
-        "h1, h2, h3, summary, .btn, button, [role=button], .term, .stat, .steps li"))
+           The counters too: a disc in the corner of a figure is a figure covered */
+        "h1, h2, h3, summary, .btn, button, [role=button], .term, .stat, .steps li, .dom"))
         /* the pill's own label is a <b>: without this it collides with
            itself and hides on every pixel of the page */
         .filter(function (t) { return !fab.contains(t); });
-      /* A title inside a rail or any scroll box is seen only through that box.
-         A card half-clipped at a rail's edge, or scrolled out of it sideways,
-         is not on screen even when its own box still overlaps the pill. The
-         boxes are found once, here; each check clips the title to them. */
-      var clipBoxes = titles.map(function (t) {
-        var list = [];
-        for (var a = t.parentElement; a && a !== document.body; a = a.parentElement) {
-          var cs = getComputedStyle(a);
-          if (/(hidden|auto|scroll|clip)/.test(cs.overflowX + " " + cs.overflowY)) list.push(a);
-        }
-        return list;
-      });
       /* a button inside a closed row is not on screen, but asking for its box
-         still answers with one — and makes the browser lay the row out. The
-         pill was dodging buttons nobody could see. */
+         still answers with one, and makes the browser lay the row out */
       var folds = titles.map(function (t) { return t.matches("summary, summary *") ? null : t.closest("details"); });
-      function visibleBox(i) {
-        var r = titles[i].getBoundingClientRect();
-        var left = r.left, right = r.right, top = r.top, bottom = r.bottom;
-        var boxes = clipBoxes[i];
-        for (var k = 0; k < boxes.length; k++) {
-          var b = boxes[k].getBoundingClientRect();
-          left = Math.max(left, b.left); right = Math.min(right, b.right);
-          top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom);
-        }
-        return { left: left, right: right, top: top, bottom: bottom };
-      }
       /* Measure the pill where it RESTS, not where it currently is: `.away`
          translates it 16px down, so testing the live rect made the test undo
          its own result — hide, no longer overlapping, show, overlap again.
@@ -1303,10 +1273,8 @@
         var f = rest;
         for (var i = 0; i < titles.length; i++) {
           if (folds[i] && !folds[i].open) continue;
-          var r = visibleBox(i);
-          if (!(r.right > r.left) || !(r.bottom > r.top)) continue;   // clipped out of its box
-          if (r.right < 0 || r.left > innerWidth) continue;            // off screen sideways
-          if (r.bottom < -40 || r.top > innerHeight + 40) continue;    // off screen
+          var r = titles[i].getBoundingClientRect();
+          if (!r.width) continue;
           /* Strict: a heading clipped by six pixels is still a clipped
              heading. This was affordable only after the self-collision above
              was fixed — before that, any threshold at all hid the pill on
@@ -1322,7 +1290,7 @@
       });
       addEventListener("resize", function () { rest = null; });
       /* the pill is measured once and cached, so the measurement has to wait for
-         the Arabic label to be set in Cairo: measured in the fallback face the
+         the Arabic label to be set in its own face: measured in the fallback the
          pill was 5px shorter and a heading grazing its corner went unnoticed. */
       if (document.fonts) document.fonts.ready.then(function () { rest = null; again(); });
     })();
