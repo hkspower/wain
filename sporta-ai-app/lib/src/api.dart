@@ -49,10 +49,23 @@ class OrderStatus {
 }
 
 class Reply {
-  Reply({required this.text, this.products = const [], this.order});
+  Reply({required this.text, this.products = const [], this.order, this.lang, this.next = const [], this.about = const {'g': 1}, this.whatsapp});
   final String text;
   final List<Product> products;
   final OrderStatus? order;
+
+  /// The language it is written in: the one the question was written in, which may not be the app's.
+  final String? lang;
+
+  /// Questions that usually come next, each one the shopper could have typed.
+  final List<String> next;
+
+  /// What it was about, as the shop wrote it down. Handed back with the next question, so "in black?" and "the second one" are read
+  /// together with it. The shop keeps no conversation: this note is all there is of one.
+  final Map<String, dynamic> about;
+
+  /// The digits of the shop's WhatsApp, when the answer sends the shopper to a person.
+  final String? whatsapp;
 }
 
 /// Why a question got no answer. The screen says each in its own words.
@@ -71,12 +84,13 @@ class SportaApi {
 
   Uri _api(String route) => Uri.parse('$base/api/api.php?r=$route');
 
-  Future<Reply> ask(String message, String lang) async {
+  /// [about] is the note of the last answer; `{'g': 1}` before the first, which says that a welcome is on the screen already.
+  Future<Reply> ask(String message, String lang, {Map<String, dynamic> about = const {'g': 1}}) async {
     final http.Response res;
     try {
       res = await _client
           .post(_api('assistant'),
-              headers: {'Content-Type': 'application/json'}, body: jsonEncode({'message': message, 'lang': lang}))
+              headers: {'Content-Type': 'application/json'}, body: jsonEncode({'message': message, 'lang': lang, 'about': about}))
           .timeout(const Duration(seconds: 25));
     } on TimeoutException {
       throw AskException(AskFailure.failed);
@@ -100,7 +114,20 @@ class SportaApi {
     } else if (data is Map<String, dynamic> && data['kind'] == 'order') {
       order = OrderStatus.fromJson(data);
     }
-    return Reply(text: body['reply'] as String, products: products, order: order);
+    final text = body['reply'] as String;
+    final person = body['intent'] == 'contact' || body['intent'] == 'cancel' ? RegExp(r'\+?965[\s-]?\d{4}[\s-]?\d{4}').firstMatch(text) : null;
+    return Reply(
+      text: text,
+      products: products,
+      order: order,
+      lang: body['lang'] == 'ar' || body['lang'] == 'en' ? body['lang'] as String : null,
+      next: [
+        for (final q in (body['next'] is List ? body['next'] as List : const []))
+          if (q is String && q.trim().isNotEmpty && q.length <= 80) q
+      ].take(4).toList(),
+      about: body['about'] is Map<String, dynamic> ? body['about'] as Map<String, dynamic> : const {'g': 1},
+      whatsapp: person?.group(0)!.replaceAll(RegExp(r'\D'), ''),
+    );
   }
 
   /// "Was this helpful?" Fire and forget: a vote that does not arrive is not worth an error in the chat.

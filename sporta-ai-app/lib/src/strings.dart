@@ -10,15 +10,30 @@ class S {
   String get lang => ar ? 'ar' : 'en';
   String get title => 'سبورتا AI';
   String get welcome => ar ? 'كيف أقدر أساعدك؟' : 'How can I help?';
+  String get subtitle => ar ? 'المنتجات والطلبات والتوصيل' : 'Pieces, orders and delivery';
   String get greeting => ar
-      ? 'أهلًا بك. أقدر أتحقق من طلبك، أو أشرح لك التوصيل والإرجاع، أو أساعدك في اختيار المقاس.'
-      : 'Hello. I can check an order, explain delivery and returns, or help you find a size.';
+      ? 'أهلًا بك. أقدر ألقى لك شي للجيم أو للحر أو هدية، وأخبرك عن الماركات والخامات، وأتابع طلبك والتوصيل والإرجاع.'
+      : 'Hello. I can find pieces for the gym, the heat or a gift, tell you about brands and materials, and check an order, delivery or a return.';
   List<String> get starters => ar
-      ? const ['وين طلبي؟', 'متى يوصل؟', 'أقدر أرجّع قطعة؟', 'كيف أدفع؟']
-      : const ['Where is my order?', 'When will it arrive?', 'Can I return an item?', 'How can I pay?'];
+      ? const ['شي للجيم', 'شنو الماركات عندكم؟', 'وين طلبي؟', 'أقدر أرجّع قطعة؟']
+      : const ['Something for the gym', 'What brands do you have?', 'Where is my order?', 'Can I return an item?'];
   String get hint => ar ? 'اسأل عن طلبك' : 'Ask about an order';
   String get send => ar ? 'إرسال' : 'Send';
   String get thinking => ar ? 'جارٍ التفكير' : 'Thinking';
+  String get stillThinking => ar ? 'ما زال التفكير جاريًا' : 'Still thinking';
+
+  /// The second step of the thinking row, named after what the shop really looked at.
+  String step(String kind) => switch (kind) {
+        'products' => ar ? 'أبحث في المتجر' : 'Looking in the shop',
+        'order' => ar ? 'أتحقق من طلبك' : 'Checking your order',
+        _ => ar ? 'أراجع معلومات المتجر' : 'Checking the shop\u2019s details',
+      };
+  String get typing => ar ? 'يكتب الآن' : 'Typing';
+  String get soundOn => ar ? 'شغّل المؤثرات الصوتية' : 'Turn sounds on';
+  String get soundOff => ar ? 'أوقف المؤثرات الصوتية' : 'Turn sounds off';
+
+  /// Under the first answer that is not in the app's language, written in the answer's.
+  String get showIn => ar ? 'اعرض التطبيق كله بالعربي' : 'Show the whole app in English';
   String get retry => ar ? 'حاول مرة أخرى' : 'Try again';
   String get switchLanguage => ar ? 'English' : 'العربية';
   String get helpfulAsk => ar ? 'هل أفادك الرد؟' : 'Was this helpful?';

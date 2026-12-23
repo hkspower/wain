@@ -5,21 +5,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'src/api.dart';
 import 'src/chat_screen.dart';
 import 'src/palette.dart';
+import 'src/sounds.dart';
 import 'src/strings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   // Arabic is the default, as on the website: only a saved tap makes the app English.
-  runApp(SportaAiApp(api: SportaApi(), lang: prefs.getString('lang') ?? 'ar', save: (l) => prefs.setString('lang', l)));
+  runApp(SportaAiApp(
+    api: SportaApi(),
+    lang: prefs.getString('lang') ?? 'ar',
+    save: (l) => prefs.setString('lang', l),
+    sounds: PhoneSounds()..on = prefs.getBool('sounds') ?? true,
+    saveSound: (on) => prefs.setBool('sounds', on),
+  ));
 }
 
 class SportaAiApp extends StatefulWidget {
-  const SportaAiApp({super.key, required this.api, this.lang = 'ar', this.save, this.open = openExternal});
+  const SportaAiApp({super.key, required this.api, this.lang = 'ar', this.save, this.sounds, this.saveSound, this.open = openExternal});
 
   final SportaApi api;
   final String lang;
   final void Function(String lang)? save;
+
+  /// The sound effects. None when not given (the tests).
+  final Sounds? sounds;
+  final void Function(bool on)? saveSound;
   final Future<void> Function(String url) open;
 
   @override
@@ -28,6 +39,7 @@ class SportaAiApp extends StatefulWidget {
 
 class _SportaAiAppState extends State<SportaAiApp> {
   late String _lang = widget.lang;
+  late final Sounds _sounds = widget.sounds ?? NoSounds();
 
   void _toggle() {
     setState(() => _lang = _lang == 'ar' ? 'en' : 'ar');
@@ -52,7 +64,14 @@ class _SportaAiAppState extends State<SportaAiApp> {
         scaffoldBackgroundColor: charcoal,
         appBarTheme: const AppBarTheme(backgroundColor: charcoal, elevation: 0),
       ),
-      home: ChatScreen(api: widget.api, strings: S.of(_lang), onToggleLanguage: _toggle, open: widget.open),
+      home: ChatScreen(
+        api: widget.api,
+        strings: S.of(_lang),
+        onToggleLanguage: _toggle,
+        sounds: _sounds,
+        onSound: widget.saveSound,
+        open: widget.open,
+      ),
     );
   }
 }

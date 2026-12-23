@@ -9,6 +9,8 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sporta_ai/main.dart';
 import 'package:sporta_ai/src/api.dart';
+import 'package:sporta_ai/src/sounds.dart';
+import 'package:sporta_ai/src/typing.dart';
 
 /// A stand-in for api.php. Each route is answered from the fields below, and every request is recorded.
 class FakeShop {
@@ -122,11 +124,27 @@ Future<void> fillDelivery(WidgetTester t) async {
   await typeIn(t, 'f-building', '5');
 }
 
+/// An answer takes its time: the thinking row, then the words coming in. Past both, to a screen that stands still.
+Future<void> answered(WidgetTester t) async {
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 1500));
+  await t.pump();
+  await t.pump(const Duration(seconds: 3));
+  await t.pumpAndSettle();
+}
+
+/// The sounds that were asked for, instead of played.
+class Heard extends Sounds {
+  final names = <String>[];
+  @override
+  void emit(String name) => names.add(name);
+}
+
 /// Asks for hoodies so a product card with its size chips is on screen, then opens the order sheet with one line in it.
 Future<void> addHoodie(WidgetTester t, SportaAiApp app, {String size = 'L'}) async {
   await t.pumpWidget(app);
-  await t.tap(find.text('How can I pay?'));
-  await t.pumpAndSettle();
+  await t.tap(find.text('Something for the gym'));
+  await answered(t);
   await t.ensureVisible(find.widgetWithText(OutlinedButton, size));
   await t.tap(find.widgetWithText(OutlinedButton, size));
   await t.pumpAndSettle();
@@ -158,15 +176,17 @@ void main() {
     await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en', open: (u) async => opened.add(u)));
     await t.enterText(find.byType(TextField), 'how long is delivery');
     await t.tap(find.byTooltip('Send'));
-    await t.pumpAndSettle();
-    expect(shop.asked, [{'message': 'how long is delivery', 'lang': 'en'}]);
+    await answered(t);
+    expect(shop.asked, [
+      {'message': 'how long is delivery', 'lang': 'en', 'about': {'g': 1}}
+    ]);
     expect(find.text('Delivery is within 24 hours.'), findsOneWidget);
     await t.tap(find.byTooltip('Not helpful'));
     await t.pumpAndSettle();
     expect(shop.votes.single['helpful'], false);
     expect(shop.votes.single['question'], 'how long is delivery');
     await t.tap(find.text('Ask us on WhatsApp'));
-    expect(opened, ['https://wa.me/96522091914']);
+    expect(opened, ['https://wa.me/96522091914?text=how%20long%20is%20delivery']);
   });
 
   testWidgets('product cards show price, size chips and the shop link', (t) async {
@@ -183,8 +203,8 @@ void main() {
       };
     final opened = <String>[];
     await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en', open: (u) async => opened.add(u)));
-    await t.tap(find.text('How can I pay?'));
-    await t.pumpAndSettle();
+    await t.tap(find.text('Something for the gym'));
+    await answered(t);
     expect(find.text('KWD 8.000'), findsOneWidget);
     expect(find.text('KWD 10.000'), findsOneWidget);
     expect(find.text('Pick a size'), findsOneWidget);
@@ -204,8 +224,8 @@ void main() {
         'data': {'kind': 'products', 'items': [hoodie(sizes: ['ONE'])]},
       };
     await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en'));
-    await t.tap(find.text('How can I pay?'));
-    await t.pumpAndSettle();
+    await t.tap(find.text('Something for the gym'));
+    await answered(t);
     expect(find.text('Pick a size'), findsNothing);
     await t.tap(find.text('Add to my order'));
     await t.pumpAndSettle();
@@ -220,8 +240,8 @@ void main() {
         'data': {'kind': 'products', 'items': [hoodie()]},
       };
     await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en'));
-    await t.tap(find.text('How can I pay?'));
-    await t.pumpAndSettle();
+    await t.tap(find.text('Something for the gym'));
+    await answered(t);
     await t.tap(find.widgetWithText(OutlinedButton, 'M'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(OutlinedButton, 'M'));
@@ -247,7 +267,7 @@ void main() {
     await t.pumpWidget(SportaAiApp(api: shop.api, open: (u) async => opened.add(u)));
     await t.enterText(find.byType(TextField), 'SP1ABC');
     await t.tap(find.byTooltip('إرسال'));
-    await t.pumpAndSettle();
+    await answered(t);
     expect(find.text('SP1ABC'), findsWidgets);
     expect(find.text('مع المندوب'), findsOneWidget);
     expect(find.text('9.000 د.ك.'), findsOneWidget);
@@ -262,12 +282,12 @@ void main() {
     await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en'));
     await t.enterText(find.byType(TextField), 'hi');
     await t.tap(find.byTooltip('Send'));
-    await t.pumpAndSettle();
+    await answered(t);
     expect(find.textContaining('busy at the moment'), findsOneWidget);
     expect(find.byTooltip('Not helpful'), findsNothing);
     shop.status = 200;
     await t.tap(find.text('Try again'));
-    await t.pumpAndSettle();
+    await answered(t);
     expect(find.text('Delivery is within 24 hours.'), findsOneWidget);
     expect(find.textContaining('busy at the moment'), findsNothing);
     expect(shop.asked.length, 2);
@@ -513,5 +533,193 @@ void main() {
     expect(saved['name'], 'Sara Ali');
     expect(saved['phone'], '96555512345');
     expect(saved['governorate'], 'capital');
+  });
+
+  // ---------------------------------------------------------------- how an answer arrives
+
+  const long = 'Delivery inside Kuwait is within 24 hours for confirmed orders, and it costs 1 KWD to every area.';
+
+  testWidgets('it thinks in two steps, then types, and what stands under the answer waits for the last word', (t) async {
+    final shop = FakeShop()
+      ..answer = {
+        'reply': long,
+        'data': {'kind': 'products', 'items': [hoodie()]},
+        'next': ['Show me more'],
+      };
+    await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en'));
+    await t.enterText(find.byType(TextField), 'hoodies');
+    await t.tap(find.byTooltip('Send'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Thinking'), findsOneWidget);
+    expect(find.text('Thinking…'), findsOneWidget); // under the name, in the bar
+    expect(find.byType(Dots), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump();
+    expect(find.text('Looking in the shop'), findsOneWidget);
+    expect(find.text(long), findsNothing);
+    await t.pump(const Duration(milliseconds: 800));
+    await t.pump();
+    expect(find.byType(ThinkingRow), findsNothing);
+    expect(find.byType(TypedText), findsOneWidget);
+    expect(find.text('Typing…'), findsOneWidget);
+    double under() => t.widget<AnimatedOpacity>(find.ancestor(of: find.text('Sporta Hoodie'), matching: find.byType(AnimatedOpacity)).first).opacity;
+    expect(under(), 0);
+    final size = t.getSize(find.byType(TypedText));
+    await t.pump(const Duration(milliseconds: 900));
+    expect(t.getSize(find.byType(TypedText)), size, reason: 'the bubble has its final size from the first word');
+    await t.pump(const Duration(seconds: 2));
+    await t.pumpAndSettle();
+    expect(find.byType(TypedText), findsNothing);
+    expect(find.text(long), findsOneWidget);
+    expect(under(), 1);
+    expect(find.text('Pieces, orders and delivery'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the answer shows all of it', (t) async {
+    final shop = FakeShop()..answer = {'reply': long, 'data': null};
+    await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en'));
+    await t.enterText(find.byType(TextField), 'delivery');
+    await t.tap(find.byTooltip('Send'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 1500));
+    await t.pump();
+    expect(find.byType(TypedText), findsOneWidget);
+    await t.tap(find.byType(TypedText));
+    await t.pump();
+    expect(find.byType(TypedText), findsNothing);
+    expect(find.text(long), findsOneWidget);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('with reduced motion nothing is typed', (t) async {
+    final shop = FakeShop()..answer = {'reply': long, 'data': null};
+    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en'));
+    await t.enterText(find.byType(TextField), 'delivery');
+    await t.tap(find.byTooltip('Send'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 750));
+    await t.pump();
+    expect(find.byType(TypedText), findsNothing);
+    expect(find.text(long), findsOneWidget);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('sounds: a note when a question goes out, taps while it types, two notes at the end, and one tap turns them off', (t) async {
+    final heard = Heard();
+    final saved = <bool>[];
+    final shop = FakeShop()..answer = {'reply': long, 'data': null};
+    await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en', sounds: heard, saveSound: saved.add));
+    await t.enterText(find.byType(TextField), 'delivery');
+    await t.tap(find.byTooltip('Send'));
+    await t.pump();
+    expect(heard.names, ['sent']);
+    await answered(t);
+    expect(heard.names.first, 'sent');
+    expect(heard.names.last, 'answer');
+    expect(heard.names.where((n) => n == 'tick').length, inInclusiveRange(8, 30));
+    await t.tap(find.byTooltip('Turn sounds off'));
+    await t.pump();
+    expect(saved, [false]);
+    heard.names.clear();
+    await t.enterText(find.byType(TextField), 'delivery again');
+    await t.tap(find.byTooltip('Send'));
+    await answered(t);
+    expect(heard.names, isEmpty);
+    shop.status = 503;
+    await t.tap(find.byTooltip('Turn sounds on'));
+    heard.names.clear();
+    await t.enterText(find.byType(TextField), 'delivery');
+    await t.tap(find.byTooltip('Send'));
+    await answered(t);
+    expect(heard.names, ['sent', 'failed']);
+  });
+
+  // ---------------------------------------------------------------- the talk
+
+  testWidgets('the note of one answer goes with the next question, and what it offers is asked with a tap', (t) async {
+    final shop = FakeShop()
+      ..answer = {
+        'reply': 'Here is what I found:',
+        'data': {'kind': 'products', 'items': [hoodie()]},
+        'about': {'i': 'hoodies', 'n': 4, 'p': 4, 't': '', 'l': 'i', 'm': 0, 'g': 2, 'v': '', 'w': ''},
+        'next': ['Show me more', 'Anything cheaper?', 'When will it arrive?', 'What goes with it?', 'one too many', 7],
+      };
+    await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en'));
+    await t.enterText(find.byType(TextField), 'hoodies');
+    await t.tap(find.byTooltip('Send'));
+    await answered(t);
+    expect(find.text('one too many'), findsNothing);
+    await t.ensureVisible(find.text('Anything cheaper?'));
+    await t.tap(find.text('Anything cheaper?'));
+    await answered(t);
+    expect(shop.asked.last['message'], 'Anything cheaper?');
+    expect(shop.asked.last['about']['i'], 'hoodies');
+    // only under the latest answer
+    expect(find.widgetWithText(OutlinedButton, 'Show me more'), findsOneWidget);
+  });
+
+  testWidgets('an answer in the other language reads in its own direction, its card too, and the app can follow', (t) async {
+    final shop = FakeShop()
+      ..answer = {
+        'reply': 'Here is what I found:',
+        'lang': 'en',
+        'data': {'kind': 'products', 'items': [hoodie()]},
+      };
+    await t.pumpWidget(SportaAiApp(api: shop.api));
+    await t.enterText(find.byType(TextField), 'show me hoodies');
+    await t.tap(find.byTooltip('إرسال'));
+    await answered(t);
+    expect(t.widget<SelectableText>(find.widgetWithText(SelectableText, 'Here is what I found:')).textDirection, TextDirection.ltr);
+    expect(find.text('Pick a size'), findsOneWidget);
+    expect(find.text('KWD 8.000'), findsOneWidget);
+    expect(Directionality.of(t.element(find.text('Pick a size'))), TextDirection.ltr);
+    expect(find.text('هل أفادك الرد؟'), findsOneWidget); // the app itself is still Arabic
+    await t.ensureVisible(find.text('Show the whole app in English'));
+    await t.tap(find.text('Show the whole app in English'));
+    await t.pumpAndSettle();
+    expect(find.text('Was this helpful?'), findsOneWidget);
+    expect(find.text('Show the whole app in English'), findsNothing);
+  });
+
+  testWidgets('an answer that ends with a person has WhatsApp under it, with the question written', (t) async {
+    final shop = FakeShop()..answer = {'intent': 'contact', 'reply': 'I am sorry about this. WhatsApp us on +965 6555 1234 and someone will help you.', 'data': null};
+    final opened = <String>[];
+    await t.pumpWidget(SportaAiApp(api: shop.api, lang: 'en', open: (u) async => opened.add(u)));
+    await t.enterText(find.byType(TextField), 'you are useless');
+    await t.tap(find.byTooltip('Send'));
+    await answered(t);
+    await t.tap(find.widgetWithText(FilledButton, 'Ask us on WhatsApp'));
+    expect(opened, ['https://wa.me/96565551234?text=you%20are%20useless']);
+    shop.answer = {'intent': 'delivery', 'reply': 'Ask us on WhatsApp +965 22091914 before you order.', 'data': null};
+    await t.enterText(find.byType(TextField), 'delivery');
+    await t.tap(find.byTooltip('Send'));
+    await answered(t);
+    expect(find.widgetWithText(FilledButton, 'Ask us on WhatsApp'), findsOneWidget); // the first answer's
+  });
+
+  group('the pieces an answer is typed in', () {
+    test('are the answer, cut at white space only', () {
+      const ar = 'التوصيل خلال ٢٤ ساعة.\nراسلنا على \u200E+965 22091914 الحين، المقاسات S, M, L متوفرة.';
+      for (final (text, rtl) in [(ar, true), (long, false), ('  two  spaces ', false)]) {
+        expect(unitsOf(text, rtl: rtl).join(), text);
+      }
+      expect(unitsOf(ar, rtl: true), contains('\u200E+965 22091914 '));
+      expect(unitsOf(ar, rtl: true), contains('S, M, L '));
+      expect(unitsOf('word ' * 400, rtl: false).length, lessThanOrEqualTo(maxUnits));
+    });
+    test('start in order and end in good time', () {
+      final p = revealPlan(unitsOf(long, rtl: false));
+      expect(p.delays.first, 0);
+      expect([...p.delays]..sort(), p.delays);
+      expect(p.total, lessThanOrEqualTo(revealMax + wordFade));
+      expect(revealPlan(unitsOf('word ' * 400, rtl: false)).total, lessThanOrEqualTo(revealMax + wordFade));
+      final ticks = ticksOf(p.delays);
+      for (var i = 1; i < ticks.length; i++) {
+        expect(ticks[i] - ticks[i - 1], greaterThanOrEqualTo(tickGap));
+      }
+    });
   });
 }
