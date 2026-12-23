@@ -64,6 +64,13 @@ await Promise.all(views.map(async ([lang, width]) => {
     // a product page has the way back in the logo's place, and Sporta AI has its own bar
     if (path !== '/ai' && !path.startsWith('/product/')) is(m.logoOff !== null && m.logoOff <= 3, `${at} the logo is centred`, m.logoOff)
   }
+  // the announcement still has its words once the add-on scripts have settled (they removed them on 23 December)
+  await go('/'); await page.waitForTimeout(3500)
+  for (const step of ['after 3.5 s', 'after opening the shop']) {
+    const line = await page.evaluate(() => { const a = document.querySelector('.tb-ann'); return a ? a.textContent.trim() : null })
+    is(line === null || line.length > 5, `the announcement line has its words ${step} (${lang} ${width})`, JSON.stringify(line))
+    await page.locator('.app-header a.tb-tab').nth(1).click(); await page.waitForTimeout(1500)
+  }
   // a bag of one real piece, priced by the server (nothing is ordered)
   const v = JSON.parse((await text('/api/api.php?r=stock')).body)
   const rows = Array.isArray(v) ? v : Object.entries(v).flatMap(([slug, sizes]) => Object.entries(sizes || {}).map(([size, r]) => ({ slug, size, ...(typeof r === 'object' ? r : { in_stock: !!r }) })))
