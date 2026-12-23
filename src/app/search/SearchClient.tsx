@@ -20,7 +20,7 @@ import { useListboxKeys } from "@/lib/useListboxKeys";
 import { answerParts } from "@/lib/voice-lines";
 import { kuwaitHour, kuwaitMonth } from "@/lib/kuwait-time";
 import type { Place } from "@/lib/places";
-import { speak, stop as stopVoice, useVoice } from "@/lib/voice";
+import { prepare, speak, stop as stopVoice, useVoice } from "@/lib/voice";
 import { haptic } from "@/lib/haptics";
 import { callActive, callListening } from "@/lib/wain-ai-bus";
 import { noteTypedQuestion, writeJob } from "@/lib/agent-job";
@@ -361,7 +361,10 @@ export default function SearchClient() {
   // صوت وين: once a search settles, say the best suggestion out loud —
   // only while the visitor has the voice toggle on, and never twice for the
   // same outcome.
-  const { enabled: voiceEnabled } = useVoice();
+  const { enabled: voiceEnabled, speaking } = useVoice();
+  // The question the keyboard's «بحث» key was pressed on: finished, so it is
+  // not waited on like one still being typed.
+  const [entered, setEntered] = useState<string | null>(null);
   // Once it has been on here it stays on screen: a switch that vanished as it
   // was turned off would take the keyboard's place on the page with it.
   const [voiceUsed, setVoiceUsed] = useState(false);
@@ -374,13 +377,22 @@ export default function SearchClient() {
       lastSpokenRef.current = "";
       return;
     }
-    // The 900ms wait exists to let typing settle. A spoken question is already
-    // finished when it arrives, so waiting only leaves the visitor listening
-    // to silence after they have stopped talking.
-    const spokenQuestion = asked && asked === q.trim() ? asked : null;
+    // What is on screen still answers an older question, or nothing yet.
+    if (settling) return;
+    /* A typed question is waited on, because the next word may be on its way.
+       One that was spoken, or sent with the keyboard's «بحث», is finished when
+       it arrives, and waiting only leaves the visitor listening to silence.
+       Her files are fetched while the typing settles, so the wait is the only
+       one: a first word used to come 1.3 seconds after the last letter (900ms,
+       then the file), and 1.6 after a caller had stopped talking. */
+    const done = (asked && asked === q.trim()) || entered === q.trim();
+    const early = done ? undefined : setTimeout(() => prepare(answer), 250);
     const t = setTimeout(
       () => {
-        const signature = `${hits[0]?.doc.id ?? "none"}|${hits.length}`;
+        /* By the words, not by the result list: a hello and a thank-you both
+           come back with no results, so the second of the two was taken for the
+           first said again and met with silence. */
+        const signature = answer.filter((p) => !p.optional).map((p) => p.text).join(" ");
         if (signature === lastSpokenRef.current) return;
         lastSpokenRef.current = signature;
         // Not into a call on the line. Asked when the timer fires, not when the
@@ -390,10 +402,17 @@ export default function SearchClient() {
         if (callListening()) return;
         speak(answer);
       },
-      spokenQuestion ? 220 : 900
+      done ? 30 : 700
     );
-    return () => clearTimeout(t);
-  }, [q, hits, voiceEnabled, asked, answer]);
+    return () => {
+      clearTimeout(early);
+      clearTimeout(t);
+    };
+  }, [q, settling, voiceEnabled, asked, entered, answer]);
+  // The list of her files, before there is an answer to look up in it.
+  useEffect(() => {
+    if (voiceEnabled) prepare([]);
+  }, [voiceEnabled]);
 
   // Leaving the page shouldn't leave a voice talking.
   useEffect(() => () => stopVoice(), []);
@@ -425,11 +444,14 @@ export default function SearchClient() {
          phone the keyboard's «بحث» key opened the first place and skipped the
          list it had just asked for. Now a stale list is left alone, and a
          touch screen only puts the keyboard away so the results show. */
-      if (q.trim() !== deferredQ.trim()) return;
       if (window.matchMedia("(pointer: coarse)").matches) {
+        // Before the stale check: a quick «بحث» after the last letter found the
+        // list one letter behind and did nothing, keyboard and all.
+        setEntered(q.trim());
         (document.activeElement as HTMLElement | null)?.blur();
         return;
       }
+      if (q.trim() !== deferredQ.trim()) return;
       const target = hits[i]?.doc.url;
       if (target) router.push(target);
     },
@@ -490,6 +512,12 @@ export default function SearchClient() {
             // (agent-job.ts, noteTypedQuestion). Typing is never sent to an agent.
             onChange={(e) => {
               setQ(e.target.value);
+              // Typing again is an interruption: she stops, and the answer that
+              // settles next is said from its first word.
+              if (speaking) {
+                stopVoice();
+                lastSpokenRef.current = "";
+              }
               noteTypedQuestion(e.target.value);
             }}
             onKeyDown={onKeyDown}

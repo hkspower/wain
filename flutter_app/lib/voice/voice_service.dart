@@ -1,6 +1,8 @@
 /// صوت وين — the spoken answer, in three tiers, each a fallback for the last:
 ///
-///  1. recorded clips, if the server has a manifest for them;
+///  1. her recordings, which are in the app (`npm run flutter:voice`). They were
+///     streamed from wainkw.com until 23 December: a site deploy, the network
+///     and a round trip per sentence stood between the question and her voice;
 ///  2. a live render from wain's bridge (`/api/tts.php`), for sentences no clip
 ///     covers — 4 seconds' patience, then give up on the LISTENER (the render
 ///     itself carries on server-side, so the characters are paid for once);
@@ -18,9 +20,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/voice_clips.g.dart';
 import '../data/voice_lines.dart';
 
-const String kWainOrigin = 'https://www.wainkw.com';
 const String _ttsConfigured = String.fromEnvironment('WAIN_TTS_URL');
 const Duration kTtsDeadline = Duration(seconds: 4);
 
@@ -34,15 +36,18 @@ String resolveTtsUrl([String configured = _ttsConfigured]) {
   return c.isEmpty || c.toLowerCase() == 'none' ? '' : c;
 }
 
+/// One recorded sentence: its file under `assets/`, how loud to play it, and
+/// its words, for the phone's voice if the file will not play.
 class Clip {
-  final Uri src;
+  final String asset;
   final double volume;
-  const Clip(this.src, this.volume);
+  final String text;
+  const Clip(this.asset, this.volume, this.text);
 }
 
 abstract class ClipPlayer {
-  /// Plays in order, returning when done; false if any failed to play.
-  Future<bool> playClips(List<Clip> clips);
+  /// Plays in order. How many played to the end before one would not.
+  Future<int> playClips(List<Clip> clips);
   Future<bool> playBytes(Uint8List mp3);
   Future<void> stop();
 }
@@ -60,7 +65,7 @@ class VoiceService extends ChangeNotifier {
     required this.persona,
     http.Client? client,
     String? ttsUrl,
-    this.origin = kWainOrigin,
+    this.recordings = kVoiceClips,
   }) : _client = client ?? http.Client(),
        _ttsUrl = ttsUrl ?? resolveTtsUrl(_ttsConfigured);
 
@@ -71,12 +76,13 @@ class VoiceService extends ChangeNotifier {
   final PersonaId Function() persona;
   final http.Client _client;
   final String _ttsUrl;
-  final String origin;
+
+  /// `persona/key` → the file and its volume.
+  final Map<String, (String, double)> recordings;
 
   bool _speaking = false;
   bool _bridgeOff = false;
   int _generation = 0;
-  Future<Map<String, dynamic>>? _manifest;
 
   bool get speaking => _speaking;
   bool get bridgeOff => _bridgeOff;
@@ -87,42 +93,19 @@ class VoiceService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Map<String, dynamic>> _loadManifest() => _manifest ??= _client
-      .get(Uri.parse('$origin/voice/manifest.json'))
-      .timeout(kTtsDeadline)
-      .then(
-        (r) => r.statusCode == 200
-            ? (jsonDecode(r.body) as Map<String, dynamic>)
-            : const <String, dynamic>{},
-      )
-      .catchError((_) => const <String, dynamic>{});
-
-  /// The clips for [parts], or null when any part lacks one — a half-recorded
-  /// sentence would be worse than a consistent synthetic one.
-  List<Clip>? resolveClips(
-    List<SpeechPart> parts,
-    Map<String, dynamic> manifest,
-  ) {
-    final clips =
-        (manifest['clips'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final gains =
-        (manifest['gains'] as Map?)?.cast<String, dynamic>() ?? const {};
+  /// The recordings for [parts], or null when any part lacks one — a
+  /// half-recorded sentence would be worse than a consistent synthetic one.
+  List<Clip>? resolveClips(List<SpeechPart> parts) {
     final out = <Clip>[];
     for (final part in parts) {
-      if (part.key == null) {
+      final key = part.key ?? part.clip;
+      if (key == null) {
         if (part.optional) continue;
         return null;
       }
-      final id = '${_voiceOf().name}/${part.key}';
-      final src = clips[id];
-      if (src is! String) return null;
-      final g = gains[id];
-      out.add(
-        Clip(
-          Uri.parse(origin).resolve(src),
-          g is num && g.isFinite ? g.toDouble().clamp(0.0, 1.0) : 1.0,
-        ),
-      );
+      final found = recordings['${_voiceOf().name}/$key'];
+      if (found == null) return null;
+      out.add(Clip(found.$1, found.$2, part.text));
     }
     return out.isEmpty ? null : out;
   }
@@ -142,16 +125,19 @@ class VoiceService extends ChangeNotifier {
     _speakingAs = persona;
     final mine = ++_generation;
 
-    final manifest = await _loadManifest();
-    if (mine != _generation) return;
-
-    final clips = resolveClips(parts, manifest);
+    final clips = resolveClips(parts);
     if (clips != null) {
       _setSpeaking(true);
-      final ok = await player.playClips(clips);
-      if (mine == _generation) _setSpeaking(false);
-      if (ok) return;
+      final played = await player.playClips(clips);
       if (mine != _generation) return;
+      _setSpeaking(false);
+      if (played >= clips.length) return;
+      // A file that would not play: the phone's voice says that sentence and
+      // the rest, not the whole answer again.
+      await _speakFallback([
+        for (final c in clips.skip(played)) SpeechPart(text: c.text),
+      ], mine);
+      return;
     }
 
     if (await _speakLive(parts, mine)) return;

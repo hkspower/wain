@@ -28,6 +28,7 @@ const checks = [
   ["design tokens", "gen-flutter-tokens.mjs", "flutter:tokens"],
   ["search documents + parity cases", "gen-flutter-search.mjs", "flutter:search"],
   ["helper parity fixtures", "gen-flutter-fixtures.mjs", "flutter:fixtures"],
+  ["her recordings", "gen-flutter-voice.mjs", "flutter:voice"],
   ["home hero picture + geometry", "gen-home-hero.mjs", "home-hero"],
   ["landmarks slideshow pictures", "gen-landmarks.mjs", "landmarks"],
 ];

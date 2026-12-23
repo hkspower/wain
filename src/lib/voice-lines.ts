@@ -23,8 +23,11 @@ import type { Opener, SocialAct } from "@/lib/social";
  * said back, «ما عندي «ياباني» بالضبط», «قول لي وش تبي» — shown beside the
  * lead and said in its place in the sequence, never folded away with the
  * best time (8 October).
+ * `clip`: the recording that stands in for a sentence carrying the visitor's
+ * own word, which no file can hold (SAID_FOR). The text is what is on screen,
+ * and what the device's voice says.
  */
-export type SpeechPart = { key?: string; text: string; optional?: boolean; note?: boolean };
+export type SpeechPart = { key?: string; text: string; optional?: boolean; note?: boolean; clip?: string };
 
 /**
  * The same sentence, prepared for a voice rather than an eye.
@@ -304,6 +307,19 @@ export function whenParts(p: PlaceLite, month?: number, hour?: number): SpeechPa
   return night || EVENING.test(p.bestTimeAr) ? [best] : [best, heat];
 }
 
+/**
+ * Recorded for a sentence that carries the visitor's own word, and said in its
+ * place (`clip`). No file can exist for «ما عندي «ياباني» بالضبط…», and one
+ * sentence with no file gave the whole answer to the device's voice: 149 of the
+ * 1,170 questions in the app's fixtures. On screen the word is still there.
+ * Only the recording scripts read these, so no page carries them.
+ */
+const SAID_FOR: Record<"any-missed" | "any-elsewhere" | "any-closest", string> = {
+  "any-missed": "ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.",
+  "any-elsewhere": "ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.",
+  "any-closest": "هذا أقرب شي لطلبك.",
+};
+
 /** Everything one persona needs recorded: the greeting, the fixed lines, and
  * the place and best time for every place. */
 export function buildClipLines(
@@ -314,6 +330,7 @@ export function buildClipLines(
     hello: helloLine(PERSONAS[persona].nameAr),
     ...GENERIC_LINES,
     ...personaLines(persona),
+    ...SAID_FOR,
   };
   for (const p of list) {
     lines[`try-${p.slug}`] = placeTryLine(p);
@@ -375,7 +392,7 @@ export function answerParts(
 
   if (opts.special?.kind === "social") return [...echo, ...socialParts(opts.special.act, opts.special.opener)];
   if (opts.special?.kind === "near") return [...echo, ...open, keyed("ask-area", "shouq")];
-  if (opts.special?.kind === "elsewhere") return [...echo, ...open, { text: elsewhereLine(opts.special.name) }];
+  if (opts.special?.kind === "elsewhere") return [...echo, ...open, { text: elsewhereLine(opts.special.name), clip: "any-elsewhere" }];
 
   const top = places[0];
   // A page the search put first is the answer: «سياسة الخصوصية» found the
@@ -387,10 +404,10 @@ export function answerParts(
     }
     // Categories, areas or pages only — there is nothing to recommend, so say
     // what was matched rather than inventing a recommendation.
-    return [...echo, ...open, { text: `أقرب شي لطلبك: ${hits[0].doc.title}.` }];
+    return [...echo, ...open, { text: `أقرب شي لطلبك: ${hits[0].doc.title}.`, clip: "any-closest" }];
   }
 
-  const missed: SpeechPart[] = opts.missed?.length ? [{ text: missedLine(opts.missed), note: true }] : [];
+  const missed: SpeechPart[] = opts.missed?.length ? [{ text: missedLine(opts.missed), note: true, clip: "any-missed" }] : [];
   return [
     ...echo,
     ...open,

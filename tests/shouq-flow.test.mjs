@@ -23,8 +23,11 @@ const section = makeSection(ok);
  *
  * `heardNeverEnds` hears the question and then never decides the caller has
  * finished: only the call's own fifteen-second cap can end it.
+ *
+ * Her recordings are kept away unless `recorded`: what these sections read is
+ * the sentence, and only the device's voice hands it over as text.
  */
-async function fresh({ transcript = 'قهوة هادية', error = null, errorFirst = false, hidden = false, noRecognition = false, stayOpen = false, heardNeverEnds = false, abortReportMs = 30, neverStarts = false, vendor = null, userAgent = null, at = null, viewport = { width: 390, height: 844 } } = {}) {
+async function fresh({ recorded = false, transcript = 'قهوة هادية', error = null, errorFirst = false, hidden = false, noRecognition = false, stayOpen = false, heardNeverEnds = false, abortReportMs = 30, neverStarts = false, vendor = null, userAgent = null, at = null, viewport = { width: 390, height: 844 } } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ar-KW', ...(userAgent ? { userAgent } : {}) });
   await ctx.addInitScript(({ transcript, error, errorFirst, hidden, noRecognition, stayOpen, heardNeverEnds, abortReportMs, neverStarts, vendor }) => {
     window.__said = []; window.__primed = null; window.__gestureOver = false;
@@ -113,6 +116,19 @@ async function fresh({ transcript = 'قهوة هادية', error = null, errorFi
       window.SpeechRecognition = Rec;
     }
   }, { transcript, error, errorFirst, hidden, noRecognition, stayOpen, heardNeverEnds, abortReportMs, neverStarts, vendor });
+  if (recorded) {
+    await ctx.addInitScript(() => {
+      window.__clips = [];
+      HTMLMediaElement.prototype.play = function () {
+        const file = (this.src || '').split('/').pop();
+        if (/\.mp3$/.test(file)) window.__clips.push(file);
+        setTimeout(() => this.onended?.(new Event('ended')), 30);
+        return Promise.resolve();
+      };
+    });
+  } else {
+    await ctx.route('**/voice/**', (r) => r.fulfill({ status: 404, body: '' }));
+  }
   const p = await ctx.newPage();
   // Her answer reads Kuwait's month and hour (3 October); a section asserting
   // on what she says pins them, or the season would move it.
@@ -595,6 +611,20 @@ await section('a call that hears nothing ends, instead of listening for ever', a
   await ctx.close();
 });
 
+await section('the answer after a call is her own recording', async () => {
+  // January, two in the afternoon in Kuwait: a place, then when to go.
+  const { ctx, p } = await fresh({ recorded: true, transcript: 'قهوة هادية', at: new Date('2026-01-15T11:00:00Z') });
+  await call(p);
+  await p.waitForURL((u) => decodeURIComponent(u.href).includes('قهوة هادية'), { timeout: 9000 }).catch(() => {});
+  await p.waitForFunction(() => window.__clips.length >= 2, null, { timeout: 8000 });
+  const clips = await p.evaluate(() => window.__clips);
+  ok('the place, then when to go there, in her voice',
+    /^try-.*\.mp3$/.test(clips[0] ?? '') && clips[1] === clips[0]?.replace(/^try-/, 'best-'), JSON.stringify(clips));
+  ok('and the phone\'s own voice says nothing', (await p.evaluate(() => window.__said)).length === 0,
+    JSON.stringify(await p.evaluate(() => window.__said)));
+  await ctx.close();
+});
+
 await section('the call connects her, and she answers', async () => {
   // January, two in the afternoon in Kuwait.
   const { ctx, p, errors } = await fresh({ transcript: 'قهوة هادية', at: new Date('2026-01-15T11:00:00Z') });
@@ -646,6 +676,10 @@ await section('the call connects her, and she answers', async () => {
     .getAttribute('href', { timeout: 4000 }).then((h) => new URL(h ?? '', B).searchParams.get('from')).catch(() => null);
   ok('her answer card hands the spoken question to سالم as the call\'s', (await toSalem()) === 'call', String(await toSalem()));
   const box = p.locator('input[type="search"]').first();
+  // Nobody can type under the call's sheet: the page behind it is inert until
+  // the sheet shrinks to its bar. She answers sooner since 22 December, so
+  // this got here first and the words were never typed.
+  await p.waitForFunction(() => !document.documentElement.hasAttribute('data-call-open'), null, { timeout: 4000 });
   await box.fill('بحر');
   await p.waitForFunction(() => /بحر/.test(decodeURIComponent(location.search)), null, { timeout: 4000 });
   await box.fill('قهوة هادية');

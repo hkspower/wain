@@ -162,13 +162,24 @@ String summerKey(Place p) {
   return p.setting == 'mixed' ? 'summer-mixed' : 'summer-outdoor';
 }
 
+/// Recorded for a sentence that carries the visitor's own word, and said in its
+/// place ([SpeechPart.clip]): no file can exist for «ما عندي «ياباني» بالضبط…»,
+/// and one sentence with no file gave the whole answer to the phone's voice.
+const Map<String, String> _saidFor = {
+  'any-missed': 'ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.',
+  'any-elsewhere':
+      'ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.',
+  'any-closest': 'هذا أقرب شي لطلبك.',
+};
+
 /// Everything one persona needs recorded (greeting, the fixed lines, and two
-/// lines per place), keyed the way the clip manifest is.
+/// lines per place), keyed the way the recordings are.
 Map<String, String> buildClipLines(PersonaId persona, List<Place> list) {
   final lines = <String, String>{
     'hello': helloLine(kPersonas[persona]!.nameAr),
     ...kGenericLines,
     ...personaLines(persona),
+    ..._saidFor,
   };
   for (final p in list) {
     lines['try-${p.slug}'] = placeTryLine(p);
@@ -188,11 +199,17 @@ class SpeechPart {
   /// back, «ما عندي «ياباني» بالضبط», «قول لي وش تبي» — shown beside the lead
   /// and said in its place, never folded away (`note` on the web).
   final bool note;
+
+  /// The recording that stands in for a sentence carrying the visitor's own
+  /// word (`_saidFor`). The text is what is on screen, and what the phone's
+  /// voice says.
+  final String? clip;
   const SpeechPart({
     this.key,
     required this.text,
     this.optional = false,
     this.note = false,
+    this.clip,
   });
 }
 
@@ -254,7 +271,11 @@ List<SpeechPart> answerParts(
     case NearSpecial():
       return [...echo, ...open, _keyed('ask-area', PersonaId.shouq)];
     case ElsewhereSpecial(:final name):
-      return [...echo, ...open, SpeechPart(text: elsewhereLine(name))];
+      return [
+        ...echo,
+        ...open,
+        SpeechPart(text: elsewhereLine(name), clip: 'any-elsewhere'),
+      ];
     case null:
       break;
   }
@@ -272,7 +293,10 @@ List<SpeechPart> answerParts(
     return [
       ...echo,
       ...open,
-      SpeechPart(text: 'أقرب شي لطلبك: ${hitTitles.first}.'),
+      SpeechPart(
+        text: 'أقرب شي لطلبك: ${hitTitles.first}.',
+        clip: 'any-closest',
+      ),
     ];
   }
   final top = places.first;
@@ -280,7 +304,7 @@ List<SpeechPart> answerParts(
     ...echo,
     ...open,
     if (missed != null && missed.isNotEmpty)
-      SpeechPart(text: missedLine(missed), note: true),
+      SpeechPart(text: missedLine(missed), note: true, clip: 'any-missed'),
     SpeechPart(key: 'try-${top.slug}', text: placeTryLine(top)),
     ...whenParts(top, month, hour),
   ];

@@ -287,6 +287,92 @@ const freeCall = async (ctx, { transcript = 'قهوة هادية', stayOpen = fa
   }, { transcript, stayOpen });
 };
 
+/**
+ * With the voice on, what a search says and when. The element is a stand-in:
+ * it notes each recording with its time, and takes `ms` to say it.
+ */
+const spokenSearch = async ({ ms = 40, touch = false } = {}) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, locale: 'ar-KW', isMobile: touch, hasTouch: touch,
+  });
+  await ctx.addInitScript(deviceVoice);
+  await ctx.addInitScript((ms) => {
+    localStorage.setItem('wain-voice-enabled', '1');
+    window.__clips = [];
+    window.__paused = 0;
+    HTMLMediaElement.prototype.play = function () {
+      const file = (this.src || '').split('/').pop();
+      if (/\.mp3$/.test(file)) {
+        window.__clips.push({ file, at: performance.now() });
+        clearTimeout(this.__end);
+        this.__end = setTimeout(() => this.onended?.(new Event('ended')), ms);
+      }
+      this.__on = true;
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () { this.__on = false; clearTimeout(this.__end); window.__paused++; };
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !this.__on; } });
+  }, ms);
+  const p = await ctx.newPage();
+  await p.route('**openstreetmap.org**', (r) => r.abort());
+  await p.goto(`${B}/search/`, { waitUntil: 'networkidle' });
+  const box = p.locator('input[type="search"]').first();
+  await box.click({ timeout: 4000 });
+  const clips = () => p.evaluate(() => window.__clips);
+  const until = (n) => p.waitForFunction((n) => window.__clips.length >= n, n, { timeout: 5000 }).then(() => true, () => false);
+  return { ctx, p, box, clips, until };
+};
+
+await section('the second small talk is answered out loud too', async () => {
+  /**
+   * «Already said» was judged by the results, and a goodbye and a thank-you
+   * have none, either of them: after «مع السلامة» was answered, «شكراً» got
+   * silence (22 December).
+   */
+  const { ctx, p, box, clips, until } = await spokenSearch();
+  await box.fill('مع السلامة');
+  ok('control: the goodbye is answered', await until(1), JSON.stringify(await clips()));
+  await p.waitForTimeout(500);
+  const before = (await clips()).length;
+  await box.fill('شكراً');
+  ok('and so is the thank-you after it', await until(before + 1), JSON.stringify((await clips()).map((c) => c.file)));
+  await ctx.close();
+});
+
+await section('typing again stops her, and the next answer is said whole', async () => {
+  const { ctx, p, box, clips, until } = await spokenSearch({ ms: 3000 });
+  await box.fill('قهوة');
+  ok('control: she is in the middle of an answer', await until(1), JSON.stringify(await clips()));
+  await p.waitForTimeout(200);
+  const paused = await p.evaluate(() => window.__paused);
+  await box.pressSequentially(' ه');
+  await p.waitForTimeout(150);
+  ok('the next letter stops her', (await p.evaluate(() => window.__paused)) > paused);
+  const n = (await clips()).length;
+  await p.waitForTimeout(400);
+  ok('and she says nothing over the typing', (await clips()).length === n, JSON.stringify(await clips()));
+  await box.fill('بحر');
+  ok('then the new answer comes from its first sentence', await until(n + 1), JSON.stringify((await clips()).map((c) => c.file)));
+  await ctx.close();
+});
+
+await section('a question sent with the keyboard\'s «بحث» is not waited on', async () => {
+  /**
+   * Typing is given time to go on (700ms). «بحث» says the question is finished,
+   * and the wait was the same 900ms: a phone sat silent after its own search
+   * key. It also ignored the key when it came right after the last letter.
+   */
+  const { ctx, p, box, clips, until } = await spokenSearch({ touch: true });
+  await box.pressSequentially('قهوة', { delay: 60 });
+  const t0 = await p.evaluate(() => performance.now());
+  await p.keyboard.press('Enter');
+  ok('control: she answers', await until(1), JSON.stringify(await clips()));
+  const took = Math.round(((await clips())[0]?.at ?? 1e9) - t0);
+  ok('soon after the key, not after the typing\'s wait', took < 600, `${took}ms`);
+  ok('and the keyboard is put away', await p.evaluate(() => document.activeElement?.tagName !== 'INPUT'));
+  await ctx.close();
+});
+
 await section('her answer is announced once, not again each time «اسمعها» flips', async () => {
   /**
    * The answer card was itself the live region, `aria-atomic`, and «اسمعها»

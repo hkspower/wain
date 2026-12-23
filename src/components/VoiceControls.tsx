@@ -5,6 +5,7 @@ import type { SpeechPart } from "@/lib/voice-lines";
 import {
   NAMED_VOICE,
   PERSONAS,
+  prepare,
   setEnabled,
   setPersona,
   speak,
@@ -87,6 +88,10 @@ export function SpeakButton({
   return (
     <button
       type="button"
+      // As the finger lands or the mouse arrives, so the first word is not kept
+      // waiting for its file.
+      onPointerEnter={() => prepare(parts)}
+      onPointerDown={() => prepare(parts)}
       onClick={() => (speaking ? stop() : speak(parts))}
       aria-pressed={speaking}
       className={`inline-flex min-h-tap items-center gap-2 rounded-xl text-sm font-semibold transition ${

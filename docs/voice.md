@@ -1,5 +1,30 @@
 # صوت وين — شوق's voice
 
+## Status, 22 December
+
+**شوق is recorded: all 127 of her lines**, 2.4MB in `public/voice/`, in Maryam
+(`3AH0h1SXwwhE8vUUWuQW`, Kuwaiti, `eleven_v4`), at a normal pace (the owner's
+pick by ear). سالم has none and is read by the device. Not deployed yet.
+
+- **How they were made.** Thirteen takes of about ten sentences each, so one
+  voice, one level and her own pauses run through all of them, cut apart by
+  `npm run voice:import` (noise, presence, level −16 LUFS, 64 kbps). About 1,620
+  credits. The takes are in ElevenLabs flow `EoytcbROstC4en5dxKNc`.
+- **Proof-listening is not free.** Sending the finished set back for
+  transcription was quoted at 92 credits and charged 1,502. Every line came back
+  as written. Do not do it again for the whole set.
+- **When she starts.** After typing 0.7s, after the keyboard's «بحث» or a
+  spoken question at once; her files are fetched while the typing settles.
+  First sound on a phone-like link, before → after: typed 1.29 → 0.98s, «بحث»
+  1.23 → 0.43s, spoken 1.56 → 0.79s after the caller stops.
+- **A sentence with the visitor's own word** («ما عندي «ياباني» بالضبط…») has a
+  recorded stand-in (`clip`, `SAID_FOR` in voice-lines.ts). It used to send the
+  whole answer to the device's voice.
+- **A file that does not come** is said by the device from there on, instead of
+  silence.
+- **An iPhone's tap** is spent on the player before anything is waited for.
+  «اسمعها» on a fresh page used to need two presses.
+
 ## Accuracy: what a synthesiser is actually handed
 
 `npm run test:shouq` — 10 assertions in `tests/voice-pipeline.test.mjs`.
@@ -40,36 +65,15 @@ at all. It is memoised, so only the first one was ever slow.
 handler, for the iOS unlock, which makes it the right place: the manifest
 downloads while the gesture is still being handled rather than afterwards.
 
-## Timing: the gap between clips — known, not fixed
+## Timing: the gap between clips
 
-A spoken answer is up to seven clips: the echo, "أقترح عليك:", the place, its
-best time, a summer warning, "وإذا تبي غيره", the alternative. `playNext()`
-assigns `audio.src` and plays, one clip at a time, so **each clip's fetch
-starts only when that clip becomes due**. On a phone connection a round trip
-sits between every pair, and the gaps land exactly where a listener reads
-meaning into them.
-
-This is latent rather than live: `public/voice/` holds no clips at all, so
-every utterance currently takes the synthetic path, which is one continuous
-utterance with no gaps. It becomes real the moment the ElevenLabs key exists
-and the clip library is generated.
-
-**Two attempts at fixing it were reverted**, and the reason is worth keeping:
-
-1. *Warm the next clip in a second, throwaway element.* That halves nothing —
-   the player then requests the same URL itself, and whether the second request
-   costs anything comes down to whether the host sent a cache header. The clip
-   test caught it: eight clips fetched twice.
-2. *Double-buffer, two elements taking turns.* Correct in principle, and the
-   right shape for the eventual fix. In practice `stop()` runs at the top of
-   every `speak()` and discards the warmed clip, `primeAudio` has to unlock
-   both elements, and the duplicate count fell to five rather than zero.
-
-Neither was worth shipping into a dormant path on the way to something else.
-When the clips exist, the fix is the double buffer plus a `stop()` that
-distinguishes "abandon this utterance" from "advance within it" — and the
-assertion to write first is the one that caught both attempts: no clip is ever
-fetched twice.
+An answer is up to five files, played one after another in one element. Each
+used to be asked for when it became due, ~358ms of silence in front of every
+sentence after the first on a 350ms link. `prefetch()` in `voice.ts` asks for
+the rest while the first one plays, and `prepare()` for the first one before it
+is due. The pause between two sentences is a decision now (`SENTENCE_GAP_MS`).
+`tests/shouq-clips.test.mjs` holds all three, and that no file is asked for twice
+while it is loading.
 
 ## The n8n bridge carries the same voice table, and nothing enforces it
 

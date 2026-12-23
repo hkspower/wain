@@ -62,28 +62,11 @@ design/**/*.html
 # is committed, these are not. See src/lib/photos.ts.
 photos-src/
 
-# صوت وين's clip library. 324 ElevenLabs renders and the manifest cataloguing
-# them, written by scripts/gen-voice.mjs — output, not source: the sentences
-# live in src/lib/voice-lines.ts and the rendition in gen-voice.mjs, and the
-# manifest hashes both so a changed line re-records only itself.
-#
-# Ignored for two measured reasons, not tidiness.
-#
-# 1. It is ~14MB of mp3. This repository already carries 25MB of removed-and-
-#    recommitted zip archives that reclaim nothing and cannot be rewritten away
-#    (شوق's knowledge base is pinned to a commit on this branch). A voice
-#    library committed once is that bill again, permanently.
-# 2. next.config's buildIdFromGit falls back to a RANDOM build id when
-#    `git status --porcelain` is not empty, and CI generates these clips into
-#    the working tree before `npm run build`. Untracked, they were 324 `??`
-#    lines: the moment ELEVENLABS_API_KEY was set, every deploy would have
-#    silently lost the `_next/static/<commit>/` proof that deploy:verify
-#    depends on, and the "CI always builds clean" promise in that file with it.
-#    Turning شوق's voice on must not cost the deploy its evidence.
-#
-# audit:voice treats a missing manifest as «not generated yet», which is what a
-# fresh clone is.
-/public/voice/
+# صوت وين's recordings (public/voice/) are NOT ignored, since 22 December: 127
+# files, 2.4MB. They were while CI could make them again from the sentences; these
+# are takes cut and levelled by hand (scripts/import-voice.mjs), and making them
+# again costs credits and gives a different reading. Untracked, they would also
+# cost every build its commit's name (next.config's buildIdFromGit).
 
 # The full-site PDF is a rendered artefact, regenerated on demand.
 wainkw-site.pdf
@@ -101,9 +84,8 @@ wainkw-search.pdf
 
 # The native iOS project `npx cap add ios` scaffolds — output of
 # capacitor.config.ts plus whatever `out/` held at scaffold time, not source.
-# .github/workflows/ios.yml regenerates it on every run for the same reason
-# /public/voice/ above is not committed: a stale native project checked into
-# git would silently diverge from capacitor.config.ts and from the export it
+# .github/workflows/ios.yml regenerates it on every run: a stale native
+# project checked into git would silently diverge from capacitor.config.ts and from the export it
 # is supposed to be wrapping, and nobody editing this repo has Xcode to
 # notice. Xcode-side native customisation, if this ever needs any, belongs in
 # a small patch step in the workflow, not in a tracked ios/ directory.

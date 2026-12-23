@@ -6,12 +6,18 @@
  *
  * gen-voice.mjs records with an API key against api.elevenlabs.io. Where
  * neither is available the takes come through the ElevenLabs connector
- * instead, one download per sentence, and this turns them into the same
- * library: public/voice/<persona>/<key>.mp3 and the manifest voice.ts reads.
+ * instead, and this turns them into the same library:
+ * public/voice/<persona>/<key>.mp3 and the manifest voice.ts reads.
  *
- * <folder>/takes.json says what each file is:
+ * <folder>/takes.json says what each sentence is cut from:
  *   { "persona": "shouq", "voiceId": "…", "model": "eleven_v4",
- *     "takes": { "<the sentence, as `gen-voice --lines` prints it>": "20.mp3" } }
+ *     "takes": { "<the sentence, as `gen-voice --lines` prints it>": "20.mp3",
+ *                "<another>": { "file": "b0.mp3", "from": 2.9, "to": 5.1 } } }
+ *
+ * A file of its own, or a stretch of a longer one: ten sentences read in one
+ * go come back with one voice, one level and her own pauses, and a one-word
+ * line («تمام!») recorded alone does not. Cut in the quiet between two lines —
+ * the sound itself is trimmed here.
  *
  * Matched by sentence, not by key: several places share a best time, so one
  * take serves all of them, and a take for a sentence the site no longer writes
@@ -20,13 +26,15 @@
  * Clips already in the library are kept unless the folder holds a new take for
  * them, so a second folder can fix one line.
  */
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { measureClips, SILENCE_PEAK_DB } from "./lib/clip-levels.mjs";
+import { promisify } from "node:util";
 
+const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = process.argv[2] && path.resolve(process.argv[2]);
 if (!dir || !existsSync(path.join(dir, "takes.json"))) {
@@ -63,60 +71,111 @@ const manifest = existsSync(MANIFEST)
 // with a key sees a different rendition and re-records, which is the truth.
 manifest.personas[persona] = { voiceId, settings: null };
 
-mkdirSync(path.join(VOICE_DIR, persona), { recursive: true });
-/* Sentences are played one after another with voice.ts's own pause between
-   them, so silence baked into a file is added to that pause. Trimmed at both
-   ends, leaving a tenth of a second so no first consonant is clipped. */
-const EDGE = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1";
-/* Every take is its own request and comes back at its own level — two sample
-   greetings were 8.8 dB apart, and voice:levels can only turn a clip down, by
-   3 dB at most. These files are re-encoded here anyway, so each is brought to
-   one level first. A quiet take with one loud syllable has no
-   room to be turned up, so a limiter holds that syllable at -1 dBFS. */
-const heard = (await measureClips(
-  Object.entries(takes).map(([key, file]) => ({ key, file: path.join(dir, file) }))
-));
-const bad = heard.filter((r) => r.broken || r.peak < SILENCE_PEAK_DB);
-if (bad.length) {
-  console.error(`voice:import: ${bad.length} take(s) hold no voice — record them again:`);
-  for (const r of bad) console.error(`  ${takes[r.key]} — ${r.key}`);
-  process.exit(1);
-}
-const rms = heard.map((r) => r.rms).sort((a, b) => a - b);
-// Never quieter than -18 dBFS: Maryam's first sample sat at -26, which a phone
-// speaker in a street loses.
-const middle = Math.max(-18, rms[Math.floor(rms.length / 2)]);
-const boost = Object.fromEntries(heard.map((r) => [r.key, middle - r.rms]));
-let n = 0;
-for (const [key, text] of Object.entries(lines)) {
-  const take = takes[text];
-  if (!take) continue;
-  execFileSync("ffmpeg", [
-    "-y", "-loglevel", "error", "-i", path.join(dir, take),
-    "-af", `${EDGE},areverse,${EDGE},areverse,volume=${boost[text].toFixed(2)}dB,alimiter=limit=0.89:level=0`,
-    "-ac", "1", "-ar", "44100", "-b:a", "64k",
-    "-map_metadata", "-1", "-id3v2_version", "0",
-    path.join(VOICE_DIR, persona, `${key}.mp3`),
-  ]);
-  const id = `${persona}/${key}`;
-  manifest.clips[id] = `/voice/${persona}/${key}.mp3`;
-  manifest.texts[id] = text;
-  manifest.hashes[id] = createHash("sha256")
-    .update(JSON.stringify({ text, voiceId, model, format: FORMAT, settings: null }), "utf8")
-    .digest("hex")
-    .slice(0, 16);
-  n++;
-}
-// Levels are measured against the whole set, so old ones are wrong the moment
-// a clip changes. voice:levels writes the new ones.
-delete manifest.gains;
-writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
-const missing = Object.keys(lines).filter((k) => !manifest.clips[`${persona}/${k}`]);
-console.log(
-  `voice:import: ${n} clip(s) written, ${Object.keys(manifest.clips).length} in the library` +
-    (missing.length ? `, ${missing.length} still to record: ${missing.slice(0, 4).join(", ")}…` : ".")
-);
+/*
+ * The sound, chosen by the owner by ear on 22 December from two finished
+ * answers. A raw take is quiet (-33 LUFS), and turned up it hisses.
+ *
+ * CLEAN takes the hiss out over the whole file, where it has the pauses to
+ * learn the room from, and only then is the sentence cut.
+ *
+ * TRIM leaves 60ms at each end, so the pause between two sentences is voice.ts's
+ * and not the file's. The end is found lower than the start: at -45 dB it
+ * stopped before the last consonant had finished in 32 of 121 lines («…الكويت»,
+ * «…الصبح»), and a phone would have played them clipped.
+ *
+ * CLEAR is for a phone speaker in a street: no rumble under her, a little more
+ * where consonants are told apart, and her quiet syllables nearer her loud ones.
+ */
+const CLEAN = "afftdn=nr=18:nf=-68:tn=1";
+const edge = (db) => `silenceremove=start_periods=1:start_threshold=${db}dB:start_silence=0.06`;
+const TRIM = `${edge(-45)},areverse,${edge(-55)},areverse`;
+const CLEAR =
+  "highpass=f=90,equalizer=f=3400:t=q:w=0.9:g=4,highshelf=f=7000:g=2," +
+  "acompressor=threshold=-34dB:ratio=2.2:attack=6:release=140";
+/** Speech on a phone, in LUFS: loudness as it is heard, not as a meter reads it. */
+const LOUDNESS = -16;
+/** Quieter than this before levelling and there is no voice in it. */
+const NO_VOICE = -60;
 
-execFileSync("node", ["scripts/gen-voice-levels.mjs"], {
-  cwd: root, stdio: "inherit", env: { ...process.env, WAIN_VOICE_MANIFEST: MANIFEST },
-});
+const ffmpeg = (...args) => run("ffmpeg", ["-y", "-hide_banner", "-nostats", ...args], { maxBuffer: 1 << 26 });
+const tmp = mkdtempSync(path.join(os.tmpdir(), "wain-voice-"));
+
+/** One sentence, cut, cleaned and level: the file it became, and how it came. */
+async function finish(take, n) {
+  const { file, from, to } = typeof take === "string" ? { file: take } : take;
+  const cut = from === undefined ? "" : `,atrim=${from}:${to},asetpts=PTS-STARTPTS`;
+  const wav = path.join(tmp, `${n}.wav`);
+  const mp3 = path.join(tmp, `${n}.mp3`);
+  await ffmpeg("-i", path.join(dir, file), "-af", `${CLEAN}${cut},${TRIM},${CLEAR}`, "-ac", "1", "-ar", "44100", wav);
+  const { stderr } = await ffmpeg("-i", wav, "-af", "loudnorm=print_format=json", "-f", "null", "-");
+  const loud = Number(/"input_i"\s*:\s*"([^"]+)"/.exec(stderr)?.[1]);
+  const { stdout } = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav]);
+  const seconds = Number(stdout);
+  if (!Number.isFinite(loud) || loud < NO_VOICE || !(seconds > 0.2)) return { mp3, seconds, loud, silent: true };
+  // The gate keeps the pauses inside a sentence as quiet as the ones between;
+  // the limiter holds one loud syllable, so the rest has room to be turned up.
+  const level =
+    `volume=${(LOUDNESS - loud).toFixed(2)}dB,agate=threshold=0.006:ratio=3:range=0.1:attack=4:release=90,` +
+    "alimiter=limit=0.85:level=0:attack=3:release=60," +
+    `afade=t=in:d=0.03,afade=t=out:st=${(seconds - 0.05).toFixed(3)}:d=0.05`;
+  await ffmpeg("-i", wav, "-af", level, "-ac", "1", "-ar", "44100", "-b:a", "64k",
+    "-map_metadata", "-1", "-id3v2_version", "0", mp3);
+  return { mp3, seconds, loud };
+}
+
+try {
+  // Four at a time: each is a second of one processor, and there are 120.
+  const texts = [...new Set(Object.values(lines))].filter((t) => takes[t]);
+  const done = {};
+  let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < texts.length) {
+      const n = next++;
+      done[texts[n]] = await finish(takes[texts[n]], n);
+    }
+  }));
+  const silent = texts.filter((t) => done[t].silent);
+  if (silent.length) {
+    console.error(`voice:import: ${silent.length} take(s) hold no voice — record them again:`);
+    for (const t of silent) console.error(`  ${JSON.stringify(takes[t])} — ${t}`);
+    process.exitCode = 1;
+  } else {
+    mkdirSync(path.join(VOICE_DIR, persona), { recursive: true });
+    let n = 0;
+    // One file per sentence. Seven places share three best times, and each had
+    // its own copy of the same recording.
+    const fileOf = {};
+    for (const [key, text] of Object.entries(lines)) {
+      if (!done[text]) continue;
+      if (!fileOf[text]) {
+        fileOf[text] = `/voice/${persona}/${key}.mp3`;
+        writeFileSync(path.join(VOICE_DIR, persona, `${key}.mp3`), readFileSync(done[text].mp3));
+      }
+      const id = `${persona}/${key}`;
+      manifest.clips[id] = fileOf[text];
+      manifest.texts[id] = text;
+      manifest.hashes[id] = createHash("sha256")
+        .update(JSON.stringify({ text, voiceId, model, format: FORMAT, settings: null }), "utf8")
+        .digest("hex")
+        .slice(0, 16);
+      n++;
+    }
+    // No playback volumes: every file is already at one loudness. voice:levels
+    // can only turn clips down, to the quietest of them, by a cruder measure.
+    delete manifest.gains;
+    writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
+    const used = new Set(Object.values(manifest.clips).map((url) => path.basename(url)));
+    for (const f of readdirSync(path.join(VOICE_DIR, persona))) {
+      if (!used.has(f)) rmSync(path.join(VOICE_DIR, persona, f));
+    }
+    const missing = Object.keys(lines).filter((k) => !manifest.clips[`${persona}/${k}`]);
+    const secs = texts.reduce((s, t) => s + done[t].seconds, 0);
+    console.log(
+      `voice:import: ${n} clip(s) written (${texts.length} sentences, ${Math.round(secs)}s of speech), ` +
+        `${Object.keys(manifest.clips).length} in the library` +
+        (missing.length ? `, ${missing.length} still to record: ${missing.slice(0, 4).join(", ")}…` : ".")
+    );
+  }
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}

@@ -180,6 +180,10 @@ self.addEventListener("fetch", (event) => {
   // left on the device. It kept none so far only by accident (the clone note
   // below; 8 October). Every answer from /api/ is live or it is nothing.
   if (url.pathname.startsWith("/api/")) return;
+  // And her recordings. An <audio> asks for its file in ranges, and Safari will
+  // not play one that a worker answers whole; the browser's own cache keeps them
+  // for a week (.htaccess). Offline the device's voice says the sentence.
+  if (url.pathname.startsWith("/voice/")) return;
 
   // Navigations: network first so a deploy is picked up, cache as the safety
   // net, and the home shell as the last resort so the app always opens.

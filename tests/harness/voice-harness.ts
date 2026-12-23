@@ -48,6 +48,11 @@ declare global {
     /** Whether a played clip reports itself finished. Real playback always
      *  ends; a test that wants to interrupt mid-queue turns this off. */
     setAutoEnd: (on: boolean) => void;
+    /** The clip whose file does not come (its name, or null for none), and the
+     *  error play() rejects with. A missing or broken file is a
+     *  NotSupportedError and an `error` event; a NotAllowedError is the browser
+     *  asking for a tap first, with no event. */
+    failClip: (name: string | null, error?: string) => void;
     /** Empty the voice list as Chrome does before it has loaded one. Returns
      *  the function that puts it back and fires `voiceschanged`. */
     holdVoices: () => () => void;
@@ -68,6 +73,10 @@ window.resetSpy = () => {
 let autoEnd = true;
 window.setAutoEnd = (on) => { autoEnd = on; };
 
+let failing: string | null = null;
+let failure = "NotSupportedError";
+window.failClip = (name, error = "NotSupportedError") => { failing = name; failure = error; };
+
 const PAUSED = Symbol("paused");
 
 // Chromium in this container has no audio device, so play() would reject on
@@ -78,6 +87,10 @@ HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
   spy.playedMuted.push(this.muted);
   (this as unknown as Record<symbol, unknown>)[PAUSED] = false;
   const src = this.getAttribute("src") ?? this.src ?? "";
+  if (failing && src.includes(failing)) {
+    if (failure !== "NotAllowedError") setTimeout(() => this.onerror?.(new Event("error")), 1);
+    return Promise.reject(new DOMException("stubbed", failure));
+  }
   if (src) {
     spy.played.push(new URL(src, location.href).pathname);
     spy.playedAt.push(performance.now());

@@ -266,6 +266,20 @@ console.log('\n── the best Arabic voice, not the first one the device lists 
   ok('an underscore locale is still recognised as Arabic',
     (await pick([{ name: 'Android TTS', lang: 'ar_KW' }])) === 'Android TTS');
 
+  // Windows has two Kuwaiti voices, a man listed first and a woman. The dialect
+  // was all that was asked, so whichever came first read for both of them.
+  const two = [{ name: 'Microsoft Fahed Online (Natural)', lang: 'ar-KW' }, { name: 'Microsoft Noura Online (Natural)', lang: 'ar-KW' }];
+  ok('شوق is read by a woman where there is one', /Noura/.test(await pick(two)), await pick(two));
+  const his = await p.evaluate(async (list) => {
+    window.setVoices(list);
+    window.resetSpy();
+    window.voice.speak([{ text: 'اختبار.' }], { persona: 'salem' });
+    await new Promise((r) => setTimeout(r, 300));
+    return window.spy.lastVoice;
+  }, [...two].reverse());
+  ok('and سالم by a man', /Fahed/.test(his), his);
+  ok('but the dialect still comes first', (await pick([{ name: 'Laila', lang: 'ar-EG' }, two[0]])) === two[0].name);
+
   await p.evaluate(() => window.setVoices([
     { name: 'English (US)', lang: 'en-US' },
     { name: 'Majed', lang: 'ar-SA' },

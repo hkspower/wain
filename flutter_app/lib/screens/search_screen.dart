@@ -92,6 +92,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   String _lastSpoken = '';
 
+  /// The question the keyboard's search key was pressed on.
+  String? _entered;
+
   String get _q => _controller.text;
 
   @override
@@ -198,9 +201,16 @@ class _SearchScreenState extends State<SearchScreen> {
       _lastSpoken = '';
       return;
     }
-    _speakTimer = Timer(const Duration(milliseconds: 900), () {
+    // A typed question is waited on, because the next word may be on its way.
+    // One that was spoken, or sent with the keyboard's search key, is finished
+    // when it arrives (the web's SearchClient, 22 December).
+    final done = q == _entered || q == widget.initialQuery.trim();
+    _speakTimer = Timer(Duration(milliseconds: done ? 30 : 700), () {
       if (!mounted) return;
-      final sig = '${hits.isEmpty ? 'none' : hits.first.doc.id}|${hits.length}';
+      final answer = _answer(q, hits, hitPlaces);
+      // By the words, not by the result list: a hello and a thank-you both come
+      // back with no results, so the second was taken for the first said again.
+      final sig = answer.where((p) => !p.optional).map((p) => p.text).join(' ');
       if (sig == _lastSpoken) return;
       _lastSpoken = sig;
       // Not into a call's open microphone: her show_places opens this screen
@@ -209,7 +219,7 @@ class _SearchScreenState extends State<SearchScreen> {
       // callListening() at fire time). Counted as said, so it is not read out
       // once the call ends either — she has already said it.
       if (context.read<CallController?>()?.listening ?? false) return;
-      context.read<VoiceService>().speak(_answer(q, hits, hitPlaces));
+      context.read<VoiceService>().speak(answer);
     });
   }
 
@@ -317,6 +327,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   noteTypedQuestion(_q);
                   setState(() {});
                 },
+                onEntered: () => setState(() => _entered = _q.trim()),
                 onClear: () => setState(() => _controller.clear()),
               ),
               // Only the kinds this query found: a greyed chip that cannot be
@@ -551,10 +562,14 @@ class _MapHeader extends StatelessWidget {
 class _QueryBox extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback onChanged;
+
+  /// The keyboard's search key: the question is finished.
+  final VoidCallback onEntered;
   final VoidCallback onClear;
   const _QueryBox({
     required this.controller,
     required this.onChanged,
+    required this.onEntered,
     required this.onClear,
   });
 
@@ -568,6 +583,7 @@ class _QueryBox extends StatelessWidget {
           key: const ValueKey('search-input'),
           controller: controller,
           onChanged: (_) => onChanged(),
+          onSubmitted: (_) => onEntered(),
           textInputAction: TextInputAction.search,
           style: wainText(WainText.lg, color: WainColors.ink800),
           decoration: InputDecoration(

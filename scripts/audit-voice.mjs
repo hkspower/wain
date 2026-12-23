@@ -2,7 +2,7 @@
 /**
  * Does شوق actually have a voice?   npm run audit:voice
  *
- * She did not, and nothing said so.
+ * Until 22 December she did not, and nothing said so.
  *
  * `public/voice/manifest.json` shipped as `{"version": 0, "clips": {}}` — not
  * one recorded line for either persona — and the site behaves perfectly well

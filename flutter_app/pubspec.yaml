@@ -69,6 +69,8 @@ flutter:
     - assets/art/icon/
     - assets/img/
     - assets/img/landmarks/
+    # Her recorded sentences (npm run flutter:voice).
+    - assets/voice/shouq/
 
 # The app icon is the owner's own files, and no tool draws it: Android has his
 # vector (android/app/src/main/res/drawable/ic_launcher_foreground.xml and the

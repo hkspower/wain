@@ -389,6 +389,88 @@ console.log('\n── stopping mid-answer stops the rest of it ──');
 }
 
 // ---------------------------------------------------------------------------
+console.log('\n── a sentence with the visitor\'s own word is said by its stand-in ──');
+/**
+ * «ما عندي «ياباني» بالضبط…» carries a word nobody can have recorded, and one
+ * sentence with no file gives the whole answer to the device's voice: 149 of
+ * the 1,170 questions in the app's fixtures. `clip` names the recording said in
+ * its place; the words on screen, and in the device's voice, stay the visitor's.
+ */
+{
+  const parts = [
+    { text: 'ما عندي «ياباني» بالضبط، بس هذا أقرب شي.', note: true, clip: 'summer-outdoor' },
+    { key: 'try-kuwait-towers', text: 'جرّب أبراج الكويت…' },
+  ];
+  const s = await say(parts);
+  ok('both sentences are recordings', JSON.stringify(s.played) === JSON.stringify([
+    '/voice/shouq/summer-outdoor.mp3', '/voice/shouq/try-kuwait-towers.mp3',
+  ]), JSON.stringify(s.played));
+  ok('and nothing is synthesised', s.spoken.length === 0, JSON.stringify(s.spoken));
+  const none = await say([{ ...parts[0], clip: 'not-recorded' }, parts[1]]);
+  ok('with no such recording, the device says the visitor\'s own word',
+    none.played.length === 0 && (none.spoken[0] ?? '').includes('ياباني'), JSON.stringify(none));
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n── a file that does not come is said by the phone, not skipped ──');
+/**
+ * It was silence in the middle of an answer: the element's error handler
+ * emptied the queue. The visitor offline since the page loaded, or a file
+ * missing from a deploy, heard «جرّب أبراج الكويت» and then nothing.
+ */
+{
+  const three = [
+    { key: 'try-kuwait-towers', text: 'جرّب أبراج الكويت.' },
+    { key: 'best-kuwait-towers', text: 'روح وقت الغروب.' },
+    { key: 'summer-outdoor', text: 'بالصيف خلها عقب المغرب.' },
+  ];
+  await page.evaluate(() => window.failClip('best-kuwait-towers'));
+  const s = await say(three);
+  ok('what came before it is her recording',
+    JSON.stringify(s.played) === JSON.stringify(['/voice/shouq/try-kuwait-towers.mp3']), JSON.stringify(s.played));
+  // Once each: play() rejects AND the element reports an error for one file.
+  ok('that sentence and the rest are said by the device, once each',
+    JSON.stringify(s.spoken) === JSON.stringify(three.slice(1).map((p) => p.text)), JSON.stringify(s.spoken));
+
+  // A browser that wants a tap first would refuse the device's voice as well.
+  await page.evaluate(() => window.failClip('try-kuwait-towers', 'NotAllowedError'));
+  const refused = await say(three);
+  ok('a browser that wants a tap first is left alone',
+    refused.played.length === 0 && refused.spoken.length === 0, JSON.stringify(refused));
+  await page.evaluate(() => window.failClip(null));
+  const after = await say(three);
+  ok('and the next answer plays whole', after.played.length === 3 && after.spoken.length === 0, JSON.stringify(after));
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n── an answer is fetched before it is time to say it ──');
+/**
+ * The first clip used to be asked for at the moment she was due to speak, so
+ * every answer opened with its download. /search calls prepare() while the
+ * typing settles, and «اسمعها» as a finger lands.
+ */
+{
+  const fresh = await ctx.newPage();
+  const asked = [];
+  fresh.on('request', (r) => { if (r.url().endsWith('.mp3')) asked.push(new URL(r.url()).pathname); });
+  await fresh.goto(B + '/voice.html', { waitUntil: 'load' });
+  await fresh.waitForFunction(() => !!window.voice);
+  const quiet = await fresh.evaluate(async () => {
+    window.resetSpy();
+    window.voice.prepare([
+      { key: 'try-kuwait-towers', text: 'أ' },
+      { key: 'best-kuwait-towers', text: 'ب' },
+    ]);
+    await new Promise((r) => setTimeout(r, 400));
+    return window.spy.playCalls === 0 && window.spy.spoken.length === 0;
+  });
+  ok('every file is asked for, the first one included',
+    ['try-kuwait-towers', 'best-kuwait-towers'].every((k) => asked.includes(`/voice/shouq/${k}.mp3`)), asked.join(' '));
+  ok('and nothing is heard yet', quiet);
+  await fresh.close();
+}
+
+// ---------------------------------------------------------------------------
 console.log('\n── the manifest is fetched once, not per answer ──');
 {
   const n = requested.filter((u) => u === '/voice/manifest.json').length;

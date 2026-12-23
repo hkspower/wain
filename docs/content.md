@@ -18,7 +18,7 @@ empty on the server.
 | routes (files under `src/app`) | 14 |
 | pages built | 65 |
 | hub actions | 3 |
-| voice clip lines, per persona | 124 |
+| voice clip lines, per persona | 127 |
 
 Ordering is live on **0 of 52** places (**0** with a WhatsApp number, which is where an order goes while there is no database) and the queue on **0** — both need two fields set together, so read the pair, not either count in the coverage table below.
 
@@ -235,9 +235,9 @@ and three lines per place (suggestion, short name, best time).
 
 | persona | الاسم | وصف | lines | characters |
 | --- | --- | --- | --- | --- |
-| `shouq` | شوق | صوت كويتي شبابي — بنت | 124 | 3675 |
-| `salem` | سالم | صوت كويتي شبابي — ولد | 124 | 3677 |
+| `shouq` | شوق | صوت كويتي شبابي — بنت | 127 | 3806 |
+| `salem` | سالم | صوت كويتي شبابي — ولد | 127 | 3808 |
 
-**7352 characters** for the whole library, which is the number that argues for caching it in CI rather than re-rendering it — see
+**7614 characters** for the whole library, which is the number that argues for caching it in CI rather than re-rendering it — see
 CLAUDE.md, *صوت وين cannot be generated from a session*.
 

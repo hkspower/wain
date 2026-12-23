@@ -157,8 +157,9 @@ type Manifest = {
   gains?: Record<string, number>;
 };
 
-/** One sentence of a recorded answer: where it is, and how loud to play it. */
-type Clip = { src: string; volume: number };
+/** One sentence of a recorded answer: where it is, how loud to play it, and
+ *  the words, for the device's voice if the file does not come. */
+type Clip = { src: string; volume: number; text: string };
 
 type VoiceState = {
   enabled: boolean;
@@ -248,14 +249,17 @@ function clampVolume(g: unknown): number {
 function resolveClips(parts: SpeechPart[], manifest: Manifest): Clip[] | null {
   const clips: Clip[] = [];
   for (const part of parts) {
-    if (!part.key) {
+    // `clip`: the recorded sentence that stands in for one carrying the
+    // visitor's own word (voice-lines.ts, SAID_FOR).
+    const key = part.key ?? part.clip;
+    if (!key) {
       if (part.optional) continue;
       return null;
     }
-    const id = `${voiceOf()}/${part.key}`;
+    const id = `${voiceOf()}/${key}`;
     const src = manifest.clips[id];
     if (!src) return null;
-    clips.push({ src, volume: clampVolume(manifest.gains?.[id]) });
+    clips.push({ src, volume: clampVolume(manifest.gains?.[id]), text: part.text });
   }
   return clips.length > 0 ? clips : null;
 }
@@ -267,6 +271,9 @@ let queue: Clip[] = [];
 // Guards against a stale async manifest resolution starting playback after
 // the user has already stopped or started a newer utterance.
 let generation = 0;
+/** The clip the element is on, so a failure is acted on once: play() rejects
+ *  and the element reports an error for the same file. */
+let playing: Clip | null = null;
 /** The pause between two clips, held so stop() can cancel it. */
 let gapTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -305,12 +312,47 @@ function prefetch(clips: Clip[]) {
   }
 }
 
+/**
+ * An answer that is about to be said, fetched before it is time to say it.
+ *
+ * The first clip used to be asked for at the moment she was due to speak, so
+ * every answer opened with the time its first file took: 390ms of silence on a
+ * phone-like link (22 December). /search calls this while the typing settles
+ * and «اسمعها» as a finger lands, and by the time the answer is due the files
+ * are in the browser's own cache.
+ */
+export function prepare(parts: SpeechPart[]) {
+  void loadManifest().then((manifest) => {
+    for (const { src } of resolveClips(parts, manifest) ?? []) {
+      void fetch(src).catch(() => {
+        /* the element will fetch it when it is due */
+      });
+    }
+  });
+}
+
+/**
+ * The file did not come, or is not sound: the device's voice says that
+ * sentence and the rest. It was silence in the middle of an answer — the
+ * visitor offline since the page loaded, or a file missing from a deploy.
+ */
+function clipFailed(clip: Clip) {
+  if (playing !== clip) return;
+  playing = null;
+  const rest = [clip, ...queue];
+  queue = [];
+  clearGap();
+  void speakFallback(rest, generation);
+}
+
 function playNext() {
   const next = queue.shift();
   if (!next || !audio) {
+    playing = null;
     update({ speaking: false });
     return;
   }
+  playing = next;
   // This is a real sentence, so the element is audible and it is no longer the
   // primer's. Both matter: the unlock below borrows this same element and
   // silences it while it works, and its clean-up runs whenever the browser
@@ -328,10 +370,17 @@ function playNext() {
   // still thinks she is speaking. Nothing to attach to means nothing to
   // handle: the clip either plays or it does not.
   if (started && typeof started.catch === "function") {
-    started.catch(() => {
-      queue = [];
-      clearGap();
-      update({ speaking: false });
+    started.catch((e: unknown) => {
+      if (playing !== next) return;
+      // The browser wants a tap first, and would refuse the device's voice too.
+      if ((e as { name?: string } | null)?.name === "NotAllowedError") {
+        playing = null;
+        queue = [];
+        clearGap();
+        update({ speaking: false });
+        return;
+      }
+      clipFailed(next);
     });
   }
 }
@@ -377,18 +426,8 @@ function endPriming() {
   priming = false;
 }
 
-export function primeAudio() {
-  if (typeof window === "undefined") return;
-  // Start the manifest fetch on the gesture instead of leaving it to speak(),
-  // which awaits it. The first answer of a session paid a round trip AFTER the
-  // tap and before any sound — silence exactly where the visitor is waiting to
-  // find out whether the thing works. It is memoised, so only the first
-  // utterance was ever slow; this makes that one overlap the gesture.
-  void loadManifest();
-  // Asking for the voice list is what makes Chrome start loading it, and the
-  // gesture is the earliest moment there is. By the time an answer needs a
-  // voice, the list has usually arrived and readyVoices() does not wait.
-  cacheVoices();
+/** The element's half of it: a muted play of nothing, inside the tap. */
+function unlockElement() {
   try {
     const el = ensureAudio();
     priming = true;
@@ -414,6 +453,21 @@ export function primeAudio() {
     /* nothing to unlock */
     endPriming();
   }
+}
+
+export function primeAudio() {
+  if (typeof window === "undefined") return;
+  // Start the manifest fetch on the gesture instead of leaving it to speak(),
+  // which awaits it. The first answer of a session paid a round trip AFTER the
+  // tap and before any sound — silence exactly where the visitor is waiting to
+  // find out whether the thing works. It is memoised, so only the first
+  // utterance was ever slow; this makes that one overlap the gesture.
+  void loadManifest();
+  // Asking for the voice list is what makes Chrome start loading it, and the
+  // gesture is the earliest moment there is. By the time an answer needs a
+  // voice, the list has usually arrived and readyVoices() does not wait.
+  cacheVoices();
+  unlockElement();
   // And the shared AudioContext the call's ring-back and connect tones play
   // through. It used to be created on the first tone, after the tap had been
   // spent, so on an iPhone it stayed suspended and the call rang in silence.
@@ -433,6 +487,7 @@ function ensureAudio(): HTMLAudioElement {
     audio = new Audio();
     audio.preload = "auto";
     audio.onended = () => {
+      playing = null;
       // Last sentence — end the utterance now rather than after a pause
       // nobody is waiting through.
       if (queue.length === 0) {
@@ -449,9 +504,7 @@ function ensureAudio(): HTMLAudioElement {
       }, SENTENCE_GAP_MS);
     };
     audio.onerror = () => {
-      queue = [];
-      clearGap();
-      update({ speaking: false });
+      if (playing) clipFailed(playing);
     };
   }
   return audio;
@@ -519,6 +572,12 @@ async function readyVoices(): Promise<SpeechSynthesisVoice[]> {
 /** Gulf Arabic, which is what a Kuwaiti sentence should be read in. */
 const GULF = ["ar-kw", "ar-sa", "ar-ae", "ar-bh", "ar-qa", "ar-om"];
 
+/** The women among the platforms' own Arabic voices, by the names they go by.
+ *  Windows has a Kuwaiti woman and a Kuwaiti man, and سالم's replies were read by
+ *  whichever of the two it listed first. */
+const HERS =
+  /noura|zariyah|laila|layla|salma|hoda|amina|rana|sana|iman|mouna|aysha|amal|amany|reem|mar[iy]am|fatima|female/i;
+
 /**
  * How well a voice suits a Kuwaiti sentence. Below zero means «not Arabic at
  * all», and those are never chosen — the engine's own default is no worse and
@@ -538,9 +597,11 @@ function voiceScore(v: SpeechSynthesisVoice): number {
   // some Android builds. Last among Arabic voices, but still ahead of letting
   // an English voice have a go at Arabic.
   if (/espeak/i.test(v.name ?? "")) return 0;
-  if (lang.startsWith("ar-kw")) return 4;
-  if (GULF.some((g) => lang.startsWith(g))) return 3;
-  return 2;
+  // Between two voices of one dialect, the one that could be the speaker.
+  const theirs = HERS.test(v.name ?? "") === (voiceOf() === "shouq") ? 0.5 : 0;
+  if (lang.startsWith("ar-kw")) return 4 + theirs;
+  if (GULF.some((g) => lang.startsWith(g))) return 3 + theirs;
+  return 2 + theirs;
 }
 
 function pickArabicVoice(): SpeechSynthesisVoice | undefined {
@@ -562,9 +623,9 @@ function pickArabicVoice(): SpeechSynthesisVoice | undefined {
 /**
  * The browser's own voice — one utterance per sentence, not one per answer.
  *
- * No clips ship yet (public/voice/manifest.json is empty until someone runs
- * the generator), so this is the path every visitor actually hears, and it was
- * handed the entire answer as a single string. Measured across all 44 places
+ * سالم's replies, and an answer of شوق's whose files did not come. Until her
+ * lines were recorded (22 December) it was every visitor's, and it was handed
+ * the entire answer as a single string. Measured across all 44 places
  * in both seasons: 170 characters on average and 227 at the longest, which at
  * the pace the recorded clips are spoken — 7.5 characters a second, measured
  * off the fixtures — is 23 seconds of speech in one utterance and 30 at the
@@ -728,7 +789,7 @@ async function speakLive(parts: SpeechPart[], mine: number): Promise<boolean> {
   update({ speaking: true });
   // Full volume, which also undoes any trim the last recorded clip left on the
   // shared element; SENTENCE_GAP_MS between them, as between clips.
-  queue = liveUrls.map((src) => ({ src, volume: 1 }));
+  queue = liveUrls.map((src, i) => ({ src, volume: 1, text: lines[i] }));
   ensureAudio();
   playNext();
   return true;
@@ -747,6 +808,7 @@ const voiceOf = (): PersonaId => speakingAs ?? snapshot.persona;
 export function speak(parts: SpeechPart[], opts?: { persona?: PersonaId }) {
   if (typeof window === "undefined" || parts.length === 0) return;
   stop();
+  spendTap();
   speakingAs = opts?.persona ?? null;
   const mine = ++generation;
   void loadManifest().then((manifest) => {
@@ -776,6 +838,7 @@ export function stop() {
   if (typeof window === "undefined") return;
   generation++;
   queue = [];
+  playing = null;
   // A pause between two sentences is still an utterance in progress: without
   // this, stopping during the beat let the next clip start 200ms later.
   clearGap();
@@ -790,27 +853,43 @@ export function stop() {
 }
 
 /**
- * iOS lets speechSynthesis talk only once a speak() has run inside a tap, and
- * drops every other one without an error or an end — the restriction is per
- * page, lifted only by a speak in a gesture (WebKit, SpeechSynthesis.cpp). With
- * the voice remembered as on, the answer read out after a search comes from a
- * timer, outside any tap, so an iPhone said nothing on a fresh page (8
- * October). The first tap or key while the voice is on speaks an empty,
- * inaudible utterance. Apple's engine only: elsewhere there is no such rule,
- * and an empty utterance can take the audio focus from the visitor's music.
+ * An iPhone lets a page make sound only from inside a tap, for each way of
+ * making it: speechSynthesis once a speak() has run in one, and an <audio>
+ * element once its play() has. Every other try is dropped, the first without an
+ * error or an end (WebKit, SpeechSynthesis.cpp). Nothing here says anything
+ * inside the tap itself — the manifest is waited for first — so «اسمعها» on a
+ * fresh page said nothing until it was pressed twice, and with the voice
+ * remembered as on, the answer read out after a search comes from a timer (8
+ * October; the element's half on 22 December, when the recordings went in).
+ *
+ * So a tap is spent before anything is awaited: on the tap that asks for the
+ * answer, and, while the voice is on, on the first tap or key of the page. The
+ * utterance is empty and inaudible. It is Apple's engine only: elsewhere there
+ * is no such rule, and an empty utterance can take the audio focus from the
+ * visitor's music.
  */
-if (typeof window !== "undefined" && /Apple/.test(navigator.vendor ?? "")) {
+const APPLE = typeof navigator !== "undefined" && /Apple/.test(navigator.vendor ?? "");
+let tapSpent = false;
+function spendTap() {
+  if (tapSpent || !window.event?.isTrusted) return;
+  tapSpent = true;
+  unlockElement();
+  if (!APPLE) return;
+  try {
+    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
+  } catch {
+    /* no speech synthesis */
+  }
+}
+
+if (APPLE) {
   const events = ["touchend", "click", "keydown"] as const;
-  const unlockSpeech = () => {
+  const first = () => {
     if (!snapshot.enabled) return;
-    try {
-      window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
-    } catch {
-      /* no speech synthesis */
-    }
-    for (const t of events) window.removeEventListener(t, unlockSpeech, true);
+    spendTap();
+    for (const t of events) window.removeEventListener(t, first, true);
   };
-  for (const t of events) window.addEventListener(t, unlockSpeech, true);
+  for (const t of events) window.addEventListener(t, first, true);
 }
 
 // --- Preferences -----------------------------------------------------------

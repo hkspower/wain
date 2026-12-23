@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:wain/data/places.g.dart';
+import 'package:wain/data/voice_clips.g.dart';
 import 'package:wain/data/voice_lines.dart';
 import 'package:wain/voice/voice_service.dart';
 
@@ -11,11 +14,14 @@ class FakePlayer implements ClipPlayer {
   final clips = <List<Clip>>[];
   final bytes = <Uint8List>[];
   bool ok = true;
+
+  /// The recording that will not play, when one should not.
+  int? breaksAt;
   int stops = 0;
   @override
-  Future<bool> playClips(List<Clip> c) async {
+  Future<int> playClips(List<Clip> c) async {
     clips.add(c);
-    return ok;
+    return breaksAt ?? c.length;
   }
 
   @override
@@ -48,65 +54,52 @@ VoiceService make(
   FakeTts t, {
   PersonaId persona = PersonaId.shouq,
   String url = 'https://x.test/api/tts.php',
+  Map<String, (String, double)> recordings = const {},
 }) => VoiceService(
   player: p,
   tts: t,
   persona: () => persona,
   client: client,
   ttsUrl: url,
-  origin: 'https://x.test',
+  recordings: recordings,
 );
+
+/// A client nothing may ask: her recordings are in the app.
+http.Client get noNetwork =>
+    MockClient((r) async => fail('asked the network for ${r.url}'));
 
 void main() {
   test(
-    'tier 1: clips from the manifest, resolved against the origin, with gain',
+    'tier 1: her recordings, from the app itself, with their volume',
     () async {
       final player = FakePlayer(), tts = FakeTts();
       final v = make(
-        MockClient((r) async {
-          expect(r.url.path, '/voice/manifest.json');
-          return http.Response(
-            jsonEncode({
-              'clips': {
-                'shouq/try-kuwait-towers':
-                    '/voice/shouq/try-kuwait-towers.mp3',
-              },
-              'gains': {'shouq/try-kuwait-towers': 0.6},
-            }),
-            200,
-          );
-        }),
+        noNetwork,
         player,
         tts,
+        recordings: {
+          'shouq/try-kuwait-towers': ('voice/shouq/try-kuwait-towers.mp3', 0.6),
+        },
       );
       await v.speak([part]);
-      expect(
-        player.clips.single.single.src.toString(),
-        'https://x.test/voice/shouq/try-kuwait-towers.mp3',
-      );
-      expect(player.clips.single.single.volume, 0.6);
+      final clip = player.clips.single.single;
+      expect(clip.asset, 'voice/shouq/try-kuwait-towers.mp3');
+      expect(clip.volume, 0.6);
       expect(tts.spoken, isEmpty);
     },
   );
 
-  test('a missing clip for ANY part means no clips at all — no half-recorded sentence', () async {
+  test('a missing recording for ANY part means none at all — no half-recorded sentence', () async {
     final player = FakePlayer(), tts = FakeTts();
     final posted = <String>[];
     final v = make(
       MockClient((r) async {
-        if (r.url.path.endsWith('manifest.json')) {
-          return http.Response(
-            jsonEncode({
-              'clips': {'shouq/try-kuwait-towers': '/a.mp3'},
-            }),
-            200,
-          );
-        }
         posted.add(r.url.path);
         return http.Response('', 503);
       }),
       player,
       tts,
+      recordings: {'shouq/try-kuwait-towers': ('a.mp3', 1)},
     );
     await v.speak([
       part,
@@ -114,48 +107,111 @@ void main() {
     ]);
     expect(player.clips, isEmpty);
     // One request per sentence since 3 October.
-    expect(posted, ['/api/tts.php', '/api/tts.php'],
-        reason: 'fell through to the bridge');
+    expect(posted, [
+      '/api/tts.php',
+      '/api/tts.php',
+    ], reason: 'fell through to the bridge');
   });
 
-  test('optional parts are skipped on the clip path', () {
+  test('a sentence with the visitor\'s own word is said by its stand-in, and the words stay on screen', () async {
+    final player = FakePlayer(), tts = FakeTts();
     final v = make(
-      MockClient((_) async => http.Response('', 404)),
-      FakePlayer(),
-      FakeTts(),
-    );
-    final got = v.resolveClips(
-      [const SpeechPart(text: 'قهوة؟', optional: true), part],
-      {
-        'clips': {'shouq/try-kuwait-towers': '/a.mp3'},
+      noNetwork,
+      player,
+      tts,
+      recordings: {
+        'shouq/any-missed': ('missed.mp3', 1),
+        'shouq/try-kuwait-towers': ('try.mp3', 1),
       },
     );
-    expect(got, hasLength(1));
+    await v.speak([
+      SpeechPart(text: missedLine(['ياباني']), note: true, clip: 'any-missed'),
+      part,
+    ]);
+    expect(player.clips.single.map((c) => c.asset), ['missed.mp3', 'try.mp3']);
+    expect(player.clips.single.first.text, contains('«ياباني»'));
+    expect(tts.spoken, isEmpty);
   });
 
-  test('the persona picks the clip set', () {
+  test('a recording that will not play: the phone\'s voice says that sentence and the rest, once', () async {
+    final player = FakePlayer()..breaksAt = 1, tts = FakeTts();
     final v = make(
-      MockClient((_) async => http.Response('', 404)),
+      noNetwork,
+      player,
+      tts,
+      recordings: {
+        'shouq/try-kuwait-towers': ('try.mp3', 1),
+        'shouq/best-kuwait-towers': ('best.mp3', 1),
+      },
+    );
+    await v.speak([
+      part,
+      const SpeechPart(key: 'best-kuwait-towers', text: 'روح وقت الغروب.'),
+    ]);
+    expect(tts.spoken, [
+      ['روح وقت الغروب.'],
+    ], reason: 'not the sentence she has already said');
+    expect(v.speaking, isFalse);
+  });
+
+  test('optional parts are skipped on the recorded path', () {
+    final v = make(
+      noNetwork,
+      FakePlayer(),
+      FakeTts(),
+      recordings: {'shouq/try-kuwait-towers': ('a.mp3', 1)},
+    );
+    expect(
+      v.resolveClips([const SpeechPart(text: 'قهوة؟', optional: true), part]),
+      hasLength(1),
+    );
+  });
+
+  test('the persona picks the recordings', () {
+    final v = make(
+      noNetwork,
       FakePlayer(),
       FakeTts(),
       persona: PersonaId.salem,
-    );
-    final clips = {
-      'clips': {
-        'shouq/try-kuwait-towers': '/a.mp3',
-        'salem/try-kuwait-towers': '/b.mp3',
+      recordings: {
+        'shouq/try-kuwait-towers': ('a.mp3', 1),
+        'salem/try-kuwait-towers': ('b.mp3', 1),
       },
-    };
-    expect(v.resolveClips([part], clips)!.single.src.path, '/b.mp3');
+    );
+    expect(v.resolveClips([part])!.single.asset, 'b.mp3');
   });
+
+  test(
+    'every sentence she can be asked to say has its recording in the app',
+    () async {
+      // The list is written by a script; the files are what pubspec.yaml ships.
+      final lines = buildClipLines(PersonaId.shouq, kPlaces);
+      for (final key in lines.keys) {
+        final found = kVoiceClips['shouq/$key'];
+        expect(found, isNotNull, reason: key);
+        expect(
+          File('assets/${found!.$1}').existsSync(),
+          isTrue,
+          reason: found.$1,
+        );
+      }
+      expect(
+        File('pubspec.yaml').readAsStringSync(),
+        contains('- assets/voice/shouq/'),
+      );
+      expect(
+        kVoiceClips,
+        hasLength(lines.length),
+        reason: 'and none for a sentence nobody says',
+      );
+    },
+  );
 
   test('tier 2: the bridge gets {persona, text} with the speech-prepared sentence, and its audio plays', () async {
     final player = FakePlayer(), tts = FakeTts();
     late Map<String, dynamic> body;
     final v = make(
       MockClient((r) async {
-        if (r.url.path.endsWith('manifest.json'))
-          return http.Response('{}', 200);
         body = jsonDecode(r.body) as Map<String, dynamic>;
         return http.Response.bytes(
           audio,
@@ -177,52 +233,53 @@ void main() {
     expect(tts.spoken, isEmpty);
   });
 
-  test(
-    'an answer goes a sentence per request, without the echo; one failure sends all of it to the device voice',
-    () async {
-      final player = FakePlayer(), tts = FakeTts();
-      final texts = <String>[];
-      var failSecond = false;
-      final v = make(
-        MockClient((r) async {
-          if (r.url.path.endsWith('manifest.json'))
-            return http.Response('{}', 200);
-          final text =
-              (jsonDecode(r.body) as Map<String, dynamic>)['text'] as String;
-          texts.add(text);
-          if (failSecond && text.contains('ثاني'))
-            return http.Response('nope', 500);
-          return http.Response.bytes(
-            audio,
-            200,
-            headers: {'content-type': 'audio/mpeg'},
-          );
-        }),
-        player,
-        tts,
-      );
-      const answer = [
-        SpeechPart(text: 'قهوة هادية؟', optional: true),
-        SpeechPart(text: 'جملة أولى.'),
-        SpeechPart(text: 'جملة ثانية.'),
-        SpeechPart(text: 'جملة ثالثة.'),
-      ];
-      await v.speak(answer);
-      expect(texts, hasLength(3), reason: 'one request per sentence');
-      expect(texts.any((t) => t.contains('قهوة')), isFalse,
-          reason: 'the echo of the question is never sent');
-      expect(player.bytes, hasLength(3));
-      expect(tts.spoken, isEmpty);
+  test('an answer goes a sentence per request, without the echo; one failure sends all of it to the device voice', () async {
+    final player = FakePlayer(), tts = FakeTts();
+    final texts = <String>[];
+    var failSecond = false;
+    final v = make(
+      MockClient((r) async {
+        final text =
+            (jsonDecode(r.body) as Map<String, dynamic>)['text'] as String;
+        texts.add(text);
+        if (failSecond && text.contains('ثاني'))
+          return http.Response('nope', 500);
+        return http.Response.bytes(
+          audio,
+          200,
+          headers: {'content-type': 'audio/mpeg'},
+        );
+      }),
+      player,
+      tts,
+    );
+    const answer = [
+      SpeechPart(text: 'قهوة هادية؟', optional: true),
+      SpeechPart(text: 'جملة أولى.'),
+      SpeechPart(text: 'جملة ثانية.'),
+      SpeechPart(text: 'جملة ثالثة.'),
+    ];
+    await v.speak(answer);
+    expect(texts, hasLength(3), reason: 'one request per sentence');
+    expect(
+      texts.any((t) => t.contains('قهوة')),
+      isFalse,
+      reason: 'the echo of the question is never sent',
+    );
+    expect(player.bytes, hasLength(3));
+    expect(tts.spoken, isEmpty);
 
-      texts.clear();
-      player.bytes.clear();
-      failSecond = true;
-      await v.speak(answer);
-      expect(player.bytes, isEmpty, reason: 'never half in her voice');
-      expect(tts.spoken.single, hasLength(4),
-          reason: 'the device voice reads the whole answer, echo included');
-    },
-  );
+    texts.clear();
+    player.bytes.clear();
+    failSecond = true;
+    await v.speak(answer);
+    expect(player.bytes, isEmpty, reason: 'never half in her voice');
+    expect(
+      tts.spoken.single,
+      hasLength(4),
+      reason: 'the device voice reads the whole answer, echo included',
+    );
+  });
 
   for (final status in [404, 503, 403]) {
     test(
@@ -232,8 +289,6 @@ void main() {
         var asks = 0;
         final v = make(
           MockClient((r) async {
-            if (r.url.path.endsWith('manifest.json'))
-              return http.Response('{}', 200);
             asks++;
             return http.Response('', status);
           }),
@@ -256,8 +311,6 @@ void main() {
         var asks = 0;
         final v = make(
           MockClient((r) async {
-            if (r.url.path.endsWith('manifest.json'))
-              return http.Response('{}', 200);
             asks++;
             return http.Response('', status);
           }),
@@ -284,15 +337,7 @@ void main() {
         http.Response.bytes(audio, 200, headers: {'content-type': 'text/html'}),
       ]) {
         final player = FakePlayer(), tts = FakeTts();
-        final v = make(
-          MockClient(
-            (r) async => r.url.path.endsWith('manifest.json')
-                ? http.Response('{}', 200)
-                : reply,
-          ),
-          player,
-          tts,
-        );
+        final v = make(MockClient((r) async => reply), player, tts);
         await v.speak([part]);
         expect(player.bytes, isEmpty);
         expect(tts.spoken, hasLength(1));
@@ -307,10 +352,8 @@ void main() {
       tts: tts,
       persona: () => PersonaId.shouq,
       ttsUrl: 'https://x.test/api/tts.php',
-      origin: 'https://x.test',
+      recordings: const {},
       client: MockClient((r) async {
-        if (r.url.path.endsWith('manifest.json'))
-          return http.Response('{}', 200);
         await Future<void>.delayed(
           kTtsDeadline + const Duration(milliseconds: 300),
         );
@@ -332,7 +375,7 @@ void main() {
     var asks = 0;
     final v = make(
       MockClient((r) async {
-        if (!r.url.path.endsWith('manifest.json')) asks++;
+        asks++;
         return http.Response('{}', 200);
       }),
       FakePlayer(),
@@ -348,8 +391,6 @@ void main() {
     final tts = FakeTts();
     final v = make(
       MockClient((r) async {
-        if (r.url.path.endsWith('manifest.json'))
-          return http.Response('{}', 200);
         return http.Response('', 503);
       }),
       FakePlayer(),
@@ -365,11 +406,7 @@ void main() {
     'speaking is reported while audio plays, and stop() clears it',
     () async {
       final v = make(
-        MockClient(
-          (r) async => r.url.path.endsWith('manifest.json')
-              ? http.Response('{}', 200)
-              : http.Response('', 503),
-        ),
+        MockClient((r) async => http.Response('', 503)),
         FakePlayer(),
         FakeTts(),
       );
@@ -390,14 +427,6 @@ void main() {
       final personas = <String>[];
       final v = make(
         MockClient((r) async {
-          if (r.url.path.endsWith('manifest.json')) {
-            return http.Response(
-              jsonEncode({
-                'clips': {'salem/try-kuwait-towers': '/salem.mp3'},
-              }),
-              200,
-            );
-          }
           personas.add(
             (jsonDecode(r.body) as Map<String, dynamic>)['persona'] as String,
           );
@@ -409,10 +438,11 @@ void main() {
         }),
         player,
         tts,
+        recordings: {'salem/try-kuwait-towers': ('salem.mp3', 1)},
       );
-      // The clip set is his, though the preference says شوق.
+      // The recordings are his, though the preference says شوق.
       await v.speak([part], persona: PersonaId.salem);
-      expect(player.clips.single.single.src.path, '/salem.mp3');
+      expect(player.clips.single.single.asset, 'salem.mp3');
       // A sentence with no clip goes to the bridge — in his voice too.
       const free = SpeechPart(text: 'هذي كل الأماكن اللي عندي.');
       await v.speak([free], persona: PersonaId.salem);

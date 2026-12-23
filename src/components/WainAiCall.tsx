@@ -72,9 +72,10 @@ export type Phase =
   | "ended" // hung up, showing how long it lasted
   | "error";
 
-/** How long «شوق ترد…» shows before the results replace the call. Long enough
- *  to read, short enough that it is not a spinner. */
-const ANSWER_MS = 700;
+/** How long «شوق ترد…» shows before the results replace the call: long enough
+ *  to read. The answer is being fetched behind it the whole time, so it is not a
+ *  wait for the answer (it was 700ms, and the page was asked for after it). */
+const ANSWER_MS = 450;
 
 /**
  * How long to ring before giving up.
@@ -782,26 +783,26 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       } else {
         writeJob(jobAgentOf(personaRef.current), { asked: q, shown: [], local: true });
       }
+      // Where the push below leaves from, for the bar to wait out (barFrom).
+      barFrom.current = pathnameRef.current;
+      // His chat is already the page when he is called from its header, and
+      // a push to the same page remounts nothing: the chat reads `?q=` once,
+      // at mount, so the question was never asked (14 October). It is handed
+      // to the open chat instead.
+      if (toOpenChat) {
+        window.dispatchEvent(new CustomEvent(SALEM_ASK_EVENT, { detail: { q } }));
+      } else {
+        // His question, heard on this device: marked own, so the chat answers it
+        // there and does not send it to his agent (the privacy page says so).
+        router.push(his ? salemHandoff(q, undefined, true) : `/search?q=${encodeURIComponent(q)}`);
+      }
       answerTimer.current = window.setTimeout(() => {
         answerTimer.current = null;
         // Not idle: the call waits for the next question as a bar over the
         // results (see Phase). The full sheet would hide the answer it just
         // found, and closing outright meant a walk back to /find per question.
-        // Where the push below leaves from, for the bar to wait out (barFrom).
-        barFrom.current = pathnameRef.current;
         setPhase("answered");
         setTranscript("");
-        // His chat is already the page when he is called from its header, and
-        // a push to the same page remounts nothing: the chat reads `?q=` once,
-        // at mount, so the question was never asked (14 October). It is handed
-        // to the open chat instead.
-        if (toOpenChat) {
-          window.dispatchEvent(new CustomEvent(SALEM_ASK_EVENT, { detail: { q } }));
-          return;
-        }
-        // His question, heard on this device: marked own, so the chat answers it
-        // there and does not send it to his agent (the privacy page says so).
-        router.push(his ? salemHandoff(q, undefined, true) : `/search?q=${encodeURIComponent(q)}`);
       }, ANSWER_MS);
     },
     [router, silenceRing]
@@ -1003,6 +1004,16 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         }
       ));
   }, [places]);
+
+  // The free call's answer needs the same two files on the page it lands on, and
+  // they used to be asked for after the caller had finished speaking. Asked for
+  // while it rings; the page builds its own index from them.
+  useEffect(() => {
+    if (agentMode || !dialling) return;
+    void Promise.all([import("@/lib/search"), import("@/lib/answer-order")]).catch(() => {
+      // The page asks again, and says so if it cannot.
+    });
+  }, [agentMode, dialling]);
 
   useEffect(() => {
     if (!agentMode || !dialling) return;

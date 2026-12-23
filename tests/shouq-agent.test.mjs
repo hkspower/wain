@@ -944,6 +944,15 @@ await section('her search on the screen behind the call is not read aloud over h
   await vctx.addInitScript(() => {
     try { localStorage.setItem('wain-voice-enabled', '1'); } catch { /* no storage */ }
     window.__said = [];
+    // Her recordings are heard here as well as the device voice: since
+    // 22 December an answer she has recorded is played, and a list of
+    // utterances alone would stay empty whatever was read over her.
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const file = (this.currentSrc || this.src || '').split('?')[0];
+      if (/\/voice\/.*\.mp3$/.test(file)) window.__said.push(file.split('/').pop());
+      return play.call(this);
+    };
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
       speak(u) { if (u.text) window.__said.push(u.text); setTimeout(() => u.onend?.(), 10); },
@@ -961,7 +970,7 @@ await section('her search on the screen behind the call is not read aloud over h
   // nothing. The wait's own answer says the search did reach the page.
   const searched = await v.waitForURL((u) => decodeURIComponent(u.href).includes('قهوة'), { timeout: 8000 }).then(() => true, () => false);
   ok('control: her search reached the page behind the call', searched, decodeURIComponent(v.url()));
-  // The page speaks 900ms after a search settles, and the measured utterances
+  // The page speaks 0.7s after a typed search settles, and the measured utterances
   // came about two seconds after the tool.
   await v.waitForTimeout(3000);
   const during = await v.evaluate(() => window.__said.slice()).catch(() => ['(unread)']);

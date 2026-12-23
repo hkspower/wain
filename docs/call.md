@@ -98,7 +98,7 @@ tap, through a sequence nobody has to be taught.
 | --- | --- | --- |
 | `ringing` | dialling: waiting on the microphone, or on the widget | connects, hung up, or fails |
 | `live` | connected — she is listening, timer running | she answers, or hung up |
-| `answering` | local mode: she has the question and is replying | ~700ms, then the results |
+| `answering` | local mode: she has the question and is replying | 450ms; the results are being fetched behind it |
 | `ended` | hung up, showing the duration | «اتصل مرة ثانية» or × |
 | `error` | the call could not be placed | «اتصل مرة ثانية» or × |
 

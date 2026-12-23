@@ -8,13 +8,19 @@ Two personas speak place suggestions on wainkw.com:
 The site is a static export, so the ElevenLabs API key never runs in the
 browser. Instead, every sentence the personas can say is pre-rendered to MP3
 by `scripts/gen-voice.mjs` and shipped as part of the site under
-`public/voice/`. Until you generate the clips, the feature still works — the
-browser's own Arabic voice reads the same sentences (the shared source of
+`public/voice/`. A sentence with no clip still works — the browser's own Arabic
+voice reads it (the shared source of
 truth is `src/lib/voice-lines.ts`).
+
+## Status, 22 December 2026
+
+**شوق's 127 lines are recorded and in `public/voice/`**, by the second route in
+this file (takes from the connector, `npm run voice:import`). `docs/voice.md`
+has how, what it cost and when she starts. سالم's 127 are not recorded.
 
 ## Status, measured 11 September 2026
 
-**Nothing is recorded yet** — zero of the **218** lines (109 per persona since
+**Nothing was recorded then** — zero of the **218** lines (109 per persona since
 3 October, when the answer went short; it was 324, 162 per persona, before).
 Every spoken line on the live site is read by the browser's own Arabic
 synthesiser. That is why شوق sounds like a screen reader.
