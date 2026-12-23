@@ -2,7 +2,7 @@ import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useAdminMeta } from './useAdminMeta'
 import ScreenHost from './ScreenHost'
 import { loadScreen, warmAllScreens, warmProps } from './screens'
-import { IconGrid, IconHome, IconInstagram, IconMegaphone, IconPercent, IconSliders, IconTag, IconUsers } from './icons'
+import { IconGrid, IconHome, IconMegaphone, IconPercent, IconSliders, IconTag, IconUsers } from './icons'
 import { IconBag, IconBox, IconImage, IconPlus, IconSearch } from '../components/icons'
 import { useSearchParams } from 'react-router-dom'
 import { phpAdmin, phpBase } from '../lib/backend'
@@ -580,7 +580,7 @@ const ADMIN_TABS = [
   { id: 'slides', group: 'marketing', label: { ar: 'الشرائح', en: 'Slides' }, Icon: IconImage },
   { id: 'promos', group: 'marketing', label: { ar: 'العروض', en: 'Promotions' }, Icon: IconMegaphone },
   { id: 'discounts', group: 'marketing', label: { ar: 'الخصومات', en: 'Discounts' }, Icon: IconPercent },
-  { id: 'instagram', group: 'marketing', label: { ar: 'إنستغرام', en: 'Instagram' }, Icon: IconInstagram },
+  // RELEASE SNAPSHOT: the Instagram screen is left out here. Its server routes are not live yet, so it would only show an error.
   { id: 'settings', group: 'store', label: { ar: 'الإعدادات', en: 'Settings' }, Icon: IconSliders },
 ]
 // The menu's group headings, in Arabic and English like every other string.
