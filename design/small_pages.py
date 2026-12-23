@@ -48,9 +48,9 @@ def token(name):
 
 
 def faces():
-    """The two weights these pages use, Arabic and Latin."""
-    out = [f for f in re.findall(r"    @font-face \{.*?\}\n", HOME, re.S) if re.search(r"font-weight:(500|700);", f)]
-    assert len(out) == 4, len(out)
+    """The family's two files, Arabic and Latin, every weight in each."""
+    out = re.findall(r"    @font-face \{.*?\}\n", HOME, re.S)
+    assert len(out) == 2, len(out)
     return "".join(out).replace('url("fonts/', 'url("/fonts/')
 
 

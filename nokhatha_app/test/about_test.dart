@@ -72,7 +72,7 @@ void main() {
     expect(licence, contains('Almuhallab Code'));
     expect(licence, contains('جميع الحقوق محفوظة'));
     // the OFL text must travel with the font files it covers
-    expect(licence, contains('LICENSE-Cairo.txt'));
-    expect(File('../almuhallab/fonts/LICENSE-Cairo.txt').existsSync(), isTrue);
+    expect(licence, contains('LICENSE-Alexandria.txt'));
+    expect(File('../almuhallab/fonts/LICENSE-Alexandria.txt').existsSync(), isTrue);
   });
 }

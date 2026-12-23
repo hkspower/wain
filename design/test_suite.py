@@ -429,7 +429,9 @@ def static_checks():
         src = p.read_text(encoding="utf-8")
         if 'lang="ar"' not in src:
             continue
-        weights = set(re.findall(r'font-family:"Cairo";[^}]*?font-weight:(\d+)', src))
+        # one file holds every weight between two, so a face says the first and the last of them
+        spans = [(int(a), int(b)) for a, b in re.findall(r'font-family: ?"Alexandria"; font-weight: (\d+) (\d+)', src)]
+        weights = {str(w) for w in range(100, 1000, 100) if len(spans) == 2 and all(a <= w <= b for a, b in spans)}
         # a redirect says one line in two weights; a page that says more declares more
         own = re.sub(r"@font-face \{[^}]*\}", "", src)
         used = set(re.findall(r"\bfont(?:-weight)?:\s*(\d00)\b", own))
@@ -437,7 +439,7 @@ def static_checks():
         used |= {"700"} if re.search(r"<(?:b|strong|h[1-6]|th)\b", own) else set()
         if not used or not used <= weights:
             unfaced.append(f"{p.relative_to(ROOT)}: {sorted(used - weights)}")
-    check(S, "every Arabic page declares a Cairo face for each weight it uses", not unfaced, str(unfaced))
+    check(S, "every Arabic page declares an Alexandria face for each weight it uses", not unfaced, str(unfaced))
 
 # ═══════════════════════════════════════════ 1c. SEO — what a crawler and a share see
 def seo_checks():
@@ -1456,7 +1458,7 @@ def scan_checks(pg, br):
           str(rows))
     c.close()
 
-    # Arabic in Cairo needs line-height >= 1.35 at display sizes or a damma
+    # Arabic needs line-height >= 1.35 at display sizes or a damma
     # lands on the line above. Measured: 18 headings sat at the browser
     # default of 1.2, including a 52px h1 on the portal that wraps.
     for page in ("index.html", "nokhatha.html"):
@@ -2105,15 +2107,12 @@ def drawing_contrast_checks(pg):
 
 
 def preload_checks(pg):
-    """Every font weight the first screen renders must be preloaded.
+    """Both font files the first screen is set in must be preloaded.
 
-    A weight that is only declared in the inline CSS cannot be discovered until
-    the browser has parsed some 220 lines of it, so on a high-latency link each
-    file starts a full round trip late and the text repaints in the fallback
-    face first. Measured on a server delaying 150ms per request: with only
-    cairo-400 preloaded the four files finished at 404ms; preloading the four
-    the first screen uses brought that to 321ms. It saves no bytes — the same
-    files are fetched either way."""
+    A file that is only named in the inline CSS cannot be discovered until the
+    browser has parsed some 220 lines of it, so on a high-latency link it starts
+    a full round trip late and the text repaints in the fallback face first.
+    There are two: the Arabic letters, and the English ones with the figures."""
     S = "preload"
     # on a phone and on a wide screen: they do not start with the same words. A file is
     # counted where it paints: an English word in a weight says nothing of the Arabic file
@@ -2128,10 +2127,9 @@ def preload_checks(pg):
                 if (!n.data.trim() || !n.parentElement.checkVisibility()) continue;
                 g.selectNodeContents(n); const r = g.getBoundingClientRect();
                 if (!r.width || r.top >= innerHeight || r.bottom <= 0) continue;
-                // 600 has no file of its own: the 500 face serves that slot
-                if (/[\u0600-\u06ff]/.test(n.data)) w.add(getComputedStyle(n.parentElement).fontWeight.replace('600', '500'));
+                if (/[\u0600-\u06ff]/.test(n.data)) w.add('arabic');
                 if (/[A-Za-z0-9]/.test(n.data)) w.add('latin'); }
-              return [[...w], [...document.querySelectorAll('link[rel=preload][as=font]')].filter(l => !l.media || matchMedia(l.media).matches).map(l => l.href.match(/cairo-(\\w+)/)[1])]; }""")
+              return [[...w], [...document.querySelectorAll('link[rel=preload][as=font]')].filter(l => !l.media || matchMedia(l.media).matches).map(l => l.href.match(/alexandria-(\\w+)/)[1])]; }""")
             late += [f"{unquote(page)} {size['width']}px: {x}" for x in used if x not in has]
             # the Latin file is for every page: digits are a scroll away, and a service page is read in English too
             spare += [f"{unquote(page)} {size['width']}px: {x}" for x in has if x not in used and x != "latin"]
@@ -2277,7 +2275,7 @@ def film_checks():
     m = re.search(r'<symbol id="i-boum".*?</symbol>', sprite, re.S)
     check(S, "the film's mark is the company's own path from then, not a copy",
           bool(m) and m.group(0) in page)
-    check(S, "the film uses the bundled Cairo, not a webfont CDN",
+    check(S, "the film uses its own bundled Cairo, not a webfont CDN",
           "fonts/cairo-" in page and "fonts.googleapis" not in page)
 
     # ---- the pipeline scripts are all there and all parse ----
@@ -3122,7 +3120,7 @@ def order_checks(br):
             p.locator("#order .chip").nth(i).click()
             if p.evaluate(AT) != was: slid.append(f"{w}px at choice {i + 1}")
         fit = p.evaluate("[document.querySelector('.say p').offsetHeight <= document.querySelector('.say').clientHeight, parseFloat(getComputedStyle(document.querySelector('.say p')).fontSize)]")
-        if not fit[0] or fit[1] < 17: small.append(f"{w}px {fit}")
+        if not fit[0] or fit[1] < 16: small.append(f"{w}px {fit}")
         for i in range(7): p.locator("#order .chip").nth(i).click()
         if text(p) != first or not p.is_visible("#order .tip"): slid.append(f"{w}px does not come back")
         c.close()
@@ -3171,10 +3169,13 @@ def order_checks(br):
     for sel in (".chip", "#order .send", "#services summary", "#services .asks .btn", ".work", ".drops summary", ".channel",
                 "nav.site a", ".base .top"):
         el = p.locator(sel).first
-        el.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})"); p.wait_for_timeout(60)
+        # a picture that arrives between the two shots is a difference too, and is not focus
+        el.evaluate("async e => { e.scrollIntoView({block: 'center', behavior: 'instant'}); for (const i of e.querySelectorAll('img')) { i.loading = 'eager'; await i.decode(); } }"); p.wait_for_timeout(60)
         b = el.bounding_box(); box = {"x": max(0, b["x"] - 6), "y": max(0, b["y"] - 6), "width": b["width"] + 12, "height": b["height"] + 12}
         p.evaluate("document.activeElement.blur()"); before = p.screenshot(clip=box)
-        el.focus(); p.keyboard.press("Shift+Tab"); p.keyboard.press("Tab"); p.wait_for_timeout(60)
+        # and so is a page that scrolled to show the thing before it: put it back where it was
+        at = p.evaluate("scrollY"); el.focus(); p.keyboard.press("Shift+Tab"); p.keyboard.press("Tab")
+        p.evaluate("y => scrollTo({top: y, behavior: 'instant'})", at); p.wait_for_timeout(60)
         if not el.evaluate("e => e === document.activeElement") or p.screenshot(clip=box) == before:
             quiet.append(sel)
     check(S, "keyboard focus shows on every kind of shape", not quiet, ", ".join(quiet))
@@ -3190,6 +3191,9 @@ def order_checks(br):
     c.close()
     c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
     p = c.new_page(); quick = []
+    # with records in them the forms are folded, and the plus has to open them
+    c.add_init_script("""localStorage.setItem('nokhatha-safi-v1', JSON.stringify([{ticker: 'NBK', name: 'NBK', qty: 10, cost: 500, price: 560}]));
+      localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify([{id: 'N-1', customer: 'أ', phone: '55550000', address: 'أ', items: 'أ', amount: 8.5, status: 0, courier: ''}]));""")
     for form, name in (("safi-form", "ticker"), ("del-form", "customer")):
         p.goto("about:blank"); p.goto(f"{BASE}/nizam.html#/xbrl", wait_until="networkidle"); p.wait_for_timeout(100)
         p.tap(".plus summary"); p.locator(".plus .sheet a").nth(len(quick)).tap(); p.wait_for_timeout(200)
@@ -3770,7 +3774,7 @@ def journey_checks(br):
     asked = []
     for i in range(7):
         d = p.locator("#services details").nth(i); d.locator("summary").tap(); p.wait_for_timeout(60)
-        want = d.locator(".asks .ink").get_attribute("data-need"); d.locator(".asks .ink").tap(); p.wait_for_timeout(100)
+        want = d.get_attribute("id").removeprefix("svc-"); d.locator(".asks .ink").tap(); p.wait_for_timeout(100)
         asked.append(p.evaluate("""k => { const c = document.querySelector('.chip[data-need=' + k + ']'), t = document.getElementById('order').getBoundingClientRect().top;
           return [c.getAttribute('aria-pressed'), document.querySelector('.said').textContent.includes(c.dataset.say), t > 50 && t < 160]; }""", want))
     check(S, "ordering from a service writes it into the order, and shows it", asked == [["true", True, True]] * 7, str(asked))
@@ -3865,14 +3869,14 @@ def ux_checks(br):
             c.close()
     check(S, "nothing sits under an iPhone's notch or its clock", not hidden, " | ".join(hidden))
 
-    # small text comes in four sizes, and no screen invents another (a tool's big
+    # small text comes in the scale's own sizes, and no screen invents another (a tool's big
     # figures grow with the screen, so they are not asked, and a phone's tabs are 12px)
-    odd = []
+    odd, scale = [], {int(x) for x in re.findall(r"--t-\w+: (\d+)px", (ROOT / "index.html").read_text())}
     for url in urls + ["nizam.html#/safi", "nizam.html#/xbrl", "nizam.html#/social", "nokhatha.html#/register", "nokhatha.html#/pricing"]:
         c, p = open_at(390, url)
         got = p.evaluate("""() => [...new Set([...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().height && !e.closest('nav.tabs')
           && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize)))]""")
-        off = [x for x in got if x < 21 and x not in (13, 15, 17, 19)]
+        off = [x for x in got if x < 21 and x not in scale]
         adj = p.evaluate("getComputedStyle(document.documentElement).textSizeAdjust")
         if off or adj != "100%": odd.append(f"{unquote(url)}: {off} {adj}")
         c.close()
@@ -3915,9 +3919,9 @@ def design_checks(br):
         if (shape(e) !== '28px 1.5px rgb(0, 0, 0)' || css(e, 'backgroundColor') !== 'rgb(0, 0, 0)') out.cards.push(name(e) + ' ' + shape(e)); });
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
       while (n = walk.nextNode()) { const e = n.parentElement; if (!n.data.trim() || e.closest('script, style, code, pre') || !seen(e)) continue;
-        if (!/^"?Cairo/.test(css(e, 'fontFamily'))) out.faces.push(n.data.trim().slice(0, 20));
+        if (!/^"?Alexandria/.test(css(e, 'fontFamily'))) out.faces.push(n.data.trim().slice(0, 20));
         if (/(^|[^\w\u0600-\u06FF-])-\d/.test(n.data)) out.signs.push(n.data.trim()); }
-      document.querySelectorAll('input, select, textarea').forEach(e => { if (seen(e) && !/^"?Cairo/.test(css(e, 'fontFamily'))) out.faces.push(e.name || e.id); });
+      document.querySelectorAll('input, select, textarea').forEach(e => { if (seen(e) && !/^"?Alexandria/.test(css(e, 'fontFamily'))) out.faces.push(e.name || e.id); });
       document.querySelectorAll('.pos, .neg, .pl.up, .pl.down, td.up, td.down').forEach(e => { if (!seen(e) || !/\d/.test(e.textContent)) return; out.moves++;
         if (!/^[+−]\d/.test(e.textContent.trim())) out.signs.push(e.textContent.trim()); });
       // cards on a grid leave no place empty: every row of them ends on the grid's own edge
@@ -4113,18 +4117,18 @@ def font_checks(pg):
     S = "typography"
     pg.goto(f"{BASE}/index.html", wait_until="networkidle")
     pg.wait_for_timeout(900)
-    loaded = pg.evaluate("document.fonts.check('400 16px \"Cairo\"')")
+    loaded = pg.evaluate("document.fonts.check('400 16px \"Alexandria\"')")
     check(S, "the bundled Arabic face loads", loaded)
     fam = pg.evaluate("getComputedStyle(document.querySelector('h1')).fontFamily")
     check(S, "Arabic text resolves to the bundled face first",
-          fam.strip().startswith('"Cairo"') or fam.strip().startswith("Cairo"), fam)
-    faces = pg.evaluate("[...document.fonts].filter(f=>f.family==='Cairo').length")
-    check(S, "every declared face is present (five Arabic weights, five Latin)",
-          faces == 10, f"{faces} faces")
+          fam.strip().strip('"').startswith("Alexandria"), fam)
+    faces = pg.evaluate("[...document.fonts].filter(f=>f.family.replaceAll('\"', '')==='Alexandria').map(f=>f.weight).join()")
+    check(S, "every declared face is present: the Arabic file and the English one, each with every weight",
+          faces == "400 800,400 800", faces)
     # Latin letters and digits are drawn by the bundled face as well. A face loads
     # only when text in its range is painted, so "loaded" means the English on the
-    # page is set in Cairo, not in whatever sans the device happens to have
-    latin = pg.evaluate("[...document.fonts].some(f=>f.family==='Cairo' && f.status==='loaded' && f.unicodeRange.startsWith('U+0'))")
+    # page is set in Alexandria, not in whatever sans the device happens to have
+    latin = pg.evaluate("[...document.fonts].some(f=>f.family.replaceAll('\"', '')==='Alexandria' && f.status==='loaded' && f.unicodeRange.startsWith('U+0'))")
     check(S, "English letters and digits are set in the bundled face too", latin)
     # the CSP must permit the font, or it silently never paints
     csp = pg.evaluate("document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]').content")
@@ -4134,7 +4138,7 @@ def font_checks(pg):
         ? caches.open(ks[0]).then(c => c.keys().then(rs => rs.map(r => new URL(r.url).pathname)))
         : [])""")
     check(S, "fonts are precached for offline use",
-          sum(1 for p in cached if p.endswith(".woff2")) == 5,
+          sum(1 for p in cached if p.endswith(".woff2")) == 2,
           f"{sum(1 for p in cached if p.endswith('.woff2'))} cached")
 
 # ═══════════════════════════════════════════ run

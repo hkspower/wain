@@ -53,9 +53,8 @@ def token(name: str) -> str:
 
 def font_faces() -> str:
     faces = re.findall(r"@font-face\s*\{[^}]*\}", HOME_CSS, re.S)
-    # five Arabic weights, and the Latin variable file declared at each of the same five
-    if len(faces) != 10:
-        sys.exit(f"expected 10 @font-face rules, found {len(faces)}")
+    if len(faces) != 2:
+        sys.exit(f"expected 2 @font-face rules, Arabic and Latin, found {len(faces)}")
     # the bundle carries its own copy of the fonts, one directory up from
     # the cards, so a card opens correctly wherever the folder is put
     return "\n".join(f.replace("fonts/", "../fonts/") for f in faces)
@@ -269,7 +268,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
             "t-lead": "جملة تقدّم القسم", "t-name": "اسم بطاقة", "t-head": "عنوان داخل شاشة"}
     steps = "".join(f'<p style="font-size:var(--{n});margin:0">{say} <code>--{n}: {token(n)}</code></p>' for n, say in says.items())
     files["components/type.html"] = card(
-        "Type", "الخط: Cairo",
+        "Type", "الخط: Alexandria",
         "ستة أحجام للنص، وعناوين تكبر مع الشاشة. الخط داخل الموقع، ولا يُربط بخط من خارجه: سياسة الأمان تمنعه.",
         f"""    <div class="ds-panel" style="display:grid;gap:12px">
       <p style="font-size:clamp(34px, 5vw, 54px);font-weight:800;margin:0;line-height:var(--lh-head)">نبني أنظمة، لا مجرّد مواقع.</p>
@@ -400,9 +399,9 @@ def main() -> None:
         fonts.mkdir(parents=True, exist_ok=True)
         for f in sorted((SITE / "fonts").glob("*.woff2")):
             shutil.copy2(f, fonts / f.name)
-        shutil.copy2(SITE / "fonts" / "LICENSE-Cairo.txt", fonts / "LICENSE-Cairo.txt")
+        shutil.copy2(SITE / "fonts" / "LICENSE-Alexandria.txt", fonts / "LICENSE-Alexandria.txt")
         shutil.copy2(SITE / "almuhallab-code.svg", OUT / "almuhallab-code.svg")
-    elif not (fonts / "cairo-400.woff2").exists():
+    elif not (fonts / "alexandria-arabic.woff2").exists():
         stale.append("fonts/")
 
     if check:
@@ -410,7 +409,7 @@ def main() -> None:
             sys.exit("design-system bundle is stale: " + ", ".join(stale))
         print("the design-system bundle is current")
     else:
-        print(f"{OUT.relative_to(ROOT)} — {len(files)} files + 5 font files")
+        print(f"{OUT.relative_to(ROOT)} — {len(files)} files + 2 font files")
 
 
 if __name__ == "__main__":

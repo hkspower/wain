@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the site's icons: one family, made the way the line is made.
 
-The pages are pills, soft cards, round discs and Cairo's round letters, so the icons are
+The pages are pills, soft cards, round discs and Alexandria's round letters, so the icons are
 drawn the same way (owner's request, 2026-12-22, «make full icons improve»): one even
 line on a 24-unit grid, round ends, round corners, and a ring where the thing has a
 middle. The set before this one had the logo's cut corners and a heavy stroke, and it

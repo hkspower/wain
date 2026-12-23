@@ -127,17 +127,14 @@ folder.
 
 ## Typography
 
-Arabic is set in **Cairo** (SIL OFL), bundled in `fonts/` rather
+Everything is set in **Alexandria** (SIL OFL), bundled in `fonts/` rather
 than fetched from a CDN — the strict CSP forbids external origins, and a
 self-hosted face renders identically everywhere instead of depending on what the
 visitor's OS happens to have installed.
 
-- Arabic subset only, four weights (400/500/700/800, with 500 serving the 600
-  slot) — 54 KB total. Latin and
-  digits stay on the system face, which is well-drawn on every platform and
-  keeps numerals native.
-- `font-display: swap`, the weights of the first screen preloaded, and all of them precached
-  by the service worker.
+- Two variable files, one of Arabic letters and one of English letters and figures, every
+  weight from 400 to 800 in each: 45 KB in all.
+- `font-display: swap`, both preloaded, and both precached by the service worker.
 - The CSP carries `font-src 'self'`; without it the browser silently refuses to
   paint a self-hosted font.
 

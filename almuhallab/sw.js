@@ -27,11 +27,8 @@ var ASSETS = [
   "work/wain.webp",
   "work/night-racers.webp",
   "work/q-arena.webp",
-  "fonts/cairo-400.woff2",
-  "fonts/cairo-500.woff2",
-  "fonts/cairo-700.woff2",
-  "fonts/cairo-800.woff2",
-  "fonts/cairo-latin.woff2",
+  "fonts/alexandria-arabic.woff2",
+  "fonts/alexandria-latin.woff2",
 ];
 
 self.addEventListener("install", function (event) {

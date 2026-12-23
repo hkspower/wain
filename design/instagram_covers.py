@@ -77,14 +77,14 @@ def data(file):
 
 
 def sheet(covers):
-    faces = "".join(f"@font-face {{ font-family: {name}; src: url(data:font/woff2;base64,{base64.b64encode((SITE / 'fonts' / file).read_bytes()).decode()}); }}"
-                    for name, file in (("Cairo", "cairo-500.woff2"), ("Latin", "cairo-latin.woff2")))
+    faces = "".join(f"@font-face {{ font-family: {name}; font-weight: 400 800; src: url(data:font/woff2;base64,{base64.b64encode((SITE / 'fonts' / file).read_bytes()).decode()}); }}"
+                    for name, file in (("Arabic", "alexandria-arabic.woff2"), ("Latin", "alexandria-latin.woff2")))
     me = data(OUT / "profile-dp.png")
     account = "".join(f'<figure style="width:{px + 24}px"><img src="{me}" style="width:{px}px"><figcaption>{px}px<br>{where}</figcaption></figure>'
                       for px, where in ((150, "الويب"), (110, "الجوال"), (44, "منشور"), (32, "تعليق")))
     rest = "".join(f'<figure><img src="{data(OUT / f"{n}.png")}"><figcaption>{t}</figcaption></figure>' for n, _, t in covers)
     return f"""<style>{faces}
-  main {{ direction: rtl; box-sizing: border-box; width: 760px; padding: 32px; background: #fff; color: #111317; font: 500 13px/1.5 Latin, Cairo, sans-serif; }}
+  main {{ direction: rtl; box-sizing: border-box; width: 760px; padding: 32px; background: #fff; color: #111317; font: 500 13px/1.5 Latin, Arabic, sans-serif; }}
   div {{ display: flex; flex-wrap: wrap; align-items: end; gap: 24px 20px; }} div + div {{ margin-top: 40px; }}
   figure {{ margin: 0; width: 96px; text-align: center; }}
   img {{ width: 64px; border-radius: 50%; display: block; margin: 0 auto 8px; }}</style>

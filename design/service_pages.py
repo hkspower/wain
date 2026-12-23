@@ -37,8 +37,8 @@ OWN = """
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
     .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-    .duo h1 { font-size: clamp(32px, 9.4vw, 48px); }
-    h2.section { font-size: clamp(28px, 7.4vw, 40px); }     /* these are sentences, and none is larger than the page's own title */
+    .duo h1 { font-size: clamp(32px, 9vw, 44px); }
+    h2.section { font-size: clamp(26px, 7vw, 36px); }     /* these are sentences, and none is larger than the page's own title */
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     .marks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 600; }
     .marks li { display: flex; align-items: center; gap: 6px; }
@@ -67,7 +67,7 @@ OWN = """
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
     .other a { --pad: 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
     .other .scene { grid-column: 1 / -1; height: 108px; }
-    .other .nm { display: flex; align-items: center; min-height: calc(2 * 1.4em + 24px); padding: 12px var(--pad); line-height: var(--lh-head); }
+    .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--pad); line-height: var(--lh-head); }
     .other .chev { --s: 18; margin-inline-end: var(--pad); color: var(--muted); }
     .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) { .other a:hover { --edge: var(--text); } }
@@ -361,9 +361,8 @@ def page(p):
     url = f'{BASE}/{quote(p["slug"])}/'
     csp = re.search(r'<meta http-equiv="Content-Security-Policy"[^>]*>', HOME)[0]
     upgrade = re.search(r"<script>\s*/\* Scheme upgrade\..*?</script>", HOME, re.S)[0]
-    # what the first screen is set in (its facts and its path are 600, which the 500 file serves)
-    fonts = "\n".join(f'  <link rel="preload" as="font" type="font/woff2" href="/fonts/cairo-{w}.woff2" crossorigin />'
-                      for w in (400, 500, 700, 800, "latin"))
+    fonts = "\n".join(f'  <link rel="preload" as="font" type="font/woff2" href="/fonts/alexandria-{w}.woff2" crossorigin />'
+                      for w in ("arabic", "latin"))
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Service", "name": p["service"]["name"], "serviceType": p["service"]["name"], "description": p["service"]["description"],
          "url": url, "areaServed": {"@type": "Country", "name": "الكويت"}, "provider": {"@id": f"{BASE}/#organization"}},

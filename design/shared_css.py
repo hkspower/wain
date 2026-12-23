@@ -29,14 +29,20 @@ OPEN = "    /* ═══════ shared by every page: written by design/sha
 APP_OPEN = "    /* ═══════ shared by the app's screens: written by design/shared_css.py, edit it there ═══════ */\n"
 CLOSE = "    /* ═══════ this page's own ═══════ */\n"
 
-BASE = """    /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
+BASE = """    /* One family, Alexandria, for Arabic and English (the owner's choice from four, 2026-12-23).
+       Every weight comes out of two files: the Arabic letters, and the English ones with the
+       figures. A letter is drawn by the face whose range holds it. */
+    @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-arabic.woff2") format("woff2");
+      unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
+    @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-latin.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
     :root {
-      /* Six sizes of text, and titles that grow with the screen. Each is a step up from
-         the 12 to 24 it replaced: Arabic letters are small for their size, and a column's
-         name at 12px was hard to read on a phone */
-      --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
+      /* Six sizes of text, and titles that grow with the screen. Alexandria's Arabic letters
+         are a seventh taller than most faces' at the same size, so 16px here is what 18 was */
+      --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
-      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-head: 1.5;      /* a heading, a label, a button: the letters are tall, and a line's dots hang to the next */
       --lh-text: 1.75;     /* a paragraph */
       /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it keeps its
          own distance from the notch and the clock: --side is every page's side margin,
@@ -56,14 +62,15 @@ BASE = """    /* THE SCALE: text, room, edges and time. A page chooses from thes
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    /* without a spacing of its own a page's words fall back on their font's: 1.87 for Cairo and
-       1.17 for the code face, so a share's symbol sat five pixels above its numbers */
+    /* without a spacing of its own a page's words fall back on their font's, and the code
+       face's is another: a share's symbol sat five pixels above its numbers */
     body { font-size: var(--t-body); line-height: 1.6; }
     /* 800 is for titles and figures. At the size of a sentence it closes the eyes of the
        letters, so a name in a list is 700 and a label 600 */
     h1, h2 { font-weight: 800; }
     h3 { font-weight: 700; }
     h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
+    h1 { line-height: 1.6; }      /* at this size the dots of a final ي stood on the word under them */
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -171,7 +178,7 @@ APP = """
     }
 
     /* ── words ── */
-    h2.title { font-size: clamp(34px, 5vw, 52px); margin: 0 0 20px; }
+    h2.title { font-size: clamp(32px, 4.4vw, 46px); margin: 0 0 20px; }
     /* a screen's name, in both languages */
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
@@ -231,7 +238,7 @@ APP = """
     /* A SIGNED FIGURE IS AN LTR RUN. Measured in the browser: «+0.000» in an
        RTL paragraph paints as «0.000+» — the leading + is a bidi-neutral
        character and jumps to the other end of the number. */
-    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: var(--lh-head); font-variant-numeric: tabular-nums;
+    .tile .n { font-size: clamp(24px, 6vw, 36px); font-weight: 800; line-height: var(--lh-head);
       white-space: nowrap; direction: ltr; text-align: right; }
     .tile .l { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
     /* «-1.1%» painted as «1.1%-»: a line with no letters in it takes its own direction */
@@ -241,6 +248,7 @@ APP = """
     /* tables: a header on grey, and the same room at both ends as any card */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: var(--t-small); min-width: 700px; }
+    /* figures of one width stand in columns. Alexandria's are wide that way, so only here */
     th, td { padding: 16px 12px; text-align: right; border-bottom: 1px solid var(--viz-grid); font-variant-numeric: tabular-nums; }
     th:first-child, td:first-child { padding-inline-start: var(--in); }
     th:last-child, td:last-child { padding-inline-end: var(--in); }
@@ -259,6 +267,7 @@ APP = """
       .cards table { display: block; min-width: 0; }
       .cards thead { display: none; }
       .cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+      .cards td { font-variant-numeric: normal; }
       .cards tr { --line: 1.5px; --fill: var(--bg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--in); }
       .cards td, .cards td:first-child, .cards td:last-child { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
@@ -352,11 +361,11 @@ APP = """
     .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px var(--in) 8px; color: var(--on-bar); text-decoration: none; }
     .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
     /* as large as its figures allow: --n is how many there are, so a million fits too */
-    .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(172cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(160cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; }
     .sum dl { margin: 8px 0 0; }
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
     /* «−36.000» reads from its minus, and «1 من 5» from its first word: each its own way */
-    .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; }
     .sum :is(.pos, .neg) { color: inherit; }
     @media (min-width: 700px) {
       /* what it is made of stands beside it, or under it when the two are too long for a row */
@@ -381,9 +390,9 @@ APP = """
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
     .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
     .rows > li + li { border-top: 1px solid var(--viz-grid); }
-    .rows .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows .v { font-weight: 700; }
     .rows small { color: var(--muted); font-size: var(--t-small); }
-    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; }
     .rows small.pos { color: var(--good); } .rows small.neg { color: var(--danger); }
     /* how far an order has come: four parts, amber behind it and black where it is */
     .seg { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }

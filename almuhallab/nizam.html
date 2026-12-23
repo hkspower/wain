@@ -13,11 +13,8 @@
        starts a full round trip late and the text repaints in the fallback
        face first. This saves no bytes at all — the same four files are
        fetched either way — it only starts them sooner. -->
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-400.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-500.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-700.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-800.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/alexandria-arabic.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/alexandria-latin.woff2" crossorigin />
   <link rel="canonical" href="https://www.almuhallab-code.com/nizam.html" />
   <!-- Share card: every link to this site that lands in واتساب — the company's
        main channel — Instagram, LinkedIn or a rich search result renders this.
@@ -65,40 +62,6 @@
   <title>النظام الموحد — النوخذة</title>
   <meta name="description" content="النظام الموحد في النوخذة: صافي للمحافظ، الميزانية السنوية وXBRL، والتوصيل — فوق نواة بيانات واحدة، ويعمل بلا إنترنت." />
   <style>
-    /* Cairo (SIL OFL): bundled, never fetched from a CDN. The strict CSP forbids
-       external origins. Arabic letters come from one file per weight; Latin letters
-       and digits from one variable file, declared at each weight. Each glyph is drawn by the
-       face whose unicode-range holds it, so English and numerals stay in the brand face. */
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:400;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("fonts/cairo-400.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:500;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("fonts/cairo-500.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:600;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("fonts/cairo-500.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:700;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("fonts/cairo-700.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:800;
-      font-display:swap; unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-      src:url("fonts/cairo-800.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:400;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("fonts/cairo-latin.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:500;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("fonts/cairo-latin.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:600;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("fonts/cairo-latin.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:700;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("fonts/cairo-latin.woff2") format("woff2"); }
-    @font-face { font-family:"Cairo"; font-style:normal; font-weight:800;
-      font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      src:url("fonts/cairo-latin.woff2") format("woff2"); }
     :root {
       color-scheme: light;   /* the site is white on every device, dark preference included */
       --bg: #ffffff; --panel: #ffffff; --panel-2: #f4f5f7; --panel-3: #eaecef;
@@ -114,7 +77,7 @@
       --code-dim: #5c6168;
       --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
       --viz-pos: #02783d; --viz-neg: #ce1925; --viz-grid: #dfe2e6;
-      --sans: "Cairo", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+      --sans: "Alexandria", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
 
@@ -134,14 +97,20 @@
       border: var(--line) solid var(--edge); background: var(--fill); }
     nav.site a, .btn { --round: 999px; }
     /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
+    /* One family, Alexandria, for Arabic and English (the owner's choice from four, 2026-12-23).
+       Every weight comes out of two files: the Arabic letters, and the English ones with the
+       figures. A letter is drawn by the face whose range holds it. */
+    @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-arabic.woff2") format("woff2");
+      unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
+    @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-latin.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     /* THE SCALE: text, room, edges and time. A page chooses from these and adds none */
     :root {
-      /* Six sizes of text, and titles that grow with the screen. Each is a step up from
-         the 12 to 24 it replaced: Arabic letters are small for their size, and a column's
-         name at 12px was hard to read on a phone */
-      --t-cap: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-name: 21px; --t-head: 26px;
+      /* Six sizes of text, and titles that grow with the screen. Alexandria's Arabic letters
+         are a seventh taller than most faces' at the same size, so 16px here is what 18 was */
+      --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
-      --lh-head: 1.4;      /* a heading, a label, a button: a damma needs 1.35 at display sizes */
+      --lh-head: 1.5;      /* a heading, a label, a button: the letters are tall, and a line's dots hang to the next */
       --lh-text: 1.75;     /* a paragraph */
       /* The page is drawn edge to edge on an iPhone (viewport-fit=cover), so it keeps its
          own distance from the notch and the clock: --side is every page's side margin,
@@ -161,14 +130,15 @@
        flash is ours, and a pinch is what zooms */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
       -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    /* without a spacing of its own a page's words fall back on their font's: 1.87 for Cairo and
-       1.17 for the code face, so a share's symbol sat five pixels above its numbers */
+    /* without a spacing of its own a page's words fall back on their font's, and the code
+       face's is another: a share's symbol sat five pixels above its numbers */
     body { font-size: var(--t-body); line-height: 1.6; }
     /* 800 is for titles and figures. At the size of a sentence it closes the eyes of the
        letters, so a name in a list is 700 and a label 600 */
     h1, h2 { font-weight: 800; }
     h3 { font-weight: 700; }
     h1, h2, h3 { line-height: var(--lh-head); text-wrap: balance; }
+    h1 { line-height: 1.6; }      /* at this size the dots of a final ي stood on the word under them */
     p { text-wrap: pretty; }
     ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
     [hidden] { display: none !important; }
@@ -251,7 +221,7 @@
       nav.site .wide { display: none; }
       main { padding-top: 24px; padding-bottom: 56px; }
     }
-    h2.title { font-size: clamp(34px, 5vw, 52px); margin: 0 0 20px; }
+    h2.title { font-size: clamp(32px, 4.4vw, 46px); margin: 0 0 20px; }
     h2.title small { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
@@ -302,6 +272,7 @@
       .cards table { display: block; min-width: 0; }
       .cards thead { display: none; }
       .cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+      .cards td { font-variant-numeric: normal; }
       .cards tr { --line: 1.5px; --fill: var(--bg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--in); }
       .cards td, .cards td:first-child, .cards td:last-child { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
@@ -377,10 +348,10 @@
     .tab.on { display: block; }
     .sum { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); container-type: inline-size; padding: 20px var(--in) 8px; color: var(--on-bar); text-decoration: none; }
     .sum .l { margin: 0; color: var(--on-bar-bd); font-size: var(--t-small); font-weight: 500; }
-    .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(172cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(160cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; }
     .sum dl { margin: 8px 0 0; }
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
-    .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; }
     .sum :is(.pos, .neg) { color: inherit; }
     @media (min-width: 700px) {
       .sum.across { display: flex; flex-wrap: wrap; align-items: end; column-gap: 40px; padding: 24px var(--in); }
@@ -402,9 +373,9 @@
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
     .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); }
     .rows > li + li { border-top: 1px solid var(--viz-grid); }
-    .rows .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows .v { font-weight: 700; }
     .rows small { color: var(--muted); font-size: var(--t-small); }
-    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; }
     .rows small.pos { color: var(--good); }
     .rows small.neg { color: var(--danger); }
     .seg { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
@@ -532,7 +503,7 @@
       background: var(--tint-strong); color: var(--sand-vivid); font-size: var(--t-body); font-weight: 700; }
     .part summary:focus-visible { outline-offset: -3px; border-radius: 20px; }
     .part h3 { flex: 1; margin: 0; font-size: var(--t-lead); line-height: var(--lh-head); }
-    .part .v { font-variant-numeric: tabular-nums; unicode-bidi: plaintext; }
+    .part .v { unicode-bidi: plaintext; }
     .part[open] .v { display: none; }
     .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(212px, 40%), 1fr)); gap: 16px 12px; padding: 4px var(--in) var(--in); }   /* two to a row at most */
     .fields .long { grid-column: 1 / -1; }
@@ -586,7 +557,7 @@
     .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
     .order .who > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-size: var(--t-small); color: var(--muted); }
     .order .who .ic { --s: 17; }
-    .order .amount { font-size: var(--t-lead); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .order .amount { font-size: var(--t-lead); font-weight: 800; }
     /* social centre: a card that carries a block of copyable text. Only a
        handle or a path is set LTR-isolated — Arabic copy keeps the page's own
        direction, and a bidi-neutral character at the edge of a Latin run
@@ -619,7 +590,7 @@
     .flow .src { font-weight: 700; }
     .flow .dst { grid-column: 1; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--t-small); }
     .flow .dst .ic { --s: 16; }
-    .flow .val { grid-area: 1 / 2 / 3 / 3; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .flow .val { grid-area: 1 / 2 / 3 / 3; font-weight: 800; }
     .flow .row { margin-bottom: 0; }
     .flow .btn { padding-inline: 16px; }
 
