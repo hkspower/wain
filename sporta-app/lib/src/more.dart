@@ -36,15 +36,10 @@ class _MoreScreenState extends State<MoreScreen> {
             ]),
             _Group([
               _Row(SIcon.globe, s.language, value: s.switchLanguage, onTap: () => app.setLang(s.ar ? 'en' : 'ar')),
-              _Row(app.sounds.on ? SIcon.volume : SIcon.volumeOff, s.soundsWord,
-                  end: Switch.adaptive(
-                    value: app.sounds.on,
-                    activeTrackColor: orange,
-                    onChanged: (v) {
-                      setState(() => app.sounds.on = v);
-                      app.saveSound?.call(v);
-                    },
-                  )),
+              _Row(app.sounds.on ? SIcon.volume : SIcon.volumeOff, s.soundsWord, on: app.sounds.on, onTap: () {
+                setState(() => app.sounds.on = !app.sounds.on);
+                app.saveSound?.call(app.sounds.on);
+              }),
             ]),
             _Group(title: s.help, [
               _Row(SIcon.whatsapp, s.whatsapp, onTap: () => app.open(whatsappWith(app.whatsapp, null))),
@@ -103,13 +98,15 @@ class _Group extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.icon, this.text, {this.onTap, this.value, this.count = 0, this.end});
+  const _Row(this.icon, this.text, {required this.onTap, this.value, this.count = 0, this.on});
   final SIcon icon;
   final String text;
   final String? value;
   final int count;
-  final Widget? end;
-  final VoidCallback? onTap;
+
+  /// The row is a switch, and this is where it stands.
+  final bool? on;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -123,11 +120,13 @@ class _Row extends StatelessWidget {
         Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4))),
         if (value != null) ConstrainedBox(constraints: const BoxConstraints(maxWidth: 200), child: Text(value!, textDirection: RegExp(r'^[+\d]').hasMatch(value!) ? TextDirection.ltr : null, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted))),
         if (count > 0) Text(s.number(count), style: const TextStyle(color: muted)),
-        if (end != null) end!,
-        if (onTap != null) const Padding(padding: EdgeInsetsDirectional.only(start: 8), child: SportaIcon(SIcon.chevronRight, size: 16, color: Colors.white38, mirror: true)),
+        if (on == null)
+          const Padding(padding: EdgeInsetsDirectional.only(start: 8), child: SportaIcon(SIcon.chevronRight, size: 16, color: Colors.white38, mirror: true))
+        else
+          ExcludeSemantics(child: Switch.adaptive(value: on!, activeTrackColor: orange, onChanged: (_) => onTap())),
       ]),
     );
-    return onTap == null ? row : Material(color: Colors.transparent, child: InkWell(onTap: onTap, child: row));
+    return Material(color: Colors.transparent, child: MergeSemantics(child: Semantics(toggled: on, button: on == null, child: InkWell(onTap: onTap, child: row))));
   }
 }
 

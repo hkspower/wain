@@ -350,11 +350,12 @@ class _CheckoutState extends State<Checkout> {
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        child: ListView(
+        // Built whole, not as a lazy list: a field that needs a look must be reachable from the foot of the form.
+        child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 28),
-          children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _summary(),
             _heading(s.you),
             _field('name', type: TextInputType.name, autofill: AutofillHints.name),
@@ -383,7 +384,7 @@ class _CheckoutState extends State<Checkout> {
             _discount(),
             _totals(),
             Padding(padding: const EdgeInsets.only(top: 14), child: Text(s.privacyNote, style: const TextStyle(color: muted, fontSize: 13, height: 1.5))),
-          ],
+          ]),
         ),
       ),
       bottomNavigationBar: _bottomBar(),

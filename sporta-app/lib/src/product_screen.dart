@@ -34,13 +34,6 @@ class _ProductScreenState extends State<ProductScreen> {
   bool _asked = false; // Add was pressed before a size was chosen
   int _photo = 0;
   final _sizes = GlobalKey();
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   void _add(ShopProduct p) {
     final open = p.open;
@@ -110,7 +103,12 @@ class _ProductScreenState extends State<ProductScreen> {
               const SizedBox(width: 6),
             ],
           ),
-          body: ListView(controller: _scroll, padding: const EdgeInsets.only(bottom: 32), physics: const BouncingScrollPhysics(), children: _page(context, data, p)),
+          // Built whole, not as a lazy list: Add without a size must be able to lead back to the sizes from anywhere on the page.
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 32),
+            physics: const BouncingScrollPhysics(),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _page(context, data, p)),
+          ),
           bottomNavigationBar: _buy(p),
         );
       },
@@ -127,7 +125,7 @@ class _ProductScreenState extends State<ProductScreen> {
     final left = p.size(_size)?.left;
     void page(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     Widget part(Widget child, [double top = 22]) => Padding(padding: EdgeInsets.fromLTRB(gutter, top, gutter, 0), child: child);
-    Widget label(String text, [Widget? end]) => SizedBox(height: 34, child: Row(children: [Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700))), if (end != null) end]));
+    Widget label(String text, [Widget? end]) => SizedBox(height: end == null ? 34 : 44, child: Row(children: [Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700))), if (end != null) end]));
     return [
       _photos(p),
       part(
@@ -136,8 +134,8 @@ class _ProductScreenState extends State<ProductScreen> {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: brand == null ? null : () => page(Listing(title: brand.name(s.ar), start: Filter(brand: brand.slug))),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+              child: SizedBox(
+                height: 44,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(p.brand(s.ar), style: const TextStyle(color: orange, fontWeight: FontWeight.w700, height: 1.4)),
                   if (brand != null) const Padding(padding: EdgeInsetsDirectional.only(start: 4), child: SportaIcon(SIcon.chevronRight, size: 14, color: orange, mirror: true)),
@@ -148,7 +146,7 @@ class _ProductScreenState extends State<ProductScreen> {
           const SizedBox(height: 8),
           Price(p, size: 21, showPercent: true),
         ]),
-        16,
+        p.brand(s.ar).isEmpty ? 16 : 6,
       ),
       if (colours.isNotEmpty) ...[
         part(label('${s.colour}${p.colour(s.ar) == null ? '' : ' · ${p.colour(s.ar)}'}')),

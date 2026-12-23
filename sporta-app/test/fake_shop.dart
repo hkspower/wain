@@ -210,8 +210,7 @@ Finder spoken(Pattern label) => find.bySemanticsLabel(label);
 
 /// Taps what a screen reader calls [label], bringing it on to the screen first.
 Future<void> tap(WidgetTester t, Finder f) async {
-  await t.ensureVisible(f);
-  await t.pump();
+  if (f.hitTestable().evaluate().isEmpty) await reach(t, f);
   await t.tap(f);
   await t.pumpAndSettle();
 }
@@ -244,7 +243,7 @@ Future<void> fillDelivery(WidgetTester t, {String area = 'Sharq'}) async {
   await typeIn(t, 'f-name', 'Sara Ali');
   await typeIn(t, 'f-phone', '55512345');
   await reach(t, spoken(RegExp('^Choose your area|^Area: ')));
-  await t.tap(spoken(RegExp('^Choose your area|^Area: ')));
+  await t.tap(spoken(RegExp('^Choose your area|^Area: ')).first); // the total's delivery line says it too
   await t.pumpAndSettle();
   await t.enterText(find.byKey(const ValueKey('area-search')), area);
   await t.pumpAndSettle();
