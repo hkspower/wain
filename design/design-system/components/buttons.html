@@ -21,7 +21,7 @@ nav.site a:where(:not(.btn)):hover { color: var(--amber); }
 header .btn { min-height: 44px; --edge: var(--on-black-soft); --fill: transparent; color: var(--on-black); white-space: nowrap; }
 header .btn.primary, .term .btn.primary { --ring: var(--on-black); }
 header .btn:hover { --edge: var(--on-black); --fill: transparent; }
-header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
+header .btn.primary:hover, .term .btn.primary:hover, footer .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
 /* one amber thing to press at a time: while the order card is on the screen, the bar's
        button is an outline (and on a phone it waits until the card has gone) */
     html.ordering .bar-actions > .btn { --edge: var(--on-black-soft); --fill: transparent; color: var(--on-black); }
@@ -33,6 +33,7 @@ header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); co
 .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
 .asks .btn { flex: none; padding-inline: 16px; }
 .bar-actions .btn { padding-inline: 16px; }
+header, .term, footer, .btn, .steps > li::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .btn.danger { color: var(--danger); }
 .on-bar .btn.outline { --fill: transparent; --edge: #fff; color: #fff; }</style>
 </head>

@@ -4,7 +4,7 @@
   "description": "نظام المهلب الموحد: صافي، XBRL، والتوصيل — يعمل بدون إنترنت.",
   "id": "nokhatha",
   "start_url": "nokhatha.html",
-  "scope": "./",
+  "scope": "./n",
   "display": "standalone",
   "orientation": "portrait-primary",
   "dir": "rtl",

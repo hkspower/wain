@@ -1,6 +1,6 @@
 /* النوخذة service worker — precache the app shell. Page navigations are network-first, so a deployed
-   page reaches the visitor at once; other same-origin files are served from cache and refreshed in the
-   background. */
+   page reaches the visitor at once, and after three silent seconds the copy on the device is shown;
+   other same-origin files are served from cache and refreshed in the background. */
 "use strict";
 
 var CACHE = "nokhatha-v52";
@@ -65,25 +65,35 @@ self.addEventListener("fetch", function (event) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // The console stands behind a password on the server: it is asked for there, and never kept here.
+  if (/\/admin(\.html|\/.*)?$/.test(url.pathname)) return;
 
   // Page navigations go to the network first. The cache answers only when the network cannot, so a
   // page that was just deployed is what the visitor sees. (Cache-first here kept returning the last
   // copy seen, until a second visit.)
   if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req, { cache: "reload" }).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
-        }
-        return res;
-      }).catch(function () {
-        // Offline: the page itself if it was cached, otherwise the app shell.
-        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-          return hit || caches.match("index.html");
-        });
-      })
-    );
+    var kept = function () { return caches.match(req, { ignoreSearch: true }); };
+    var live = fetch(req, { cache: "reload" }).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+      }
+      return res;
+    });
+    event.respondWith(new Promise(function (done) {
+      // A signal that is there and lets nothing through: the app stood blank for as long as the
+      // request hung, with its page on the device. After three seconds that page is shown, and
+      // the request goes on behind it to bring the next one.
+      setTimeout(function () { kept().then(function (hit) { if (hit) done(hit); }); }, 3000);
+      live.then(done, function () {
+        // Offline: the page itself if it was cached, then the same address with its .html
+        // (/nokhatha is a rewrite on the server, and there is no server), otherwise the app shell.
+        kept().then(function (hit) {
+          return hit || caches.match(url.pathname.replace(/\/$/, "") + ".html");
+        }).then(function (hit) { return hit || caches.match("index.html"); }).then(done);
+      });
+    }));
+    event.waitUntil(live.catch(function () {}));
     return;
   }
 

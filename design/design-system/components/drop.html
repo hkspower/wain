@@ -12,10 +12,10 @@ nav.site a, .btn, .chip, .callfab, .base .top, .card, .term { border: var(--line
 .drop summary { display: flex; align-items: center; gap: 12px; }
 .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
 .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
-.drop[open]::details-content { height: auto; }
+.drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }
 .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
 .drop[open] .chev { transform: rotate(90deg); }
-.drop::details-content { transition: none; }
+.drop::details-content { transition: none !important; }
 .drops { padding: 0 var(--in); }
 .drops .drop + .drop { border-top: 1px solid var(--rule); }
 .drops summary { min-height: 68px; padding: 12px 0; }
@@ -28,6 +28,7 @@ nav.site a, .btn, .chip, .callfab, .base .top, .card, .term { border: var(--line
 .marks .ic { --s: 16; }
 /* ═══════ what a visitor asks before they order ═══════ */
     .drops .body > dl + p { margin-top: 12px; }
+.drops .body > p + .asks { margin-top: 20px; }
 .callfab .ic { --s: 24; color: var(--amber); }
 .channel .ic { --s: 24; color: var(--amber); }
 .base .top .ic { --s: 16; transform: rotate(90deg); }
@@ -35,7 +36,8 @@ nav.site a, .btn, .chip, .callfab, .base .top, .card, .term { border: var(--line
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
        underneath the masthead. */
     :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
-:target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }</style>
+/* the bar is 60px there, not 70 */
+      :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }</style>
 </head>
 <body>
   <header class="ds-head">

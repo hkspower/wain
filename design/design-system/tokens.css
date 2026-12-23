@@ -6,7 +6,10 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
-      color-scheme: light;      /* the site is white on every device, dark preference included */
+      /* the site is white on every device, dark preference included. «only» is what stops a
+         browser that darkens pages by itself: there the amber button got white words and the
+         black line of a drawing was gone */
+      color-scheme: light only;
 
       /* white, one grey for what is recessed, and the logo's black and amber: no brown and no
          beige. Amber is solid or it is not there: a wash of it is brown over black and cream

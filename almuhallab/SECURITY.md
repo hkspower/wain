@@ -31,10 +31,11 @@ live site about its certificate and its redirects, from the owner's own machine.
 Only the host can 301 a plaintext request, and it does (`docs/HTTPS.md`).
 What the pages do themselves, either way:
 
-- **`upgrade-insecure-requests`** in the CSP of all nine pages. Unlike
+- **`upgrade-insecure-requests`** in the CSP of every page. Unlike
   `frame-ancestors`, this directive *is* honoured inside a `<meta>` CSP, so any
   `http://` subresource is fetched over TLS instead.
-- **A scheme upgrade** at the top of every page: a visitor who arrives over
+- **A scheme upgrade** at the top of every page but `coming-soon.html`, which
+  carries no script at all: a visitor who arrives over
   `http://` is sent to `https://` before anything else runs. It cannot protect
   that first request — nothing client-side can — but it protects every request
   after it. `localhost` is exempt so local testing still works.
@@ -85,13 +86,14 @@ signing key) was pasted into a chat and never written to a file.
 
 ## What is enforced, in the code
 
-- **Content Security Policy** on all nine pages: `default-src 'none'`, no
+- **Content Security Policy** on every page: `default-src 'none'`, no
   external origin of any kind, `base-uri 'none'`, `form-action 'none'`. Scripts
   and styles are inline-only, so there is nothing to load and nothing to
   poison. This is why no CDN, no font host and no analytics can be added
   without deliberately weakening the policy.
 - **Output encoding**: every user-supplied string rendered into HTML goes
-  through `esc()` (textContent-based). Numbers are re-coerced and **clamped**
+  through `esc()`, which replaces the five characters that mean something in
+  markup and inside a quoted attribute. Numbers are re-coerced and **clamped**
   on read: `localStorage` is user-writable and is treated as untrusted input.
   Verified against hostile payloads — script tags, non-numeric quantities,
   `1e308`, wrong types, broken JSON, `null` entries — none of which execute,
@@ -120,9 +122,13 @@ signing key) was pasted into a chat and never written to a file.
 
 - Its own PBKDF2-SHA256 passphrase (310,000 iterations, random salt), stored
   separately from customer records; minimum 10 characters.
-- Sessions expire after **30 minutes**; 5 failures lock the console for 10.
-- Every mutating action is written to an append-only audit log; destructive
-  actions require confirmation, and a wipe requires two.
+- It closes after **30 minutes without a press**, on a page left open too: the
+  press that comes after does nothing but close it. 5 failures lock it for 10.
+- Every mutating action is written to an audit log, which an imported file cannot
+  rewrite; destructive actions ask first and name whom they are about, and a wipe
+  asks twice. Nothing is said to be done that the device did not keep.
+- The offline worker never keeps the console's page: on the live server it stands
+  behind a password of its own.
 
 ## The Windows app (`nokhatha_app/`)
 

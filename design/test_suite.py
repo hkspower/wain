@@ -163,8 +163,8 @@ def https_checks():
         t = doc.read_text()
         check(S, "it says the domain has not been submitted",
               "لم يُقدّم النطاق" in t)
-        check(S, "it says Enforce HTTPS is still the owner's click",
-              "Enforce HTTPS" in t)
+        check(S, "it says where each protection comes from on the server that serves the site",
+              "Traefik" in t and "`.htaccess`" in t and "GitHub" not in t)
 
     # The live check is a script the owner runs, because nothing in this
     # container can reach the domain. Run its self-test here: its verdicts are
@@ -306,7 +306,8 @@ def static_checks():
     # the site is white on every device — a dark preference must not repaint it
     for p, t in texts.items():
         check(S, f"{p}: carries no dark-theme override", "prefers-color-scheme: dark" not in t)
-        check(S, f"{p}: declares color-scheme: light", "color-scheme: light" in t)
+        # «only» is the word that stops a phone darkening the page by itself
+        check(S, f"{p}: declares color-scheme: light only", "color-scheme: light only" in t)
 
     # contrast, both themes
     for label, P in (("light", light["index.html"]),):
@@ -461,8 +462,10 @@ def seo_checks():
     rb = robots.read_text() if robots.is_file() else ""
     check(S, "robots.txt points at the sitemap",
           f"Sitemap: {BASE}/sitemap.xml" in rb)
-    check(S, "robots.txt keeps crawlers out of the admin console",
-          "Disallow: /admin.html" in rb)
+    # a page shut out here is never opened, so its own noindex is never read and
+    # its bare address can stay in the results; one of them was the retired name
+    check(S, "robots.txt shuts no page out: what must stay out of a search says so itself",
+          "Allow: /" in rb and "Disallow" not in rb)
 
     sm = (ROOT / "sitemap.xml")
     check(S, "sitemap.xml exists", sm.is_file())
@@ -529,8 +532,8 @@ def seo_checks():
     if ld:
         graph = json.loads(ld.group(1))["@graph"]
         types = [e["@type"] for e in graph]
-        check(S, "it declares the Organization, the site and النوخذة",
-              set(types) == {"Organization", "WebSite", "SoftwareApplication"}, str(types))
+        check(S, "it declares the Organization and the site, and nothing the page does not show",
+              types == ["Organization", "WebSite"], str(types))
         org = next(e for e in graph if e["@type"] == "Organization")
         check(S, "the structured phone is the real one",
               org["telephone"] == "+96565894110", org["telephone"])
@@ -538,13 +541,19 @@ def seo_checks():
               org["email"] == "hello@almuhallab-code.com", org["email"])
         check(S, "the structured profile is the real Instagram",
               org["sameAs"] == ["https://www.instagram.com/almuhallab.code"], str(org["sameAs"]))
-        app = next(e for e in graph if e["@type"] == "SoftwareApplication")
-        check(S, "النوخذة is declared free, matching the page",
-              app["offers"]["price"] == "0" and app["offers"]["priceCurrency"] == "KWD",
-              str(app["offers"]))
+        app = [e for e in map(json.loads, re.findall(r'<script type="application/ld\+json">(.*?)</script>', pages["nokhatha.html"], re.S))
+               if e["@type"] == "SoftwareApplication"]
+        check(S, "النوخذة is declared on its own page, and free as the page says",
+              len(app) == 1 and app[0]["name"] == "النوخذة" and [app[0]["offers"][k] for k in ("price", "priceCurrency")] == ["0", "KWD"], str(app))
         check(S, "no invented ratings or review counts",
               not any("aggregateRating" in json.dumps(e) or "reviewCount" in json.dumps(e)
-                      for e in graph))
+                      for e in graph + app))
+        # what a shared link and a search promise is on the page: they went on naming a
+        # system whose section had been taken off it
+        promised = [n for n in ("سبورتا", "وين", "متسابقو الليل", "Q Arena") if n in pages["index.html"].split("<body")[1]]
+        said = re.findall(r'(?:name|property)="(?:description|og:description|twitter:description)" content="([^"]*)"', pages["index.html"])
+        check(S, "a shared link and a search name the businesses the page shows, and no others",
+              len(said) == 3 and len(promised) == 4 and all(all(n in d for n in promised) and "النوخذة" not in d for d in said), str(said))
 
     # llms.txt: the crawlers that read sites into language models look for it,
     # and the risk it manages is real — a model summarising this company must
@@ -801,6 +810,10 @@ def browser_checks():
         service_checks(br)
         flow_checks(br)
         record_checks(br)
+        kept_checks(br)
+        found_checks(br)
+        console_checks(br)
+        visitor_checks(br)
         colour_checks(br)
         order_checks(br)
         topbar_checks(br)
@@ -2768,8 +2781,36 @@ def offline_checks(ctx, br):
         except Exception as e:
             ok = False; detail = f"{p}: {e}"
     check(S, "pages still load with the network offline", ok, detail)
+    # /nokhatha is a rewrite on the server: with no server it used to open the company page
+    short = []
+    for p, where in (("nokhatha", "النوخذة |"), ("nizam/", "النظام الموحد")):
+        pg.goto(f"{BASE}/{p}", wait_until="domcontentloaded", timeout=8000)
+        if where not in pg.title(): short.append(f"{p}: {pg.title()}")
+    check(S, "a short address opens its own page with the network offline", not short, " | ".join(short))
     ctx.set_offline(False)
     pg.close()
+
+    # a signal that is there and lets nothing through: the app stood blank for as long as the
+    # request hung, with its page on the device all the while
+    stuck = threading.Event()
+    class Weak(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a): super().__init__(*a, directory=str(ROOT))
+        def log_message(self, *a): pass
+        def do_GET(self):
+            if stuck.is_set(): time.sleep(9)
+            super().do_GET()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT + 60), Weak)
+    srv.daemon_threads = True; srv.handle_error = lambda *a: None
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    c = br.new_context(viewport={"width": 390, "height": 844}, locale="ar-KW"); p = c.new_page()
+    p.goto(f"http://127.0.0.1:{PORT + 60}/nizam.html", wait_until="networkidle"); p.wait_for_timeout(1200)
+    p.goto(f"http://127.0.0.1:{PORT + 60}/admin.html", wait_until="networkidle"); p.wait_for_timeout(200)
+    kept = p.evaluate("caches.keys().then(k => caches.open(k[0])).then(c => c.keys()).then(r => r.map(x => new URL(x.url).pathname))")
+    stuck.set(); began = time.time(); p.goto(f"http://127.0.0.1:{PORT + 60}/nizam.html", wait_until="domcontentloaded", timeout=20000); took = time.time() - began
+    check(S, "on a signal that lets nothing through, the app opens from the device after three seconds",
+          2 < took < 6 and p.is_visible("#p-net"), f"{took:.1f}s")
+    check(S, "the console's page is never kept on the device, whoever has opened it", "/nizam.html" in kept and not [k for k in kept if "admin" in k], str([k for k in kept if "admin" in k]))
+    c.close(); srv.shutdown()
 
 # ───────────────────────────── layout / responsive / themes
 def layout_checks(br):
@@ -3925,7 +3966,7 @@ def record_checks(br):
                       "revenue": "32000", "cogs": "12000", "adminExp": "6000", "eosb": "1000", "statRes": "5000", "retained": "-7000"})
     line = lambda: [p.input_value("[name=revenue]"), p.input_value("[name=investments]")]
     press("#xbrl-derive"); none = [line(), said()]
-    p.evaluate("() => { Nokhatha.addHolding({ticker: 'NBK', qty: 1000, price: 900}); Nokhatha.addOrder({id: '1', amount: 8.5, status: 3}); }")
+    p.evaluate("() => { Nokhatha.addHolding({ticker: 'NBK', qty: 1000, price: 900}); Nokhatha.addOrder({id: '1', amount: 8.5, status: 3, createdAt: '2026-06-01T10:00:00Z'}); }")
     press("#xbrl-derive"); filled, words = line(), said(); press("#toast button"); undone = line()
     check(S, "filling from the records never writes zero over a figure, names what it replaces, and can be taken back",
           none[0] == ["32000", "0"] and filled == ["8.500", "900.000"] and "32,000.000" in words and undone == ["32000", "0"], f"{none} {filled} {words} {undone}")
@@ -3982,6 +4023,410 @@ def record_checks(br):
     press(".rows li a"); p.wait_for_timeout(100)
     check(S, "a record on المركز المالي leads to where it is kept", p.evaluate("location.hash") == "#/delivery" and p.is_visible("#del-log"), p.evaluate("location.hash"))
     check(S, "none of this raised an error", not errs, str(errs[:2])); c.close()
+
+
+def kept_checks(br):
+    """What independent reviewers found by using النوخذة for a day (2026-12-23). A copy restored
+    on a phone with orders of its own left orders out and said nothing was missing, a filing
+    typed in one window was wiped by the first key pressed in another, and a year's budget took
+    every year's orders."""
+    S = "kept"
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", timezone_id="Asia/Kuwait", reduced_motion="reduce", accept_downloads=True)
+    p = c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e)))
+
+    def go(url, clean=False):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle")
+        if clean: p.evaluate("localStorage.clear()"); p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle")
+        p.evaluate("document.querySelectorAll('.part').forEach(d => d.open = true)"); p.wait_for_timeout(100)
+
+    def store(key):
+        return p.evaluate("k => JSON.parse(localStorage.getItem('nokhatha-' + k) || 'null')", key)
+
+    def press(q):
+        p.locator(q).first.tap(); p.wait_for_timeout(70)
+
+    def said():
+        return p.evaluate("document.getElementById('toast').firstChild.data").replace("\u200e", "").replace("\u00a0", " ")
+
+    def restore(copy):
+        p.set_input_files("#backup-file", {"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(copy).encode()}); p.wait_for_timeout(120)
+        return said()
+
+    ORDER = "o => o.forEach(([id, customer, amount, day, status]) => Nokhatha.addOrder({id, customer, amount, phone: '99990000', address: 'حولي', items: 'طلب', status: status || 0, createdAt: day + 'T10:00:00.000Z'}))"
+    log = lambda: [[o["id"], o["customer"], o["amount"]] for o in store("delivery-orders-v1")]
+
+    # ── a copy, on a phone that already has records of its own
+    go("nizam.html#/position", clean=True)
+    p.evaluate(ORDER, [["ORD-0001", "أحمد", 10, "2026-10-01"], ["ORD-0002", "بدر", 20, "2026-10-02"], ["ORD-0003", "جاسم", 30, "2026-10-03"]])
+    p.evaluate("[['NBK', 1000], ['KFH', 500]].forEach(([ticker, qty]) => Nokhatha.addHolding({ticker, name: ticker, qty, cost: 900, price: 950}))")
+    copy = p.evaluate("Nokhatha.export()")
+    go("nizam.html#/position", clean=True)
+    p.evaluate(ORDER, [["ORD-0001", "هدى", 5, "2026-12-01"], ["ORD-0002", "وليد", 6, "2026-12-02"]])
+    p.evaluate("Nokhatha.addHolding({ticker: 'NBK', name: 'NBK', qty: 200, cost: 900, price: 950})")
+    words, once = restore(copy), log()
+    check(S, "a copy restored on a phone with orders of its own brings every order back, whatever its number",
+          sorted(o[1] for o in once) == sorted(["أحمد", "بدر", "جاسم", "هدى", "وليد"]) and sum(o[2] for o in once) == 71 and len({o[0] for o in once}) == 5, str(once))
+    check(S, "and says which share was here with other figures, and stayed",
+          "4 سجلات" in words and "NBK" in words and "كما هو عندك" in words and "KFH" not in words and [h["qty"] for h in store("safi-v1")] == [200, 500], words)
+    p.evaluate("""() => { const l = JSON.parse(localStorage.getItem('nokhatha-delivery-orders-v1')); l.find(o => o.customer === 'أحمد').customer = 'أحمد علي'; localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify(l)); }""")
+    go("nizam.html#/position"); restore(copy); restore(copy)
+    check(S, "restored again, it doubles nothing, a corrected order included", sorted(o[1] for o in log()) == sorted(["أحمد علي", "بدر", "جاسم", "هدى", "وليد"]), str(log()))
+    # the console names each list by the key it is kept under
+    go("nizam.html#/position", clean=True)
+    words = restore({"exportedAt": "x", "data": {"nokhatha-delivery-orders-v1": copy["orders"], "nokhatha-safi-v1": copy["safi"], "nokhatha-users-v1": None}})
+    check(S, "a copy made in the console is one النوخذة reads", "5 سجلات" in words and len(log()) == 3, words)
+
+    # ── the filing
+    FILL = "v => { const f = document.getElementById('xbrl-form'); for (const k in v) f.elements[k].value = v[k]; f.elements.cash.dispatchEvent(new Event('input', {bubbles: true})); }"
+    BOOK = {"entity": "Al-Noor -- Trading & Co. W.L.L.", "crn": "123456", "periodEnd": "2025-12-31", "cash": "6250", "capital": "5500", "revenue": "9000", "cogs": "5000",
+            "adminExp": "3000", "otherExp": "500", "otherInc": "250", "eosb": "0", "statRes": "2750", "retained": "-2750"}
+    go("nizam.html#/xbrl", clean=True)
+    p.evaluate(ORDER, [["1", "أ", 100, "2025-02-01", 3], ["2", "ب", 200, "2025-12-31", 3], ["3", "ج", 400, "2026-01-01", 3], ["4", "د", 800, "2026-06-01", 3], ["5", "هـ", 50, "2025-06-01", 1]])
+    p.evaluate(FILL, {"periodEnd": "2025-12-31"}); press("#xbrl-derive"); took = [p.input_value("[name=revenue]"), said()]
+    p.fill("[name=cogs]", "7"); press("#toast button"); back = [p.input_value("[name=revenue]"), p.input_value("[name=cogs]")]
+    p.evaluate(FILL, {"periodEnd": "2026-12-31"}); press("#xbrl-derive"); then = p.input_value("[name=revenue]")
+    check(S, "a filing takes the orders of its own year, and says which year", took[0] == "300.000" and "2025-12-31" in took[1] and then == "1200.000", f"{took} {then}")
+    check(S, "taking it back takes back those lines alone, not what was typed since", back == ["0", "7"], str(back))
+    p.evaluate(FILL, {**{k: "0" for k in ("cash", "capital", "cogs", "revenue")}, "entity": "", "crn": "12", "cash": "10", "capital": "10"}); press("#xbrl-validate")
+    audit = p.eval_on_selector_all("#xbrl-audit [data-goto]", "n => n.map(b => b.dataset.goto)")
+    check(S, "a sheet with no company on it, or no real number, is not called ready to file", {"entity", "crn"} <= set(audit) and "جاهزة" not in p.inner_text("#xbrl-audit"), str(audit))
+    p.evaluate(FILL, BOOK); p.wait_for_timeout(350)
+    with p.expect_download() as d: p.locator("#xbrl-form button[type=submit]").tap()
+    xml = pathlib.Path(d.value.path()).read_text()
+    try:
+        root = ET.fromstring(xml); err = ""
+    except ET.ParseError as e:
+        root = None; err = str(e)
+    i = "{https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full}"
+    line = (lambda t: float(root.find(i + t).text)) if root is not None else None
+    check(S, "the file opens whatever the company is called, and names its taxonomy before anything else",
+          root is not None and root[0].tag == "{http://www.xbrl.org/2003/linkbase}schemaRef" and root[0].get("{http://www.w3.org/1999/xlink}href", "").startswith("https://xbrl.ifrs.org/taxonomy/2024-03-27/"), err or root[0].tag)
+    check(S, "every line of the income statement is in the file, and together they are its profit",
+          root is not None and line("Revenue") - line("CostOfSales") + line("OtherIncome") - line("AdministrativeExpense") - line("OtherExpenseByFunction") == line("ProfitLoss") == 750, xml[-900:] if root is None else "")
+    mine = p.evaluate("Nokhatha.export()")
+    old = json.loads(json.dumps(mine)); old["reports"][0].update(assets=1, filedAt="2026-01-01T00:00:00.000Z")
+    restore(old); after = [[r["assets"] for r in store("xbrl-reports-v1")], mine["draft"]]
+    check(S, "a finished filing is not copied as a draft, and an older copy does not come back over its correction", after == [[6250], None], str(after))
+    go("nizam.html#/xbrl", clean=True); p.evaluate(FILL, BOOK); press("#xbrl-preview")
+    p.fill("[name=periodEnd]", ""); p.evaluate(FILL, {"revenue": "5000"}); p.wait_for_timeout(380)
+    check(S, "with the preview open and the date emptied, what is typed is still kept", (store("xbrl-draft-v1") or {}).get("revenue") == "5000" and not p.is_visible("#xbrl-view") and not errs, f"{store('xbrl-draft-v1')} {errs[:1]}")
+
+    # ── two windows on one filing
+    go("nizam.html#/xbrl", clean=True); q = c.new_page(); q.on("pageerror", lambda e: errs.append(str(e))); q.goto(f"{BASE}/nizam.html#/xbrl", wait_until="networkidle")
+    p.evaluate(FILL, {"entity": "شركة الساحل", "cash": "12000"}); p.wait_for_timeout(420); seen = q.input_value("[name=cash]")
+    q.evaluate(FILL, {"ppe": "5"}); q.wait_for_timeout(420); kept = store("xbrl-draft-v1") or {}
+    q.evaluate("localStorage.setItem('nokhatha-lock-v1', '{}')"); q.wait_for_timeout(80)
+    check(S, "a filing open in two windows is one filing: a key pressed in the second wipes nothing typed in the first",
+          seen == "12000" and [kept.get(k) for k in ("entity", "cash", "ppe")] == ["شركة الساحل", "12000", "5"] and p.input_value("[name=ppe]") == "5" and "نافذة أخرى" not in p.inner_text("#toast"), f"{seen} {kept}")
+    q.close()
+
+    # ── what a form holds
+    go("nizam.html#/safi", clean=True)
+    p.evaluate("[['NBK', '2026-06-01'], ['ZAIN', '2026-11-01']].forEach(([ticker, priced]) => Nokhatha.addHolding({ticker, name: 'س', qty: 1200, cost: 900, price: 1000, priced}))")
+    def change(**v):
+        press("[data-edit-safi='0']")
+        for k, w in v.items(): p.fill(f"#safi-form [name={k}]", w)
+        press("#safi-form button[type=submit]"); return store("safi-v1")[0]["priced"]
+    today = p.evaluate("(d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date())")
+    days = [change(name="الوطني"), change(), change(name="بنك", price="1000")]
+    check(S, "a price keeps the day it was typed when only the name is put right", days == ["2026-06-01", today, today], str(days))
+    press("[data-edit-safi='0']"); p.fill("#safi-form [name=price]", "1100"); p.click("header .brand"); p.wait_for_load_state(); p.go_back(); p.wait_for_load_state("networkidle")
+    back = p.eval_on_selector("#safi-form", "f => [f.ticker.value, f.price.value]")
+    check(S, "a share left half corrected does not come back with Back as a new one", back == ["", ""], str(back))
+    go("nizam.html#/delivery"); open_forms(p)
+    def order(phone, amount):
+        for k, v in (("customer", "نورة"), ("phone", phone), ("address", "حولي"), ("items", "طلب"), ("amount", amount)):
+            p.locator(f"#del-form [name={k}]").fill(""); p.focus(f"#del-form [name={k}]"); p.keyboard.insert_text(v)
+        press("#del-save"); return p.eval_on_selector_all("#del-form .hint", "n => n.map(h => h.textContent)")
+    over = [order("99990000", "1000001"), order("99990000 / 66660000", "5"), order("+965 99 99 00 00", "5")]
+    got = [[o["phone"], o["amount"]] for o in store("delivery-orders-v1") or []]
+    check(S, "an amount past the limit and two numbers in one are refused, and a number pasted with spaces keeps its last digit",
+          "1,000,000" in " ".join(over[0]) and len(over[1]) == 1 and not over[2] and got == [["+96599990000", 5]], f"{over} {got}")
+    check(S, "none of this raised an error", not errs, str(errs[:2])); c.close()
+
+
+def found_checks(br):
+    """The faults of look and use the same reviewers found: what was covered, cut, broken in two
+    or out of reach, on a phone, a laptop and paper."""
+    S = "found"
+    SEED = """() => { localStorage.clear();
+      const S = [['HUMANSOFT', 'هيومن سوفت', 510, 2100, 2650], ['NBK', 'بنك الكويت الوطني', 1500000, 700, 968], ['KFH', 'بيت التمويل الكويتي', 5, 740, 760], ['BONUS', 'منحة', 900, 0, 1000]];
+      localStorage.setItem('nokhatha-safi-v1', JSON.stringify(S.map(([ticker, name, qty, cost, price]) => ({ticker, name, qty, cost, price, priced: '2026-12-01'}))));
+      localStorage.setItem('nokhatha-delivery-couriers-v1', JSON.stringify([{name: 'Mohammed Abdul Rahman Khan Mohammed', phone: '+96599990000'}]));
+      localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify([...Array(160).keys()].map(i => ({id: 'ORD-' + String(i + 1).padStart(4, '0'), customer: 'عميل ' + (i + 1), phone: '99990000', address: 'حولي',
+        items: 'طلب', amount: 5, status: i % 20 ? 3 : 1, courier: '', createdAt: new Date(Date.UTC(2026, 5, 1) + i * 36e5).toISOString()}))));
+      localStorage.setItem('nokhatha-xbrl-reports-v1', JSON.stringify([{entity: 'شركة عميل آخر', crn: '654321', legal: 'wll', period: 'FY', periodEnd: '2025-12-31', assets: 9, equity: 9, revenue: 1, profit: -5, filedAt: '2026-02-01T00:00:00.000Z', lines: {cash: 9}}])); }"""
+    def page(w, h=844, touch=None, motion="reduce"):
+        t = w <= 640 if touch is None else touch
+        c = br.new_context(viewport={"width": w, "height": h}, is_mobile=t, has_touch=t, locale="ar-KW", timezone_id="Asia/Kuwait", reduced_motion=motion, service_workers="block")
+        return c, c.new_page()
+    def go(p, url):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(120)
+
+    # ── a phone
+    c, p = page(390); go(p, "nizam.html"); p.evaluate(SEED); go(p, "nizam.html#/delivery")
+    n = p.evaluate("[document.querySelectorAll('.order').length, document.getElementById('del-couriers-box').offsetTop < document.getElementById('del-log').offsetTop, document.getElementById('del-older').textContent]")
+    p.tap("#del-older"); more = p.locator(".order").count()
+    check(S, "the log draws every open order and the latest of the rest, the older ones wait for a press, and the couriers stand above it",
+          n[0] == 38 and n[1] and "(122)" in n[2] and more == 68, f"{n} {more}")
+    wide = []
+    for w in (320, 390):
+        p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(80)
+        wide += p.evaluate("""w => { const s = [...document.querySelectorAll('.assign select')].filter(s => { const a = s.getBoundingClientRect(), b = s.closest('.order').getBoundingClientRect(); return a.left < b.left + 8 || a.right > b.right - 8; }).length;
+          return s || document.documentElement.scrollWidth > innerWidth ? [w + ': ' + s] : []; }""", w)
+    hand = p.evaluate("[getComputedStyle(document.querySelector('.assign select')).fontSize, document.querySelector('.assign select').offsetHeight, document.querySelector('.order .btn.sm').offsetHeight]")
+    check(S, "a courier's full name stays in the order's card, in a field a finger can hit and a phone does not zoom into", not wide and hand == ["16px", 44, 44], f"{wide} {hand}")
+    go(p, "nizam.html#/delivery"); p.locator("[data-filter='4']").tap(); p.locator("[data-tab=position]").tap(); p.wait_for_timeout(80)
+    all_of = p.inner_text("#pos-lists .rows:nth-child(2) .note"); p.locator("#pos-lists a[data-show^='order-']").nth(2).tap(); p.wait_for_timeout(120)
+    spot = p.evaluate("Math.round(document.getElementById('order-ORD-0101').getBoundingClientRect().top)")
+    check(S, "a row on the first screen leads to its own record, whatever the log was filtered by, and «كل الطلبات» counts them all", 0 <= spot <= 60 and "(160)" in all_of, f"{spot} {all_of}")
+    go(p, "nizam.html#/safi"); split = []
+    for w in (320, 360, 390):
+        p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(80)
+        split += p.evaluate("""w => [...document.querySelectorAll('#safi-rows td[data-label*="د.ك"]')].filter(t => { const r = document.createRange(); r.selectNodeContents(t); return new Set([...r.getClientRects()].map(b => Math.round(b.top / 6))).size > 1 || t.scrollWidth > t.clientWidth + 1; }).map(t => w + ': ' + t.textContent)""", w)
+    said = p.eval_on_selector_all("#safi-rows tr", "n => n.map(r => [getComputedStyle(r.querySelector('[data-label=\"الكمية\"]'), '::after').content.replaceAll('\"', ''), r.querySelector('[data-label=\"%\"]').textContent])")
+    check(S, "no figure breaks in the middle, a few shares are counted as Arabic counts them, and what cost nothing has no percentage",
+          not split and said[2][0] == "5 أسهم" and said[3][1] == "—", f"{split} {said}")
+    go(p, "nizam.html#/xbrl"); cut = []
+    p.evaluate("() => { document.querySelectorAll('.part').forEach(d => d.open = true); const f = document.getElementById('xbrl-form'); f.cash.value = '125000000.500'; f.receivables.value = '125000000.500'; f.cash.dispatchEvent(new Event('input', {bubbles: true})); }")
+    for w in (360, 390, 430):
+        p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(80)
+        cut += p.evaluate("w => [...document.querySelectorAll('.lines input')].filter(i => i.scrollWidth > i.clientWidth).map(i => w + ': ' + i.name).concat([...document.querySelectorAll('#xbrl-rows .btn')].filter(b => b.offsetHeight > 46).map(b => w + ': ' + b.textContent))", w)
+    check(S, "a figure of nine digits is whole in its field, and a button's word is on one line", not cut, str(cut[:5]))
+    p.set_viewport_size({"width": 390, "height": 844}); go(p, "nizam.html#/safi"); p.tap(".menu summary"); p.wait_for_timeout(60)
+    check(S, "the open menu reaches the foot of the screen, and the black card is not a part of it", p.evaluate("Math.round(document.querySelector('.menu nav').getBoundingClientRect().bottom)") == 844)
+    tap = p.evaluate("['html', 'header', '.sum', 'footer', '#toast'].map(q => getComputedStyle(document.querySelector(q)).webkitTapHighlightColor)")
+    check(S, "a tap flashes a cool grey on white and nothing on black", tap == ["rgba(26, 48, 76, 0.14)"] + ["rgba(0, 0, 0, 0)"] * 4, str(tap))
+    c.close()
+
+    # the portal's bar stays over the page: two rows of it were an eighth of a phone
+    tall = []
+    for w in (320, 360, 375, 390, 641, 700, 761, 1001):
+        c, p = page(w); go(p, "nokhatha.html")
+        for who in ("out", "in"):
+            if who == "in":
+                p.evaluate("() => { localStorage.setItem('nokhatha-users-v1', JSON.stringify({'m@example.com': {name: 'محمد', email: 'm@example.com', plan: 0, salt: 'a', hash: 'b'}})); localStorage.setItem('nokhatha-session-v1', JSON.stringify({email: 'm@example.com', exp: Date.now() + 36e5})); }"); go(p, "nokhatha.html")
+            h = p.evaluate("[document.querySelector('header').offsetHeight, document.documentElement.scrollWidth - innerWidth]")
+            if h[0] > 68 or h[1] > 0: tall.append(f"{w} {who}: {h}")
+        c.close()
+    check(S, "the portal's bar is one row at every width, signed in or out", not tall, " | ".join(tall))
+
+    # ── motion on, as most phones have it: every other section of this suite runs with it off
+    c, p = page(390, motion="no-preference"); go(p, "nizam.html#/xbrl"); p.tap("#xbrl-validate"); p.wait_for_timeout(80); p.tap("[data-goto=capital]"); p.wait_for_timeout(700)
+    led = p.evaluate("(e => [document.activeElement === e, e.getBoundingClientRect().top > 80 && e.getBoundingClientRect().bottom < 770])(document.querySelector('[name=capital]'))")
+    check(S, "with motion on, a field in a folded part is opened and led to", led == [True, True], str(led)); c.close()
+
+    # ── a laptop
+    c, p = page(1366, 768); go(p, "nizam.html"); p.evaluate(SEED); go(p, "nizam.html#/xbrl")
+    p.fill("[name=cash]", "5000"); p.focus("[name=cash]"); box = p.locator("[name=cash]").bounding_box(); p.mouse.move(box["x"] + 20, box["y"] + 20)
+    y = p.evaluate("scrollY"); p.mouse.wheel(0, 300); p.wait_for_timeout(200)
+    check(S, "a wheel turned over the figure just typed moves the page and not the figure", p.input_value("[name=cash]") == "5000" and p.evaluate("scrollY") > y, p.input_value("[name=cash]"))
+    p.click("#xbrl-validate"); p.evaluate("document.querySelector('#xbrl-form > .end').scrollIntoView({block: 'center'})"); p.wait_for_timeout(80)
+    hid = p.evaluate("(b => { const r = b.getBoundingClientRect(); return [...Array(20).keys()].filter(i => !b.contains(document.elementFromPoint(r.left + (i + .5) * r.width / 20, r.top + r.height / 2))).length; })(document.querySelector('#xbrl-form > .end'))")
+    check(S, "nothing lies over the button that makes the file", hid == 0, f"{hid} of 20 points")
+    p.focus("[name=revenue]"); under = 0
+    for _ in range(24):
+        p.keyboard.press("Shift+Tab"); under += p.evaluate("(() => { const a = document.activeElement.getBoundingClientRect(), b = document.querySelector('.topbar').getBoundingClientRect(); return !document.activeElement.closest('.topbar') && a.top < b.bottom - 1 && a.bottom > 0; })()")
+    check(S, "going back a field with the keyboard never leaves it under the bar", under == 0, f"{under} of 24")
+    c.close()
+
+    # ── paper: A4 with a centimetre round it
+    c, p = page(718, 1000, touch=False); go(p, "nizam.html"); p.evaluate(SEED); go(p, "nizam.html#/safi"); p.emulate_media(media="print")
+    off = p.evaluate("[document.querySelector('#safi-list table').scrollWidth, document.querySelector('#safi-list').clientWidth]")
+    p.emulate_media(media="screen"); go(p, "nizam.html#/xbrl")
+    p.evaluate("v => { const f = document.getElementById('xbrl-form'); for (const k in v) f.elements[k].value = v[k]; f.elements.cash.dispatchEvent(new Event('input', {bubbles: true})); }", {"entity": "Kuwait Projects (Holding) K.S.C.P.", "crn": "123456", "periodEnd": "2026-12-31", "cash": "10", "capital": "10"})
+    p.click("#xbrl-preview"); p.wait_for_timeout(80); p.emulate_media(media="print"); sheet = p.inner_text("main")
+    check(S, "on paper the portfolio keeps its last column, and a company's statement is alone on its sheet", off[0] <= off[1] and "K.S.C.P." in sheet and "شركة عميل آخر" not in sheet and "اكتب بنود" not in sheet, f"{off} {sheet[:120]!r}")
+    end = p.evaluate("""(() => { const t = document.querySelector('#xbrl-sheet caption bdi').firstChild, r = i => { const g = document.createRange(); g.setStart(t, i); g.setEnd(t, i + 1); return g.getBoundingClientRect().left; }; return r(t.length - 1) > r(t.length - 3); })()""")
+    check(S, "an English company's name keeps its last full stop at its end", end); c.close()
+
+
+def console_checks(br):
+    """The admin console, used as its owner would use it (the reviewers' findings, 2026-12-23): it
+    said «done» of what was not kept, deleted customers who were out of sight, wrote London's
+    time, refused النوخذة's own copy, and left a company's filing behind after wiping «everything»."""
+    S = "console"; PW = "عبارة مرور طويلة 1"
+    c = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", timezone_id="Asia/Kuwait", reduced_motion="reduce", accept_downloads=True, service_workers="block")
+    p = c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e)))
+    asked, yes = [], [True]
+    p.on("dialog", lambda d: (asked.append(d.message), d.accept() if yes[0] else d.dismiss()))
+    p.clock.install(time="2026-12-22T22:31:00Z")                       # 01:31 on the 23rd in Kuwait
+    SEED = """() => { const at = new Date().toISOString(), S = [...'ABCDEFGHI'].map((k, i) => ({ticker: k, name: k, qty: 1000, cost: 900, price: 900 + i / 10})).concat(
+        [{ticker: 'HUMANSOFT', name: 'x', qty: 1000, cost: 900, price: 9900}, {ticker: 'WARBABANKXYZ', name: 'y', qty: 1000, cost: 9900, price: 900}]);
+      const put = (k, v) => localStorage.setItem('nokhatha-' + k, JSON.stringify(v));
+      put('users-v1', Object.fromEntries([['mohammad.alali@gmail.com', 'محمد العلي'], ['hind@example.com', 'هند'], ['yousef@example.com', 'يوسف']].map(([email, name]) => [email, {email, name, createdAt: at}])));
+      put('safi-v1', S); put('xbrl-draft-v1', {entity: 'شركة الساحل', cash: '5000'}); put('session-v1', {email: 'hind@example.com', exp: Date.now() + 36e5});
+      put('delivery-orders-v1', [...Array(130).keys()].map(i => ({id: 'ORD-' + String(i + 1).padStart(4, '0'), customer: 'عميل', amount: 2, status: 3, createdAt: at}))); }"""
+    p.goto(f"{BASE}/nokhatha.html"); p.evaluate("localStorage.clear()"); p.evaluate(SEED)
+
+    def enter():
+        p.goto("about:blank"); p.goto(f"{BASE}/admin.html", wait_until="networkidle"); p.fill("#gate-form [name=pass]", PW)
+        if p.is_visible("#gate-form [name=confirm]"): p.fill("#gate-form [name=confirm]", PW)
+        p.click("#gate-btn"); p.wait_for_selector("#shell.on", timeout=15000)
+
+    def tab(t):
+        p.eval_on_selector(f'#tabs button[data-tab="{t}"]', "e => e.click()"); p.wait_for_timeout(60)
+
+    def users():
+        return p.evaluate("JSON.parse(localStorage.getItem('nokhatha-users-v1') || '{}')")
+
+    enter(); out = []
+    for w in (320, 390, 1366):
+        p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(120)
+        for t in ("overview", "finance"):
+            tab(t); out += p.evaluate("w => [...document.querySelectorAll('.tab.on .fig')].flatMap(f => { const b = f.getBoundingClientRect(); return [...f.querySelectorAll('svg text')].filter(t => { const r = t.getBoundingClientRect(); return r.left < b.left + 4 || r.right > b.right - 4; }).map(t => w + ': ' + t.textContent); })", w)
+    p.set_viewport_size({"width": 390, "height": 844}); tab("overview")
+    third = p.inner_text("#charts .fig:nth-child(3)")
+    check(S, "a share of twelve letters stays inside its chart, and the chart of eight is of the eight largest changes",
+          not out and "أكبر 8" in third and "HUMANSOFT" in third and "WARBABANKXYZ" in third and "A\n" not in third + "\n", f"{out[:4]} {third[:160]!r}")
+    tab("ops"); n = p.locator("#ops-rows tr").count(); p.tap("#ops-older"); more = p.locator("#ops-rows tr").count()
+    check(S, "a long log is drawn fifty rows at a time", [n, more] == [50, 100], f"{n} {more}")
+    tab("customers")
+    dates = p.eval_on_selector_all("#cust-rows [data-label='التسجيل']", "n => n.map(e => e.textContent)"); mail = p.evaluate("(t => { const r = document.createRange(); r.selectNodeContents(t); return r.getClientRects().length; })([...document.querySelectorAll('#cust-rows [data-label=\"البريد\"]')].find(t => t.textContent.startsWith('mohammad')))")
+    tab("settings"); when = p.inner_text("#audit time")
+    check(S, "the console writes the device's own day and hour", set(dates) == {"2026-12-23"} and when.startswith("2026-12-23 01:3"), f"{dates} {when}")
+    check(S, "an ordinary address is on one line on a phone", mail == 1, str(mail))
+
+    # what is ticked and out of sight is named before it goes
+    tab("customers"); yes[0] = False
+    for who in ("هند", "يوسف"): p.fill("#cust-q", who); p.locator("#cust-rows .sel").first.tap()
+    p.fill("#cust-q", "محمد"); shown = [p.locator("#cust-rows tr").count(), p.inner_text("#bulk-delete"), p.is_checked("#cust-all")]; p.tap("#bulk-delete")
+    check(S, "deleting several says so, and names each of them, on the screen or not",
+          shown[0] == 1 and "(2)" in shown[1] and not shown[2] and asked[-1].startswith("حذف حسابين نهائياً؟") and "hind@example.com" in asked[-1] and "yousef@example.com" in asked[-1] and len(users()) == 3, f"{shown} {asked[-1:]}")
+    yes[0] = True; p.fill("#cust-q", "")
+    p.evaluate("() => { Storage.prototype.setItem = (real => function (k, v) { if (window.__full) throw new Error('full'); real.call(this, k, v); })(Storage.prototype.setItem); window.__full = true; }")
+    p.locator("#cust-rows [data-act=toggle]").first.tap(); p.wait_for_timeout(60); told = p.inner_text("#toast"); p.evaluate("window.__full = false")
+    check(S, "with the store full it says so, and not that it was done", "ممتلئة" in told and not any(u.get("status") for u in users().values()), told)
+
+    # the copy, out and in
+    tab("settings")
+    with p.expect_download() as d: p.tap("#btn-export")
+    full = json.loads(pathlib.Path(d.value.path()).read_text())
+    check(S, "the full copy holds the filing not yet finished, and is named by the day here",
+          (full["data"].get("nokhatha-xbrl-draft-v1") or {}).get("cash") == "5000" and "2026-12-23" in d.value.suggested_filename, d.value.suggested_filename)
+
+    def bring(data):
+        with p.expect_file_chooser() as f: p.tap("#btn-import")
+        f.value.set_files({"name": "c.json", "mimeType": "application/json", "buffer": json.dumps(data).encode()}); p.wait_for_timeout(120); return p.inner_text("#toast")
+    before = p.evaluate("localStorage.getItem('almuhallab-admin-audit-v1').length")
+    words = [bring({"version": "1.2.0", "orders": [None, {"id": "ORD-0001", "customer": "نورة", "amount": 3, "status": 1}], "safi": [], "almuhallab-admin-audit-v1": []}),
+             bring({"data": {"almuhallab-admin-audit-v1": [], "almuhallab-admin-v1": {"salt": "x"}}}), bring({"hello": 1})]
+    tab("ops"); got = p.locator("#ops-rows tr").count()
+    check(S, "it reads the app's own copy, an empty place among its records breaks nothing, and nobody's file rewrites the log or the pass phrase",
+          "تم الاستيراد" in words[0] and got == 1 and all("ليس نسخة" in w for w in words[1:]) and p.evaluate("localStorage.getItem('almuhallab-admin-audit-v1').length") > before and p.evaluate("JSON.parse(localStorage.getItem('almuhallab-admin-v1')).salt.length") == 32, f"{words} {got}")
+    tab("settings"); p.evaluate("localStorage.setItem('nokhatha-xbrl-draft-v1', '{\"cash\":\"1\"}')"); p.tap("#btn-wipe"); p.wait_for_timeout(80)
+    left = p.evaluate("Object.keys(localStorage).filter(k => k.startsWith('nokhatha-'))")
+    check(S, "wiping everything leaves nothing of النوخذة's behind", left == [] and "الميزانية" in asked[-1], str(left))
+
+    p.fill("#pw-form [name=cur]", PW); p.fill("#pw-form [name=nw]", "عبارة أخرى طويلة"); p.fill("#pw-form [name=again]", "عبارة أخرى طويله"); p.tap("#pw-form button")
+    p.locator("#pw-err:not(:empty)").wait_for(timeout=15000); slip = p.inner_text("#pw-err")
+    p.fill("#pw-form [name=again]", "عبارة أخرى طويلة"); p.tap("#pw-form button"); p.locator("#toast", has_text="تم التغيير").wait_for(timeout=15000)
+    check(S, "a new pass phrase is typed twice, and a slip in it is caught", "لا يطابق" in slip, slip)
+    p.evaluate(SEED); p.eval_on_selector("#btn-refresh", "e => e.click()"); p.clock.fast_forward("29:00"); tab("customers"); p.clock.fast_forward("29:00"); tab("ops"); stays = p.is_visible("#shell")
+    p.clock.fast_forward("31:00"); p.eval_on_selector("#cust-rows [data-act=del]", "e => e.click()"); p.wait_for_timeout(500)
+    check(S, "half an hour without a press closes it, and the press that comes after does nothing else", stays and p.is_visible("#gate") and not p.is_visible("#shell") and len(users()) == 3, f"{stays} {len(users())}")
+    check(S, "none of this raised an error", not errs, str(errs[:2])); c.close()
+
+
+def visitor_checks(br):
+    """What the reviewers found walking the company's pages as three customers would, on a phone, a
+    tablet and a laptop, in both languages, on paper and by keyboard (2026-12-23)."""
+    S = "visitor"
+    WEB, APP, AI, LOGO = ("تصميم-مواقع/", "تطبيقات-الجوال/", "موظف-ذكاء-اصطناعي/", "تصميم-شعار/")
+    def page(w, h=844, lang=None, motion="reduce", **more):
+        t = w <= 640
+        c = br.new_context(viewport={"width": w, "height": h}, is_mobile=t, has_touch=t, locale="ar-KW", reduced_motion=motion, service_workers="block", **more)
+        if lang: c.add_init_script(f"try {{ localStorage.setItem('alm-lang', '{lang}') }} catch (e) {{}}")
+        return c, c.new_page()
+    def go(p, url):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(120)
+
+    # ── a pointer
+    c, p = page(1440, 900); gone = []
+    for url, q in (("index.html", "#order .send"), ("index.html", "#contact .send"), (quote(WEB), "#contact .send"), ("nokhatha.html", "#home-cta")):
+        go(p, url); p.locator(q).scroll_into_view_if_needed(); p.hover(q); p.wait_for_timeout(60)
+        look = p.eval_on_selector(q, "e => getComputedStyle(e).backgroundColor")
+        if look != "rgb(255, 255, 255)": gone.append(f"{url} {q}: {look}")
+    check(S, "an amber button on black is still a button under a pointer", not gone, " | ".join(gone))
+    go(p, "index.html"); p.evaluate("scrollTo({top: document.body.scrollHeight, behavior: 'instant'})"); p.wait_for_timeout(120); p.focus("#contact .send"); p.keyboard.press("Shift+Tab")
+    seen = p.evaluate("[document.activeElement.id, document.activeElement.classList.contains('away'), getComputedStyle(document.activeElement).opacity, getComputedStyle(document.activeElement).outlineColor]")
+    check(S, "the voice button is seen when the keyboard is on it, though it had stepped aside", seen == ["callfab", True, "1", "rgb(242, 178, 74)"], str(seen))
+    p.emulate_media(media="print"); paper = p.evaluate("['header', '#callfab'].map(q => { const s = getComputedStyle(document.querySelector(q)); return s.display === 'none' ? 'none' : s.position; })"); p.emulate_media(media="screen")
+    check(S, "on paper the bar is on the first sheet alone and the voice button on none", paper == ["absolute", "none"], str(paper)); c.close()
+
+    # ── the drawings, moving
+    c, p = page(1440, 900, motion="no-preference"); errs = []; p.on("pageerror", lambda e: errs.append(str(e))); go(p, "index.html")
+    draw = p.evaluate("""() => { const at = q => document.querySelector(q), pen = at('#svc-design .pen'); at('#svc-design').open = true;
+      const s = pen.getScreenCTM(), dash = parseFloat(getComputedStyle(pen).strokeDasharray), long = pen.getTotalLength() * Math.hypot(s.a, s.b); at('#svc-web').open = true;
+      const bars = [...document.querySelectorAll('#svc-web .bar')].sort((a, b) => a.getBBox().y - b.getBBox().y).map(b => parseFloat(getComputedStyle(b).animationDelay));
+      const thin = [...document.styleSheets].flatMap(s => [...s.cssRules]).filter(r => r.type === 7 && ['fitIn', 'pulseIn', 'fillBar', 'drawIn', 'dash'].includes(r.name) && /opacity/.test(r.cssText)).map(r => r.name);
+      const dull = [...document.querySelectorAll('.svc .scene')].filter(v => ![...v.querySelectorAll('*')].some(e => getComputedStyle(e).fill === 'rgb(242, 178, 74)')).length;
+      return [dash >= long, bars.every((d, i) => !i || d > bars[i - 1]), thin, dull]; }""")
+    check(S, "the pen reaches its pencil, a page fills from its first line down, and amber is solid or not there, in all seven", draw == [True, True, [], 0], str(draw))
+    p.evaluate("document.querySelector('#services').scrollIntoView()"); p.wait_for_timeout(300)
+    named = "[...document.querySelectorAll('.svc, header, #callfab')].filter(e => e.style.viewTransitionName).length"
+    turn = p.evaluate(f"""async () => {{ const wait = t => new Promise(r => setTimeout(r, t)), press = k => document.querySelector('#svc-' + k + ' summary').click();
+      press('cloud'); await wait(120); press('games'); await wait(100); const during = {named}; await wait(900);
+      return [during, {named}, [...document.querySelectorAll('.svc[open]')].map(d => d.id)]; }}""")
+    check(S, "a second service pressed before the first has settled moves the pictures all the same, and leaves one open", turn == [9, 0, ["svc-games"]] and not errs, f"{turn} {errs[:1]}")
+    wink = p.evaluate("(e => { e.classList.remove('away'); return parseFloat(getComputedStyle(e).transitionDelay); })(document.getElementById('callfab'))")
+    check(S, "the voice button comes back only once its place has stayed clear a while", wink >= .5, str(wink)); c.close()
+
+    # ── where a link lands, and one amber button at a time
+    land = {}
+    for w in (390, 820, 1440):
+        c, p = page(w); go(p, "index.html")
+        for q in ("#services", "#work", "#why"):
+            p.evaluate("q => { location.hash = ''; location.hash = q; }", q); p.wait_for_timeout(120)
+            land[w, q] = p.evaluate("q => { const e = document.querySelector(q), h = e.matches('h2') ? e : e.querySelector('h2'); return Math.round(h.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom); }", q)
+        if w == 390:
+            p.evaluate("scrollTo({top: 1500, behavior: 'instant'})"); p.wait_for_timeout(120); p.tap(".menu summary"); p.wait_for_timeout(80)
+            amber = p.evaluate("[...document.querySelectorAll('.btn.primary')].filter(b => { const r = b.getBoundingClientRect(); return b.checkVisibility({visibilityProperty: true, opacityProperty: true}) && r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) && getComputedStyle(b).backgroundColor === 'rgb(242, 178, 74)'; }).map(b => b.offsetHeight)")
+        c.close()
+    check(S, "every section's title lands at one height under the bar, with nothing of the last one showing", all(12 <= v <= 40 for v in land.values()) and all(len({land[w, q] for q in ("#services", "#work", "#why")}) == 1 for w in (390, 820, 1440)), str(land))
+    check(S, "with the menu open there is one amber button, as tall as its twins", amber == [64], str(amber))
+
+    # ── between a phone and a tablet
+    c, p = page(667); go(p, "index.html"); tight = []
+    for w in (641, 667, 678, 736):
+        p.set_viewport_size({"width": w, "height": 700}); p.wait_for_timeout(80)
+        tight += p.evaluate("w => [...document.querySelectorAll('.svc summary')].filter(s => s.scrollWidth > s.clientWidth).map(s => w + ': ' + s.textContent.trim().slice(0, 14)).concat([...document.querySelectorAll('.work h3')].filter(h => h.getClientRects().length && h.offsetHeight > 36).map(h => w + ': ' + h.textContent))", w)
+    lone = []
+    for w in (360, 390, 512, 700, 912, 1024, 1032, 1200):
+        p.set_viewport_size({"width": w, "height": 800}); p.wait_for_timeout(60)
+        rows = p.evaluate("Object.values([...document.querySelectorAll('.chip')].reduce((o, c) => { const t = c.offsetTop; o[t] = (o[t] || 0) + 1; return o; }, {}))")
+        if w > 400 and rows[-1] == 1: lone.append(f"{w}: {rows}")
+    check(S, "a small service card holds its name and its arrow, and no choice is left alone on a row", not tight and not lone, f"{tight[:4]} {lone}"); c.close()
+
+    # ── the text made larger, and no script
+    c, p = page(260); slid = []
+    for url in ("index.html", quote(LOGO)):
+        go(p, url); w = p.evaluate("document.documentElement.scrollWidth")
+        if w > 260: slid.append(f"{url}: {w}")
+    check(S, "with the text at 150% a phone's page does not slide sideways", not slid, str(slid)); c.close()
+    c, p = page(390, java_script_enabled=False); go(p, "index.html"); shown = [p.is_visible("#order .tip"), p.is_visible("#order .chips"), p.is_visible("#order .send")]; go(p, quote(WEB))
+    check(S, "with no script the order card shows its button and no empty choices, and no language button that does nothing", shown == [False, False, True] and not p.locator("[data-lang-swap]:visible").count(), str(shown)); c.close()
+
+    # ── what is sent, and where it opens
+    c, p = page(390); go(p, "index.html")
+    p.locator("#svc-design summary").tap(); p.locator("#svc-design .asks .ink").tap(); p.wait_for_timeout(120); one = unquote(p.get_attribute("#order .send", "href"))
+    same = p.eval_on_selector_all("a[href^='https://wa.me/']", "n => n.filter(a => a.target !== '_blank' || !/noopener/.test(a.rel)).length")
+    go(p, quote(WEB)); same += p.eval_on_selector_all("a[href^='https://wa.me/']", "n => n.filter(a => a.target !== '_blank' || !/noopener/.test(a.rel)).length")
+    check(S, "asked for from «التصميم والشعارات» the order names the logo, and every way to WhatsApp leaves the site open", "شعار" in one and same == 0, f"{one[-60:]} {same}"); c.close()
+
+    # ── in English
+    bad = []
+    for w in (390, 1366):
+        c, p = page(w, lang="en")
+        for url in (WEB, APP, AI, LOGO):
+            go(p, quote(url))
+            got = p.evaluate("""() => { const vis = e => e.getClientRects().length, end = [...document.querySelectorAll('.work')].map(c => { const d = c.querySelector('.dom').getBoundingClientRect(), b = c.getBoundingClientRect(); return Math.round(b.right - d.right); });
+              const h = document.querySelector('.hero h1 .en-only'), g = document.createRange(), last = h.lastChild, lines = []; for (let i = 0; i < last.length; i++) { g.setStart(last, i); g.setEnd(last, i + 1); const r = g.getBoundingClientRect(); if (r.width) lines.push(Math.round(r.top)); }
+              const slash = [...document.querySelectorAll('.crumbs li')].filter(l => getComputedStyle(l, '::before').content !== 'none').length;
+              return [end.every(x => x >= 16), new Set(lines).size, document.title, slash, [...document.querySelectorAll('.other .scene, .shot .scene')].every(v => v.getAttribute('aria-hidden') === 'true'), document.querySelectorAll('nav.site a[href="#how"]').length]; }""")
+            if not got[0] or got[1] != 1 or not got[2].endswith("| Almuhallab Code") or re.search("[\u0600-\u06ff]", got[2]) or got[3] or not got[4] or got[5] != 1: bad.append(f"{w} {url}: {got}")
+        c.close()
+    check(S, "read in English a page has its own name in the tab, a whole headline, room beside each address and nothing read out in Arabic", not bad, " | ".join(bad))
 
 
 def journey_checks(br):

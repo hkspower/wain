@@ -117,7 +117,7 @@
       unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("/fonts/alexandria-latin.woff2") format("woff2");
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    :root { color-scheme: light;
+    :root { color-scheme: light only;
       --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a;
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
@@ -143,7 +143,8 @@
       :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; }
     }
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: var(--over); }
+    header, footer { -webkit-tap-highlight-color: transparent; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-body); line-height: 1.6; }
     h1, h2 { font-weight: 800; }
     h1, h2, h3 { text-wrap: balance; }
@@ -181,17 +182,17 @@
     header .btn.primary { --ring: var(--on-black); }
     @media (hover: hover) {
       header .btn:hover { --edge: var(--on-black); --fill: transparent; }
-      header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
+      header .btn.primary:hover, footer .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
     }
     html { interpolate-size: allow-keywords; }
     .drop summary { display: flex; align-items: center; gap: 12px; }
     .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
-    .drop[open]::details-content { height: auto; }
+    .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }
     .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .drop[open] .chev { transform: rotate(90deg); }
     @media (prefers-reduced-motion: reduce) {
-      .drop::details-content { transition: none; }
+      .drop::details-content { transition: none !important; }
     }
     .drops { padding: 0 var(--in); }
     .drops .drop + .drop { border-top: 1px solid var(--rule); }
@@ -223,7 +224,7 @@
     .menu .go { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; color: var(--on-black); font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
     .menu .go + .go { border-top: 1px solid var(--ord-4); }
     .menu .go[aria-current] { color: var(--amber); }
-    .menu .send { margin-top: 24px; }
+    .menu .send { min-height: 64px; margin-top: 24px; }
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black-soft); font-size: var(--t-small); }
     .btn.primary { position: relative; overflow: hidden; }
@@ -233,13 +234,12 @@
     .hero h1 { margin: 0; }
     .hero .lead { margin: 16px 0 0; max-width: 60ch; font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
     .duo { display: grid; gap: 24px; }
-    header { -webkit-tap-highlight-color: transparent; }
     .prompt { width: 1.1em; height: 1.1em; margin-inline: -.1em .3em; vertical-align: -.2em; fill: none; stroke: var(--amber); stroke-width: 2.8; }
     .cur { display: inline-block; width: .46em; height: 1em; margin-inline-start: .2em; vertical-align: -.14em; background: var(--amber); }
     .send { display: flex; min-height: 64px; padding-inline: 16px; font-size: var(--t-name); }
     .send .ic { --s: 24; }
     .note { margin: 12px 0 0; color: var(--on-black-soft); font-size: var(--t-cap); }
-    .block { padding-top: 80px; }
+    .block { margin-top: 80px; }
     h2.section { font-size: var(--t-title); margin: 0 0 4px; }
     .sub { max-width: 60ch; color: var(--muted); margin: 0 0 24px; font-size: var(--t-lead); line-height: var(--lh-text); }
     .dom { font-size: var(--t-cap); font-weight: 700; text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -252,7 +252,7 @@
     .scene { display: block; width: 100%; height: var(--pic); padding: var(--pad); border-bottom: 1px solid var(--rule); background: var(--grey); stroke: var(--text); fill: none; stroke-width: var(--pen, 1.75px); stroke-linecap: round; stroke-linejoin: round; }
     .scene * { vector-effect: non-scaling-stroke; }
     .scene .soft { stroke: var(--border-input); }
-    .scene .bar, .scene .pulse { fill: var(--amber); }
+    .scene .bar, .scene .pulse, .scene .lit { fill: var(--amber); }
     .works { display: grid; gap: 12px; }
     .work { display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: start; gap: 4px 12px; padding-bottom: 16px; overflow: hidden; }
     .work img { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 24 / 11; object-fit: cover; margin-bottom: 12px; }
@@ -262,7 +262,7 @@
       .work:nth-child(4n + 1), .work:nth-child(4n) { grid-column: span 2; }
       .work img { height: min(27.5vw - 15px, 278px); }
     }
-    .work h3 { margin: 0; padding-inline-start: var(--in); font-size: var(--t-name); }
+    .work h3 { margin: 0; padding-inline-start: var(--in); font-size: var(--t-name); white-space: nowrap; }
     .work .dom { margin-left: var(--in); }
     .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }
     .steps { display: grid; gap: 20px 32px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
@@ -277,17 +277,17 @@
       .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
       .duo > :first-child { padding-inline-end: 32px; }
     }
-    footer { --ring: var(--amber); border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); -webkit-tap-highlight-color: transparent; }
+    footer { --ring: var(--amber); border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); }
     footer > * { width: calc(100% - 2 * var(--side)); max-width: 1020px; margin: 0 auto; }
     .end { display: grid; gap: 20px 24px; padding-block: 40px 24px; }
     .end h2 { margin: 0; color: var(--on-black); font-size: clamp(32px, 8.4vw, 48px); line-height: inherit; }
     .end .tip { margin: 4px 0 0; font-size: var(--t-lead); }
     .channels { border-block: 1px solid var(--ord-4); }
-    .channel { display: flex; align-items: center; gap: 12px; min-height: 56px; color: inherit; }
+    .channel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 56px; padding: 8px 0; color: inherit; }
     .channel + .channel { border-top: 1px solid var(--ord-4); }
     .channel .ic { --s: 24; color: var(--amber); }
     .channel b { flex: 1; color: var(--on-black); font-size: var(--t-body); }
-    .channel .v { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+    .channel .v { direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
     @media (hover: hover) {
       .channel:hover .v { color: var(--amber); }
     }
@@ -334,6 +334,7 @@
       .end { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 80px 56px; }
       .end > :first-child { grid-column: span 2; }
       .end h2 { font-size: clamp(46px, 5.3vw, 58px); }
+      .end .tip { margin-top: 12px; }
       .fbrand { grid-column: auto; display: block; padding: 0; }
       .fbrand p { margin-top: 16px; }
       .fmap.two { grid-column: auto; }
@@ -344,6 +345,9 @@
     }
     :target, section[id], .drops [id], h2.section[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
+    @media (max-width: 1000px) {
+      :target, section[id], .drops [id], h2.section[id] { scroll-margin-top: calc(80px + var(--top)); }
+    }
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
       nav.site { display: none; }
@@ -355,14 +359,14 @@
       html.ordering .bar-actions > .primary { opacity: 0; visibility: hidden; }
       html:not(.scrolled) .bar-actions > .primary { display: none; }
       html:has(.menu[open]) { overflow: hidden; }
+      html:has(.menu[open]) .bar-actions > .primary { visibility: hidden; }
       .mast-space { height: calc(78px + var(--top)); }
       main { padding-bottom: 56px; }
-      .block { padding-top: 56px; }
+      .block { margin-top: 56px; }
       .hero { padding-top: 24px; }
       .hero .lead { margin-top: 8px; }
       .send { font-size: var(--t-lead); }
       .base .wide { display: none; }
-      :target, section[id], .drops [id], h2.section[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 1000px) {
       .brand .logo { width: 192px; }
@@ -374,6 +378,7 @@
       header { column-gap: 12px; }
       .brand .logo { width: 128px; }
       nav.site a { padding-inline: 8px; }
+      .end .send { font-size: var(--t-lead); }
     }
     @media (max-width: 374px) {
       .bar-actions .btn { padding-inline: 16px; }
@@ -383,7 +388,8 @@
       html { scroll-behavior: auto; }
     }
     @media print {
-      header, footer { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      header, footer, .btn, .steps > li::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      header { position: absolute; }
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) {
@@ -394,9 +400,10 @@
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
-    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--hint); }
+    .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     html[dir="ltr"] { --lh-head: 1.25; }
+    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 48px); }
     html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     @media (max-width: 640px) {
       .dash { display: block; height: 0; overflow: hidden; }
@@ -442,6 +449,7 @@
       .other a { --pic: 172px; --pad: 20px; }
     }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
+    html[dir="ltr"] .work .dom { margin: 0 var(--in) 0 0; }
     @media (min-width: 641px) {
       .work:only-child { grid-column: 1 / -1; grid-template: 1fr 1fr / 1fr 1fr auto; padding: 0; }
       .work:only-child img { grid-area: 1 / 1 / 3 / 2; margin: 0; }
@@ -449,13 +457,12 @@
       .work:only-child p { grid-column: 2 / -1; }
     }
   </style>
+  <noscript><style>[data-lang-swap] { display: none; }</style></noscript>
 <script>
-  /* Scheme upgrade. "Enforce HTTPS" is a GitHub Pages repository setting and
-     only that setting can 301 a plaintext request — a static file cannot send
-     a redirect. So if a visitor arrives over http:// (typed it, followed an
-     old link, or the setting is off), leave immediately for https. This runs
-     before anything else on the page, and it cannot protect the first request
-     itself; it stops every request after it. localhost is exempt so the test
+  /* Scheme upgrade. The server turns http into https with a redirect (.htaccess). This
+     is for a copy served without one: whoever arrives over http:// leaves at once for
+     https. It runs before anything else on the page, and it cannot protect the first
+     request itself; it stops every request after it. localhost is exempt, so the test
      suite, which serves over http, is not sent somewhere that does not exist. */
   (function () {
     var h = location.hostname;
@@ -464,8 +471,12 @@
     location.replace("https:" + location.href.slice(location.protocol.length));
   })();
 </script>
+<script>
+  /* the language chosen before, set before the page is read: on a slow line it came up in Arabic first */
+  try { if (localStorage.getItem("alm-lang") === "en") (function (r) { r.lang = "en"; r.dir = "ltr"; r.setAttribute("data-lang", "en"); })(document.documentElement); } catch (e) {}
+</script>
 </head>
-<body id="top" data-ar="مرحبا، عندي فكرة تطبيق وأبي أعرف أكثر" data-en="Hello, I have an app idea and would like to know more">
+<body id="top" data-ar="مرحبا، عندي فكرة تطبيق وأبي أعرف أكثر" data-en="Hello, I have an app idea and would like to know more" data-title="iPhone &amp; Android App Development | Almuhallab Code">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -481,17 +492,17 @@
     <a class="brand" href="/">
       <img class="logo" src="/almuhallab-code.svg" width="256" height="72" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
     </a>
-    <nav class="site" aria-label="التنقل الرئيسي">
+    <nav class="site" aria-label="التنقل الرئيسي · Main">
       <a href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
       <a href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Work</span></a>
-      <a href="/#process"><span class="ar-only">كيف نعمل</span><span class="en-only" lang="en">Process</span></a>
+      <a href="#how"><span class="ar-only">كيف نعمل</span><span class="en-only" lang="en">Process</span></a>
     </nav>
     <div class="bar-actions">
       <button class="btn lang" type="button" data-lang-swap>EN</button>
       <a class="btn primary" href="#contact"><span class="ar-only">اطلب الآن</span><span class="en-only" lang="en">Order now</span></a>
       <details class="menu">
         <summary aria-label="القائمة · Menu"><svg class="ic open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic shut" aria-hidden="true"><use href="#i-close"/></svg></summary>
-        <nav aria-label="أقسام الموقع">
+        <nav aria-label="أقسام الموقع · Sections">
           <a class="go" href="/"><span class="ar-only">الرئيسية</span><span class="en-only" lang="en">Home</span></a>
           <a class="go" href="/#services" aria-current="true"><span class="ar-only">خدماتنا</span><span class="en-only" lang="en">Services</span></a>
           <a class="go" href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Our businesses</span></a>
@@ -517,7 +528,7 @@
         <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">آيفون وأندرويد</span><span class="en-only" lang="en">iPhone and Android</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">دفع كي نت</span><span class="en-only" lang="en">KNET payments</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></li></ul>
         <a class="btn primary send" id="ask" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
       </div>
-      <div class="card shot"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+      <div class="card shot"><svg class="scene" viewBox="0 0 160 112" aria-hidden="true">
             <rect class="soft" x="24" y="4" width="62" height="104" rx="10"/>
             <path class="soft" d="M47 14h16"/>
             <rect class="bar" x="35" y="27" width="40" height="10" rx="3"/>
@@ -591,7 +602,7 @@
     <section class="block">
       <h2 class="section"><span class="ar-only">خدمات ثانية</span><span class="en-only" lang="en">Other services</span></h2>
       <div class="other">
-        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
+        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><svg class="scene" viewBox="0 0 160 112" aria-hidden="true">
             <rect class="soft" x="4" y="4" width="152" height="104" rx="8"/>
             <path class="soft" d="M4 28h152"/>
             <circle cx="142" cy="16" r="3"/><circle cx="130" cy="16" r="3"/><circle cx="118" cy="16" r="3"/>
@@ -600,8 +611,7 @@
             <rect class="bar" x="76" y="82" width="64" height="11" rx="3"/>
           </svg>
           <span class="nm"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
-            <circle cx="80" cy="56" r="23"/>
+        <a class="card" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><svg class="scene" viewBox="0 0 160 112" aria-hidden="true">
             <path fill="currentColor" stroke="none" d="M80 42l4.1 9.9 9.9 4.1-9.9 4.1-4.1 9.9-4.1-9.9-9.9-4.1 9.9-4.1z"/>
             <path class="soft wire2" d="M143 14h-25L96.3 39.7"/>
             <path class="soft wire2" d="M143 56h-40"/>
@@ -610,15 +620,16 @@
             <circle class="pulse d1" cx="149" cy="56" r="6"/>
             <circle class="pulse d2" cx="149" cy="98" r="6"/>
             <path class="soft" d="M57 56H42"/>
+            <circle cx="80" cy="56" r="23"/>
             <rect class="soft" x="5" y="37" width="37" height="38" rx="6"/>
             <path class="soft" d="M15 50h17M22 62h10"/>
           </svg>
           <span class="nm"><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
+        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/"><svg class="scene" viewBox="0 0 160 112" aria-hidden="true">
             <rect class="soft" x="4" y="4" width="152" height="104" rx="8"/>
             <path class="pen" d="M26 84c18 0 22-50 42-50s18 42 34 42 12-10 18-10"/>
-            <circle cx="26" cy="84" r="4"/>
-            <g class="rise"><path d="M123 53l17-17 9 9-17 17z"/><path d="M123 53l-4 13 13-4"/></g>
+            <circle cx="26" cy="84" r="4" fill="var(--grey)"/>
+            <g class="rise"><path class="lit" d="M123 53l17-17 9 9-17 17z"/><path d="M123 53l-4 13 13-4"/></g>
           </svg>
           <span class="nm"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
       </div>
@@ -637,8 +648,8 @@
       </div>
     </section>
     <div class="channels">
-      <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></a>
-      <a class="channel" href="https://instagram.com/almuhallab.code"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></a>
+      <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></a>
+      <a class="channel" href="https://instagram.com/almuhallab.code" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></a>
       <a class="channel" href="mailto:hello@almuhallab-code.com"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><b><span class="ar-only">البريد</span><span class="en-only" lang="en">Email</span></b><span class="v">hello@almuhallab-code.com</span></a>
     </div>
     <div class="fcols">
@@ -677,12 +688,12 @@
   <script>
   (function () {
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");
-    var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null;
+    var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null, named = document.title;
     try { saved = localStorage.getItem(key); } catch (e) {}
     /* the message that opens in WhatsApp is in the language the page is read in */
     var ways = document.querySelectorAll('a[href^="https://wa.me/"]');
     function speak(l) {
-      root.setAttribute("data-lang", l); root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr";
+      root.setAttribute("data-lang", l); root.lang = l; document.title = l === "ar" ? named : document.body.dataset.title; root.dir = l === "ar" ? "rtl" : "ltr";
       ways.forEach(function (a) { a.href = "https://wa.me/96565894110?text=" + encodeURIComponent(document.body.dataset[l]); });
       swaps.forEach(function (b) {
         var full = b.closest(".menu");

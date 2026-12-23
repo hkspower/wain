@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>بطاقة الطلب — نظام تصميم المهلب كود</title>
 <link rel="stylesheet" href="../tokens.css" />
-<style>.ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor; stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
+<style>header, footer, .term { -webkit-tap-highlight-color: transparent; }
+.ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor; stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
 /* 3 · the shapes */
     nav.site a, .btn, .chip, .callfab, .base .top { --round: 999px; --line: 1.5px; --fill: var(--bg); }
 .card { --round: 24px; --line: 1px; --edge: var(--rule); --fill: var(--bg); }
@@ -24,12 +25,12 @@ nav.site a:where(:not(.btn)):hover { color: var(--amber); }
 header .btn { min-height: 44px; --edge: var(--on-black-soft); --fill: transparent; color: var(--on-black); white-space: nowrap; }
 header .btn.primary, .term .btn.primary { --ring: var(--on-black); }
 header .btn:hover { --edge: var(--on-black); --fill: transparent; }
-header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
+header .btn.primary:hover, .term .btn.primary:hover, footer .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
 /* one amber thing to press at a time: while the order card is on the screen, the bar's
        button is an outline (and on a phone it waits until the card has gone) */
     html.ordering .bar-actions > .btn { --edge: var(--on-black-soft); --fill: transparent; color: var(--on-black); }
 .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
-.menu .send { margin-top: 24px; }
+.menu .send { min-height: 64px; margin-top: 24px; }
 /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
     .btn.primary {
@@ -40,9 +41,6 @@ header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); co
        button is a plain link: there is no server behind this page and no form to post,
        so with the script blocked it still opens the conversation. */
     .term { padding: 24px var(--in) var(--in); }
-/* amber laid thin over black is brown, and that is what a tap flashed here. What is
-       pressed on black answers in its own way */
-    header, .term { -webkit-tap-highlight-color: transparent; }
 /* three lines high whatever it says: a longer order is set smaller by the script and
        never moves the choices from under the finger */
     .say { min-height: 3.6em; font-size: clamp(24px, 2.2vw, 28px); font-weight: 700; line-height: var(--lh-head); }
@@ -54,7 +52,7 @@ header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); co
 /* as a terminal's does: it blinks a few times after the last word, then waits */
     html.motion .say:not(.typing) .cur { animation: blink 1.1s steps(1) 6; }
 .say .tip { margin-top: 8px; color: var(--on-black-soft); font-size: var(--t-body); font-weight: 500; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 560px; margin: 16px 0 20px; }
 .unused .chips { visibility: hidden; }
 .chip { --edge: var(--border-input); --fill: transparent; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
       color: var(--on-black); font-family: var(--sans); font-size: var(--t-body); font-weight: 600; line-height: var(--lh-head); cursor: pointer;
@@ -67,6 +65,7 @@ header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); co
 .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
 .asks .btn { flex: none; padding-inline: 16px; }
 .term { padding-block: 32px; }
+.chip { padding-inline: 12px; }
 .callfab .ic { --s: 24; color: var(--amber); }
 .channel .ic { --s: 24; color: var(--amber); }
 .base .top .ic { --s: 16; transform: rotate(90deg); }
@@ -74,11 +73,15 @@ header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); co
        target keeps its own headroom. Without this, "خدماتنا" landed the heading
        underneath the masthead. */
     :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
+/* the bar is 60px there, not 70 */
+      :target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
 .send { font-size: var(--t-lead); }
-:target, section[id], .drops [id], h2.section[id], .svc[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
+.end .send { font-size: var(--t-lead); }
 .bar-actions .btn { padding-inline: 16px; }
 .say { min-height: 4em; }
-.send { font-size: var(--t-body); }</style>
+.send { font-size: var(--t-body); }
+header, .term, footer, .btn, .steps > li::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+#order :is(.tip, .chips) { display: none; }</style>
 </head>
 <body>
   <header class="ds-head">

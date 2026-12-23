@@ -1,19 +1,15 @@
-name: Deploy the Almuhallab Code site
+name: Copy the Almuhallab Code site to GitHub Pages
 
-# Publishes the static Almuhallab Code site (almuhallab/) to GitHub Pages.
-# Enable once in the repo: Settings -> Pages -> Source: "GitHub Actions".
+# A second copy of the static site (almuhallab/), made by hand and never by a
+# push. The live site is on the owner's own server and is published there on the
+# owner's word alone; with a push trigger here, merging would have published a
+# copy of the work without it.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'almuhallab/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
-# Pinned to commit SHAs, not tags — see the note in nokhatha-windows.yml.
-# This workflow publishes the live site, so an action that could be swapped
-# under it could serve anything from the company's own domain.
+# Pinned to commit SHAs, not tags — see the note in nokhatha-windows.yml: an
+# action that could be swapped under it could serve anything in the company's name.
 permissions:
   contents: read
   pages: write

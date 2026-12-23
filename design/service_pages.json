@@ -81,7 +81,7 @@
       "Performance"
      ],
      [
-      "صور محسّنة، كود مضغوط، وكاش صحيح — الموقع يفتح بسرعة حتى على شبكة الجوال.",
+      "صور محسّنة، كود مضغوط، وتخزين مؤقت صحيح — الموقع يفتح بسرعة حتى على شبكة الجوال.",
       "Optimised images, compressed code and correct caching — the site opens fast even on mobile data."
      ]
     ],
@@ -502,7 +502,7 @@
    "Service · AI employee"
   ],
   "h1": [
-   "موظف ذكاء اصطناعي<br>يشتغل 24/7.",
+   "موظف ذكاء\u00a0اصطناعي<br>يشتغل 24/7.",
    "An AI employee<br>that never sleeps."
   ],
   "lead": [
@@ -566,7 +566,7 @@
      ],
      [
       "يفهم العربية بمرونة ويرد بأسلوب طبيعي، وينتقل للإنجليزي تلقائياً إذا العميل كتب بالإنجليزي.",
-      "Understands and replies in Natural Arabic, and switches to English automatically when the customer does."
+      "Understands and replies in natural Arabic, and switches to English automatically when the customer does."
      ]
     ],
     [
@@ -596,7 +596,7 @@
      ],
      [
       "كل الاتصالات تمر من خادم آمن — والعميل يشوف الجواب فقط.",
-      "Every call goes through a secure server — the customer sees the answer and nothing else."
+      "Every message goes through a secure server — the customer sees the answer and nothing else."
      ]
     ]
    ]
@@ -704,7 +704,7 @@
      ],
      [
       "نعم. كل الاتصالات تمر من خادم آمن، والمحادثات تبقى ملكك وحدك.",
-      "Yes. Every call goes through a secure server, and the conversations stay yours alone."
+      "Yes. Every message goes through a secure server, and the conversations stay yours alone."
      ]
     ],
     [
@@ -811,7 +811,7 @@
    ],
    [
     "ملفات مفتوحة",
-    "Open source files"
+    "Editable source files"
    ]
   ],
   "ask": "مرحبا، أبي أعرف أكثر عن تصميم شعار وهوية لنشاطي",

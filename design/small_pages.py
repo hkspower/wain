@@ -56,7 +56,7 @@ def faces():
 
 def style(icon):
     return f"""  <style>
-{faces()}    html {{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light; }}
+{faces()}    html {{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light only; }}
     /* the masthead's black, so the page it leads to opens under the same bar. Most
        redirects are done before they are read: the words wait half a second, and a
        visitor who is moved on at once sees nothing flash */

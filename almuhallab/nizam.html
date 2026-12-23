@@ -68,7 +68,7 @@
       unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-latin.woff2") format("woff2");
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    :root { color-scheme: light;
+    :root { color-scheme: light only;
       --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a;
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
@@ -95,7 +95,8 @@
     }
     /* 2 · the ground */
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: var(--over); }
+    header, footer, .sum, #toast { -webkit-tap-highlight-color: transparent; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-body); line-height: 1.6; }
     h1, h2 { font-weight: 800; }
     h1, h2, h3 { text-wrap: balance; }
@@ -138,17 +139,17 @@
     header .btn.primary, .sum .btn.primary { --ring: var(--on-black); }
     @media (hover: hover) {
       header .btn:hover { --edge: var(--on-black); --fill: transparent; }
-      header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
+      header .btn.primary:hover, .sum .btn.primary:hover, footer .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
     }
     html { interpolate-size: allow-keywords; }
     .drop summary { display: flex; align-items: center; gap: 12px; }
     .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
-    .drop[open]::details-content { height: auto; }
+    .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }
     .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .drop[open] .chev { transform: rotate(90deg); }
     @media (prefers-reduced-motion: reduce) {
-      .drop::details-content { transition: none; }
+      .drop::details-content { transition: none !important; }
     }
     body { display: flex; flex-direction: column; }
     a { color: var(--text); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 5px; }
@@ -164,15 +165,17 @@
     main { width: 100%; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 40px var(--side) 80px; flex: 1; }
     @media (max-width: 1000px) {
       .brand small { display: none; }
-    }
-    @media (min-width: 641px) and (max-width: 760px) {
       nav.site a:where(:not(.btn)) { padding-inline: 8px; }
+    }
+    @media (max-width: 760px) {
+      nav.site .wide { display: none; }
     }
     @media (max-width: 640px) {
       header { min-height: calc(60px + var(--top)); }
       header .btn { padding-inline: 12px; }
-      nav.site a:where(:not(.btn)) { padding-inline: 12px; font-size: var(--t-small); }
-      nav.site .wide { display: none; }
+      .brand { gap: 8px; }
+      nav.site { gap: 0; }
+      nav.site a:where(:not(.btn)) { font-size: var(--t-small); }
       main { padding-top: 24px; padding-bottom: 56px; }
     }
     h2.title { font-size: var(--t-title); margin: 0 0 20px; }
@@ -180,12 +183,15 @@
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
-    .hint { margin: 0; color: var(--danger); font-size: var(--t-small); font-weight: 600; }
+    .error, .hint { margin: 0; color: var(--danger); font-size: var(--t-small); font-weight: 600; }
     @media (max-width: 640px) {
       h2 { margin-top: 40px; }
     }
     .btn.danger { color: var(--danger); }
     .btn.sm { min-height: 40px; padding: 6px 16px; font-size: var(--t-cap); }
+    @media (pointer: coarse) {
+      .btn.sm { min-height: 44px; }
+    }
     .btn.sm:not(.primary, .on) { --edge: var(--border); }
     .btn.sm.on { --edge: var(--black); --fill: var(--black); color: var(--amber); }
     .btn .ic { --s: 18; }
@@ -196,12 +202,16 @@
     input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--amber); outline: 2px solid transparent; }
     input[aria-invalid="true"], select[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     ::placeholder { color: var(--hint); opacity: 1; }
+    input:autofill { box-shadow: 0 0 0 40px var(--bg) inset; -webkit-text-fill-color: var(--text); }
+    input:autofill:focus { box-shadow: 0 0 0 3px var(--amber), 0 0 0 40px var(--bg) inset; }
     select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23111317' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5.5l5 5 5-5'/%3E%3C/svg%3E"); background-position: left 16px center; background-size: 15px; background-repeat: no-repeat; }
     @media (max-width: 640px) {
       input, select { padding-inline: 12px; }
       select { padding-inline-end: 32px; background-position: left 12px center; }
     }
     input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
+    input[type="date"]::-webkit-datetime-edit { text-align: right; }
+    input[type="date"]::-webkit-date-and-time-value { text-align: right; }
     .order, .soc, .start { padding: var(--in); }
     .sheet { padding: 0 var(--in); }
     .sheet > * + * { border-top: 1px solid var(--rule); }
@@ -227,6 +237,7 @@
       .cards td, .cards td:first-child, .cards td:last-child { border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
+      .cards td:has(> .acts) { grid-column: 1 / -1; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 24px; }
     }
     .check, pre, .status { --edge: var(--border); }
@@ -234,7 +245,7 @@
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
     .status { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
-    #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); border-radius: 24px; background: var(--black); color: var(--on-black); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
+    #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); border-radius: 24px; background: var(--black); color: var(--on-black); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; box-shadow: 0 0 0 1.5px var(--ord-2); transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
     footer { --ring: var(--amber); margin-top: auto; border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); }
     footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 20px var(--side) calc(20px + env(safe-area-inset-bottom, 0px)); }
@@ -273,14 +284,15 @@
     }
     .menu { display: none; }
     @media (max-width: 640px) {
-      header:has(.menu) { position: relative; z-index: 40; -webkit-tap-highlight-color: transparent; }
+      header:has(.menu) { position: relative; z-index: 40; }
       header:has(.menu) nav.site { display: none; }
       .menu { display: block; margin-inline-start: auto; }
       .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-black); border-radius: 8px; }
       .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
       .menu .shut, .menu[open] .open { display: none; }
       .menu[open] .shut { display: block; }
-      .menu nav { position: absolute; top: 100%; inset-inline: 0; padding: 0 var(--side) 12px; background: var(--black); }
+      .menu nav { position: absolute; top: 100%; inset-inline: 0; height: calc(100vh - 100%); height: calc(100svh - 100%); overflow-y: auto; padding: 0 var(--side) 12px; background: var(--black); }
+      html:has(.menu[open]) { overflow: hidden; }
       .menu a { display: flex; align-items: center; min-height: 60px; color: var(--on-black); font-size: var(--t-name); font-weight: 700; text-decoration: none; border-top: 1px solid var(--ord-4); }
       .menu a:focus-visible { outline-offset: -3px; }
     }
@@ -295,7 +307,10 @@
     .tab.on { display: block; }
     .sum { container-type: inline-size; padding: 20px var(--in) 8px; text-decoration: none; }
     .sum .l { margin: 0; color: var(--on-black-soft); font-size: var(--t-small); font-weight: 500; }
-    .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(160cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; }
+    .sum .big { font-size: clamp(34px, 10vw, 52px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; }
+    @supports (width: 1cqi) {
+      .sum .big { font-size: clamp(24px, calc(160cqi / var(--n, 9)), 60px); }
+    }
     .sum dl { margin: 8px 0 0; }
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
     .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; }
@@ -337,7 +352,7 @@
     body { --col: 1020px; }
     /* the last word in the bar ends on the page's edge, not its target */
     nav.site a:last-child { margin-inline-end: -16px; }
-    @media (min-width: 641px) and (max-width: 760px) { nav.site a:last-child { margin-inline-end: -8px; } }
+    @media (max-width: 1000px) { nav.site a:last-child { margin-inline-end: -8px; } }
 
     .ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center;
       background: var(--black); color: var(--amber); }
@@ -364,11 +379,11 @@
       #backup h3 { margin-bottom: 4px; }
       #backup .row { grid-area: 1 / 2 / 3; margin: 0; }
     }
-    /* a row leads to the record it stands for */
+    /* a row leads to the record it stands for, and it lands under whatever is fixed at the top */
     .rows li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; line-height: var(--lh-head); text-decoration: none; }
     @media (hover: hover) { .rows li > a:hover b { text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 5px; } }
     /* a list says under its name what it comes to */
-    .rows .note { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); }
+    .rows .note { max-width: none; margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); }
     .rows .count { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; padding: 16px 0 12px; font-size: var(--t-name); }
     .count span { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
     .count .pos { color: var(--good); } .count .neg { color: var(--danger); }
@@ -385,9 +400,12 @@
     .adder[open] .ico { background: var(--amber); color: var(--black); }
     .adder .entry { margin: 4px var(--in) var(--in); }
     .adder > .row { margin: 0 var(--in) var(--in); }
-    .adder, #del-log, #safi-list, #backup { scroll-margin-top: 168px; }
     #safi-list { margin-top: 24px; }
-    @media (max-width: 640px) { .adder, #del-log, #safi-list, #backup { scroll-margin-top: calc(16px + var(--top)); } }
+    /* where something is led to, and where the keyboard goes back to a field: clear of the bar
+       and the tabs, which on a phone leave with the page */
+    .adder, .order, #safi-rows tr, #del-log, #safi-list, #backup { scroll-margin-top: 20px; }
+    @media (min-width: 641px) { html { scroll-padding-top: 148px; } }
+    @media (max-width: 640px) { html { scroll-padding-top: var(--top); } }
 
     .start h3 { margin: 0 0 4px; font-size: var(--t-name); }
     @media (max-width: 1000px) { .start { margin-top: 24px; } }
@@ -395,8 +413,12 @@
     .check .ic { --s: 18; margin-inline-end: 8px; }
     .who a { color: inherit; }
     .acts { display: flex; gap: 8px; }
-    .assign { flex-direction: row; align-items: center; gap: 8px; flex: none; }
-    .assign select { height: 40px; padding-block: 4px; font-size: var(--t-small); }
+    /* it gives way to its card: a list is as wide as its longest name, and a courier's full name
+       pushed it over the edge */
+    .assign { flex-direction: row; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+    .assign select { min-width: 0; height: 40px; padding-block: 4px; font-size: var(--t-small); }
+    /* a finger's size, and 16px: a phone zooms into a field with smaller words in it */
+    @media (pointer: coarse) { .assign select { height: 44px; font-size: var(--t-body); } }
     #toast button { min-height: 44px; margin-block: -12px; padding: 0 12px; border: 0; background: none; color: var(--amber);
       font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
     #toast.act { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding-inline-end: 8px; }
@@ -412,11 +434,17 @@
       #safi-list td[data-label="القيمة (د.ك)"] { grid-column: span 5; text-align: left; }
       #safi-list td:is([data-label="الكمية"], [data-label="الربح/الخسارة (د.ك)"], [data-label="%"]) { order: -1; padding-bottom: 12px; }
       #safi-list td[data-label="الكمية"] { grid-column: span 5; color: var(--muted); }
-      #safi-list td[data-label="الكمية"]::after { content: " سهم"; }
+      #safi-list td[data-label="الكمية"]::after { content: attr(data-words); }      /* «5 أسهم»: the figure alone is for the table */
+      #safi-list td[data-label="الكمية"] span { display: none; }
+      /* a large holding is set smaller, and none breaks in the middle of its figure */
+      #safi-list td:is([data-label="القيمة (د.ك)"], [data-label="الربح/الخسارة (د.ك)"]) { white-space: nowrap; }
+      #safi-list td.many[data-label="القيمة (د.ك)"] { font-size: var(--t-body); }
+      #safi-list td.many[data-label="الربح/الخسارة (د.ك)"] { font-size: var(--t-cap); }
       #safi-list td:is([data-label="الربح/الخسارة (د.ك)"], [data-label="%"]) { text-align: left; font-weight: 700; }
       #safi-list td[data-label="%"] { grid-column: span 3; }
       #safi-list td:is([data-label="الشركة"], [data-label="القيمة (د.ك)"], [data-label="الكمية"], [data-label="الربح/الخسارة (د.ك)"], [data-label="%"])::before { content: none; }
       #safi-list td:is([data-label="الرمز"], [data-label="التكلفة (فلس)"], [data-label="السعر (فلس)"]) { padding-top: 12px; border-top: 1px solid var(--rule); }
+      #safi-list .sym { font-size: var(--t-cap); }      /* nine letters, clear of the figure beside them */
       #safi-list td:last-child { grid-column: 1 / -1; margin-top: 12px; }
     }
 
@@ -459,6 +487,8 @@
        every third field alone, and on a phone the filing was 5,400px long */
     .fields.lines { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .lines label { display: grid; grid-template-columns: minmax(0, 1fr) clamp(128px, 42%, 240px); align-items: center; gap: 4px 16px; line-height: var(--lh-head); }
+    /* on a phone the figure needs more than half: nine digits and three decimals */
+    @media (max-width: 640px) { .lines label { grid-template-columns: minmax(0, 1fr) 56%; } }
     .lines .hint { grid-column: 1 / -1; }
     /* a computed total is read, not filled in: no line round it, on the statement's own grey */
     .lines .total { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); font-weight: 700; }
@@ -478,11 +508,13 @@
       #xbrl-form { display: grid; grid-template-columns: minmax(0, 1fr) 328px; column-gap: 12px; align-items: start; }
       #xbrl-form .part { grid-column: 1; }
       .verdict { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 168px; max-height: calc(100vh - 192px); overflow-y: auto; margin: 0; }
-      #xbrl-form > .end { grid-column: 1 / -1; }
+      #xbrl-form > .end { grid-column: 1; }      /* under its own column: across both, the check lay over it and took its press */
     }
     /* what comes after the file, and the filing read as a statement */
     #xbrl-next, #xbrl-view { margin: 12px 0 0; }
     #xbrl-sheet { min-width: 0; max-width: 640px; }
+    /* between a tablet and a wide screen its nine columns fit once their names may take two lines */
+    #safi-list th { white-space: normal; }
     #xbrl-sheet caption { padding-bottom: 12px; font-size: var(--t-name); font-weight: 700; line-height: var(--lh-head); text-align: right; }
     #xbrl-sheet small { display: block; font-size: var(--t-small); font-weight: 500; color: var(--muted); line-height: var(--lh-text); }
     #xbrl-sheet th { padding: 20px 0 4px; background: none; color: var(--text); font-size: var(--t-body); }
@@ -498,7 +530,8 @@
     .status.off { color: var(--danger); --edge: var(--danger); }
     .status .ic { --s: 18; }
     /* a courier's chip: its close button is a round of its own at the end */
-    .status .btn { min-height: 32px; width: 32px; padding: 0; margin-inline: 4px -8px; }
+    .status .btn { position: relative; min-height: 32px; width: 32px; padding: 0; margin-inline: 4px -8px; }
+    .status .btn::after { content: ""; position: absolute; inset: -6px; }        /* a finger's size, round a small button */
     .status .btn.danger { --edge: transparent; }
     /* a card to an order, two to a row where there is room: strung along one wide row, a name
        and its amount stood half a screen apart */
@@ -512,7 +545,7 @@
     .order .at { font-size: var(--t-small); font-weight: 700; }
     .order .todo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .order .who b { font-size: var(--t-lead); }
-    .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
+    .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); white-space: nowrap; }
     .order .who > span { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--t-small); color: var(--muted); }
     /* a fact keeps its icon: a long address wraps under itself, not away from its pin */
     .order .fact { display: flex; gap: 6px; }
@@ -583,21 +616,23 @@
       .sum .l, .sum.across dt { color: var(--muted); }
       main { max-width: none; padding: 0; }
       .table-wrap { overflow: visible; }
-      table { min-width: 0; }
-      th, td { padding: 6px 8px; }
+      /* nine columns on a sheet of A4, a name of nine letters among them */
+      table { min-width: 0; font-size: var(--t-cap); }
+      th, td, th:first-child, td:first-child { padding: 6px 8px; }
+      th { white-space: normal; }
+      /* a company's statement is its own: not the words of the screen, nor another company's filings */
+      #tab-xbrl > .note, #tab-xbrl > h2:not(.title), #tab-xbrl > .table-wrap { display: none; }
       #safi-list td:last-child, #safi-list th:last-child, td:has(> .acts), #xbrl-view details, #xbrl-next { display: none; }   /* what is pressed, not read */
       .sum, .rows > li, .order { break-inside: avoid; }
       h2 { margin: 8px 0 6px; }
     }
   </style>
 <script>
-  /* Clickjacking. `frame-ancestors` is ignored in a <meta> CSP and
-     X-Frame-Options only exists as a real HTTP header — and .htaccess, which
-     sets it, is ignored by GitHub Pages, where this site is deployed. So the
-     only defence a static file can mount is this: refuse to render inside
-     someone else's frame, and leave. It is weaker than a header (a sandboxed
-     frame can block the navigation) — which is why the page hides itself
-     first and navigates second, rather than trusting the navigation. */
+  /* Clickjacking. The server forbids it with a header (.htaccess), and `frame-ancestors`
+     is ignored in a <meta> CSP. This is for a copy served without that header: refuse to
+     render inside someone else's frame, and leave. It is weaker than the header (a
+     sandboxed frame can block the navigation), so the page hides itself first and
+     navigates second, rather than trusting the navigation. */
   (function () {
     if (self === top) return;
     document.documentElement.style.visibility = "hidden";
@@ -605,12 +640,10 @@
   })();
 </script>
 <script>
-  /* Scheme upgrade. "Enforce HTTPS" is a GitHub Pages repository setting and
-     only that setting can 301 a plaintext request — a static file cannot send
-     a redirect. So if a visitor arrives over http:// (typed it, followed an
-     old link, or the setting is off), leave immediately for https. This runs
-     before anything else on the page, and it cannot protect the first request
-     itself; it stops every request after it. localhost is exempt so the test
+  /* Scheme upgrade. The server turns http into https with a redirect (.htaccess). This
+     is for a copy served without one: whoever arrives over http:// leaves at once for
+     https. It runs before anything else on the page, and it cannot protect the first
+     request itself; it stops every request after it. localhost is exempt, so the test
      suite, which serves over http, is not sent somewhere that does not exist. */
   (function () {
     var h = location.hostname;
@@ -713,7 +746,7 @@
         <div class="flow" id="flow">
           <h3>ما ينتقل إلى الميزانية</h3>
           <div id="flow-lines"></div>
-          <p class="note">يكفي أن تضغط «املأ من سجلاتي» في الميزانية، وتعدّل ما تشاء بعدها.</p>
+          <p class="note">اضغط «املأ من سجلاتي» في الميزانية: تأخذ من الطلبات ما جاء في سنتها فقط، وتعدّل ما تشاء بعدها.</p>
         </div>
       </div>
 
@@ -721,6 +754,9 @@
         <h3>نسخة احتياطية</h3>
         <p class="note">سجلاتك على هذا الجهاز فقط. احفظ نسخة منها قبل تغيير الجوال أو مسح المتصفح.
           الاستعادة تضيف الناقص ولا تمسح شيئاً.</p>
+        <!-- Safari empties a site's store after a week in which it was not opened, and the app on the
+             home screen keeps a store of its own: both are said to whoever is in Safari -->
+        <p class="note" id="on-iphone" hidden>أنت في سفاري: قد يمسح ما سجّلته هنا إذا مرّ أسبوع لم تفتح فيه الموقع. أضف النوخذة إلى الشاشة الرئيسية، واستعد نسختك فيها.</p>
         <div class="row">
           <button class="btn" type="button" id="backup-save"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تنزيل نسخة</button>
           <button class="btn" type="button" id="backup-load"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> استعادة نسخة</button>
@@ -736,13 +772,13 @@
 
       <details class="drop adder" id="safi-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="safi-add-title">إضافة سهم</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-      <form class="entry" id="safi-form">
+      <form class="entry" id="safi-form" autocomplete="off">
         <label>رمز السهم <input name="ticker" required maxlength="12" placeholder="ZAIN"
           autocapitalize="characters" /></label>
         <label class="long">اسم الشركة <input name="name" required maxlength="80" placeholder="زين" /></label>
-        <label>الكمية <input name="qty" type="number" min="1" step="1" inputmode="numeric" required placeholder="1000" /></label>
-        <label>التكلفة (فلس) <input name="cost" type="number" min="0" step="0.001" inputmode="decimal" required placeholder="850" /></label>
-        <label>السعر (فلس) <input name="price" type="number" min="0" step="0.001" inputmode="decimal" required placeholder="900" /></label>
+        <label>الكمية <input name="qty" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="1000" /></label>
+        <label>التكلفة (فلس) <input name="cost" type="number" min="0" max="10000000" step="0.001" inputmode="decimal" required placeholder="850" /></label>
+        <label>السعر (فلس) <input name="price" type="number" min="0" max="10000000" step="0.001" inputmode="decimal" required placeholder="900" /></label>
         <div class="acts"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="reset" id="safi-cancel" hidden>إلغاء</button></div>
       </form>
 
@@ -775,7 +811,7 @@
       <div class="row">
         <button class="btn primary" id="xbrl-derive"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> املأ من سجلاتي</button>
         <span class="note" style="align-self:center">
-          الاستثمارات من صافي، والإيرادات من الطلبات المسلّمة.
+          الاستثمارات من صافي، والإيرادات من طلبات السنة المسلّمة.
         </span>
       </div>
 
@@ -783,7 +819,7 @@
         <span class="note">تُحفظ المسودة على هذا الجهاز وأنت تكتب.</span>
         <button class="btn sm" type="button" id="xbrl-clear">ابدأ من جديد</button>
       </div>
-      <form id="xbrl-form">
+      <form id="xbrl-form" autocomplete="off">
         <details class="drop part" open>
           <summary><h3>المنشأة والفترة</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="fields" role="group" aria-label="المنشأة والفترة">
@@ -806,7 +842,7 @@
               <option value="Q3">ربع ثالث — داخلي</option>
             </select>
           </label>
-          <label>نهاية السنة المالية <input name="periodEnd" type="date" required /></label>
+          <label>نهاية السنة المالية <input name="periodEnd" type="date" max="9999-12-31" required /></label>
           </div>
         </details>
 
@@ -905,31 +941,33 @@
 
       <details class="drop adder" id="del-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="del-add-title">طلب جديد</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-      <form class="entry" id="del-form">
+      <form class="entry" id="del-form" autocomplete="off">
         <label>اسم العميل <input name="customer" required maxlength="80" placeholder="أم محمد" /></label>
-        <label>الهاتف <input name="phone" required maxlength="15" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
+        <label>الهاتف <input name="phone" required maxlength="24" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
         <label>العنوان <input name="address" required maxlength="160" placeholder="حولي، ق 2" /></label>
         <label>الطلب <input name="items" required maxlength="160" placeholder="مجبوس ×2" /></label>
-        <label>المبلغ (د.ك) <input name="amount" type="number" min="0" step="0.001" inputmode="decimal" required placeholder="5.500" /></label>
+        <label>المبلغ (د.ك) <input name="amount" type="number" min="0" max="1000000" step="0.001" inputmode="decimal" required placeholder="5.500" /></label>
         <label>المندوب <select name="courier" id="del-courier"><option value="">بلا مندوب</option></select></label>
         <div class="acts"><button class="btn primary" type="submit" id="del-save">إضافة الطلب</button><button class="btn" type="reset" id="del-cancel" hidden>إلغاء</button></div>
       </form>
       </details>
 
-      <h2 id="del-log">سجل الطلبات</h2>
-      <div class="row" id="del-filters"></div>
-      <div class="orders" id="del-orders"></div>
-      <div class="empty" id="del-empty">لا توجد طلبات بعد.</div>
-
+      <!-- above the log: under it, it was thirty screens down after a hundred orders -->
       <details class="drop adder" id="del-couriers-box">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span><h2 id="del-couriers-title">المناديب</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <form class="entry" id="del-courier-form">
         <label>الاسم <input name="cname" required maxlength="80" placeholder="سالم" /></label>
-        <label>الهاتف <input name="cphone" required maxlength="15" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
+        <label>الهاتف <input name="cphone" required maxlength="24" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
         <button class="btn" type="submit">إضافة</button>
       </form>
       <div class="row" id="del-couriers"></div>
       </details>
+
+      <h2 id="del-log">سجل الطلبات</h2>
+      <div class="row" id="del-filters"></div>
+      <div class="orders" id="del-orders"></div>
+      <div class="row" id="del-more" hidden><button class="btn" type="button" id="del-older"></button></div>
+      <div class="empty" id="del-empty">لا توجد طلبات بعد.</div>
     </section>
 
     <!-- ═══════════ social media centre ═══════════
@@ -1080,10 +1118,11 @@
     var v = i.validity;
     if (v.valueMissing) return "هذا الحقل مطلوب";
     if (v.badInput) return i.type === "date" ? "اختر تاريخاً صحيحاً" : "اكتب رقماً";
-    if (v.rangeUnderflow) return "أقل قيمة " + i.min;
+    if (v.rangeUnderflow || v.rangeOverflow) return i.type === "date" ? "اختر تاريخاً صحيحاً" : (v.rangeUnderflow ? "أقل قيمة " + bound(i.min) : "أكبر قيمة " + bound(i.max));
     if (v.stepMismatch) return Number(i.step) === 1 ? "رقم صحيح بلا كسور" : "خانات عشرية أكثر من المسموح";
     return i.getAttribute("data-say") || "القيمة غير صحيحة";
   }
+  function bound(n) { return (n < 0 ? "\u200e" : "") + Number(n).toLocaleString("en-US"); }
   function mark(i, msg) {
     var h = i.parentNode.querySelector(".hint");
     if (!msg) { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); if (h) h.remove(); return; }
@@ -1124,6 +1163,10 @@
     f.addEventListener("change", function (e) { if (/phone$/.test(e.target.name)) e.target.value = e.target.value.replace(/[^0-9+]/g, ""); });
   });
 
+  /* a wheel turned over the figure just typed moves the page. The browser took each notch for
+     a step, 5000 became 4999.996, and a sheet that balanced no longer did */
+  document.addEventListener("wheel", function (e) { if (e.target.type === "number" && e.target === document.activeElement) e.target.blur(); }, { passive: true });
+
   /* A form opens itself while its list is empty, and stays however the person
      last left it after that. */
   function fold(id, empty) {
@@ -1135,6 +1178,10 @@
     e.scrollIntoView({ block: block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   function show(id) { glide(el(id), "start"); }
+
+  /* a phone number without the spaces it came with: cut to fifteen before they were taken out,
+     one written «+965 99 99 00 00» lost its last digit */
+  function tel(v) { return String(v || "").replace(/\s+/g, "").slice(0, 15); }
 
   /* localStorage is user-writable, so everything is re-coerced on read */
   function holdings() {
@@ -1156,7 +1203,7 @@
     var l = rd(K.orders, []); if (!Array.isArray(l)) return [];
     return l.map(function (o) {
       return { id: String((o && o.id) || "").slice(0, 12), customer: String((o && o.customer) || "").slice(0, 80),
-               phone: String((o && o.phone) || "").slice(0, 15), address: String((o && o.address) || "").slice(0, 160),
+               phone: tel(o && o.phone), address: String((o && o.address) || "").slice(0, 160),
                items: String((o && o.items) || "").slice(0, 160), amount: clamp(o && o.amount, 1e6),
                courier: String((o && o.courier) || "").slice(0, 80),
                status: Math.min(Math.max(Math.floor(Number(o && o.status) || 0), 0), STATUSES.length - 1),
@@ -1165,8 +1212,7 @@
   }
   function couriers() {
     var l = rd(K.couriers, []); if (!Array.isArray(l)) return [];
-    return l.map(function (c) { return { name: String((c && c.name) || "").slice(0, 80),
-                                         phone: String((c && c.phone) || "").slice(0, 15) }; })
+    return l.map(function (c) { return { name: String((c && c.name) || "").slice(0, 80), phone: tel(c && c.phone) }; })
             .filter(function (c) { return c.name; });
   }
 
@@ -1218,16 +1264,17 @@
        Five of each; the rest are one press away */
     var h = holdings().map(plOf), road = orders().filter(function (o) { return o.status < DELIVERED; }).reverse();
     var shares = h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 5);
-    var more = function (n, tab, word) { return n > 5 ? '<p class="note"><a href="#/' + tab + '">' + word + " (" + n + ")</a></p>" : ""; };
+    var more = function (n, tab, word) { return '<p class="note"><a href="#/' + tab + '">' + word + " (" + n + ")</a></p>"; };
     el("pos-lists").innerHTML =
       (h.length ? '<div class="rows"><h2 class="count">الأسهم <span class="' + tone(p.portfolio.pl) + '"><bdi dir="ltr" id="p-pl">' + signed(p.portfolio.pl) + '</bdi></span></h2><ul>' + shares.map(function (x) {
-        return '<li><a href="#/safi" data-show="safi-list"><b>' + esc(x.name || x.ticker) + '</b><span class="v">' + kwd(x.value) + "</span><small>" + stock(x.qty) +
+        return '<li><a href="#/safi" data-show="share-' + esc(x.ticker) + '"><b><bdi>' + esc(x.name || x.ticker) + '</bdi></b><span class="v">' + kwd(x.value) + "</span><small>" + stock(x.qty) +
           '</small><small class="' + tone(x.pl) + '"><bdi dir="ltr">' + signed(x.pl) + "</bdi></small></a></li>";
-      }).join("") + "</ul>" + more(h.length, "safi", "كل الأسهم") + "</div>" : "") +
+      }).join("") + "</ul>" + (h.length > 5 ? more(h.length, "safi", "كل الأسهم") : "") + "</div>" : "") +
       (p.delivery.total ? '<div class="rows"><h2 class="count">طلبات قيد التنفيذ <span><b id="p-active">' + p.delivery.active + "</b> من " + ar(p.delivery.total, "طلب", "طلبين", "طلبات", "طلب واحد") + "</span></h2>" +
         (road.length ? '<ul>' + road.slice(0, 5).map(function (o) {
-          return '<li><a href="#/delivery" data-show="del-log"><b>' + esc(o.customer) + '</b><span class="v">' + kwd(o.amount) + "</span><small>" + STATUSES[o.status] + "</small>" + seg(o.status) + "</a></li>";
-        }).join("") + "</ul>" + more(road.length, "delivery", "كل الطلبات") : '<p class="note">سُلّم كل ما عندك من طلبات.</p>') + "</div>" : "");
+          return '<li><a href="#/delivery" data-show="order-' + esc(o.id) + '"><b><bdi>' + esc(o.customer) + '</bdi></b><span class="v">' + kwd(o.amount) + "</span><small>" + STATUSES[o.status] + "</small>" + seg(o.status) + "</a></li>";
+        }).join("") + "</ul>" + (road.length > 5 ? more(p.delivery.total, "delivery", "كل الطلبات") : "")
+          : '<p class="note">' + (p.delivery.cancelled ? "لا طلب قيد التنفيذ." : "سُلّم كل ما عندك من طلبات.") + "</p>") + "</div>" : "");
 
     el("flow-lines").innerHTML = [
       ["قيمة المحفظة", "الاستثمارات المالية", kwd(p.nonCurrentAssets)],
@@ -1256,19 +1303,19 @@
     el("safi-tiles").innerHTML = sum("القيمة السوقية (د.ك)", "s-value", kwd(t.value), [
       ["التكلفة", "s-cost", kwd(t.cost)],
       ["الربح/الخسارة", "s-pl", signed(t.pl), tone(t.pl)],
-      ["النسبة", "s-pct", pct(t.pct)],
+      ["النسبة", "s-pct", t.cost > 0 ? pct(t.pct) : "—"],
       ["عدد الشركات", "s-count", t.count]].concat(t.priced ? [["أقدم سعر", "s-priced", t.priced]] : []));
     el("safi-tiles").hidden = !h.length;               // zeros say nothing: the form comes first
     el("safi-rows").innerHTML = h.map(function (x, i) {
       var cost = x.qty * x.cost / 1000, value = x.qty * x.price / 1000, pl = value - cost;
       var cls = way(pl);
-      return "<tr>" +
+      return '<tr id="share-' + esc(x.ticker) + '">' +
         '<td data-label="الرمز" class="sym">' + esc(x.ticker) + "</td>" +
         '<td data-label="الشركة">' + esc(x.name) + "</td>" +
-        '<td data-label="الكمية">' + x.qty.toLocaleString("en-US") + "</td>" +
+        '<td data-label="الكمية" data-words="' + stock(x.qty) + '"><span>' + x.qty.toLocaleString("en-US") + "</span></td>" +
         '<td data-label="التكلفة (فلس)">' + x.cost + '</td><td data-label="السعر (فلس)">' + x.price + "</td>" +
-        '<td data-label="القيمة (د.ك)">' + kwd(value) + '</td><td data-label="الربح/الخسارة (د.ك)" class="' + cls + '"><bdi dir="ltr">' + signed(pl) + "</bdi></td>" +
-        '<td data-label="%" class="' + cls + '"><bdi dir="ltr">' + pct(cost > 0 ? pl / cost * 100 : 0) + "</bdi></td>" +
+        '<td data-label="القيمة (د.ك)"' + (value >= 1e6 ? ' class="many"' : "") + ">" + kwd(value) + '</td><td data-label="الربح/الخسارة (د.ك)" class="' + cls + (Math.abs(pl) >= 1e5 ? " many" : "") + '"><bdi dir="ltr">' + signed(pl) + "</bdi></td>" +
+        '<td data-label="%" class="' + (cost > 0 ? cls : "") + '"><bdi dir="ltr">' + (cost > 0 ? pct(pl / cost * 100) : "—") + "</bdi></td>" +
         '<td><div class="acts"><button class="btn sm" data-edit-safi="' + i + '" aria-label="تعديل ' + esc(x.ticker) + '">تعديل</button>' +
         '<button class="btn sm danger" data-del-safi="' + i + '" aria-label="حذف ' + esc(x.ticker) + '">حذف</button></div></td></tr>';
     }).join("");
@@ -1276,8 +1323,12 @@
     el("safi-tools").hidden = !h.length;               // nothing to export or print yet
     fold("safi-add", !h.length);
   }
-  var changing = null;                        // the share the form holds, while one is being changed
-  el("safi-form").addEventListener("reset", function () { changing = null; el("safi-add-title").textContent = "إضافة سهم"; el("safi-cancel").hidden = true; });
+  /* the share the form holds, while one is being changed, and whether its price was typed
+     again. The forms here are autocomplete="off": coming back with Back, the browser filled one
+     in again as a new share, and saving it bought the shares a second time */
+  var changing = null, typed = false;
+  el("safi-form").price.addEventListener("input", function () { typed = true; });
+  el("safi-form").addEventListener("reset", function () { changing = null; typed = false; el("safi-add-title").textContent = "إضافة سهم"; el("safi-cancel").hidden = true; });
   el("safi-cancel").addEventListener("click", function () { el("safi-add").open = false; show("safi-list"); });
   el("safi-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -1293,6 +1344,9 @@
     var i = list.findIndex(function (x) { return x.ticker === (was || t); }), old = list[i];
     var entry = { ticker: t, name: f.name.value.trim().slice(0, 80), qty: Math.floor(clamp(f.qty.value, 1e9)),
                   cost: clamp(f.cost.value, 1e7), price: clamp(f.price.value, 1e7), priced: today() };
+    /* a price keeps the day it was typed: putting a name right made an old price look like
+       today's. Saved as it stands, or typed again, it is today's */
+    if (was && old && !typed && entry.price === old.price && ["ticker", "name", "qty", "cost"].some(function (k) { return entry[k] !== old[k]; })) entry.priced = old.priced;
     /* bought more of a share: the two purchases are one holding at their average. The second
        used to take the place of the first, and the first was gone */
     if (old && !was) {
@@ -1403,12 +1457,13 @@
   xf.addEventListener("input", function (e) {
     recalc();
     if (e.target.classList) e.target.classList.remove("derived");   // an edited field is no longer derived
+    keepDraft();                                                    // before anything is drawn from it
     /* what was said about the sheet is said again about the sheet as it is now: a budget put
        right went on reading «غير متوازنة», with the old figures */
     if (checked) xvalidate();
-    if (!el("xbrl-view").hidden) preview();
     el("xbrl-next").hidden = true;
-    keepDraft();
+    if (!xf.periodEnd.value) el("xbrl-view").hidden = true;         // a statement of no year is not one
+    else if (!el("xbrl-view").hidden) preview();
   });
   if (matchMedia("(max-width: 640px)").matches) [].slice.call(xf.querySelectorAll(".part"), 1).forEach(function (d) { d.open = false; });
   /* a field that holds «0» is replaced by what is typed, not added to */
@@ -1420,6 +1475,7 @@
      filled, and the field itself refuses a value it cannot hold. */
   function draftFields() { return [].filter.call(xf.elements, function (i) { return i.name && !i.readOnly; }); }
   function draftOf() { var d = {}; draftFields().forEach(function (i) { d[i.name] = i.value; }); return d; }
+  xf.reset();                                 // whatever a browser put back in it by itself is not the empty form
   var blank = JSON.stringify(draftOf()), draftTimer;
   function saveDraft() {
     clearTimeout(draftTimer); draftTimer = 0;
@@ -1449,19 +1505,38 @@
     toast("أُفرغ النموذج", "تراجع", function () { putDraft(d); saveDraft(); });
   });
 
+  /* the first and the last day a filing covers. UTC throughout, anchored to the first of the
+     opening month: local-midnight parsing shifts the date east of Greenwich, and subtracting
+     months from a 31st overflows into the wrong month */
+  function span(d) {
+    var end = d.periodEnd.split("-").map(Number);
+    return [new Date(Date.UTC(end[0], end[1] - (d.period === "FY" ? 12 : 3), 1)).toISOString().slice(0, 10), d.periodEnd];
+  }
   el("xbrl-derive").addEventListener("click", function () {
-    var p = position(), was = draftOf(), put = [];
-    [["investments", p.nonCurrentAssets, "الاستثمارات"], ["revenue", p.revenue, "الإيرادات"]].forEach(function (x) {
+    var d = draftOf(), p = position(), put = [], days = d.periodEnd ? span(d) : null, made = p.revenue;
+    /* a filing is made after its year has ended, when the new year's orders are already in the
+       log: it takes its own year's, by the day each came */
+    if (days) made = orders().reduce(function (s, o) {
+      var day = today(new Date(o.createdAt));
+      return s + (o.status === DELIVERED && day >= days[0] && day <= days[1] ? o.amount : 0);
+    }, 0);
+    var year = days ? (d.period === "FY" ? "السنة" : "الفترة") + " المنتهية في " + dated(days[1]) : "";
+    [["investments", p.nonCurrentAssets, "الاستثمارات"], ["revenue", made, "الإيرادات"]].forEach(function (x) {
       /* nothing in the records is not a zero: it used to be written over a figure typed by hand */
       if (!x[1]) return;
-      var old = xnum(x[0]); xf[x[0]].value = x[1].toFixed(3); xf[x[0]].classList.add("derived");
-      put.push(x[2] + " " + kwd(x[1]) + (old && fils(old - x[1]) ? " بدل " + kwd(old) : ""));
+      var i = xf[x[0]], old = i.value, now = x[1].toFixed(3);
+      i.value = now; i.classList.add("derived");
+      put.push({ field: i, was: old, now: now, said: x[2] + " " + kwd(x[1]) + (Number(old) && fils(old - x[1]) ? " بدل " + kwd(old) : "") });
     });
-    if (!put.length) { toast("لا أسهم في صافي ولا طلبات مسلّمة بعد"); return; }
+    var none = "لا طلبات مسلّمة في " + year;
+    if (!put.length) { toast(p.revenue ? none : "لا أسهم في صافي ولا طلبات مسلّمة بعد"); return; }
     recalc(); if (checked) xvalidate(); saveDraft();
-    toast("من سجلاتك: " + put.join("، "), "تراجع", function () {
-      putDraft(was); if (checked) xvalidate(); saveDraft();
-      [].forEach.call(xf.querySelectorAll(".derived"), function (i) { i.classList.remove("derived"); });
+    toast("من سجلاتك: " + put.map(function (x) { return x.said; }).join("، و") +
+      (made ? ". الطلبات: " + (year || "كلها، فنهاية السنة غير محددة") : p.revenue ? ". و" + none : ""), "تراجع", function () {
+      /* those two lines, and only while they hold what was put there: whatever was typed
+         meanwhile is not taken back with them */
+      put.forEach(function (x) { if (x.field.value === x.now) { x.field.value = x.was; x.field.classList.remove("derived"); } });
+      recalc(); if (checked) xvalidate(); saveDraft();
     });
   });
 
@@ -1472,9 +1547,15 @@
     var accumulated = xnum("retained") + t.net;              // carried + this year
     var capital = xnum("capital");
 
-    // A filing with no financial year end is not a filing. The form's own
-    // `required` only raises a browser tooltip on submit; the audit report is
-    // what the user reads before filing, so it has to say this itself.
+    // A filing with no company, no number or no financial year end is not a
+    // filing. The audit report is what the user reads before filing, so it has
+    // to say so itself: it called a sheet with no name on it ready to lodge.
+    if (!xf.entity.value.trim())
+      out.push({ at: "entity", lvl: "err", msg: "اسم الشركة غير مكتوب.",
+                 fix: "اكتبه كما في السجل التجاري: يظهر في التقرير المطبوع وفي اسم الملف." });
+    if (!xf.crn.validity.valid)
+      out.push({ at: "crn", lvl: "err", msg: "رقم السجل التجاري " + (xf.crn.value ? "غير صحيح." : "غير مكتوب."),
+                 fix: "أرقام فقط، من 3 إلى 10. به تُعرف المنشأة في الملف." });
     if (!xf.periodEnd.value)
       out.push({ at: "periodEnd", lvl: "err", msg: "نهاية السنة المالية غير محددة.",
                  fix: "أدخل التاريخ كما في عقد التأسيس — الملف يُبنى على فترة، وبلا تاريخ لا فترة له." });
@@ -1555,13 +1636,7 @@
                     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function buildXbrl(d) {
-    var t = lines(d), n = t.n, end = d.periodEnd;
-    // UTC throughout, anchored to the first of the opening month: local-midnight
-    // parsing shifts the date east of Greenwich, and subtracting months from a
-    // 31st overflows into the wrong month.
-    var parts = end.split("-").map(Number);
-    var months = d.period === "FY" ? 12 : 3;
-    var startStr = new Date(Date.UTC(parts[0], parts[1] - 1 - (months - 1), 1)).toISOString().slice(0, 10);
+    var t = lines(d), n = t.n, end = d.periodEnd, startStr = span(d)[0];
     var crn = d.crn.trim().replace(/[^0-9]/g, "").slice(0, 10);
     function fact(tag, ctx, v) {
       return '  <ifrs-full:' + tag + ' contextRef="' + ctx + '" unitRef="KWD" decimals="3">' +
@@ -1576,7 +1651,12 @@
       '<xbrl xmlns="http://www.xbrl.org/2003/instance"',
       '      xmlns:xbrli="http://www.xbrl.org/2003/instance"',
       '      xmlns:ifrs-full="https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full"',
-      '      xmlns:iso4217="http://www.xbrl.org/2003/iso4217">',
+      '      xmlns:iso4217="http://www.xbrl.org/2003/iso4217"',
+      '      xmlns:link="http://www.xbrl.org/2003/linkbase"',
+      '      xmlns:xlink="http://www.w3.org/1999/xlink">',
+      /* the standard wants the taxonomy named before anything else: a file without it is not
+         an XBRL document, however well its XML is formed */
+      '  <link:schemaRef xlink:type="simple" xlink:href="https://xbrl.ifrs.org/taxonomy/2024-03-27/full_ifrs/full_ifrs-cor_2024-03-27.xsd"/>',
       '  <context id="AsOf">', ent(),
       "    <period><instant>" + end + "</instant></period>",
       "  </context>",
@@ -1584,7 +1664,8 @@
       "    <period><startDate>" + startStr + "</startDate><endDate>" + end + "</endDate></period>",
       "  </context>",
       '  <unit id="KWD"><measure>iso4217:KWD</measure></unit>',
-      "  <!-- " + escXml(d.entity) + " — CR " + escXml(crn) + " — " + d.period + " ending " + end + " -->",
+      /* two hyphens together end a comment, and a company named with them made a file nothing could open */
+      "  <!-- " + escXml(d.entity).replace(/--+/g, "—") + " — CR " + escXml(crn) + " — " + d.period + " ending " + end + " -->",
       fact("CashAndCashEquivalents", "AsOf", n("cash")),
       fact("TradeAndOtherCurrentReceivables", "AsOf", n("receivables")),
       fact("Inventories", "AsOf", n("inventory")),
@@ -1612,7 +1693,10 @@
       fact("Revenue", "Duration", n("revenue")),
       fact("CostOfSales", "Duration", n("cogs")),
       fact("GrossProfit", "Duration", n("revenue") - n("cogs")),
-      fact("ExpensesByNature", "Duration", n("cogs") + n("adminExp") + n("otherExp")),
+      /* each line as it was typed: together they come to the profit under them */
+      fact("OtherIncome", "Duration", n("otherInc")),
+      fact("AdministrativeExpense", "Duration", n("adminExp")),
+      fact("OtherExpenseByFunction", "Duration", n("otherExp")),
       fact("ProfitLoss", "Duration", t.net),
       "</xbrl>"
     ].join("\n");
@@ -1621,7 +1705,7 @@
      and their totals. The file itself is folded under it */
   function preview() {
     var d = draftOf(), pick = function (i) { return i.options[i.selectedIndex].text; };
-    el("xbrl-sheet").innerHTML = "<caption>" + esc(d.entity) + "<small>السجل " + esc(d.crn) + "، " + esc(pick(xf.legal)) + "<br />" + esc(tie(pick(xf.period))) + " حتى " + dated(d.periodEnd) + ". المبالغ بالدينار الكويتي.</small></caption>" +
+    el("xbrl-sheet").innerHTML = "<caption><bdi>" + esc(d.entity) + "</bdi><small>السجل " + esc(d.crn) + "، " + esc(pick(xf.legal)) + "<br />" + esc(tie(pick(xf.period))) + " حتى " + dated(d.periodEnd) + ". المبالغ بالدينار الكويتي.</small></caption>" +
       [].slice.call(xf.querySelectorAll(".part"), 1).map(function (part) {
         return '<tbody><tr><th colspan="2" scope="colgroup">' + part.querySelector("h3").textContent + "</th></tr>" + [].map.call(part.querySelectorAll("label"), function (l) {
           var i = l.querySelector("input");
@@ -1641,6 +1725,7 @@
   }
   /* the lines a person types; a kept filing holds them all, so its file can be had again */
   var LINES = [].filter.call(xf.elements, function (i) { return i.type === "number"; }).map(function (i) { return i.name; });
+  LINES.forEach(function (k) { xf[k].max = 1e12; if (!xf[k].min) xf[k].min = -1e12; });       // what a kept filing can hold
   xf.addEventListener("submit", function (e) {
     e.preventDefault();
     var full = valid(xf), v = xvalidate(true), d = draftOf(), t = lines(d);
@@ -1686,7 +1771,7 @@
   });
 
   /* ════════════════════ Delivery ════════════════════ */
-  var delFilter = -1;
+  var delFilter = -1, LATEST = 30, delShown = LATEST;
   function nextId(list) {
     var max = 0;
     list.forEach(function (o) { var n = Number(String(o.id).slice(4)); if (isFinite(n) && n > max) max = n; });
@@ -1727,7 +1812,7 @@
     sel.value = keep;
     el("del-couriers").innerHTML = cs.length
       ? cs.map(function (c, i) {
-          return '<span class="status">' + ic("delivery") + " " + esc(c.name) + " · " + esc(c.phone) +
+          return '<span class="status">' + ic("delivery") + " <span>" + esc(c.name) + ' · <bdi dir="ltr">' + esc(c.phone) + "</bdi></span>" +
                  ' <button class="btn sm danger" data-del-courier="' + i + '" aria-label="حذف المندوب ' + esc(c.name) + '">' + ic("close") + "</button></span>";
         }).join("")
       : '<span class="note">لا توجد مناديب.</span>';
@@ -1742,13 +1827,18 @@
           (i < 0 ? "الكل" : STATUSES[i] + (by[i] ? " (" + by[i] + ")" : "")) + "</button>";
       }).join("");
 
-    var list = all.filter(function (o) { return delFilter < 0 || o.status === delFilter; });
+    /* every order still on the road, and the latest of the finished ones. After a few weeks a card
+       was drawn for every order ever taken, at every press, and the screen took seconds */
+    var old = 0, list = all.filter(function (o) { return delFilter < 0 || o.status === delFilter; }).reverse()
+      .filter(function (o) { return o.status < DELIVERED || ++old <= delShown; });
+    el("del-more").hidden = old <= delShown;
+    el("del-older").textContent = "اعرض الأقدم (" + (old - delShown) + ")";
     var fact = function (icon, words) { return words ? '<span class="fact">' + icon + "<span>" + words + "</span></span>" : ""; };
-    el("del-orders").innerHTML = list.slice().reverse().map(function (o) {
+    el("del-orders").innerHTML = list.map(function (o) {
       var on = o.status < DELIVERED, act = function (what, words, cls) {
         return '<button class="btn sm' + (cls || "") + '" data-' + what + '="' + esc(o.id) + '">' + words + "</button>";
       };
-      return '<div class="order"><div class="who"><b>' + esc(o.customer) +
+      return '<div class="order" id="order-' + esc(o.id) + '"><div class="who"><b>' + esc(o.customer) +
         ' <small>' + esc(o.id) + "</small></b>" +
         "<span>" + fact(ic("handset"), '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") + fact(ic("pin"), esc(o.address)) + "</span>" +
         "<span>" + fact(ic("bag"), esc(o.items)) + fact(ic("clock"), came(o.createdAt)) + (on ? "" : fact(ic("delivery"), esc(o.courier))) + "</span></div>" +
@@ -1777,7 +1867,7 @@
     e.preventDefault();
     var f = e.target, list = orders(), id = fixing;
     if (!valid(f)) return;
-    var said = { customer: f.customer.value.trim().slice(0, 80), phone: f.phone.value.replace(/[^0-9+ ]/g, "").slice(0, 15),
+    var said = { customer: f.customer.value.trim().slice(0, 80), phone: f.phone.value.replace(/[^0-9+]/g, "").slice(0, 15),
                  address: f.address.value.trim().slice(0, 160), items: f.items.value.trim().slice(0, 160),
                  amount: clamp(f.amount.value, 1e6), courier: f.courier.value };
     if (id) {
@@ -1796,7 +1886,7 @@
     e.preventDefault();
     var f = e.target, cs = couriers();
     if (!valid(f)) return;
-    cs.push({ name: f.cname.value.trim().slice(0, 80), phone: f.cphone.value.replace(/[^0-9+ ]/g, "").slice(0, 15) });
+    cs.push({ name: f.cname.value.trim().slice(0, 80), phone: f.cphone.value.replace(/[^0-9+]/g, "").slice(0, 15) });
     if (!wr(K.couriers, cs)) { toast(STORAGE_FULL); return; }
     f.reset(); fire("couriers"); toast("تمت إضافة المندوب");
   });
@@ -1814,8 +1904,9 @@
   });
   el("del-filters").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-filter]"); if (!b) return;
-    delFilter = Number(b.getAttribute("data-filter")); renderDelivery();
+    delFilter = Number(b.getAttribute("data-filter")); delShown = LATEST; renderDelivery();
   });
+  el("del-older").addEventListener("click", function () { delShown += LATEST; renderDelivery(); });
   el("del-orders").addEventListener("click", function (e) {
     var b = e.target.closest("button"), d = b ? b.dataset : {}, id = d.next || d.fix || d.cancel || d.reopen || d.drop, list = orders();
     var at = list.findIndex(function (x) { return x.id === id; }), o = list[at]; if (!o) return;
@@ -1889,10 +1980,11 @@
     ["brand/xbrl.png", "الميزانية السنوية"], ["brand/contact.png", "تواصل"]];
 
   var COPY = [
+    /* Instagram takes 150 characters */
     ["السيرة (bio)",
-     "المهلب كود — شركة برمجة وأنظمة في الكويت.\n" +
-     "مواقع · تطبيقات · برمجيات مخصّصة · ذكاء اصطناعي · UI/UX · حلول سحابية · تطوير ألعاب.\n" +
-     "النوخذة: نظامنا للمحفظة والطلبات والميزانية السنوية — مجاناً."],
+     "شركة برمجة وأنظمة في الكويت.\n" +
+     "مواقع · تطبيقات · أنظمة خاصة · ذكاء اصطناعي · شعارات · ألعاب\n" +
+     "أرسل لنا فكرتك على واتساب"],
     ["منشور تعريفي",
      "نبني أنظمة، لا مجرّد مواقع.\n" +
      "سبع خدمات تحت سقف واحد: تطوير المواقع، تطبيقات الجوال، برمجيات مخصّصة، " +
@@ -1978,6 +2070,8 @@
     document.body.removeChild(t);
     toast(ok ? "تم النسخ" : "تعذّر النسخ — حدّد النص وانسخه يدوياً");
   }
+  /* offline a picture that was never fetched leaves its frame empty, its name and size under it */
+  el("tab-social").addEventListener("error", function (e) { if (e.target.localName === "img") e.target.style.visibility = "hidden"; }, true);
   el("tab-social").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-clip]"); if (!b) return;
     var i = Number(b.getAttribute("data-clip"));
@@ -2013,7 +2107,10 @@
     if (!a) return;
     e.preventDefault();
     location.hash = a.getAttribute("href"); route();
-    box = el(a.getAttribute("data-show")); form = box.querySelector("form");
+    /* a record is led to, not its list: whatever the log was filtered by, this one is in it */
+    if (/^order-/.test(a.getAttribute("data-show")) && delFilter >= 0) { delFilter = -1; renderDelivery(); }
+    box = el(a.getAttribute("data-show")); if (!box) return;
+    form = box.querySelector("form");
     if (changing) el("safi-form").reset();       // what is being changed is not a new one
     if (fixing) el("del-form").reset();
     if (form) box.open = true;
@@ -2045,8 +2142,20 @@
   // showing the old rows — while its CSV export, which re-reads storage,
   // wrote the new ones. A statement that disagrees with the screen it was
   // printed from is worse than no statement.
+  // The filing is one form in every window: what is typed in one shows in the
+  // others. Left blank in a second window, it was written over the whole filing
+  // at the first key pressed there. Setting a value fires no event, so the
+  // windows do not answer each other for ever.
   window.addEventListener("storage", function (e) {
-    if (e.key !== null && (e.key.slice(0, 9) !== "nokhatha-" || e.key === K.draft)) return;
+    if (e.key === K.draft || e.key === null) {
+      clearTimeout(draftTimer); draftTimer = 0;
+      xf.reset(); putDraft(rd(K.draft, null));
+      [].forEach.call(xf.querySelectorAll(".derived"), function (i) { i.classList.remove("derived"); });
+      el("xbrl-draft").hidden = JSON.stringify(draftOf()) === blank;
+      el("xbrl-view").hidden = el("xbrl-next").hidden = true;
+      if (checked) xvalidate();
+    }
+    if (e.key !== null && [K.safi, K.orders, K.couriers, K.reports].indexOf(e.key) < 0) return;
     renderAll();
     toast("حُدّثت السجلات من نافذة أخرى");
   });
@@ -2150,7 +2259,7 @@
     if (amount === null) return fail("المبلغ بالدينار: رقم من صفر فأكثر");
     if (status === null || status % 1) return fail(BAD_STATUS);
     return ok({ id: id, customer: String(o.customer || "").slice(0, 80),
-                phone: String(o.phone || "").slice(0, 15),
+                phone: tel(o.phone),
                 address: String(o.address || "").slice(0, 160),
                 items: String(o.items || "").slice(0, 160),
                 amount: amount,
@@ -2226,8 +2335,9 @@
       return { version: API_VERSION, exportedAt: new Date().toISOString(),
                safi: holdings(), orders: orders(),
                couriers: couriers(), reports: reports(),
-               /* the filing as far as it has been typed: the longest form here, and a new phone began it again */
-               draft: JSON.stringify(draftOf()) === blank ? null : draftOf() };
+               /* the filing as far as it has been typed: the longest form here, and a new phone began
+                  it again. One whose file has been made is finished, and is among the reports */
+               draft: JSON.stringify(draftOf()) === blank || (rd(K.draft, null) || {}).filed ? null : draftOf() };
     },
     import: function (data, opts) {
       // Replaces by default. Merging two sets of records without being told
@@ -2248,11 +2358,23 @@
         lists.push([K.safi, hs]);
       }
       if (Array.isArray(data.orders)) {
-        var os = merge ? orders() : [];
-        data.orders.forEach(function (o) {
+        // An order is known by the moment it came, not by its number: every phone
+        // begins at ORD-0001, so a number used here may be another customer's, and
+        // the order in the copy was left out without a word. It comes in under the
+        // next number, and is known by its moment again if the copy is restored twice.
+        var os = merge ? orders() : [], sent = data.orders.filter(function (o) { return o && typeof o === "object"; });
+        var when = function (o) { return isoOr("", o.createdAt); }, key = function (o) { return String(o.id || "").slice(0, 12) + "|" + when(o); };
+        var words = function (o) { return [o.customer, tel(o.phone), o.address, o.items, Number(o.amount)].join("|"); };
+        var coming = new Set(sent.map(key)), known = new Set(os.map(key)), moments = new Set(), said = new Set();
+        os.forEach(function (x) { if (!coming.has(key(x))) { if (when(x)) moments.add(when(x)); said.add(words(x)); } });
+        sent.forEach(function (o) {
+          if (known.has(key(o)) || merge && (when(o) ? moments.has(when(o)) : said.has(words(o)))) { skipped++; return; }
           var r = makeOrder(o, os);
-          if (r.ok) { os.push(r.value); added++; } else { skipped++; }
+          if (!r.ok && merge && os.some(function (x) { return x.id === String(o.id).slice(0, 12); }))
+            r = makeOrder(Object.assign({}, o, { id: nextId(os.concat(sent)) }), os);
+          if (r.ok) { os.push(r.value); known.add(key(o)); added++; } else { skipped++; }
         });
+        if (merge) os.sort(function (a, b) { return when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0; });     // the log is in the order they came
         lists.push([K.orders, os]);
       }
       // export() has always written these two; import() read past them, so a
@@ -2263,15 +2385,17 @@
         data.couriers.forEach(function (c) {
           var name = String((c && c.name) || "").slice(0, 80);
           if (!name || cs.some(function (x) { return x.name === name; })) { skipped++; return; }
-          cs.push({ name: name, phone: String(c.phone || "").slice(0, 15) }); added++;
+          cs.push({ name: name, phone: tel(c.phone) }); added++;
         });
         lists.push([K.couriers, cs]);
       }
       if (Array.isArray(data.reports)) {
         var rs = merge ? reports() : [];
         data.reports.forEach(function (r) {
-          var v = makeReport(r);
-          if (!v || rs.some(function (x) { return x && x.filedAt === v.filedAt && x.crn === v.crn && x.periodEnd === v.periodEnd; })) { skipped++; return; }
+          /* the same company and the same year is one filing, as when it is made: the later of the two */
+          var v = makeReport(r), at = !v ? -1 : rs.findIndex(function (x) { return x.crn === v.crn && x.period === v.period && x.periodEnd === v.periodEnd; });
+          if (!v || at >= 0 && rs[at].filedAt >= v.filedAt) { skipped++; return; }
+          if (at >= 0) rs.splice(at, 1);
           rs.push(v); added++;
         });
         lists.push([K.reports, rs.slice(-200)]);
@@ -2318,7 +2442,7 @@
   el("backup-save").addEventListener("click", function () {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(window.Nokhatha.export(), null, 1)], { type: "application/json" }));
-    a.download = "nokhatha-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.download = "nokhatha-backup-" + today() + ".json";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(a.href); toast("نُزّلت النسخة الاحتياطية");
   });
@@ -2329,17 +2453,29 @@
     rd_.onerror = function () { toast("تعذّرت قراءة الملف"); };
     rd_.onload = function () {
       var data = null; try { data = JSON.parse(rd_.result); } catch (x) {}
-      if (!data || !["safi", "orders", "couriers", "reports"].some(function (k) { return Array.isArray(data[k]); })) {
+      /* the console's copy names each list by the key it is kept under */
+      var kept = data && data.data;
+      if (kept && typeof kept === "object") data = { safi: kept[K.safi], orders: kept[K.orders], couriers: kept[K.couriers], reports: kept[K.reports], draft: kept[K.draft] };
+      if (!data || !["safi", "orders", "couriers", "reports"].some(function (k) { return Array.isArray(data[k]); }) && !(data.draft && typeof data.draft === "object")) {
         toast("هذا الملف ليس نسخة من النوخذة"); return;
       }
+      /* a share that is on both with other figures stays as it is here, and that is said: which
+         of the two is right is not ours to guess */
+      var mine = holdings(), left = (Array.isArray(data.safi) ? data.safi : []).filter(function (h) {
+        return h && mine.some(function (x) { return x.ticker === cleanTicker(h.ticker || "") && (x.qty !== Number(h.qty) || x.cost !== Number(h.cost)); });
+      }).map(function (h) { return cleanTicker(h.ticker); });
       var r = window.Nokhatha.import(data, { merge: true });
-      toast(!r.ok ? r.error : r.value.added || r.value.draft
-        ? "أُضيف " + [r.value.added ? ar(r.value.added, "سجل", "سجلان", "سجلات", "سجل واحد") : "", r.value.draft ? "مسودة الميزانية" : ""].filter(Boolean).join(" و")
-        : "كل ما في النسخة موجود عندك");
+      if (!r.ok) { toast(r.error); return; }
+      var came = [r.value.added ? ar(r.value.added, "سجل", "سجلان", "سجلات", "سجل واحد") : "", r.value.draft ? "مسودة الميزانية" : ""].filter(Boolean).join(" و");
+      var other = !left.length ? "" : left.length > 3 ? ar(left.length, "شركة", "شركتان", "شركات") + " بأرقام أخرى بقيت كما هي عندك"
+        : left.join(" و") + (left.length > 1 ? " بأرقام أخرى، وبقيت كما هي عندك" : " بأرقام أخرى، وبقي كما هو عندك");
+      toast(came ? "أُضيف " + came + (other ? ". وفي النسخة " + other : "") : other ? "في النسخة " + other : "كل ما في النسخة موجود عندك",
+        other ? "عرض" : "", other && function () { location.hash = "#/safi"; route(); show("safi-list"); });
     };
     rd_.readAsText(file);
   });
 
+  if (navigator.standalone === false) el("on-iphone").hidden = false;
   putDraft(rd(K.draft, null));
   el("xbrl-draft").hidden = JSON.stringify(draftOf()) === blank;
   renderAll(); recalc(); route();

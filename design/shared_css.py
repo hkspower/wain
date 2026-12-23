@@ -48,7 +48,10 @@ SCALE = """
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-latin.woff2") format("woff2");
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     :root {
-      color-scheme: light;      /* the site is white on every device, dark preference included */
+      /* the site is white on every device, dark preference included. «only» is what stops a
+         browser that darkens pages by itself: there the amber button got white words and the
+         black line of a drawing was gone */
+      color-scheme: light only;
 
       /* white, one grey for what is recessed, and the logo's black and amber: no brown and no
          beige. Amber is solid or it is not there: a wash of it is brown over black and cream
@@ -93,11 +96,12 @@ SCALE = """
 
 GROUND = """
     * { box-sizing: border-box; }
-    /* Safari enlarges text when a phone is turned on its side, flashes a grey box over
-       whatever is tapped, and zooms in on two quick taps: the text keeps its size, the
-       flash is ours, and a pinch is what zooms */
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation;
-      -webkit-tap-highlight-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+    /* Safari enlarges text when a phone is turned on its side, flashes a dark box over
+       whatever is tapped, and zooms in on two quick taps: the text keeps its size, and a
+       pinch is what zooms. The flash is the hairline's own cool grey: in amber, laid thin, a
+       row went cream at every press and a dark cover brown. On black there is none */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: var(--over); }
+    header, footer, .term, .sum, #toast { -webkit-tap-highlight-color: transparent; }
     /* without a spacing of its own a page's words fall back on their font's, and the code
        face's is another: a share's symbol sat five pixels above its numbers */
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text);
@@ -183,7 +187,8 @@ PARTS = """
     header .btn.primary, .term .btn.primary, .sum .btn.primary { --ring: var(--on-black); }
     @media (hover: hover) {
       header .btn:hover { --edge: var(--on-black); --fill: transparent; }
-      header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
+      /* on black it turns white: black on black, it was gone from under the pointer */
+      header .btn.primary:hover, .term .btn.primary:hover, .sum .btn.primary:hover, footer .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
     }
 """
 
@@ -193,15 +198,17 @@ DROP = """
        not needed at once waits folded under its own name. A native <details>: it opens by
        keyboard and with the script blocked. Each opens on its own: were another to close
        for it, the page would move under the finger. It opens at a pace the eye can follow,
-       and at once in a browser that cannot animate to a natural height */
+       and at once in a browser that cannot animate to a natural height. What is inside is
+       there from the first moment (only a part that closes keeps it for the way down): a
+       field in a part the script had just opened was still hidden, and could not be led to */
     html { interpolate-size: allow-keywords; }
     .drop summary { display: flex; align-items: center; gap: 12px; }
     .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
-    .drop[open]::details-content { height: auto; }
+    .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }     /* the margin is the keyboard's ring */
     .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .drop[open] .chev { transform: rotate(90deg); }
-    @media (prefers-reduced-motion: reduce) { .drop::details-content { transition: none; } }     /* alone: a browser that does not know it drops the rule it is in */
+    @media (prefers-reduced-motion: reduce) { .drop::details-content { transition: none !important; } }     /* alone: a browser that does not know it drops the rule it is in */
     /* a card of questions: a row each, the answer under it */
     .drops { padding: 0 var(--in); }
     .drops .drop + .drop { border-top: 1px solid var(--rule); }
@@ -235,14 +242,17 @@ APP = """
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     header .btn { padding-inline: 16px; }
     main { width: 100%; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 40px var(--side) 80px; flex: 1; }
-    /* the bar gives up the small line first, then the room round each link */
-    @media (max-width: 1000px) { .brand small { display: none; } }
-    @media (min-width: 641px) and (max-width: 760px) { nav.site a:where(:not(.btn)) { padding-inline: 8px; } }
+    /* the bar is one row, always: the portal's stays over the page, and on two rows it took an
+       eighth of a phone. It gives up the small line first, then the room round each link, then
+       the links that are at the page's end too */
+    @media (max-width: 1000px) { .brand small { display: none; } nav.site a:where(:not(.btn)) { padding-inline: 8px; } }
+    @media (max-width: 760px) { nav.site .wide { display: none; } }
     @media (max-width: 640px) {
       header { min-height: calc(60px + var(--top)); }
       header .btn { padding-inline: 12px; }
-      nav.site a:where(:not(.btn)) { padding-inline: 12px; font-size: var(--t-small); }
-      nav.site .wide { display: none; }          /* also in the footer */
+      .brand { gap: 8px; }
+      nav.site { gap: 0; }
+      nav.site a:where(:not(.btn)) { font-size: var(--t-small); }
       main { padding-top: 24px; padding-bottom: 56px; }
     }
 
@@ -261,6 +271,7 @@ APP = """
     /* ── buttons that are not the main thing ── */
     .btn.danger { color: var(--danger); }
     .btn.sm { min-height: 40px; padding: 6px 16px; font-size: var(--t-cap); }
+    @media (pointer: coarse) { .btn.sm { min-height: 44px; } }      /* a finger's */
     .btn.sm:not(.primary, .on) { --edge: var(--border); }
     .btn.sm.on { --edge: var(--black); --fill: var(--black); color: var(--amber); }
     .btn .ic { --s: 18; }
@@ -275,6 +286,10 @@ APP = """
     input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--amber); outline: 2px solid transparent; }
     input[aria-invalid="true"], select[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     ::placeholder { color: var(--hint); opacity: 1; }
+    /* a field the phone fills in by itself is painted by the browser, pale yellow on an
+       iPhone: an inner shadow is the one thing that covers it */
+    input:autofill { box-shadow: 0 0 0 40px var(--bg) inset; -webkit-text-fill-color: var(--text); }
+    input:autofill:focus { box-shadow: 0 0 0 3px var(--amber), 0 0 0 40px var(--bg) inset; }
     /* the system's own arrow sits on the field's rounded edge: this one keeps the
        field's padding */
     select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; cursor: pointer;
@@ -288,6 +303,9 @@ APP = """
     /* a figure, a phone number or an address in a field reads left to right and starts at the
        right like the words: a year's loss read «1,000.000-», and a phone number ended in its «+» */
     input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
+    /* a date is drawn in a part of its own. Two rules, for a browser that knows one of them */
+    input[type="date"]::-webkit-datetime-edit { text-align: right; }
+    input[type="date"]::-webkit-date-and-time-value { text-align: right; }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--black); }
 
     /* ═══════ a card: what belongs together, held by one clear edge ═══════
@@ -326,7 +344,7 @@ APP = """
       .cards td, .cards td:first-child, .cards td:last-child { border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
-      .cards td:has(> .acts, > .rowacts) { grid-column: 1 / -1; }
+      .cards td:has(> .acts), .cards td:has(> .rowacts) { grid-column: 1 / -1; }      /* apart: a page has one of the two */
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 24px; }
     }
 
@@ -338,9 +356,11 @@ APP = """
     .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 2px; --edge: var(--amber); }
     .demo-banner .ic, .offline-banner .ic { --s: 18; margin-top: 4px; }
     .status, .pill, .plan-badge { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
+    /* its edge is for the page's end: black on black, «تراجع» read as one more link there */
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
       transform: translateX(-50%) translateY(16px); border-radius: 24px; background: var(--black); color: var(--on-black);
       padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none;
+      box-shadow: 0 0 0 1.5px var(--ord-2);
       transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -391,14 +411,17 @@ APP = """
     /* the rest of a phone's links, behind one button in the bar */
     .menu { display: none; }
     @media (max-width: 640px) {
-      header:has(.menu) { position: relative; z-index: 40; -webkit-tap-highlight-color: transparent; }
+      header:has(.menu) { position: relative; z-index: 40; }
       header:has(.menu) nav.site { display: none; }
       .menu { display: block; margin-inline-start: auto; }
       .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-black); border-radius: 8px; }
       .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
       .menu .shut, .menu[open] .open { display: none; }
       .menu[open] .shut { display: block; }
-      .menu nav { position: absolute; top: 100%; inset-inline: 0; padding: 0 var(--side) 12px; background: var(--black); }
+      /* to the foot of the screen, as on the company page: as tall as its rows, it ran into the
+         black card under it and that card's lines read as more of the menu */
+      .menu nav { position: absolute; top: 100%; inset-inline: 0; height: calc(100vh - 100%); height: calc(100svh - 100%); overflow-y: auto; padding: 0 var(--side) 12px; background: var(--black); }
+      html:has(.menu[open]) { overflow: hidden; }
       .menu a { display: flex; align-items: center; min-height: 60px; color: var(--on-black); font-size: var(--t-name); font-weight: 700; text-decoration: none; border-top: 1px solid var(--ord-4); }
       .menu a:focus-visible { outline-offset: -3px; }
     }
@@ -417,8 +440,11 @@ APP = """
        says so by its sign here: the green and the red are for white */
     .sum { container-type: inline-size; padding: 20px var(--in) 8px; text-decoration: none; }
     .sum .l { margin: 0; color: var(--on-black-soft); font-size: var(--t-small); font-weight: 500; }
-    /* as large as its figures allow: --n is how many there are, so a million fits too */
-    .sum .big { font-size: clamp(34px, 10vw, 52px); font-size: clamp(24px, calc(160cqi / var(--n, 9)), 60px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; }
+    /* as large as its figures allow: --n is how many there are, so a million fits too. Asked
+       first, and not left to the cascade: a size with a var() in it is taken by a browser that
+       does not know the unit and thrown away only later, and the figure was as small as the text */
+    .sum .big { font-size: clamp(34px, 10vw, 52px); font-weight: 800; line-height: var(--lh-head); direction: ltr; text-align: right; white-space: nowrap; }
+    @supports (width: 1cqi) { .sum .big { font-size: clamp(24px, calc(160cqi / var(--n, 9)), 60px); } }
     .sum dl { margin: 8px 0 0; }
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
     /* «−36.000» reads from its minus, and «1 من 5» from its first word: each its own way */

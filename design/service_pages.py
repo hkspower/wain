@@ -52,10 +52,11 @@ OWN = """
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
-    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--hint); }
+    .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }      /* it stays on the line it ends */
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     /* English hangs no dots under a line: set as far apart as Arabic, its headlines came to pieces */
     html[dir="ltr"] { --lh-head: 1.25; }
+    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 48px); }      /* two lines, and no word alone on a third */
     html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     .lead + .marks { margin-top: 16px; }
@@ -88,6 +89,7 @@ OWN = """
     @media (max-width: 640px) { .other a:first-child { --pic: 176px; --pad: 16px; --pen: 2.25px; grid-column: 1 / -1; } }
     @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other a { --pic: 172px; --pad: 20px; } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
+    html[dir="ltr"] .work .dom { margin: 0 var(--in) 0 0; }      /* its own end is the other side */
     /* a project alone: its picture beside its words */
     @media (min-width: 641px) {
       .work:only-child { grid-column: 1 / -1; grid-template: 1fr 1fr / 1fr 1fr auto; padding: 0; }
@@ -105,6 +107,7 @@ OWN = """
     .chat .in { align-self: flex-end; background: var(--grey); }
     .chat .out { align-self: flex-start; background: var(--black); color: var(--on-black); }
     .chat .done { color: var(--good); font-weight: 700; font-size: var(--t-small); }
+    @media print { .tile, .chat p { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 """
 
 
@@ -140,7 +143,8 @@ def ic(name, cls=""):
 
 def drawing(key):
     row = HOME[HOME.index(f'id="{TYPE[key]}"'):]
-    return re.search(r'<svg class="scene".*?</svg>', row, re.S)[0]
+    # the words beside it say the same, in the language the page is read in: read out, it was Arabic
+    return re.sub(r' role="img" aria-label="[^"]*"', ' aria-hidden="true"', re.search(r'<svg class="scene".*?</svg>', row, re.S)[0])
 
 
 def section(head, inner, sid="", cls="block"):
@@ -189,23 +193,23 @@ def body(p):
         </details>''' for q, a in p["faq"]["items"])
     tiles = "\n".join(f'''        <a class="card" href="/{quote(q["slug"])}/">{drawing(q["key"])}
           <span class="nm">{two(q["crumb"])}</span>{ic("chev", "chev go")}</a>''' for q in others)
-    channel = lambda href, icon, name, value: f'''      <a class="channel" href="{href}">{ic(icon)}<b>{two(name)}</b><span class="v">{value}</span></a>'''
+    channel = lambda href, icon, name, value: f'''      <a class="channel" href="{href}"{' target="_blank" rel="noopener"' if href.startswith("https") else ""}>{ic(icon)}<b>{two(name)}</b><span class="v">{value}</span></a>'''
     return f'''  <a class="skip" href="#main">{two(["تخطَّ إلى المحتوى", "Skip to content"])}</a>
   <header>
     <a class="brand" href="/">
       <img class="logo" src="/almuhallab-code.svg" width="256" height="72" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
     </a>
-    <nav class="site" aria-label="التنقل الرئيسي">
+    <nav class="site" aria-label="التنقل الرئيسي · Main">
       <a href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
       <a href="/#work">{two(["أعمالنا", "Work"])}</a>
-      <a href="/#process">{two(["كيف نعمل", "Process"])}</a>
+      <a href="#how">{two(["كيف نعمل", "Process"])}</a>
     </nav>
     <div class="bar-actions">
       <button class="btn lang" type="button" data-lang-swap>EN</button>
       <a class="btn primary" href="#contact">{two(["اطلب الآن", "Order now"])}</a>
       <details class="menu">
         <summary aria-label="القائمة · Menu">{ic("menu", "open")}{ic("close", "shut")}</summary>
-        <nav aria-label="أقسام الموقع">
+        <nav aria-label="أقسام الموقع · Sections">
           <a class="go" href="/">{two(["الرئيسية", "Home"])}</a>
           <a class="go" href="/#services" aria-current="true">{two(["خدماتنا", "Services"])}</a>
           <a class="go" href="/#work">{two(["أعمالنا", "Our businesses"])}</a>
@@ -295,12 +299,12 @@ def body(p):
 SCRIPT = """
   (function () {
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");
-    var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null;
+    var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null, named = document.title;
     try { saved = localStorage.getItem(key); } catch (e) {}
     /* the message that opens in WhatsApp is in the language the page is read in */
     var ways = document.querySelectorAll('a[href^="https://wa.me/"]');
     function speak(l) {
-      root.setAttribute("data-lang", l); root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr";
+      root.setAttribute("data-lang", l); root.lang = l; document.title = l === "ar" ? named : document.body.dataset.title; root.dir = l === "ar" ? "rtl" : "ltr";
       ways.forEach(function (a) { a.href = "https://wa.me/96565894110?text=" + encodeURIComponent(document.body.dataset[l]); });
       swaps.forEach(function (b) {
         var full = b.closest(".menu");
@@ -426,9 +430,14 @@ def page(p):
 {style}
 {own}
   </style>
+  <noscript><style>[data-lang-swap] {{ display: none; }}</style></noscript>
 {upgrade}
+<script>
+  /* the language chosen before, set before the page is read: on a slow line it came up in Arabic first */
+  try {{ if (localStorage.getItem("alm-lang") === "en") (function (r) {{ r.lang = "en"; r.dir = "ltr"; r.setAttribute("data-lang", "en"); }})(document.documentElement); }} catch (e) {{}}
+</script>
 </head>
-<body id="top" data-ar="{esc(p["ask"])}" data-en="{esc(p["ask_en"])}">
+<body id="top" data-ar="{esc(p["ask"])}" data-en="{esc(p["ask_en"])}" data-title="{esc(p["service"]["name"])} | Almuhallab Code">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     {sprite}
   </svg>

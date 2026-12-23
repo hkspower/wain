@@ -1,8 +1,8 @@
 # المهلب كود — Almuhallab Code
 
 > شركة برمجة وأنظمة في الكويت. A software company in Kuwait: web development,
-> mobile apps, custom software, AI solutions, UI/UX and identity design, and
-> cloud. The company also builds and runs النوخذة, its unified system.
+> mobile apps, custom software, AI solutions, UI/UX and logo design, cloud and
+> games. It also runs four businesses of its own, and النوخذة, its unified system.
 
 ## Contact — these are the only real channels
 - WhatsApp: +965 6589 4110
@@ -10,12 +10,23 @@
 - Email: hello@almuhallab-code.com
 
 ## Pages
-- [الرئيسية / Home](https://www.almuhallab-code.com/): services, delivered work, how we work, contact.
+- [الرئيسية / Home](https://www.almuhallab-code.com/): the seven services, the company's own businesses,
+  how we work, contact.
+- [تصميم مواقع / Websites](https://www.almuhallab-code.com/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/): no templates. Arabic and English.
+- [تطبيقات الجوال / Mobile apps](https://www.almuhallab-code.com/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/): iPhone and Android. Arabic and English.
+- [موظف ذكاء اصطناعي / AI employee](https://www.almuhallab-code.com/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/): answers a shop's customers. Arabic and English.
+- [تصميم شعار / Logo and identity](https://www.almuhallab-code.com/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D8%B4%D8%B9%D8%A7%D8%B1/): Arabic and English.
 - [النوخذة](https://www.almuhallab-code.com/nokhatha.html): the unified system the company built and runs.
   Free in full — one plan, every unit open, nothing to upgrade to.
 - [النظام الموحد](https://www.almuhallab-code.com/nizam.html): النوخذة's four units over one data core —
   المركز المالي, صافي (portfolios), XBRL (the Kuwaiti annual filing, aligned with
   the Ministry of Commerce and Industry's framework), and التوصيل (delivery).
+
+## The company's own businesses
+- سبورتا (Sporta), sporta.com.kw: a sportswear shop in Kuwait.
+- وين (Wain), wainkw.com: places in Kuwait, from food to beaches.
+- متسابقو الليل (Night Racers), nightracergame.com: a street-racing game in the browser.
+- Q Arena, playqarena.com: a group quiz game for phones.
 
 ## Facts worth stating plainly
 - النوخذة costs 0 KWD and works with no internet connection.

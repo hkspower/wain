@@ -12,12 +12,13 @@ inside it, entered at `/nokhatha` — not the front door.
 
 | File | Page |
 |------|------|
-| `index.html` | **Almuhallab Code** — the company site: what النوخذة is, services, work, how we work, contact |
+| `index.html` | **Almuhallab Code** — the company site: the seven services, the company's own four businesses, how we work, contact |
+| `تصميم-مواقع/`, `تطبيقات-الجوال/`, `موظف-ذكاء-اصطناعي/`, `تصميم-شعار/` | a page for each of four services, in Arabic and English (`design/service_pages.py`) |
 | `nokhatha.html` | **النوخذة portal** — landing, registration, login, dashboard, what it includes |
-| `nizam.html` | **النظام الموحد** — one page, four tabs: المركز المالي · صافي · XBRL · التوصيل |
+| `nizam.html` | **النظام الموحد** — one page, five tabs: المركز المالي · صافي · التوصيل · الميزانية · التواصل |
 | `safi.html`, `xbrl.html`, `delivery.html` | redirects to the matching tab (keeps old links working) |
 | `admin.html` | **Admin console** — customers, operations, finance, settings |
-| `404.html` | not-found page that returns visitors to the portal |
+| `404.html` | not-found page that leads to the company page |
 | `manifest.webmanifest`, `sw.js`, `icon.svg`, `logo.svg`, `favicon.svg` | PWA app manifest, offline service worker, ⚓ النوخذة icon, and the Almuhallab Code company mark (the `>_` prompt from the owner's logo) |
 | `SECURITY.md` | security measures and their limits |
 
@@ -35,20 +36,21 @@ Arabic-first (RTL) and presented as **one system**:
 
 The three service units used to be three separate pages with three separate
 data stores and nothing flowing between them — the revenue you typed into XBRL
-had no relationship to the orders you had actually delivered. They are now four
-tabs of `nizam.html` over **one shared data core**, so the numbers are derived
-rather than retyped:
+had no relationship to the orders you had actually delivered. They are now tabs of
+`nizam.html` over **one shared data core**, so the numbers are derived rather
+than retyped:
 
 | Source | Feeds |
 |--------|-------|
 | صافي — portfolio market value | XBRL **non-current assets** |
-| التوصيل — delivered orders | XBRL **revenue** |
+| التوصيل — the delivered orders of the filing's own year | XBRL **revenue** |
 
 The **المركز المالي** tab states that linkage on screen and shows the combined
 position (portfolio value, portfolio P/L, delivery revenue, orders in progress,
-total resources). In the XBRL tab, **⟳ احسب من النظام** pulls both figures in and
+total resources). In the XBRL tab, **املأ من سجلاتي** pulls both figures in and
 marks the fields as derived; editing a field clears the marker, so the
-derivation is a starting point and never a cage.
+derivation is a starting point and never a cage, and «تراجع» takes back those
+two lines alone.
 
 Storage keys are unchanged (`nokhatha-safi-v1`, `nokhatha-delivery-orders-v1`,
 `nokhatha-delivery-couriers-v1`, `nokhatha-xbrl-reports-v1`), so existing data
@@ -71,6 +73,9 @@ and the admin console keep working.
   shareholding companies, labour-support tax + KFAS for listed ones). A clean
   sheet generates an IFRS-tagged XBRL instance identified by the commercial
   registration number. Final submission goes through the Ministry's portal.
+  **Not yet tried there:** the file follows XBRL 2.1 and names the 2024 IFRS
+  taxonomy, but no validator could be run where it was written. Put one file
+  through the portal, or a validator, before a real filing depends on it.
 - **التوصيل — Delivery**: create orders with auto IDs (`ORD-0001`), advance
   them through جديد → قيد التحضير → في الطريق → تم التسليم (or cancel),
   manage couriers, filter by status, and track delivered revenue.
@@ -78,7 +83,7 @@ and the admin console keep working.
 ## Admin console
 
 `admin.html` is the operator view, behind its own PBKDF2 passphrase (separate
-from customer accounts, 30-minute sessions, 5-try lockout):
+from customer accounts, closed after 30 minutes without a press, 5-try lockout):
 
 - **Overview** — six KPIs and the charts: signups over eight weeks, the order
   pipeline, and portfolio profit/loss
@@ -87,7 +92,7 @@ from customer accounts, 30-minute sessions, 5-try lockout):
   refused at the portal login, so the action has real effect
 - **Operations** — every order with filters, plus per-courier performance
 - **Finance** — portfolio aggregate with charts, and the XBRL filing history
-- **Settings** — full JSON backup export and import, a
+- **Settings** — full JSON backup export and import (النوخذة's own backup too), a
   guarded wipe, passphrase change, and an audit log of every admin action
 
 Charts are inline SVG with a hover layer — no chart library, so the strict CSP
@@ -99,10 +104,12 @@ sign is shown by bar direction and a signed label as well as hue.
 
 The site is a full PWA: an app manifest, an ⚓ icon, home-screen shortcuts
 straight to صافي / XBRL / التوصيل, and a service worker that precaches every
-page so the whole system **works with no internet**. Pages load instantly from
-cache and refresh silently in the background. An **⬇ تثبيت التطبيق** button
-appears in the header when the browser offers installation, and a banner shows
-when you go offline.
+page so the whole system **works with no internet**. A page is asked of the
+network first, so what was just published is what is seen; if nothing answers
+for three seconds, or there is no connection, the copy on the device is shown.
+A **تثبيت التطبيق** button appears on the dashboard when the browser offers
+installation, and a banner shows when you go offline. The app's own pages are
+النوخذة's two (`"scope": "./n"`): a link to the company site opens outside it.
 
 On a phone: open the site → **Add to Home Screen**.
 
@@ -143,26 +150,26 @@ visitor's OS happens to have installed.
   asserted against the `noindex` tags actually in the files, and `<lastmod>`
   is each page's real last-commit date. Re-run it after adding a page;
   `--check` (which the suite runs) fails if the committed files are stale.
-- Canonical URLs, Open Graph and Twitter cards on all three public pages, so a
+- Canonical URLs, Open Graph and Twitter cards on all seven public pages, so a
   link pasted into واتساب — the company's main channel — renders a real card
   instead of a bare URL.
 - `og.png` (1200×630) is generated by `design/og_image.py` as a centre crop of
   `banner.png`, the owner's logo. Re-run it if that file is ever replaced.
-- JSON-LD: Organization, WebSite and the النوخذة SoftwareApplication at 0 KWD.
-  Only facts already stated on the page — no founding date, no head count, no
-  invented ratings.
+- JSON-LD: Organization and WebSite on the company page, and the النوخذة
+  SoftwareApplication at 0 KWD on its own page. Only facts stated on the page
+  each is on — no founding date, no head count, no invented ratings.
 
 ## Tests
 
 ```bash
-python3 design/test_suite.py     # 467 checks, exits non-zero on failure
+python3 design/test_suite.py     # exits non-zero on failure
 ```
 
 Covers the **pinned Almuhallab identity** (the owner's logo file byte for byte,
 the `>_` mark, the amber ink values, white surfaces, the black bar, and the real contact
 channels — these are final and the suite fails on any drift), the company/product
 split (the root is the company site and carries no
-account UI), token consistency and contrast in both themes, SAFI/XBRL/delivery
+account UI), token consistency and contrast, SAFI/XBRL/delivery
 arithmetic against hand-computed expectations, the cross-module derivation
 (portfolio value → non-current assets, delivered orders → revenue), XBRL well-formedness and fact
 values, authentication (hashing, lockout, suspension, session expiry), XSS and

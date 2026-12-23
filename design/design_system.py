@@ -399,8 +399,11 @@ def main() -> None:
             shutil.copy2(f, fonts / f.name)
         shutil.copy2(SITE / "fonts" / "LICENSE-Alexandria.txt", fonts / "LICENSE-Alexandria.txt")
         shutil.copy2(SITE / "almuhallab-code.svg", OUT / "almuhallab-code.svg")
-    elif not (fonts / "alexandria-arabic.woff2").exists():
-        stale.append("fonts/")
+    else:
+        # and nothing it did not write: a typeface the site had given up stayed here, whole
+        ours = set(files) | {"almuhallab-code.svg", "fonts/LICENSE-Alexandria.txt"} | {f"fonts/{f.name}" for f in (SITE / "fonts").glob("*.woff2")}
+        here = {f.relative_to(OUT).as_posix() for f in OUT.rglob("*") if f.is_file()}
+        stale += sorted(f"{f} (not ours)" for f in here - ours) + sorted(f"{f} (missing)" for f in ours - here - set(files))
 
     if check:
         if stale:

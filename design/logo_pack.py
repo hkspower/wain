@@ -116,7 +116,7 @@ def main():
             for name, svg, ground in (("on-black", marks["amber"], BLACK), ("on-white", marks["black"], WHITE),
                                       ("amber", marks["amber"], None), ("black", marks["black"], None), ("white", marks["white"], None)):
                 shoot(svg, OUT / "png" / f"mark-{px}-{name}.png", px, ground=ground)
-        shoot.pdf(drawn, OUT / "logo" / "almuhallab-logo.pdf", (w + 2 * m) / 4, (h + 2 * m) / 4)          # millimetres: 365 by 135
+        shoot.pdf(drawn, OUT / "logo" / "almuhallab-logo.pdf", (w + 2 * m) / 4, (h + 2 * m) / 4, "Almuhallab Code", BLACK)          # millimetres: 365 by 135
         tmp = OUT / "ico" / "_.png"
         ico([(px, shoot(tile, tmp, px, full=True)) for px in (16, 24, 32, 48, 64, 128, 256)], OUT / "ico" / "almuhallab.ico")
         tmp.unlink()
