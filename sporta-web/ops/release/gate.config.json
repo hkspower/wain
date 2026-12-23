@@ -187,6 +187,9 @@
       "seo",
       "assistant",
       "assistant-faq",
+      "assistant-mind",
+      "assistant-manners",
+      "assistant-fresh",
       "assistant-returns",
       "assistant-admin",
       "review",
@@ -353,6 +356,7 @@
       "ai-panel",
       "ai-layout-1211",
       "ai-page-mobile",
+      "assistant-sounds",
       "shop-padding",
       "product-card-center",
       "product-material",
@@ -2288,11 +2292,28 @@
       "name": "ai-page-mobile",
       "needs": "rig+browser",
       "parallelSafe": false,
-      "timeoutSec": 120,
-      "minOk": 40,
+      "timeoutSec": 180,
+      "minOk": 71,
       "parse": "auto",
       "measuredSec": 22,
       "quick": false,
+      "note": "minOk 71 since the full-screen chat (2026-12-23), as counted by the session that wrote it; not measured again when it was registered",
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
+      ]
+    },
+    {
+      "name": "assistant-sounds",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 82,
+      "parse": "auto",
+      "measuredSec": 66,
+      "quick": false,
+      "note": "Sporta AI sound effects and the mute button; 82 checks in about 66 s as counted by the session that wrote it, not measured again when it was registered",
       "triggers": [
         "@storefront-js",
         "@storefront-css",
@@ -3118,6 +3139,51 @@
         "@php-all",
         "@rig",
         "@storefront-js"
+      ]
+    },
+    {
+      "name": "assistant-mind",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 188,
+      "parse": "auto",
+      "measuredSec": 40,
+      "quick": false,
+      "note": "Sporta AI: brands, materials, needs and what a conversation remembers (assistant-know.php, assistant-mind.php); mutation-checked",
+      "triggers": [
+        "@php-all",
+        "@rig"
+      ]
+    },
+    {
+      "name": "assistant-manners",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 220,
+      "parse": "auto",
+      "measuredSec": 30,
+      "quick": false,
+      "note": "Sporta AI: how it behaves in a conversation (assistant-manners.php); mutation-checked",
+      "triggers": [
+        "@php-all",
+        "@rig"
+      ]
+    },
+    {
+      "name": "assistant-fresh",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 120,
+      "parse": "auto",
+      "measuredSec": 39,
+      "quick": false,
+      "note": "Sporta AI: 223 questions written blind on 2026-12-23, graded before and after the fixes (153 then 218 right, graded by the engine's author); the floor, the sentence each fix says, controls and 28 mutants",
+      "triggers": [
+        "@php-all",
+        "@rig"
       ]
     },
     {
