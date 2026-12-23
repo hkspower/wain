@@ -396,13 +396,16 @@ export default function Navbar() {
 function PromoBar({ bar, text }) {
   const tone = bar?.tone || 'brand'
   const start = bar?.alignment === 'start'
+  // Both wrappers are <b>, not <span>, on purpose. The live sporta-features.js (FIXES-1220C, fixTop) removes the second
+  // div, span or p that holds exactly the shop's own sentence, meant for a line the old build drew twice. With two nested
+  // spans it deleted the words and left an empty strip (live for an hour on 23 December).
   const inner = (
-    <span className={`tb-ann__in mx-auto flex h-full w-full max-w-page items-center gap-2 px-4 ${start ? 'justify-start' : 'justify-center'}`}>
+    <b className={`tb-ann__in font-bold mx-auto flex h-full w-full max-w-page items-center gap-2 px-4 ${start ? 'justify-start' : 'justify-center'}`}>
       {(bar ? bar.show_dot : true) && <span className="tb-ann__dot" aria-hidden="true" />}
-      <span className="tb-ann__text text-xs">{text}</span>
+      <b className="tb-ann__text font-bold text-xs">{text}</b>
       {/* A link says so: an arrow after the words, pointing the way the page reads. */}
       {bar?.href && <IconArrowRight size={16} className="tb-ann__go" />}
-    </span>
+    </b>
   )
   const className = `tb-ann tb-ann--${tone}`
   return bar?.href

@@ -249,6 +249,17 @@ export default function Checkout() {
       const item = items.find((i) => i.slug === token.slice('size_required_'.length))
       return `${t.checkout.err.sizeRequired}${item ? ` — ${item.name[lang]}` : ''}`
     }
+    // out_of_stock_<slug>_<size>_<left>: which piece, which size, and how many are left.
+    if (token.startsWith('out_of_stock_')) {
+      const rest = token.slice('out_of_stock_'.length)
+      const item = items.find((i) => rest.startsWith(`${i.slug}_`))
+      if (!item) return t.checkout.err.soldOut
+      const [, size, left] = rest.slice(item.slug.length).match(/^_(.*)_(\d+)$/) ?? []
+      const name = `${item.name[lang]}${size && size !== 'ONE' ? ` (${size})` : ''}`
+      return Number(left) > 0
+        ? t.checkout.err.stockLeft.replace('{item}', name).replace('{n}', Number(left).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en'))
+        : `${t.checkout.err.soldOut} — ${name}`
+    }
     if (token.startsWith('too_long_')) return t.checkout.err.tooLong
     return t.checkout.err[token] ?? t.checkout.err.failed
   }
