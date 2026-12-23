@@ -129,4 +129,25 @@ void main() {
       }
     }
   });
+
+  // Words follow the text size the phone is set to, so they can be read without glasses; past 1.35 times a price no longer fits
+  // its line, so the app stops there.
+  testWidgets(
+      'the words grow with the phone\u2019s text size, and stop at 1.35 times',
+      (t) async {
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    t.platformDispatcher.textScaleFactorTestValue = 1.2;
+    await open(t, FakeShop());
+    double ten() => MediaQuery.textScalerOf(
+            t.element(find.text('Delivery within 24 hours')))
+        .scale(10);
+    expect(ten(), closeTo(12, 0.01));
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    await t.pumpAndSettle();
+    expect(ten(), closeTo(13.5, 0.01));
+    t.platformDispatcher.textScaleFactorTestValue = 0.8;
+    await t.pumpAndSettle();
+    expect(ten(), closeTo(8, 0.01),
+        reason: 'smaller text is the shopper\u2019s choice too');
+  });
 }

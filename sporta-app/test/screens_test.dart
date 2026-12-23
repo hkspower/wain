@@ -311,6 +311,21 @@ void main() {
     expect(opened, ['https://wa.me/96555510000', 'tel:+96522220000', 'mailto:help@shop.test']);
   });
 
+  // The owner types a number the way people write one. Eight digits are a number of Kuwait and get its 965; what is not a number
+  // of Kuwait is not passed on to WhatsApp as it stands: the shop's own number is used.
+  for (final (typed, number) in [('5551 0000', '96555510000'), ('965-5551-0000', '96555510000'), ('5551', '96522091914'), ('+1 202 555 0100', '96522091914')]) {
+    testWidgets('the WhatsApp number the owner typed as "$typed" opens $number', (t) async {
+      final shop = FakeShop();
+      (shop.routes['content'] as Map)['contact'] = {'whatsapp': typed, 'phone': typed};
+      final opened = <String>[];
+      await open(t, shop, to: (u) async => opened.add(u));
+      await tab(t, 'More');
+      await tap(t, find.text('Ask us on WhatsApp'));
+      await tap(t, find.text('Call us'));
+      expect(opened, ['https://wa.me/$number', 'tel:+$number']);
+    });
+  }
+
   // ---------------------------------------------------------------- phones, languages, readers
 
   for (final (name, size, scale, lang) in [('a small phone, Arabic, large text', const Size(320, 568), 1.35, 'ar'), ('a large phone, English', const Size(430, 932), 1.0, 'en'), ('a small phone, English, large text', const Size(320, 568), 1.35, 'en')]) {

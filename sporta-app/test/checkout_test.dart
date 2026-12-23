@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,6 +125,22 @@ void main() {
     expect(find.byType(Checkout), findsNothing);
     expect(find.text('Your bag is empty'), findsOneWidget);
   });
+
+  // The owner's reports name where an order came from. The website sends the advertisement it was opened from; the app says "the app".
+  for (final (platform, word) in [(TargetPlatform.iOS, 'ios'), (TargetPlatform.android, 'android')]) {
+    testWidgets('an order says it came from the app, and from which kind of phone ($word)', (t) async {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        final shop = FakeShop();
+        await atCheckout(t, shop);
+        await fillDelivery(t);
+        await tap(t, place);
+        expect(shop.orders.single['attribution'], {'utm_source': 'sporta-app', 'utm_medium': word});
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
 
   testWidgets('the number is copied, and the order is followed from there', (t) async {
     final shop = FakeShop();

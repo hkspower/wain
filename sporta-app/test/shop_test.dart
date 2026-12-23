@@ -14,6 +14,8 @@ import 'package:sporta/src/order.dart';
 import 'package:sporta/src/orders.dart';
 import 'package:sporta/src/photo.dart';
 import 'package:sporta/src/shop.dart';
+import 'package:sporta/src/shop_words.dart';
+import 'package:sporta/src/strings.dart';
 
 import 'fake_shop.dart';
 
@@ -247,5 +249,18 @@ void main() {
     expect(normalisePhone('00965 55512345'), '96555512345');
     expect(normalisePhone('22091914'), isNull);
     expect(foldText('إلَى الـمتجَر'), 'الي المتجر');
+  });
+
+  test('Arabic counts in its own forms: one, two, three to ten, eleven and more, and the same again after a hundred', () {
+    const s = S.arabic;
+    expect([for (final n in [1, 2, 3, 10, 11, 20, 103, 111]) s.items(n)], ['قطعة واحدة', 'قطعتان', '٣ قطع', '١٠ قطع', '١١ قطعة', '٢٠ قطعة', '١٠٣ قطع', '١١١ قطعة']);
+    expect([for (final n in [0, 1, 2, 5, 32]) s.pieces(n)], ['لا توجد منتجات', 'منتج واحد', 'منتجان', '٥ منتجات', '٣٢ منتجًا']);
+    expect(s.returnsLine(1), contains('يوم واحد'));
+    expect(s.returnsLine(2), contains('يومين'));
+    expect(s.returnsLine(7), contains('٧ أيام'));
+    expect(s.returnsLine(14), contains('١٤ يومًا'));
+    // English has two forms, and says "one day" in words
+    expect([S.en.items(1), S.en.items(2), S.en.pieces(1), S.en.pieces(32), S.en.returnsLine(1), S.en.returnsLine(2)],
+        ['1 item', '2 items', '1 product', '32 products', 'Returns within one day of delivery', 'Returns within 2 days of delivery']);
   });
 }

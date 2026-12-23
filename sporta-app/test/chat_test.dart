@@ -50,6 +50,23 @@ void main() {
     expect(kept.values['lang'], 'en');
   });
 
+  testWidgets('a question that arrives from another screen is cut at 500 characters, like one typed in the box', (t) async {
+    // The chat's own box takes no more than 500 characters and the shop refuses a longer question. The search box has no limit, and
+    // what was searched for and not found is handed to the chat as it stands.
+    final shop = FakeShop();
+    await open(t, shop);
+    await t.tap(spoken('Shop'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).hitTestable(), 'spacesuit ' * 62);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ask Sporta AI').hitTestable());
+    await answered(t);
+    final sent = '${shop.asked.single['message']}';
+    expect(sent.length, 500);
+    expect(sent, startsWith('spacesuit spacesuit'));
+    expect(find.text('Delivery is within 24 hours.'), findsOneWidget, reason: 'and the shop answered it');
+  });
+
   testWidgets('a question gets an answer, and a thumbs down is sent with a person offered', (t) async {
     final shop = FakeShop();
     final opened = <String>[];

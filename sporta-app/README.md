@@ -116,7 +116,7 @@ The app only talks to an encrypted (https) shop. The one exception is a shop run
 ## Tests
 
     cd sporta-app
-    flutter test                 # 83 checks of the app: the shop's data, every screen, the chat, checkout, the look
+    flutter test                 # 92 checks of the app: the shop's data, every screen, the chat, checkout, the look
     flutter analyze              # only notes about material.dart being renamed in this Flutter version
     tool/build-ios-test.sh       # 77 checks of the build script, against stand-ins for Xcode and Flutter (runs anywhere)
     cd ../sporta-web && npm run test:app-files   # the phone projects' files: names, icons, privacy file, store texts
