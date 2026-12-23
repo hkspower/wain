@@ -73,8 +73,6 @@ class AdaptiveShell extends StatelessWidget {
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,
           onDestinationSelected: onSelect,
-          backgroundColor: Brand.bg,
-          indicatorColor: Brand.panel2,
           destinations: [
             for (final t in tabs)
               NavigationDestination(icon: Icon(t.icon), label: t.label),
@@ -92,9 +90,7 @@ class AdaptiveShell extends StatelessWidget {
           NavigationRail(
             selectedIndex: index,
             onDestinationSelected: onSelect,
-            backgroundColor: Brand.panel2,
             labelType: NavigationRailLabelType.all,
-            indicatorColor: Brand.bg,
             destinations: [
               for (final t in tabs)
                 NavigationRailDestination(

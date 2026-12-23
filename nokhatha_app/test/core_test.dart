@@ -265,6 +265,31 @@ void main() {
       expect(xml, contains('>1700.000</ifrs-full:ProfitLoss>'));
     });
 
+    test('the instance names its schema first, and a comment cannot end early', () {
+      final f = Filing(FilingInput(
+        entityName: 'المهلب -- كود',
+        commercialRegistration: '123456',
+        periodEnd: DateTime.utc(2026, 12, 31),
+      ));
+      final xml = f.toInstance();
+      expect(xml.indexOf('<link:schemaRef'), lessThan(xml.indexOf('<context')));
+      expect(xml.indexOf('<link:schemaRef'), greaterThan(0));
+      expect(RegExp(r'<!--(.*?)-->', dotAll: true).firstMatch(xml)!.group(1),
+          isNot(contains('--')));
+    });
+
+    test('every line that was typed is in the file, so its totals can be added up', () {
+      final xml = Filing(base()).toInstance();
+      double v(String tag) => double.parse(
+          RegExp('<ifrs-full:$tag [^>]*>([^<]+)<').firstMatch(xml)!.group(1)!);
+      expect(v('TradeAndOtherCurrentPayables') + v('ShorttermBorrowings'),
+          closeTo(v('CurrentLiabilities'), 1e-6));
+      expect(v('LongtermBorrowings') + v('NoncurrentProvisionsForEmployeeBenefits'),
+          closeTo(v('NoncurrentLiabilities'), 1e-6));
+      expect(v('GrossProfit') - v('AdministrativeExpense'),
+          closeTo(v('ProfitLoss'), 1e-6));
+    });
+
     test('a hostile entity name cannot break the document', () {
       final f = Filing(FilingInput(
         entityName: 'شركة <script>&"\'',

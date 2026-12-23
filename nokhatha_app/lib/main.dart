@@ -93,7 +93,7 @@ class _ShellState extends State<Shell> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const BoumMark(height: 28),
+            const AnchorMark(),
             const SizedBox(height: Brand.s4),
             Text(_tabs[tab].label,
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
@@ -103,14 +103,10 @@ class _ShellState extends State<Shell> {
         action: switch (tab) {
           1 => FloatingActionButton.extended(
               onPressed: () => showAddHolding(context, store),
-              backgroundColor: Brand.tintStrong,
-              foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text('إضافة سهم')),
           3 => FloatingActionButton.extended(
               onPressed: () => showAddOrder(context, store),
-              backgroundColor: Brand.tintStrong,
-              foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text('طلب جديد')),
           _ => null,
@@ -203,7 +199,7 @@ class PositionView extends StatelessWidget {
         Panel(title: 'المركز المالي الموحد', children: [
           StatRow('قيمة المحفظة (د.ك)', formatKwd(p.portfolio.marketValueFils)),
           StatRow('ربح/خسارة المحفظة (د.ك)', formatKwd(profit, signed: profit > 0),
-              tone: profit < 0 ? Brand.danger : Brand.good),
+              tone: Brand.sign(profit)),
           StatRow('إيراد التوصيل (د.ك)', formatKwd(p.delivery.revenueFils)),
           StatRow('الطلبات قيد التنفيذ', '${p.delivery.inProgress}'),
           const Divider(height: Brand.s24),
@@ -241,7 +237,7 @@ class SafiView extends StatelessWidget {
           StatRow('القيمة السوقية (د.ك)', formatKwd(t.marketValueFils)),
           StatRow('ربح/خسارة (د.ك)', formatKwd(t.profitFils, signed: t.profitFils > 0),
               strong: true,
-              tone: t.profitFils < 0 ? Brand.danger : Brand.good),
+              tone: Brand.sign(t.profitFils)),
         ]),
         for (final h in store.holdings)
           Card(
@@ -249,6 +245,7 @@ class SafiView extends StatelessWidget {
             child: ListTile(
               title: Text(h.ticker,
                   textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.right, // over the name it belongs to
                   style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${h.name} · ${h.quantity} سهم',
                   style: const TextStyle(color: Brand.muted)),
@@ -260,7 +257,7 @@ class SafiView extends StatelessWidget {
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: h.profitFils < 0 ? Brand.danger : Brand.good),
+                      color: Brand.sign(h.profitFils)),
                 ),
                 IconButton(
                   tooltip: 'حذف ${h.ticker}',
@@ -302,7 +299,6 @@ class XbrlView extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: Brand.tintStrong),
                   onPressed: () => showFilingForm(context, store),
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('بيانات الميزانية'),
@@ -345,7 +341,7 @@ class XbrlView extends StatelessWidget {
             const Divider(height: Brand.s24),
             StatRow('صافي الربح', formatKwd(f.netIncome),
                 strong: true,
-                tone: f.netIncome < 0 ? Brand.danger : Brand.good),
+                tone: Brand.sign(f.netIncome)),
           ],
         ),
         Panel(
@@ -366,8 +362,8 @@ class XbrlView extends StatelessWidget {
                       size: 18,
                       color: switch (finding.level) {
                         FindingLevel.error => Brand.danger,
-                        FindingLevel.warning => Brand.sandVivid,
-                        FindingLevel.suggestion => Brand.tint,
+                        FindingLevel.warning => Brand.text,
+                        FindingLevel.suggestion => Brand.muted,
                       },
                     ),
                     const SizedBox(width: Brand.s8),
@@ -445,6 +441,7 @@ class DeliveryView extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: Brand.s12),
             child: ListTile(
               title: Text(o.id, textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.right,
                   style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${o.customer} · ${o.status.arabic}',
                   style: const TextStyle(color: Brand.muted)),

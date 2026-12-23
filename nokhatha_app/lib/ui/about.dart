@@ -33,14 +33,14 @@ Future<void> showAboutNokhatha(BuildContext context) => showDialog<void>(
           backgroundColor: Brand.bg,
           title: Row(
             children: [
-              // the mark on its brown tile, as it sits on every other surface
+              // the mark on black, as it is on the app's own icon
               Container(
                 padding: const EdgeInsets.all(Brand.s8),
                 decoration: BoxDecoration(
-                  color: Brand.tintStrong,
+                  color: Brand.black,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const BoumMark(height: 22),
+                child: const AnchorMark(),
               ),
               const SizedBox(width: Brand.s12),
               const Expanded(

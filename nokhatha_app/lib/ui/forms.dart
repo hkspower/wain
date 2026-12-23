@@ -44,7 +44,7 @@ class MoneyField extends StatelessWidget {
           LengthLimitingTextInputFormatter(18),
         ],
         decoration: InputDecoration(
-            labelText: label, border: const OutlineInputBorder()),
+            labelText: label),
         validator: (v) {
           final fils = parseKwdToFils(v ?? '');
           if (fils == null) return 'أدخل مبلغاً صحيحاً (مثال 12.500)';
@@ -89,7 +89,7 @@ Future<void> showAddHolding(BuildContext context, Store store) async {
                 LengthLimitingTextInputFormatter(12),
               ],
               decoration: const InputDecoration(
-                  labelText: 'الرمز', border: OutlineInputBorder()),
+                  labelText: 'الرمز'),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'الرمز مطلوب' : null,
             ),
@@ -97,7 +97,7 @@ Future<void> showAddHolding(BuildContext context, Store store) async {
             TextFormField(
               controller: name,
               decoration: const InputDecoration(
-                  labelText: 'اسم الشركة', border: OutlineInputBorder()),
+                  labelText: 'اسم الشركة'),
             ),
             const SizedBox(height: Brand.s12),
             TextFormField(
@@ -109,7 +109,7 @@ Future<void> showAddHolding(BuildContext context, Store store) async {
                 LengthLimitingTextInputFormatter(12),
               ],
               decoration: const InputDecoration(
-                  labelText: 'الكمية', border: OutlineInputBorder()),
+                  labelText: 'الكمية'),
               validator: (v) {
                 final n = parseKwdToFils(v ?? '');
                 if (n == null || n <= 0) return 'أدخل كمية أكبر من صفر';
@@ -123,7 +123,6 @@ Future<void> showAddHolding(BuildContext context, Store store) async {
             const SizedBox(height: Brand.s20),
             FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: Brand.tintStrong,
                   padding: const EdgeInsets.symmetric(vertical: Brand.s16)),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
@@ -175,7 +174,7 @@ Future<void> showAddOrder(BuildContext context, Store store) async {
               controller: customer,
               autofocus: true,
               decoration: const InputDecoration(
-                  labelText: 'اسم العميل', border: OutlineInputBorder()),
+                  labelText: 'اسم العميل'),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'الاسم مطلوب' : null,
             ),
@@ -185,7 +184,7 @@ Future<void> showAddOrder(BuildContext context, Store store) async {
               textDirection: TextDirection.ltr,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
-                  labelText: 'الهاتف', border: OutlineInputBorder()),
+                  labelText: 'الهاتف'),
               validator: (v) => (v == null || v.trim().length < 6)
                   ? 'رقم الهاتف قصير'
                   : null,
@@ -195,7 +194,6 @@ Future<void> showAddOrder(BuildContext context, Store store) async {
             const SizedBox(height: Brand.s20),
             FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: Brand.tintStrong,
                   padding: const EdgeInsets.symmetric(vertical: Brand.s16)),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
@@ -263,8 +261,7 @@ Future<void> showFilingForm(BuildContext context, Store store) async {
                 TextFormField(
                   controller: entity,
                   decoration: const InputDecoration(
-                      labelText: 'اسم الشركة كما في السجل',
-                      border: OutlineInputBorder()),
+                      labelText: 'اسم الشركة كما في السجل'),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'الاسم مطلوب' : null,
                 ),
@@ -274,8 +271,7 @@ Future<void> showFilingForm(BuildContext context, Store store) async {
                   textDirection: TextDirection.ltr,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
-                      labelText: 'رقم السجل التجاري',
-                      border: OutlineInputBorder()),
+                      labelText: 'رقم السجل التجاري'),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'رقم السجل مطلوب' : null,
                 ),
@@ -285,7 +281,6 @@ Future<void> showFilingForm(BuildContext context, Store store) async {
                 InputDecorator(
                   decoration: InputDecoration(
                     labelText: 'نهاية السنة المالية',
-                    border: const OutlineInputBorder(),
                     errorText: end == null ? 'التاريخ مطلوب للإيداع' : null,
                   ),
                   child: Row(children: [
@@ -318,9 +313,9 @@ Future<void> showFilingForm(BuildContext context, Store store) async {
                 const SizedBox(height: Brand.s12),
                 DropdownButtonFormField<EntityKind>(
                   initialValue: kind,
+                  isExpanded: true, // the longest name ran past a narrow window
                   decoration: const InputDecoration(
-                      labelText: 'الكيان القانوني',
-                      border: OutlineInputBorder()),
+                      labelText: 'الكيان القانوني'),
                   items: const [
                     DropdownMenuItem(
                         value: EntityKind.wll,
@@ -395,7 +390,8 @@ Future<bool> confirmDestructive(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('تراجع')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Brand.danger),
+          style: FilledButton.styleFrom(
+              backgroundColor: Brand.danger, foregroundColor: Colors.white),
           onPressed: () => Navigator.pop(ctx, true),
           child: const Text('تأكيد'),
         ),

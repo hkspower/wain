@@ -569,6 +569,16 @@ def seo_checks():
               "do not invent" in lt.lower())
         check(S, "llms.txt states النوخذة is free", "0 KWD" in lt)
 
+    # البحار answers for the company from a file nobody opens when the page changes: for
+    # four months it knew of no logo service, no business of ours and no duration
+    told = json.loads((ROOT.parent / "design" / "voice-agent" / "elevenlabs-agent.json").read_text())
+    told = told["conversation_config"]["agent"]["prompt"]["prompt"]
+    facts = (re.findall(r'<h3>([^<]+)</h3><small dir="ltr">', pages["index.html"])
+             + re.findall(r'<span class="dom" dir="ltr">([^<]+)<', pages["index.html"])
+             + re.findall(r"<dd>(من \d+ إلى \d+ [^<]+)</dd>", pages["index.html"]))
+    check(S, "البحار is told what the page says: seven services, four businesses, three durations",
+          len(facts) == 14 and all(f in told for f in facts), str([f for f in facts if f not in told] or len(facts)))
+
     # <lastmod> must be a real date, not one typed once and left to ossify
     for lm in re.findall(r"<lastmod>([^<]+)</lastmod>", sx):
         check(S, f"sitemap lastmod {lm} is a valid ISO date",

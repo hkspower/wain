@@ -10,14 +10,16 @@ this repository are the property of **المهلب كود — Almuhallab Code**,
 
 ## ما لا يجوز دون إذن كتابي · What needs written permission
 
-No part of this work — source, design, the boum mark, the wordmark, the
-generated brand assets, or the compiled applications — may be copied,
+No part of this work — source, design, the ALMUHALLAB CODE logo, the `>_`
+mark, the anchor of النوخذة, the drawn icons, the generated brand assets, or the
+compiled applications — may be copied,
 redistributed, sold, sublicensed, reverse-engineered, or used to produce a
 derivative work, in whole or in part, without the prior written permission of
 Almuhallab Code.
 
-لا يجوز نسخ أي جزء من هذا العمل — الشيفرة أو التصميم أو رمز البوم أو الاسم
-المرسوم أو الأصول المولّدة أو التطبيقات المُصرَّفة — ولا إعادة توزيعه أو بيعه أو
+لا يجوز نسخ أي جزء من هذا العمل — الشيفرة أو التصميم أو شعار المهلب كود أو
+علامة `>_` أو مرساة النوخذة أو الأيقونات المرسومة أو الأصول المولّدة أو
+التطبيقات المُصرَّفة — ولا إعادة توزيعه أو بيعه أو
 ترخيصه من الباطن أو عكس هندسته أو اشتقاق عمل منه، كلياً أو جزئياً، دون إذن
 كتابي مسبق من المهلب كود.
 
@@ -33,7 +35,7 @@ govern those components, not this work:
 
 | Component | Where | Licence |
 |---|---|---|
-| **Alexandria** (the typeface, Arabic and Latin) | the website only, in `almuhallab/fonts/` — the desktop app bundles no font and uses the platform's own Arabic face | SIL Open Font License 1.1 — the full text sits beside the files in `almuhallab/fonts/LICENSE-Alexandria.txt` and must stay with any copy of them |
+| **Alexandria** (the typeface, Arabic and Latin) | the website, in `almuhallab/fonts/`, and the desktop app, in `nokhatha_app/fonts/` | SIL Open Font License 1.1 — the full text sits beside the files in both, as `LICENSE-Alexandria.txt`, and must stay with any copy of them |
 | **Flutter** and the Dart SDK | the desktop app's toolchain | BSD 3-Clause, © Google LLC |
 | **Inno Setup** | builds the Windows installer | Inno Setup License, © Jordan Russell |
 

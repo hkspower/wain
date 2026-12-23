@@ -241,9 +241,12 @@ class Filing {
         expensesFils: input.expensesFils,
       );
 
-  /// An IFRS-tagged XBRL instance. Amounts are stated in whole KWD as the
-  /// framework expects, and every string is XML-escaped — an entity name with
-  /// an ampersand in it must not be able to break the document.
+  /// An IFRS-tagged XBRL instance, tag for tag the one the web build writes.
+  /// The standard wants the taxonomy named before anything else: a file without
+  /// its schemaRef is not an XBRL document, however well its XML is formed.
+  /// Every line that was typed is in it, so the totals can be added up again,
+  /// and every string is XML-escaped: an ampersand in a company's name must not
+  /// be able to break the document.
   String toInstance() {
     String esc(String s) => s
         .replaceAll('&', '&amp;')
@@ -257,6 +260,9 @@ class Filing {
     String kwd(int fils) => (fils / filsPerKwd).toStringAsFixed(3);
 
     final cr = esc(input.commercialRegistration);
+    // Two hyphens together end a comment, and a company named with them made a
+    // file nothing could open.
+    final name = esc(input.entityName).replaceAll(RegExp('--+'), '—');
     final start = d(periodStart);
     final end = d(input.periodEnd);
 
@@ -269,7 +275,10 @@ class Filing {
 <xbrl xmlns="http://www.xbrl.org/2003/instance"
       xmlns:ifrs-full="https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full"
       xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+      xmlns:link="http://www.xbrl.org/2003/linkbase"
+      xmlns:xlink="http://www.w3.org/1999/xlink"
       xmlns:xbrli="http://www.xbrl.org/2003/instance">
+  <link:schemaRef xlink:type="simple" xlink:href="https://xbrl.ifrs.org/taxonomy/2024-03-27/full_ifrs/full_ifrs-cor_2024-03-27.xsd"/>
   <context id="AsOf">
     <entity><identifier scheme="http://www.moci.gov.kw">$cr</identifier></entity>
     <period><instant>$end</instant></period>
@@ -279,26 +288,31 @@ class Filing {
     <period><startDate>$start</startDate><endDate>$end</endDate></period>
   </context>
   <unit id="KWD"><measure>iso4217:KWD</measure></unit>
-  <!-- ${esc(input.entityName)} -->
+  <!-- $name -->
 ${fact('CashAndCashEquivalents', 'AsOf', input.cashFils)}
 ${fact('TradeAndOtherCurrentReceivables', 'AsOf', input.receivablesFils)}
 ${fact('Inventories', 'AsOf', input.inventoryFils)}
 ${fact('CurrentAssets', 'AsOf', currentAssets)}
 ${fact('PropertyPlantAndEquipment', 'AsOf', input.ppeFils)}
-${fact('NoncurrentFinancialAssets', 'AsOf', input.investmentsFils)}
+${fact('OtherNoncurrentFinancialAssets', 'AsOf', input.investmentsFils)}
 ${fact('NoncurrentAssets', 'AsOf', nonCurrentAssets)}
 ${fact('Assets', 'AsOf', totalAssets)}
+${fact('TradeAndOtherCurrentPayables', 'AsOf', input.payablesFils)}
+${fact('ShorttermBorrowings', 'AsOf', input.shortBorrowingsFils)}
 ${fact('CurrentLiabilities', 'AsOf', currentLiabilities)}
+${fact('LongtermBorrowings', 'AsOf', input.longBorrowingsFils)}
+${fact('NoncurrentProvisionsForEmployeeBenefits', 'AsOf', input.endOfServiceFils)}
 ${fact('NoncurrentLiabilities', 'AsOf', nonCurrentLiabilities)}
 ${fact('Liabilities', 'AsOf', totalLiabilities)}
 ${fact('IssuedCapital', 'AsOf', input.capitalFils)}
-${fact('StatutoryReserve', 'AsOf', input.statutoryReserveFils)}
+${fact('OtherReserves', 'AsOf', input.statutoryReserveFils)}
 ${fact('RetainedEarnings', 'AsOf', retainedEarnings)}
 ${fact('Equity', 'AsOf', equity)}
 ${fact('EquityAndLiabilities', 'AsOf', totalLiabilities + equity)}
 ${fact('Revenue', 'Duration', input.revenueFils)}
 ${fact('CostOfSales', 'Duration', input.costOfSalesFils)}
 ${fact('GrossProfit', 'Duration', grossProfit)}
+${fact('AdministrativeExpense', 'Duration', input.expensesFils)}
 ${fact('ProfitLoss', 'Duration', netIncome)}
 </xbrl>
 ''';

@@ -82,10 +82,14 @@ void main() {
     }
   });
 
-  testWidgets('the masthead flies the boum, not an emoji or a letter',
+  testWidgets('the masthead carries the anchor of the app\'s own icon, on black',
       (tester) async {
     await signIn(tester);
-    expect(find.byType(BoumMark), findsWidgets);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byType(AnchorMark)),
+        findsOneWidget);
+    expect(tester.widget<Material>(find.descendant(
+        of: find.byType(AppBar), matching: find.byType(Material)).first).color,
+        Brand.black);
   });
 
   testWidgets('the linkage is stated on screen, not merely implied',

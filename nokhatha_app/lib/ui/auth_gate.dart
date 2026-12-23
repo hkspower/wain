@@ -95,7 +95,16 @@ class _AuthGateState extends State<AuthGate> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: BoumMark(height: 56, color: Brand.tintStrong)),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(Brand.s16),
+                      decoration: BoxDecoration(
+                        color: Brand.black,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const AnchorMark(size: 48),
+                    ),
+                  ),
                   const SizedBox(height: Brand.s16),
                   const Center(
                     child: Text('النوخذة',
@@ -112,15 +121,14 @@ class _AuthGateState extends State<AuthGate> {
                       child: TextField(
                         controller: name,
                         decoration: const InputDecoration(
-                            labelText: 'الاسم', border: OutlineInputBorder()),
+                            labelText: 'الاسم'),
                         textInputAction: TextInputAction.next,
                       ),
                     ),
                   TextField(
                     controller: email,
                     decoration: const InputDecoration(
-                        labelText: 'البريد الإلكتروني',
-                        border: OutlineInputBorder()),
+                        labelText: 'البريد الإلكتروني'),
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     textDirection: TextDirection.ltr,
@@ -131,8 +139,7 @@ class _AuthGateState extends State<AuthGate> {
                     controller: password,
                     obscureText: true,
                     decoration: const InputDecoration(
-                        labelText: 'كلمة المرور (8 أحرف فأكثر)',
-                        border: OutlineInputBorder()),
+                        labelText: 'كلمة المرور (8 أحرف فأكثر)'),
                     textDirection: TextDirection.ltr,
                     onSubmitted: (_) => busy ? null : _submit(),
                   ),
@@ -145,14 +152,13 @@ class _AuthGateState extends State<AuthGate> {
                   FilledButton(
                     onPressed: busy ? null : _submit,
                     style: FilledButton.styleFrom(
-                      backgroundColor: Brand.tintStrong,
                       padding: const EdgeInsets.symmetric(vertical: Brand.s16),
                     ),
                     child: busy
                         ? const SizedBox(
                             height: 18, width: 18,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
+                                strokeWidth: 2, color: Brand.text))
                         : Text(registering ? 'إنشاء الحساب' : 'تسجيل الدخول'),
                   ),
                   const SizedBox(height: Brand.s8),

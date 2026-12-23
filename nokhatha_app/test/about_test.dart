@@ -73,6 +73,8 @@ void main() {
     expect(licence, contains('جميع الحقوق محفوظة'));
     // the OFL text must travel with the font files it covers
     expect(licence, contains('LICENSE-Alexandria.txt'));
-    expect(File('../almuhallab/fonts/LICENSE-Alexandria.txt').existsSync(), isTrue);
+    for (final where in ['../almuhallab/fonts', 'fonts']) {
+      expect(File('$where/LICENSE-Alexandria.txt').existsSync(), isTrue, reason: where);
+    }
   });
 }

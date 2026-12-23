@@ -1,42 +1,65 @@
 /// The Almuhallab identity, carried into Flutter unchanged.
 ///
-/// The colours are the same tokens the web build solves numerically against
-/// WCAG targets — they are not re-picked here. Brown is ink and the one bar
-/// surface; everything below it is white. There is no dark theme, on any
+/// The colours are the web build's own tokens, solved there against WCAG
+/// targets; they are not picked again here. Black is the bar. Amber is what is
+/// pressed: solid, with black on it, and never a word or a line on white,
+/// where it is 1.9:1. Everything else is white. There is no dark theme, on any
 /// device, by decision.
 library;
 
 import 'package:flutter/material.dart';
 
 class Brand {
-  static const tint = Color(0xFF7A4418);
-  static const tintStrong = Color(0xFF6F3F1C); // the masthead bar
-  static const sandVivid = Color(0xFFE3A556);
-  static const text = Color(0xFF1B2430);
-  static const muted = Color(0xFF586981);
+  static const black = Color(0xFF000000); // the masthead bar
+  static const amber = Color(0xFFF2B24A);
+  static const text = Color(0xFF111317);
+  static const muted = Color(0xFF45494F);
   static const bg = Color(0xFFFFFFFF);
-  static const panel2 = Color(0xFFF1F4F8);
-  static const border = Color(0xFFD0D7E1);
+  static const grey = Color(0xFFF4F5F7);
+  static const border = Color(0xFFDFE2E6);
+  static const field = Color(0xFF80858C); // round what is filled in
   static const good = Color(0xFF02783D);
   static const danger = Color(0xFFCE1925);
+
+  /// Zero is neither a gain nor a loss, and takes no colour.
+  static Color? sign(int fils) =>
+      fils == 0 ? null : (fils < 0 ? danger : good);
 
   /// The spacing scale. One scale across the whole product — the web build
   /// carried 27 distinct values before this was imposed.
   static const s4 = 4.0, s8 = 8.0, s12 = 12.0, s16 = 16.0;
   static const s20 = 20.0, s24 = 24.0, s32 = 32.0;
 
+  /// What is pressed is a pill, what is filled in is a field, and what belongs
+  /// together stands in a card: the three shapes of the web build.
   static ThemeData theme() {
-    final base = ThemeData.light(useMaterial3: true);
-    return base.copyWith(
+    const words = TextStyle(
+        fontFamily: 'Alexandria',
+        fontFamilyFallback: ['Alexandria Latin'],
+        fontSize: 14,
+        fontWeight: FontWeight.w700);
+    return ThemeData(
+      useMaterial3: true,
+      fontFamily: words.fontFamily,
+      fontFamilyFallback: words.fontFamilyFallback,
       scaffoldBackgroundColor: bg,
-      colorScheme: base.colorScheme.copyWith(
-        primary: tintStrong,
-        secondary: sandVivid,
+      // Every role is named: Material fills the ones left out with its own
+      // violet, and a dialog opened on a lilac ground.
+      colorScheme: const ColorScheme.light(
+        primary: text,
+        onPrimary: bg,
+        secondary: amber,
+        onSecondary: black,
         surface: bg,
+        onSurface: text,
+        onSurfaceVariant: muted,
+        outline: field,
+        outlineVariant: border,
         error: danger,
+        onError: bg,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: tintStrong,
+        backgroundColor: black,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
@@ -46,108 +69,99 @@ class Brand {
         elevation: 0,
         shape: RoundedRectangleBorder(
           side: const BorderSide(color: border),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(24),
         ),
       ),
-      textTheme: base.textTheme.apply(bodyColor: text, displayColor: text),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: amber,
+          foregroundColor: black,
+          textStyle: words,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: field, width: 1.5),
+          textStyle: words,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(textStyle: words)),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: amber,
+        foregroundColor: black,
+        elevation: 0,
+        highlightElevation: 0,
+        shape: StadiumBorder(),
+        extendedTextStyle: words,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: _field(field, 1.5),
+        enabledBorder: _field(field, 1.5),
+        focusedBorder: _field(text, 2),
+        errorBorder: _field(danger, 1.5),
+        focusedErrorBorder: _field(danger, 2),
+      ),
+      navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: bg, indicatorColor: amber),
+      navigationRailTheme: const NavigationRailThemeData(
+          backgroundColor: grey, indicatorColor: amber),
     );
   }
+
+  static OutlineInputBorder _field(Color c, double w) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: c, width: w));
 }
 
-/// The boum, drawn natively. Same geometry as the wide `#i-boum` symbol on a
-/// 48×24 grid, so the app and the site carry one mark rather than two.
-///
-/// The yards are raked, never square across a mast — square ones read as a
-/// cross, which this mark must never do.
-class BoumMark extends StatelessWidget {
-  const BoumMark({super.key, this.height = 44, this.color = Colors.white});
+/// The ⚓ of النوخذة, drawn natively from the one shape in `design/icons.py`, on
+/// its 24 grid, so the app, its icon and the web build carry one mark.
+class AnchorMark extends StatelessWidget {
+  const AnchorMark({super.key, this.size = 28, this.color = Brand.amber});
 
-  final double height;
+  final double size;
   final Color color;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: height,
-        width: height * 2, // the mark is 2:1; a square would squash her
-        child: CustomPaint(painter: _BoumPainter(color)),
-      );
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _AnchorPainter(color));
 }
 
-class _BoumPainter extends CustomPainter {
-  _BoumPainter(this.color);
+class _AnchorPainter extends CustomPainter {
+  _AnchorPainter(this.color);
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final k = size.width / 48.0; // the drawing's own grid
-    Offset p(double x, double y) => Offset(x * k, y * k);
-
-    final fill = Paint()..color = color..style = PaintingStyle.fill;
-    Paint stroke(double w) => Paint()
+    canvas.scale(size.width / 24);
+    Paint line(double w) => Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * k
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    // Drawn from almuhallab/logo.svg on the same 48x24 grid — the boum under
-    // sail: a double-ended hull with a tall raked stem, the tall mainmast
-    // FORWARD and the short mizzen aft, and two filled lateen sails. The sail
-    // is what says "Arab" and "under way"; the previous bare-poled drawing
-    // read as a laid-up hull. Two stroke steps only: masts 1.0, the rest 0.6.
-
-    // The water she sails in — drawn first, so the hull cuts it.
-    canvas.drawPath(
-      Path()..moveTo(5.5 * k, 18.95 * k)
-        ..cubicTo(15 * k, 19.5 * k, 32 * k, 19.5 * k, 43.4 * k, 18.85 * k),
-      stroke(0.6),
-    );
-
-    // Hull: sternpost, sheer, and the stem — one continuous silhouette.
+    const bend = Radius.circular(8.3);
+    canvas.drawCircle(const Offset(12, 4.8), 2.3, line(1.75)); // the ring
     canvas.drawPath(
       Path()
-        ..moveTo(4.6 * k, 12.6 * k)
-        ..cubicTo(6.3 * k, 13.9 * k, 8 * k, 14.8 * k, 9.8 * k, 15.15 * k)
-        ..cubicTo(15 * k, 16.4 * k, 23 * k, 16.5 * k, 30.4 * k, 15.55 * k)
-        ..cubicTo(34.6 * k, 15 * k, 37.7 * k, 14.2 * k, 40.3 * k, 13.2 * k)
-        ..lineTo(43.35 * k, 6.85 * k)
-        ..lineTo(44.35 * k, 7.3 * k)
-        ..lineTo(41.4 * k, 14.4 * k)
-        ..cubicTo(38.4 * k, 18.2 * k, 33 * k, 20 * k, 25.8 * k, 20.35 * k)
-        ..cubicTo(18.4 * k, 20.75 * k, 11 * k, 19.4 * k, 7.7 * k, 16.7 * k)
-        ..close(),
-      fill,
+        ..moveTo(12, 7.1) // the shank
+        ..lineTo(12, 21)
+        ..moveTo(7.4, 11) // the stock
+        ..lineTo(16.6, 11)
+        ..moveTo(3.9, 13.6) // the arms
+        ..arcToPoint(const Offset(12, 21), radius: bend, clockwise: false)
+        ..arcToPoint(const Offset(20.1, 13.6), radius: bend, clockwise: false),
+      line(1.75),
     );
-
-    // Rubbing strake, under the sheer
-    canvas.drawPath(
-      Path()..moveTo(9.6 * k, 16.05 * k)
-        ..cubicTo(15 * k, 17.3 * k, 23 * k, 17.4 * k, 30.3 * k, 16.45 * k)
-        ..cubicTo(34.5 * k, 15.9 * k, 37.5 * k, 15.1 * k, 39.6 * k, 14.2 * k),
-      stroke(0.6),
-    );
-
-    // Masts — butt-capped, ending at their sail's luff so no peg pokes out.
-    final mast = stroke(1.0)..strokeCap = StrokeCap.butt;
-    canvas.drawLine(p(13, 16), p(14.1, 9.23), mast);      // mizzen, aft
-    canvas.drawLine(p(26.8, 16.4), p(28.63, 7.79), mast); // mainmast, forward
-
-    // Lateen yards: peak high aft, tack low forward.
-    canvas.drawLine(p(7.6, 5.2), p(18.4, 11.9), stroke(0.6));
-    canvas.drawLine(p(20.5, 2.2), p(35.6, 12.6), stroke(0.6));
-
-    // The sails themselves
-    canvas.drawPath(
-      Path()..moveTo(7.6 * k, 5.2 * k)..lineTo(18.4 * k, 11.9 * k)
-        ..lineTo(9.2 * k, 13.4 * k)..close(),
-      fill,
-    );
-    canvas.drawPath(
-      Path()..moveTo(20.5 * k, 2.2 * k)..lineTo(35.6 * k, 12.6 * k)
-        ..lineTo(23.6 * k, 14.4 * k)..close(),
-      fill,
-    );
+    // the flukes: filled, with a thin line round them for the round corners
+    final flukes = Path()
+      ..addPolygon(const [Offset(3.7, 11.2), Offset(2.2, 14.7), Offset(5.8, 14.4)], true)
+      ..addPolygon(const [Offset(20.3, 11.2), Offset(21.8, 14.7), Offset(18.2, 14.4)], true);
+    canvas.drawPath(flukes, Paint()..color = color);
+    canvas.drawPath(flukes, line(1.2));
   }
 
   @override
-  bool shouldRepaint(_BoumPainter old) => old.color != color;
+  bool shouldRepaint(_AnchorPainter old) => old.color != color;
 }
