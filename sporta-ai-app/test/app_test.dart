@@ -31,17 +31,25 @@ Future<void> _alone(WidgetTester t) async {
   // The chat is the whole app: one box to write in, and none of the shop's tabs.
   expect(find.byType(TextField), findsOneWidget);
   for (final tab in _tabs) {
-    expect(find.text(tab), findsNothing, reason: 'a tab of the Sporta app is on the screen: $tab');
+    expect(find.text(tab), findsNothing,
+        reason: 'a tab of the Sporta app is on the screen: $tab');
   }
   // The S of the welcome is a picture of the sporta package, and it is really there.
-  final mark = find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'packages/sporta/assets/mark.png');
+  final mark = find.byWidgetPredicate((w) =>
+      w is Image &&
+      w.image is AssetImage &&
+      (w.image as AssetImage).assetName == 'packages/sporta/assets/mark.png');
   expect(mark, findsWidgets);
-  await t.runAsync(() => precacheImage((t.widget(mark.first) as Image).image, t.element(mark.first)));
-  expect(t.takeException(), isNull, reason: 'the picture was not found in the package');
+  await t.runAsync(() => precacheImage(
+      (t.widget(mark.first) as Image).image, t.element(mark.first)));
+  expect(t.takeException(), isNull,
+      reason: 'the picture was not found in the package');
 }
 
 void main() {
-  testWidgets('the real start (lib/main.dart): the chat alone, in Arabic, with what it needs from the Sporta package', (t) async {
+  testWidgets(
+      'the real start (lib/main.dart): the chat alone, in Arabic, with what it needs from the Sporta package',
+      (t) async {
     _phone(t);
     // The start reads a file of the package and asks the phone for what it keeps: real waiting, so it runs outside the test's clock.
     // No shop answers here (a test has no network), and the chat opens all the same.
@@ -54,7 +62,8 @@ void main() {
     await _alone(t);
   });
 
-  testWidgets('a question in Arabic goes to the shop and its answer is shown', (t) async {
+  testWidgets('a question in Arabic goes to the shop and its answer is shown',
+      (t) async {
     _phone(t);
     assetPackage = 'sporta';
     final asked = <Map<String, dynamic>>[];
@@ -63,22 +72,36 @@ void main() {
       switch (req.url.queryParameters['r']) {
         case 'assistant':
           asked.add(jsonDecode(req.body) as Map<String, dynamic>);
-          body = {'intent': 'delivery', 'reply': 'التوصيل خلال ٢٤ ساعة.', 'lang': 'ar', 'data': null};
+          body = {
+            'intent': 'delivery',
+            'reply': 'التوصيل خلال ٢٤ ساعة.',
+            'lang': 'ar',
+            'data': null
+          };
         case 'products' || 'stock' || 'brands':
           body = <Object>[];
         default:
-          return http.Response('{"error":"not_found"}', 404, headers: {'content-type': 'application/json'});
+          return http.Response('{"error":"not_found"}', 404,
+              headers: {'content-type': 'application/json'});
       }
-      return http.Response.bytes(utf8.encode(jsonEncode(body)), 200, headers: {'content-type': 'application/json'});
+      return http.Response.bytes(utf8.encode(jsonEncode(body)), 200,
+          headers: {'content-type': 'application/json'});
     });
     final facts = (await t.runAsync(Facts.load))!;
-    await t.pumpWidget(SportaApp(api: SportaApi(base: 'https://shop.test', client: shop), facts: facts, kept: KeptNowhere(), open: (_) async {}, chatOnly: true));
+    await t.pumpWidget(SportaApp(
+        api: SportaApi(base: 'https://shop.test', client: shop),
+        facts: facts,
+        kept: KeptNowhere(),
+        open: (_) async {},
+        chatOnly: true));
     await t.pumpAndSettle();
     await _alone(t);
 
     await t.enterText(find.byType(TextField), 'متى يوصل الطلب؟');
     await t.testTextInput.receiveAction(TextInputAction.send);
-    for (var i = 0; i < 200 && find.textContaining('التوصيل خلال').evaluate().isEmpty; i++) {
+    for (var i = 0;
+        i < 200 && find.textContaining('التوصيل خلال').evaluate().isEmpty;
+        i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     await t.pumpAndSettle();

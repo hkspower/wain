@@ -97,8 +97,28 @@ ThemeData sportaTheme({required bool ar}) {
   );
   final button = WidgetStatePropertyAll(TextStyle(fontFamily: _family(_body), fontSize: 15, fontWeight: FontWeight.w700, height: 1.3));
   final shape = WidgetStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)));
-  // No letter-spacing anywhere: it pulls the joined letters of Arabic apart.
-  final words = Typography.material2021(platform: TargetPlatform.iOS).white.merge(Typography.englishLike2021).apply(fontFamily: _family(_body), letterSpacingFactor: 0);
+  // No letter-spacing anywhere: it pulls the joined letters of Arabic apart. Each style carries its own zero, and that wins over the
+  // spacing in the library's table of sizes. The table itself is not merged in here: its styles do not inherit, so merged over the
+  // white ones they throw the colour away, and every word without a colour of its own was drawn black on the charcoal.
+  final white = Typography.material2021(platform: TargetPlatform.iOS, colorScheme: scheme).white.apply(fontFamily: _family(_body));
+  TextStyle? flat(TextStyle? t) => t?.copyWith(letterSpacing: 0);
+  final words = white.copyWith(
+    displayLarge: flat(white.displayLarge),
+    displayMedium: flat(white.displayMedium),
+    displaySmall: flat(white.displaySmall),
+    headlineLarge: flat(white.headlineLarge),
+    headlineMedium: flat(white.headlineMedium),
+    headlineSmall: flat(white.headlineSmall),
+    titleLarge: flat(white.titleLarge),
+    titleMedium: flat(white.titleMedium),
+    titleSmall: flat(white.titleSmall),
+    bodyLarge: flat(white.bodyLarge),
+    bodyMedium: flat(white.bodyMedium),
+    bodySmall: flat(white.bodySmall),
+    labelLarge: flat(white.labelLarge),
+    labelMedium: flat(white.labelMedium),
+    labelSmall: flat(white.labelSmall),
+  );
   return ThemeData(
     textTheme: words,
     brightness: Brightness.dark,
