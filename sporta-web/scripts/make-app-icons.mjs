@@ -2,7 +2,7 @@
 // The shop's app and tab icons, all drawn from ONE vector: brand/logo/s-mark.svg, the S traced from the master logo (99.6% the same
 // pixels). The icons before 2026-12-23 were cut from a copy whose S was flat on its right side, and small inside its tile.
 //   node scripts/make-app-icons.mjs        writes public/favicon*.png, favicon.ico, apple-touch-icon.png, backends-icon.svg, backends-apple-touch-icon.png
-//                                          and the launcher icons of the two phone apps
+//                                          and, for the phone apps, the launcher icons and the picture of the iPhone launch screen
 // Run it after a change to the mark. The colours are the palette's: #FF7B17 on charcoal #171A1E.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -20,6 +20,10 @@ const tile = (tall) => svg(`<rect width="512" height="512" fill="${INK}"/>${mark
 // the admin's icon: the same S, moved aside for a lock, so the two apps are told apart on a home screen
 const lock = `<circle cx="384" cy="384" r="86" fill="#f8fafc"/><path d="M357 376v-20a28 28 0 0 1 56 0v20" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><rect x="341" y="372" width="86" height="64" rx="14" fill="${INK}"/><path d="M384 398v13" stroke="${ORANGE}" stroke-width="13" stroke-linecap="round"/>`
 const admin = (rx) => svg(`<rect width="512" height="512" rx="${rx}" fill="${INK}"/>${mark(0.66, -34, -22)}${lock}`, ' role="img" aria-label="Sporta Admin"')
+// the small Sporta AI app: the same S with a spark beside it, so it is not taken for the shop's app
+const spark = (cx, cy, r) => { const k = r * 0.2; return `<path fill="#f8fafc" d="M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z"/>` }
+const ai = () => svg(`<rect width="512" height="512" fill="${INK}"/>${mark(0.66, -22, 10)}${spark(392, 126, 62)}${spark(452, 212, 26)}`)
+const ICON = { 'sporta-app': () => tile(0.66), 'sporta-ai-app': ai, 'sporta-admin-app': () => admin(0) }
 writeFileSync(join(PUB, 'backends-icon.svg'), admin(112) + '\n')
 
 const local = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'
@@ -50,12 +54,15 @@ writeFileSync(join(PUB, 'favicon.ico'), Buffer.concat([head, ...pics])); console
 
 // the phone apps keep their file names and sizes; only the picture changes
 const { readdirSync } = await import('node:fs')
-for (const app of ['sporta-ai-app', 'sporta-admin-app']) {
+for (const app of Object.keys(ICON)) {
   const dirs = ['ios/Runner/Assets.xcassets/AppIcon.appiconset', ...['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'].map((d) => `android/app/src/main/res/mipmap-${d}`)].map((d) => join(ROOT, app, d)).filter(existsSync)
   for (const d of dirs) for (const f of readdirSync(d).filter((x) => x.endsWith('.png'))) {
     const now = readFileSync(join(d, f)), size = now.readUInt32BE(16)
-    if (size === now.readUInt32BE(20)) writeFileSync(join(d, f), await png(app === 'sporta-admin-app' ? admin(0) : tile(0.66), size))
+    if (size === now.readUInt32BE(20)) writeFileSync(join(d, f), await png(ICON[app](), size))
   }
+  // the iPhone launch screen (LaunchScreen.storyboard, charcoal): the S alone on a clear ground, 128 points square
+  const launch = join(ROOT, app, 'ios/Runner/Assets.xcassets/LaunchImage.imageset')
+  if (app !== 'sporta-admin-app' && existsSync(launch)) for (const [k, name] of [[1, ''], [2, '@2x'], [3, '@3x']]) writeFileSync(join(launch, `LaunchImage${name}.png`), await png(svg(mark(0.94)), 128 * k, true))
   console.log(app, dirs.length, 'icon folders')
 }
 await browser.close()

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The shop's charcoal: what is seen while the app starts, and behind it while it runs. -->
+    <color name="sporta_charcoal">#171A1E</color>
+</resources>
