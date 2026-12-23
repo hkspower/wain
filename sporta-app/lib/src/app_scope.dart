@@ -1,8 +1,10 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'bag_screen.dart';
 import 'facts.dart';
+import 'kept.dart';
 import 'order.dart';
 import 'orders.dart';
 import 'shop.dart';
@@ -34,10 +36,14 @@ Future<void> openLink(String url) async {
 
 /// Everything the screens share.
 class App {
-  App({required this.api, required this.facts, required this.shop, required this.bag, required this.orders, required this.shelf, required this.sounds, required this.open, required this.share, required this.setLang, this.saveSound});
+  App({required this.api, required this.facts, required this.kept, this.chatOnly = false, required this.shop, required this.bag, required this.orders, required this.shelf, required this.sounds, required this.open, required this.share, required this.setLang, this.saveSound});
 
   final SportaApi api;
   final Facts facts;
+  final Kept kept;
+
+  /// The small Sporta AI app: the chat is the whole app, without tabs.
+  final bool chatOnly;
   final Shop shop;
   final Bag bag;
   final MyOrders orders;
@@ -58,14 +64,19 @@ class App {
   final question = ValueNotifier<String?>(null);
 
   void ask(BuildContext context, String? text) {
-    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
-    tab.value = tabAsk;
+    go(Navigator.of(context, rootNavigator: true), tabAsk);
     question.value = text;
   }
 
-  void showBag(BuildContext context) {
-    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
-    tab.value = tabBag;
+  /// Leaves every open page for one of the tabs. Where the chat is the whole app the bag is a page over it, and every other way
+  /// leads back to the chat.
+  void go(NavigatorState pages, int to) {
+    pages.popUntil((r) => r.isFirst);
+    if (!chatOnly) {
+      tab.value = to;
+    } else if (to == tabBag) {
+      pages.push(MaterialPageRoute(builder: (_) => const BagScreen()));
+    }
   }
 
   /// The number to write to: the owner's, else the shop's.

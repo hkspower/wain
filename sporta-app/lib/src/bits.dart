@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import 'app_scope.dart';
 import 'icon.dart';
+import 'order.dart';
 import 'palette.dart';
 import 'photo.dart';
 import 'product_screen.dart';
@@ -133,14 +135,25 @@ void openProduct(BuildContext context, ShopProduct p, {String? tag}) {
   Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug, heroTag: tag)));
 }
 
-/// Puts a product in the bag and says so, with the way to the bag.
-void addToBag(BuildContext context, ShopProduct p, {String? size, String? fit}) {
-  final AppScope(:app, :s) = AppScope.of(context);
+/// Puts a product in the bag, in the garment's own cut unless another was chosen.
+void addToBag(BuildContext context, ShopProduct p, {String? size, String? fit, bool quiet = false}) {
+  final app = AppScope.of(context).app;
   final cut = fit ?? app.facts.fitsFor(slug: p.slug, category: p.category, nameEn: p.nameEn, ownerCut: p.fitCut)?.standard;
-  final fits = app.bag.add(p.line(size: size, fit: cut));
+  putInBag(context, p.line(size: size, fit: cut), quiet: quiet);
+}
+
+/// Adds the line and says so, with the way to the bag. [quiet]: the screen shows it itself (in the chat the card says "In your bag",
+/// and a bar would lie over the question box).
+void putInBag(BuildContext context, CartLine line, {bool quiet = false}) {
+  final AppScope(:app, :s) = AppScope.of(context);
+  final fits = app.bag.add(line);
   fits ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
+  if (quiet && fits) {
+    SemanticsService.sendAnnouncement(View.of(context), s.added, Directionality.of(context));
+    return;
+  }
   final messenger = ScaffoldMessenger.of(context);
-  final navigator = Navigator.of(context, rootNavigator: true);
+  final pages = Navigator.of(context, rootNavigator: true);
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
@@ -150,8 +163,8 @@ void addToBag(BuildContext context, ShopProduct p, {String? size, String? fit}) 
       action: SnackBarAction(
         label: s.viewBag,
         onPressed: () {
-          navigator.popUntil((r) => r.isFirst);
-          app.tab.value = App.tabBag;
+          messenger.hideCurrentSnackBar(); // it would lie over the way to the checkout
+          app.go(pages, App.tabBag);
         },
       ),
     ));

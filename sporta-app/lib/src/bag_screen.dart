@@ -28,7 +28,7 @@ class BagScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(bag.isEmpty ? s.bag : '${s.bag} · ${s.items(bag.count)}')),
           body: bag.isEmpty
-              ? Empty(icon: SIcon.bag, title: s.bagEmpty, text: s.bagEmptyText, action: s.startShopping, onAction: () => app.tab.value = App.tabShop)
+              ? Empty(icon: SIcon.bag, title: s.bagEmpty, text: s.bagEmptyText, action: s.startShopping, onAction: () => app.go(Navigator.of(context, rootNavigator: true), App.tabShop))
               : ListView(padding: const EdgeInsets.fromLTRB(gutter, 6, gutter, 24), physics: const BouncingScrollPhysics(), children: [
                   if (data != null && data.delivery.freeOverFils > 0) _FreeDelivery(goods: bag.subtotal, from: data.delivery.freeOverFils / 1000),
                   for (var i = 0; i < bag.lines.length; i++) _Line(i, key: ValueKey(bag.lines[i].key)),

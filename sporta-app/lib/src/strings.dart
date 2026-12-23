@@ -8,7 +8,7 @@ class S {
   static S of(String lang) => lang == 'en' ? en : arabic;
 
   String get lang => ar ? 'ar' : 'en';
-  String get title => 'سبورتا AI';
+  String get title => ar ? 'سبورتا AI' : 'Sporta AI';
   String get welcome => ar ? 'كيف أقدر أساعدك؟' : 'How can I help?';
   String get subtitle => ar ? 'المنتجات والطلبات والتوصيل' : 'Pieces, orders and delivery';
   String get greeting => ar
@@ -48,21 +48,20 @@ class S {
   String get paid => ar ? 'مدفوعة' : 'Paid';
   String get unpaid => ar ? 'بانتظار الدفع' : 'Not paid';
   String get stageLabel => ar ? 'المرحلة' : 'Stage';
-  String get openOrder => ar ? 'انسخ الرقم وتتبّع الطلب' : 'Copy number and track';
+  String get openOrder => ar ? 'تابع الطلب' : 'Follow the order';
   String get copyNumber => ar ? 'انسخ الرقم' : 'Copy number';
   String get trackOrder => ar ? 'تتبّع الطلب' : 'Track order';
 
   // Product cards
-  String get viewOnShop => ar ? 'شوف المنتج في المتجر' : 'View on the shop';
-  String get addToOrder => ar ? 'أضف إلى طلبي' : 'Add to my order';
+  String get viewOnShop => ar ? 'افتح المنتج' : 'Open the product';
+  String get addToOrder => ar ? 'أضف إلى السلة' : 'Add to bag';
   String get pickSize => ar ? 'اختر المقاس' : 'Pick a size';
   String get oneSize => ar ? 'مقاس واحد' : 'One size';
-  String get inOrderBadge => ar ? 'في طلبك' : 'In your order';
-  String get addedToOrder => ar ? 'أُضيفت إلى طلبك' : 'Added to your order';
+  String get inOrderBadge => ar ? 'في سلتك' : 'In your bag';
 
-  // The order in progress, above the question box
-  String orderTray(int n) => ar ? 'طلبك · $n' : 'Your order · $n';
-  String get reviewOrder => ar ? 'راجع الطلب' : 'Review order';
+  // The bag, above the question box when the chat is the whole app
+  String orderTray(int n) => ar ? 'سلتك · $n' : 'Your bag · $n';
+  String get reviewOrder => ar ? 'عرض السلة' : 'View bag';
 
   // The order sheet
   String get orderTitle => ar ? 'طلبك' : 'Your order';

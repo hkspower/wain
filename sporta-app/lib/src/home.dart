@@ -49,7 +49,6 @@ class HomeScreen extends StatelessWidget {
                   backgroundColor: surfaceHigh,
                   onRefresh: app.shop.load,
                   child: ListView(
-                    key: const PageStorageKey('home'),
                     physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                     padding: const EdgeInsets.only(bottom: 28),
                     children: _sections(context, data),

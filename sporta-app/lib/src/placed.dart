@@ -93,61 +93,58 @@ class _PlacedScreenState extends State<PlacedScreen> with WidgetsBindingObserver
         : waiting
             ? (SIcon.card, s.payTitle, s.payText)
             : (SIcon.checkCircle, paid ? s.payDone : s.orderIn, '');
-    final zone = app.shop.data?.delivery.zones.values.map((z) => s.ar ? z.ar : z.en).where((t) => t.isNotEmpty).toSet();
     final steps = [
-      zone != null && zone.length == 1 && zone.first.isEmpty ? s.next1 : s.next1,
+      s.next1,
       if (!_knet) s.nextCash(s.money(widget.order.amount)),
       s.next3,
     ];
     void leave() => Navigator.of(context).popUntil((r) => r.isFirst);
-    return PopScope(
-      child: Scaffold(
-        appBar: AppBar(automaticallyImplyLeading: false, actions: [RoundButton(SIcon.close, label: s.closeWord, onTap: leave), const SizedBox(width: 6)]),
-        body: ListView(padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 28), children: [
-          Center(
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey(icon),
-              tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0.6, end: 1),
-              duration: const Duration(milliseconds: 420),
-              curve: Curves.easeOutBack,
-              builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: Container(width: 92, height: 92, decoration: BoxDecoration(color: failed ? surface : orange, shape: BoxShape.circle), child: Center(child: SportaIcon(icon, size: 46, color: failed ? problem : charcoal))),
-            ),
+    return Scaffold(
+      appBar: AppBar(automaticallyImplyLeading: false, actions: [RoundButton(SIcon.close, label: s.closeWord, onTap: leave), const SizedBox(width: 6)]),
+      body: ListView(padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 28), children: [
+        Center(
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(icon),
+            tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0.6, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Container(width: 92, height: 92, decoration: BoxDecoration(color: failed ? surface : orange, shape: BoxShape.circle), child: Center(child: SportaIcon(icon, size: 46, color: failed ? problem : charcoal))),
           ),
-          const SizedBox(height: 18),
-          Semantics(header: true, liveRegion: true, child: Text(title, textAlign: TextAlign.center, style: heading(24, ar: s.ar))),
-          if (text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: muted, height: 1.55))),
-          const SizedBox(height: 20),
-          OrderNumber(track: _track, amount: widget.order.amount, method: widget.order.paymentMethod),
-          if (waiting) ...[
-            const SizedBox(height: 14),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: orange)),
-              const SizedBox(width: 10),
-              Text(_state == null ? s.payChecking : s.payNot, style: const TextStyle(color: muted)),
-            ]),
-            const SizedBox(height: 14),
-            FilledButton(onPressed: _pay, child: Text(s.payOpen)),
-          ] else if (!failed) ...[
-            const SizedBox(height: 24),
-            Text(s.whatNext, style: heading(17, ar: s.ar)),
-            for (final (i, t) in steps.indexed)
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(width: 28, height: 28, decoration: const BoxDecoration(color: surface, shape: BoxShape.circle), child: Center(child: Text(s.number(i + 1), style: const TextStyle(color: orange, fontWeight: FontWeight.w700, height: 1.2)))),
-                  const SizedBox(width: 12),
-                  Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(t, style: const TextStyle(height: 1.5)))),
-                ]),
-              ),
-          ],
-          const SizedBox(height: 26),
-          if (!waiting && !failed) FilledButton(onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => OrderScreen(track: _track))), child: Text(s.followOrder)),
-          const SizedBox(height: 10),
-          OutlinedButton(onPressed: leave, child: Text(s.keepShopping)),
-          TextButton(onPressed: () => app.open(whatsappWith(app.whatsapp, s.aboutOrder(_track))), child: Text(s.helpOrder)),
-        ]),
-      ),
+        ),
+        const SizedBox(height: 18),
+        Semantics(header: true, liveRegion: true, child: Text(title, textAlign: TextAlign.center, style: heading(24, ar: s.ar))),
+        if (text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: muted, height: 1.55))),
+        const SizedBox(height: 20),
+        OrderNumber(track: _track, amount: widget.order.amount, method: widget.order.paymentMethod),
+        if (waiting) ...[
+          const SizedBox(height: 14),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: orange)),
+            const SizedBox(width: 10),
+            Text(_state == null ? s.payChecking : s.payNot, style: const TextStyle(color: muted)),
+          ]),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: _pay, child: Text(s.payOpen)),
+        ] else if (!failed) ...[
+          const SizedBox(height: 24),
+          Text(s.whatNext, style: heading(17, ar: s.ar)),
+          for (final (i, t) in steps.indexed)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(width: 28, height: 28, decoration: const BoxDecoration(color: surface, shape: BoxShape.circle), child: Center(child: Text(s.number(i + 1), style: const TextStyle(color: orange, fontWeight: FontWeight.w700, height: 1.2)))),
+                const SizedBox(width: 12),
+                Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(t, style: const TextStyle(height: 1.5)))),
+              ]),
+            ),
+        ],
+        const SizedBox(height: 26),
+        if (!waiting && !failed) FilledButton(onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => OrderScreen(track: _track))), child: Text(s.followOrder)),
+        const SizedBox(height: 10),
+        OutlinedButton(onPressed: leave, child: Text(s.keepShopping)),
+        TextButton(onPressed: () => app.open(whatsappWith(app.whatsapp, s.aboutOrder(_track))), child: Text(s.helpOrder)),
+      ]),
     );
   }
 }

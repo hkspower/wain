@@ -203,7 +203,8 @@ final _rng = Random.secure();
 /// A new order number in the shape the shop's own checkout makes: "SP" and two random base-36 numbers, upper case.
 /// The server accepts 10 to 30 letters and digits.
 String newTrackId() {
-  String part() => _rng.nextInt(1 << 32).toRadixString(36);
+  // the number, not `1 << 32`: in a browser that shift is 0
+  String part() => _rng.nextInt(4294967296).toRadixString(36);
   var id = 'SP${part()}${part()}'.toUpperCase();
   while (id.length < 12) {
     id += _rng.nextInt(36).toRadixString(36).toUpperCase();

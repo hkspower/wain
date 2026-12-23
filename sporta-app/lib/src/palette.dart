@@ -30,6 +30,57 @@ String _family(String f) => assetPackage == null ? f : 'packages/$assetPackage/$
 TextStyle heading(double size, {bool ar = false, Color color = Colors.white, FontWeight weight = FontWeight.w800}) =>
     TextStyle(fontFamily: _family(_display), fontSize: size, height: ar ? 1.45 : 1.2, fontWeight: weight, color: color, letterSpacing: 0);
 
+/// The box of a text field: filled, with its name inside at the top and a whole line around it when it is chosen or wrong.
+/// (The library's outlined box puts the name on the line, half outside a filled box.)
+class FieldBox extends OutlineInputBorder {
+  const FieldBox({super.borderSide = BorderSide.none, super.borderRadius = const BorderRadius.all(Radius.circular(14))});
+
+  @override
+  bool get isOutline => false;
+
+  @override
+  FieldBox copyWith({BorderSide? borderSide, BorderRadius? borderRadius, double? gapPadding}) => FieldBox(borderSide: borderSide ?? this.borderSide, borderRadius: borderRadius ?? this.borderRadius);
+
+  @override
+  FieldBox scale(double t) => FieldBox(borderSide: borderSide.scale(t), borderRadius: borderRadius * t);
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is FieldBox ? FieldBox(borderSide: BorderSide.lerp(a.borderSide, borderSide, t), borderRadius: borderRadius) : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => b is FieldBox ? FieldBox(borderSide: BorderSide.lerp(borderSide, b.borderSide, t), borderRadius: borderRadius) : super.lerpTo(b, t);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {double? gapStart, double gapExtent = 0, double gapPercentage = 0, TextDirection? textDirection}) => super.paint(canvas, rect, textDirection: textDirection);
+}
+
+/// How every text field of the app looks.
+InputDecoration fieldLook({String? label, String? hint, String? error, Widget? before, Widget? after, Color fill = surface}) => InputDecoration(
+      labelText: label,
+      hintText: hint,
+      errorText: error,
+      errorMaxLines: 2,
+      counterText: '',
+      filled: true,
+      fillColor: fill,
+      labelStyle: const TextStyle(color: muted),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith((s) => TextStyle(color: s.contains(WidgetState.error) ? problem : (s.contains(WidgetState.focused) ? orange : muted), fontWeight: FontWeight.w600)),
+      hintStyle: const TextStyle(color: muted, fontWeight: FontWeight.w400),
+      contentPadding: label == null ? const EdgeInsets.symmetric(horizontal: 14, vertical: 15) : const EdgeInsets.fromLTRB(14, 9, 14, 9),
+      prefixIcon: before == null ? null : Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: before),
+      prefixIconConstraints: const BoxConstraints(minWidth: 44),
+      suffixIcon: after,
+      border: const FieldBox(),
+      enabledBorder: const FieldBox(),
+      focusedBorder: const FieldBox(borderSide: BorderSide(color: orange, width: 1.5)),
+      errorBorder: const FieldBox(borderSide: BorderSide(color: problem)),
+      focusedErrorBorder: const FieldBox(borderSide: BorderSide(color: problem, width: 1.5)),
+    );
+
+/// Running text, for a place that would otherwise take a heading's face (the title of a bar).
+TextStyle bodyText(double size, {Color color = Colors.white, FontWeight weight = FontWeight.w400}) =>
+    TextStyle(fontFamily: _family(_body), fontSize: size, height: 1.4, fontWeight: weight, color: color, letterSpacing: 0);
+
 /// The app's look: the shop is dark only.
 ThemeData sportaTheme({required bool ar}) {
   const scheme = ColorScheme.dark(
@@ -46,7 +97,10 @@ ThemeData sportaTheme({required bool ar}) {
   );
   final button = WidgetStatePropertyAll(TextStyle(fontFamily: _family(_body), fontSize: 15, fontWeight: FontWeight.w700, height: 1.3));
   final shape = WidgetStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)));
+  // No letter-spacing anywhere: it pulls the joined letters of Arabic apart.
+  final words = Typography.material2021(platform: TargetPlatform.iOS).white.merge(Typography.englishLike2021).apply(fontFamily: _family(_body), letterSpacingFactor: 0);
   return ThemeData(
+    textTheme: words,
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: charcoal,
@@ -54,7 +108,7 @@ ThemeData sportaTheme({required bool ar}) {
     // An iPhone app answers a touch with a change of shade, not a ripple.
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.white10,
-    dividerColor: hairline,
+    dividerTheme: const DividerThemeData(color: hairline, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: charcoal,
       surfaceTintColor: Colors.transparent,

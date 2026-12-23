@@ -12,6 +12,7 @@ import 'chat_screen.dart';
 import 'facts.dart';
 import 'home.dart';
 import 'icon.dart';
+import 'kept.dart';
 import 'listing.dart';
 import 'more.dart';
 import 'order.dart';
@@ -21,21 +22,6 @@ import 'shop.dart';
 import 'shop_words.dart';
 import 'sounds.dart';
 import 'strings.dart';
-
-/// What the phone keeps between two starts of the app.
-abstract class Kept {
-  String? text(String key);
-  void setText(String key, String value);
-}
-
-/// Nothing is kept (the tests).
-class KeptNowhere extends Kept {
-  final values = <String, String>{};
-  @override
-  String? text(String key) => values[key];
-  @override
-  void setText(String key, String value) => values[key] = value;
-}
 
 List<String>? _list(String? joined) => joined == null || joined.isEmpty ? null : joined.split('\n');
 
@@ -63,6 +49,8 @@ class _SportaAppState extends State<SportaApp> with WidgetsBindingObserver {
   late final App app = App(
     api: widget.api,
     facts: widget.facts,
+    kept: widget.kept,
+    chatOnly: widget.chatOnly,
     shop: Shop(widget.api, widget.facts, saved: widget.kept.text('shop'), save: (v) => widget.kept.setText('shop', v)),
     bag: Bag(saved: widget.kept.text('bag'), save: (v) => widget.kept.setText('bag', v)),
     orders: MyOrders(widget.api, saved: widget.kept.text('orders'), save: (v) => widget.kept.setText('orders', v)),
@@ -140,7 +128,11 @@ class Shell extends StatelessWidget {
         },
         child: Scaffold(
           body: IndexedStack(index: tab, children: [
-            for (final (i, w) in const [HomeScreen(), Listing(tab: true), ChatScreen(tab: true), BagScreen(), MoreScreen()].indexed) TickerMode(enabled: i == tab, child: ExcludeFocus(excluding: i != tab, child: w)),
+            for (final (i, w) in const [HomeScreen(), Listing(tab: true), ChatScreen(tab: true), BagScreen(), MoreScreen()].indexed) TickerMode(
+                enabled: i == tab,
+                // Each tab says its own things, above its own buttons: "Undo" must not lie over Checkout.
+                child: ExcludeFocus(excluding: i != tab, child: ScaffoldMessenger(child: w)),
+              ),
           ]),
           bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
               ? null

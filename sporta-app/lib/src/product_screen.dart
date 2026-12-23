@@ -76,7 +76,7 @@ class _ProductScreenState extends State<ProductScreen> {
         final data = app.shop.data;
         final p = data?[_slug];
         if (data == null || p == null) {
-          return Scaffold(appBar: AppBar(), body: Empty(icon: SIcon.shirt, title: s.productGone, text: '', action: s.startShopping, onAction: () => Navigator.of(context).popUntil((r) => r.isFirst)));
+          return Scaffold(appBar: AppBar(), body: Empty(icon: SIcon.shirt, title: s.productGone, text: '', action: s.startShopping, onAction: () => app.go(Navigator.of(context), App.tabShop)));
         }
         return Scaffold(
           appBar: AppBar(
@@ -102,7 +102,10 @@ class _ProductScreenState extends State<ProductScreen> {
                 backgroundColor: orange,
                 textColor: charcoal,
                 offset: Offset(s.ar ? 4 : -4, 4),
-                child: RoundButton(SIcon.bag, label: s.viewBag, onTap: () => app.showBag(context)),
+                child: RoundButton(SIcon.bag, label: s.viewBag, onTap: () {
+                  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                  app.go(Navigator.of(context), App.tabBag);
+                }),
               ),
               const SizedBox(width: 6),
             ],
@@ -236,7 +239,7 @@ class _ProductScreenState extends State<ProductScreen> {
   Widget _photos(ShopProduct p) {
     final AppScope(:app, :s) = AppScope.of(context);
     final size = MediaQuery.sizeOf(context);
-    final height = (size.width * 1.25).clamp(300.0, size.height * 0.6);
+    final height = (size.width * 1.25).clamp(300.0, size.height * 0.54);
     final small = p.card == null ? null : app.api.absolute(p.card!);
     final images = p.images.isEmpty ? <String?>[null] : <String?>[...p.images];
     // While the full photograph comes, the small one the list already showed stands in its place.

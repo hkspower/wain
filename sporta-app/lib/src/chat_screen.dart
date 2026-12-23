@@ -216,12 +216,9 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Puts a product the assistant found in the bag. When the shop's list knows it, the line has both names and the garment's own cut.
   void _add(Product p, String? size) {
     final known = app.shop.data?[p.slug];
-    if (known != null) return addToBag(context, known, size: size);
-    final fits = app.bag.add(CartLine(slug: p.slug, name: p.name, price: p.price, size: size, image: p.image));
-    HapticFeedback.mediumImpact();
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(fits ? s.added : s.bagFull), duration: const Duration(seconds: 2)));
+    known != null
+        ? addToBag(context, known, size: size, quiet: true)
+        : putInBag(context, CartLine(slug: p.slug, name: p.name, price: p.price, size: size, image: p.image), quiet: true);
   }
 
   void _page(Widget w) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => w));
@@ -248,7 +245,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 _busy ? '${s.thinking}…' : (_typing != null ? '${s.typing}…' : s.subtitle),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, height: 1.3, color: _busy || _typing != null ? orange : muted),
+                style: bodyText(12, color: _busy || _typing != null ? orange : muted),
               ),
             ]),
           ),
@@ -457,13 +454,7 @@ class _ChatScreenState extends State<ChatScreen> {
               maxLength: 500,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
-              decoration: InputDecoration(
-                hintText: s.hint,
-                counterText: '',
-                filled: true,
-                fillColor: surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-              ),
+              decoration: fieldLook(hint: s.hint),
             ),
           ),
           const SizedBox(width: 8),

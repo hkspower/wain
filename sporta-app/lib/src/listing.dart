@@ -114,21 +114,15 @@ class _ListingState extends State<Listing> {
         textInputAction: TextInputAction.search,
         onChanged: (v) => _set(_filter.copyWith(query: v)),
         style: const TextStyle(fontWeight: FontWeight.w600),
-        decoration: InputDecoration(
-          hintText: s.search,
-          hintStyle: const TextStyle(color: muted, fontWeight: FontWeight.w400),
-          filled: true,
-          fillColor: surface,
-          contentPadding: const EdgeInsets.symmetric(vertical: 14),
-          prefixIcon: const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: SportaIcon(SIcon.search, size: 20, color: muted)),
-          prefixIconConstraints: const BoxConstraints(minWidth: 44),
-          suffixIcon: _box.text.isEmpty
+        decoration: fieldLook(
+          hint: s.search,
+          before: const SportaIcon(SIcon.search, size: 20, color: muted),
+          after: _box.text.isEmpty
               ? null
               : RoundButton(SIcon.close, label: s.clearSearch, iconSize: 18, color: muted, onTap: () {
                   _box.clear();
                   _set(_filter.copyWith(query: ''));
                 }),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         ),
       ),
     );
@@ -199,14 +193,14 @@ class _FilterSheetState extends State<_FilterSheet> {
     final sizes = {for (final p in widget.data.products) ...p.open.map((z) => z.size)};
     final ladder = [...app.facts.sizes.where(sizes.contains), if (sizes.contains('ONE')) 'ONE'];
     final anySale = widget.data.products.any((p) => p.onSale);
-    Widget title(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 10), child: Text(t, style: heading(15, ar: s.ar)));
+    Widget title(String t, [double top = 20]) => Padding(padding: EdgeInsets.only(top: top, bottom: 10), child: Text(t, style: heading(15, ar: s.ar)));
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.82),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Flexible(
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.symmetric(horizontal: gutter), children: [
-              title(s.sortTitle),
+              title(s.sortTitle, 0),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final (sort, word) in [(Sort.shop, s.sortShop), (Sort.priceUp, s.sortUp), (Sort.priceDown, s.sortDown)])
                   Choice(label: word, selected: f.sort == sort, onTap: () => setState(() => f = f.copyWith(sort: sort))),
@@ -310,7 +304,7 @@ void follow(BuildContext context, String href) {
     return page(Listing(title: brand?.name(s.ar) ?? category?.name(s.ar) ?? s.onSale, start: Filter(category: category?.slug, brand: brand?.slug, sale: sale)));
   }
   if (own && first == 'ai') return app.ask(context, null);
-  if (own && first == 'cart') return app.showBag(context);
+  if (own && first == 'cart') return app.go(Navigator.of(context, rootNavigator: true), App.tabBag);
   app.open(uri.hasScheme ? href : app.api.absolute(href));
 }
 

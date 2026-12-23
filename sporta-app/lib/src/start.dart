@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'app.dart';
 import 'facts.dart';
+import 'kept.dart';
 import 'palette.dart';
 import 'photo.dart';
 import 'sounds.dart';

@@ -114,10 +114,16 @@ class MyOrders extends ChangeNotifier {
     _changed();
   }
 
-  void remove(String track) {
-    list.removeWhere((o) => o.track == track);
-    states.remove(track);
+  /// Takes an order off the list. What it gives back puts the order in its place again.
+  void Function() remove(String track) {
+    final at = list.indexWhere((o) => o.track == track);
+    if (at < 0) return () {};
+    final gone = list.removeAt(at);
     _changed();
+    return () {
+      list.insert(at.clamp(0, list.length), gone);
+      _changed();
+    };
   }
 
   void _changed() {

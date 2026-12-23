@@ -121,7 +121,7 @@ class _Row extends StatelessWidget {
         SportaIcon(icon, size: 22, color: orange),
         const SizedBox(width: 14),
         Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4))),
-        if (value != null) Flexible(child: Text(value!, textDirection: RegExp(r'^[+\d]').hasMatch(value!) ? TextDirection.ltr : null, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted))),
+        if (value != null) ConstrainedBox(constraints: const BoxConstraints(maxWidth: 200), child: Text(value!, textDirection: RegExp(r'^[+\d]').hasMatch(value!) ? TextDirection.ltr : null, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted))),
         if (count > 0) Text(s.number(count), style: const TextStyle(color: muted)),
         if (end != null) end!,
         if (onTap != null) const Padding(padding: EdgeInsetsDirectional.only(start: 8), child: SportaIcon(SIcon.chevronRight, size: 16, color: Colors.white38, mirror: true)),
@@ -145,10 +145,7 @@ class SavedScreen extends StatelessWidget {
         builder: (context, _) {
           final products = [for (final slug in app.shelf.saved) app.shop.data?[slug]].nonNulls.toList();
           if (products.isEmpty) {
-            return Empty(icon: SIcon.heart, title: s.noSaved, text: s.noSavedText, action: s.startShopping, onAction: () {
-              Navigator.of(context).popUntil((r) => r.isFirst);
-              app.tab.value = App.tabShop;
-            });
+            return Empty(icon: SIcon.heart, title: s.noSaved, text: s.noSavedText, action: s.startShopping, onAction: () => app.go(Navigator.of(context), App.tabShop));
           }
           final width = MediaQuery.sizeOf(context).width;
           final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);

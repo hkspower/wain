@@ -99,15 +99,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _follow(),
                   onChanged: (_) => _problem.isEmpty ? null : setState(() => _problem = ''),
-                  decoration: InputDecoration(
-                    hintText: s.numberHint,
-                    hintTextDirection: s.ar ? TextDirection.rtl : TextDirection.ltr,
-                    errorText: _problem.isEmpty ? null : _problem,
-                    filled: true,
-                    fillColor: surface,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  ),
+                  decoration: fieldLook(hint: s.numberHint, error: _problem.isEmpty ? null : _problem).copyWith(hintTextDirection: s.ar ? TextDirection.rtl : TextDirection.ltr),
                 ),
               ),
               const SizedBox(width: 10),
@@ -190,7 +182,10 @@ class _OrderScreenState extends State<OrderScreen> {
         title: Text(s.summary),
         actions: [
           RoundButton(SIcon.trash, label: s.forgetOrder, color: muted, iconSize: 20, onTap: () {
-            app.orders.remove(widget.track);
+            final back = app.orders.remove(widget.track);
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(duration: const Duration(seconds: 6), persist: false, content: Text(s.orderForgotten), action: SnackBarAction(label: s.undo, onPressed: back)));
             Navigator.pop(context);
           }),
           const SizedBox(width: 6),
@@ -281,36 +276,39 @@ class _Steps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context).s;
-    return Column(children: [
-      for (final (i, step) in orderSteps.indexed)
-        Semantics(
-          selected: i == state.step,
-          child: IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SizedBox(
-                width: 28,
-                child: Column(children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: i <= state.step ? orange : Colors.transparent, border: Border.all(color: i <= state.step ? orange : Colors.white30, width: 2)),
-                    child: i <= state.step ? const Center(child: SportaIcon(SIcon.check, size: 15, color: charcoal)) : null,
-                  ),
-                  if (i < orderSteps.length - 1) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 3), color: i < state.step ? orange : Colors.white24)),
-                ]),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 3, bottom: 18),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.stepName(step), style: TextStyle(fontWeight: i == state.step ? FontWeight.w700 : FontWeight.w600, color: i <= state.step ? Colors.white : muted, height: 1.35)),
-                    if (state.when[step] != null && i <= state.step) Text(s.when(state.when[step]!), style: const TextStyle(color: muted, fontSize: 13, height: 1.45)),
-                  ]),
-                ),
-              ),
+    Widget step(int i, String name) {
+      final reached = i <= state.step, last = i == orderSteps.length - 1;
+      return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 28,
+          child: Column(children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: reached ? orange : Colors.transparent, border: Border.all(color: reached ? orange : Colors.white30, width: 2)),
+              child: reached ? const Center(child: SportaIcon(SIcon.check, size: 15, color: charcoal)) : null,
+            ),
+            if (!last) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 3), color: i < state.step ? orange : Colors.white24)),
+          ]),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(top: 3, bottom: last ? 0 : 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.stepName(name), style: TextStyle(fontWeight: i == state.step ? FontWeight.w700 : FontWeight.w600, color: reached ? Colors.white : muted, height: 1.35)),
+              if (state.when[name] != null && reached) Text(s.when(state.when[name]!), style: const TextStyle(color: muted, fontSize: 13, height: 1.45)),
             ]),
           ),
+        ),
+      ]);
+    }
+
+    return Column(children: [
+      for (final (i, name) in orderSteps.indexed)
+        Semantics(
+          selected: i == state.step,
+          child: ConstrainedBox(constraints: BoxConstraints(minHeight: i < orderSteps.length - 1 ? 56 : 30), child: IntrinsicHeight(child: step(i, name))),
         ),
     ]);
   }

@@ -25,7 +25,7 @@ extension ShopWords on S {
   String get brandsTitle => _('Our brands', 'الماركات');
   String get onSale => _('On sale', 'عليها خصم');
   String get newIn => _('New in', 'وصل حديثًا');
-  String get picks => _('Picked for you', 'اخترنا لك');
+  String get picks => _('Sporta picks', 'مختارات سبورتا');
   String get seenTitle => _('Recently viewed', 'شاهدتها مؤخرًا');
   String get viewAll => _('View all', 'عرض الكل');
   String get askTitle => _('Not sure what to pick?', 'محتار شنو تختار؟');
@@ -190,6 +190,7 @@ extension ShopWords on S {
   String get helpOrder => _('Ask about this order', 'اسأل عن هذا الطلب');
   String aboutOrder(String track) => _('Hello Sporta, I have a question about order $track', 'مرحبًا سبورتا، عندي سؤال عن الطلب $track');
   String get forgetOrder => _('Remove from this list', 'إزالة من القائمة');
+  String get orderForgotten => _('Removed from the list. The order itself does not change.', 'أُزيل من القائمة. الطلب نفسه لا يتغيّر.');
   String deliveringTo(String place) => _('Delivering to $place', 'التوصيل إلى $place');
 
   // More

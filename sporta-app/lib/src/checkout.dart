@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_scope.dart';
 import 'bag_screen.dart';
@@ -103,33 +102,22 @@ class _CheckoutState extends State<Checkout> {
   }
 
   /// The details the shopper gave on this phone last time, if they chose to keep them.
-  Future<void> _restore() async {
+  void _restore() {
+    final raw = app.kept.text(_savedKey) ?? '';
+    if (raw.isEmpty) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_savedKey);
-      if (raw == null || !mounted) return;
       final m = jsonDecode(raw) as Map<String, dynamic>;
-      setState(() {
-        for (final k in _fields) {
-          final v = m[k];
-          if (v is String && _ctl[k]!.text.isEmpty) _ctl[k]!.text = v;
-        }
-        final g = m['governorate'];
-        if (g is String && _gov == null && app.facts.governorate(g) != null) _gov = g;
-      });
-      if (_gov != null) _loadQuote();
+      for (final k in _fields) {
+        if (m[k] is String) _ctl[k]!.text = m[k] as String;
+      }
+      if (app.facts.governorate('${m['governorate']}') != null) _gov = '${m['governorate']}';
     } catch (_) {
-      // Storage blocked or unreadable: the form simply starts empty.
+      // written by an older version, or damaged: the form simply starts empty
     }
   }
 
-  Future<void> _keep(Map<String, String> customer) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      // the note is about one delivery, not about the address
-      _remember ? await prefs.setString(_savedKey, jsonEncode({...customer, 'note': '', 'governorate': _gov})) : await prefs.remove(_savedKey);
-    } catch (_) {}
-  }
+  /// The note is about one delivery, not about the address, so it is not kept.
+  void _keep(Map<String, String> customer) => app.kept.setText(_savedKey, _remember ? jsonEncode({...customer, 'note': ''}) : '');
 
   Future<void> _loadMethods() async {
     setState(() => _methodsFailed = false);
@@ -293,7 +281,7 @@ class _CheckoutState extends State<Checkout> {
         source: defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
       );
       _attemptId = _attemptKey = null;
-      await _keep(customer);
+      _keep(customer);
       app.orders.add(SavedOrder(track: placed.trackId, at: DateTime.now(), amount: placed.amount, method: method, key: placed.invoiceKey, pieces: app.bag.count, image: _lines.first.image));
       app.bag.clear();
       HapticFeedback.mediumImpact();
@@ -454,20 +442,6 @@ class _CheckoutState extends State<Checkout> {
     );
   }
 
-  InputDecoration _look(String label, String? error) => InputDecoration(
-        labelText: label,
-        errorText: error,
-        errorMaxLines: 2,
-        counterText: '',
-        filled: true,
-        fillColor: surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: orange, width: 1.5)),
-        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: problem)),
-        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: problem, width: 1.5)),
-      );
-
   Widget _field(String k, {TextInputType? type, String? autofill, bool short = false}) => Padding(
         key: _places[k],
         padding: const EdgeInsets.only(bottom: 12),
@@ -481,7 +455,7 @@ class _CheckoutState extends State<Checkout> {
           minLines: k == 'note' ? 2 : 1,
           maxLines: k == 'note' ? 3 : 1,
           textInputAction: k == 'note' ? TextInputAction.done : TextInputAction.next,
-          decoration: _look(short ? s.shortLabel(k) : s.fieldLabel(k), _err(k)),
+          decoration: fieldLook(label: short ? s.shortLabel(k) : s.fieldLabel(k), error: _err(k)),
           onChanged: (_) => setState(() => _serverErr.remove(k)),
         ),
       );
@@ -605,7 +579,7 @@ class _CheckoutState extends State<Checkout> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _useCode(),
             onChanged: (_) => setState(() => _codeProblem = ''),
-            decoration: _look(s.code, _codeProblem.isEmpty ? null : _codeProblem),
+            decoration: fieldLook(label: s.code, error: _codeProblem.isEmpty ? null : _codeProblem),
           ),
         ),
         const SizedBox(width: 10),
@@ -736,14 +710,7 @@ class _AreaPickerState extends State<AreaPicker> {
                     autofocus: true,
                     onChanged: (_) => setState(() {}),
                     textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: s.searchArea,
-                      filled: true,
-                      fillColor: surfaceHigh,
-                      prefixIcon: const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: SportaIcon(SIcon.search, size: 20, color: muted)),
-                      prefixIconConstraints: const BoxConstraints(minWidth: 44),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                    ),
+                    decoration: fieldLook(hint: s.searchArea, fill: surfaceHigh, before: const SportaIcon(SIcon.search, size: 20, color: muted)),
                   ),
                 ),
                 Expanded(
