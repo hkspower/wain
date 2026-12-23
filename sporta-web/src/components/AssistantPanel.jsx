@@ -493,7 +493,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
       // after an answer like this one (Next below).
       else {
         answer = { text: String(d.reply), data: d.data, speak: d.speak, auto: spoken || handsFree, q: msg, next: nextOf(d.next),
-          lang: d.lang === 'ar' || d.lang === 'en' ? d.lang : lang, person: personOf(d, msg) }
+          lang: d.lang === 'ar' || d.lang === 'en' ? d.lang : lang, asked: lang, person: personOf(d, msg) }
         about.current = d.about && typeof d.about === 'object' ? d.about : { g: 1 }
       }
     } catch {
@@ -554,6 +554,8 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   const rate = (m, helpful) => {
     setLog((l) => l.map((x) => (x.id === m.id ? { ...x, rated: helpful } : x)))
     say(helpful ? T.rate.thanks : `${T.rate.sorry} ${T.rate.thanks}`)
+    // The two buttons go; a keyboard that stood on one stays in the conversation.
+    listRef.current?.focus({ preventScroll: true })
     fetch(`${phpBase()}/api.php?r=assistant_feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -566,8 +568,9 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
   // mark, one line and the greeting in the middle of the room, the starter questions and the box under them. The same row
   // of the conversation, drawn differently; it becomes an ordinary answer bubble when a question goes out.
   const fresh = log.length < 2 && !busy
-  // The first answer that is not in the page's language.
-  const otherAt = log.find((m) => m.from === 'ai' && m.lang && m.lang !== lang)?.id
+  // The first answer that came in another language than the page it was ASKED on. (Against the page's language of now, an
+  // Arabic answer offered to switch the shop back to Arabic the moment the shopper had switched it to English.)
+  const otherAt = log.find((m) => m.from === 'ai' && m.lang && m.lang !== lang && m.lang !== m.asked)?.id
   // Back to where the shopper came from when that was a page of this shop (the router keeps count in the history), else home.
   const goBack = (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(window.history.state?.idx > 0)) return
@@ -683,7 +686,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
                 <p className="text-2xl font-black leading-tight text-slate-900 sm:text-3xl dark:text-white">{T.welcome}</p>
                 <span className="sr-only">{T.name}: </span>
                 <div dir={ar ? 'rtl' : 'ltr'} data-ai-bubble className="mt-2 max-w-[26rem] text-[0.9375rem] leading-relaxed text-slate-600 dark:text-slate-300">
-                  {m.text}
+                  {T.greeting}
                 </div>
               </div>
             )

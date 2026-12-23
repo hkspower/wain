@@ -199,7 +199,9 @@ export default function Shop({ landing = null } = {}) {
               A BRAND page shows its name: a shopper who opens a brand from the home strip must see which brand it is. A CATEGORY LANDING
               page shows its H1 too (SEO brief, 2026-12-18): it is the page a search for that category lands on. */}
           <h1 className={landing || brandName ? 'w-full text-center text-2xl font-extrabold text-slate-900' : 'sr-only'}>{pageName || t.shop.h1}</h1>
-          <p className="text-sm text-slate-600">{t.shop.count(sorted.length)}</p>
+          {/* <b>, not <p>: the live sporta-features.js (fixShop) pads a p, span or div that says "32 products" by 16px on each
+              side, and those 32px pushed the sort box to a second row on a 360px phone. */}
+          <b className="text-sm font-normal text-slate-600">{t.shop.count(sorted.length)}</b>
           {/* The layout switch (APP FEEL 1220): one 44 px button that names the layout it will switch to and shows that layout's icon. */}
           <button
             type="button"

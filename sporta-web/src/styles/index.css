@@ -459,6 +459,13 @@ article p.card-desc { display: none; }
   height: 100dvh;
   overscroll-behavior: contain;
 }
+/* A phone held sideways: the sums and the buttons are about 300px and took the whole screen, so the list between them was
+   0px high and no line could be seen. There the drawer scrolls as one page under its own title and cross. */
+@media (max-height: 500px) {
+  .cart-drawer { overflow-y: auto; }
+  .cart-drawer > header { position: sticky; top: 0; z-index: 1; background: inherit; padding-block: 0.5rem; }
+  .cart-drawer > [data-drawer-lines] { flex: none; overflow: visible; }
+}
 
 /* Hero carousel slides. Same family as the category tiles below — charcoal
    under the START edge where the copy sits, a warm ember at the END edge under

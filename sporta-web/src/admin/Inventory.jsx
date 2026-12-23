@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchAhedCost, fetchVariants, setStock } from './api'
 import { formatServerClock } from '../lib/format'
+import { toAsciiDigits } from '../lib/kuwait'
 import { Notice } from './Notice'
 import { Thumb, useShopPhotos } from './photos'
 import { Btn, Empty, Money, PageHead, SkeletonList, Tabs, useT, kwd, count, IcRefresh, IcSearch } from './ui'
@@ -394,7 +395,7 @@ function StockCell({ row, busy, error, onSave }) {
       <input
         value={value}
         onChange={(e) => {
-          const raw = e.target.value
+          const raw = toAsciiDigits(e.target.value) // an Arabic keyboard types ٤٢ for 42
           const digits = raw.replace(/[^\d]/g, '')
           if (digits !== raw) setJunk(true)
           setValue(digits)

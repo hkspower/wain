@@ -65,7 +65,8 @@ function Progress({ row, lang, t }) {
 // get_order_status RPC (orders are not client-readable under RLS).
 export default function TrackOrder() {
   const { t, lang } = useLang()
-  const [id, setId] = useState('')
+  // "Open full order" in Sporta AI and the links in the shop's messages name the order in the address: it is looked up at once.
+  const [id, setId] = useState(() => { const p = new URLSearchParams(window.location.search); return (p.get('id') || p.get('trackid') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30) })
   const [state, setState] = useState({ status: 'idle' })
   // The search snippet is the full sentence written for it (t.seo.track). The
   // on-page line (t.track.sub) is a 32-character instruction and makes a poor result.
@@ -80,9 +81,10 @@ export default function TrackOrder() {
   // may write the result; leaving the page also invalidates the ticket, so a late reply is not applied to nothing.
   const ticket = useRef(0)
   useEffect(() => () => { ticket.current += 1 }, [])
+  useEffect(() => { if (id) submit() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e) {
-    e.preventDefault()
+    e?.preventDefault()
     const trackId = id.trim()
     if (!trackId) return
     const mine = ++ticket.current

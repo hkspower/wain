@@ -355,6 +355,9 @@
          (105/115/117/119/121) and were 9px short of the real header on a phone, so the hero stepped down when React
          mounted. The orange line is the shop's default; a shop whose owner switched the line off, or chose another tone,
          shows this one for the moment before the app draws. */
+      /* The heading the server writes for a search engine (seo-page.php) takes no room before the stylesheet arrives: it pushed
+         the first screen down 21px and let it jump back. */
+      .sporta-ssr-h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap }
       .boot-bar  { height: 1.75rem; background: #ff7b17 }
       .boot-head { height: calc(7rem + 2px); background: #171a1e;
                    display: flex; align-items: flex-start; justify-content: center }

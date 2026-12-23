@@ -45,15 +45,6 @@ export default function QuickCheckout({
 
   return (
     <form onSubmit={onSubmit} aria-busy={busy} className="mx-auto max-w-2xl space-y-4">
-      {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
-        >
-          {error}
-        </p>
-      )}
-
       {/* WHERE IT IS GOING — first, and in full. */}
       <section className="rounded-2xl border border-slate-100 bg-white p-5">
         <div className="flex items-start justify-between gap-4">
@@ -142,6 +133,16 @@ export default function QuickCheckout({
         legendClassName="px-1 text-sm font-bold text-slate-800"
       />
 
+      {/* Beside the button that was pressed: at the top of the page it was a screen and a half out of sight. */}
+      {error && (
+        <p
+          id="checkout-problem"
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
+        >
+          {error}
+        </p>
+      )}
       <button type="submit" disabled={busy} className="btn btn-primary w-full">
         {busy ? t.checkout.redirecting : method === 'cod' ? t.checkout.placeOrder : t.checkout.payNow}
       </button>

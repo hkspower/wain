@@ -106,7 +106,10 @@ export default function Slides() {
     setReordering(false)
     // A failed save is reported and the list is reloaded, so the screen shows
     // the order the site still has, not the one that did not stick.
-    if (r.error) { setMsg({ tone: 'error', text: r.error }); load() }
+    // The new places are read back too: each slide keeps its number, and the editor saves the number it was opened with (it
+    // put the old order back).
+    if (r.error) setMsg({ tone: 'error', text: r.error })
+    load()
   }
 
   async function remove(slide) {

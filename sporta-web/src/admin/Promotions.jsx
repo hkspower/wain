@@ -129,9 +129,8 @@ export default function Promotions() {
     return { tone: 'done', Icon: IcCheckCircle, label: t('Live now', 'يعمل الآن') }
   }
   const windowText = (p) => {
-    const from = p.sale_starts_at ? toInput(p.sale_starts_at).replace('T', ' ') : ''
-    const to = p.sale_ends_at ? toInput(p.sale_ends_at).replace('T', ' ') : ''
-    return [from && `${t('from', 'من')} ${from}`, to ? `${t('until', 'حتى')} ${to}` : t('no end date', 'بلا تاريخ انتهاء')].filter(Boolean).join(' · ')
+    const at = (v) => <bdi className="ax-date">{toInput(v).replace('T', ' ')}</bdi>
+    return <>{p.sale_starts_at && <>{t('from', 'من')} {at(p.sale_starts_at)} · </>}{p.sale_ends_at ? <>{t('until', 'حتى')} {at(p.sale_ends_at)}</> : t('no end date', 'بلا تاريخ انتهاء')}</>
   }
   const offPct = (p) => Math.round((1 - Number(p.sale_price) / Number(p.price)) * 100)
 
@@ -181,7 +180,7 @@ export default function Promotions() {
                         <td className="ax-num"><span className="ax-tag ax-tag--act">−{offPct(p)}%</span></td>
                         <td>
                           <Mark {...saleMark(p)}>{saleMark(p).label}</Mark>
-                          <span className="ax-cell-sub ax-money" style={{ whiteSpace: 'normal' }}>{windowText(p)}</span>
+                          <span className="ax-cell-sub">{windowText(p)}</span>
                         </td>
                         <td className="ax-fit">
                           <span className="ax-row" style={{ flexWrap: 'nowrap' }}>
@@ -203,7 +202,7 @@ export default function Promotions() {
                     <span className="ax-tag ax-tag--act">−{offPct(p)}%</span>
                   </div>
                   <div className="m-row__meta"><s className="ax-money">{kwd(p.price)}</s> → <Money v={p.sale_price} strong /></div>
-                  <div className="m-row__meta"><Mark {...saleMark(p)}>{saleMark(p).label}</Mark> <span className="ax-money" style={{ whiteSpace: 'normal' }}>{windowText(p)}</span></div>
+                  <div className="m-row__meta"><Mark {...saleMark(p)}>{saleMark(p).label}</Mark> <span>{windowText(p)}</span></div>
                   <div className="ax-row" style={{ marginTop: '0.35rem' }}>
                     <Btn sm className="ax-grow" onClick={() => setSale(p)}>{t('Change', 'تعديل')}</Btn>
                     <Btn sm className="ax-grow" onClick={() => patchProduct(p, { sale_price: '' })}>{t('End sale', 'إنهاء التخفيض')}</Btn>

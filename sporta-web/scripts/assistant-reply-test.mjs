@@ -37,6 +37,7 @@
 //
 // The shop's answers are STUBBED (a route on api.php?r=assistant): this suite is about what the panel does with an
 // answer, not about what the shop says. It never touches www.sporta.com.kw.
+import { translations } from '../src/i18n/translations.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { chromium } from 'playwright'
 import { MAX_UNITS, MIN_UNITS, REVEAL_MAX, REVEAL_PER_CHAR, WORD_FADE, revealPlan, unitsOf } from '../src/lib/replyUnits.js'
@@ -1403,6 +1404,76 @@ for (const [what, opts, want] of [
 }
 })
 
+// ------------------------------------------------------- N. the release review (2026-12-23)
+// The live server sends no language with its answers, and refuses an order in its own tokens.
+const SHOPPER = "try{localStorage.setItem('sporta.delivery',JSON.stringify({name:'Test Shopper',phone:'99887766',governorate:'hawalli',area:'Salmiya',block:'4',street:'12',building:'5',floor:'',flat:'',note:''}));localStorage.setItem('sporta.remember','1')}catch{}"
+const afterSwitch = async (page) => {
+  await ask(page); await answered(page)
+  await page.locator('[data-ai-page] header button', { hasText: 'EN' }).click()
+  await page.waitForTimeout(500)
+  return page.evaluate(() => ({ lang: document.documentElement.lang, sw: document.querySelectorAll('[data-ai-switch]').length }))
+}
+const greetAfter = async (page) => {
+  await page.locator('[data-ai-page] header button', { hasText: 'EN' }).click()
+  await page.waitForTimeout(400)
+  return page.evaluate(() => document.querySelector('[data-ai-welcome] [data-ai-bubble]')?.textContent.trim() ?? '')
+}
+const voteFocus = async (page) => {
+  await page.route('**/api.php?r=assistant_feedback', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }))
+  await ask(page); await answered(page)
+  await page.locator('[data-ai-rate] button').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300)
+  return page.evaluate(() => ({ gone: document.querySelectorAll('[data-ai-rate] button').length === 0, active: document.activeElement === document.body ? 'BODY' : document.activeElement.hasAttribute('data-ai-log') ? 'the conversation' : document.activeElement.tagName }))
+}
+// Two of a size with one left: said with the number, and gone once the quantity is changed.
+const shortOrder = async (page, before) => {
+  await page.route('**/api.php?*r=checkout_config*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ methods: ['cod'], default_method: 'cod', delivery_fee: 1 }) }))
+  await page.route('**/api.php?*r=discount*', (r) => { const n = JSON.parse(r.request().postData()).items.reduce((a, i) => a + i.qty, 0) * 10; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ subtotal: n, discount: 0, delivery: 1, total: n + 1, total_fils: (n + 1) * 1000, applied: [], delivery_free: false, delivery_available: true }) }) })
+  await page.route('**/api.php?*r=order', (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'out_of_stock_stub-piece-1_M_1' }) }))
+  await ask(page, 'hoodies'); await answered(page)
+  const card = page.locator('[data-ai-log] article').first()
+  await card.locator('button', { hasText: /^M$/ }).click()
+  await card.locator('button').last().click(); await card.locator('button').last().click()
+  await page.locator('button', { hasText: /Review order/ }).click(); await page.waitForTimeout(900)
+  const go = page.locator('button', { hasText: /Place order/ })
+  const align = await page.evaluate(() => { const p = [...document.querySelectorAll('section p')].find((e) => /Nothing is ordered until/.test(e.textContent)); return p ? getComputedStyle(p).textAlign : 'not found' })
+  if (before) await before()
+  await go.click(); await page.waitForTimeout(700)
+  const said = () => page.evaluate(() => [...document.querySelectorAll('section [role="alert"]')].map((e) => e.textContent.trim()).join(' | '))
+  const first = await said()
+  await page.locator('button[aria-label$="−"]').first().click(); await page.waitForTimeout(700)
+  return { align, first, after: await said() }
+}
+part('N. the release review: the live server\'s answers, the welcome, a vote, a piece that ran short', async () => {
+  {
+    const { ctx, page } = await open({ lang: 'ar', answers: [{ body: { reply: AR } }] })
+    const r = await afterSwitch(page)
+    is(r.lang === 'en' && r.sw === 0, 'after the shopper switches the shop to English, an older Arabic answer does not offer to switch it back', JSON.stringify(r))
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await open({ lang: 'ar' })
+    const g = await greetAfter(page)
+    is(g === translations.en.assistant.greeting, 'the welcome follows the page\'s language', g)
+    is(!/heat|material/i.test(translations.en.assistant.greeting) && !/للحر|خامات/.test(translations.ar.assistant.greeting), 'and offers nothing today\'s live answers refuse (pieces for the heat, materials)')
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await open()
+    const v = await voteFocus(page)
+    is(v.gone && v.active === 'the conversation', 'a vote pressed on the keyboard leaves the focus in the conversation', JSON.stringify(v))
+    await ctx.close()
+  }
+  {
+    const { ctx, page, errors } = await open({ init: SHOPPER, answers: [{ body: CARDS }] })
+    const r = await shortOrder(page)
+    is(/Only 1 left of Stub piece 1 \(M\)/.test(r.first), 'two of a size with one left: the order sheet says how many are left (it said "sold out")', r.first)
+    is(r.after === '', 'and the sentence goes when the quantity is changed', r.after)
+    is(['start', 'left'].includes(r.align), 'the sentence over Place order starts where the step\'s other lines start', r.align)
+    is(errors.length === 0, 'no page error', errors.join(' | '))
+    await ctx.close()
+  }
+})
+
 // ------------------------------------------------------------ mutations
 const EN_CARDS = { ...CARDS, lang: 'en', next: ['Show me more', 'Anything cheaper?', 'When will it arrive?', 'Something for the gym', 'one too many'], about: { i: 'hoodies', n: 4, p: 4, t: '', l: 'i', m: 0, g: 2, v: 'en', w: '' } }
 const foreign = (page) => page.evaluate(() => {
@@ -1639,6 +1710,18 @@ await mutant('an announcement is one node whatever it says (the same sentence tw
   })
 })
 
+part('NN. mutation checks of the release review', async () => {
+  await mutant('any answer in the other language offers the switch, whenever it was asked', { lang: 'ar', patchJs: (t) => t.replace(/&&(\w+)\.lang!==\1\.asked/, ''), answers: [{ body: { reply: AR } }] },
+    async ({ page }) => (await afterSwitch(page)).sw > 0)
+  await mutant('the welcome keeps the words it opened with', { lang: 'ar', patchJs: (t) => t.replace(/children:(\w+)\.greeting/, 'children:(window.__g??=$1.greeting)') },
+    async ({ page }) => (await greetAfter(page)) !== translations.en.assistant.greeting)
+  await mutant('a vote drops the focus', { patchJs: (t) => t.replace(/\w+\.current\?\.focus\(\{preventScroll:!0\}\),fetch\(/, 'fetch(') },
+    async ({ page }) => (await voteFocus(page)).active === 'BODY')
+  await mutant('a piece that ran short is "sold out"', { init: SHOPPER, patchJs: (t) => t.replace(/(\w+)>0&&(\w+)\?(\w+)\.onlyLeft/, '$1>99&&$2?$3.onlyLeft'), answers: [{ body: CARDS }] },
+    async ({ page }) => !/Only 1 left/.test((await shortOrder(page)).first))
+  await mutant('the sentence carries the class a live style file centres', { init: SHOPPER, patchJs: (t) => t.replace('leading-[1.625]', 'leading-relaxed'), css: 'main p.leading-relaxed{text-align:center!important}', answers: [{ body: CARDS }] },
+    async ({ page }) => !['start', 'left'].includes((await shortOrder(page)).align))
+})
 await runParts()
 await browser.close()
 console.log(`\n${ok} passed, ${fail} failed`)

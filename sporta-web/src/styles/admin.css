@@ -173,7 +173,7 @@
 }
 
 /* ---- fields ---------------------------------------------------------------------------------------------------- */
-.admin-shell .ax-field { display: grid; gap: 0.3rem; min-width: 0; }
+.admin-shell .ax-field { display: grid; gap: 0.3rem; min-width: 0; align-content: start; }
 .admin-shell .ax-field__label { font-size: 0.8125rem; font-weight: 700; color: var(--ax-ink2); }
 .admin-shell .ax-field__hint { font-size: 0.8125rem; line-height: 1.4; color: var(--ax-meta); }
 .admin-shell .ax-field__error { font-size: 0.8125rem; line-height: 1.4; font-weight: 700; color: var(--ax-action-ink); }
@@ -185,7 +185,7 @@
 }
 @media (min-width: 768px) { .admin-shell :is(.ax-field__input, .ax-select) { font-size: 0.9375rem; } }
 .admin-shell :is(.ax-field__input, .ax-select):focus { border-color: var(--ax-select); }
-.admin-shell .ax-field__input[aria-invalid='true'] { border-color: var(--ax-action-ink); box-shadow: 0 0 0 1px var(--ax-action-ink); }
+.admin-shell :is(.ax-field__input, .ax-select)[aria-invalid='true'] { border-color: var(--ax-action-ink); box-shadow: 0 0 0 1px var(--ax-action-ink); }
 .admin-shell .ax-search { position: relative; display: block; min-width: 0; }
 .admin-shell .ax-search > svg { position: absolute; inset-block: 0; inset-inline-start: 0.8rem; margin-block: auto; color: var(--ax-meta); pointer-events: none; }
 .admin-shell .ax-search > .ax-field__input { padding-inline-start: 2.4rem; }
@@ -214,6 +214,8 @@
 .admin-shell .ax-cell-sub { display: block; margin-top: 0.1rem; font-size: 0.8125rem; color: var(--ax-meta); overflow-wrap: anywhere; }
 .admin-shell .ax-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; direction: ltr; unicode-bidi: isolate; }
 .admin-shell .ax-money { font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+/* A date and time that may not break in the middle (its line may break around it). */
+.admin-shell .ax-date { white-space: nowrap; direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 .admin-shell .ax-strong { font-weight: 800; color: var(--ax-ink); }
 /* One line, cut with an ellipsis: for a value nobody typed for this column's width (an ad's source name). */
 .admin-shell .ax-clip { display: block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -428,7 +430,9 @@
   .admin-shell .ax-toolbar > .ax-search { flex: 1 1 100%; max-width: none; }
   .admin-shell .ax-toolbar > .ax-field { flex: 1 1 100%; }
   .admin-shell .ax-sheet { max-width: none; }
-  .admin-shell .ax-veil--center { padding: 0; align-items: stretch; }
+  /* flex-start, not stretch: a stretched panel is exactly the screen's height, so a form longer than the screen ran out of
+     it and its labels were printed on the page behind. min-height below still fills the screen for a short one. */
+  .admin-shell .ax-veil--center { padding: 0; align-items: flex-start; }
   .admin-shell .ax-dialog { max-width: none; min-height: 100%; margin-block: 0; border-radius: 0; }
   .admin-shell .ax-dialog__head, .admin-shell .ax-dialog__foot { border-radius: 0; }
   /* A card in a list: the name and the amount on one line, the two states under it, then one action. */

@@ -23,8 +23,10 @@
 //              sale window (it moved three hours on every save), a percentage fills in the sale price
 //   discounts  the phone card is not squeezed into one word a line
 //   overview   what is waiting, as rows that open Orders on that queue
+//   review     what the release review found: the New order form lies on its panel on a phone, a typed code is never
+//              dropped, refusals in words, a saved address is the one that is copied, Arabic digits, honest figures
 //   tablet     at 768px a wide table scrolls inside its own frame and the page does not
-//   MUTATIONS  seven rules are cut one at a time (three in the stylesheet, one in a built chunk, three in the source,
+//   MUTATIONS  the rules are cut one at a time (five in the stylesheet, one in a built chunk, thirteen in the source,
 //              built once together); each must turn its own check red
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -568,6 +570,173 @@ async function groupOverview() {
   await ctx.close()
 }
 
+// WHAT THE RELEASE REVIEW FOUND (2026-12-23). `only`: re-runs one step for its mutant.
+async function groupReview(only) {
+  head('The release review: the New order dialog, the address, Arabic digits, the figures')
+  const on = (k) => !only || only.includes(k)
+  const sizes = await seed()
+  const fillOrder = async (page, phone) => {
+    for (const [k, v] of Object.entries({ phone, name: 'Review Order', area: 'Salmiya', block: '4', street: '12', building: '7' })) await page.fill(`[data-f="${k}"]`, v)
+  }
+  const addPiece = async (page, slug, words, size) => {
+    await page.locator('[data-new-order-form] input[type="search"]').first().fill(words); await sleep(150)
+    await page.locator(`[data-new-order-products] li[data-slug="${slug}"] ${size ? `.ax-size[data-size="${size}"]` : '.ax-size'}`).click()
+  }
+  const money = async (page) => Number((await page.locator('[data-new-order-total] .ax-sum__total .ax-money').innerText().catch(() => '')).replace(/[^\d.]/g, ''))
+
+  // ---- on a phone the whole form lies on its own panel
+  if (on('phone')) {
+    for (const [lang, w, h] of only ? [['ar', 390, 844]] : [['ar', 390, 844], ['en', 360, 640], ['en', 768, 1024]]) {
+      const { ctx, page } = await open({ lang, w })
+      await page.setViewportSize({ width: w, height: h })
+      await page.locator('[data-new-order]').filter({ visible: true }).first().click()
+      await page.locator('[data-new-order-products] li').first().waitFor()
+      const m = await page.evaluate(() => {
+        const d = document.querySelector('.ax-dialog'), b = d.getBoundingClientRect(), l = [...d.querySelectorAll('.ax-field__label, h3, .ax-dialog__foot')]
+        return { panel: Math.round(b.height), all: l.length, off: l.filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > b.bottom + 1 || r.top < b.top - 1 }).length }
+      })
+      is(m.all >= 14 && m.off === 0, `${lang} ${w}x${h}: every label of the New order form lies on the form's panel`, JSON.stringify(m))
+      await ctx.close()
+    }
+  }
+
+  const { ctx, page, seen, go } = await open()
+  const dlg = page.locator('[data-new-order-form]')
+  const orderCount = () => rig.num('select count(*) from orders')
+  const said = () => page.locator('[data-new-order-error]').innerText().catch(() => '')
+  const place = async () => { const b = dlg.locator('button[type="submit"]'); await b.scrollIntoViewIfNeeded(); await b.click({ force: true }) }
+  const openForm = async () => { await page.locator('.ax-top [data-new-order]').click(); await dlg.waitFor(); await page.locator('[data-new-order-products] li').first().waitFor() }
+  const shut = async () => { await page.keyboard.press('Escape'); await until(async () => (await page.locator('.ax-dialog').count()) === 0) }
+
+  // ---- a discount code that is typed is never dropped
+  if (on('code')) {
+    await rig.sql("insert into discounts (kind, code, label, type, value, min_order, usage_limit, used_count, active) values ('code','REV10','Ten off','percent',10,0,0,0,1)")
+    await openForm(); await addPiece(page, SIZED, 'Sized Jacket', sizes[0]); await fillOrder(page, '99003001')
+    await until(async () => (await money(page)) === 11)
+    const n = await orderCount()
+    await page.locator('[data-new-order-form] input[type="search"]').first().press('Enter'); await sleep(400)
+    is((await orderCount()) === n && (await dlg.locator('.ax-field__error').count()) === 0 && (await said()) === '', 'Enter in the product search sends nothing')
+    await page.fill('[data-f="code"]', 'REV10'); await page.press('[data-f="code"]', 'Enter')
+    is(await until(async () => (await money(page)) === 10, 5000) && (await orderCount()) === n, 'Enter in the discount box applies the code and places no order (it sent the order at full price)', `${await money(page)}, ${(await orderCount()) - n} orders`)
+    await page.fill('[data-f="code"]', '')
+    is(await until(async () => (await money(page)) === 11, 5000), 'emptying the box takes the code off')
+    await page.fill('[data-f="code"]', 'REV10'); await place()
+    is(await until(async () => /REV10/.test(await said()), 4000) && (await orderCount()) === n && await until(async () => (await money(page)) === 10, 5000), 'Place order with a code typed and not applied: it is applied, the new total is shown, and nothing is ordered yet', `${await said()} / ${await money(page)}`)
+    await place()
+    await page.locator('[data-new-order-done]').waitFor().catch(() => {})
+    const row = (await rig.sql('select amount, discount_amount, discount_code from orders order by id desc limit 1')).split('\t')
+    is((await orderCount()) === n + 1 && Number(row[0]) === 10 && Number(row[1]) === 1 && row[2] === 'REV10', 'the next press places it, with the discount', row.join(' | '))
+    const fit = await rig.one('select i.fit from order_items i join orders o on o.id = i.order_id order by o.id desc limit 1')
+    is(fit === 'normal', 'and its line carries the cut the product page adds by itself', fit)
+    await shut()
+    await openForm(); await addPiece(page, SIZED, 'Sized Jacket', sizes[0]); await fillOrder(page, '99003002')
+    await page.fill('[data-f="code"]', 'NOSUCH'); await place()
+    is(await until(async () => /does not know that code/.test(await dlg.innerText()), 5000), 'a code the shop refuses says why')
+    await place()
+    is(await until(async () => /Clear the box/.test(await said()), 3000) && (await orderCount()) === n + 1, 'and the order waits until the box is cleared', await said())
+    await shut()
+  }
+
+  // ---- refusals in words
+  if (on('words')) {
+    await openForm(); await addPiece(page, PLAIN, 'Plain Cap')
+    for (let i = 0; i < 10; i++) await page.locator(`[data-new-order-products] li[data-slug="${PLAIN}"] .ax-size`).click()
+    await fillOrder(page, '99003003'); await until(async () => (await money(page)) > 40); await place()
+    is(await until(async () => /20 pieces/.test(await said()), 6000), 'eleven of one piece: the limit is said (it said "check your connection")', await said())
+    await shut()
+    const zones = (v) => rig.sql(`delete from settings where name = 'shipping'; insert into settings (name, value) values ('shipping', '{"v":1,"free_over_fils":0,"zones":{"hawalli":{"enabled":${v},"fee_fils":null,"time_en":"","time_ar":""}}}')`)
+    await zones('false')
+    await openForm(); await addPiece(page, PLAIN, 'Plain Cap'); await fillOrder(page, '99003004')
+    const n = await orderCount()
+    is(await until(async () => /switched off \(Settings, Delivery\)/.test(await dlg.innerText()), 6000), 'a governorate that is switched off is said as soon as it is chosen, naming the screen that has the switch')
+    await place(); await sleep(600)
+    is((await orderCount()) === n, 'and nothing is sent')
+    await rig.sql("delete from settings where name = 'shipping'")
+    await shut()
+  }
+
+  // ---- an order taken from another screen leaves that screen as it was
+  if (on('wipe')) {
+    await go('promos')
+    const line = page.locator('[data-topbar] [data-f="en"]')
+    await line.waitFor(); await line.fill('A NEW LINE I AM STILL WRITING')
+    await openForm(); await addPiece(page, PLAIN, 'Plain Cap'); await fillOrder(page, '99003005')
+    await until(async () => (await money(page)) > 0); await place()
+    await page.locator('[data-new-order-done]').waitFor().catch(() => {}); await shut(); await sleep(500)
+    is((await line.inputValue()) === 'A NEW LINE I AM STILL WRITING', 'placing a quick order does not wipe what is being typed on the screen behind it', await line.inputValue())
+  }
+
+  // ---- the address that is copied is the address that was saved; the search reads Arabic digits; a wrong phone is named
+  if (on('address')) {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await go('orders'); await rowsOf(page).first().waitFor()
+    const find = page.locator('main .ax-toolbar input[type="search"]')
+    await find.fill('٩٩٠٠١٠٠١')
+    is(await until(async () => JSON.stringify(await tracksOf(page)) === JSON.stringify([T.pack]), 3000), 'a phone typed in Arabic digits finds its order', (await tracksOf(page)).join())
+    await find.fill(''); await rowsOf(page).filter({ hasText: T.pack }).locator('.ax-row-open').click()
+    const sheet = page.locator('[role="dialog"].ax-sheet'); await sheet.waitFor()
+    const box = (label) => sheet.locator('label.ax-field').filter({ hasText: label }).locator('input')
+    await box('Street').fill('99'); await sheet.getByRole('button', { name: 'Save details' }).click()
+    await until(async () => (await rig.one(`select customer_street from orders where track_id = ${q(T.pack)}`)) === '99')
+    await sleep(300)
+    await sheet.getByRole('button', { name: 'Copy address' }).click(); await sleep(300)
+    const clip = await page.evaluate(() => navigator.clipboard.readText())
+    is(/Street 99/.test(clip) && !/Street 15/.test(clip) && /Street 99/.test(await sheet.locator('.select-all').innerText()), 'after a correction is saved, the address line and Copy address give the new address', clip.replace(/\n/g, ' / '))
+    await box('Phone').fill('12'); await sheet.getByRole('button', { name: 'Save details' }).click()
+    is(await until(async () => /not a Kuwait phone number/.test(await sheet.innerText()), 4000), 'a wrong phone number is named (it was "the server could not complete this")', (await sheet.innerText()).slice(-160))
+    await page.keyboard.press('Escape'); await sleep(200)
+  }
+
+  // ---- a count typed in Arabic digits
+  if (on('count')) {
+    await go('stock'); await rowsOf(page).first().waitFor()
+    const cell = page.locator(`main table tr[data-slug="${SIZED}"] .ax-stockcell__input`).first()
+    await cell.fill('٤٢'); await cell.blur()
+    is(await until(async () => (await rig.num(`select stock from product_variants where slug = ${q(SIZED)} and size = ${q(sizes[0])}`)) === 42, 4000), 'a stock count typed in Arabic digits is saved')
+  }
+
+  // ---- the Overview claims no figure it was not given
+  if (on('figures')) {
+    await rig.sql(`update products set active = 0 where slug = ${q(PLAIN)}`)
+    await go('overview'); await page.locator('details summary').click()
+    const f = await page.evaluate(() => ({ heads: [...document.querySelectorAll('main details th[scope=col]')].map((e) => e.textContent), tips: [...document.querySelectorAll('main .ax-bar')].map((e) => e.title), live: [...document.querySelectorAll('main .ax-tile')].find((e) => /Products live/.test(e.textContent))?.querySelector('.ax-tile__value').textContent, words: document.querySelector('main').innerText }))
+    const live = await rig.num('select count(*) from products where active = 1')
+    is(f.tips.length > 0 && f.heads.length === 2 && !f.tips.some((x) => /undefined| · 0/.test(x)), 'the daily figures say no order count, because the shop sends none (they said 0 and "undefined")', JSON.stringify([f.heads, f.tips.slice(-1)]))
+    is(Number(f.live) === live, `"Products live" counts the products that are switched on (${live})`, f.live)
+    is(!/WhatsApp/.test(f.words), 'and no WhatsApp message is promised')
+    await rig.sql(`update products set active = 1 where slug = ${q(PLAIN)}`)
+  }
+
+  // ---- editing a slide just after moving it
+  if (on('slides')) {
+    const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    await rig.sql(`delete from hero_slides; insert into hero_slides (sort, active, title_en, title_ar, cta_href, image, image_hash, image_w, image_h) values ${['Alpha', 'Bravo', 'Charlie'].map((n, i) => `(${i}, 1, '${n}', '${n}', '/shop', '${px}', sha2('${n}', 256), 1, 1)`).join(', ')}`)
+    await go('slides'); await page.locator('main li').filter({ hasText: 'Alpha' }).waitFor()
+    await page.locator('main li').filter({ hasText: 'Alpha' }).getByRole('button', { name: 'Move down' }).click(); await sleep(900)
+    await page.locator('main li').filter({ hasText: 'Bravo' }).getByRole('button', { name: 'Edit' }).click()
+    await page.locator('main input, [role="dialog"] input').filter({ visible: true }).first().waitFor()
+    const save = page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).last()
+    await save.click(); await sleep(1000)
+    is((await rig.sql('select title_en from hero_slides order by sort, id')).split('\n').join() === 'Bravo,Alpha,Charlie', 'a slide edited just after it was moved stays where it was moved to', (await rig.sql('select title_en, sort from hero_slides order by sort, id')).replace(/\s+/g, ' '))
+  }
+
+  // ---- dates in one piece, boxes level with each other
+  if (on('dates')) {
+    await go('promos'); await page.locator('main table .ax-date').first().waitFor(); await page.locator('[data-topbar] [data-f="from"]').waitFor()
+    const d = await page.evaluate(() => {
+      const a = [...document.querySelectorAll('main table .ax-date')], lines = (e) => new Set([...e.getClientRects()].map((r) => Math.round(r.top))).size
+      const tone = document.querySelector('[data-topbar] [data-f="tone"]').getBoundingClientRect(), from = document.querySelector('[data-topbar] [data-f="from"]').getBoundingClientRect()
+      return { n: a.length, whole: a.every((e) => lines(e) === 1), tone: Math.round(tone.height), from: Math.round(from.height), side: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    })
+    is(d.n >= 2 && d.whole && Math.abs(d.tone - d.from) <= 3 && d.side <= 0, 'a sale\'s dates are not broken in the middle, and the Colour box is as tall as the date box beside it', JSON.stringify(d))
+  }
+  if (!only) is(seen.errors.length === 0, 'no page error', seen.errors.join(' | '))
+  await ctx.close()
+
+  // ---- the screen that is left out is not fetched
+  if (!only) is(!readdirSync(join(rig.STAGE, 'assets')).some((f) => /^Instagram/.test(f)), 'the Instagram screen\'s code is not in the build')
+}
+
 // --------------------------------------------------------------------------------------------------------- mutations
 // A rule is cut, its group is run again with the results collected, and the named check must have turned red.
 async function mutant(name, check, apply, run) {
@@ -591,6 +760,8 @@ const editStaged = (prefix, ext, from, to) => async () => {
 // ---------------------------------------------------------------------------------------------------------------- run
 let crashed = null
 try {
+  // ADMIN_UX_ONLY=review runs that part alone while working on it (a partial run: it exits 2).
+  if (process.env.ADMIN_UX_ONLY) { await groupReview(); throw Object.assign(new Error('partial'), { partial: true }) }
   await groupShell()
   await groupPhone()
   await groupTablet()
@@ -599,6 +770,7 @@ try {
   await groupInventory()
   await groupPromotions()
   await groupOverview()
+  await groupReview()
 
   head('Mutations: each rule cut in turn')
   await mutant('the amount column loses its alignment rule', 'an amount sits at the END of its column',
@@ -609,18 +781,43 @@ try {
     editStaged('AdminApp-', '.css', 'contain:inline-size;position:relative;', 'contain:inline-size;'), () => groupTablet(['orders']))
   await mutant('the quick order stops naming the total the person saw', 'a total that moved is refused',
     editStaged('NewOrder-', '.js', 'expected_total_fils', 'x_expected_total_fils'), () => groupNewOrder('moved'))
-  console.log('building the tree again with three rules cut in the source …')
+  await mutant('the phone dialog is stretched to the screen\'s height', 'every label of the New order form lies on the form\'s panel',
+    editStaged('AdminApp-', '.css', '.ax-veil--center{align-items:flex-start;padding:0}', '.ax-veil--center{align-items:stretch;padding:0}'), () => groupReview(['phone']))
+  await mutant('a date may break in the middle', 'dates are not broken in the middle',
+    editStaged('AdminApp-', '.css', '.ax-date{white-space:nowrap;', '.ax-date{white-space:normal;display:inline-block;max-width:5.5rem;'), () => groupReview(['dates']))
+  console.log('building the tree again with thirteen rules cut in the source …')
   const MUT = join(SCRATCH, 'build-mut')
   build(mutantRoot('src', [
     { file: 'src/admin/orderState.jsx', from: "o.fulfilment_status !== 'cancelled' && (o.payment_status === 'paid' || cashDue(o))", to: "o.fulfilment_status !== 'cancelled'" },
     { file: 'src/admin/Promotions.jsx', from: 'sale_starts_at: keepUtc(p.sale_starts_at),', to: 'sale_starts_at: toInput(p.sale_starts_at),' },
     { file: 'src/admin/Overview.jsx', from: "onClick={() => onGoto?.('orders', x.id)}", to: "onClick={() => onGoto?.('orders')}" },
+    { file: 'src/admin/NewOrder.jsx', from: 'onKeyDown={onEnter(applyCode)}', to: '' },
+    { file: 'src/admin/NewOrder.jsx', from: 'if (items.length && typedCode && typedCode !== applied) {', to: 'if (items.length && typedCode === "-") {' },
+    { file: 'src/admin/NewOrder.jsx', from: '      cart_too_large: t(', to: '      zz_cart: t(' },
+    { file: 'src/admin/AdminApp.jsx', from: "if (tab === 'orders' || tab === 'overview') setReloadKey", to: 'setReloadKey' },
+    { file: 'src/admin/Orders.jsx', from: 'onUpdated?.({ id: order.id, ...cust })', to: '' },
+    { file: 'src/admin/Orders.jsx', from: 'toAsciiDigits(search.trim()).toLowerCase()', to: 'search.trim().toLowerCase()' },
+    { file: 'src/admin/Inventory.jsx', from: 'toAsciiDigits(e.target.value)', to: 'e.target.value' },
+    { file: 'src/admin/Overview.jsx', from: 'const counted = series.some((d) => d.orders != null)', to: 'const counted = true' },
+    { file: 'src/admin/Overview.jsx', from: 'count(state.live)', to: 'count(state.catalog.length - missing)' },
+    { file: 'src/admin/Slides.jsx', from: "    if (r.error) setMsg({ tone: 'error', text: r.error })\n    load()\n", to: "    if (r.error) setMsg({ tone: 'error', text: r.error })\n" },
   ]), MUT)
   const useMut = async () => { stage(MUT); return async () => { rmSync(join(rig.STAGE, 'assets'), { recursive: true, force: true }); stage(BUILD) } }
   await mutant('a card the bank has not confirmed counts as ready to send', '"To pack" holds the cash order and NOT the card order', useMut, () => groupOrders(['pack']))
   await mutant('the sale window goes through the Kuwait-time converter on every save', 'featuring a product leaves its sale window where it was', useMut, () => groupPromotions('window'))
   await mutant('an Overview row opens Orders without its queue', 'a row opens Orders on that queue', useMut, () => groupOverview())
+  await mutant('Enter in the discount box sends the form', 'Enter in the discount box applies the code', useMut, () => groupReview(['code']))
+  await mutant('a typed code is dropped without a word', 'Place order with a code typed and not applied', useMut, () => groupReview(['code']))
+  await mutant('the limit on pieces has no sentence', 'eleven of one piece: the limit is said', useMut, () => groupReview(['words']))
+  await mutant('a quick order remounts whatever screen is open', 'does not wipe what is being typed', useMut, () => groupReview(['wipe']))
+  await mutant('a saved address does not reach the open order', 'Copy address give the new address', useMut, () => groupReview(['address']))
+  await mutant('the search throws Arabic digits away', 'a phone typed in Arabic digits finds its order', useMut, () => groupReview(['address']))
+  await mutant('a count throws Arabic digits away', 'a stock count typed in Arabic digits is saved', useMut, () => groupReview(['count']))
+  await mutant('the daily figures print a count nobody sent', 'the daily figures say no order count', useMut, () => groupReview(['figures']))
+  await mutant('"Products live" counts the shipped list', '"Products live" counts the products that are switched on', useMut, () => groupReview(['figures']))
+  await mutant('the slides keep their old numbers after a move', 'stays where it was moved to', useMut, () => groupReview(['slides']))
 } catch (e) {
+  if (e.partial) { console.log(`PARTIAL RUN: ${pass} passed, ${fail} failed`); await browser.close(); await rig.stop(); process.exit(2) }
   crashed = e
   sink = null
   is(false, 'the suite crashed: ' + String(e?.message ?? e).split('\n')[0], String(e?.stack ?? '').split('\n').slice(1, 4).join(' '))

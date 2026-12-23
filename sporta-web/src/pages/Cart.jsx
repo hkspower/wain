@@ -47,7 +47,8 @@ export default function Cart() {
   const sizeOptions = (line) => {
     const rows = table?.[line.slug]
     if (!rows) return []
-    return Object.keys(rows)
+    // The line's own size is always among them: without it the box showed the first size the shop has, not the line's.
+    return [...new Set([...Object.keys(rows), line.size])]
       .sort((a, b) => sizeRank(a) - sizeRank(b))
       .map((s) => ({ size: s, sku: rows[s]?.sku ?? null, inStock: !!rows[s]?.inStock || Number(rows[s]?.stock) > 0 }))
   }
@@ -136,7 +137,7 @@ export default function Cart() {
                         const row = sizeOptions(i).find((o) => o.size === e.target.value)
                         changeLine(i.key, { size: e.target.value, sku: row?.sku ?? null })
                       }}
-                      className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 font-semibold text-ink"
+                      className="min-h-11 min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-2 font-semibold text-ink"
                     >
                       {(sizeOptions(i).length ? sizeOptions(i) : [{ size: i.size, inStock: true }]).map((o) => (
                         <option key={o.size} value={o.size} disabled={!o.inStock && o.size !== i.size}>

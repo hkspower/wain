@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { phpBase, phpCheckoutConfig, phpDiscountCheck, phpProducts, phpStock } from '../lib/backend'
 import { makeTrackId } from '../lib/attempt'
 import { GOVERNORATES, governorate, governorateOfArea, normalisePhone, toAsciiDigits } from '../lib/kuwait'
+import { fitLabel, fitsFor } from '../lib/options'
 import { Thumb } from './photos'
 import { configValue } from '../lib/runtimeConfig'
 import { fetchOrders } from './api'
@@ -116,7 +117,13 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
         : [...rest, { slug, size, qty: n }]
     })
   }
-  const items = useMemo(() => lines.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.size ? { size: l.size } : {}) })), [lines])
+  // The cut of a garment is the product page's own default (what a tap on a shop card adds too): the packer reads it on the
+  // order. Another cut is asked for in the note.
+  const fitOf = (slug) => { const p = product(slug); return (p && fitsFor({ ...p, name: { en: p.name_en } })?.default) || null }
+  const items = useMemo(() => lines.map((l) => {
+    const fit = fitOf(l.slug)
+    return { slug: l.slug, qty: l.qty, ...(l.size ? { size: l.size } : {}), ...(fit ? { fit } : {}) }
+  }), [lines, catalogue.products]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- the customer
   const set = (k, v) => { setC((x) => ({ ...x, [k]: v })); setFailure('') }
@@ -175,13 +182,13 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
     if (!items.length) { setQuote(null); setQuoteErr(''); return undefined }
     let live = true
     const id = setTimeout(() => {
-      phpDiscountCheck({ items, code: applied, governorate: c.governorate || undefined })
+      phpDiscountCheck({ items, code: applied, governorate: c.governorate || null, guest: true })
         .then((r) => { if (live) { setQuote(r); setQuoteErr('') } })
         .catch((e) => {
           if (!live) return
           const token = e.token ?? 'failed'
           // A code that does not apply is said beside the code box, and the order is priced without it.
-          if (applied && token.startsWith('discount_')) { setCodeErr(say(token)); setApplied(''); return }
+          if (applied && token.startsWith('discount_')) { setCodeErr(say(token)); setApplied(''); setFailure(''); return }
           setQuote(null); setQuoteErr(say(token))
         })
     }, 250)
@@ -200,6 +207,7 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
     const oos = /^out_of_stock_(.+)_([^_]+)_(\d+)$/.exec(token)
     if (oos) {
       const p = product(oos[1])
+      if (Number(oos[3]) === 0) return t(`${p ? nameOf(p) : oos[1]}, size ${oos[2]}, is sold out.`, `نفدت كمية ${p ? nameOf(p) : oos[1]}، مقاس ${oos[2]}.`)
       return t(`Only ${oos[3]} left of ${p ? nameOf(p) : oos[1]}, size ${oos[2]}.`, `بقي ${oos[3]} فقط من ${p ? nameOf(p) : oos[1]}، مقاس ${oos[2]}.`)
     }
     const gone = /^(?:unavailable|size_required)_(.+)$/.exec(token)
@@ -216,7 +224,8 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
       customer_blocked: t('This number is blocked from ordering (Orders, Block this number).', 'هذا الرقم محظور من الطلب (الطلبات، حظر هذا الرقم).'),
       cod_blocked: t('This number is blocked from cash on delivery. It can still pay online.', 'هذا الرقم محظور من الدفع نقدًا عند الاستلام. يمكنه الدفع أونلاين.'),
       too_many_open_cod: t('This number already has cash orders waiting for delivery. Deliver those first, or take this one paid online.', 'لهذا الرقم طلبات نقدية بانتظار التوصيل. سلّمها أولًا، أو خذ هذا الطلب مدفوعًا أونلاين.'),
-      governorate_unavailable: t('Delivery to this governorate is switched off in Shipping.', 'التوصيل إلى هذه المحافظة موقوف في إعدادات الشحن.'),
+      governorate_unavailable: t('Delivery to this governorate is switched off (Settings, Delivery).', 'التوصيل إلى هذه المحافظة موقوف (الإعدادات، التوصيل).'),
+      cart_too_large: t('One order can hold up to 20 pieces, and up to 10 of the same item in one size. Split it into two orders.', 'الحد الأقصى للطلب الواحد 20 قطعة، و10 قطع من الصنف نفسه بالمقاس نفسه. قسّمه على طلبين.'),
       payment_method_unavailable: t('That way to pay is switched off in the shop.', 'طريقة الدفع هذه موقوفة في المتجر.'),
       invalid_phone: t('The shop did not accept this phone number.', 'لم يقبل المتجر رقم الهاتف هذا.'),
       zero_amount: t('The order adds up to nothing. Check the products.', 'مجموع الطلب صفر. راجع المنتجات.'),
@@ -230,10 +239,27 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
     return M[token] ?? t('The shop did not take the order. Check your connection and try again.', 'لم يستلم المتجر الطلب. تحقّق من الاتصال وحاول مرة أخرى.')
   }
 
-  const ready = items.length > 0 && !!quote && !!method && Object.keys(errors).length === 0
+  const closed = quote?.delivery_available === false
+  const ready = items.length > 0 && !!quote && !closed && !!method && Object.keys(errors).length === 0
+  const typedCode = code.trim()
+  function applyCode() {
+    if (!typedCode || typedCode === applied) return
+    setCodeErr(''); setApplied(typedCode)
+  }
+  // Enter in a text box sends the form, and this form is an order. In the product search it does nothing; in the code box it
+  // applies the code. (It placed the order at full price with the code still typed in the box.)
+  const onEnter = (run) => (e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); run?.() } }
   async function place(e) {
     e?.preventDefault()
     if (busy || wait > 0) return
+    // A code that is typed and not applied is a discount somebody was promised: it is applied first, and the new total read.
+    if (items.length && typedCode && typedCode !== applied) {
+      if (codeErr) setFailure(t('The shop refused the code in the box. Clear the box to place the order without it.', 'رفض المتجر الكود المكتوب. امسح الخانة لإرسال الطلب بدونه.'))
+      else { applyCode(); setFailure(t(`Code ${typedCode} was not applied yet. Check the total, then place the order.`, `لم يكن الكود ${typedCode} مطبَّقًا بعد. راجع الإجمالي، ثم أرسل الطلب.`)) }
+      window.setTimeout(() => formRef.current?.querySelector('[data-f="code"]')?.focus(), 0)
+      return
+    }
+    if (closed) { setFailure(say('governorate_unavailable')); return }
     if (!ready) {
       setShowErrors(true)
       // Take the person to the first thing that is missing.
@@ -359,7 +385,7 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
               <label className="ax-search">
                 <span className="sr-only">{t('Search the products', 'ابحث في المنتجات')}</span>
                 <IcSearch size={17} />
-                <input type="search" className="ax-field__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search the products…', 'ابحث في المنتجات…')} data-no-pull />
+                <input type="search" className="ax-field__input" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onEnter()} placeholder={t('Search the products…', 'ابحث في المنتجات…')} data-no-pull />
               </label>
               {catalogue.loading ? <p className="ax-note" role="status">{t('Reading the products…', 'جارٍ قراءة المنتجات…')}</p> : !matches.length ? (
                 <p className="ax-note">{t(`Nothing matches “${q.trim()}”.`, `لا شيء يطابق «${q.trim()}».`)}</p>
@@ -422,7 +448,7 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
                   <li key={lineKey(l.slug, l.size)}>
                     <span className="ax-grow">
                       <span className="ax-cell-main">{label}</span>
-                      <span className="ax-cell-sub">{l.size ? <>{t('Size', 'المقاس')} {l.size} · </> : null}<Money v={Number(p?.price ?? 0) * l.qty} /></span>
+                      <span className="ax-cell-sub">{l.size ? <>{t('Size', 'المقاس')} {l.size} · </> : null}{fitOf(l.slug) ? <>{fitLabel(fitOf(l.slug), t.lang)} · </> : null}<Money v={Number(p?.price ?? 0) * l.qty} /></span>
                     </span>
                     <span className="ax-qty">
                       <IconBtn label={t(`One fewer: ${label}`, `أقل بواحد: ${label}`)} Icon={IcMinus} size={16} onClick={() => setQty(l.slug, l.size, l.qty - 1)} />
@@ -520,10 +546,12 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
               <Field label={t('Discount code (optional)', 'كود الخصم (اختياري)')} error={codeErr || undefined}
                 hint={applied ? t(`Code ${applied} is applied.`, `الكود ${applied} مطبَّق.`) : undefined}>
                 <input className="ax-field__input" dir="ltr" autoComplete="off" value={code} style={{ textTransform: 'uppercase' }}
-                  onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setCodeErr('') }} data-f="code" />
+                  onKeyDown={onEnter(applyCode)}
+                  // An emptied box takes the code off: there is no other way to.
+                  onChange={(e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); setCode(v); setCodeErr(''); setFailure(''); if (!v) setApplied('') }} data-f="code" />
               </Field>
             </div>
-            <Btn onClick={() => { setCodeErr(''); setApplied(code.trim()) }} disabled={!code.trim() || code.trim() === applied}>{t('Apply', 'طبّق')}</Btn>
+            <Btn onClick={applyCode} disabled={!typedCode || typedCode === applied}>{t('Apply', 'طبّق')}</Btn>
           </div>
 
           {quoteErr && <div className="ax-notice ax-notice--act" role="alert"><p>{quoteErr}</p><Btn sm onClick={() => setQuoteTry((n) => n + 1)}>{t('Try again', 'أعد المحاولة')}</Btn></div>}
@@ -540,6 +568,7 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
               <div className="ax-sum__total"><span>{t('Total', 'الإجمالي')}</span><Money v={quote.total} strong /></div>
             </div>
           )}
+          {closed && <p className="ax-notice ax-notice--act" role="alert">{say('governorate_unavailable')}</p>}
           {!items.length && <Empty title={t('No products yet', 'لا منتجات بعد')} sub={t('Tap a size above to add it. The total appears here, worked out by the shop.', 'اضغط على مقاس في الأعلى لإضافته. يظهر الإجمالي هنا، محسوبًا من المتجر.')} />}
         </section>
 

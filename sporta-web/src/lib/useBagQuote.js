@@ -139,13 +139,17 @@ export function freeDelivery(quote, over) {
   const goodsFils = Math.round((Number(quote.subtotal) - Number(quote.discount || 0)) * 1000)
   if (!Number.isFinite(goodsFils)) return null
   const leftFils = Math.max(0, overFils - goodsFils)
+  // WHAT TO ADD is more than what is missing when a discount is on: ten percent comes off the added goods too, so a bag
+  // told "add 2.000" was still 0.200 short after adding it. The gap is divided by the share of the goods that is paid.
+  const sharePaid = goodsFils / Math.round(Number(quote.subtotal) * 1000)
+  const addFils = sharePaid > 0 && sharePaid < 1 ? Math.ceil(leftFils / sharePaid) : leftFils
   // "Reached" is the SERVER's word (delivery_free in its answer), not this sum: if the two ever disagree (the owner is
   // changing the amount as the page loads) nothing is claimed at all.
   const reached = quote.delivery_free === true
   if (reached !== (leftFils === 0)) return null
   return {
     over: amount,
-    left: leftFils / 1000,
+    left: addFils / 1000,
     reached,
     // How full the bar is. Never shown empty once the bag is priced (an empty bar reads as broken) and never full early.
     part: reached ? 1 : Math.min(0.97, Math.max(0.04, goodsFils / overFils)),

@@ -23,6 +23,7 @@ export default function Overview({ onGoto }) {
           stats: s.stats,
           series: r.series ?? [],
           catalog: c.rows ?? [],
+          live: c.live ?? 0,
           orders,
           ordersError: o.error || null,
           needsMigration: s.needsMigration || r.needsMigration || c.needsMigration,
@@ -66,7 +67,7 @@ export default function Overview({ onGoto }) {
   // WHAT IS WAITING, in the order the work is done. A line shows only while it has something in it.
   const todo = [
     { id: 'pack', n: n('pack'), Icon: IcBox, text: t('To pack', 'للتجهيز'), sub: t('Paid, or cash on delivery: ready to leave the shop.', 'مدفوعة، أو نقدًا عند الاستلام: جاهزة للخروج من المتجر.') },
-    { id: 'ship', n: n('ship'), Icon: IcTruck, text: t('Packed, waiting for the driver', 'مجهّزة، بانتظار المندوب'), sub: t('Marking one shipped sends the customer a WhatsApp message.', 'تعليم الطلب مشحونًا يرسل للعميل رسالة واتساب.') },
+    { id: 'ship', n: n('ship'), Icon: IcTruck, text: t('Packed, waiting for the driver', 'مجهّزة، بانتظار المندوب'), sub: t('Mark each one shipped when the driver takes it.', 'علّم كل طلب مشحونًا عند استلام المندوب له.') },
     { id: 'out', n: n('out'), Icon: IcTruck, text: t('On the way', 'في الطريق'), sub: t('Mark each one delivered once the parcel is in the customer’s hands.', 'علّم كل طلب «تم التسليم» بعد وصول الطرد إلى يد العميل.') },
     { id: 'money', n: n('money'), Icon: cashToRecord ? IcCash : IcAlert, text: t('Money to check', 'مبالغ للمراجعة'), sub: t('Cash the driver collected that is not recorded yet, and card payments the bank could not confirm.', 'نقد حصّله المندوب ولم يُسجَّل بعد، ودفعات بطاقة لم يؤكدها البنك.') },
   ].filter((x) => x.n > 0)
@@ -143,7 +144,7 @@ export default function Overview({ onGoto }) {
         <Kpi small label={t('Awaiting payment', 'بانتظار الدفع')} value={count(s.pending_count)} />
         <Kpi small label={t('Payments to check', 'دفعات للمراجعة')} value={count(s.review_count)} act={Number(s.review_count) > 0} onClick={Number(s.review_count) > 0 ? () => onGoto?.('orders', 'review') : undefined} />
         <Kpi small label={t('Failed payments', 'دفعات فشلت')} value={count(s.failed_count)} />
-        <Kpi small label={t('Products live', 'منتجات معروضة')} value={count(state.catalog.length - missing)} />
+        <Kpi small label={t('Products live', 'منتجات معروضة')} value={count(state.live)} />
       </div>
     </div>
   )
@@ -168,6 +169,8 @@ function Chart({ series }) {
   if (!series?.length) return null
   const max = Math.max(...series.map((d) => Number(d.revenue) || 0), 1)
   const total = series.reduce((t, d) => t + Number(d.revenue || 0), 0)
+  // The shop's answer carries the money of each day and, today, no count of its orders. A count that did not come is not a 0.
+  const counted = series.some((d) => d.orders != null)
   return (
     <section className="ax-card ax-card--pad">
       <div className="mb-4 flex items-baseline justify-between">
@@ -184,7 +187,7 @@ function Chart({ series }) {
               <div
                 className="ax-bar" data-empty={v > 0 ? undefined : ''}
                 style={{ height: `${Math.max(pct, 2)}%` }}
-                title={`${day}: ${kwd(v)} · ${d.orders}`}
+                title={`${day}: ${kwd(v)}${counted ? ` · ${Number(d.orders) || 0}` : ''}`}
               />
               <span className="text-[10px] tabular-nums text-slate-500">{day.slice(3)}</span>
             </div>
@@ -205,7 +208,7 @@ function Chart({ series }) {
               <tr className="text-xs text-slate-500">
                 <th scope="col" className="py-1 text-start font-semibold">{t('Day', 'اليوم')}</th>
                 <th scope="col" className="py-1 text-end font-semibold">{t('Revenue', 'الإيراد')}</th>
-                <th scope="col" className="py-1 text-end font-semibold">{t('Orders', 'الطلبات')}</th>
+                {counted && <th scope="col" className="py-1 text-end font-semibold">{t('Orders', 'الطلبات')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -215,7 +218,7 @@ function Chart({ series }) {
                     {String(d.day)}
                   </th>
                   <td className="py-1 text-end text-slate-800">{kwd(d.revenue)}</td>
-                  <td className="py-1 text-end text-slate-800">{Number(d.orders) || 0}</td>
+                  {counted && <td className="py-1 text-end text-slate-800">{Number(d.orders) || 0}</td>}
                 </tr>
               ))}
             </tbody>

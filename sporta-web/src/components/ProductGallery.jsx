@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { frameFit } from '../lib/productImage'
 import { IconClose } from './icons'
@@ -378,7 +379,9 @@ function Lightbox({ images, at, alt, go, total, onClose, t }) {
     }
   }, [at, go, onClose])
 
-  return (
+  // Into <body>: on a laptop the gallery stands in a sticky column, and nothing inside one can rise above the rest of the
+  // page, so the title, the sizes and the header were drawn over the photograph and the Close button was out of reach.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -409,6 +412,7 @@ function Lightbox({ images, at, alt, go, total, onClose, t }) {
           {t.a11y.imageN.replace('{n}', at + 1).replace('{total}', total)}
         </p>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }

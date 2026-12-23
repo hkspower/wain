@@ -391,7 +391,15 @@ export const slugify = (s = '') =>
 
 export async function saveCustomer(orderId, fields) {
   const r = await php('customer', { method: 'POST', body: { order_id: orderId, fields } })
-  return r.data ? {} : r
+  if (r.data) return {}
+  // The shop says which box it refused: that is not "the server could not complete this".
+  if (r.token === 'invalid_phone') return { error: say('That is not a Kuwait phone number (8 digits). Nothing was saved.', 'هذا ليس رقم هاتف كويتي (8 أرقام). لم يُحفظ شيء.') }
+  const box = /^(too_long|invalid)_(name|area|block|street|building|floor|flat|note|governorate)$/.exec(r.token ?? '')
+  if (!box) return r
+  const name = { name: ['Name', 'الاسم'], area: ['Area', 'المنطقة'], block: ['Block', 'القطعة'], street: ['Street', 'الشارع'], building: ['Building', 'المبنى'], floor: ['Floor', 'الدور'], flat: ['Flat', 'الشقة'], note: ['Note', 'الملاحظة'], governorate: ['Governorate', 'المحافظة'] }[box[2]]
+  return { error: box[1] === 'too_long'
+    ? say(`${name[0]}: too long. Nothing was saved.`, `${name[1]}: أطول من المسموح. لم يُحفظ شيء.`)
+    : say(`${name[0]}: the shop does not accept this. Nothing was saved.`, `${name[1]}: لا يقبله المتجر. لم يُحفظ شيء.`) }
 }
 
 // ---------------------------------------------------------------------------
@@ -438,6 +446,8 @@ export async function fetchCatalogState() {
       }
     }),
     extra: r.data.filter((x) => !local.some((l) => l.slug === x.slug)).map((x) => x.slug),
+    // Switched on, whether or not the product came with the site.
+    live: r.data.filter((x) => x.active === undefined || Number(x.active) === 1).length,
   }
 }
 
