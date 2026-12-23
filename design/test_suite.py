@@ -713,7 +713,13 @@ def identity_checks():
     check(S, "the installed app has an icon Android can cut to any shape, and each shortcut its own",
           uses == {"any", "maskable"} and len({s["icons"][0]["src"] for s in app["shortcuts"]}) == 4, str(uses))
     import app_icons
-    check(S, "the app's icon is the anchor the bar carries", (ROOT / "icon.svg").read_text() == app_icons.tile())
+    check(S, "the app's icon is the anchor", (ROOT / "icon.svg").read_text() == app_icons.tile())
+    # the owner asked for the anchor beside النوخذة's name to go (2026-12-23, «remove this logo»); its icon stays.
+    # These keep it out of the screens, so it cannot come back unnoticed
+    beside = [f for f in ("nokhatha.html", "nizam.html", "admin.html") if 'href="#i-anchor"' in (ROOT / f).read_text()]
+    check(S, "no screen of النوخذة carries the anchor beside its name", not beside, ", ".join(beside))
+    drawn = [p.name for p in (ROOT.parent / "nokhatha_app" / "lib").rglob("*.dart") if "AnchorMark" in p.read_text(encoding="utf-8")]
+    check(S, "the desktop app draws no anchor inside its screens", not drawn, ", ".join(drawn))
     design = ROOT.parent / "design"
     inks = {f"{f.parent.name}/{f.name}": set(re.findall(r"#[0-9a-fA-F]{3,6}\b", f.read_text())) - {"#000000", "#000", "#f2b24a", "#ffffff"}
             for d in ("instagram", "logo-pack") for f in (design / d).rglob("*.svg")}

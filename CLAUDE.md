@@ -183,7 +183,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   being read (`[aria-current]`, on the portal too). On a phone its button waits until the page
   has moved, since beside the full logo there is no room for it. The phone's menu fills the
   screen below the bar: a row for each section, then WhatsApp. The service pages carry the
-  same bar with the language swap. In the tools and the console the mark is the way back to
+  same bar with the language swap. In the tools and the console the name is the way back to
   the portal. The brand red never appears on the black bar.
 - **The order card is the page** (design B). What a visitor taps is written into a sentence,
   letter by letter, and the one amber button opens WhatsApp with that sentence ready; every
@@ -369,7 +369,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   because otherwise it is the next thing to go quietly blind.
 - Verify in a real browser (Playwright, with `design/_browser.py` to find the preinstalled
   Chromium: its build number changes with the container).
-- `python3 design/test_suite.py` is the full system test — 886 checks (the last one fails if the page's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 888 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
@@ -434,12 +434,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   shaved by the circle. No wordmark on it: at 110px the logo's name would be 7px tall,
   beside a handle Instagram already prints. The contact sheet shows the DP at
   150/110/44/32px — the four sizes Instagram really renders.
-- **The desktop app is النوخذة, so it wears النوخذة's mark** — the ⚓ anchor from
-  `almuhallab/icon.svg`. `design/app_icons.py` draws every size of it, for the web app, Windows
-  and macOS, from the one shape in `design/icons.py`; `lib/ui/brand.dart` draws it again and
-  carries the site's colours, shapes and typeface. It can be compiled and tested here: Flutter for
-  Linux, at the version `pubspec.yaml` pins, downloads from storage.googleapis.com, and
-  `flutter analyze` and `flutter test` run on a copy laid out like the repository.
+- **The desktop app is النوخذة, and its icon is the ⚓ anchor of `almuhallab/icon.svg`, on black.** `design/app_icons.py` draws every size of it, for the web app, Windows and macOS, from the one shape in `design/icons.py`. No anchor stands beside the name inside the app, the portal or the tools: the owner asked for it out of the screens (2026-12-23, «remove this logo»), and the icon was kept. `lib/ui/brand.dart` carries the site's colours, shapes and typeface. It can be compiled and tested here: Flutter for Linux, at the version `pubspec.yaml` pins, downloads from storage.googleapis.com, and `flutter analyze` and `flutter test` run on a copy laid out like the repository.
 - **macOS is built by generating the platform folder, not committing it**:
   `flutter create --platforms=macos .` runs on a real Mac in CI, then
   `nokhatha_app/tool/macos_setup.sh` asserts what must be true — the Arabic

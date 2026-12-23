@@ -243,9 +243,7 @@ APP = """
     /* ── the bar and the page. --col is the width of the column, set by each screen ── */
     header { display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top));
       padding: calc(8px + var(--top)) max(var(--side), calc((100% - var(--col)) / 2)) 8px; background: var(--black); }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--on-black); text-decoration: none; }
-    .brand .logo { display: grid; place-items: center; flex: none; }
-    .brand .logo .ic { --s: 34; stroke-width: 1.8px; }                  /* a mark, not an icon: it stands beside a title */
+    .brand { display: flex; align-items: center; min-width: 0; color: var(--on-black); text-decoration: none; }
     .brand b, .brand h1 { display: block; margin: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
     .brand small { display: block; font-size: var(--t-cap); font-weight: 500; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
@@ -259,7 +257,6 @@ APP = """
     @media (max-width: 640px) {
       header { min-height: calc(60px + var(--top)); }
       header .btn { padding-inline: 12px; }
-      .brand { gap: 8px; }
       nav.site { gap: 0; }
       nav.site a:where(:not(.btn)) { font-size: var(--t-small); }
       main { padding-top: 24px; padding-bottom: 56px; }

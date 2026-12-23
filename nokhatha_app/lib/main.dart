@@ -90,15 +90,8 @@ class _ShellState extends State<Shell> {
         tabs: _tabs,
         index: tab,
         onSelect: (i) => setState(() => tab = i),
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const AnchorMark(),
-            const SizedBox(height: Brand.s4),
-            Text(_tabs[tab].label,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-          ],
-        ),
+        title: Text(_tabs[tab].label,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
         onSignOut: store.signOut,
         action: switch (tab) {
           1 => FloatingActionButton.extended(

@@ -95,17 +95,6 @@ class _AuthGateState extends State<AuthGate> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(Brand.s16),
-                      decoration: BoxDecoration(
-                        color: Brand.black,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const AnchorMark(size: 48),
-                    ),
-                  ),
-                  const SizedBox(height: Brand.s16),
                   const Center(
                     child: Text('النوخذة',
                         style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),

@@ -82,14 +82,11 @@ void main() {
     }
   });
 
-  testWidgets('the masthead carries the anchor of the app\'s own icon, on black',
+  testWidgets('the masthead names the unit and carries no mark beside it',
       (tester) async {
     await signIn(tester);
-    expect(find.descendant(of: find.byType(AppBar), matching: find.byType(AnchorMark)),
-        findsOneWidget);
-    expect(tester.widget<Material>(find.descendant(
-        of: find.byType(AppBar), matching: find.byType(Material)).first).color,
-        Brand.black);
+    final bar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(bar.title, isA<Text>());
   });
 
   testWidgets('the linkage is stated on screen, not merely implied',

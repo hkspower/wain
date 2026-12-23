@@ -54,7 +54,7 @@ def faces():
     return "".join(out).replace('url("fonts/', 'url("/fonts/')
 
 
-def style(icon):
+def style(icon, mark):
     return f"""  <style>
 {faces()}    html {{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light only; }}
     /* the masthead's black, so the page it leads to opens under the same bar. Most
@@ -66,9 +66,7 @@ def style(icon):
     h1, p {{ margin: 0; animation: late .2s .5s both; }}
     @keyframes late {{ from {{ opacity: 0; }} }}
     h1 {{ font-size: {token("t-name")}; font-weight: 700; }}
-    /* the mark of the place it leads to: the company's prompt, or النوخذة's anchor */
-    h1::before {{ content: ""; display: block; width: 56px; height: 56px; margin: 0 auto 16px; background: url("{icon}") center / 100% no-repeat; }}
-    a {{ display: inline-block; padding: 8px 4px; color: inherit; font-weight: 700;
+{mark}    a {{ display: inline-block; padding: 8px 4px; color: inherit; font-weight: 700;
       text-decoration-color: {token("amber")}; text-decoration-thickness: 2px; text-underline-offset: 5px; }}
     a:focus-visible {{ outline: 3px solid {token("text")}; outline-offset: 2px; border-radius: 8px; }}
     @media (prefers-reduced-motion: reduce) {{
@@ -77,12 +75,19 @@ def style(icon):
   </style>"""
 
 
+# the not-found page keeps the company's own prompt above its words; a redirect carries no mark
+MARK_LOST = """    /* the not-found page carries the company's own prompt, as the company page does */
+    h1::before { content: ""; display: block; width: 56px; height: 56px; margin: 0 auto 16px; background: url("/favicon.svg") center / 100% no-repeat; }
+"""
+
+
 def page(path, title, to, says, link, why):
     clean, lost = path.endswith("/index.html"), path == "404.html"
     onward = f'"{to}" + location.search + location.hash' if clean else f'"{to}"'
     # one page, one indexable address: each of these is an entry point, never a copy
     canon = "" if lost else f'\n  <link rel="canonical" href="{BASE + "/" + to[3:] if clean else to}" />'
     icon = "/favicon.svg" if lost else "/icon.svg"
+    mark = MARK_LOST if lost else ""
     upgrade = re.search(r"<script>\n  /\* Scheme upgrade\..*?</script>", HOME, re.S)[0]
     return f"""<!doctype html>
 <html lang="ar" dir="rtl">
@@ -100,7 +105,7 @@ def page(path, title, to, says, link, why):
   <!-- {why} -->
   <script>location.replace({onward});</script>
   <meta http-equiv="refresh" content="0; url={to}" />
-{style(icon)}
+{style(icon, mark)}
 </head>
 <body>
   <h1>{html.escape(says)}</h1>

@@ -31,24 +31,8 @@ Future<void> showAboutNokhatha(BuildContext context) => showDialog<void>(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           backgroundColor: Brand.bg,
-          title: Row(
-            children: [
-              // the mark on black, as it is on the app's own icon
-              Container(
-                padding: const EdgeInsets.all(Brand.s8),
-                decoration: BoxDecoration(
-                  color: Brand.black,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const AnchorMark(),
-              ),
-              const SizedBox(width: Brand.s12),
-              const Expanded(
-                child: Text('النوخذة — النظام الموحد',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              ),
-            ],
-          ),
+          title: const Text('النوخذة — النظام الموحد',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

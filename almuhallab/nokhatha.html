@@ -185,9 +185,7 @@
     a { color: var(--text); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 5px; }
     button { font-family: var(--sans); cursor: pointer; }
     header { display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top)); padding: calc(8px + var(--top)) max(var(--side), calc((100% - var(--col)) / 2)) 8px; background: var(--black); }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--on-black); text-decoration: none; }
-    .brand .logo { display: grid; place-items: center; flex: none; }
-    .brand .logo .ic { --s: 34; stroke-width: 1.8px; }
+    .brand { display: flex; align-items: center; min-width: 0; color: var(--on-black); text-decoration: none; }
     .brand b { display: block; margin: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
     .brand small { display: block; font-size: var(--t-cap); font-weight: 500; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
@@ -203,7 +201,6 @@
     @media (max-width: 640px) {
       header { min-height: calc(60px + var(--top)); }
       header .btn { padding-inline: 12px; }
-      .brand { gap: 8px; }
       nav.site { gap: 0; }
       nav.site a:where(:not(.btn)) { font-size: var(--t-small); }
       main { padding-top: 24px; padding-bottom: 56px; }
@@ -377,7 +374,6 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><circle cx="17" cy="17" r="3.5"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
-    <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.3"/><path d="M12 7.1V21"/><path d="M7.4 11h9.2"/><path d="M3.9 13.6A8.3 8.3 0 0 0 12 21a8.3 8.3 0 0 0 8.1-7.4"/><path fill="currentColor" stroke-width="1.2" d="M3.7 11.2L2.2 14.7l3.6-.3Z"/><path fill="currentColor" stroke-width="1.2" d="M20.3 11.2l1.5 3.5-3.6-.3Z"/></symbol>
     <symbol id="i-delivery" viewBox="0 0 24 24"><path d="M9.5 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-.3"/><path d="M14.8 17H9.2"/><path d="M9.5 9H6.6a2 2 0 0 0-1.6.8l-2.1 2.8a2 2 0 0 0-.4 1.2v1.7A1.5 1.5 0 0 0 4 17h.8"/><circle cx="7" cy="17.4" r="2.2"/><circle cx="17" cy="17.4" r="2.2"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7 10.6l5 5 5-5"/><path d="M4 16.5v1.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1.5"/></symbol>
@@ -390,7 +386,6 @@
 
   <header>
     <a class="brand" href="#/">
-      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></span>
       <div><b>النوخذة</b> <small>النظام الموحد من المهلب كود</small></div>
     </a>
     <nav class="site" id="nav">
