@@ -87,3 +87,345 @@
 /* LAYOUT 1217: free text typed by a shopper or an ad link (a customer name, a campaign source) is capped and wraps anywhere, so one long
    word cannot push the table wider than the screen and carry the last column (Fulfilment) out of sight. */
 .admin-table .cell-wrap { max-width: 14rem; overflow-wrap: anywhere; }
+
+/* ==== ADMIN UX 1223 =================================================================================================
+ * (owner, 2026-12-23: "improve backend ux ui", "improve backends tables", "improve backend icons", "improve topbar".)
+ * One kit for every screen: a page head, buttons, a table that reads down its columns, status marks that differ by
+ * SHAPE (the owner's rule for /backends is neutral slate and one accent: no rainbow, no red on a list), filter tabs
+ * with counts, and empty and loading states. Its components are in src/admin/ui.jsx.
+ *
+ * NAMES, NOT UTILITIES. Every class here starts with "ax-" and takes its colours from the tokens below. The add-on
+ * stylesheet (addons-src/sporta-admin-knet.css) repaints Tailwind's colour utilities wherever it finds them, so a
+ * component built from utilities is redrawn by a second file nobody is looking at; a named class is drawn once.
+ * Selection and navigation are indigo (the admin's accent); the ONE action colour is the brand's dark orange. */
+.admin-shell {
+  --ax-ink: #16202b;
+  --ax-ink2: #3b4756;
+  --ax-meta: #5b6776;        /* 5.9:1 on white: the floor for small text */
+  --ax-line: #cbd5e1;
+  --ax-hair: #e5e9ef;
+  --ax-soft: #f6f8fa;
+  --ax-chip: #eef1f5;
+  --ax-surface: #fff;
+  --ax-action: var(--admin-action, #b34d00);
+  --ax-action-ink: #b34d00;  /* 5.28:1 on white */
+  --ax-action-soft: #fdf0e6;
+  --ax-select: #4338ca;      /* indigo-700: 7.9:1 on white */
+  --ax-select-soft: #eef2ff;
+  --ax-top: 3.75rem;         /* the height of the top bar: what sticks under it starts here */
+}
+:is(html.dark, html[data-theme='dark']) .admin-shell {
+  --ax-ink: #eef2f5;
+  --ax-ink2: #d3dbe4;
+  --ax-meta: #a7b3be;
+  --ax-line: #3d4855;
+  --ax-hair: #2c353f;
+  --ax-soft: #1d242c;
+  --ax-chip: #27313c;
+  --ax-surface: #1b2026;
+  --ax-action-ink: #ff7b17;  /* the logo orange: 6.9:1 on the dark card */
+  --ax-action-soft: rgba(255, 123, 23, 0.14);
+  --ax-select: #a5b4fc;
+  --ax-select-soft: rgba(165, 180, 252, 0.16);
+}
+
+/* An icon that points forward (a chevron, a truck) points the other way when the page reads right to left. */
+:root[dir='rtl'] .admin-shell .ax-flip { transform: scaleX(-1); }
+
+/* ---- page head: a title, one line under it, the screen's actions at the end ------------------------------------ */
+.admin-shell .ax-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1rem; }
+.admin-shell .ax-head__title { font-size: 1.375rem; line-height: 1.2; font-weight: 800; color: var(--ax-ink); }
+.admin-shell .ax-head__sub { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.45; color: var(--ax-meta); max-width: 46rem; }
+.admin-shell .ax-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.admin-shell .ax-h2 { font-size: 1rem; line-height: 1.3; font-weight: 800; color: var(--ax-ink); }
+.admin-shell .ax-note { font-size: 0.875rem; line-height: 1.5; color: var(--ax-meta); }
+
+/* ---- buttons ------------------------------------------------------------------------------------------------- */
+.admin-shell .ax-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.75rem; padding: 0.5rem 0.95rem; border-radius: 0.75rem;
+  border: 1px solid var(--ax-line); background: var(--ax-surface); color: var(--ax-ink);
+  font-size: 0.875rem; line-height: 1.2; font-weight: 700; white-space: nowrap; cursor: pointer;
+  text-decoration: none;
+}
+.admin-shell .ax-btn:hover:not(:disabled):not([aria-disabled='true']) { border-color: var(--ax-meta); background: var(--ax-soft); }
+.admin-shell .ax-btn:disabled, .admin-shell .ax-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.admin-shell .ax-btn--primary { background: var(--ax-action); border-color: transparent; color: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.admin-shell .ax-btn--primary:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--ax-action) 84%, #000); border-color: transparent; }
+.admin-shell .ax-btn--quiet { border-color: transparent; background: transparent; color: var(--ax-ink2); }
+.admin-shell .ax-btn--quiet:hover:not(:disabled) { background: var(--ax-chip); border-color: transparent; }
+.admin-shell .ax-btn--sm { min-height: 2.25rem; padding: 0.3rem 0.7rem; font-size: 0.8125rem; border-radius: 0.625rem; }
+.admin-shell .ax-btn--icon { width: 2.75rem; padding: 0; }
+.admin-shell .ax-btn--block { width: 100%; }
+.admin-shell .ax-btn svg { flex: none; }
+/* A link that reads as a link: for the one quiet action inside a sentence or a card. 44px tall by padding. */
+.admin-shell .ax-link {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; padding: 0; border: 0; background: none;
+  font-size: 0.875rem; font-weight: 700; color: var(--ax-select); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.admin-shell :is(.ax-btn, .ax-link, .ax-tab, .ax-sort, .ax-row-open, .ax-field__input, .ax-select, .ax-check):focus-visible {
+  outline: 2px solid var(--ax-select); outline-offset: 2px;
+}
+
+/* ---- fields ---------------------------------------------------------------------------------------------------- */
+.admin-shell .ax-field { display: grid; gap: 0.3rem; min-width: 0; }
+.admin-shell .ax-field__label { font-size: 0.8125rem; font-weight: 700; color: var(--ax-ink2); }
+.admin-shell .ax-field__hint { font-size: 0.8125rem; line-height: 1.4; color: var(--ax-meta); }
+.admin-shell .ax-field__error { font-size: 0.8125rem; line-height: 1.4; font-weight: 700; color: var(--ax-action-ink); }
+.admin-shell :is(.ax-field__input, .ax-select) {
+  width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+  border: 1px solid #7d8799; background: var(--ax-surface); color: var(--ax-ink);
+  /* 16px on a phone: a smaller box makes iOS zoom the page when it is tapped. */
+  font-size: 1rem; line-height: 1.3;
+}
+@media (min-width: 768px) { .admin-shell :is(.ax-field__input, .ax-select) { font-size: 0.9375rem; } }
+.admin-shell :is(.ax-field__input, .ax-select):focus { border-color: var(--ax-select); }
+.admin-shell .ax-field__input[aria-invalid='true'] { border-color: var(--ax-action-ink); box-shadow: 0 0 0 1px var(--ax-action-ink); }
+.admin-shell .ax-search { position: relative; display: block; min-width: 0; }
+.admin-shell .ax-search > svg { position: absolute; inset-block: 0; inset-inline-start: 0.8rem; margin-block: auto; color: var(--ax-meta); pointer-events: none; }
+.admin-shell .ax-search > .ax-field__input { padding-inline-start: 2.4rem; }
+.admin-shell .ax-check { width: 1.125rem; height: 1.125rem; accent-color: var(--ax-select); flex: none; }
+
+/* ---- card ------------------------------------------------------------------------------------------------------ */
+.admin-shell .ax-card { background: var(--ax-surface); border: 1px solid var(--ax-line); border-radius: 0.875rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.admin-shell .ax-card--pad { padding: 1rem 1.125rem; }
+.admin-shell .ax-card > .admin-table-wrap { border-radius: inherit; }
+
+/* ---- tables ---------------------------------------------------------------------------------------------------
+ * Figures go to the END of their column and are set in tabular digits, so a column of amounts adds up by eye. The
+ * heading follows its column. (.admin-table th/td are start-aligned by a rule above that out-ranked Tailwind's
+ * text-end, so the Orders amounts sat at the start of their column: this is the fix.) */
+.admin-shell .admin-table.ax-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.admin-shell .admin-table.ax-table > thead > tr > th { padding: 0.65rem 0.875rem; font-size: 0.75rem; white-space: nowrap; text-align: start; }
+.admin-shell .admin-table.ax-table > tbody > tr > td { padding: 0.7rem 0.875rem; vertical-align: middle; color: var(--ax-ink2); }
+.admin-shell .admin-table.ax-table > :is(thead, tbody) > tr > :is(th, td).ax-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-shell .admin-table.ax-table > :is(thead, tbody) > tr > :is(th, td).ax-fit { width: 1%; white-space: nowrap; }
+.admin-shell .admin-table.ax-table > tbody > tr.ax-row--open { cursor: pointer; }
+.admin-shell .admin-table.ax-table > tbody > tr.ax-row--open:hover > td { background: var(--ax-soft); }
+.admin-shell .admin-table.ax-table > tbody > tr.ax-row--dim > td { background: var(--ax-soft); }
+/* Arabic letters join: a letter-spaced heading pulls them apart. The add-on tracks every table heading for English. */
+.admin-shell .admin-content .admin-table > thead > tr > th:lang(ar) { letter-spacing: 0 !important; }
+.admin-shell .ax-cell-main { display: block; font-weight: 700; color: var(--ax-ink); overflow-wrap: anywhere; }
+.admin-shell .ax-cell-sub { display: block; margin-top: 0.1rem; font-size: 0.8125rem; color: var(--ax-meta); overflow-wrap: anywhere; }
+.admin-shell .ax-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; direction: ltr; unicode-bidi: isolate; }
+.admin-shell .ax-money { font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.admin-shell .ax-strong { font-weight: 800; color: var(--ax-ink); }
+/* One line, cut with an ellipsis: for a value nobody typed for this column's width (an ad's source name). */
+.admin-shell .ax-clip { display: block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The whole row opens; this is the control a keyboard reaches (it has no box of its own until it is focused). */
+.admin-shell .ax-row-open { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: start; cursor: pointer; border-radius: 0.375rem; color: inherit; font: inherit; }
+/* A heading that sorts its column. */
+.admin-shell .ax-sort { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0.15rem 0; border: 0; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; border-radius: 0.25rem; }
+.admin-shell .ax-sort svg { opacity: 0.45; }
+.admin-shell .ax-sort[data-dir] { color: var(--ax-ink); }
+.admin-shell .ax-sort[data-dir] svg { opacity: 1; color: var(--ax-select); }
+.admin-shell .ax-sort[data-dir='asc'] svg { transform: rotate(180deg); }
+.admin-shell .ax-table-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0.875rem; border-top: 1px solid var(--ax-hair); font-size: 0.8125rem; color: var(--ax-meta); }
+.admin-shell .ax-thumb { width: 2.75rem; height: 2.75rem; flex: none; border-radius: 0.5rem; background: var(--ax-chip); object-fit: cover; }
+/* No photograph (or one that has not answered yet): a plate with the garment drawn on it, never a blank or a broken image. */
+.admin-shell .ax-thumb--none { display: inline-flex; align-items: center; justify-content: center; color: var(--ax-meta); border: 1px dashed var(--ax-line); background: transparent; }
+.admin-shell .ax-thumb--none[data-photo='wait'] { border-style: solid; border-color: var(--ax-hair); background: var(--ax-chip); }
+.admin-shell .ax-thumb--none[data-photo='wait'] > svg { opacity: 0; }
+.admin-shell .ax-withthumb { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+
+/* ---- status marks ----------------------------------------------------------------------------------------------
+ * A state is read from its SHAPE first and its word second: a ticked disc, a hollow ring, a clock, a cross, and for
+ * delivery three bars that fill as the parcel moves. Only what is waiting for the shop to act wears the accent. */
+.admin-shell .ax-st { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; line-height: 1.25; font-weight: 600; color: var(--ax-ink2); white-space: nowrap; }
+.admin-shell .ax-st > svg { flex: none; }
+.admin-shell .ax-st[data-tone='done'] { color: var(--ax-ink); font-weight: 700; }
+.admin-shell .ax-st[data-tone='wait'] { color: var(--ax-meta); }
+.admin-shell .ax-st[data-tone='off'] { color: var(--ax-meta); }
+.admin-shell .ax-st[data-tone='act'] { color: var(--ax-action-ink); font-weight: 800; background: var(--ax-action-soft); padding: 0.2rem 0.55rem; border-radius: 999px; }
+.admin-shell .ax-steps { display: inline-flex; gap: 2px; flex: none; }
+.admin-shell .ax-steps > i { width: 0.7rem; height: 0.3rem; border-radius: 2px; background: var(--ax-line); }
+.admin-shell .ax-steps > i[data-on] { background: currentColor; }
+.admin-shell .ax-tag { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem; border-radius: 0.4rem; background: var(--ax-chip); color: var(--ax-ink2); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.admin-shell .ax-tag--act { background: var(--ax-action-soft); color: var(--ax-action-ink); }
+.admin-shell .ax-tag--on { background: var(--ax-ink); color: var(--ax-surface); }
+
+/* ---- filter tabs with counts --------------------------------------------------------------------------------- */
+.admin-shell .ax-tabs { display: flex; gap: 0.375rem; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+.admin-shell .ax-tabs::-webkit-scrollbar { display: none; }
+.admin-shell .ax-tab {
+  display: inline-flex; align-items: center; gap: 0.4rem; flex: none; min-height: 2.75rem; padding: 0.35rem 0.8rem;
+  border-radius: 999px; border: 1px solid var(--ax-line); background: var(--ax-surface); color: var(--ax-ink2);
+  font-size: 0.875rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.admin-shell .ax-tab:hover { background: var(--ax-soft); }
+.admin-shell .ax-tab[aria-pressed='true'] { background: var(--ax-ink); border-color: var(--ax-ink); color: var(--ax-surface); font-weight: 700; }
+.admin-shell .ax-tab__n { min-width: 1.35rem; padding: 0.05rem 0.35rem; border-radius: 999px; background: var(--ax-chip); color: var(--ax-ink2); font-size: 0.75rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.admin-shell .ax-tab[aria-pressed='true'] .ax-tab__n { background: color-mix(in srgb, var(--ax-surface) 22%, transparent); color: inherit; }
+.admin-shell .ax-tab[data-act] .ax-tab__n { background: var(--ax-action-soft); color: var(--ax-action-ink); }
+.admin-shell .ax-tab[data-act][aria-pressed='true'] .ax-tab__n { background: var(--ax-action); color: #fff; }
+.admin-shell .ax-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; }
+/* The tabs have a row to themselves (seven of them with their counts are as wide as the page); what narrows the
+   list further sits under them. */
+.admin-shell .ax-toolbar > .ax-tabs { flex: 1 1 100%; min-width: 0; }
+.admin-shell .ax-toolbar > .ax-search { flex: 1 1 14rem; max-width: 24rem; }
+.admin-shell .ax-toolbar > .ax-field { flex: 0 0 auto; }
+
+/* ---- empty and loading ----------------------------------------------------------------------------------------- */
+.admin-shell .ax-empty { padding: 2.25rem 1.25rem; text-align: center; border: 1px dashed var(--ax-line); border-radius: 0.875rem; background: var(--ax-surface); }
+.admin-shell .ax-empty__title { font-weight: 800; color: var(--ax-ink); }
+.admin-shell .ax-empty__sub { margin: 0.3rem auto 0; max-width: 30rem; font-size: 0.875rem; line-height: 1.5; color: var(--ax-meta); }
+.admin-shell .ax-empty > .ax-btn { margin-top: 0.9rem; }
+.admin-shell .ax-skel { display: block; height: 0.8rem; border-radius: 0.4rem; background: var(--ax-chip); }
+@media (prefers-reduced-motion: no-preference) {
+  .admin-shell .ax-skel { animation: ax-pulse 1.1s ease-in-out infinite alternate; }
+}
+@keyframes ax-pulse { from { opacity: 1; } to { opacity: 0.45; } }
+
+/* ---- figures: the tiles at the top of a screen ------------------------------------------------------------------- */
+.admin-shell .ax-tiles { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .admin-shell .ax-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.admin-shell .ax-tile { display: block; min-width: 0; padding: 0.9rem 1rem; text-align: start; background: var(--ax-surface); border: 1px solid var(--ax-line); border-radius: 0.875rem; color: inherit; }
+.admin-shell button.ax-tile { cursor: pointer; }
+.admin-shell button.ax-tile:hover { border-color: var(--ax-meta); }
+.admin-shell .ax-tile__label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 700; color: var(--ax-meta); }
+.admin-shell .ax-tile__value { margin-top: 0.35rem; font-size: clamp(0.95rem, 4.2vw, 1.25rem); line-height: 1.15; font-weight: 800; color: var(--ax-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (min-width: 1280px) { .admin-shell .ax-tile__value { font-size: 1.5rem; } }
+.admin-shell .ax-tile__sub { margin-top: 0.2rem; font-size: 0.8125rem; line-height: 1.35; color: var(--ax-meta); }
+.admin-shell .ax-tile[data-act] { border-color: color-mix(in srgb, var(--ax-action-ink) 45%, var(--ax-line)); background: var(--ax-action-soft); }
+.admin-shell .ax-tile[data-act] .ax-tile__value { color: var(--ax-action-ink); }
+
+/* ---- the top bar (desktop) and the phone header's tools --------------------------------------------------------
+ * One place for what is needed on every screen: find an order, take an order, the language, the way out. */
+.admin-shell .ax-top {
+  display: none; position: sticky; top: 0; z-index: 30; align-items: center; gap: 0.75rem;
+  height: var(--ax-top); padding-inline: 2rem;
+  background: color-mix(in srgb, var(--ax-surface) 92%, transparent); backdrop-filter: saturate(1.4) blur(8px);
+  border-bottom: 1px solid var(--ax-line);
+}
+@media (min-width: 768px) { .admin-shell .ax-top { display: flex; } }
+.admin-shell .ax-top__search { flex: 1 1 auto; max-width: 26rem; }
+.admin-shell .ax-top__kbd { position: absolute; inset-block: 0; inset-inline-end: 0.6rem; margin-block: auto; height: 1.4rem; padding: 0 0.4rem; border: 1px solid var(--ax-line); border-radius: 0.35rem; font: 600 0.75rem/1.3rem ui-monospace, monospace; color: var(--ax-meta); pointer-events: none; }
+.admin-shell .ax-top__search:focus-within .ax-top__kbd { display: none; }
+.admin-shell .ax-top__end { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
+.admin-shell .ax-top__who { max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; color: var(--ax-meta); direction: ltr; }
+@media (max-width: 1099px) { .admin-shell .ax-top__who { display: none; } }
+/* The sidebar's own sign-out row and language link serve the phone's drawer; the desktop has them in the top bar. */
+@media (min-width: 768px) { .admin-shell .ax-side-foot { display: none; } }
+/* A count on a menu item: what is waiting there. */
+.admin-shell .ax-badge { margin-inline-start: auto; min-width: 1.35rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--ax-action); color: #fff; font-size: 0.75rem; line-height: 1.25rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.admin-shell .m-tabbar__item .ax-badge { position: absolute; top: 2px; inset-inline-start: 50%; margin-inline-start: 0.35rem; min-width: 1.2rem; padding: 0 0.3rem; font-size: 0.75rem; line-height: 1.2rem; }
+/* The phone header: a search field that opens over the title. */
+.admin-shell .m-header .ax-msearch { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; gap: 0.5rem; padding-top: env(safe-area-inset-top, 0px); padding-inline: 0.75rem; background: var(--ax-surface); }
+.admin-shell .m-header .ax-msearch > .ax-search { flex: 1 1 auto; }
+.admin-shell .m-header { position: sticky; }
+.admin-shell .m-header__tools { display: flex; align-items: center; gap: 0.25rem; margin-inline-start: auto; }
+
+/* ---- a dialog and a side sheet --------------------------------------------------------------------------------- */
+.admin-shell .ax-veil { position: fixed; inset: 0; z-index: 50; display: flex; background: rgba(15, 23, 42, 0.45); }
+.admin-shell .ax-veil--sheet { justify-content: flex-end; }
+.admin-shell .ax-veil--center { align-items: flex-start; justify-content: center; overflow-y: auto; padding-inline: 1rem; }
+.admin-shell .ax-sheet { display: flex; flex-direction: column; width: 100%; max-width: 34rem; height: 100%; background: var(--ax-surface); box-shadow: -12px 0 40px rgba(15, 23, 42, 0.18); }
+/* The space above and below is the dialog's MARGIN, not the veil's padding: a sticky foot stops at the scroller's
+   padding edge, so with padding the Place order row hung 40px above the bottom with the form showing under it. */
+.admin-shell .ax-dialog { display: flex; flex-direction: column; width: 100%; max-width: 44rem; margin-block: 1rem; background: var(--ax-surface); border-radius: 1rem; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28); }
+@media (min-width: 768px) { .admin-shell .ax-dialog { margin-block: 2.5rem; } }
+.admin-shell .ax-dialog:focus { outline: none; }
+.admin-shell .ax-sheet__head, .admin-shell .ax-dialog__head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0.75rem 0.75rem 1.25rem; border-bottom: 1px solid var(--ax-hair); background: var(--ax-surface); border-radius: 1rem 1rem 0 0; }
+:root[dir='rtl'] .admin-shell :is(.ax-sheet__head, .ax-dialog__head) { padding: 0.75rem 1.25rem 0.75rem 0.75rem; }
+.admin-shell .ax-sheet__body { flex: 1 1 auto; overflow-y: auto; padding: 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-content: start; }
+.admin-shell .ax-dialog__body { padding: 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.admin-shell .ax-sheet__foot, .admin-shell .ax-dialog__foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1.25rem; padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ax-hair); background: var(--ax-surface); border-radius: 0 0 1rem 1rem; }
+.admin-shell .ax-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; }
+.admin-shell .ax-dl dt { font-size: 0.75rem; font-weight: 700; color: var(--ax-meta); }
+.admin-shell .ax-dl dd { margin-top: 0.1rem; font-size: 0.9375rem; color: var(--ax-ink); overflow-wrap: anywhere; }
+.admin-shell .ax-list { border: 1px solid var(--ax-line); border-radius: 0.75rem; overflow: hidden; }
+.admin-shell .ax-list > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.8rem; }
+.admin-shell .ax-list > li + li { border-top: 1px solid var(--ax-hair); }
+.admin-shell .ax-sum { display: grid; gap: 0.3rem; font-size: 0.9375rem; color: var(--ax-ink2); }
+.admin-shell .ax-sum > div { display: flex; justify-content: space-between; gap: 1rem; }
+.admin-shell .ax-sum > .ax-sum__total { margin-top: 0.3rem; padding-top: 0.55rem; border-top: 1px solid var(--ax-hair); font-size: 1.0625rem; font-weight: 800; color: var(--ax-ink); }
+.admin-shell .ax-notice { padding: 0.75rem 0.9rem; border-radius: 0.75rem; border: 1px solid var(--ax-line); background: var(--ax-soft); font-size: 0.875rem; line-height: 1.5; color: var(--ax-ink2); }
+.admin-shell .ax-notice--act { border-color: color-mix(in srgb, var(--ax-action-ink) 45%, var(--ax-line)); background: var(--ax-action-soft); color: var(--ax-ink); }
+.admin-shell .ax-notice strong { font-weight: 800; color: var(--ax-ink); }
+.admin-shell .ax-grid2 { display: grid; gap: 0.75rem; }
+@media (min-width: 560px) { .admin-shell .ax-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.admin-shell .ax-grid3 { display: grid; gap: 0.75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* minmax(0, 1fr): a grid track is as wide as its widest child by default, and one long row of tabs then pushed the
+   whole PAGE sideways on a phone (measured: 472px of sideways scroll at 390px). */
+.admin-shell .ax-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
+.admin-shell .ax-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.admin-shell .ax-grow { flex: 1 1 0; min-width: 0; }
+.admin-shell .ax-end { margin-inline-start: auto; }
+
+/* ---- the Overview: what is waiting, as rows that open the Orders screen on that queue; and the revenue bars -------- */
+.admin-shell .ax-todo > li + li, .admin-shell .ax-todo > li:first-child { border-top: 1px solid var(--ax-hair); }
+.admin-shell .ax-todo__row { display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 3.75rem; padding: 0.7rem 1.125rem; border: 0; background: none; text-align: start; color: var(--ax-meta); cursor: pointer; font: inherit; }
+.admin-shell .ax-todo > li:last-child .ax-todo__row { border-radius: 0 0 0.875rem 0.875rem; }
+.admin-shell .ax-todo__row:hover { background: var(--ax-soft); }
+.admin-shell .ax-todo__row:focus-visible { outline: 2px solid var(--ax-select); outline-offset: -2px; }
+.admin-shell .ax-todo__n { flex: none; min-width: 2.5rem; height: 2.5rem; padding-inline: 0.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.75rem; background: var(--ax-action-soft); color: var(--ax-action-ink); font-size: 1.125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.admin-shell .ax-bar { width: 100%; border-radius: 0.3rem 0.3rem 0 0; background: var(--ax-select); opacity: 0.85; }
+.admin-shell .group:hover > .ax-bar { opacity: 1; }
+.admin-shell .ax-bar[data-empty] { background: var(--ax-chip); }
+
+/* ---- the announcement bar, as the shop draws it (Promotions) ----------------------------------------------------- */
+.admin-shell .ax-barprev { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0.4rem 0.9rem; border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 700; overflow: hidden; }
+.admin-shell .ax-barprev > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-shell .ax-barprev > i { width: 0.4rem; height: 0.4rem; border-radius: 999px; background: currentColor; flex: none; }
+
+/* ---- inventory: one box for each size of a product ----------------------------------------------------------------- */
+.admin-shell .ax-stockrow { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.admin-shell .ax-stockcell { position: relative; display: grid; justify-items: center; gap: 0.15rem; }
+.admin-shell .ax-stockcell__size { font-size: 0.75rem; line-height: 1; font-weight: 800; color: var(--ax-meta); letter-spacing: 0.02em; }
+.admin-shell .ax-stockcell__input {
+  width: 3.1rem; min-height: 2.5rem; padding: 0.2rem 0.25rem; text-align: center; border: 1px solid #7d8799; border-radius: 0.6rem;
+  background: var(--ax-surface); color: var(--ax-ink); font-size: 0.9375rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.admin-shell .ax-stockcell__input:focus { border-color: var(--ax-select); outline: 2px solid var(--ax-select); outline-offset: 1px; }
+.admin-shell .ax-stockcell__input:disabled { opacity: 0.5; }
+/* Sold out is read from the box itself: a dashed edge and a grey zero. Low stock wears the accent. */
+.admin-shell .ax-stockcell[data-out] .ax-stockcell__input { border-style: dashed; color: var(--ax-meta); background: var(--ax-soft); }
+.admin-shell .ax-stockcell[data-low] .ax-stockcell__input { border-color: var(--ax-action-ink); color: var(--ax-action-ink); }
+.admin-shell .ax-stockcell[data-low] .ax-stockcell__size { color: var(--ax-action-ink); }
+.admin-shell .ax-stockcell__msg { position: absolute; z-index: 3; top: 100%; inset-inline-start: 0; width: 13rem; margin-top: 0.25rem; padding: 0.4rem 0.55rem; border-radius: 0.5rem; background: var(--ax-ink); color: var(--ax-surface); font-size: 0.75rem; line-height: 1.35; font-weight: 600; text-align: start; }
+@media (max-width: 767px) { .admin-shell .ax-stockcell__input { width: 3.4rem; min-height: 2.75rem; font-size: 1rem; } }
+
+/* ---- the quick order: products to tap, sizes as buttons ----------------------------------------------------------- */
+.admin-shell .ax-pick { max-height: 19rem; overflow-y: auto; overscroll-behavior: contain; }
+.admin-shell .ax-pick > li { align-items: flex-start; }
+.admin-shell .ax-sizes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
+.admin-shell .ax-size {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 2.75rem; min-height: 2.5rem;
+  padding: 0.25rem 0.6rem; border: 1px solid var(--ax-line); border-radius: 0.6rem; background: var(--ax-surface);
+  color: var(--ax-ink); font-size: 0.875rem; font-weight: 700; cursor: pointer;
+}
+.admin-shell .ax-size:hover:not(:disabled) { border-color: var(--ax-meta); }
+.admin-shell .ax-size:focus-visible { outline: 2px solid var(--ax-select); outline-offset: 2px; }
+.admin-shell .ax-size[aria-pressed='true'] { border-color: var(--ax-ink); background: var(--ax-ink); color: var(--ax-surface); }
+.admin-shell .ax-size:disabled { cursor: not-allowed; }
+.admin-shell .ax-size[data-out] { opacity: 0.45; text-decoration: line-through; }
+.admin-shell .ax-size small { font-size: 0.6875rem; font-weight: 800; color: var(--ax-action-ink); }
+.admin-shell .ax-size b { font-weight: 800; }
+.admin-shell .ax-qty { display: inline-flex; align-items: center; gap: 0.1rem; }
+.admin-shell .ax-qty output { min-width: 1.5rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ax-ink); }
+/* An icon button with its name inside it (the phone header's New order): the words are for a screen reader. */
+.admin-shell .ax-btn--icon > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- phone ------------------------------------------------------------------------------------------------------ */
+@media (max-width: 767px) {
+  .admin-shell .ax-head__actions { width: 100%; }
+  .admin-shell .ax-head__actions > .ax-btn { flex: 1 1 0; }
+  .admin-shell .ax-toolbar > .ax-search { flex: 1 1 100%; max-width: none; }
+  .admin-shell .ax-toolbar > .ax-field { flex: 1 1 100%; }
+  .admin-shell .ax-sheet { max-width: none; }
+  .admin-shell .ax-veil--center { padding: 0; align-items: stretch; }
+  .admin-shell .ax-dialog { max-width: none; min-height: 100%; margin-block: 0; border-radius: 0; }
+  .admin-shell .ax-dialog__head, .admin-shell .ax-dialog__foot { border-radius: 0; }
+  /* A card in a list: the name and the amount on one line, the two states under it, then one action. */
+  /* The card's own padding is the add-on's (.m-row, forced): the parts inside add none of their own. */
+  .admin-shell .ax-mrow__open { display: grid; gap: 0.45rem; width: 100%; padding: 0.25rem 0; border: 0; background: none; text-align: start; color: inherit; font: inherit; }
+  .admin-shell .ax-mrow__line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+  .admin-shell .ax-mrow__name { font-weight: 800; color: var(--ax-ink); min-width: 0; overflow-wrap: anywhere; }
+  .admin-shell .ax-mrow__meta { font-size: 0.8125rem; color: var(--ax-meta); }
+  .admin-shell .ax-mrow__states { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; }
+  .admin-shell .ax-mrow__foot { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0 0.25rem; }
+  /* What frames a table on a desktop has nothing to frame on a phone, where the table gives way to cards. */
+  .admin-shell .ax-desk { display: none; }
+  .admin-shell .ax-mrow__foot > .ax-btn { flex: 1 1 0; }
+}
+/* ==== ADMIN UX 1223 - end ==== */

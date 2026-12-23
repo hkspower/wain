@@ -1,29 +1,30 @@
 import { useEffect, useState } from 'react'
-import { fetchStats, fetchRevenueDaily, fetchCatalogState } from './api'
-import { formatKWD } from '../lib/format'
+import { fetchStats, fetchRevenueDaily, fetchCatalogState, fetchOrders } from './api'
 import { Notice } from './Notice'
-
-const kwd = (n) => formatKWD(Number(n ?? 0), 'en')
-
-// Shown when the three loads cannot be combined (a rejected call or a malformed
-// answer). Bilingual on purpose: every admin string carries Arabic and English.
-const LOAD_FAILED =
-  'Could not load the dashboard. Reload the page and try again. / تعذّر تحميل لوحة المعلومات. أعد تحميل الصفحة وحاول مرة أخرى.'
+import { Btn, Money, PageHead, useT, kwd, count, IcBox, IcCash, IcCheckCircle, IcForward, IcTruck, IcAlert } from './ui'
+import { QUEUES, announceQueues } from './orderState'
 
 export default function Overview({ onGoto }) {
+  const t = useT()
   const [state, setState] = useState({ loading: true })
 
   useEffect(() => {
     let alive = true
     ;(async () => {
       try {
-        const [s, r, c] = await Promise.all([fetchStats(), fetchRevenueDaily(14), fetchCatalogState()])
+        // The orders are read too (the newest 500): the figures say what was earned, the orders say what is WAITING,
+        // and "what do I do now" is the first thing this screen is opened for.
+        const [s, r, c, o] = await Promise.all([fetchStats(), fetchRevenueDaily(14), fetchCatalogState(), fetchOrders({ limit: 500 })])
         if (!alive) return
+        const orders = o.orders ?? []
+        if (!o.error) announceQueues(orders)
         setState({
           loading: false,
           stats: s.stats,
           series: r.series ?? [],
           catalog: c.rows ?? [],
+          orders,
+          ordersError: o.error || null,
           needsMigration: s.needsMigration || r.needsMigration || c.needsMigration,
           error: s.error || c.error,
           // A failed revenue series is not an empty one: it gets its own note
@@ -32,17 +33,17 @@ export default function Overview({ onGoto }) {
         })
       } catch {
         // A rejected or malformed load must not leave the skeleton up for good.
-        if (alive) setState({ loading: false, error: LOAD_FAILED })
+        if (alive) setState({ loading: false, error: t('Could not load the dashboard. Reload the page and try again.', 'تعذّر تحميل لوحة المعلومات. أعد تحميل الصفحة وحاول مرة أخرى.') })
       }
     })()
     return () => {
       alive = false
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.loading) return <Skeleton />
 
-  if (state.error) return <Notice tone="error" title="Cannot load the dashboard">{state.error}</Notice>
+  if (state.error) return <Notice tone="error" title={t('Cannot load the dashboard', 'تعذّر تحميل لوحة المعلومات')}>{state.error}</Notice>
 
   if (state.needsMigration) {
     return (
@@ -60,128 +61,118 @@ export default function Overview({ onGoto }) {
   const s = state.stats ?? {}
   const missing = state.catalog.filter((r) => r.state === 'missing').length
   const differs = state.catalog.filter((r) => r.state === 'differs').length
+  const n = (q) => state.orders.filter(QUEUES[q]).length
+  const cashToRecord = state.orders.filter((o) => o.fulfilment_status === 'delivered' && o.payment_method === 'cod' && o.payment_status === 'pending').length
+  // WHAT IS WAITING, in the order the work is done. A line shows only while it has something in it.
+  const todo = [
+    { id: 'pack', n: n('pack'), Icon: IcBox, text: t('To pack', 'للتجهيز'), sub: t('Paid, or cash on delivery: ready to leave the shop.', 'مدفوعة، أو نقدًا عند الاستلام: جاهزة للخروج من المتجر.') },
+    { id: 'ship', n: n('ship'), Icon: IcTruck, text: t('Packed, waiting for the driver', 'مجهّزة، بانتظار المندوب'), sub: t('Marking one shipped sends the customer a WhatsApp message.', 'تعليم الطلب مشحونًا يرسل للعميل رسالة واتساب.') },
+    { id: 'out', n: n('out'), Icon: IcTruck, text: t('On the way', 'في الطريق'), sub: t('Mark each one delivered once the parcel is in the customer’s hands.', 'علّم كل طلب «تم التسليم» بعد وصول الطرد إلى يد العميل.') },
+    { id: 'money', n: n('money'), Icon: cashToRecord ? IcCash : IcAlert, text: t('Money to check', 'مبالغ للمراجعة'), sub: t('Cash the driver collected that is not recorded yet, and card payments the bank could not confirm.', 'نقد حصّله المندوب ولم يُسجَّل بعد، ودفعات بطاقة لم يؤكدها البنك.') },
+  ].filter((x) => x.n > 0)
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-800">Overview</h1>
-        <p className="mt-1 text-sm text-slate-500">Live figures from the orders table.</p>
-      </header>
+    <div className="ax-stack" style={{ gap: '1.75rem' }}>
+      <PageHead title={t('Overview', 'نظرة عامة')} sub={t('What is waiting for you, then the figures.', 'ما ينتظرك أولًا، ثم الأرقام.')} />
 
       {/* Things that need a decision come before things that are merely true. */}
       {missing > 0 && (
-        <Notice tone="error" title={`${missing} of ${state.catalog.length} products are not in the database`}>
-          Orders are priced from the products table. Until it holds the catalogue, every checkout
-          fails with “Order has no payable amount”.{' '}
+        <Notice tone="error" title={t(`${missing} of ${state.catalog.length} products are not in the database`, `${missing} من ${state.catalog.length} منتجًا غير موجودة في قاعدة البيانات`)}>
+          {t('Orders are priced from the products table. Until it holds the catalogue, every checkout fails with “Order has no payable amount”.', 'تُسعَّر الطلبات من جدول المنتجات. حتى يحتوي الكتالوج، يفشل كل طلب برسالة «لا مبلغ مستحق للطلب».')}{' '}
           <button className="inline-flex min-h-[44px] items-center font-semibold underline" onClick={() => onGoto?.('catalog')}>
-            Open Catalogue to fix it
+            {t('Open Catalogue to fix it', 'افتح الكتالوج لإصلاحه')}
           </button>
         </Notice>
       )}
       {missing === 0 && differs > 0 && (
-        <Notice tone="warn" title={`${differs} product prices differ from the site`}>
-          The database price is what customers are charged.{' '}
+        <Notice tone="warn" title={t(`${differs} product prices differ from the site`, `${differs} سعر منتج يختلف عن الموقع`)}>
+          {t('The database price is what customers are charged.', 'سعر قاعدة البيانات هو ما يُحاسَب عليه العميل.')}{' '}
           <button className="inline-flex min-h-[44px] items-center font-semibold underline" onClick={() => onGoto?.('catalog')}>
-            Review in Catalogue
-          </button>
-        </Notice>
-      )}
-      {Number(s.review_count) > 0 && (
-        <Notice tone="warn" title={`${s.review_count} payment(s) need checking`}>
-          The bank may have taken the money but the server could not verify the amount or the
-          order. Check these in the KNET portal before refunding or re-charging.{' '}
-          <button className="inline-flex min-h-[44px] items-center font-semibold underline" onClick={() => onGoto?.('orders', 'review')}>
-            Show them
+            {t('Review in Catalogue', 'راجعها في الكتالوج')}
           </button>
         </Notice>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Revenue (paid)" value={kwd(s.paid_revenue)} sub={`${s.paid_count ?? 0} orders`} accent />
-        <Kpi label="Today" value={kwd(s.revenue_today)} sub={`${s.paid_today ?? 0} paid today`} />
-        <Kpi label="Last 7 days" value={kwd(s.revenue_7d)} sub={`${s.paid_7d ?? 0} paid`} />
-        <Kpi
-          label="Awaiting shipment"
-          value={String(s.unfulfilled_count ?? 0)}
-          sub="paid, not yet sent"
-          warn={Number(s.unfulfilled_count) > 0}
-        />
+      <section className="ax-card" data-todo aria-label={t('Waiting for you', 'بانتظارك')}>
+        <div className="ax-card--pad" style={{ paddingBottom: '0.6rem' }}>
+          <h2 className="ax-h2">{t('Waiting for you', 'بانتظارك')}</h2>
+        </div>
+        {state.ordersError ? (
+          <p className="ax-card--pad ax-note" role="alert">{state.ordersError}</p>
+        ) : !todo.length ? (
+          <p className="ax-card--pad ax-row" style={{ paddingTop: 0 }}>
+            <IcCheckCircle size={20} /> <span className="ax-note">{t('Nothing is waiting. Every order is packed, delivered and paid for.', 'لا شيء ينتظر. كل الطلبات مجهّزة ومسلَّمة ومدفوعة.')}</span>
+          </p>
+        ) : (
+          <ul className="ax-todo">
+            {todo.map((x) => (
+              <li key={x.id}>
+                <button type="button" className="ax-todo__row" data-queue={x.id} onClick={() => onGoto?.('orders', x.id)}>
+                  <span className="ax-todo__n" aria-label={t(`${x.n} orders`, `عدد الطلبات ${x.n}`)}>{x.n}</span>
+                  <span className="ax-grow">
+                    {/* The count stands in its own box, so the words need no plural (Arabic has five). */}
+                    <span className="ax-cell-main">{x.text}</span>
+                    <span className="ax-cell-sub">{x.sub}</span>
+                  </span>
+                  <IcForward size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="ax-tiles">
+        <Kpi label={t('Revenue (paid)', 'الإيراد (المدفوع)')} value={kwd(s.paid_revenue)} sub={t(`${s.paid_count ?? 0} orders`, `${s.paid_count ?? 0} طلب`)} />
+        <Kpi label={t('Today', 'اليوم')} value={kwd(s.revenue_today)} sub={t(`${s.paid_today ?? 0} paid today`, `${s.paid_today ?? 0} مدفوع اليوم`)} />
+        <Kpi label={t('Last 7 days', 'آخر 7 أيام')} value={kwd(s.revenue_7d)} sub={t(`${s.paid_7d ?? 0} paid`, `${s.paid_7d ?? 0} مدفوع`)} />
+        {/* pending+cod and pending+card are opposite jobs: one is money out with
+            a driver, the other is a checkout to chase with the bank. */}
+        <Kpi label={t('Cash to collect', 'نقد للتحصيل')} value={kwd(s.cod_awaiting_amount)} sub={t(`${s.cod_awaiting_count ?? 0} cash orders not paid yet`, `${s.cod_awaiting_count ?? 0} طلب نقدي لم يُدفع بعد`)} />
       </div>
 
       {state.seriesError ? (
-        <Notice tone="warn" title="Could not load the revenue chart / تعذّر تحميل مخطط الإيراد">
+        <Notice tone="warn" title={t('Could not load the revenue chart', 'تعذّر تحميل مخطط الإيراد')}>
           {state.seriesError}
         </Notice>
       ) : (
         <Chart series={state.series} />
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Mini label="Pending" value={s.pending_count} />
-        {/* pending+cod and pending+card are opposite jobs: one is money out with
-            a driver, the other is a checkout to chase with the bank. One
-            "Pending" number could not tell the operator which. */}
-        <Mini
-          label="Cash to collect"
-          value={`${s.cod_awaiting_count ?? 0}`}
-          sub={kwd(s.cod_awaiting_amount)}
-          warn={Number(s.cod_awaiting_count) > 0}
-        />
-        <Mini label="Needs review" value={s.review_count} warn />
-        <Mini label="Failed" value={s.failed_count} />
-        <Mini label="Products live" value={state.catalog.length - missing} />
+      <div className="ax-tiles" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(9rem, 1fr))' }}>
+        <Kpi small label={t('Awaiting payment', 'بانتظار الدفع')} value={count(s.pending_count)} />
+        <Kpi small label={t('Payments to check', 'دفعات للمراجعة')} value={count(s.review_count)} act={Number(s.review_count) > 0} onClick={Number(s.review_count) > 0 ? () => onGoto?.('orders', 'review') : undefined} />
+        <Kpi small label={t('Failed payments', 'دفعات فشلت')} value={count(s.failed_count)} />
+        <Kpi small label={t('Products live', 'منتجات معروضة')} value={count(state.catalog.length - missing)} />
       </div>
     </div>
   )
 }
 
-function Kpi({ label, value, sub, accent, warn }) {
+function Kpi({ label, value, sub, act, small, onClick }) {
+  const As = onClick ? 'button' : 'div'
   return (
-    <div
-      className={`rounded-xl border p-4 ${
-        accent ? 'border-indigo-200 bg-indigo-50' : warn ? 'border-amber-200 bg-amber-50' : 'border-slate-300 bg-white'
-      }`}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      {/* whitespace-nowrap: a money figure is never broken across lines (see the Inventory tiles). */}
-      <p
-        // nowrap as a style, not the utility: on /backends the Tailwind utility layer loses to the admin's own
-        // unlayered sheets, so `whitespace-nowrap` computed as `normal` there (measured 2026-12-16). A money
-        // figure must never be broken across lines whatever the cascade does.
-        style={{ whiteSpace: 'nowrap' }}
-        className={`mt-1 whitespace-nowrap text-lg font-extrabold tabular-nums min-[400px]:text-xl lg:text-2xl ${
-          accent ? 'text-indigo-700' : warn ? 'text-amber-700' : 'text-slate-800'
-        }`}
-      >
-        {value}
-      </p>
-      {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
-    </div>
-  )
-}
-
-function Mini({ label, value, sub, warn }) {
-  const n = Number(value ?? 0)
-  return (
-    <div className="rounded-lg border border-slate-300 bg-white px-3 py-2">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${warn && n > 0 ? 'text-amber-600' : 'text-slate-800'}`}>{n}</p>
-      {sub && <p className="text-xs tabular-nums text-slate-500">{sub}</p>}
-    </div>
+    <As type={onClick ? 'button' : undefined} onClick={onClick} className="ax-tile" data-act={act ? '' : undefined}>
+      <p className="ax-tile__label">{label}</p>
+      {/* A money figure is never broken across lines (.ax-tile__value keeps it on one). */}
+      <p className="ax-tile__value" style={small ? { fontSize: '1.125rem' } : undefined}>{value}</p>
+      {sub && <p className="ax-tile__sub">{sub}</p>}
+    </As>
   )
 }
 
 // Daily paid revenue. Bars rather than a line: fourteen discrete days is not a
 // continuous signal, and a zero day should read as an empty slot, not a dip.
 function Chart({ series }) {
+  const t = useT()
   if (!series?.length) return null
   const max = Math.max(...series.map((d) => Number(d.revenue) || 0), 1)
   const total = series.reduce((t, d) => t + Number(d.revenue || 0), 0)
   return (
-    <section className="rounded-xl border border-slate-300 bg-white p-4">
+    <section className="ax-card ax-card--pad">
       <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-sm font-bold text-slate-700">Paid revenue · last 14 days</h2>
-        <span className="text-sm font-semibold tabular-nums text-slate-500">{kwd(total)}</span>
+        <h2 className="ax-h2">{t('Paid revenue, last 14 days', 'الإيراد المدفوع، آخر 14 يومًا')}</h2>
+        <Money v={total} strong />
       </div>
       <div className="flex h-28 items-end gap-1.5">
         {series.map((d) => {
@@ -191,9 +182,9 @@ function Chart({ series }) {
           return (
             <div key={d.day} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1">
               <div
-                className={`w-full rounded-t transition-colors ${v > 0 ? 'bg-indigo-500 group-hover:bg-indigo-600' : 'bg-slate-100'}`}
+                className="ax-bar" data-empty={v > 0 ? undefined : ''}
                 style={{ height: `${Math.max(pct, 2)}%` }}
-                title={`${day}: ${kwd(v)} · ${d.orders} order(s)`}
+                title={`${day}: ${kwd(v)} · ${d.orders}`}
               />
               <span className="text-[10px] tabular-nums text-slate-500">{day.slice(3)}</span>
             </div>
@@ -206,15 +197,15 @@ function Chart({ series }) {
           each day. Closed by default, so the chart keeps its height. */}
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer py-3 font-semibold text-slate-600">
-          Daily figures / الأرقام اليومية
+          {t('Daily figures', 'الأرقام اليومية')}
         </summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full tabular-nums">
             <thead>
               <tr className="text-xs text-slate-500">
-                <th scope="col" className="py-1 text-start font-semibold">Day / اليوم</th>
-                <th scope="col" className="py-1 text-end font-semibold">Revenue / الإيراد</th>
-                <th scope="col" className="py-1 text-end font-semibold">Orders / الطلبات</th>
+                <th scope="col" className="py-1 text-start font-semibold">{t('Day', 'اليوم')}</th>
+                <th scope="col" className="py-1 text-end font-semibold">{t('Revenue', 'الإيراد')}</th>
+                <th scope="col" className="py-1 text-end font-semibold">{t('Orders', 'الطلبات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -237,7 +228,7 @@ function Chart({ series }) {
 
 function Skeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+    <div className="space-y-6" role="status" aria-busy="true" aria-label="Loading dashboard">
       <div className="h-7 w-40 rounded bg-slate-200" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchAhedCost, fetchVariants, setStock } from './api'
-import { AHED_COLLECTIONS } from '../lib/ahed'
-import { formatKWD, formatServerClock } from '../lib/format'
+import { formatServerClock } from '../lib/format'
 import { Notice } from './Notice'
-import { useLang } from '../i18n/LanguageContext'
+import { Thumb, useShopPhotos } from './photos'
+import { Btn, Empty, Money, PageHead, SkeletonList, Tabs, useT, kwd, count, IcRefresh, IcSearch } from './ui'
 
-const kwd = (n) => formatKWD(Number(n ?? 0), 'en')
-// Grouped digits: a bare 42000 reads as a code, 42,000 reads as a count.
-const count = (n) => Number(n ?? 0).toLocaleString('en-US')
+// The order sizes are read in, whatever order the rows arrive in.
+const SIZE_ORDER = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'ONE']
+const sizeRank = (s) => { const i = SIZE_ORDER.indexOf(String(s).toUpperCase()); return i < 0 ? 99 : i }
 
 // Stock, per size, for the AHED shipment — and the one number the owner could
 // not see anywhere before: what each piece cost against what it sells for.
@@ -20,24 +20,23 @@ export default function Inventory() {
   // The SKUs with a save in flight. Per row, so one save finishing does not unlock another row's box.
   const [busy, setBusy] = useState(() => new Set())
   const [msg, setMsg] = useState('')
-  const [onlyProblems, setOnlyProblems] = useState(false)
+  const t = useT()
+  const photos = useShopPhotos()
+  // ONE ROW FOR EACH PRODUCT (ADMIN UX 1223). The screen listed every size as its own row: 172 rows for 46 products,
+  // the name repeated on each, and counting one product meant finding its rows among the others. A product is one row
+  // now, with a box for each size, so a shelf is counted in one line.
+  const [filter, setFilter] = useState('all')
+  const [q, setQ] = useState('')
   const [updatedAt, setUpdatedAt] = useState(null)
   // The AHED cost and dirham rate come from the admin API (admin.php?r=ahed_cost). Until they arrive, margin shows as
   // unknown, which is what it shows for a SKU with no cost, rather than a healthy number. If they never arrive, the
   // stock-held tile says Unknown and offers a retry, rather than adding up to a KWD 0.000 that is not true.
   const [ahed, setAhed] = useState(null)
-  const [ahedFailed, setAhedFailed] = useState(false)
-  const loadAhed = useCallback(() => {
-    fetchAhedCost().then((r) => {
-      if (r && r.cost_kwd) {
-        setAhed(r)
-        setAhedFailed(false)
-      } else {
-        setAhedFailed(true)
-      }
-    })
+  useEffect(() => {
+    let live = true
+    fetchAhedCost().then((r) => { if (live && r && r.cost_kwd) setAhed(r) })
+    return () => { live = false }
   }, [])
-  useEffect(() => { loadAhed() }, [loadAhed])
   const ahedCost = useCallback((sku) => ahed?.cost_kwd?.[sku] ?? null, [ahed])
   // Mirrors `busy` for the poll, which runs on a timer and must not read a
   // stale value from the render it was created in.
@@ -86,44 +85,54 @@ export default function Inventory() {
     }
   }, [refresh])
 
-  const rows = useMemo(() => {
-    const withMargin = (state.rows ?? []).map((r) => {
-      const cost = ahedCost(r.sku)
-      const price = Number(r.price ?? 0)
+  // What a piece cost: the size's own unit cost when the server has one, else the supplier table (AHED), else unknown.
+  // Unknown is not zero: a margin is only ever worked out on pieces whose cost is known.
+  const costOf = useCallback((r) => (r.unit_cost_kwd != null && r.unit_cost_kwd !== '' ? Number(r.unit_cost_kwd) : ahedCost(r.sku)), [ahedCost])
+
+  const groups = useMemo(() => {
+    const by = new Map()
+    for (const r of state.rows ?? []) {
+      const key = r.slug ?? r.sku
+      if (!by.has(key)) by.set(key, { slug: key, name_en: r.name_en ?? '', name_ar: r.name_ar ?? '', price: Number(r.price ?? 0), sizes: [] })
+      by.get(key).sizes.push({ ...r, stock: Number(r.stock ?? 0), cost: costOf(r) })
+    }
+    return [...by.values()].map((g) => {
+      g.sizes.sort((a, b) => sizeRank(a.size) - sizeRank(b.size))
+      const costs = g.sizes.map((r) => r.cost).filter((c) => c != null)
+      // The dearest size decides the margin shown: the row must not look healthier than its worst size.
+      const worst = costs.length ? Math.max(...costs) : null
       return {
-        ...r,
-        cost,
-        price,
-        // Margin per piece, in dinars. Null when we do not know the cost, which
-        // is not the same as zero and must not be drawn as a healthy 0%.
-        profit: cost == null ? null : price - cost,
-        pct: cost == null || cost === 0 ? null : Math.round(((price - cost) / cost) * 100),
+        ...g,
+        stock: g.sizes.reduce((n, r) => n + r.stock, 0),
+        sold: g.sizes.reduce((n, r) => n + Number(r.sold_qty ?? 0), 0),
+        out: g.sizes.filter((r) => r.stock === 0).length,
+        low: g.sizes.some((r) => r.stock > 0 && r.stock <= Number(r.low_stock_threshold ?? 2)),
+        loss: g.sizes.filter((r) => r.cost != null && g.price <= r.cost).map((r) => r.size),
+        margin: worst == null ? null : g.price - worst,
+        pct: worst ? Math.round(((g.price - worst) / worst) * 100) : null,
       }
-    })
-    return onlyProblems
-      ? withMargin.filter((r) => r.stock === 0 || (r.profit != null && r.profit <= 0))
-      : withMargin
-  }, [state.rows, onlyProblems, ahedCost])
+    }).sort((a, b) => String(a.name_en).localeCompare(String(b.name_en)))
+  }, [state.rows, costOf])
 
   const totals = useMemo(() => {
-    const all = state.rows ?? []
-    const pieces = all.reduce((n, r) => n + Number(r.stock || 0), 0)
-    const received = all.reduce((n, r) => n + Number(r.received || 0), 0)
-    const costHeld = all.reduce((n, r) => n + (ahedCost(r.sku) ?? 0) * Number(r.stock || 0), 0)
-    const retail = all.reduce((n, r) => n + Number(r.price || 0) * Number(r.stock || 0), 0)
-    const soldOut = all.filter((r) => Number(r.stock) === 0).length
-    const belowCost = all.filter((r) => {
-      const c = ahedCost(r.sku)
-      return c != null && Number(r.price) <= c
-    })
-    return { pieces, received, costHeld, retail, soldOut, belowCost }
-  }, [state.rows, ahedCost])
+    const all = groups.flatMap((g) => g.sizes.map((r) => ({ ...r, price: g.price })))
+    const costed = all.filter((r) => r.cost != null)
+    return {
+      sizes: all.length,
+      pieces: all.reduce((n, r) => n + r.stock, 0),
+      costed: costed.reduce((n, r) => n + r.stock, 0),
+      costHeld: costed.reduce((n, r) => n + r.cost * r.stock, 0),
+      retail: all.reduce((n, r) => n + r.price * r.stock, 0),
+      soldOut: all.filter((r) => r.stock === 0).length,
+      belowCost: costed.filter((r) => r.price <= r.cost).length,
+    }
+  }, [groups])
 
   async function save(sku, value) {
     // Number('') is 0, so an emptied box is refused here rather than saved as a count of zero.
     const n = Number(value)
     if (String(value).trim() === '' || !Number.isInteger(n) || n < 0) {
-      setMsg('Stock must be a whole number, zero or more.')
+      setMsg(t('Stock must be a whole number, zero or more.', 'يجب أن يكون المخزون رقمًا صحيحًا، صفرًا أو أكثر.'))
       return
     }
     busyRef.current.add(sku)
@@ -157,8 +166,8 @@ export default function Inventory() {
     }))
   }
 
-  if (state.loading) return <div className="h-40 rounded-xl bg-slate-100" aria-busy="true" />
-  if (state.error) return <Notice tone="error" title="Cannot load inventory">{state.error}</Notice>
+  if (state.loading) return <SkeletonList rows={8} label={t('Loading the inventory…', 'جارٍ تحميل المخزون…')} />
+  if (state.error) return <Notice tone="error" title={t('Cannot load inventory', 'تعذّر تحميل المخزون')}>{state.error}</Notice>
 
   if (state.needsMigration) {
     return (
@@ -175,186 +184,170 @@ export default function Inventory() {
     )
   }
 
-  // Until the cost table arrives the tile says so. If it failed, the tile says Unknown and offers a retry, rather than
-  // adding up to a KWD 0.000 that is not true.
-  const costValue = ahed ? kwd(totals.costHeld) : ahedFailed ? 'Unknown' : '…'
-  const costSub = ahed ? `at ${ahed.fx?.aedPerKwd ?? '…'} AED/KWD` : ahedFailed ? (
-    <>
-      Cost table did not load.{' '}
-      <button type="button" onClick={loadAhed} className="inline-flex min-h-[44px] items-center font-semibold text-indigo-600 underline">
-        Retry
-      </button>
-    </>
-  ) : null
+  const nameOf = (r) => (t.ar ? r.name_ar || r.name_en : r.name_en || r.name_ar) || r.slug
+  const FILTERS = [
+    ['all', t('All', 'الكل'), groups.length],
+    ['low', t('Low stock', 'مخزون منخفض'), groups.filter((g) => g.low).length],
+    ['out', t('Sold-out sizes', 'مقاسات نفدت'), groups.filter((g) => g.out).length],
+    ['loss', t('Below cost', 'أقل من التكلفة'), groups.filter((g) => g.loss.length).length],
+  ]
+  const needle = q.trim().toLowerCase()
+  const shown = groups.filter((g) => (
+    (filter === 'all' || (filter === 'low' && g.low) || (filter === 'out' && g.out) || (filter === 'loss' && g.loss.length))
+    && (!needle || `${g.name_en} ${g.name_ar} ${g.slug} ${g.sizes.map((r) => r.sku).join(' ')}`.toLowerCase().includes(needle))
+  ))
   // An empty table means one of two things, and they must not read alike: no sizes on record at all, or a filter
   // that matched nothing.
-  const emptyText = (state.rows ?? []).length === 0
-    ? 'No sizes are on record yet.'
-    : 'Nothing to show — no size is sold out and nothing is priced under cost.'
+  const emptyTitle = groups.length === 0 ? t('No sizes are on record yet', 'لا توجد مقاسات مسجّلة بعد') : t('Nothing matches', 'لا شيء يطابق')
+  const emptySub = groups.length === 0
+    ? t('Sizes appear here once a product has them.', 'تظهر المقاسات هنا عندما يكون للمنتج مقاسات.')
+    : t('No product is under this tab or this search.', 'لا يوجد منتج تحت هذا التبويب أو هذا البحث.')
+  const cell = (r) => (
+    <StockCell
+      key={r.sku}
+      row={r}
+      busy={busy.has(r.sku)}
+      error={rowErr?.sku === r.sku ? rowErr.text : null}
+      onSave={(v) => save(r.sku, v)}
+    />
+  )
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-800">Inventory</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          AHED shipment, {ahed?.fx?.asOf ?? '…'}. Stock is what the shop holds now. A size at zero is marked OUT
-          here; on the shop it is struck out and cannot be bought.
-        </p>
-      </header>
+    <div className="ax-stack">
+      <PageHead
+        title={t('Inventory', 'المخزون')}
+        sub={t(
+          'What the shop holds now, one row for each product. Type a count and leave the box to save it. A size at zero cannot be bought.',
+          'ما يملكه المتجر الآن، صف لكل منتج. اكتب العدد واترك الخانة ليُحفظ. المقاس الذي عدده صفر لا يمكن شراؤه.',
+        )}
+      >
+        {updatedAt && <span className="ax-note" aria-live="off">{t('Updated', 'آخر تحديث')} {formatServerClock(updatedAt)}</span>}
+        <Btn Icon={IcRefresh} onClick={load}>{t('Refresh', 'تحديث')}</Btn>
+      </PageHead>
 
       {/* Money out versus money in, on what is actually on the shelf. */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="ax-tiles">
         {/* 42000 read as a part number; 42,000 reads as a count. */}
-        <Tile label="Pieces in stock" value={count(totals.pieces)} sub={`${count(totals.received)} received`} />
-        <Tile label="Cost of stock held" value={costValue} sub={costSub} warn={ahedFailed} />
-        <Tile label="Retail value" value={kwd(totals.retail)} sub="if it all sells" accent />
+        <Tile label={t('Pieces in stock', 'القطع في المخزون')} value={count(totals.pieces)} sub={t(`${groups.length} products, ${count(totals.sizes)} sizes`, `${groups.length} منتجًا، ${count(totals.sizes)} مقاسًا`)} />
         <Tile
-          label="Sold-out sizes"
+          label={t('Stock at cost', 'المخزون بالتكلفة')}
+          value={totals.costed ? kwd(totals.costHeld) : t('Unknown', 'غير معروف')}
+          sub={totals.costed < totals.pieces
+            ? t(`${count(totals.costed)} of ${count(totals.pieces)} pieces have a cost`, `${count(totals.costed)} من ${count(totals.pieces)} قطعة لها تكلفة`)
+            : t('every piece has a cost', 'لكل قطعة تكلفة')}
+        />
+        <Tile label={t('Retail value', 'القيمة بسعر البيع')} value={kwd(totals.retail)} sub={t('if it all sells', 'إذا بيع كله')} />
+        <Tile
+          label={t('Sold-out sizes', 'مقاسات نفدت')}
           value={count(totals.soldOut)}
-          sub={totals.soldOut ? 'not buyable' : 'all sizes available'}
-          warn={totals.soldOut > 0}
+          sub={totals.soldOut ? t('cannot be bought', 'لا يمكن شراؤها') : t('every size is available', 'كل المقاسات متوفرة')}
+          act={totals.soldOut > 0}
+          onClick={totals.soldOut ? () => setFilter('out') : undefined}
         />
       </div>
 
       {/* The finding that pays for this screen. Prices in the catalogue were
-          placeholders, and some of them are under what AHED charged. */}
-      {totals.belowCost.length > 0 && (
-        <Notice
-          tone="error"
-          title={`${totals.belowCost.length} size(s) are priced at or below what they cost`}
-        >
-          Every sale of these loses money. Wholesale is converted at{' '}
-          {ahed?.fx?.aedPerKwd ?? '…'} AED to the dinar. If the rate is wrong, it is set in{' '}
-          <code className="rounded bg-rose-100 px-1 font-mono text-[.9em]">data/ahed.json</code> and reaches this
-          screen only after <code>ahed-cost.php</code> is regenerated from it and deployed, so editing the JSON alone
-          changes nothing here. The price itself can be raised in Catalogue: the database price is what customers
-          are charged.
-        </Notice>
+          placeholders, and some of them are under what the goods cost. */}
+      {totals.belowCost > 0 && (
+        <div className="ax-notice ax-notice--act" role="status">
+          <strong>{t(`${totals.belowCost} size(s) are priced at or below what they cost`, `${totals.belowCost} مقاس سعره يساوي تكلفته أو أقل منها`)}</strong>
+          <p>
+            {t(
+              'Every sale of these loses money. Raise the price in Catalogue: the price in the database is what customers are charged.',
+              'كل بيع لهذه المقاسات خسارة. ارفع السعر من الكتالوج: السعر في قاعدة البيانات هو ما يُحاسَب عليه العميل.',
+            )}{' '}
+            <button type="button" className="ax-link" onClick={() => setFilter('loss')}>{t('Show them', 'اعرضها')}</button>
+          </p>
+        </div>
       )}
 
-      {msg && <Notice tone="error" title="Could not save">{msg}</Notice>}
+      {msg && <Notice tone="error" title={t('Could not save', 'تعذّر الحفظ')}>{msg}</Notice>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-          <input
-            type="checkbox"
-            checked={onlyProblems}
-            onChange={(e) => setOnlyProblems(e.target.checked)}
-            className="h-4 w-4 accent-indigo-600"
-          />
-          Only sold out or losing money
+      <div className="ax-toolbar">
+        <Tabs label={t('Products by stock', 'المنتجات بحسب المخزون')} value={filter} onChange={setFilter}
+          items={FILTERS.map(([id, label, n]) => ({ id, label, n, act: id !== 'all' }))} />
+        <label className="ax-search">
+          <span className="sr-only">{t('Search by product, item code or size', 'ابحث بالمنتج أو رمز الصنف أو المقاس')}</span>
+          <IcSearch size={17} />
+          <input type="search" className="ax-field__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Product or item code…', 'المنتج أو رمز الصنف…')} />
         </label>
-        {updatedAt && (
-          <span className="text-xs text-slate-500" aria-live="off">
-            Live · updated {formatServerClock(updatedAt)}
-          </span>
-        )}
-        <button onClick={load} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-indigo-600 underline">
-          Refresh
-        </button>
       </div>
 
-      {/* The table scrolls inside its own frame, never the page: see .admin-table-wrap in admin.css. */}
-      <div className="admin-table-wrap">
-      <table className="admin-table w-full text-sm">
-        <thead>
-          <tr className="text-start text-xs uppercase tracking-wide text-slate-500">
-            <Th>Product</Th>
-            <Th>Size</Th>
-            <Th>Item code</Th>
-            <Th right>Stock</Th>
-            <Th right>Cost</Th>
-            <Th right>Price</Th>
-            <Th right>Margin</Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((r) => (
-            <tr key={r.sku} className={r.stock === 0 ? 'bg-slate-50/70' : undefined}>
-              <td className="py-2 pe-3 font-semibold text-slate-800">
-                {r.name_en}
-                <span className="ms-2 text-xs font-normal text-slate-500">
-                  {AHED_COLLECTIONS[r.collection]?.name.en ?? r.collection}
-                </span>
-              </td>
-              <td className="py-2 pe-3 font-bold text-slate-700">{r.size}</td>
-              <td className="py-2 pe-3 font-mono text-xs text-slate-500">{r.sku}</td>
-              <td className="py-2 pe-3 text-end">
-                <StockCell
-                  row={r}
-                  busy={busy.has(r.sku)}
-                  error={rowErr?.sku === r.sku ? rowErr.text : null}
-                  onSave={(v) => save(r.sku, v)}
-                />
-              </td>
-              <td className="py-2 pe-3 text-end tabular-nums text-slate-500">
-                {r.cost == null ? '—' : kwd(r.cost)}
-              </td>
-              <td className="py-2 pe-3 text-end tabular-nums text-slate-700">{kwd(r.price)}</td>
-              <td className="py-2 text-end tabular-nums">
-                {r.profit == null ? (
-                  <span className="text-slate-500">—</span>
-                ) : (
-                  <span className={r.profit <= 0 ? 'font-bold text-rose-600' : 'font-semibold text-emerald-700'}>
-                    {kwd(r.profit)}
-                    <span className="ms-1 text-xs font-normal opacity-70">
-                      {r.pct == null ? '' : `${r.pct > 0 ? '+' : ''}${r.pct}%`}
-                    </span>
-                  </span>
-                )}
-              </td>
-            </tr>
-          ))}
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={7} className="py-6 text-center text-slate-500">
-                {emptyText}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-      </div>
-
-      {/* .admin-table is display:none below 768px (admin-mobile.css), so a table
-          on its own is a blank screen on a phone — which is where the owner
-          counts stock. Same rows, stacked. */}
-      <div className="m-list">
-        {rows.map((r) => (
-          <div key={r.sku} className="m-row">
-            <div className="m-row__top">
-              <span className="m-row__title">{r.name_en}</span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
-                {r.size}
-              </span>
+      {shown.length === 0 ? <Empty title={emptyTitle} sub={emptySub}>{(filter !== 'all' || needle) && <Btn onClick={() => { setFilter('all'); setQ('') }}>{t('Show everything', 'اعرض الكل')}</Btn>}</Empty> : (
+        <>
+          {/* The table scrolls inside its own frame, never the page: see .admin-table-wrap in admin.css. */}
+          <div className="ax-card ax-desk">
+            <div className="admin-table-wrap">
+              <table className="admin-table ax-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('Product', 'المنتج')}</th>
+                    <th scope="col">{t('Stock by size', 'المخزون بحسب المقاس')}</th>
+                    <th scope="col" className="ax-num">{t('In stock', 'في المخزون')}</th>
+                    <th scope="col" className="ax-num">{t('Sold', 'المباع')}</th>
+                    <th scope="col" className="ax-num">{t('Price', 'السعر')}</th>
+                    <th scope="col" className="ax-num">{t('Margin', 'الهامش')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((g) => (
+                    <tr key={g.slug} data-slug={g.slug}>
+                      <td>
+                        <span className="ax-withthumb">
+                          <Thumb row={g} photos={photos} />
+                          <span className="ax-grow">
+                            <span className="ax-cell-main">{nameOf(g)}</span>
+                            <span className="ax-cell-sub">
+                              {g.out > 0 && <span className="ax-tag ax-tag--act">{t(`${g.out} sold out`, `${g.out} نفد`)}</span>}{' '}
+                              {g.loss.length > 0 && <span className="ax-tag ax-tag--act">{t(`below cost: ${g.loss.join(', ')}`, `أقل من التكلفة: ${g.loss.join('، ')}`)}</span>}
+                            </span>
+                          </span>
+                        </span>
+                      </td>
+                      <td><span className="ax-stockrow">{g.sizes.map(cell)}</span></td>
+                      <td className="ax-num ax-strong">{count(g.stock)}</td>
+                      <td className="ax-num">{count(g.sold)}</td>
+                      <td className="ax-num"><Money v={g.price} /></td>
+                      <td className="ax-num">
+                        {g.margin == null ? <span title={t('No cost on record', 'لا تكلفة مسجّلة')}>—</span> : (
+                          <>
+                            <Money v={g.margin} strong={g.margin > 0} />
+                            {g.pct != null && <span className="ax-cell-sub">{g.pct > 0 ? '+' : ''}{g.pct}%</span>}
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="m-row__meta flex items-center justify-between gap-3">
-              <span className="font-mono text-xs">{r.sku}</span>
-              <StockCell
-                row={r}
-                busy={busy.has(r.sku)}
-                error={rowErr?.sku === r.sku ? rowErr.text : null}
-                onSave={(v) => save(r.sku, v)}
-              />
-            </div>
-            <div className="m-row__meta flex flex-wrap items-baseline gap-x-3">
-              <span>Cost {r.cost == null ? '—' : kwd(r.cost)}</span>
-              <span>Price {kwd(r.price)}</span>
-              {r.profit != null && (
-                <span className={r.profit <= 0 ? 'font-bold text-rose-600' : 'font-semibold text-emerald-700'}>
-                  {r.profit <= 0 ? 'Loses ' : 'Makes '}
-                  {kwd(Math.abs(r.profit))}
-                </span>
-              )}
-            </div>
+            <div className="ax-table-foot"><span>{t(`${shown.length} of ${groups.length} products`, `${shown.length} من ${groups.length} منتجًا`)}</span></div>
           </div>
-        ))}
-        {rows.length === 0 && (
-          <p className="py-6 text-center text-sm text-slate-500">
-            {emptyText}
-          </p>
-        )}
-      </div>
+
+          {/* .admin-table is display:none below 768px (admin-mobile.css), so a table
+              on its own is a blank screen on a phone — which is where the owner
+              counts stock. Same rows, stacked. */}
+          <div className="m-list">
+            {shown.map((g) => (
+              <div key={g.slug} className="m-row" data-slug={g.slug}>
+                <div className="m-row__top">
+                  <span className="ax-withthumb">
+                    <Thumb row={g} photos={photos} />
+                    <span className="m-row__title">{nameOf(g)}</span>
+                  </span>
+                  <span className="ax-tag">{count(g.stock)}</span>
+                </div>
+                <div className="m-row__meta">
+                  <Money v={g.price} />
+                  {g.margin != null && <> · {g.margin > 0 ? t('makes', 'ربح') : t('loses', 'خسارة')} {kwd(Math.abs(g.margin))}</>}
+                  {g.out > 0 && <> · <span className="ax-tag ax-tag--act">{t(`${g.out} sold out`, `${g.out} نفد`)}</span></>}
+                </div>
+                <span className="ax-stockrow">{g.sizes.map(cell)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -362,7 +355,7 @@ export default function Inventory() {
 // A stock count is edited far more often than it is read, so it is an input in
 // the row rather than a modal. Commits on blur or Enter; Escape puts it back.
 function StockCell({ row, busy, error, onSave }) {
-  const { lang } = useLang()
+  const t = useT()
   const [value, setValue] = useState(String(row.stock))
   // Set when a character that is not a digit was typed in this edit. The box drops it, so the digits left are not
   // what the owner typed (1.5 would read 15). While set, nothing is saved and a hint says so, until the next focus.
@@ -394,78 +387,48 @@ function StockCell({ row, busy, error, onSave }) {
     }
     if (String(row.stock) !== v) onSave(v)
   }
+  const low = row.stock > 0 && row.stock <= Number(row.low_stock_threshold ?? 2)
   return (
-    <span className="inline-flex flex-col items-end gap-1">
-      <span className="inline-flex items-center gap-1.5">
-        {row.stock === 0 && <span className="text-xs font-bold text-rose-600">OUT</span>}
-        <input
-          value={value}
-          onChange={(e) => {
-            const raw = e.target.value
-            const digits = raw.replace(/[^\d]/g, '')
-            if (digits !== raw) setJunk(true)
-            setValue(digits)
-          }}
-          onFocus={() => { editing.current = true; setJunk(false) }}
-          onBlur={() => { editing.current = false; commit() }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-            if (e.key === 'Escape') { setValue(String(row.stock)); setJunk(false) }
-          }}
-          disabled={busy}
-          inputMode="numeric"
-          aria-label={`Stock for ${row.name_en} size ${row.size}`}
-          className="w-16 rounded-lg border border-[#7d8799] px-2 py-1 text-end font-bold tabular-nums outline-none focus:border-indigo-500 disabled:opacity-50"
-        />
-      </span>
+    <label className="ax-stockcell" data-out={row.stock === 0 ? '' : undefined} data-low={low ? '' : undefined} title={row.sku}>
+      <span className="ax-stockcell__size">{row.size}</span>
+      <input
+        value={value}
+        onChange={(e) => {
+          const raw = e.target.value
+          const digits = raw.replace(/[^\d]/g, '')
+          if (digits !== raw) setJunk(true)
+          setValue(digits)
+        }}
+        onFocus={(e) => { editing.current = true; setJunk(false); e.target.select() }}
+        onBlur={() => { editing.current = false; commit() }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') { setValue(String(row.stock)); setJunk(false) }
+        }}
+        disabled={busy}
+        inputMode="numeric"
+        aria-label={t(`Stock for ${row.name_en} size ${row.size}`, `مخزون ${row.name_ar || row.name_en} مقاس ${row.size}`)}
+        aria-invalid={!!error || junk || undefined}
+        className="ax-stockcell__input"
+      />
       {junk && (
-        <span role="status" className="max-w-[14rem] text-end text-xs font-semibold text-amber-800">
-          {lang === 'ar'
-            ? 'أرقام صحيحة فقط. لن يُحفظ هذا العدد؛ اكتبه من جديد.'
-            : 'Whole numbers only. This count will not be saved; type it again.'}
+        <span role="status" className="ax-stockcell__msg">
+          {t('Whole numbers only. This count will not be saved; type it again.', 'أرقام صحيحة فقط. لن يُحفظ هذا العدد؛ اكتبه من جديد.')}
         </span>
       )}
-      {error && (
-        <span role="alert" className="max-w-[14rem] text-end text-xs font-semibold text-rose-600">
-          {error}
-        </span>
-      )}
-    </span>
+      {error && <span role="alert" className="ax-stockcell__msg">{error}</span>}
+    </label>
   )
 }
 
-function Th({ children, right }) {
-  return <th className={`pb-2 font-semibold ${right ? 'text-end' : 'text-start'}`}>{children}</th>
-}
-
-function Tile({ label, value, sub, accent, warn }) {
+function Tile({ label, value, sub, act, onClick }) {
+  const As = onClick ? 'button' : 'div'
   return (
-    <div
-      className={`rounded-xl border p-4 ${
-        accent
-          ? 'border-indigo-200 bg-indigo-50'
-          : warn
-            ? 'border-amber-200 bg-amber-50'
-            : 'border-slate-300 bg-white'
-      }`}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-        // A money figure is never broken across lines: `break-words` split "KWD 250,792.000" after the comma group and
-        // left ".000" alone on the next line (measured at 390px and at 1024px, where four tiles are about 175px wide),
-        // which also made the tiles different heights. The size steps up with the room instead, so the whole figure
-        // stays on one line at every width.
-      <p
-        // nowrap as a style, not the utility: on /backends the Tailwind utility layer loses to the admin's own
-        // unlayered sheets, so `whitespace-nowrap` computed as `normal` there (measured 2026-12-16). A money
-        // figure must never be broken across lines whatever the cascade does.
-        style={{ whiteSpace: 'nowrap' }}
-        className={`mt-1 whitespace-nowrap text-base font-extrabold tabular-nums min-[400px]:text-lg xl:text-xl ${
-          accent ? 'text-indigo-700' : warn ? 'text-amber-700' : 'text-slate-800'
-        }`}
-      >
-        {value}
-      </p>
-      {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
-    </div>
+    <As type={onClick ? 'button' : undefined} onClick={onClick} className="ax-tile" data-act={act ? '' : undefined}>
+      <p className="ax-tile__label">{label}</p>
+      {/* A money figure is never broken across lines: the size steps up with the room instead (.ax-tile__value). */}
+      <p className="ax-tile__value">{value}</p>
+      {sub && <p className="ax-tile__sub">{sub}</p>}
+    </As>
   )
 }

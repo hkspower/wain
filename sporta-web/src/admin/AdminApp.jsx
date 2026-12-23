@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useAdminMeta } from './useAdminMeta'
 import ScreenHost from './ScreenHost'
 import { loadScreen, warmAllScreens, warmProps } from './screens'
 import { IconGrid, IconHome, IconInstagram, IconMegaphone, IconPercent, IconSliders, IconTag, IconUsers } from './icons'
-import { IconBag, IconBox, IconImage } from '../components/icons'
+import { IconBag, IconBox, IconImage, IconPlus, IconSearch } from '../components/icons'
+import { useSearchParams } from 'react-router-dom'
 import { phpAdmin, phpBase } from '../lib/backend'
 import { useLang } from '../i18n/LanguageContext'
 // Admin-only styles. Imported here so they ship with the /backends chunk and
@@ -22,8 +23,6 @@ const BRAND = { ar: 'إدارة سبورتا', en: 'Sporta Backends' }
 
 const COPY = {
   loading: { ar: 'جارٍ التحميل…', en: 'Loading…' },
-  checkAgain: { ar: 'تحقق مرة أخرى', en: 'Check again' },
-  goLive: { ar: 'يشرح ملف GO-LIVE.md كل هذه الخطوات بالترتيب.', en: 'GO-LIVE.md walks through all of this in order.' },
   signInLead: { ar: 'سجّل الدخول بالبريد الإلكتروني وكلمة المرور الخاصين بمدير هذا المتجر.', en: 'Sign in with the admin email and password for this shop.' },
   email: { ar: 'البريد الإلكتروني', en: 'Email' },
   password: { ar: 'كلمة المرور', en: 'Password' },
@@ -59,6 +58,11 @@ const COPY = {
   codeBack: { ar: 'العودة إلى تسجيل الدخول', en: 'Back to sign-in' },
   signOut: { ar: 'تسجيل الخروج', en: 'Sign out' },
   thisScreen: { ar: 'هذه الشاشة', en: 'This screen' },
+  // ADMIN UX 1223: the top bar.
+  find: { ar: 'ابحث عن طلب: الرقم أو الاسم أو الهاتف', en: 'Find an order: number, name or phone' },
+  newOrder: { ar: 'طلب جديد', en: 'New order' },
+  cancel: { ar: 'إلغاء', en: 'Cancel' },
+  waiting: { ar: 'بانتظارك', en: 'waiting for you' },
 }
 
 // The messages the sign-in and session can show. They are constants, not text,
@@ -98,184 +102,11 @@ const MSG = {
   passcodeServer: { ar: 'لم يُجب الخادم. حاول مرة أخرى، أو سجّل الدخول بكلمة المرور.', en: 'The server failed to answer. Try again, or sign in with your password.' },
 }
 
-// The three ways the backends screen can be unreachable that are NOT a wrong
-// password. Each names the one file or action that fixes it, because "check
-// your configuration" is what you say when you do not know which part is
-// wrong — and here the server has already told us.
-//
-// The store's config is NOT in the web root on the VPS (config-path.php): it is
-// /docker/sporta/private/api-config.php, and the gateways read
-// /docker/sporta/private/config/knet-config.php and pay-config.php.
-function setupReason(status, data) {
-  const token = data?.error ?? ''
-  // 404 = the api/ folder never arrived. Only a 404 means "not installed". A
-  // request that never completed is a dropped connection and has its own message.
-  if (status === 404) {
-    return {
-      title: { ar: 'واجهة البرمجة غير موجودة على الخادم', en: 'The backend is not on the server' },
-      lead: {
-        ar: 'لا يوجد ما يستجيب على المسار /api. لم يُنشر مجلد api/ مع الموقع.',
-        en: 'Nothing is answering at /api. The API was not deployed with the site.',
-      },
-      steps: [
-        {
-          ar: 'انشر مجلد api/ على الخادم (scripts/vps-deploy.mjs مع --only api، راجع GO-LIVE.md، قسم "Deploying to the VPS").',
-          en: 'Deploy the api/ folder to the VPS (scripts/vps-deploy.mjs with --only api; see GO-LIVE.md, "Deploying to the VPS").',
-        },
-        {
-          ar: 'يقرأ المتجر إعداداته من الملف /docker/sporta/private/api-config.php على الخادم. هذا الملف خارج مجلد الموقع العام ولا يُرفع إلى المستودع أبدًا.',
-          en: 'The store reads its config from /docker/sporta/private/api-config.php on the VPS. It is outside the web root and is never committed.',
-        },
-      ],
-      note: {
-        ar: 'طالما أن /api غير موجود، لا يعرض المتجر أي كتالوج، ويرفض كل عملية شراء، وليس لوحة الإدارة وحدها.',
-        en: 'While /api is missing the shop shows no catalogue and refuses every checkout, not just the admin.',
-      },
-    }
-  }
-  if (token === 'not_configured') {
-    return {
-      title: { ar: 'الواجهة الخلفية غير مُهيّأة بعد', en: 'The backend is not configured yet' },
-      lead: {
-        ar: 'الموقع موجود على الخادم، لكن لم يُحدَّد له بعد أي قاعدة بيانات يستخدم.',
-        en: 'The site is on the server, but nothing has told it which database to use.',
-      },
-      steps: [
-        {
-          ar: 'أنشئ قاعدة بيانات MySQL ومستخدمًا لها، وامنح هذا المستخدم كل الصلاحيات (ALL PRIVILEGES) عليها.',
-          en: 'Create a MySQL database and a database user, and give that user ALL PRIVILEGES on it.',
-        },
-        {
-          ar: 'اضبط db_host و db_name و db_user و db_pass في الملف /docker/sporta/private/api-config.php، ثم اجعل الملف قابلًا للقراءة من الخادم فقط (chmod 600).',
-          en: 'Set db_host, db_name, db_user and db_pass in /docker/sporta/private/api-config.php, then make that file readable by the server only (chmod 600).',
-        },
-      ],
-      note: {
-        ar: 'ملفا الإعدادات knet-config.php و pay-config.php في المجلد /docker/sporta/private/config/ يحتاجان القيم الأربع نفسها، بالأسماء mysql_host و mysql_name و mysql_user و mysql_pass. حتى يكتمل ذلك، ترفض كل عملية دفع بالبطاقة.',
-        en: 'The gateway configs in /docker/sporta/private/config/ (knet-config.php and pay-config.php) need the SAME four values, spelled mysql_host / mysql_name / mysql_user / mysql_pass. Until they have them, every card payment is refused.',
-      },
-    }
-  }
-  if (token === 'no_table') {
-    return {
-      title: { ar: 'قاعدة البيانات فارغة', en: 'The database is empty' },
-      lead: {
-        ar: 'إعدادات المتجر تعمل والخادم متصل، لكن الجداول غير موجودة بعد.',
-        en: 'The store config is working and the server connected — the tables just are not there yet.',
-      },
-      steps: [
-        {
-          ar: 'شغّل ملف api/install.mysql.sql مرة واحدة على قاعدة البيانات المذكورة في الإعدادات. هذا هو التثبيت الكامل في ملف واحد: كل الجداول والأعمدة والفهارس والبيانات الأولية، بالترتيب الصحيح.',
-          en: 'Run api/install.mysql.sql once against the database named in the config. It is the one complete install: every table, column, index and seed, in dependency order.',
-        },
-      ],
-      note: {
-        ar: 'الملف آمن لإعادة التشغيل: ينشئ ما هو ناقص، ولا يحذف الطلبات الموجودة ولا يكتب فوقها. لا تشغّل أجزاءه واحدًا تلو الآخر.',
-        en: 'The file is safe to re-run: it creates what is missing and does not delete or overwrite existing orders. Do not run its parts one by one.',
-      },
-    }
-  }
-  if (token === 'db_unreachable') {
-    const cause = data?.cause
-    return {
-      title: { ar: 'قاعدة البيانات ترفض الاتصال', en: 'The database is refusing the connection' },
-      lead: {
-        ar: `إعدادات المتجر على الخادم، لكن MySQL لا يقبل ما فيها — ${cause ?? 'إحدى القيم الأربع'} غير صحيحة.`,
-        en: `The store config is on the server, but MySQL will not accept what is in it — ${cause ?? 'one of the four values'} is wrong.`,
-      },
-      steps: [
-        {
-          ar: 'تحقق من اسم قاعدة البيانات واسم المستخدم كما هما على خادم قاعدة البيانات، حرفًا بحرف.',
-          en: 'Check the database name and the user name exactly as the database server has them, character for character.',
-        },
-        {
-          ar: 'اضبط كلمة مرور جديدة لهذا المستخدم، وضعها نفسها في الملف /docker/sporta/private/api-config.php باسم db_pass.',
-          en: 'Set a fresh password on that user, and put the same one in /docker/sporta/private/api-config.php as db_pass.',
-        },
-        {
-          ar: 'تأكد أن المستخدم يملك ALL PRIVILEGES على قاعدة البيانات تلك.',
-          en: 'Make sure the user has ALL PRIVILEGES on that database.',
-        },
-        {
-          ar: 'قيمة db_host هي المضيف الذي يتصل به الواجهة البرمجية: localhost عندما تعمل قاعدة البيانات على الخادم نفسه.',
-          en: 'db_host is the host the API connects to: localhost when the database runs on the same server.',
-        },
-      ],
-      note: {
-        ar: 'ملفا الإعدادات في المجلد /docker/sporta/private/config/ يحملان القيم الأربع نفسها بالأسماء mysql_host و mysql_name و mysql_user و mysql_pass. إذا كانت هذه خاطئة فغالبًا تلك خاطئة أيضًا، وحتى تُصحَّح ترفض كل عملية دفع بالبطاقة.',
-        en: 'The gateway configs in /docker/sporta/private/config/ carry the same four values under mysql_host / mysql_name / mysql_user / mysql_pass. If this one is wrong they usually are too, and until they are fixed every card payment is refused.',
-      },
-    }
-  }
-  if (token === 'no_admin_account') {
-    return {
-      title: { ar: 'لم يُنشأ تسجيل دخول بعد', en: 'No sign-in has been created yet' },
-      lead: {
-        ar: 'قاعدة البيانات جاهزة، لكن لا يوجد حساب لتسجيل الدخول به، لذلك لا توجد كلمة مرور يمكن أن تكون صحيحة.',
-        en: 'The database is set up. There is simply nobody to sign in as — so no password can be correct.',
-      },
-      steps: [
-        {
-          ar: 'افتح الرابط https://www.sporta.com.kw/api/setup-admin.php',
-          en: 'Open https://www.sporta.com.kw/api/setup-admin.php',
-        },
-        {
-          ar: 'يطلب الصفحة المفتاح cron_key من إعدادات المتجر، ثم بريدك الإلكتروني وكلمة مرور من 12 حرفًا على الأقل.',
-          en: 'It asks for the cron_key from the store config, then your email and a password of at least 12 characters.',
-        },
-        {
-          ar: 'احذف api/setup-admin.php من الخادم بعد ذلك.',
-          en: 'Delete api/setup-admin.php from the server afterwards.',
-        },
-      ],
-      note: {
-        ar: 'يعمل فقط طالما لا يوجد أي حساب، لذلك ينشئ الحساب الأول، ولا يمكنه إنشاء ثانٍ أبدًا.',
-        en: 'It only works while no account exists, so it can create the first one and never a second.',
-      },
-    }
-  }
-  return null
-}
-
-// Deliberately plain: this screen is read on a phone, in hPanel, by someone who
-// is mid-task and stuck.
-function SetupNeeded({ title, lead, steps, note }) {
-  const { lang } = useLang()
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-12">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-300 bg-white p-8">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white">S</div>
-          <span className="font-bold text-slate-800">{tx(BRAND, lang)}</span>
-        </div>
-        <h1 className="text-lg font-bold text-slate-900">{tx(title, lang)}</h1>
-        <p className="mt-1.5 text-sm text-slate-600">{tx(lead, lang)}</p>
-        <ol className="mt-5 space-y-3">
-          {steps.map((s, i) => (
-            <li key={i} className="flex gap-3 text-sm text-slate-700">
-              <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">
-                {i + 1}
-              </span>
-              <span>{tx(s, lang)}</span>
-            </li>
-          ))}
-        </ol>
-        {note && (
-          <p className="mt-5 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">{tx(note, lang)}</p>
-        )}
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-6 w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700"
-        >
-          {tx(COPY.checkAgain, lang)}
-        </button>
-        <p className="mt-3 text-center text-sm text-slate-500">
-          {tx(COPY.goLive, lang)}
-        </p>
-      </div>
-    </div>
-  )
-}
+// A SETUP PROBLEM IS NOT A WRONG PASSWORD: the api/ folder never arrived (404), or the server names what is missing.
+// Only the question lives in the shell; the screens that explain each case are in Setup.jsx, fetched when one is needed.
+const SETUP_TOKENS = ['not_configured', 'no_table', 'db_unreachable', 'no_admin_account']
+const isSetup = (status, data) => status === 404 || SETUP_TOKENS.includes(data?.error)
+const Setup = lazy(() => import('./Setup'))
 
 // The backends screen.
 //
@@ -384,11 +215,10 @@ export default function AdminApp() {
     // starts fetching Overview: three round trips in a row on a phone. Whether
     // or not this browser is still signed in, the next thing it shows is that
     // screen, and it is the one chunk the split must not make slower.
-    loadScreen(FIRST_TAB).catch(() => {})
+    loadScreen(tabOf(new URLSearchParams(window.location.search))).catch(() => {})
     phpAdmin('me')
       .then(({ status, data }) => {
-        const reason = setupReason(status, data)
-        if (reason) setBlocked(reason)
+        if (isSetup(status, data)) setBlocked({ status, data })
         // A 202 is a sign-in that stopped at a second step (a code, or a new
         // password). Say so: a bare form with no reason is what it used to show
         // after a reload in the middle of that step.
@@ -417,7 +247,7 @@ export default function AdminApp() {
     setError(null)
     const { status, data } = await phpAdmin('login', { method: 'POST', body: form })
       .catch(() => ({ status: 0, data: null }))
-    const reason = setupReason(status, data)
+    const reason = isSetup(status, data)
     if (status === 200) {
       rememberEmail(form.email)
       // The password has done its job. Drop it from state, so it is not left
@@ -437,7 +267,7 @@ export default function AdminApp() {
       setForm((f) => ({ ...f, password: '' }))
       setError(data?.need_password_change ? MSG.passwordChange : MSG.secondStep)
     }
-    else if (reason) setBlocked(reason)
+    else if (reason) setBlocked({ status, data })
     else if (status === 429 || data?.error === 'locked') setError(MSG.locked)
     // status 0 = the request never completed. It is not a missing server and
     // not a bad password, so it gets its own message and the form stays.
@@ -474,7 +304,13 @@ export default function AdminApp() {
     return <div className="flex min-h-screen items-center justify-center text-slate-500">{tx(COPY.loading, lang)}</div>
   }
 
-  if (blocked) return <SetupNeeded {...blocked} />
+  if (blocked) {
+    return (
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-slate-500">{tx(COPY.loading, lang)}</div>}>
+        <Setup {...blocked} />
+      </Suspense>
+    )
+  }
 
   if (!session) {
     return (
@@ -765,13 +601,22 @@ const PULL_MAX = 96
 // A short tick on a tab press where the device has one (Android; iOS ignores it). Never throws.
 const tick = () => { try { navigator.vibrate?.(8) } catch { /* no haptics here */ } }
 
+// The screen the address names (?tab=orders). A reload, a bookmark and the browser's Back button all keep the screen
+// the owner was on; it used to be held in memory only, so any reload went back to Overview.
+const tabOf = (params) => (ADMIN_TABS.some((x) => x.id === params.get('tab')) ? params.get('tab') : FIRST_TAB)
+// The quick order (a customer who writes or calls): its own chunk, fetched when the button is reached.
+const loadNewOrder = () => import('./NewOrder')
+const NewOrder = lazy(loadNewOrder)
+const warmNewOrder = { onPointerEnter: () => { loadNewOrder().catch(() => {}) }, onFocus: () => { loadNewOrder().catch(() => {}) } }
+
 function Dashboard({ email, onSignOut, signOutError }) {
   const { lang } = useLang()
-  const [tab, setTab] = useState(FIRST_TAB)
+  const [params, setParams] = useSearchParams()
+  const tab = tabOf(params)
   // Phone: the desktop sidebar opens as a drawer from the header (DRAWER 1213). Desktop ignores this state.
   const [drawerOpen, setDrawerOpen] = useState(false)
   // Fast tab switching: once the shell is on screen, fetch the other screens in the background while idle.
-  useEffect(() => warmAllScreens(FIRST_TAB), [])
+  useEffect(() => warmAllScreens(tab), []) // eslint-disable-line react-hooks/exhaustive-deps
   // Escape closes the drawer.
   useEffect(() => {
     if (!drawerOpen) return undefined
@@ -779,15 +624,53 @@ function Dashboard({ email, onSignOut, signOutError }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [drawerOpen])
-  // Lets the Overview alerts deep-link into a filtered Orders view.
+  // Lets the Overview alerts, and the search in the top bar, open the Orders screen on a filter or on a search.
   const [orderFilter, setOrderFilter] = useState('all')
+  const [orderSearch, setOrderSearch] = useState('')
   // Every tab press starts that screen fresh. A filter from an Overview alert
   // belongs to the navigation that set it, so the sidebar must not keep it.
-  const goto = (id, filter) => {
+  const goto = (id, filter, search) => {
     setOrderFilter(filter ?? 'all')
-    setTab(id)
+    setOrderSearch(search ?? '')
+    setParams((p) => {
+      const n = new URLSearchParams(p)
+      if (id === FIRST_TAB) n.delete('tab'); else n.set('tab', id)
+      return n
+    })
   }
   const tabName = ADMIN_TABS.find((t) => t.id === tab)?.label
+
+  // THE TOP BAR (ADMIN UX 1223): find an order from any screen, take an order, the language, the way out.
+  const [q, setQ] = useState('')
+  const [newOrder, setNewOrder] = useState(false)
+  const [mSearch, setMSearch] = useState(false)
+  const searchRef = useRef(null)
+  const find = (e) => {
+    e.preventDefault()
+    if (!q.trim()) return
+    setMSearch(false)
+    goto('orders', 'all', q.trim())
+  }
+  // "/" puts the cursor in the search box, as it does on most sites with one (not while typing, not over a dialog).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '') || document.querySelector('[role="dialog"]')) return
+      e.preventDefault()
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  // What is waiting (orders to pack, money to check). The screens that read the orders say so (orderState.js); the
+  // shell only listens, so the menu costs no request of its own.
+  const [waiting, setWaiting] = useState(0)
+  useEffect(() => {
+    const on = (e) => setWaiting((e.detail?.pack ?? 0) + (e.detail?.money ?? 0))
+    window.addEventListener('sporta-admin:queues', on)
+    return () => window.removeEventListener('sporta-admin:queues', on)
+  }, [])
+  const badge = (id) => (id === 'orders' && waiting > 0 ? <span className="ax-badge" aria-label={tx(COPY.waiting, lang)}>{waiting}</span> : null)
 
   // PULL TO REFRESH (phone, standalone or not): a downward drag from the very top of a screen remounts it, so it asks the
   // server again. Not while a dialog, the drawer or a typed-in field is in play, and never on Settings (its forms hold
@@ -840,6 +723,22 @@ function Dashboard({ email, onSignOut, signOutError }) {
     }
   }, [tab, drawerOpen])
 
+  const searchBox = (
+    <>
+      <IconSearch size={17} />
+      <input
+        ref={searchRef} type="search" className="ax-field__input" value={q} onChange={(e) => setQ(e.target.value)}
+        placeholder={tx(COPY.find, lang)} aria-label={tx(COPY.find, lang)} enterKeyHint="search"
+      />
+    </>
+  )
+  const newOrderBtn = (cls) => (
+    <button type="button" className={cls} onClick={() => setNewOrder(true)} aria-haspopup="dialog" aria-label={tx(COPY.newOrder, lang)} data-new-order {...warmNewOrder}>
+      <IconPlus size={18} />
+      <span>{tx(COPY.newOrder, lang)}</span>
+    </button>
+  )
+
   return (
     <div className="admin-shell min-h-screen bg-slate-50 md:flex">
       {/* Desktop sidebar — hidden on mobile via .admin-sidebar.
@@ -850,8 +749,8 @@ function Dashboard({ email, onSignOut, signOutError }) {
           window can still reach every item. */}
       <aside id="admin-drawer" className={`admin-sidebar border-e border-slate-300 bg-white p-4 ${drawerOpen ? 'drawer-open fixed inset-y-0 start-0 z-50 block w-72 max-w-[85vw] overflow-y-auto shadow-2xl' : 'hidden'} md:sticky md:top-0 md:block md:h-screen md:w-60 md:max-w-none md:shrink-0 md:self-start md:overflow-y-auto md:shadow-none`}>
         <div className="mb-6 flex items-center gap-3 px-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">S</span>
-          <span className="font-bold text-slate-800">{tx(BRAND, lang)}</span>
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">S</span>
+          <span className="whitespace-nowrap font-bold text-slate-800">{tx(BRAND, lang)}</span>
         </div>
         <nav className="flex flex-col gap-0.5">
           {ADMIN_TABS.map((tb, i) => (
@@ -868,15 +767,18 @@ function Dashboard({ email, onSignOut, signOutError }) {
                   tab === tb.id ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-transparent text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex flex-1 items-center gap-2.5">
                   <tb.Icon size={17} />
                   {tx(tb.label, lang)}
+                  {badge(tb.id)}
                 </span>
               </button>
             </Fragment>
           ))}
         </nav>
-        <div className="mt-6 border-t border-slate-100 pt-4">
+        {/* The drawer's own way out and language (a phone has no room for them in its header). The desktop has both in
+            the top bar, so this row is hidden from 768px (admin.css, .ax-side-foot). */}
+        <div className="ax-side-foot mt-6 border-t border-slate-100 pt-4">
           {email && <p dir="ltr" className="truncate px-3 text-sm text-slate-600" title={email}>{email}</p>}
           <button onClick={onSignOut} className="mt-1 flex min-h-11 items-center rounded-lg px-3 py-2 text-start text-sm font-semibold text-slate-500 hover:text-rose-600">
             {tx(COPY.signOut, lang)}
@@ -899,37 +801,76 @@ function Dashboard({ email, onSignOut, signOutError }) {
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">S</span>
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">S</span>
         <span className="m-header__title min-w-0 truncate">{tx(tabName, lang)}</span>
-        <LangToggle />
-        <button onClick={onSignOut} className="min-h-11 px-2 text-sm font-semibold text-slate-500">{tx(COPY.signOut, lang)}</button>
+        <span className="m-header__tools">
+          <button type="button" className="ax-btn ax-btn--quiet ax-btn--icon" aria-label={tx(COPY.find, lang)} aria-expanded={mSearch}
+            onClick={() => { setMSearch(true); window.setTimeout(() => searchRef.current?.focus(), 0) }}>
+            <IconSearch size={20} />
+          </button>
+          {newOrderBtn('ax-btn ax-btn--primary ax-btn--icon ax-btn--mnew')}
+        </span>
+        {mSearch && (
+          <form className="ax-msearch" role="search" onSubmit={find}>
+            <label className="ax-search">{searchBox}</label>
+            <button type="button" className="ax-btn ax-btn--quiet" onClick={() => setMSearch(false)}>{tx(COPY.cancel, lang)}</button>
+          </form>
+        )}
       </header>
 
-      <main className="admin-content flex-1 px-4 py-6 md:px-8 md:py-10">
-
-        {/* A failed sign-out is said here, and the dashboard stays. */}
-        {signOutError && (
-          <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-semibold text-rose-800">
-            {tx(signOutError, lang)}
-          </p>
-        )}
-
-        {/* One screen at a time, each its own chunk (see screens.js). Orders is
-            keyed by its filter so a deep link from the Overview alerts opens it
-            on that filter, as it did when it was a static import. */}
-        {(pull.y > 0 || pull.busy) && (
-          <div role="status" className="m-pull" style={{ '--pull': `${pull.y}px` }} data-busy={pull.busy ? '1' : undefined}>
-            {tx(pull.busy ? COPY.refreshing : pull.y >= PULL_AT ? COPY.pullRelease : COPY.pullRefresh, lang)}
+      <div className="ax-main min-w-0 flex-1">
+        <div className="ax-top">
+          {!mSearch && (
+            <form className="ax-search ax-top__search" role="search" onSubmit={find}>
+              {searchBox}
+              <kbd className="ax-top__kbd" aria-hidden="true">/</kbd>
+            </form>
+          )}
+          <div className="ax-top__end">
+            {newOrderBtn('ax-btn ax-btn--primary')}
+            <LangToggle />
+            {email && <span className="ax-top__who" title={email}>{email}</span>}
+            <button type="button" onClick={onSignOut} className="ax-btn ax-btn--quiet">{tx(COPY.signOut, lang)}</button>
           </div>
-        )}
-        <ScreenHost
-          key={`${tab === 'orders' ? `orders:${orderFilter}` : tab}:${reloadKey}`}
-          id={tab}
-          label={tx(tabName ?? COPY.thisScreen, lang)}
-          screenProps={tab === 'overview' ? { onGoto: goto } : tab === 'orders' ? { initialPayment: orderFilter } : undefined}
-        />
+        </div>
 
-      </main>
+        <main className="admin-content px-4 py-6 md:px-8 md:py-8">
+
+          {/* A failed sign-out is said here, and the dashboard stays. */}
+          {signOutError && (
+            <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-semibold text-rose-800">
+              {tx(signOutError, lang)}
+            </p>
+          )}
+
+          {/* One screen at a time, each its own chunk (see screens.js). Orders is
+              keyed by its filter so a deep link from the Overview alerts opens it
+              on that filter, as it did when it was a static import. */}
+          {(pull.y > 0 || pull.busy) && (
+            <div role="status" className="m-pull" style={{ '--pull': `${pull.y}px` }} data-busy={pull.busy ? '1' : undefined}>
+              {tx(pull.busy ? COPY.refreshing : pull.y >= PULL_AT ? COPY.pullRelease : COPY.pullRefresh, lang)}
+            </div>
+          )}
+          <ScreenHost
+            key={`${tab === 'orders' ? `orders:${orderFilter}:${orderSearch}` : tab}:${reloadKey}`}
+            id={tab}
+            label={tx(tabName ?? COPY.thisScreen, lang)}
+            screenProps={tab === 'overview' ? { onGoto: goto } : tab === 'orders' ? { initialPayment: orderFilter, initialView: orderFilter, initialSearch: orderSearch } : undefined}
+          />
+
+          {newOrder && (
+            <Suspense fallback={null}>
+              <NewOrder
+                onClose={() => setNewOrder(false)}
+                // The list behind the dialog is read again, so the order just taken is in it.
+                onPlaced={() => setReloadKey((k) => k + 1)}
+                onOpen={(track) => { setNewOrder(false); goto('orders', 'all', track) }}
+              />
+            </Suspense>
+          )}
+
+        </main>
+      </div>
 
       {/* APP FEEL 1217: the phone's bottom bar (hidden from 768 px). Four screens and "More", which opens the full menu. */}
       <nav className="m-tabbar" aria-label={tx(COPY.mainNav, lang)}>
@@ -947,6 +888,7 @@ function Dashboard({ email, onSignOut, signOutError }) {
             >
               <tb.Icon size={22} />
               <span className="m-tabbar__label">{tx(tb.label, lang)}</span>
+              {badge(id)}
             </button>
           )
         })}

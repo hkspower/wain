@@ -3,9 +3,9 @@ import { fetchDiscounts, saveDiscount, setDiscountActive, deleteDiscount, fetchA
 import { Notice } from './Notice'
 import { useDialog, confirmDiscard } from './useDialog'
 import { utcToKuwaitInput, kuwaitInputToUtc } from '../lib/format'
-import { formatKWD } from '../lib/format'
 import { IconClose } from '../components/icons'
 import { useLang } from '../i18n/LanguageContext'
+import { Btn, Empty, IconBtn, Mark, PageHead, SkeletonList, useT, kwd, IcCheckCircle, IcClock, IcEdit, IcPlus, IcTrash, IcXCircle } from './ui'
 
 // Discount codes and automatic rules.
 //
@@ -25,8 +25,6 @@ import { useLang } from '../i18n/LanguageContext'
 // The second lives in store.php because it is the one that has to hold when a
 // rule this screen never saw meets a rule it did.
 
-const kwd = (n) => formatKWD(Number(n ?? 0), 'en')
-
 const BLANK = {
   id: 0, kind: 'code', code: '', label: '', type: 'percent', value: 10,
   min_order: 0, category: '', starts_at: '', ends_at: '', usage_limit: 0, active: true,
@@ -40,6 +38,7 @@ const BLANK = {
 const toInput = (v) => utcToKuwaitInput(v)
 
 export default function Discounts() {
+  const t = useT()
   const [state, setState] = useState({ loading: true, rows: [] })
   const [editing, setEditing] = useState(null)
   const [msg, setMsg] = useState(null)
@@ -61,14 +60,14 @@ export default function Discounts() {
   }
 
   async function remove(d) {
-    if (!window.confirm(`Delete “${d.label}”?`)) return
+    if (!window.confirm(t(`Delete “${d.label}”?`, `حذف «${d.label}»؟`))) return
     setMsg(null)
     const r = await deleteDiscount(d.id)
     if (r.error) setMsg({ tone: 'error', text: r.error })
     load()
   }
 
-  if (state.loading) return <p className="text-sm text-slate-500">Loading…</p>
+  if (state.loading && !state.rows.length) return <SkeletonList rows={5} label={t('Loading the discounts…', 'جارٍ تحميل الخصومات…')} />
   if (state.needsMigration) {
     return (
       <Notice tone="warn" title="The discounts table is not installed yet">
@@ -77,43 +76,34 @@ export default function Discounts() {
       </Notice>
     )
   }
-  if (state.error) return <Notice tone="error" title="Cannot load the discounts">{state.error}</Notice>
+  if (state.error) return <Notice tone="error" title={t('Cannot load the discounts', 'تعذّر تحميل الخصومات')}>{state.error}</Notice>
 
   const codes = state.rows.filter((d) => d.kind === 'code')
   const autos = state.rows.filter((d) => d.kind === 'auto')
+  const edit = (d) => setEditing({ ...d, starts_at: toInput(d.starts_at), ends_at: toInput(d.ends_at), category: d.category ?? '', code: d.code ?? '' })
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Discounts</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Codes the customer types, and rules that apply themselves.
-          </p>
-        </div>
-        <button
-          onClick={() => setEditing({ ...BLANK })}
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700"
-        >
-          New discount
-        </button>
-      </div>
+    <div className="ax-stack" style={{ gap: '2rem' }}>
+      <PageHead title={t('Discounts', 'الخصومات')} sub={t('Codes the customer types, and rules that apply themselves.', 'أكواد يكتبها العميل، وقواعد تُطبَّق من نفسها.')}>
+        <Btn kind="primary" Icon={IcPlus} onClick={() => setEditing({ ...BLANK })}>{t('New discount', 'خصم جديد')}</Btn>
+      </PageHead>
 
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
       <Group
-        title="Codes" note="The customer enters these at checkout."
-        rows={codes} onEdit={setEditing} onToggle={toggle} onRemove={remove}
+        title={t('Codes', 'الأكواد')} note={t('The customer enters these at checkout.', 'يكتبها العميل عند إتمام الطلب.')}
+        empty={t('No codes yet', 'لا توجد أكواد بعد')} rows={codes} onEdit={edit} onToggle={toggle} onRemove={remove}
       />
       <Group
-        title="Automatic" note="These apply themselves when an order qualifies — nothing to type."
-        rows={autos} onEdit={setEditing} onToggle={toggle} onRemove={remove}
+        title={t('Automatic', 'تلقائية')} note={t('These apply themselves when an order qualifies: nothing to type.', 'تُطبَّق من نفسها عند استيفاء الشروط: لا شيء يُكتب.')}
+        empty={t('No automatic rules yet', 'لا توجد قواعد تلقائية بعد')} rows={autos} onEdit={edit} onToggle={toggle} onRemove={remove}
       />
 
-      <p className="rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
-        Automatic rules apply first, best one first, then at most one typed code. The total is
-        capped at 60% of the order — the backstop against two reasonable discounts adding up to a
-        free one. Checkout shows the customer exactly what was applied.
+      <p className="ax-notice">
+        {t(
+          'Automatic rules apply first, best one first, then at most one typed code. The total is capped at 60% of the order: the backstop against two reasonable discounts adding up to a free one. Checkout shows the customer exactly what was applied.',
+          'تُطبَّق القواعد التلقائية أولًا، الأفضل فالأفضل، ثم كود واحد مكتوب على الأكثر. الإجمالي لا يتجاوز 60% من الطلب: حماية من أن يجتمع خصمان معقولان فيصبح الطلب مجانيًا. يرى العميل عند إتمام الطلب ما طُبِّق بالضبط.',
+        )}
       </p>
 
       {editing && (
@@ -127,64 +117,86 @@ export default function Discounts() {
   )
 }
 
-function Group({ title, note, rows, onEdit, onToggle, onRemove }) {
+function Group({ title, note, empty, rows, onEdit, onToggle, onRemove }) {
+  const t = useT()
+  const worth = (d) => (d.type === 'percent' ? `${Number(d.value)}%` : kwd(d.value))
+  const terms = (d) => [
+    Number(d.min_order) > 0 && t(`orders over ${kwd(d.min_order)}`, `للطلبات فوق ${kwd(d.min_order)}`),
+    d.category && t(`${d.category} only`, `على ${d.category} فقط`),
+  ].filter(Boolean).join(' · ') || t('every order', 'كل الطلبات')
+  const used = (d) => (d.usage_limit > 0 ? `${d.used_count} / ${d.usage_limit}` : `${d.used_count ?? 0}`)
+  const when = (d) => (d.starts_at || d.ends_at
+    ? [d.starts_at ? `${t('from', 'من')} ${toInput(d.starts_at).replace('T', ' ')}` : '', d.ends_at ? `${t('until', 'حتى')} ${toInput(d.ends_at).replace('T', ' ')}` : t('no end date', 'بلا تاريخ انتهاء')].filter(Boolean).join(' · ')
+    : t('always', 'دائمًا'))
+  // `live` is the SERVER's answer, not a re-derivation here: an expired discount that the admin renders as active is
+  // exactly the disagreement that gets support calls.
+  const mark = (d) => (d.live ? { tone: 'done', Icon: IcCheckCircle, label: t('Live', 'يعمل') }
+    : d.active ? { tone: 'wait', Icon: IcClock, label: t('Not live now', 'لا يعمل الآن') }
+      : { tone: 'off', Icon: IcXCircle, label: t('Off', 'موقوف') })
+  const actions = (d, grow) => (
+    <>
+      <Btn sm className={grow ? 'ax-grow' : ''} onClick={() => onToggle(d)}>{d.active ? t('Switch off', 'إيقاف') : t('Switch on', 'تشغيل')}</Btn>
+      <Btn sm className={grow ? 'ax-grow' : ''} Icon={IcEdit} onClick={() => onEdit(d)}>{t('Edit', 'تعديل')}</Btn>
+      <IconBtn label={t(`Delete ${d.label}`, `حذف ${d.label}`)} Icon={IcTrash} size={17} onClick={() => onRemove(d)} />
+    </>
+  )
   return (
-    <section>
-      <h2 className="font-bold text-slate-800">{title}</h2>
-      <p className="mb-3 text-sm text-slate-500">{note}</p>
-      {!rows.length ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-          None yet.
-        </p>
-      ) : (
-        <ul className="space-y-2">
-          {rows.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-300 bg-white p-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-slate-800">
-                  {d.code && <code className="me-2 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-sm">{d.code}</code>}
-                  {d.label}
-                </p>
-                <p className="mt-0.5 text-sm text-slate-500">
-                  {d.type === 'percent' ? `${d.value}% off` : `${kwd(d.value)} off`}
-                  {Number(d.min_order) > 0 && ` · orders over ${kwd(d.min_order)}`}
-                  {d.category && ` · ${d.category} only`}
-                  {d.usage_limit > 0 && ` · used ${d.used_count} of ${d.usage_limit}`}
-                  {d.usage_limit === 0 && d.used_count > 0 && ` · used ${d.used_count}×`}
-                </p>
-                {(d.starts_at || d.ends_at) && (
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {d.starts_at ? `from ${toInput(d.starts_at).replace('T', ' ')}` : 'from now'}
-                    {' · '}
-                    {d.ends_at ? `until ${toInput(d.ends_at).replace('T', ' ')} Kuwait time` : 'no end date'}
-                  </p>
-                )}
+    <section className="ax-stack" style={{ gap: '0.75rem' }}>
+      <div>
+        <h2 className="ax-h2">{title} <span className="ax-tag">{rows.length}</span></h2>
+        <p className="ax-note">{note}</p>
+      </div>
+      {!rows.length ? <Empty title={empty} /> : (
+        <>
+          <div className="ax-card ax-desk">
+            <div className="admin-table-wrap">
+              <table className="admin-table ax-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('Discount', 'الخصم')}</th>
+                    <th scope="col" className="ax-num">{t('Off', 'القيمة')}</th>
+                    <th scope="col">{t('Applies to', 'ينطبق على')}</th>
+                    <th scope="col" className="ax-num">{t('Used', 'الاستخدام')}</th>
+                    <th scope="col">{t('When', 'المدة')}</th>
+                    <th scope="col">{t('State', 'الحالة')}</th>
+                    <th scope="col" className="ax-fit"><span className="sr-only">{t('Actions', 'إجراءات')}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((d) => (
+                    <tr key={d.id} data-discount={d.id} className={d.active ? undefined : 'ax-row--dim'}>
+                      <td>
+                        <span className="ax-cell-main">{d.label}</span>
+                        {d.code && <span className="ax-cell-sub"><code className="ax-tag ax-mono">{d.code}</code></span>}
+                      </td>
+                      <td className="ax-num ax-strong">{worth(d)}</td>
+                      <td>{terms(d)}</td>
+                      <td className="ax-num">{used(d)}</td>
+                      <td className="ax-money" style={{ whiteSpace: 'normal', fontSize: '0.8125rem' }}>{when(d)}</td>
+                      <td><Mark {...mark(d)}>{mark(d).label}</Mark></td>
+                      <td className="ax-fit"><span className="ax-row" style={{ flexWrap: 'nowrap', gap: '0.4rem' }}>{actions(d)}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="m-list">
+            {rows.map((d) => (
+              <div key={d.id} className="m-row" data-discount={d.id}>
+                <div className="m-row__top">
+                  <span className="m-row__title">{d.label}</span>
+                  <span className="ax-strong">{worth(d)}</span>
+                </div>
+                <div className="m-row__meta">
+                  {d.code && <><code className="ax-tag ax-mono">{d.code}</code> · </>}{terms(d)} · {t('used', 'استُخدم')} {used(d)}
+                </div>
+                <div className="m-row__meta"><Mark {...mark(d)}>{mark(d).label}</Mark> <span className="ax-money" style={{ whiteSpace: 'normal' }}>{when(d)}</span></div>
+                <div className="ax-row" style={{ marginTop: '0.35rem' }}>{actions(d, true)}</div>
               </div>
-
-              {/* `live` is the SERVER's answer, not a re-derivation here: an
-                  expired discount that the admin renders as active is exactly
-                  the disagreement that gets support calls. */}
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                d.live ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-              }`}>
-                {d.live ? 'Live' : d.active ? 'Not live' : 'Off'}
-              </span>
-
-              <button onClick={() => onToggle(d)}
-                className="rounded-lg border border-[#7d8799] px-3 py-2 text-sm font-semibold text-slate-700 hover:border-slate-500">
-                {d.active ? 'Switch off' : 'Switch on'}
-              </button>
-              <button onClick={() => onEdit({ ...d, starts_at: toInput(d.starts_at), ends_at: toInput(d.ends_at), category: d.category ?? '', code: d.code ?? '' })}
-                className="rounded-lg border border-[#7d8799] px-3 py-2 text-sm font-semibold text-slate-700 hover:border-slate-500">
-                Edit
-              </button>
-              <button onClick={() => onRemove(d)}
-                className="rounded-lg px-2 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50">
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </div>
+        </>
       )}
     </section>
   )
@@ -246,14 +258,14 @@ function Editor({ value, onClose, onSaved }) {
         onSubmit={submit} className="w-full max-w-lg space-y-5 rounded-2xl bg-white p-6 focus:outline-none"
       >
         <div className="flex items-center justify-between">
-          <h2 id={titleId} className="text-lg font-bold text-slate-900">{form.id ? 'Edit discount' : 'New discount'}</h2>
-          <button type="button" onClick={requestClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
+          <h2 id={titleId} className="text-lg font-bold text-slate-900">{form.id ? (ar ? 'تعديل الخصم' : 'Edit discount') : (ar ? 'خصم جديد' : 'New discount')}</h2>
+          <button type="button" onClick={requestClose} aria-label={ar ? 'إغلاق' : 'Close'} className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-700">
             <IconClose className="h-5 w-5" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          {[['code', 'A code they type'], ['auto', 'Applies itself']].map(([k, label]) => (
+          {[['code', ar ? 'كود يكتبه العميل' : 'A code they type'], ['auto', ar ? 'يُطبَّق تلقائيًا' : 'Applies itself']].map(([k, label]) => (
             <button
               key={k} type="button" onClick={() => set('kind', k)}
               aria-pressed={form.kind === k}
@@ -266,7 +278,7 @@ function Editor({ value, onClose, onSaved }) {
 
         {form.kind === 'code' && (
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Code</span>
+            <span className="text-xs font-semibold text-slate-600">{ar ? 'الكود' : 'Code'}</span>
             <input
               value={form.code}
               onChange={(e) => set('code', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
@@ -274,37 +286,37 @@ function Editor({ value, onClose, onSaved }) {
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 font-mono text-sm uppercase outline-none focus:border-indigo-400"
             />
             <span className="mt-1 block text-xs text-slate-500">
-              Letters and numbers only. Case does not matter to the customer — it is stored uppercase.
+              {ar ? 'حروف إنجليزية وأرقام فقط. لا فرق عند العميل بين الحروف الكبيرة والصغيرة.' : 'Letters and numbers only. Case does not matter to the customer — it is stored uppercase.'}
             </span>
           </label>
         )}
 
         <label className="block">
-          <span className="text-xs font-semibold text-slate-600">Name</span>
+          <span className="text-xs font-semibold text-slate-600">{ar ? 'الاسم' : 'Name'}</span>
           <input
             value={form.label} onChange={(e) => set('label', e.target.value)} required
-            placeholder="10% welcome offer"
+            placeholder={ar ? 'خصم الترحيب 10%' : '10% welcome offer'}
             className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
           />
           <span className="mt-1 block text-xs text-slate-500">
-            The customer sees this at checkout and on the invoice.
+            {ar ? 'يراه العميل عند إتمام الطلب وفي الفاتورة.' : 'The customer sees this at checkout and on the invoice.'}
           </span>
         </label>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Kind of discount</span>
+            <span className="text-xs font-semibold text-slate-600">{ar ? 'نوع الخصم' : 'Kind of discount'}</span>
             <select
               value={form.type} onChange={(e) => set('type', e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
             >
-              <option value="percent">Percentage off</option>
-              <option value="fixed">Fixed amount off (KWD)</option>
+              <option value="percent">{ar ? 'نسبة مئوية' : 'Percentage off'}</option>
+              <option value="fixed">{ar ? 'مبلغ ثابت (د.ك)' : 'Fixed amount off (KWD)'}</option>
             </select>
           </label>
           <label className="block">
             <span className="text-xs font-semibold text-slate-600">
-              {form.type === 'percent' ? 'Percent (1–90)' : 'Amount in KWD'}
+              {form.type === 'percent' ? (ar ? 'النسبة (1–90)' : 'Percent (1–90)') : (ar ? 'المبلغ بالدينار' : 'Amount in KWD')}
             </span>
             <input
               type="number" step={form.type === 'percent' ? '1' : '0.001'}
@@ -317,22 +329,22 @@ function Editor({ value, onClose, onSaved }) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Minimum order (KWD)</span>
+            <span className="text-xs font-semibold text-slate-600">{ar ? 'أقل قيمة للطلب (د.ك)' : 'Minimum order (KWD)'}</span>
             <input
               type="number" step="0.001" min="0" value={form.min_order}
               onChange={(e) => set('min_order', e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
             />
-            <span className="mt-1 block text-xs text-slate-500">0 means no minimum.</span>
+            <span className="mt-1 block text-xs text-slate-500">{ar ? '0 يعني بلا حدّ أدنى.' : '0 means no minimum.'}</span>
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Times it may be used</span>
+            <span className="text-xs font-semibold text-slate-600">{ar ? 'عدد مرات الاستخدام' : 'Times it may be used'}</span>
             <input
               type="number" step="1" min="0" value={form.usage_limit}
               onChange={(e) => set('usage_limit', e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
             />
-            <span className="mt-1 block text-xs text-slate-500">0 means unlimited.</span>
+            <span className="mt-1 block text-xs text-slate-500">{ar ? '0 يعني بلا حدّ.' : '0 means unlimited.'}</span>
           </label>
         </div>
 
@@ -369,14 +381,14 @@ function Editor({ value, onClose, onSaved }) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Starts (Kuwait time, optional)</span>
+            <span className="text-xs font-semibold text-slate-600">{ar ? 'يبدأ (بتوقيت الكويت، اختياري)' : 'Starts (Kuwait time, optional)'}</span>
             <input
               type="datetime-local" value={form.starts_at} onChange={(e) => set('starts_at', e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
             />
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Ends (Kuwait time, optional)</span>
+            <span className="text-xs font-semibold text-slate-600">{ar ? 'ينتهي (بتوقيت الكويت، اختياري)' : 'Ends (Kuwait time, optional)'}</span>
             <input
               type="datetime-local" value={form.ends_at} onChange={(e) => set('ends_at', e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#7d8799] px-3 py-2 text-sm outline-none focus:border-indigo-400"
@@ -384,9 +396,9 @@ function Editor({ value, onClose, onSaved }) {
           </label>
         </div>
         <p className="-mt-2 text-xs text-slate-500">
-          Times are Kuwait time, the clock the shop runs on. They are stored as UTC for you, so a promotion
-          starts and ends at the hour you typed — it used to begin three hours early, which is a price nobody meant
-          to offer.
+          {ar
+            ? 'الأوقات بتوقيت الكويت، وهو توقيت المتجر. يبدأ الخصم وينتهي في الساعة التي تكتبها.'
+            : 'Times are Kuwait time, the clock the shop runs on. A discount starts and ends at the hour you type.'}
         </p>
 
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -395,7 +407,7 @@ function Editor({ value, onClose, onSaved }) {
             onChange={(e) => set('active', e.target.checked)}
             className="h-4 w-4 accent-indigo-600"
           />
-          Switched on
+          {ar ? 'مفعّل' : 'Switched on'}
         </label>
 
         {error && (
@@ -408,10 +420,10 @@ function Editor({ value, onClose, onSaved }) {
             footer which never scrolls away, and its floating bar covered this row. */}
         <div data-sporta-nobar="1" className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-end gap-2 rounded-b-2xl border-t border-slate-200 bg-white px-6 py-3">
           <button type="button" onClick={requestClose} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600">
-            Cancel
+            {ar ? 'إلغاء' : 'Cancel'}
           </button>
           <button disabled={busy} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ' : 'Save')}
           </button>
         </div>
       </form>

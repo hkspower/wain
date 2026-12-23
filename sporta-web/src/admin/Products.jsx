@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { fetchAllProducts, fetchBrands, saveFabric, saveProduct, setProductActive, slugify } from './api'
 import { FABRIC_MATERIALS, FABRIC_MAX, FABRIC_NAMES } from '../lib/fabric'
 import { Notice } from './Notice'
+import { Btn, Empty, Tabs, useT, IcSearch } from './ui'
+import { Thumb, useShopPhotos } from './photos'
 import { IconClose } from '../components/icons'
 import { useLang } from '../i18n/LanguageContext'
 import { kuwaitInputToUtc, utcToKuwaitInput } from '../lib/format'
@@ -88,6 +90,12 @@ export default function Products() {
   // The last on/off switch the server refused. It is shown above the list; the
   // list is reloaded after it, so the switch then shows what is saved.
   const [switchErr, setSwitchErr] = useState(null)
+  // ADMIN UX 1223: the list is searched and narrowed where it stands (46 rows had no way to find one), and each
+  // product shows its photograph, so a row is recognised before it is read.
+  const t = useT()
+  const photos = useShopPhotos()
+  const [q, setQ] = useState('')
+  const [show, setShow] = useState('all')
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true }))
@@ -109,7 +117,7 @@ export default function Products() {
     }
   }
 
-  if (state.loading) return <p className="text-sm text-slate-500">Loading…</p>
+  if (state.loading) return <p className="text-sm text-slate-500" role="status">{t('Loading…', 'جارٍ التحميل…')}</p>
   if (state.needsMigration) {
     return (
       <Notice tone="warn" title="The products table is not installed yet">
@@ -118,25 +126,59 @@ export default function Products() {
     )
   }
 
+  const needle = q.trim().toLowerCase()
+  const kinds = {
+    all: () => true,
+    shown: (r) => !!Number(r.active),
+    hidden: (r) => !Number(r.active),
+    sale: (r) => !!r.sale_price,
+  }
+  const rows = state.rows.filter((r) => kinds[show](r) && (!needle || `${r.name_en} ${r.name_ar} ${r.slug} ${r.category ?? ''} ${r.brand_slug ?? ''}`.toLowerCase().includes(needle)))
+  const price = (r) => (r.sale_price
+    ? <><s className="ax-money" style={{ color: 'var(--ax-meta)' }}>{Number(r.price).toFixed(3)}</s> <span className="ax-strong ax-money">{Number(r.sale_price).toFixed(3)}</span></>
+    : Number(r.price).toFixed(3))
+
   return (
     <section className="mt-8">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-bold text-slate-800">Every product in the database</h3>
+          <h3 className="font-bold text-slate-800">{t('Every product in the database', 'كل المنتجات في قاعدة البيانات')}</h3>
           <p className="text-sm text-slate-600">
-            {state.rows.filter((r) => Number(r.active)).length} shown ·{' '}
-            {state.rows.filter((r) => !Number(r.active)).length} hidden
+            {t(`${state.rows.filter(kinds.shown).length} shown · ${state.rows.filter(kinds.hidden).length} hidden`,
+              `${state.rows.filter(kinds.shown).length} معروضة · ${state.rows.filter(kinds.hidden).length} مخفية`)}
           </p>
         </div>
         <button
           onClick={() => setEditing({ ...BLANK })}
           className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
         >
-          Add a product
+          {t('Add a product', 'أضف منتجًا')}
         </button>
       </header>
 
+      <div className="ax-toolbar" style={{ marginBottom: '0.75rem' }}>
+        <Tabs
+          label={t('Products by state', 'المنتجات بحسب الحالة')} value={show} onChange={setShow}
+          items={[
+            { id: 'all', label: t('All', 'الكل'), n: state.rows.length },
+            { id: 'shown', label: t('Shown', 'معروضة'), n: state.rows.filter(kinds.shown).length },
+            { id: 'hidden', label: t('Hidden', 'مخفية'), n: state.rows.filter(kinds.hidden).length },
+            { id: 'sale', label: t('On sale', 'عليها تخفيض'), n: state.rows.filter(kinds.sale).length },
+          ]}
+        />
+        <label className="ax-search">
+          <span className="sr-only">{t('Search the products', 'ابحث في المنتجات')}</span>
+          <IcSearch size={17} />
+          <input type="search" className="ax-field__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Name, web name or category…', 'الاسم أو اسم الموقع أو الفئة…')} data-products-search />
+        </label>
+      </div>
+
       {state.error && <Notice tone="error" title="Could not load">{state.error}</Notice>}
+      {!state.error && rows.length === 0 && state.rows.length > 0 && (
+        <Empty title={t('No product matches', 'لا يوجد منتج مطابق')} sub={t('Nothing is under this tab or this search.', 'لا شيء تحت هذا التبويب أو هذا البحث.')}>
+          <Btn onClick={() => { setQ(''); setShow('all') }}>{t('Show every product', 'اعرض كل المنتجات')}</Btn>
+        </Empty>
+      )}
       {switchErr && (
         <div className="mb-3">
           <Notice tone="error" title={tx(COPY.switchFailed, lang)}>
@@ -151,31 +193,37 @@ export default function Products() {
           minimum width is counted when the content area works out how narrow it may get, so the PAGE grows a
           sideways scrollbar at tablet widths (measured 875px inside 768 at 768px). See admin.css. */}
       <div className="admin-table-wrap hidden rounded-2xl border border-slate-300 bg-white md:block">
-        <table className="admin-table w-full text-sm">
+        <table className="admin-table ax-table w-full text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-start text-xs font-bold uppercase text-slate-500">
-              <th className="p-3 text-start">Product</th>
-              <th className="p-3 text-start">Web name</th>
-              <th className="p-3 text-end">Price</th>
+              <th className="p-3 text-start">{t('Product', 'المنتج')}</th>
+              <th className="p-3 text-start">{t('Web name', 'اسم الموقع')}</th>
+              <th className="ax-num p-3 text-end">{t('Price', 'السعر')}</th>
               {/* "Shown on the shop", not "On sale": this column is products.active, and "on sale" means a sale
                   PRICE on the Promotions screen. The owner read "46 on sale" here and "Nothing is on sale" there
                   (BACKENDS-SCAN-2026-12-16, desktop-10 / forms-14). The editor has always called it "Shown on the
                   shop"; the list says the same now, and so does the Brands screen. */}
-              <th className="p-3 text-start">Shown on the shop</th>
+              <th className="p-3 text-start">{t('Shown on the shop', 'معروض في المتجر')}</th>
               <th className="p-3" />
             </tr>
           </thead>
           <tbody>
-            {state.rows.map((r) => (
-              <tr key={r.id} className="border-b border-slate-50 last:border-0">
+            {rows.map((r) => (
+              <tr key={r.id} className="border-b border-slate-50 last:border-0" data-slug={r.slug}>
                 <td className="p-3">
-                  <span className={Number(r.active) ? 'font-semibold text-slate-800' : 'text-slate-500'}>
-                    {r.name_en}
+                  <span className="flex items-center gap-3">
+                    <Thumb row={r} photos={photos} />
+                    <span className="min-w-0">
+                      <span className={Number(r.active) ? 'font-semibold text-slate-800' : 'text-slate-500'}>
+                        {r.name_en}
+                      </span>
+                      {/* Arabic, so right to left, but it starts where the name above it starts on this page. */}
+                      <span className="block text-xs text-slate-500" dir="rtl" style={{ textAlign: t.ar ? 'right' : 'left' }}>{r.name_ar}</span>
+                    </span>
                   </span>
-                  <span className="block text-xs text-slate-500" dir="rtl">{r.name_ar}</span>
                 </td>
                 <td className="p-3 font-mono text-xs text-slate-500">{r.slug}</td>
-                <td className="p-3 text-end tabular-nums">{Number(r.price).toFixed(3)}</td>
+                <td className="ax-num p-3 text-end tabular-nums">{price(r)}</td>
                 <td className="p-3">
                   <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
                     <input
@@ -184,15 +232,16 @@ export default function Products() {
                       onChange={() => toggle(r)}
                       className="h-4 w-4 accent-indigo-600"
                     />
-                    {Number(r.active) ? 'Shown' : 'Hidden'}
+                    {Number(r.active) ? t('Shown', 'معروض') : t('Hidden', 'مخفي')}
                   </label>
                 </td>
                 <td className="p-3 text-end">
                   <button
                     onClick={() => setEditing({ ...r, price: String(r.price) })}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs font-bold text-indigo-600 hover:underline"
+                    aria-label={t(`Edit ${r.name_en}`, `تعديل ${r.name_ar || r.name_en}`)}
                   >
-                    Edit
+                    {t('Edit', 'تعديل')}
                   </button>
                 </td>
               </tr>
@@ -204,11 +253,14 @@ export default function Products() {
       {/* Phone layout: the table above is hidden under 768 px (admin-mobile.css), so every product
           keeps its Shown switch and a 44px Edit button here. */}
       <div className="m-list">
-        {state.rows.map((r) => (
-          <div key={r.id} className="m-row">
+        {rows.map((r) => (
+          <div key={r.id} className="m-row" data-slug={r.slug}>
             <div className="m-row__top">
-              <span className={`m-row__title ${Number(r.active) ? '' : 'text-slate-500'}`}>{r.name_en}</span>
-              <span className="tabular-nums">{Number(r.price).toFixed(3)}</span>
+              <span className="flex min-w-0 items-center gap-3">
+                <Thumb row={r} photos={photos} />
+                <span className={`m-row__title ${Number(r.active) ? '' : 'text-slate-500'}`}>{r.name_en}</span>
+              </span>
+              <span className="tabular-nums">{price(r)}</span>
             </div>
             <div className="m-row__meta">
               <span className="font-mono">{r.slug}</span> · <span dir="rtl">{r.name_ar}</span>
@@ -221,13 +273,14 @@ export default function Products() {
                   onChange={() => toggle(r)}
                   className="h-5 w-5 accent-indigo-600"
                 />
-                {Number(r.active) ? 'Shown' : 'Hidden'}
+                {Number(r.active) ? t('Shown', 'معروض') : t('Hidden', 'مخفي')}
               </label>
               <button
                 onClick={() => setEditing({ ...r, price: String(r.price) })}
                 className="min-h-11 min-w-11 px-3 text-sm font-bold text-indigo-600"
+                aria-label={t(`Edit ${r.name_en}`, `تعديل ${r.name_ar || r.name_en}`)}
               >
-                Edit
+                {t('Edit', 'تعديل')}
               </button>
             </div>
           </div>

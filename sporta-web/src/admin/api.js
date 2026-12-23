@@ -663,6 +663,13 @@ export async function saveSlide(slide) {
 export const deleteSlide = (id) => php('slide_delete', { method: 'POST', body: { id } })
 export const reorderSlides = (ids) => php('slide_reorder', { method: 'POST', body: { ids } })
 
+// The announcement bar as the server keeps it, schedule and look included (admin.php, topbar_settings). The shop's
+// public answer carries neither, so an editor that read it from there saved the bar back without them.
+export async function fetchTopbar() {
+  const r = await php('topbar_settings')
+  return r.data ? { bar: r.data } : r
+}
+
 export async function saveSettings(name, value) {
   const r = await php('settings_save', { method: 'POST', body: { name, value } })
   if (r.data) return { value: r.data }

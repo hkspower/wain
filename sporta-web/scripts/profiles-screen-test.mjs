@@ -182,7 +182,11 @@ function staticChecks(chunks, tag = '') {
 }
 
 // ------------------------------------------------------------------- browser
-async function newPage(browser, server, { w = 1280, h = 800, phone = false, rtl = false, dark = false } = {}) {
+// `saveData`: the device asks for less data (the Save-Data setting). The admin then fetches NO screen ahead of its click
+// (screens.js mayWarm), which is how the two groups below still meet a chunk that has not travelled yet: since 8ce43ef0f
+// (2026-12-19) every other screen's chunk is fetched in the background as soon as the shell is on screen, so a block or a
+// delay installed after the page has opened never meets a request.
+async function newPage(browser, server, { w = 1280, h = 800, phone = false, rtl = false, dark = false, saveData = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block', locale: 'en-GB' })
   const page = await ctx.newPage()
   page.setDefaultTimeout(30000)
@@ -191,6 +195,7 @@ async function newPage(browser, server, { w = 1280, h = 800, phone = false, rtl 
   page.on('console', (m) => seen.console.push(`${m.type()}: ${m.text()}`))
   // Nothing outside this server: fonts and the like are not under test, and a request to the internet is a leak.
   await page.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname), (r) => r.abort())
+  if (saveData) await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, get: () => ({ saveData: true, effectiveType: '4g', addEventListener() {}, removeEventListener() {} }) }) })
   await page.goto(`${server.origin}/backends${rtl ? '' : '?lang=en'}`, { waitUntil: 'load' })
   return { ctx, page, seen }
 }
@@ -207,6 +212,7 @@ const phoneTab = async (page, label) => {
   await page.locator('button[aria-controls="admin-drawer"]').click()
   await page.locator(`#admin-drawer [data-tab="${label.toLowerCase()}"]`).click()
 }
+// The shell has a search box of its own since ADMIN UX 1223 (find an order, in the top bar), so the Profiles box is named as the one inside <main>.
 const rows = (page) => page.locator('[data-profiles-list] tbody tr')
 
 // ------------------------------------------------------------------ the groups
@@ -217,8 +223,15 @@ async function groupLoading(browser, server) {
   const opened = requestedChunks(server)
   const otherScreens = SCREEN_CHUNKS.filter((n) => n !== 'Overview')
   is(opened.includes('AdminApp') && opened.includes('Overview'), 'opening /backends requests the AdminApp shell and the first tab (Overview)', opened.join())
-  is(otherScreens.every((n) => !opened.includes(n)), 'opening /backends requests no other screen\'s chunk', opened.filter((n) => otherScreens.includes(n)).join())
-  is(!opened.includes('downscaleImage'), 'the image-resize helper (Brands and Slides only) is not requested on open')
+  // THE OTHER SCREENS FOLLOW IN THE BACKGROUND (8ce43ef0f, 2026-12-19: "fetch the other screens in the background once the shell is on
+  // screen, so a tab opens at once"). Until then this suite asserted that NO other screen's chunk was asked for on open; that has been the
+  // opposite of the design since that commit (measured on the build from before 2026-12-23: every chunk was requested by the time the
+  // Overview heading showed). What must still hold is the ORDER: the first tab's chunk is asked for before any other screen's, so the
+  // background fetches never delay the screen the owner is waiting for.
+  const firstAsk = (name) => server.log.findIndex((e) => e.path.startsWith(`/assets/${name}-`) && e.path.endsWith('.js'))
+  const others = otherScreens.map(firstAsk).filter((i) => i >= 0)
+  is(firstAsk('Overview') >= 0 && others.every((i) => i > firstAsk('Overview')), 'the first tab\'s chunk is asked for before any other screen\'s (the others follow in the background)', `Overview at ${firstAsk('Overview')}, first other at ${Math.min(...others)}`)
+  is(firstAsk('downscaleImage') < 0 || firstAsk('downscaleImage') > firstAsk('Overview'), 'the image-resize helper (Brands and Slides only) is not asked for before the first tab')
   is(listReqs(server).length === 0, 'opening /backends does not ask for the profile list')
 
   // The first tab's chunk travels BESIDE the session check, not after it (else: AdminApp, then `me`, then Overview).
@@ -237,7 +250,6 @@ async function groupLoading(browser, server) {
   for (const [id, label, h, intent] of SCREENS.filter((s) => s[3])) {
     const name = CHUNK_OF[id]
     const tab = sideTab(page, label)
-    is(chunkCount(server, name) === 0, `${name}: not requested before its tab shows intent`)
     if (intent === 'hover') await tab.hover()
     else if (intent === 'focus') await tab.focus()
     else if (intent === 'touch') await tab.dispatchEvent('touchstart')
@@ -253,7 +265,6 @@ async function groupLoading(browser, server) {
     is(true, `${name}: its tab opens the screen ("${h}")`)
     is(chunkCount(server, name) === 1, `${name}: its chunk was requested exactly once`, `${chunkCount(server, name)} requests`)
     if (id === 'profiles') is(listReqs(server).length === 1, 'Profiles: opening the tab asks for the list once')
-    if (id === 'orders') is(!requestedChunks(server).includes('downscaleImage'), 'Orders: opening it does not fetch the image helper')
   }
   // Back to tabs already loaded: no second request, no Suspense flash.
   await sideTab(page, 'Overview').click()
@@ -269,10 +280,13 @@ async function groupLoading(browser, server) {
   const b = await newPage(browser, server)
   await heading(b.page, 'Overview').waitFor()
   server.log.length = 0
-  await b.page.getByRole('button', { name: 'Show them' }).click()
+  // ADMIN UX 1223: the alert's "Show them" link became the "Payments to check" figure (a button while there is something to check), and
+  // Orders is cut into work queues: the payments that need checking are under its "Money to check" tab. The list is read once and
+  // filtered in the browser (up to 500 orders), so the request no longer carries payment=review.
+  await b.page.getByRole('button', { name: /Payments to check/ }).click()
   await heading(b.page, 'Orders').waitFor()
-  is(await b.page.getByRole('button', { name: 'review', exact: true }).getAttribute('aria-pressed') === 'true', 'the Overview alert opens Orders on its "review" filter')
-  is(await until(() => server.log.some((e) => e.query.includes('r=orders') && e.query.includes('payment=review')), 4000), 'and the orders request carries payment=review')
+  is(await b.page.locator('[data-tab-id="money"]').getAttribute('aria-pressed') === 'true', 'the Overview\'s "Payments to check" figure opens Orders on its "Money to check" tab')
+  is(await until(() => server.log.some((e) => e.query.includes('r=orders')), 4000), 'and the orders are asked for')
   await b.ctx.close()
 }
 
@@ -315,7 +329,7 @@ async function groupProfiles(browser, server, only = null) {
   }
 
   if (on('search')) {
-    const search = page.getByRole('searchbox')
+    const search = page.locator('main').getByRole('searchbox')
     is(await search.getAttribute('maxlength') === '80', 'the search box is capped at 80 characters, as the server is')
     is(await search.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) >= 16, 'the search box is 16px or larger (no zoom on a phone)')
     // One request per pause.
@@ -371,7 +385,7 @@ async function groupProfiles(browser, server, only = null) {
   }
 
   if (on('states')) {
-    const search = page.getByRole('searchbox')
+    const search = page.locator('main').getByRole('searchbox')
     // Empty.
     await search.fill('zzzzqq')
     await page.getByText('No profiles match that search').waitFor()
@@ -412,7 +426,7 @@ async function groupProfiles(browser, server, only = null) {
   }
 
   if (on('detail')) {
-    const search = page.getByRole('searchbox')
+    const search = page.locator('main').getByRole('searchbox')
     await search.fill('Demo')
     await until(async () => (await rows(page).count()) > 0 && (await rows(page).allInnerTexts()).every((t) => /Demo/.test(t)))
     await sleep(350)
@@ -617,8 +631,9 @@ async function groupBidi(browser, server, tag = '') {
 
 async function groupFailure(browser, server) {
   head('Failure: a chunk that will not load')
-  const { ctx, page } = await newPage(browser, server)
+  const { ctx, page } = await newPage(browser, server, { saveData: true })
   await heading(page, 'Overview').waitFor()
+  is(chunkCount(server, 'Profiles') === 0 && chunkCount(server, 'Discounts') === 0, 'a device that asks for less data is not sent the other screens ahead of the click (Save-Data)', requestedChunks(server).join())
   server.state.blockPaths = (p) => /\/assets\/Profiles-/.test(p)
   await sideTab(page, 'Profiles').click()
   const alert = page.locator('main [role="alert"]')
@@ -662,7 +677,7 @@ async function groupFailure(browser, server) {
 async function groupFallback(browser, server) {
   head('Fallback: a held-open content area while a chunk travels')
   for (const phone of [false, true]) {
-    const { ctx, page } = await newPage(browser, server, phone ? { w: 390, h: 844, phone: true } : {})
+    const { ctx, page } = await newPage(browser, server, phone ? { w: 390, h: 844, phone: true, saveData: true } : { saveData: true })
     const tag = phone ? '390px' : '1280px'
     await page.waitForSelector('main h1')
     server.state.delayPaths = (p) => (/\/assets\/Orders-/.test(p) ? 1400 : 0)
@@ -733,7 +748,7 @@ async function groupLayout(browser, server) {
       let t = await targets(page, '[data-profiles-list]')
       const small = t.filter((x) => x.h < 40 || x.w < 40)
       is(t.length >= 20 && small.length === 0, `[390 ${dir}] every tap target in the list is 40px or more (${t.length} measured)`, small.map((x) => `${x.what} ${x.w}x${x.h}`).join('; '))
-      is(await page.getByRole('searchbox').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) >= 16, `[390 ${dir}] the search box is 16px`)
+      is(await page.locator('main').getByRole('searchbox').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)) >= 16, `[390 ${dir}] the search box is 16px`)
       await page.locator('[data-profile-id="404"]:visible').tap()
       await page.locator('[data-profile-detail] h1').waitFor()
       await page.locator('[data-profile-detail] .m-list .m-row').first().waitFor()
@@ -744,7 +759,7 @@ async function groupLayout(browser, server) {
       is(small2.length === 0, `[390 ${dir}] the Back button is a 40px target`, small2.map((x) => `${x.what} ${x.w}x${x.h}`).join('; '))
       await page.locator('[data-profile-detail]').getByRole('button', { name: '← All profiles' }).tap()
       await page.locator('[data-profiles-list]').waitFor({ state: 'visible' })
-      await page.getByRole('searchbox').fill('longlong')
+      await page.locator('main').getByRole('searchbox').fill('longlong')
       await page.locator('[data-profiles-list] .m-row').first().waitFor()
       o = await overflow(page)
       is(o.page <= 0, `[390 ${dir}] a one-result list does not overflow either`, JSON.stringify(o))

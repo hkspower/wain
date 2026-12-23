@@ -332,6 +332,7 @@
     "test:admin-phone-dialogs": "node scripts/admin-phone-dialogs-test.mjs",
     "test:admin-kuwait-time": "node scripts/admin-kuwait-time-test.mjs",
     "test:admin-layout-1216": "node scripts/admin-layout-1216-test.mjs",
+    "test:admin-ux-1223": "node scripts/admin-ux-1223-test.mjs",
     "test:assistant-orders": "node scripts/assistant-orders-test.mjs",
     "test:product-listing": "node scripts/product-listing-test.mjs",
     "test:admin-hidden-products": "node scripts/admin-hidden-products-test.mjs",
