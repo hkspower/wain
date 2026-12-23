@@ -8,13 +8,21 @@ import { canQuickCheckout, loadDelivery } from '../lib/delivery'
 import { useCart } from '../lib/cart'
 import { formatKWD } from '../lib/format'
 import { LINE_ART, photoFit } from '../lib/productImage'
-import { IconClose, IconPlus, IconMinus, IconBag, IconLock } from './icons'
+import { IconClose, IconPlus, IconMinus, IconBag, IconLock, IconTrash } from './icons'
+import SaleWas from './SaleTag'
+import FreeDelivery from './FreeDelivery'
+import { useBagQuote, useLivePrices, bagSavings, lineSale } from '../lib/useBagQuote'
 
 // Slide-in bag. Lets shoppers review/edit and reach checkout without leaving
 // the page they're browsing — removes a full navigation from the funnel.
 export default function CartDrawer({ open, onClose }) {
   const { lang, t } = useLang()
   const { items, setQty, remove, total } = useCart()
+  // PROMOTIONS 1223: the server's own figures for this bag and the live prices, asked only while the drawer is open (it
+  // is mounted on every page, closed).
+  const { quote, free } = useBagQuote(items, { enabled: open })
+  const catalogue = useLivePrices({ enabled: open })
+  const saved = bagSavings(items, catalogue, quote)
 
   // inert when closed, focus trapped when open, focus restored to the bag
   // button on close. See lib/useDialog.js — this drawer is the reason it exists:
@@ -58,14 +66,14 @@ export default function CartDrawer({ open, onClose }) {
         <header className="flex items-center justify-between border-b border-black/10 px-6 py-5 pt-[calc(1.25rem+var(--sa-top))]">
           <h2 className="text-xl font-extrabold text-slate-900">{t.cart.title}</h2>
           <button onClick={onClose} aria-label={t.a11y.close} className="tap grid h-11 w-11 place-items-center text-slate-400 hover:text-slate-700">
-            <IconClose size={22} />
+            <IconClose size={24} />
           </button>
         </header>
 
         {items.length === 0 ? (
           /* Empty state */
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <IconBag size={56} stroke={1.25} className="text-slate-300" />
+            <IconBag size={56} className="text-slate-300" />
             <p className="text-slate-500">{t.cart.empty}</p>
             <Link to="/shop" onClick={onClose} className="btn btn-primary">
               {t.shop.backToShop}
@@ -88,16 +96,21 @@ export default function CartDrawer({ open, onClose }) {
                   />
                   <div className="flex-1">
                     <p className="font-bold text-slate-900">{i.name[lang]}</p>
-                    <p className="mt-0.5 text-sm text-slate-500 tabular-nums">{formatKWD(i.price, lang)}{optionLine(i, lang) ? ` · ${optionLine(i, lang)}` : ''}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-500">
+                      <span className="tabular-nums">{formatKWD(i.price, lang)}</span>
+                      {lineSale(i, catalogue) && <SaleWas list={lineSale(i, catalogue).list} price={i.price} wasClassName="text-xs font-semibold" />}
+                      {optionLine(i, lang) && <span>· {optionLine(i, lang)}</span>}
+                    </p>
                     {i.sku && <p className="mt-0.5 font-mono text-xs text-slate-500" data-item-code>{i.sku}</p>}
                     <div className="mt-2 flex items-center gap-3">
                       <div className="flex items-center rounded-full border border-black/15 text-slate-900">
-                        <button className="min-h-11 min-w-11 px-3 py-1 text-base font-bold leading-none text-slate-700 hover:text-brand-dark" aria-label={t.a11y.decrease} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={15} /></button>
+                        <button type="button" className="flex min-h-11 min-w-11 items-center justify-center px-3 text-slate-700 hover:text-brand-dark" aria-label={`${t.a11y.decrease} — ${i.name[lang]}`} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={16} /></button>
                         <span className="w-7 text-center text-sm font-bold tabular-nums text-slate-900">{i.qty}</span>
-                        <button className="min-h-11 min-w-11 px-3 py-1 text-base font-bold leading-none text-slate-700 hover:text-brand-dark" aria-label={t.a11y.increase} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={15} /></button>
+                        <button type="button" className="flex min-h-11 min-w-11 items-center justify-center px-3 text-slate-700 hover:text-brand-dark" aria-label={`${t.a11y.increase} — ${i.name[lang]}`} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={16} /></button>
                       </div>
-                      <button onClick={() => remove(i.key)} aria-label={t.a11y.remove} className="text-slate-400 hover:text-rose-600">
-                        <IconClose size={15} />
+                      {/* 44px to the finger: this was a bare 15px cross, the smallest target in the shop. */}
+                      <button type="button" onClick={() => remove(i.key)} aria-label={`${t.a11y.remove} — ${i.name[lang]}`} className="flex h-11 w-11 items-center justify-center text-slate-400 hover:text-brand-bright">
+                        <IconTrash size={20} />
                       </button>
                     </div>
                   </div>
@@ -107,18 +120,36 @@ export default function CartDrawer({ open, onClose }) {
             </ul>
 
             <footer className="pb-[calc(1rem+var(--sa-bottom))] border-t border-black/10 px-6 py-5">
+              {/* How far the bag is from free delivery, then what it comes to. The figures are the server's once it has
+                  answered (delivery and any automatic discount included, as the checkout will show them); until then the
+                  drawer shows the sum of its lines under the name "Subtotal". */}
+              <FreeDelivery free={free} className="mb-4" />
+              {quote && (
+                <dl className="mb-2 space-y-1 text-sm text-slate-600">
+                  <div className="flex justify-between gap-3">
+                    <dt>{t.cart.delivery}</dt>
+                    <dd className="amount tabular-nums">{quote.delivery > 0 ? formatKWD(quote.delivery, lang) : <span className="sale-save font-semibold">{t.promo.free}</span>}</dd>
+                  </div>
+                  {saved > 0 && (
+                    <div className="sale-save flex justify-between gap-3 font-semibold">
+                      <dt>{t.promo.save}</dt>
+                      <dd className="amount tabular-nums">{formatKWD(saved, lang)}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
               <div className="flex items-center justify-between text-lg font-extrabold">
-                <span>{t.cart.total}</span>
-                <span className="text-accent tabular-nums">{formatKWD(total, lang)}</span>
+                <span>{quote ? t.cart.total : t.cart.subtotal}</span>
+                <span className="text-accent tabular-nums" data-drawer-total>{formatKWD(quote ? quote.total : total, lang)}</span>
               </div>
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><IconLock size={13} /> {t.trust.pay}</p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><IconLock size={16} /> {t.trust.pay}</p>
               <Link to="/checkout" onClick={onClose} className="btn btn-primary mt-4 w-full">
                 {canQuickCheckout(loadDelivery()) ? t.quick.cta : t.cart.checkout}
               </Link>
               <Link
                 to="/shop"
                 onClick={onClose}
-                className="mt-2 block text-center text-sm font-semibold text-slate-500 hover:text-brand-dark"
+                className="mt-1 flex min-h-11 items-center justify-center text-center text-sm font-semibold text-slate-500 hover:text-brand-bright"
               >
                 {t.shop.backToShop}
               </Link>

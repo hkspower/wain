@@ -52,7 +52,7 @@ export default function CheckoutSteps({ current, paying = false }) {
                       : 'border border-black/15 text-slate-400'
                 }`}
               >
-                {done ? <IconCheck size={14} stroke={3} /> : num(i + 1)}
+                {done ? <IconCheck size={16} bold /> : num(i + 1)}
               </span>
               <span
                 className={`whitespace-nowrap font-semibold ${

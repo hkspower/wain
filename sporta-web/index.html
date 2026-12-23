@@ -348,22 +348,22 @@
          Measured: 0.0095 of layout shift, entirely from this. */
       body { margin: 0 }
       .boot { min-height: 100vh }
-      .boot-bar  { height: 28px; background: #ff7b17 }
-      /* The header's REAL height, measured, so the sticky header does not push
-         the hero down when it arrives. Phone: 28px promo bar + 60px logo bar +
-         45px nav = 133. The logo bar grows at 640px and then creeps with the
-         fluid root size, so the reserved box grows with it — measured at
-         134/143/147/151 against 133 reserved, i.e. the shell was 10-18px short
-         on every screen above a phone. (An earlier comment here said
-         "57px + 48px"; neither number was ever right.) */
-      .boot-head { height: 105px; background: #171a1e;
+      /* THE HEADER'S REAL HEIGHTS (TOP BAR 1223), in rem like the header itself, so the box grows with the fluid root
+         exactly as the real one does. The announcement line is 1.75rem. Under it, the logo row is its 2.75rem of controls
+         plus 0.75rem of padding above and below (1rem from 640px), the menu row is 2.75rem, and two hairlines make 2px:
+         7rem + 2px on a phone (114px), 7.5rem + 2px from 640px. The numbers here used to be pixels measured once
+         (105/115/117/119/121) and were 9px short of the real header on a phone, so the hero stepped down when React
+         mounted. The orange line is the shop's default; a shop whose owner switched the line off, or chose another tone,
+         shows this one for the moment before the app draws. */
+      .boot-bar  { height: 1.75rem; background: #ff7b17 }
+      .boot-head { height: calc(7rem + 2px); background: #171a1e;
                    display: flex; align-items: flex-start; justify-content: center }
-      @media (min-width: 640px)  { .boot-head { height: 115px } }
-      @media (min-width: 768px)  { .boot-head { height: 117px } }
-      @media (min-width: 1024px) { .boot-head { height: 119px } }
-      @media (min-width: 1440px) { .boot-head { height: 121px } }
-      /* 8px top = the real logo bar's padding, so the mark does not move. */
-      .boot-head img { height: 32px; width: auto; margin-top: 12px }
+      /* The mark stands where the real one does: in the middle of the row, 2.25rem tall inside the row's 2.75rem. */
+      .boot-head img { height: 2.25rem; width: auto; margin-top: 1rem }
+      @media (max-width: 359px)  { .boot-head img { height: 2rem; margin-top: 1.125rem } }
+      @media (min-width: 640px)  { .boot-head { height: calc(7.5rem + 2px) }
+                                   .boot-head img { margin-top: 1.25rem } }
+      @media (min-width: 768px)  { .boot-head img { height: 2.5rem; margin-top: 1.125rem } }
       /* --hero-h is set by the script below, from the size the owner chose,
          BEFORE anything paints. The skeleton and the real hero read the same
          variable, so the real one drops into exactly this box. */
@@ -371,7 +371,7 @@
       /* Only ever seen when the shell has become permanent — see the note by
          the <noscript> below. Plain, centred, no dependency on the stylesheet
          that also did not load. */
-      .boot-msg { position: absolute; inset: 133px 0 auto; padding: 48px 24px;
+      .boot-msg { position: absolute; inset: calc(8.75rem + 2px) 0 auto; padding: 48px 24px;
                   text-align: center; color: #f5f5f5; font: 16px/1.6 system-ui, sans-serif }
       .boot-msg code { display: block; margin-top: 16px; font-size: 12px;
                        color: #8a8a8a; word-break: break-all }

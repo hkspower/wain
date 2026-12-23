@@ -60,9 +60,28 @@ export const translations = {
       tiktok: 'TikTok',
       whatsapp: 'WhatsApp',
     },
-    ann: 'Delivered in Kuwait within 24 hours for 1 KWD · payment options at checkout',
+    // The line across the top until the shop has answered once (after that the owner's own sentence is remembered).
+    // One short clause on purpose: the line is a single row, and a longer sentence ends in an ellipsis on a phone.
+    ann: 'Delivered in Kuwait within 24 hours for 1 KWD',
     search: { placeholder: 'Search products…', empty: 'No products found.', title: 'Search' },
     sort: { label: 'Sort', newest: 'Newest', priceAsc: 'Price: low → high', priceDesc: 'Price: high → low' },
+    // PROMOTIONS 1223: how a sale, a discount and free delivery read on the card, the product page, the bag and the
+    // checkout. {price}, {amount} and {date} are filled in by the page; prices keep Latin digits in both languages
+    // (lib/format.js). `off` is read out to a screen reader in place of the "-20%" tag, which is a picture of a number.
+    promo: {
+      off: (n) => `${n}% off`,
+      was: 'Was {price}',
+      save: 'You save',
+      saveLine: 'You save {amount}',
+      ends: 'Offer ends {date}',
+      free: 'Free',
+      freeLeft: 'Add {amount} more for free delivery',
+      freeReached: 'You have free delivery',
+      freeFrom: 'Free delivery from {amount}',
+      atCheckout: 'At checkout',
+      codeHint: 'Have a discount code? Add it at checkout.',
+      code: 'Code {code}',
+    },
     trust: {
       delivery: 'Delivered in Kuwait within 24 hours · 1 KWD flat',
       pay: 'Secure checkout — choose how to pay at checkout',
@@ -479,6 +498,7 @@ export const translations = {
       couponPlaceholder: 'Discount code',
       applyCoupon: 'Apply',
       couponApplied: 'applied',
+      couponApplying: 'Applying…',
       couponRemove: 'Remove',
       payWith: 'How would you like to pay?',
       methodKnet: 'KNET / card',
@@ -588,6 +608,9 @@ export const translations = {
         // A typed or kept code that no longer applies (the bag changed). Shown in both languages.
         discount_unknown: 'We do not recognise that code.',
         discount_expired: 'That code has expired.',
+        // A code whose first day has not come. The server answers this once it tells the two apart; until then it
+        // calls both "expired".
+        discount_not_started: 'That code is not active yet.',
         discount_inactive: 'That code is no longer active.',
         discount_used_up: 'That code has already been used the maximum number of times.',
         discount_min_order: 'Your bag is below the minimum for that code.',
@@ -726,9 +749,23 @@ export const translations = {
       tiktok: 'تيك توك',
       whatsapp: 'واتساب',
     },
-    ann: 'توصيل داخل الكويت خلال ٢٤ ساعة بـ ١ د.ك · خيارات الدفع عند إتمام الطلب',
+    ann: 'توصيل داخل الكويت خلال ٢٤ ساعة بـ ١ د.ك',
     search: { placeholder: 'ابحث عن المنتجات…', empty: 'لا توجد منتجات.', title: 'بحث' },
     sort: { label: 'ترتيب', newest: 'الأحدث', priceAsc: 'السعر: من الأقل إلى الأعلى', priceDesc: 'السعر: من الأعلى إلى الأقل' },
+    promo: {
+      off: (n) => `خصم ${arabicDigits(n)}٪`,
+      was: 'كان {price}',
+      save: 'التوفير',
+      saveLine: 'وفّر {amount}',
+      ends: 'ينتهي العرض {date}',
+      free: 'مجاني',
+      freeLeft: 'أضف {amount} لتحصل على توصيل مجاني',
+      freeReached: 'حصلت على توصيل مجاني',
+      freeFrom: 'توصيل مجاني للطلبات من {amount}',
+      atCheckout: 'عند إتمام الطلب',
+      codeHint: 'لديك كود خصم؟ أضفه عند إتمام الطلب.',
+      code: 'الكود {code}',
+    },
     trust: {
       delivery: 'توصيل داخل الكويت خلال ٢٤ ساعة · ١ د.ك فقط',
       pay: 'دفع آمن — اختر طريقة الدفع عند إتمام الطلب',
@@ -1066,6 +1103,7 @@ export const translations = {
       couponPlaceholder: 'كود الخصم',
       applyCoupon: 'تطبيق',
       couponApplied: 'مُفعّل',
+      couponApplying: 'جارٍ التطبيق…',
       couponRemove: 'إزالة',
       payWith: 'اختر طريقة الدفع',
       methodKnet: 'كي نت / بطاقة',
@@ -1151,6 +1189,7 @@ export const translations = {
         quote_changed: 'تغيّر الإجمالي. يرجى مراجعته ثم المحاولة مرة أخرى.',
         discount_unknown: 'كود الخصم غير صحيح.',
         discount_expired: 'انتهت صلاحية كود الخصم.',
+        discount_not_started: 'كود الخصم لم يبدأ بعد.',
         discount_inactive: 'كود الخصم لم يعد فعّالًا.',
         discount_used_up: 'وصل كود الخصم إلى الحد الأقصى من الاستخدام.',
         discount_min_order: 'قيمة سلتك أقل من الحد الأدنى لهذا الكود.',

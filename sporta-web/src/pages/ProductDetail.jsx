@@ -4,7 +4,8 @@ import { useLang } from '../i18n/LanguageContext'
 import { getProduct, loadProducts, productImages, PRODUCTS, SIZES_FOR } from '../lib/products'
 import { useCart } from '../lib/cart'
 import { useWishlist } from '../lib/wishlist'
-import { formatKWD } from '../lib/format'
+import { formatKWD, formatServerDate } from '../lib/format'
+import SaleWas from '../components/SaleTag'
 import { discountPercent } from '../lib/discount'
 import { usePageMeta, productJsonLd, breadcrumbJsonLd, graph, absolutePhotoUrl } from '../lib/seo'
 import ProductCard from '../components/ProductCard'
@@ -19,7 +20,7 @@ import { SIZE_LADDER, normalizeSize, fitsFor, fitLabel } from '../lib/options'
 import { colourwaysOf } from '../lib/colourways'
 import { ahedDetail, AHED_PRODUCTS } from '../lib/ahed'
 import { fetchStock, LOW_STOCK_AT } from '../lib/stock'
-import { IconTruck, IconLock, IconReturn, IconPlus, IconMinus, IconHeart } from '../components/icons'
+import { IconTruck, IconLock, IconReturn, IconPlus, IconMinus, IconHeart, IconRuler } from '../components/icons'
 
 // THE SEARCH SNIPPET, not the shopper's description. Products carry a one-line
 // description of 18–25 characters, which Google shows as the whole snippet and
@@ -98,7 +99,7 @@ export default function ProductDetail() {
   const product = base && {
     ...base,
     ...(live
-      ? { price: live.price, list_price: live.list_price, on_sale: live.on_sale,
+      ? { price: live.price, list_price: live.list_price, on_sale: live.on_sale, sale_ends_at: live.sale_ends_at,
           brand: live.brand, images: live.images, fabric: live.fabric,
           // The live photograph is the first one. The bundled record's `image`
           // is the gradient placeholder, and keeping it here put the placeholder
@@ -108,6 +109,8 @@ export default function ProductDetail() {
       : {}),
   }
   const ahed = ahedDetail(slug)
+  // The Kuwait calendar day a live sale ends on, when the server sends one.
+  const saleEnds = product?.on_sale && product.sale_ends_at ? formatServerDate(product.sale_ends_at, lang, '') : ''
   const [stock, setStock] = useState(null) // null = not known; see lib/stock.js
 
   // Live per-size availability. Deliberately not blocking: the page renders on
@@ -357,7 +360,7 @@ export default function ProductDetail() {
                   : 'border-slate-300 text-slate-600 hover:border-brand-dark hover:text-brand-dark'
               }`}
             >
-              <IconHeart size={18} filled={wishlist.has(product.slug)} />
+              <IconHeart size={20} filled={wishlist.has(product.slug)} />
             </button>
           </div>
           <p className="mt-3 text-lg leading-relaxed text-slate-600">{product.desc[lang]}</p>
@@ -368,25 +371,23 @@ export default function ProductDetail() {
               <dd className="font-semibold text-slate-800">{fabricText(product.fabric, lang)}</dd>
             </dl>
           )}
-          <p className="text-accent mt-6 flex items-baseline gap-3 font-display text-[1.75rem] font-bold tabular-nums">
+          {/* THE PRICE. On sale (PROMOTIONS 1223): the price the shop charges, the old price struck through, the cut as
+              a tag, and under them what the shopper saves. The row WRAPS: at 1.75rem the three pieces need 354px, and on a
+              320px or 360px phone the unwrapped row pushed the whole page 50px sideways. The numbers are the server's
+              (`price` is what is charged, `list_price` the old price, and only while the server says the sale is live). */}
+          <p className="text-accent mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-display text-[1.75rem] font-bold tabular-nums">
             {formatKWD(product.price, lang)}
             {product.on_sale && (
-              <s className="text-lg font-semibold text-slate-400">
-                {formatKWD(product.list_price, lang)}
-              </s>
-            )}
-            {/* The cut as a percentage, beside the struck-through old price.
-                Only while the server says the sale is live; the amount above
-                is what is charged and this only names how big the cut is. */}
-            {product.on_sale && discountPercent(product.list_price, product.price) !== null && (
-              <span
-                aria-hidden="true"
-                className="rounded-lg bg-ink px-2.5 py-1 font-sans text-sm font-bold tabular-nums text-white"
-              >
-                -{discountPercent(product.list_price, product.price)}%
-              </span>
+              <SaleWas list={product.list_price} price={product.price} className="self-center font-sans" wasClassName="text-lg font-semibold" />
             )}
           </p>
+          {product.on_sale && discountPercent(product.list_price, product.price) !== null && (
+            <p className="sale-save mt-1.5 text-center text-sm font-semibold tabular-nums" data-sale-save>
+              {t.promo.saveLine.replace('{amount}', formatKWD(product.list_price - product.price, lang))}
+              {/* The last day of the offer, when the shop says it (the public product list does not send it yet). */}
+              {saleEnds && <span className="font-normal text-slate-600"> · {t.promo.ends.replace('{date}', saleEnds)}</span>}
+            </p>
+          )}
 
           {/* THE THREE OPTION BOXES: size, fit, colour.
               One shared component (OptionBox/Chip) so they cannot drift into
@@ -400,8 +401,9 @@ export default function ProductDetail() {
                   <button
                     type="button"
                     onClick={() => setGuideOpen(true)}
-                    className="text-accent -mx-3 -my-3 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-2"
+                    className="text-accent -mx-3 -my-3 inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-semibold underline underline-offset-2"
                   >
+                    <IconRuler size={16} />
                     {t.size.guide}
                   </button>
                 }
@@ -493,9 +495,9 @@ export default function ProductDetail() {
 
           {/* Trust signals */}
           <ul className="mt-8 space-y-2 rounded-2xl bg-white p-5 text-sm text-slate-600">
-            <li className="flex items-center gap-3"><IconTruck size={18} className="text-brand-dark" /> {t.trust.delivery}</li>
-            <li className="flex items-center gap-3"><IconLock size={18} className="text-brand-dark" /> {t.trust.pay}</li>
-            <li className="flex items-center gap-3"><IconReturn size={18} className="text-brand-dark" /> {t.trust.returns}</li>
+            <li className="flex items-center gap-3"><IconTruck size={20} className="text-accent" /> {t.trust.delivery}</li>
+            <li className="flex items-center gap-3"><IconLock size={20} className="text-accent" /> {t.trust.pay}</li>
+            <li className="flex items-center gap-3"><IconReturn size={20} className="text-accent" /> {t.trust.returns}</li>
             {/* SAY IT BEFORE THE MONEY, NOT AFTER. Women's clothing cannot be
                 exchanged, and until now the only place that appeared was the
                 returns page — which a customer opens once they already have
@@ -503,7 +505,7 @@ export default function ProductDetail() {
                 returns", the silence read as a promise. */}
             {product.noExchange && (
               <li className="flex items-center gap-3 font-semibold text-amber-700">
-                <IconReturn size={18} className="text-amber-700" /> {t.trust.noExchange}
+                <IconReturn size={20} /> {t.trust.noExchange}
               </li>
             )}
           </ul>

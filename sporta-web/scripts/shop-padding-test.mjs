@@ -56,7 +56,8 @@ const measure = (page, screenW) => page.evaluate((W) => {
   const countRow = sec.firstElementChild.getBoundingClientRect()
   // the header's content row: its first and last items are the outer edges the page's own content must share
   // (outer extremes, not the first and last DOM items: Arabic lays the row out right to left)
-  const hdrRow = document.querySelector('.app-header nav')?.firstElementChild
+  // (the row is marked: the header's <nav> is the menu row since TOP BAR 1223, and its tabs stand on a narrower gutter)
+  const hdrRow = document.querySelector('.app-header [data-top-row]') ?? document.querySelector('.app-header nav')?.firstElementChild
   const hdrKids = hdrRow ? [...hdrRow.children].map((k) => k.getBoundingClientRect()).filter((r) => r.width > 0) : []
   const hdrL = hdrKids.length ? Math.min(...hdrKids.map((r) => r.left)) : null
   const hdrR = hdrKids.length ? Math.max(...hdrKids.map((r) => r.right)) : null

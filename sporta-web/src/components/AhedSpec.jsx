@@ -78,4 +78,4 @@ function Row({ label, value, mono }) {
 const num = (n, lang) =>
   lang === 'ar' ? String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) : String(n)
 
-const Tick = () => <IconCheck size={16} className="mt-0.5 shrink-0 text-brand-dark" />
+const Tick = () => <IconCheck size={16} className="mt-0.5 text-accent" />

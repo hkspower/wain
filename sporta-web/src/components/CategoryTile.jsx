@@ -167,8 +167,8 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
 
       {/* Bottom-END corner — the artwork keeps that corner free of critical
           detail by construction. */}
-      <span className="absolute bottom-5 end-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand-bright text-white shadow-md shadow-black/10 transition group-hover:scale-110 rtl:-scale-x-100 md:bottom-6 md:end-6">
-        <IconArrowUpRight size={18} />
+      <span className="absolute bottom-5 end-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand-bright text-ink shadow-md shadow-black/10 transition group-hover:scale-110 md:bottom-6 md:end-6">
+        <IconArrowUpRight size={20} bold />
       </span>
     </Link>
   )

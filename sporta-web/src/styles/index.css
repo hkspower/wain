@@ -1240,3 +1240,289 @@ body:has([data-ai-page]) .app-footer {
 [data-card-layout="large"] article .price-card { font-size: 1.125rem; line-height: 1.75rem; }
 [data-card-layout="large"] article .new-chip { font-size: .7rem; }
 /* ==== end APP FEEL 1220 */
+
+/* ==========================================================================
+   TOP BAR 1223 (owner, 2026-12-23: "improve topbar ux ui")
+
+   The classes are new on purpose (tb-*). The add-on stylesheets the page also loads (public/sporta-*.css) still carry
+   rules written for the old build's header (.topbar, nav.mx-auto .tap, .navbar-*), and a name they know would bring
+   their !important rules back onto this one.
+   Unlayered, like the rest of this file: the global :focus-visible ring is unlayered, and a ring placed in a layer
+   would never show.
+   ========================================================================== */
+
+/* ---- The announcement line: ONE line in a fixed 1.75rem box (the reasons are measured, see Navbar.jsx) ---- */
+.tb-ann {
+  position: relative;
+  display: block;
+  height: 1.75rem;
+  background: #ff7b17;   /* tone "brand": near-black on the logo orange, 6.7:1 */
+  color: #171a1e;
+  font-weight: 700;
+}
+.tb-ann__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* The line box is the whole bar, so the clip that makes the ellipsis cuts nothing above or below the letters
+     (Arabic carries marks on both sides of the baseline, and a 1.0 line box shaved them). */
+  line-height: 1.75rem;
+}
+.tb-ann__dot {
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.72;
+}
+/* tone "ink": white on a strip darker than the header, so it still reads as a strip; the dot is the logo orange */
+.tb-ann--ink {
+  background: #0b0d10;
+  color: #fff;
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.12);
+}
+.tb-ann--ink .tb-ann__dot {
+  background: #ff7b17;
+  opacity: 1;
+}
+/* tone "silver": near-black on light silver (15:1); the dot is the dark orange step, 4.4:1 on silver (the logo orange is 2.2:1 there) */
+.tb-ann--silver {
+  background: #e8eaed;
+  color: #171a1e;
+}
+.tb-ann--silver .tb-ann__dot {
+  background: #b34d00;
+  opacity: 1;
+}
+a.tb-ann:hover .tb-ann__text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The ring is drawn INSIDE the line, in the line's own ink. The shop's ring is orange and sits 2px outside its element:
+   on the orange line that was an orange ring, three of its four sides off the screen. */
+a.tb-ann:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  border-radius: 0;
+}
+/* A FINGER GETS 44px. The line is 28px; the 16px under it take the tap too. Twelve of them are the logo row's own empty
+   top padding. The last four reach the top of the row's 44px controls, which are drawn above this (they are positioned and
+   come later), so each of them keeps its whole box. */
+@media (pointer: coarse) {
+  a.tb-ann::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 1rem;
+  }
+}
+
+/* THE LINE SCROLLS AWAY, THE REST STAYS. With the line on, the header sticks 1.75rem ABOVE the top of the screen, so once
+   the page has moved by the line's height only the logo row and the menu are held: 128px instead of 158px of a laptop's
+   screen (which never hides its header), and 114px instead of 142px on a phone when the header comes back on the way up.
+   An installed app draws under the status bar and the header pads itself down by that inset; hiding the first 1.75rem
+   would then hide padding, not the line. `min()` keeps the header at 0 whenever the inset is not zero. */
+.app-header.has-bar {
+  top: min(0px, calc(var(--sa-top) * 9999 - 1.75rem));
+}
+/* What the header holds once the page has moved (the logo row and the menu, from 640px): a part of a page that sticks
+   under it (the bag's and the checkout's summary) stands this far down plus its own gap. They used to stand at a fixed
+   7rem, 40px under a 158px header: the summary's own heading was hidden behind it. */
+:root {
+  --tb-stuck: calc(7.5rem + 2px);
+}
+
+/* ---- The logo row ---- */
+.app-header :focus-visible {
+  outline: 2px solid #ff7b17;
+  outline-offset: 2px;
+}
+.tb-logo {
+  position: relative;   /* drawn above the announcement line's tap strip, like the tools */
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  border-radius: 0.5rem;
+}
+.tb-tool {
+  position: relative;
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: rgb(255 255 255 / 0.92);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.tb-tool:hover {
+  color: #ff7b17;
+}
+.tb-lang {
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+.tb-lang:hover {
+  border-color: #ff7b17;
+}
+@media (min-width: 640px) {
+  .tb-lang {
+    padding-inline: 0.75rem;
+  }
+}
+/* The bag's ICON stands on the page's edge, not its 44px box: the box reaches 10px into the gutter, as the clock's face
+   stands on the other edge. */
+.tb-bag {
+  margin-inline-end: -0.625rem;
+}
+.tb-badge {
+  position: absolute;
+  top: 0.125rem;
+  inset-inline-end: 0;
+  display: inline-flex;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: #ff7b17;
+  color: #171a1e;
+  /* a ring in the header's own colour, so the number reads off the icon's lines instead of merging with them */
+  box-shadow: 0 0 0 2px #171a1e;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+/* The product page's way back. */
+.tb-back {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border-radius: 0.5rem;
+}
+.tb-back:hover {
+  color: #ff7b17;
+}
+
+/* ---- The menu row ---- */
+.tb-tabs {
+  scrollbar-width: none;
+}
+.tb-tabs::-webkit-scrollbar {
+  display: none;
+}
+/* A tab is never narrower than a finger, however short its word ("Shop" at 13px is 31px of letters). */
+.tb-tab {
+  min-width: 2.75rem;
+}
+/* Inside the tab: the row clips what is outside it on a phone (it is a scroller), and an outer ring lost its top and bottom. */
+.tb-tab:focus-visible {
+  outline: 2px solid #ff7b17;
+  outline-offset: -4px;
+}
+/* The side that has more tabs fades out (only while the row really scrolls: under 360px, or at a large text setting). */
+.tb-tabs[data-more] {
+  -webkit-mask-image: var(--tb-fade);
+  mask-image: var(--tb-fade);
+}
+.tb-tabs[data-more='end'] {
+  --tb-fade: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.tb-tabs[data-more='start'] {
+  --tb-fade: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+.tb-tabs[data-more='startend'] {
+  --tb-fade: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+[dir='rtl'] .tb-tabs[data-more='end'] {
+  --tb-fade: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+[dir='rtl'] .tb-tabs[data-more='start'] {
+  --tb-fade: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+/* ==========================================================================
+   PROMOTIONS 1223 (owner, 2026-12-23: "improve promtion ux ui")
+   How a sale, a saving and free delivery read. Unlayered, like the rest of this file.
+   ========================================================================== */
+
+/* The cut as a tag: near-black on the logo orange (6.7:1), the pair the announcement line and every orange button use.
+   It stands beside a price and is never placed on a photograph. `isolate` keeps "-20%" in that order inside an Arabic line. */
+.sale-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0.1875rem 0.375rem;
+  border-radius: 0.375rem;
+  background: #ff7b17;
+  color: #171a1e;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+/* The old price: grey and struck. #a8b3c0 is 7.7:1 on the dark card, so the number can still be read. */
+.sale-was__price {
+  color: #a8b3c0;
+  text-decoration-thickness: 1px;
+}
+/* AN AMOUNT NEVER BREAKS between its sign, its currency and its digits ("-" / "KWD 5.000" on two lines at 320px).
+   A nowrap utility does not do it on a dd or a p: the site-wide `p, li, dd { text-wrap: pretty }` above is unlayered and
+   sets the wrap mode back, and an unlayered rule beats a utility whatever its specificity. This one is unlayered too. */
+.amount {
+  white-space: nowrap;
+}
+/* What the shopper saves, under a price or in a summary: the shop's one accent. */
+.sale-save {
+  color: #ff7b17;
+}
+
+/* Free delivery: the sentence, and a bar that fills with the bag. */
+.free-delivery__icon {
+  color: #ff7b17;
+}
+.free-delivery__track {
+  height: 0.375rem;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+}
+.free-delivery__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ff7b17;
+  transition: inline-size 0.4s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .free-delivery__fill {
+    transition: none;
+  }
+}
+
+/* A discount code that is on: the shop's accent as a quiet tint and edge (it was a mint-green box on a dark page). */
+.coupon-on {
+  border: 1px solid rgb(255 123 23 / 0.55);
+  background: rgb(255 123 23 / 0.1);
+}

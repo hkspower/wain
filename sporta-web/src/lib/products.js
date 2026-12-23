@@ -380,6 +380,9 @@ function fromApi(row) {
     price: Number(row.price),
     list_price: row.list_price === undefined ? undefined : Number(row.list_price),
     on_sale: !!row.on_sale,
+    // The moment a live sale ends (UTC, as the server stores it), when the API sends it. It does not yet: the public
+    // product list drops the sale window, so this is null and the product page says nothing about an end date.
+    sale_ends_at: row.on_sale && typeof row.sale_ends_at === 'string' ? row.sale_ends_at : null,
     // Added in the last 30 days (the API decides; see api.php).
     is_new: !!row.is_new,
     // The cut the owner set (api.php): null is automatic.

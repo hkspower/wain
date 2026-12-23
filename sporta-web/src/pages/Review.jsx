@@ -201,10 +201,10 @@ function Stars({ value, onChange, T }) {
           aria-label={T.starLabel.replace('{n}', n)}
           aria-pressed={value === n}
           className={`tap-target rounded-xl px-1 transition ${
-            n <= value ? 'text-brand-dark' : 'text-slate-300 hover:text-brand-dark/50 dark:text-slate-600'
+            n <= value ? 'text-accent' : 'text-slate-300 hover:text-brand-dark/50 dark:text-slate-600'
           }`}
         >
-          <IconStar size={36} filled={n <= value} />
+          <IconStar size={40} filled={n <= value} />
         </button>
       ))}
     </div>

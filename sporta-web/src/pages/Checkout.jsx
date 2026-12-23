@@ -12,6 +12,9 @@ import { startCheckout } from '../lib/checkout'
 import { usePageMeta } from '../lib/seo'
 import { GOVERNORATES, governorate, governorateOfArea, normalisePhone, toAsciiDigits } from '../lib/kuwait'
 import CheckoutSteps from '../components/CheckoutSteps'
+import FreeDelivery from '../components/FreeDelivery'
+import { IconCheck } from '../components/icons'
+import { useFreeOver, useLivePrices, bagSavings, freeDelivery } from '../lib/useBagQuote'
 import QuickCheckout from '../components/QuickCheckout'
 import AreaSelect from '../components/AreaSelect'
 import {
@@ -118,6 +121,12 @@ export default function Checkout() {
   // What the summary shows: the coupon answer when there is one, otherwise the
   // plain quote. Both come from the server.
   const money = applied ?? quote
+  // PROMOTIONS 1223. The bag's stored prices follow the shop's (so the lines add up to the server's subtotal), and the
+  // summary says what the bag itself says: every discount by name, a free delivery as "Free", how far the goods are
+  // from free delivery, and what the shopper saves.
+  const catalogue = useLivePrices()
+  const free = freeDelivery(money ?? null, useFreeOver())
+  const saved = bagSavings(items, catalogue, money)
   usePageMeta({ title: t.cart.checkout, path: '/checkout', robots: 'noindex, follow' })
 
   const [form, setForm] = useState(loadDelivery)
@@ -526,7 +535,7 @@ export default function Checkout() {
           </fieldset>
         </div>
 
-        <aside className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-[calc(var(--tb-stuck)+1rem)] lg:self-start">
           <div className="rounded-2xl border border-slate-100 bg-white p-4 md:p-5">
             <h2 className="flex items-baseline justify-between font-bold text-slate-800">
               {t.checkout.summary}
@@ -561,27 +570,40 @@ export default function Checkout() {
               state={codeState} setState={setCodeState}
             />
 
-            {applied?.applied?.length > 0 && (
-              <div className="mt-4 space-y-1.5 border-t border-slate-200 pt-4 text-sm">
-                <div className="flex justify-between text-slate-600">
-                  <span>{t.cart.subtotal}</span>
-                  <span className="tabular-nums">{formatKWD(applied.subtotal, lang)}</span>
+            {/* THE SUMS, all from the server's answer (`money`): the subtotal, each discount, delivery.
+                EVERY discount has a row, an automatic one too. They used to be read from the typed code's answer alone,
+                so an automatic rule ("5 KWD off over 40 KWD") took 5 KWD off the total with nothing on the page to say
+                why. A typed code is named by its code, in the page's language; an automatic rule by the owner's label.
+                DELIVERY ALWAYS HAS A ROW. A free delivery used to remove the row, the one moment it had something
+                good to say. */}
+            {money && (
+              <dl className="mt-4 space-y-1.5 border-t border-slate-200 pt-4 text-sm" data-checkout-sums>
+                <div className="flex justify-between gap-3 text-slate-600">
+                  <dt>{t.cart.subtotal}</dt>
+                  <dd className="amount tabular-nums">{formatKWD(money.subtotal, lang)}</dd>
                 </div>
-                {applied.applied.map((a, i) => (
-                  <div key={i} className="flex justify-between font-semibold text-emerald-700">
-                    <span>{a.label}</span>
-                    <span className="tabular-nums">−{formatKWD(a.amount, lang)}</span>
+                {(money.applied ?? []).map((a, i) => (
+                  <div key={i} className="sale-save flex justify-between gap-3 font-semibold" data-checkout-discount>
+                    <dt className="min-w-0 break-words">{a.code ? t.promo.code.replace('{code}', a.code) : a.label}</dt>
+                    <dd className="amount tabular-nums">{formatKWD(-a.amount, lang)}</dd>
                   </div>
                 ))}
-              </div>
+                <div className="flex justify-between gap-3 text-slate-600">
+                  <dt>{t.cart.delivery}</dt>
+                  <dd className="amount tabular-nums" data-checkout-delivery>
+                    {money.delivery > 0 ? formatKWD(money.delivery, lang) : <span className="sale-save font-semibold">{t.promo.free}</span>}
+                  </dd>
+                </div>
+                {saved > 0 && (
+                  <div className="sale-save flex justify-between gap-3 font-semibold" data-checkout-saved>
+                    <dt>{t.promo.save}</dt>
+                    <dd className="amount tabular-nums">{formatKWD(saved, lang)}</dd>
+                  </div>
+                )}
+              </dl>
             )}
-
-            {money?.delivery > 0 && (
-              <div className="mt-3 flex justify-between text-sm text-slate-600">
-                <span>{t.cart.delivery}</span>
-                <span className="tabular-nums">{formatKWD(money.delivery, lang)}</span>
-              </div>
-            )}
+            {/* Still short of free delivery: said here too, while a piece can still be added. Reached: the row above says "Free". */}
+            {free && !free.reached && <FreeDelivery free={free} className="mt-3" />}
 
             <div className="mt-4 flex justify-between border-t border-slate-200 pt-4 text-lg font-bold">
               <span>{t.cart.total}</span>
@@ -835,16 +857,19 @@ function Coupon({ items, lang, code, setCode, applied, setApplied, state, setSta
     }
   }
 
+  // THE CODE IS ON. One row in the shop's own colours: a tick, the code, "applied", and a Remove the size of a finger.
+  // (It was a mint-green box, the only light surface on a dark page, with a "Remove" 20px tall and, in Arabic, 22px wide.)
   if (applied?.code) {
     return (
-      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-3.5 py-2.5">
-        <p className="min-w-0 text-sm font-semibold text-emerald-800">
-          <code className="font-mono">{applied.code}</code> {t.checkout.couponApplied}
+      <div className="coupon-on mt-4 flex items-center justify-between gap-2 rounded-xl ps-3.5" data-coupon="applied">
+        <p role="status" className="flex min-w-0 items-center gap-2 py-2 text-sm font-semibold text-slate-800">
+          <IconCheck size={16} className="shrink-0 text-accent" />
+          <span className="min-w-0 break-words"><code className="font-mono">{applied.code}</code> {t.checkout.couponApplied}</span>
         </p>
         <button
           type="button"
           onClick={() => { setApplied(null); setCode(''); setState({ busy: false, error: '' }) }}
-          className="flex-none text-sm font-semibold text-emerald-700 underline underline-offset-2"
+          className="flex min-h-11 flex-none items-center px-3.5 text-sm font-semibold text-slate-800 underline underline-offset-2 hover:text-brand-bright"
         >
           {t.checkout.couponRemove}
         </button>
@@ -853,30 +878,39 @@ function Coupon({ items, lang, code, setCode, applied, setApplied, state, setSta
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4" data-coupon="box">
       {/* Not a <form>: this sits inside the checkout form, and a nested form is
           invalid HTML that browsers resolve by submitting the OUTER one — so
           pressing Enter on a coupon would have placed the order. */}
+      {/* A label a shopper can see: the placeholder was the only one, and it goes with the first letter typed. */}
+      <label htmlFor="f-coupon" className="mb-1.5 block text-sm font-semibold text-slate-800">{t.checkout.coupon}</label>
       <div className="flex gap-2">
+        {/* The same box as every other field on this page (input()): its edge is 4.8:1 where this one was 1.01:1, a box
+            with no visible outline. */}
         <input
+          id="f-coupon"
           value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          onChange={(e) => { setCode(e.target.value.toUpperCase()); if (state.error) setState({ busy: false, error: '' }) }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(e) } }}
-          placeholder={t.checkout.couponPlaceholder}
-          aria-label={t.checkout.coupon}
           autoComplete="off"
+          autoCapitalize="characters"
           spellCheck="false"
-          className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm uppercase outline-none focus:border-accent"
+          dir="ltr"
+          aria-invalid={!!state.error}
+          aria-describedby={state.error ? 'e-coupon' : undefined}
+          className={`${input(!!state.error)} min-w-0 flex-1 font-mono uppercase`}
         />
         <button
-          type="button" onClick={apply} disabled={state.busy || !code.trim()}
-          className="flex-none rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 disabled:opacity-40"
+          type="button" onClick={apply} disabled={state.busy || !code.trim()} aria-busy={state.busy}
+          className="flex min-h-11 flex-none items-center rounded-xl border border-slate-500 px-4 text-sm font-bold text-slate-800 hover:border-brand-bright hover:text-brand-bright disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-500"
         >
-          {state.busy ? '…' : t.checkout.applyCoupon}
+          {state.busy ? t.checkout.couponApplying : t.checkout.applyCoupon}
         </button>
       </div>
+      {/* Why a code was refused, in the shop's accent: the logo orange is 6.4:1 on this card, where the dark step used
+          here before was 3.1:1. */}
       {state.error && (
-        <p role="alert" className="mt-2 text-sm font-semibold text-rose-600">{state.error}</p>
+        <p id="e-coupon" role="alert" className="text-accent mt-2 text-sm font-semibold">{state.error}</p>
       )}
     </div>
   )

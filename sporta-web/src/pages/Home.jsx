@@ -140,7 +140,7 @@ export default function Home() {
             {[t.services.returns, t.services.delivery].map((s, i) => (
               <div key={i} className="flex items-center gap-4">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-bright text-ink">
-                  {i === 0 ? <IconReturn size={22} /> : <IconTruck size={22} />}
+                  {i === 0 ? <IconReturn size={24} bold /> : <IconTruck size={24} bold />}
                 </span>
                 <div>
                   <p className="font-bold">{s.t}</p>

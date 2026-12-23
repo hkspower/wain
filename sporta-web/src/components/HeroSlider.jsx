@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
-import { IconArrowRight, SportaMark } from './icons'
+import { IconArrowRight, SportaMark, IconBack, IconPause, IconPlay } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // The home hero: three slides — strength, cardio, and the multi-sport arena
@@ -237,7 +237,7 @@ export default function HeroSlider() {
         aria-label={T.prev}
         className="absolute start-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-brand-bright hover:text-ink md:flex md:start-5"
       >
-        <IconArrowRight size={18} className="rotate-180 rtl:rotate-0" />
+        <IconBack size={20} />
       </button>
       <button
         type="button"
@@ -245,7 +245,7 @@ export default function HeroSlider() {
         aria-label={T.next}
         className="absolute end-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-brand-bright hover:text-ink md:flex md:end-5"
       >
-        <IconArrowRight size={18} className="rtl:rotate-180" />
+        <IconArrowRight size={20} />
       </button>
       </>)}
 
@@ -289,13 +289,9 @@ export default function HeroSlider() {
             className="ms-2 flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition hover:bg-white/25"
           >
             {stopped ? (
-              <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">
-                <path d="M4 2.5v11l9-5.5z" />
-              </svg>
+              <IconPlay size={20} />
             ) : (
-              <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">
-                <path d="M4 2h3v12H4zM9 2h3v12H9z" />
-              </svg>
+              <IconPause size={20} />
             )}
           </button>
         )}
@@ -427,7 +423,7 @@ function Slide({ item, copy, size, active, first, label }) {
           </Title>
           <p className="mt-4 max-w-md text-lg font-semibold text-white/90 md:text-xl">{copy.sub}</p>
           <Link to="/shop" className="btn btn-light mt-8 inline-flex px-8 py-4 text-base font-black" tabIndex={active ? undefined : -1}>
-            {copy.cta} <IconArrowRight size={16} className="rtl:rotate-180" />
+            {copy.cta} <IconArrowRight size={16} />
           </Link>
         </div>
       </div>
@@ -737,7 +733,7 @@ function PhotoSlide({ slide, size, active, first, label, lang, t }) {
               tabIndex={active ? undefined : -1}
             >
               {cta || t.heroSlides.slides[0].cta}
-              <IconArrowRight size={16} className="rtl:rotate-180" />
+              <IconArrowRight size={16} />
             </Link>
           )}
         </div>

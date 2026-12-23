@@ -7,7 +7,7 @@ import { phpBase } from '../lib/backend'
 import { formatKWD } from '../lib/format'
 import { photoFit } from '../lib/productImage'
 import OrderSheet, { cleanLines } from './AssistantOrder'
-import { IconArrowRight, IconArrowUp, IconClose, IconGlobe, IconMic, IconRetry, IconStop, IconVolume, IconVolumeOff, IconWhatsApp } from './icons'
+import { IconArrowUp, IconClose, IconGlobe, IconMic, IconRetry, IconStop, IconVolume, IconVolumeOff, IconWhatsApp, IconBack } from './icons'
 import { MIN_UNITS, revealPlan, unitsOf } from '../lib/replyUnits'
 import { giveWay, hush, play, rest, setSounds, soundsOn, typeSounds, wake } from '../lib/aiSounds'
 
@@ -604,7 +604,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           {page && (
             <Link to="/" onClick={goBack} aria-label={T.back} title={T.back}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white hover:text-brand-bright">
-              <IconArrowRight size={22} className="rotate-180 rtl:rotate-0" />
+              <IconBack size={24} />
             </Link>
           )}
           <img src={MARK} alt="" width="192" height="192" className={`h-8 w-8 shrink-0 rounded-lg ${page ? '' : '-ms-1'}`} />

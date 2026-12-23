@@ -392,7 +392,7 @@ function Lightbox({ images, at, alt, go, total, onClose, t }) {
         aria-label={t.a11y.close}
         className="absolute end-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-2xl text-white backdrop-blur transition hover:bg-white/20"
       >
-        <IconClose size={22} />
+        <IconClose size={24} />
       </button>
 
       <img
