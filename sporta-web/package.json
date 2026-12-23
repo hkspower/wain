@@ -102,6 +102,7 @@
     "test:admin-rainbow": "node scripts/admin-rainbow-test.mjs",
     "test:sizes-weight": "node scripts/sizes-weight-test.mjs",
     "test:product-photos-release": "node scripts/product-photos-release-test.mjs",
+    "test:app-files": "node scripts/app-files-test.mjs",
     "test:product-desc": "node scripts/product-desc-test.mjs",
     "test:words-colours": "node scripts/words-colours-test.mjs",
     "test:checkout-a11y": "node scripts/checkout-a11y-test.mjs",

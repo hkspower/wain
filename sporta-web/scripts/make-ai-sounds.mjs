@@ -1,7 +1,10 @@
 // The phone app's sound files, from the website's own recipe (src/lib/aiSounds.js): four short mono WAVs, 16 bit, 44.1 kHz.
 //
-//   node scripts/make-ai-sounds.mjs            writes ../sporta-ai-app/assets/sounds/{sent,tick,answer,failed}.wav
-//   node scripts/make-ai-sounds.mjs --check    says whether the files are the recipe's (test:assistant-sounds runs it)
+//   node scripts/make-ai-sounds.mjs            writes ../sporta-app/assets/sounds/{sent,tick,answer,failed}.wav
+//   node scripts/make-ai-sounds.mjs --check    says whether the files are the recipe's (test:app-files runs it)
+//
+// The files are the Sporta app's (sporta-app). The small Sporta AI app plays the same ones, out of that package.
+// SPORTA_SOUNDS_DIR names another folder (the test checks a copy).
 //
 // The website calculates its sounds in the browser and ships no file; a phone app plays files. One recipe, so both sound alike.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -9,7 +12,7 @@ import { join } from 'node:path'
 import { renderSound, SOUND_NAMES } from '../src/lib/aiSounds.js'
 
 const RATE = 44100
-const DIR = new URL('../../sporta-ai-app/assets/sounds/', import.meta.url).pathname
+const DIR = process.env.SPORTA_SOUNDS_DIR || new URL('../../sporta-app/assets/sounds/', import.meta.url).pathname
 
 export function wav(samples, rate = RATE) {
   const b = Buffer.alloc(44 + samples.length * 2)

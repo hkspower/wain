@@ -4584,6 +4584,32 @@
         "public/sporta-features.js",
         "public/sporta-shadows.css"
       ]
+    },
+    {
+      "name": "app-files",
+      "needs": "none",
+      "parallelSafe": true,
+      "timeoutSec": 120,
+      "minOk": 79,
+      "parse": "auto",
+      "measuredSec": 1,
+      "quick": true,
+      "note": "New 2026-12-23 (the Sporta phone apps, ../sporta-app and ../sporta-ai-app): what the app shares with the website is current (icons, facts, sounds: generate-app-facts.mjs --check, make-ai-sounds.mjs --check); the two iPhone projects say what Apple needs and every file they copy into the app is on the disk; launcher icons without transparency; 21 checks break a rule on a copy. Node only.",
+      "triggers": [
+        "../sporta-app/**",
+        "../sporta-ai-app/**",
+        "scripts/generate-app-facts.mjs",
+        "scripts/make-ai-sounds.mjs",
+        "scripts/make-app-icons.mjs",
+        "src/lib/aiSounds.js",
+        "src/lib/kuwait.js",
+        "src/lib/ahed.js",
+        "src/lib/fabric.js",
+        "src/lib/options.js",
+        "src/components/SizeGuide.jsx",
+        "src/components/icons.jsx",
+        "../brand/iconset/**"
+      ]
     }
   ],
   "not_in_gate": [

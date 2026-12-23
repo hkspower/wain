@@ -2,13 +2,14 @@
 // What the phone app shares with the website, written once and read by both: the icons, the Kuwait areas, the size guide, the fits, the
 // materials and the AHED details. The website's own files are the source; the app gets a generated copy.
 //   node scripts/generate-app-facts.mjs            writes ../sporta-app/lib/src/icon_shapes.dart and ../sporta-app/assets/facts.json
-//   node scripts/generate-app-facts.mjs --check    exits 1 when the committed files are not what the sources say today
+//   node scripts/generate-app-facts.mjs --check    exits 1 when the committed files are not what the sources say today (test:app-files runs it)
+// SPORTA_APP_DIR names another app folder (the test checks a copy).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const WEB = join(dirname(fileURLToPath(import.meta.url)), '..'), ROOT = join(WEB, '..'), APP = join(ROOT, 'sporta-app')
+const WEB = join(dirname(fileURLToPath(import.meta.url)), '..'), ROOT = join(WEB, '..'), APP = process.env.SPORTA_APP_DIR || join(ROOT, 'sporta-app')
 const read = (p) => readFileSync(join(WEB, p), 'utf8')
 
 // ---------------------------------------------------------------- icons: every shape as one SVG path on the 24 grid
