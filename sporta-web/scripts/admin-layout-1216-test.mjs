@@ -322,21 +322,56 @@ const catalogueSays = (w) => ({
     && w.switches.length > 0 && w.switches.every((s) => s === 'Shown' || s === 'Hidden') && w.elsewhere.length === 0,
   shown: w.heading.includes('Shown on the shop') && w.switches.some((s) => s === 'Shown' || s === 'Hidden'),
 })
-{
-  const { ctx, page } = await openAdmin({ width: 1280, theme: 'light' })
-  await openScreen(page, 'Catalogue')
-  await page.locator('.admin-content tr[data-slug]').first().waitFor({ timeout: 15000 }).catch(() => {})
+const sql = async (q) => (await run('mariadb', ['sporta', '-N', '-B', '-e', q])).stdout.trim()
+// What the one "On sale" on the screen counts, against MySQL's own count of products with a sale price. At least one
+// product must HAVE a sale price: "none in MySQL, and the tab says 0" is passed by a tab that counts nothing.
+const saleTabReads = async (page) => {
   const words = await page.evaluate(CATALOGUE_WORDS)
-  const says = catalogueSays(words)
-  is(says.listed, 'the Catalogue no longer says "on sale" about a product being listed',
-    `${words.heading.join(' | ')}; switches say ${words.switches.join(' / ')} on ${words.rows} rows; "on sale" elsewhere: ${words.elsewhere.join(' | ') || 'nowhere'}`)
-  is(says.shown, 'it says "shown" instead')
-  const [withSalePrice, listed] = (await run('mariadb', ['sporta', '-N', '-B', '-e',
-    'select (select count(*) from products where sale_price is not null and sale_price > 0), (select count(*) from products where active = 1)'])).stdout.trim().split('\t').map(Number)
-  is(words.saleTab !== null && words.saleTab.label === 'On sale' && words.saleTab.n === withSalePrice && words.shownTab === listed && withSalePrice !== listed,
-    'and its one "On sale" counts the products with a sale price, not the listed ones',
-    `tab ${JSON.stringify(words.saleTab)}, MySQL: ${withSalePrice} with a sale price, ${listed} listed (the Shown tab says ${words.shownTab})`)
-  await ctx.close()
+  const [withSalePrice, listed] = (await sql('select (select count(*) from products where sale_price is not null and sale_price > 0), (select count(*) from products where active = 1)')).split('\t').map(Number)
+  return {
+    words, withSalePrice, listed,
+    agrees: words.saleTab !== null && words.saleTab.label === 'On sale' && withSalePrice >= 1 && words.saleTab.n === withSalePrice
+      && words.shownTab === listed && withSalePrice !== listed,
+    said: `tab ${JSON.stringify(words.saleTab)}, MySQL: ${withSalePrice} with a sale price, ${listed} listed (the Shown tab says ${words.shownTab})`,
+  }
+}
+// The rig's seed has no product on sale (the first run of this check compared 0 with 0). Three listed products are
+// given a sale price for this section and lose it again in the `finally`, whatever happens in between.
+const onSaleForNow = (await sql('select id from products where active = 1 and sale_price is null order by id limit 3')).split('\n').filter(Boolean).map(Number)
+try {
+  if (onSaleForNow.length) await sql(`update products set sale_price = round(price * 0.8, 3) where id in (${onSaleForNow.join(',')})`)
+  {
+    const { ctx, page } = await openAdmin({ width: 1280, theme: 'light' })
+    await openScreen(page, 'Catalogue')
+    await page.locator('.admin-content tr[data-slug]').first().waitFor({ timeout: 15000 }).catch(() => {})
+    const words = await page.evaluate(CATALOGUE_WORDS)
+    const says = catalogueSays(words)
+    is(says.listed, 'the Catalogue no longer says "on sale" about a product being listed',
+      `${words.heading.join(' | ')}; switches say ${words.switches.join(' / ')} on ${words.rows} rows; "on sale" elsewhere: ${words.elsewhere.join(' | ') || 'nowhere'}`)
+    is(says.shown, 'it says "shown" instead')
+    const tab = await saleTabReads(page)
+    is(tab.agrees, 'and its one "On sale" counts the products with a sale price, not the listed ones', tab.said)
+    await ctx.close()
+  }
+  // MUTANT: the screen is answered by a stand-in that says no product has a sale price, while MySQL still has three.
+  // The tab then reads 0, and the check above has to say so (it compares the screen with the database, not with itself).
+  {
+    const { ctx, page } = await openAdmin({ width: 1280, theme: 'light' })
+    await page.route('**/admin.php?r=products_all*', async (route) => {
+      const res = await route.fetch()
+      const rows = await res.json() // the route answers with the list itself (the first form of this mutant looked for
+      for (const row of Array.isArray(rows) ? rows : []) row.sale_price = null // a `data` key, changed nothing, and FAILED)
+      await route.fulfill({ response: res, json: rows })
+    })
+    await openScreen(page, 'Catalogue')
+    await page.locator('.admin-content tr[data-slug]').first().waitFor({ timeout: 15000 }).catch(() => {})
+    const tab = await saleTabReads(page)
+    const red = !tab.agrees && tab.words.saleTab?.n === 0 && tab.withSalePrice >= 1
+    is(red, 'MUTANT the screen is told that no product has a sale price: the check notices', red ? tab.said : `the suite would NOT notice this change (${tab.said})`)
+    await ctx.close()
+  }
+} finally {
+  if (onSaleForNow.length) await sql(`update products set sale_price = null where id in (${onSaleForNow.join(',')})`)
 }
 
 // ------------------------------------------------- 7. a search that finds nothing says so
