@@ -2420,7 +2420,10 @@ Read-only, 06:22 UTC: every live file fingerprinted and matched against every co
 - **The live root `.htaccess` (44,386 B) is AHEAD of the repo's (36,632 B)**: old-address redirects, `/card`, `/size-guide`, category pages. Never ship the repo's before it carries them (the SEO lane ports them).
 - To test a release against the server's real code: `RACE_TREE=<a dropin folder with the live files>` makes `scripts/lib/race-rig.mjs` run any suite on it.
 
-## Session record (2026-12-23: top bar, promotions and icons on the shop) — built, NOT deployed
+## Session record (2026-12-23: top bar, promotions and icons on the shop) — DEPLOYED 2026-12-23 07:02 UTC
+
+- **DEPLOYED (owner: "deploy"): `deploy-20261223T070204Z-d165083`, DEPLOY_OK** (undo `compose --rollback deploy-20261223T070204Z-d165083`; `--only index.html,assets,sw.js,sporta-footer-call.js,backends-icon.svg,backends-apple-touch-icon.png`; plan first; 5 replaced, 48 added, no shrink, health identical, products 32; live entry `index-SRpX0okQ.js`). **The live storefront is commit `d165083d`'s build**: this round, the back office (ADMIN UX 1223, quick order) and the Sporta AI page (typing, sounds, full screen). No API file: the AI answers are still the old engine's. The Instagram screen is hidden from the menu in that build only (revert `2772ca34b` on the branch before the API release).
+- It went out on the owner's second "deploy", BEFORE the five-lens review had reported (it kept running). Checked first on the live server's code: page check 441 / 0, real cash orders 338 + 180 checks (the four failures were the test shop's stock), the old-to-new upgrade with an open tab and an old bag.
 
 - Owner: "improve topbar ux ui", "improve promtion ux ui", "improve ux ui all icons", "improve sporta icons". React storefront only; no API change, no migration.
 - **Top bar:** the announcement is one 28 px line (colour, dot, place and link from the back office; too long = an ellipsis), the logo is on the centre line, language / bag / menu tabs are 44 px, the bag button says how many pieces, a product page has a slim bar (Back and the bag). `Navbar.jsx` keeps `ref={headerRef}` on BOTH headers: without it the product bar slides in late.
