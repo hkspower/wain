@@ -174,7 +174,7 @@ const ASSISTANT_KNOW_NEEDS = [
     'travel' => [['travel', 'travelling', 'traveling', 'a flight', 'for flight', 'long flight', 'on the plane', 'airport', 'a trip', 'سفر', 'للسفر', 'السفر', 'مسافر', 'مسافره', 'الطياره', 'للرحله'],
         ['legging', 'sweat', 'jacket', 'pant', 'tshirt', 'top'], ['soft', 'stretch'],
         ['For travelling, soft pieces that are easy to sit in for hours', 'للسفر، قطع ناعمة مريحة للجلسة الطويلة']],
-    'home' => [['for home', 'at home', 'for the house', 'around the house', 'lounge', 'loungewear', 'lounging', 'casual', 'everyday', 'every day wear', 'day to day', 'daily wear', 'comfortable', 'comfy', 'comfiest', 'relaxing', 'للبيت', 'بالبيت', 'حق البيت', 'كاجوال', 'كجوال', '^يومي$', '^يوميه$', 'كل يوم', 'مريح', 'مريحه', 'لبس عادي'],
+    'home' => [['for home', 'at home', 'for the house', 'around the house', 'lounge', 'loungewear', 'lounging', 'casual', 'everyday', 'every day wear', 'for every day', 'day to day', 'daily wear', 'comfortable', 'comfy', 'comfiest', 'relaxing', 'للبيت', 'بالبيت', 'حق البيت', 'كاجوال', 'كجوال', '^يومي$', '^يوميه$', 'كل يوم', 'مريح', 'مريحه', 'لبس عادي'],
         ['sweat', 'legging', 'jacket', 'pant', 'tshirt', 'short', 'top'], ['soft', 'light'],
         ['For home and every day, soft and easy pieces', 'للبيت ولكل يوم، قطع ناعمة ومريحة']],
     'gym' => [['gym', 'the gym', 'workout*', 'work out', 'working out', 'training', 'to train', 'exercise', 'fitness', 'weight lifting', 'weightlifting', 'lifting weights', 'crossfit', 'cross fit', 'hiit', 'zumba', 'boxing', 'cardio', 'aerobics', 'جيم', 'الجيم', '^نادي$', '^النادي$', '^للنادي$', '^بالنادي$', 'تمرين', 'التمرين', 'تمارين', '^حديد$', '^الحديد$', 'كروس فت', 'كروسفت', 'كروس فيت', 'زومبا', 'بوكسينج', 'ملاكمه', 'كارديو', 'لياقه', 'اتمرن', 'نتمرن'],
@@ -893,6 +893,19 @@ function assistant_know_read(PDO $db, array $cfg, string $message, string $inten
     if ($gift && !$q['type'] && !$q['unstocked']) return assistant_know_gift($db, $cfg, $cat, $q, $need, $ar, $skip, $again, $say, $L, $moreLine, $endLine);
     if ($need !== null && !$q['type'] && !$q['unstocked']) return assistant_know_need_answer($db, $cat, $need, $q, $ar, $skip, $again, $say, $L, $moreLine, $endLine);
     if ($need === 'swim') return assistant_know_need_answer($db, $cat, 'swim', $q, $ar, $skip, $again, $say, $L, $moreLine, $endLine);
+    // "Leggings for the gym": the leggings, and what their pages say that suits it. Nothing on a page that suits it: the search has them.
+    if ($need !== null && !$q['unstocked'] && !$lines) {
+        [, $suits, $prefer, $text] = ASSISTANT_KNOW_NEEDS[$need];
+        $kinds = array_values(array_intersect(array_keys(array_intersect_key(ASSISTANT_KNOW_KINDS, $q['type'])), $suits));
+        $rows = $kinds ? assistant_know_pick($cat, $kinds, $prefer, ['type' => []] + $q, $need === 'sweat') : [];
+        $why = assistant_know_why(array_slice($rows, 0, ASSISTANT_KNOW_CARDS), $prefer, $ar);
+        if ($why !== '') {
+            $data = assistant_know_cards($db, $rows, $ar, $skip);
+            if ($skip > 0) return $say($data ? $moreLine : $endLine, $data);
+            return $say($text[$ar ? 1 : 0] . '.' . $why, $data);
+        }
+        assistant_know_last(null, true);
+    }
     return null;
 }
 

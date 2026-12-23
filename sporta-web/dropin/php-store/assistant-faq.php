@@ -2832,8 +2832,8 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                         'Sporta is a licensed Kuwaiti shop: it is operated by ' . ASSISTANT_FAQ_OPERATOR_EN . ', commercial licence ' . ASSISTANT_FAQ_LICENCE . '. I do not have other company details here; you can reach us on WhatsApp ' . $ph . ' or by e-mail at ' . $email . '.');
             break;
         case 'bot':
-            $reply = $L('أنا سبورتا AI، المساعد الآلي للمتجر، مو شخص. أقدر أتحقق من طلبك برقمه، وأشرح لك التوصيل والإرجاع والدفع والمقاسات، وأعرض لك المنتجات. وإذا تبي تكلم أحد من الفريق، راسلنا واتساب أو اتصل على ' . $ph . '.',
-                        'I am Sporta AI, the shop\'s automated assistant, not a person. I can check an order by its number, explain delivery, returns, payment and sizes, and show you products. To talk to someone on the team, WhatsApp or call ' . $ph . '.');
+            $reply = $L('أنا سبورتا AI، المساعد الآلي للمتجر، مو شخص. أقدر ألقى لك شي للجيم أو للحر أو هدية، وأخبرك عن الماركات والخامات، وأتحقق من طلبك برقمه، وأشرح لك التوصيل والإرجاع والدفع والمقاسات. وإذا تبي تكلم أحد من الفريق، راسلنا واتساب أو اتصل على ' . $ph . '.',
+                        'I am Sporta AI, the shop\'s automated assistant, not a person. I can find pieces for the gym, the heat or a gift, tell you about brands and materials, check an order by its number, and explain delivery, returns, payment and sizes. To talk to someone on the team, WhatsApp or call ' . $ph . '.');
             break;
         case 'social': {
             $names = ['instagram' => ['إنستقرام', 'Instagram'], 'tiktok' => ['تيك توك', 'TikTok'], 'snapchat' => ['سناب شات', 'Snapchat'], 'x' => ['إكس', 'X']];

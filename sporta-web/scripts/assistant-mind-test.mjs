@@ -17,13 +17,11 @@
 //   6. The note the browser hands back is cleaned, and every question offered as a next one has an answer.
 //   7. MUTANTS: the files are broken on purpose, in a copy; each must turn a check red.
 import { execFile } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ar, ask, runMutants, STORE } from './lib/assistant-asker.mjs'
 import { AHED_COLLECTIONS, AHED_PRODUCTS } from '../src/lib/ahed.js'
 
-const ROOT = new URL('..', import.meta.url).pathname
-const STORE = join(ROOT, 'dropin/php-store')
 const QUIET = process.argv.includes('--quiet')
 
 let ok = 0
@@ -32,54 +30,6 @@ const is = (cond, name, detail = '') => {
   if (cond) { ok++; if (!QUIET) console.log(`ok   ${name}`) } else { fails++; console.log(`FAIL ${name}${detail ? `  — ${String(detail).replace(/\n/g, ' / ').slice(0, 420)}` : ''}`) }
 }
 const head = (t) => { if (!QUIET) console.log(`\n== ${t}`) }
-
-// ------------------------------------------------------------------ the shop, and how it is asked
-// The shop is a TEMPORARY copy of the products table with the same name: it hides the real one for that connection only, so nothing
-// is locked (rows changed in a transaction made the suite's own processes wait for each other) and nothing can be left behind.
-const LIVE = [
-  'create temporary table shop as select * from products',
-  "update shop set brand_slug='ahed' where slug regexp '^(cloudsoft|define|sculpt)-'",
-  "update shop set brand_slug='eyesportwear' where slug in ('cagliari-calcio-sweatshirt-navy','sgomma-t-shirt-navy','tekno-shorts-black')",
-  "update shop set brand_slug='vanquish' where slug='vanquish-tank-navy'",
-  "update shop set brand_slug='nba' where slug='denver-nuggets-cap-navy'",
-  'update shop set active=0 where brand_slug is null',
-  'update shop set fabric=null',
-  'create temporary table products as select * from shop',
-]
-const DRIVER = `
-$in = json_decode(stream_get_contents(STDIN), true);
-require $in['dir'] . '/store.php'; require $in['dir'] . '/assistant.php';
-$db = store_db();
-$db->beginTransaction();
-try {
-  foreach ($in['sql'] as $q) $db->exec($q);
-  $cfg = assistant_effective_config($db, array_merge(store_config(), ['n8n_webhook' => '', 'n8n_secret' => '', 'ai_key' => '', 'ai_url' => '', 'tts_key' => '', 'tts_voice_id' => '']));
-  $out = [];
-  foreach ($in['talks'] as [$lang, $msgs, $about]) {
-    $rows = [];
-    foreach ($msgs as $m) {
-      assistant_know_last(null, true);
-      $a = assistant_answer($db, $cfg, $m, $lang, $about);
-      $about = json_decode(json_encode($a['about'] ?? null), true);
-      $rows[] = ['q' => $m, 'lang' => $lang, 'intent' => $a['intent'], 'kind' => assistant_know_last(), 'reply' => $a['reply'], 'items' => $a['data']['items'] ?? [], 'more' => $a['data']['more'] ?? 0,
-                 'about' => $a['about'] ?? null, 'next' => $a['next'] ?? null, 'canned' => array_values(array_filter(['no_idea', 'greeting', 'contact'], fn ($k) => $a['reply'] === assistant_canned($cfg, $k, $lang === 'ar')))];
-    }
-    $out[] = $rows;
-  }
-  $rows = array_map(fn ($p) => ['slug' => $p['slug'], 'fils' => $p['_fils'], 'brand' => $p['brand_slug'], 'cat' => $p['category'], 'kind' => assistant_know_kind($p), 'colour' => array_keys($p['_colour']), 'sizes' => $p['_sizes'],
-                                'base' => assistant_faq_base_name($p, false), 'line' => assistant_know_piece($p)['line'], 'tone' => assistant_faq_colour_name($p, false)], assistant_catalogue($db)['rows']);
-} finally { $db->rollBack(); }
-echo json_encode(['answers' => $out, 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-`
-const ar = (s) => /[؀-ۿ]/.test(s)
-/** talks: each a string, or [messages…] of one conversation, or { say: [...], about } */
-const ask = (talks, { dir = STORE, sql = [] } = {}) => new Promise((res, rej) => {
-  const list = talks.map((x) => (typeof x === 'string' ? [ar(x) ? 'ar' : 'en', [x], null] : Array.isArray(x) ? [ar(x[0]) ? 'ar' : 'en', x, null] : [ar(x.say[0]) ? 'ar' : 'en', x.say, x.about ?? null]))
-  const c = execFile('php', ['-d', 'memory_limit=512M', '-r', DRIVER], { maxBuffer: 64 << 20 }, (e, stdout, stderr) => {
-    try { res(JSON.parse(stdout)) } catch { rej(new Error(`php: ${(stderr || stdout || String(e)).slice(0, 400)}`)) }
-  })
-  c.stdin.end(JSON.stringify({ dir, sql: [...LIVE, ...sql], talks: list }))
-})
 
 // ------------------------------------------------------------------ the questions
 //
@@ -385,34 +335,7 @@ head('the files broken on purpose: each mutant turns a check red')
       return [['a card number in the note is masked', !JSON.stringify(answers).includes('4111 1111 1111 1111')]]
     }],
   ]
-  const tmp = mkdtempSync(join(tmpdir(), 'sporta-mind-mutant-'))
-  try {
-    // Three at a time: each is two PHP processes, and the machine has four cores.
-    const queue = MUTANTS.map((m, n) => [n, ...m])
-    const results = []
-    await Promise.all([0, 1, 2].map(async () => {
-      for (;;) {
-        const job = queue.shift()
-        if (!job) return
-        const [n, name, file, mutate, only] = job
-        const dir = join(tmp, String(n))
-        cpSync(STORE, dir, { recursive: true, dereference: true, filter: (p) => !/\/(node_modules|\.git)(\/|$)/.test(p) })
-        const src = readFileSync(join(dir, file), 'utf8')
-        const bad = mutate(src)
-        if (bad === src) { results[n] = [name, false, 'the source line was not found']; continue }
-        writeFileSync(join(dir, file), bad)
-        try {
-          const red = (only ? await only(dir) : (await checks(dir)).out).filter(([, pass]) => !pass)
-          results[n] = [`${name}: ${red.length} check(s) fail`, red.length > 0, '']
-        } catch (e) {
-          results[n] = [name, false, `it only made PHP fall over: ${e.message}`]        // proves nothing about the checks
-        }
-      }
-    }))
-    for (const [name, pass, detail] of results) is(pass, `MUTANT ${name}`, detail)
-  } finally {
-    rmSync(tmp, { recursive: true, force: true })
-  }
+  await runMutants(MUTANTS, async (dir) => (await checks(dir)).out, is)
 }
 
 console.log(`\n${ok} ok, ${fails} FAIL`)

@@ -87,6 +87,8 @@ const canned = (key, ar, cfg = WIN14) => php(`require ${JSON.stringify(AP)}; $in
 // How many fixed sentences the warmer buys per language. Read from the PHP,
 // asserted against the number written here, so adding a line is a decision
 // this file notices (and the warmer's "N of 2N warm" moves with it).
+// A greeting is returned before the answer («وعليكم السلام ورحمة الله وبركاته. …», assistant-manners.php): what is left is the answer.
+const greetless = (r) => String(r).replace(/^(?:وعليكم السلام ورحمة الله وبركاته\.|صباح النور\.|مساء النور\.|Wa alaikum assalam\.|Good (?:morning|evening|afternoon)\.) /, '')
 const CANNED = 55 // one per assistant_canned_keys() entry, per language (need_item added: a colour asked with no item; invoice: where to open one; stage_refunded and stage_voided: the two payment states refunds.mysql.sql made real; found_more, found_apart and no_more: the three sentences of "show me more")
 const routes = (msgs) => php(`require ${JSON.stringify(AP)};
   echo json_encode(array_map('assistant_route', json_decode($argv[1], true)), JSON_UNESCAPED_UNICODE);`, msgs)
@@ -1128,7 +1130,7 @@ head('a greeting with a question gets the question answered')
              ['هلا، عندكم نايكي؟', 'ar', /^لا، هذي الماركة مو موجودة عندنا/], ['hi do you have anything for my wife', 'en', /found/],
              ['السلام عليكم، عندكم شي للبنات؟', 'ar', /^لقيت لك/]]
   const YA = await answersIn([], Y.map(([q, l]) => [q, l]))
-  Y.forEach(([q, , re], i) => is(YA[i].intent === 'search' && re.test(YA[i].reply), `"${q}" -> search, answered`, `${YA[i].intent} ${YA[i].reply.slice(0, 30)}`))
+  Y.forEach(([q, , re], i) => is(YA[i].intent === 'search' && re.test(greetless(YA[i].reply)), `"${q}" -> search, answered`, `${YA[i].intent} ${YA[i].reply.slice(0, 30)}`))
   is((YA[5].data?.items ?? []).every((p) => p.category !== 'men') && (YA[6].data?.items ?? []).every((p) => p.category !== 'men'),
      'and "for my wife" / «للبنات» are the women\'s shelf', slugs(YA[6]).join(','))
   // While a hello made only of courtesies stays a hello.
@@ -1231,13 +1233,13 @@ head('round three: a hello is a hello unless it asks for something')
              ['السلام عليكم موجودين؟', 'ar'], ['مسا الخير', 'ar'], ['حياكم الله', 'ar'], ['salamu alaikum', 'en'],
              ['hi, I have an inquiry', 'en'], ['hey, is anyone available', 'en'], ['hellooo', 'en'], ['I have a question', 'en']]
   const HA = await answersIn([], H)
-  H.forEach(([q], i) => is(HA[i].intent === 'greeting' && !HA[i].data && /^(?:بخير الحمد لله، تسلم\. |I am well, thank you\. )?(Welcome|أهلًا)/.test(HA[i].reply), `"${q}" is the welcome`, `${HA[i].intent} ${HA[i].reply.slice(0, 30)}`))
+  H.forEach(([q], i) => is(HA[i].intent === 'greeting' && !HA[i].data && /^(?:بخير الحمد لله، تسلم\. |I am well, thank you\. )?(Welcome|أهلًا)/.test(greetless(HA[i].reply)), `"${q}" is the welcome`, `${HA[i].intent} ${HA[i].reply.slice(0, 30)}`))
   // ...while one that names something is still searched, exactly as without the hello.
   const S = [['مرحبا، عندكم احذية؟', 'ar', /^للأسف ما عندنا/], ['هلا، عندكم نايكي؟', 'ar', /^لا، هذي الماركة مو موجودة عندنا/],
              ['hi, do you have leggings?', 'en', /^Here is what I found/], ['السلام عليكم، عندكم شي للبنات؟', 'ar', /^لقيت لك/],
              ['hello, anything under 5 kd?', 'en', /^Here is what I found/], ['هلا، عندكم ملابس رياضية؟', 'ar', /مختارات/]]
   const SA = await answersIn([], S.map(([q, l]) => [q, l]))
-  S.forEach(([q, , re], i) => is(SA[i].intent === 'search' && re.test(SA[i].reply), `"${q}" is searched`, `${SA[i].intent} ${SA[i].reply.slice(0, 30)}`))
+  S.forEach(([q, , re], i) => is(SA[i].intent === 'search' && re.test(greetless(SA[i].reply)), `"${q}" is searched`, `${SA[i].intent} ${SA[i].reply.slice(0, 30)}`))
 }
 
 head('round three: how paying works is not a payment problem')
@@ -2131,12 +2133,12 @@ head('the answer keeps the shape the live widget reads')
   const CARD = [...ITEM, 'brand', 'desc', 'fabric', 'image', 'list_price_kwd', 'sizes', 'url']
   const s = await ask('do you have white t-shirts')
   is(['data', 'intent', 'reply', 'source'].every((k) => k in (s.body ?? {})) &&
-     // `about` (what this answer was about, handed back with the next question) and `next` (questions to offer) came on 2026-12-22;
-     // a widget that does not read them shows the answer as before.
-     Object.keys(s.body ?? {}).every((k) => ['data', 'intent', 'reply', 'source', 'speak', 'about', 'next'].includes(k)),
-     'the same top-level fields, and only the two known new ones', Object.keys(s.body ?? {}).join(','))
-  is(Object.keys(s.body?.about ?? {}).sort().join(',') === 'i,l,n,p,t' && Array.isArray(s.body?.next) && s.body.next.length <= 3 && s.body.next.every((q) => typeof q === 'string' && q.length <= 60),
-     'the note is five small values and the next questions are at most three short sentences', JSON.stringify([s.body?.about, s.body?.next]))
+     // `about` (what this answer was about, handed back with the next question), `next` (questions to offer) and `lang` (the
+     // language of the answer) came on 2026-12-22; a widget that does not read them shows the answer as before.
+     Object.keys(s.body ?? {}).every((k) => ['data', 'intent', 'reply', 'source', 'speak', 'about', 'next', 'lang'].includes(k)),
+     'the same top-level fields, and only the three known new ones', Object.keys(s.body ?? {}).join(','))
+  is(Object.keys(s.body?.about ?? {}).sort().join(',') === 'g,i,l,m,n,p,t,v,w' && Array.isArray(s.body?.next) && s.body.next.length <= 4 && s.body.next.every((q) => typeof q === 'string' && q.length <= 60),
+     'the note is nine small values and the next questions are at most four short sentences', JSON.stringify([s.body?.about, s.body?.next]))
   is(s.body?.data?.kind === 'products' && s.body.data.items.every((p) => ITEM.every((k) => k in p) && Object.keys(p).every((k) => CARD.includes(k))),
      'and each product card has the fields it had, and only the shop\'s own card fields besides', Object.keys(s.body?.data?.items?.[0] ?? {}).sort().join())
   is(s.body.data.items.every((p) => typeof p.price === 'string' && typeof p.price_kwd === 'number' && typeof p.sale === 'boolean'),

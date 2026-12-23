@@ -26,7 +26,8 @@ const ASSISTANT_MIND_ITEMS = 160;    // characters of the note about what was se
 
 /**
  * The note a browser sent back, cleaned. ['i' => words searched, 'n' => pieces shown so far, 'p' => pieces on the last page of them,
- * 't' => subject, 'l' => which was last].
+ * 't' => subject, 'l' => which was last, and for assistant-manners.php 'm' => questions missed in a row, 'g' => 1 a welcome is on
+ * the screen, 2 an answer was given, 'v' => the language of the talk when it is not the page's, 'w' => what the last answer asked back].
  */
 function assistant_mind_about(mixed $v): array
 {
@@ -43,6 +44,10 @@ function assistant_mind_about(mixed $v): array
         'p' => $i !== '' && is_int($v['p'] ?? null) ? max(0, min(4, $v['p'])) : 0,
         't' => $t,
         'l' => ($v['l'] ?? '') === 't' && $t !== '' ? 't' : ($i !== '' ? 'i' : ($t !== '' ? 't' : '')),
+        'm' => is_int($v['m'] ?? null) ? max(0, min(9, $v['m'])) : 0,
+        'g' => is_int($v['g'] ?? null) ? max(0, min(2, $v['g'])) : 0,
+        'v' => in_array($v['v'] ?? null, ['ar', 'en'], true) ? $v['v'] : '',
+        'w' => in_array($v['w'] ?? null, ['take', 'who', 'which'], true) ? $v['w'] : '',
     ];
 }
 
@@ -191,6 +196,15 @@ function assistant_mind_follow(string $message, array $about): ?array
         return ['text' => $read, 'skip' => 0, 'note' => $read, 'ask' => null];
     }
     if ($q['type'] || $q['unstocked']) return null;            // a thing of its own
+    // "For women", then "something for the gym": both; and leggings stay leggings when the shopper was asked what they are for.
+    // (The other way round is a section added to the last search, below.)
+    if ($about['i'] !== '' && !$q['gender'] && function_exists('assistant_know_need') && assistant_know_need($t) !== null) {
+        $had = assistant_query($about['i']);
+        if ((($had['gender'] && !$had['type']) || $about['w'] === 'which') && assistant_know_need(assistant_normalise($about['i'])) === null) {
+            $read = $about['i'] . ' ' . $message;
+            return ['text' => $read, 'skip' => 0, 'note' => $read, 'ask' => null];
+        }
+    }
 
     $price = in_array($topic, ['price_which', 'price_ask'], true)
         || (in_array($intent, ['search', 'info'], true) && $topic === null && assistant_has($t, ['how much', 'price', 'cost', 'costs', 'بكم', '^كم سعر', 'سعره', 'سعرها', 'سعرهم', 'السعر', 'اسعارها', 'اسعارهم']));

@@ -2394,8 +2394,18 @@ gym wear for women
 workout clothes
 recommend something for gym
 something for the gym for men
+fitness leggings
+ابي ليقنز للجيم
+ليقنز للنادي
+ابي ليقنز حق الجيم
 ابي شي يناسب الجيم للبنات
 what do you suggest for the gym
+# need:run
+leggings for running
+jacket for running
+do you have leggings for running in the evening
+# need:home
+comfy leggings
 # need:swim
 swimsuit
 swimwear for women
@@ -2414,11 +2424,32 @@ top and leggings set
 sculpt shorts
 cloudsoft shorts
 `
+// ANSWERED BETTER SINCE 2026-12-22 (assistant-manners.php): they used to be "I could not find anything" and count as right, because
+// nothing better was known to say. `# <kind>` is what assistant_manners_last() must say; the old answer is still accepted.
+const MANNERS = `
+# no
+لا
+# explain
+ما فهمت عليك
+# guide
+ابي شي حلو
+what should I buy
+# lost
+asdfgh
+?
+...
+# attention
+السلام عليكم عندي سؤال لو سمحت
+`
 const KNOWN = new Map()
 {
   let kind = ''
   for (const line of KNOW.split('\n').map((x) => x.trim()).filter(Boolean)) {
     if (line.startsWith('# ')) kind = `know:${line.slice(2)}`
+    else KNOWN.set(line, kind)
+  }
+  for (const line of MANNERS.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    if (line.startsWith('# ')) kind = `manner:${line.slice(2)}`
     else KNOWN.set(line, kind)
   }
 }
@@ -2502,13 +2533,19 @@ try {
     try {
       if (function_exists('assistant_know_last')) assistant_know_last(null, true);
       $a = assistant_answer($db, $cfg, $m, $l);
+      // A greeting is returned in front of the answer (assistant-manners.php): the key is the answer's. A message about the talk
+      // itself ("help me choose", «ما فهمت عليك») says which behaviour answered it.
+      $manner = function_exists('assistant_manners_last') ? assistant_manners_last() : null;
+      $hello = function_exists('assistant_manners_hello') ? assistant_manners_hello($m, $l === 'ar')['say'] : '';
+      $bare = $hello !== '' && str_starts_with((string) $a['reply'], $hello . ' ') ? substr((string) $a['reply'], strlen($hello) + 1) : $a['reply'];
       // …and so does the file that answers about brands, materials and needs (assistant-know.php).
       $know = function_exists('assistant_know_last') ? assistant_know_last() : null;
       // An answer of the knowledge layer (assistant-faq.php) is built from settings and from the message, so it is
       // in no table to map back through: the layer says which topic it answered.
       $faq = function_exists('assistant_faq_last') ? assistant_faq_last() : null;
-      $keys = $faq !== null ? [$faq] : ($map[$a['reply']] ?? ['?']);
+      $keys = $faq !== null ? [$faq] : ($map[$bare] ?? ['?']);
       if ($know !== null) $keys = array_values(array_unique(array_merge(['know:' . $know], $keys)));
+      if ($manner !== null && $manner !== 'hello') $keys = array_values(array_unique(array_merge(['manner:' . $manner], $keys)));
       $out[] = [$a['intent'], $keys, mb_substr((string) $a['reply'], 0, 70), count($a['data']['items'] ?? [])];
     } catch (Throwable $e) {
       $out[] = ['error', ['?'], mb_substr($e->getMessage(), 0, 70), 0];

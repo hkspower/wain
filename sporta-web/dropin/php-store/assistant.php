@@ -27,6 +27,8 @@ if (is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-
 if (is_file(__DIR__ . '/assistant-mind.php') && is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-mind.php';
 // Brands, materials, what a piece has, and pieces by what they are for (assistant-know.php).
 if (is_file(__DIR__ . '/assistant-know.php') && is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-know.php';
+// How it behaves in a conversation: greetings returned, doubt guided, misses owned up to, the language it is written to (assistant-manners.php).
+if (is_file(__DIR__ . '/assistant-manners.php') && is_file(__DIR__ . '/assistant-mind.php') && is_file(__DIR__ . '/assistant-faq.php')) require_once __DIR__ . '/assistant-manners.php';
 
 // ---------------------------------------------------------------- normalising
 //
@@ -4830,7 +4832,7 @@ function assistant_llm_request(array $cfg, string $message, string $reply, ?arra
 // with room for a rewording to say it more warmly — and the test measures
 // that it stays so. 400 was set when a two-sentence rule kept replies short;
 // it still fits.
-const ASSISTANT_LLM_MAX_CHARS = 420;      // one and a half times the longest fixed sentence (269 characters since 2026-11-26)
+const ASSISTANT_LLM_MAX_CHARS = 440;      // one and a half times the longest fixed sentence (292 characters since 2026-12-22)
 
 // The model's text, or null — and null whenever it is anything but a
 // rewording of what the shop already said. A cut-off reply (max_tokens), a
@@ -5487,26 +5489,52 @@ function assistant_greeting_question(string $rest): bool
  * answered, and a short question is read together with what the last answer was about ($about, the note the browser hands back;
  * null from a caller that keeps none). The answer itself is assistant_answer_one's.
  *
- * It carries two things more than one answer does: `about`, the note for the next question, and `next`, two or three questions
- * that usually follow.
+ * It carries three things more than one answer does: `about`, the note for the next question; `next`, two or three questions
+ * that usually follow; and `lang`, the language it is written in, which is the shopper's own ($lang is the page's).
  */
 function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mixed $about = null): array
 {
-    if (!function_exists('assistant_mind_parts') || assistant_is_off($cfg)) return assistant_answer_one($db, $cfg, $message, $lang);
-    $ar = $lang === 'ar';
+    if (!function_exists('assistant_mind_parts') || assistant_is_off($cfg)) {
+        $out = assistant_answer_one($db, $cfg, $message, $lang);
+        unset($out['miss']);
+        return $out;
+    }
     $note = assistant_mind_about($about);
+    $manners = function_exists('assistant_manners');
+    $page = $lang === 'ar' ? 'ar' : 'en';
+    if ($manners) {
+        assistant_manners_last(null, true);
+        $lang = assistant_manners_lang($message, $page, $note['v']);
+    }
+    $ar = $lang === 'ar';
     // «كلمني عن الماركة» is "tell me about it"; «كلمني» alone is "call me". The first is spelled so that nothing reads the second in it.
     $read = preg_replace('/(?<!\p{L})كلم(?:ني|يني|نا|ونا)\s+عن(?=\s)/u', 'قول لي عن', assistant_redact($message)) ?? assistant_redact($message);
+    $asked = $read;
     $skip = 0;
     $looking = $read;
     $out = null;
-    $parts = assistant_mind_parts($read);
+    $before = '';         // a sentence that opens the answer ("No problem.")
+    $follow = null;
+    // ABOUT THE TALK ITSELF (assistant-manners.php): a greeting, "help me choose", "that is wrong", "I'll take it", "not these".
+    $said = $manners ? assistant_manners($db, $cfg, $read, $note, $ar) : null;
+    if (isset($said['answer'])) {
+        $out = $said['answer'];
+        if (isset($out['lang'])) { $lang = $out['lang']; $ar = $lang === 'ar'; }
+        if (isset($out['handoff'])) assistant_handoff_person($db, $cfg, $read, $out['reply'], 'contact', $lang, $out['handoff']);
+        unset($out['lang'], $out['handoff']);
+    } elseif ($said !== null) {
+        $before = $said['before'] ?? '';
+        $read = $said['read'] ?? $read;
+        $looking = $read;
+        $follow = $said['follow'] ?? null;
+    }
+    $parts = $out === null && $follow === null ? assistant_mind_parts($read) : [];
     if ($parts) {
         $out = assistant_answer_parts($db, $cfg, $parts, $lang, assistant_route($read)[0]);
         if ($out !== null) { $looking = $out['looking'] ?? $read; unset($out['looking']); }
     }
     if ($out === null) {
-        $follow = assistant_mind_follow($read, $note);
+        $follow ??= assistant_mind_follow($read, $note);
         if ($follow !== null) {
             // Read with the last answer in mind, when that finds something. A search that comes back with nothing is put aside
             // and the message is read as it stands.
@@ -5528,6 +5556,8 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mi
                     $read = ($ar ? 'شنو يمشي مع ' : 'what goes with ') . trim((string) preg_replace('/\s+[—–-]\s+/u', ' ', (string) ($items[0]['name'] ?? '')));
                     $looking = $read;
                     $said = '';
+                } elseif (in_array($follow['ask'], ['take', 'size', 'which', 'how'], true)) {
+                    $said = assistant_manners_take($follow['ask'], $items, $follow['size'] ?? null, $ar);
                 } else {
                     $said = in_array($follow['ask'], ['price', 'sizes'], true) ? assistant_mind_say($follow['ask'], $items, $ar)
                         : assistant_know_say($db, $cfg, $follow['ask'], array_column($items, 'slug'), $read, $ar);
@@ -5538,6 +5568,9 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mi
                     $looking = $one !== null ? (string) $one['name'] : $follow['note'];
                     $skip = $one !== null ? 0 : $follow['skip'];
                 }
+            } elseif (in_array($follow['ask'], ['take', 'size', 'which', 'how'], true)) {
+                // The pieces are not there any more: how to order, then.
+                $out = ['intent' => 'checkout', 'reply' => (string) assistant_canned($cfg, 'checkout', $ar), 'data' => null, 'source' => 'shop'];
             } elseif ($follow['ask'] === null && ($follow['skip'] > 0 || $try['data'] || $try['intent'] !== 'search')) {
                 $read = $follow['text'];
                 $skip = $follow['skip'];
@@ -5554,8 +5587,19 @@ function assistant_answer(PDO $db, array $cfg, string $message, string $lang, mi
         }
         $out ??= assistant_answer_one($db, $cfg, $read, $lang, $skip);
     }
-    $out['about'] = assistant_mind_note($note, $out, $looking, $skip);
+    $missed = 0;
+    if ($manners) ['answer' => $out, 'missed' => $missed] = assistant_manners_finish($cfg, $out, $asked, $note, $ar, $before);
+    unset($out['miss']);
+    // `w`: what this answer asked back, so "the second one" after "which one would you like?" is an answer to it.
+    $asks = $manners ? assistant_manners_last() : null;
+    $out['about'] = ['m' => $missed, 'g' => 2, 'v' => $lang === $page ? '' : $lang,
+                     'w' => $asks === 'who' || $asks === 'which' ? $asks : ($asks === 'take' && count($out['data']['items'] ?? []) > 1 ? 'take' : '')] + assistant_mind_note($note, $out, $looking, $skip);
+    // "For women" is half of what helps to choose: the other half is offered.
+    if (!isset($out['next']) && $manners && ($out['data']['kind'] ?? '') === 'products' && ($asks === 'which' || ($skip === 0 && assistant_manners_only_who($looking)))) {
+        $out['next'] = $ar ? ['شي للجيم', 'شي لكل يوم', 'عرض المزيد'] : ['Something for the gym', 'Something for every day', 'Show me more'];
+    }
     $out['next'] ??= assistant_mind_next($out, $ar);
+    $out['lang'] = $lang;
     return $out;
 }
 
@@ -5610,6 +5654,7 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     $data = null;
     $missed = false;
     $next = null;       // the questions to offer after this answer, when it has its own (assistant-know.php)
+    $lost = false;      // nothing was found and nothing was understood: two of these in a row go to a person (assistant-manners.php)
     // RETURNS AND EXCHANGES, CHECKED FROM CHAT (assistant_return_check): a return or exchange question that names an order or a phone
     // is answered from the verified lookup, before the policy answers below. With neither named, those answers stand as they were.
     $returnsTopic = false;
@@ -5685,8 +5730,10 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
         } elseif (preg_match('/[\p{L}\p{N}]{2,}/u', $rest) && (assistant_greeting_asks($db, $rest) || assistant_greeting_question($rest))) {
             [$reply, $data, $missed] = assistant_search($db, $cfg, $rest, $ar);
             $intent = 'search';
+            $lost = !$data && $reply === assistant_canned($cfg, 'no_idea', $ar);
         }
     }
+    if ($topic === 'unsure') $lost = true;
 
     if ($reply === null) {
         switch ($intent) {
@@ -5718,8 +5765,9 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
                 if (!$data && function_exists('assistant_faq_is_question')
                     && $reply === assistant_canned($cfg, 'no_idea', $ar) && assistant_faq_is_question($message)) {
                     $u = assistant_faq_answer($db, $cfg, 'unsure', $ar, $message);
-                    if ($u !== null) $reply = $u[0];
+                    if ($u !== null) { $reply = $u[0]; $lost = true; }
                 }
+                if (!$data && $reply === assistant_canned($cfg, 'no_idea', $ar)) $lost = true;
                 break;
             case 'recommend':
                 [$reply, $data] = assistant_recommend($db, $cfg, $message, $ar, $skip);
@@ -5774,17 +5822,12 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     $handoffTopic  = $escalate ?? $topic;
     $person = $handoffIntent === 'contact' || $handoffIntent === 'cancel';
     $gap    = $intent === 'search' && ($missed || !$data) && $skip === 0;
-    if (($person || $gap) && !$quiet
-        && (string) ($cfg['n8n_webhook'] ?? '') !== '' && (string) ($cfg['n8n_secret'] ?? '') !== ''
-        && (!function_exists('store_rate_limit_hit')
-            || store_rate_limit_hit($db, $person ? 'assistant_handoff_person' : 'assistant_handoff_gap',
-                                    store_client_identity(), $person ? 6 : 10, 600)['allowed'])) {
-        assistant_handoff($cfg, $typed, $final, $handoffIntent, $lang, $handoffTopic);
-    }
+    if (($person || $gap) && !$quiet) assistant_handoff_person($db, $cfg, $typed, $final, $handoffIntent, $lang, $handoffTopic, $person);
 
     $out = ['intent' => $intent, 'reply' => $final, 'data' => $data,
             'source' => $better === null ? 'shop' : 'shop+ai'];
     if ($next) $out['next'] = $next;
+    if ($lost) $out['miss'] = true;
 
     // The signature, not the audio. Speech is a second request the visitor
     // makes only if they press the speaker — synthesising every answer aloud
@@ -5807,6 +5850,15 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     }
 
     return $out;
+}
+
+// One handoff, when the shop has a workflow to hand it to and the sender is under the limit of that kind (see above).
+function assistant_handoff_person(PDO $db, array $cfg, string $typed, string $said, string $intent, string $lang, ?string $topic, bool $person = true): void
+{
+    if ((string) ($cfg['n8n_webhook'] ?? '') === '' || (string) ($cfg['n8n_secret'] ?? '') === '') return;
+    if (function_exists('store_rate_limit_hit')
+        && !store_rate_limit_hit($db, $person ? 'assistant_handoff_person' : 'assistant_handoff_gap', store_client_identity(), $person ? 6 : 10, 600)['allowed']) return;
+    assistant_handoff($cfg, $typed, $said, $intent, $lang, $topic);
 }
 
 // ------------------------------------------------------------------- the voice
