@@ -66,7 +66,9 @@ export const knetEncrypt = (fields) => {
 }
 
 export async function startRig(opts = {}) {
-  const tree = opts.tree ?? DROPIN
+  // RACE_TREE=<a dropin/ directory>: run any suite that uses this rig on ANOTHER backend tree, e.g. the one that is live
+  // (git archive <the live api ref> sporta-web/dropin), to see whether a storefront build works on the server it will meet.
+  const tree = opts.tree ?? (process.env.RACE_TREE || DROPIN)
   const workers = opts.workers ?? 16
   const asRoot = typeof process.getuid === 'function' && process.getuid() === 0
   const installDb = ['mariadb-install-db', 'mysql_install_db'].find(have)
