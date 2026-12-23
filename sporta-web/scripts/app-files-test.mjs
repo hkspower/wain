@@ -7,6 +7,8 @@
 // 2. The iPhone projects say what Apple and a home screen need, and the files they name are there. An Xcode project cannot be opened
 //    on this machine, so a file that is on disk but not in project.pbxproj (or named there and missing) would only be found on the Mac.
 // 3. The launcher icons: square, the size their name says, no transparency (the App Store refuses an icon with an alpha channel).
+// 4. What goes to the App Store (sporta-app/store): no text longer than Apple allows, six pictures a language at the size Apple
+//    asks for, and privacy answers that say what the app's own privacy file says.
 // Every rule is then broken once, on a copy, and its check must fail.
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -107,6 +109,46 @@ function rules(dir, app) {
   return out
 }
 
+// ------------------------------------------------------------------ the rules of the App Store material, as [name, pass, what was found]
+const LIMITS = { Name: 30, Subtitle: 30, 'Promotional text': 170, Keywords: 100, Description: 4000 }
+const SHOTS = ['01-home.png', '02-shop.png', '03-product.png', '04-bag.png', '05-order.png', '06-sporta-ai.png']
+/** The fields of a listing file: each "## Name (limit)" heading with the text block under it. */
+const fields = (source) => Object.fromEntries(source.split(/^## /m).slice(1).map((sec) => {
+  const m = /^(.+?)(?: \((\d+)\))?$/.exec(sec.split('\n', 1)[0]), block = /```text\n([\s\S]*?)\n```/.exec(sec)
+  return [m[1], { limit: m[2] ? Number(m[2]) : null, text: block ? block[1] : '' }]
+}))
+function storeRules(store, privacyFile) {
+  const out = [], add = (name, pass, got = '') => out.push([name, !!pass, String(got)])
+  const arabic = /[\u0600-\u06ff]/
+  for (const [lang, file] of [['English', 'listing-en.md'], ['Arabic', 'listing-ar.md']]) {
+    const f = fields(text(join(store, file))), len = (k) => [...(f[k]?.text ?? '')].length
+    const missing = [...Object.keys(LIMITS), 'Support URL', 'Marketing URL', 'Privacy Policy URL'].filter((k) => !f[k]?.text)
+    add(`${lang} listing: every field is there`, !missing.length, missing.join(', '))
+    const over = Object.entries(LIMITS).filter(([k, max]) => f[k]?.limit !== max || len(k) > max).map(([k, max]) => `${k} ${len(k)}/${max}`)
+    add(`${lang} listing: nothing is longer than Apple allows (name 30, subtitle 30, promotional text 170, keywords 100, description 4000)`, !over.length, over.join(', '))
+    const words = (f.Keywords?.text ?? '').split(','), title = `${f.Name?.text} ${f.Subtitle?.text}`.toLowerCase().split(/[\s,]+/)
+    add(`${lang} listing: the keywords are single words between commas, none twice, none already in the name or subtitle`, words.length >= 8 && words.every((w) => w && !/\s/.test(w)) && new Set(words).size === words.length && !words.some((w) => title.includes(w.toLowerCase())), words.filter((w, i) => !w || /\s/.test(w) || words.indexOf(w) !== i || title.includes(w.toLowerCase())).join(' | '))
+    const written = ['Subtitle', 'Promotional text', 'Description'].map((k) => f[k]?.text ?? '')
+    add(`${lang} listing: it is written in ${lang}`, lang === 'Arabic' ? written.every((t) => arabic.test(t)) : written.every((t) => !arabic.test(t)))
+    add(`${lang} listing: the three addresses are pages of www.sporta.com.kw`, ['Support URL', 'Marketing URL', 'Privacy Policy URL'].every((k) => /^https:\/\/www\.sporta\.com\.kw\/[\w/?=-]*$/.test(f[k]?.text ?? '')) && /\/privacy/.test(f['Privacy Policy URL']?.text ?? ''))
+    const dir = join(store, 'screenshots', lang === 'Arabic' ? 'ar' : 'en'), have = existsSync(dir) ? readdirSync(dir).sort() : []
+    const sizes = have.filter((x) => x.endsWith('.png')).map((x) => { const p = png(join(dir, x)); return `${p.w}x${p.h}/${p.type}` })
+    add(`${lang} pictures: six, 1320 x 2868, with no transparency`, JSON.stringify(have) === JSON.stringify(SHOTS) && sizes.every((z) => z === '1320x2868/2'), `${have.join(' ')} ${[...new Set(sizes)].join(' ')}`)
+  }
+  // the answers given to Apple by hand say what the app's own file says
+  const answers = text(join(store, 'privacy-answers.md')), privacy = text(privacyFile)
+  const rows = [...answers.matchAll(/^\| [^|]*\*\*([^*]+)\*\* \| ([^|]+) \| (Yes|No) \| (Yes|No) \|$/gm)].map((m) => `${m[1].replace(/ /g, '')}:${m[3] === 'Yes'}:${m[4]}:${/^App Functionality/.test(m[2])}`)
+  const file = [...privacy.matchAll(/<string>NSPrivacyCollectedDataType([A-Z]\w*)<\/string>\s*<key>NSPrivacyCollectedDataTypeLinked<\/key>\s*<(true|false)\/>\s*<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<(true|false)\/>/g)].map((m) => `${m[1]}:${m[2]}:${m[3] === 'true' ? 'Yes' : 'No'}:true`)
+  add('the privacy answers for Apple name the same data, linked the same way, as the app\'s privacy file', rows.length === 5 && JSON.stringify(rows) === JSON.stringify(file), `${rows.join(' ')} / ${file.join(' ')}`)
+  add('the privacy answers give the reasons the file gives (CA92.1, C617.1) and the policy\'s address', ['CA92.1', 'C617.1', 'https://www.sporta.com.kw/privacy'].every((x) => answers.includes(x)))
+  // the note for the reviewer
+  const note = /```text\n([\s\S]*?)\n```/.exec(text(join(store, 'review-notes.md')))?.[1] ?? ''
+  add('the reviewer\'s note says an order is real, how a test order is marked, and that there is no sign-in', /REAL cash-on-delivery order/.test(note) && /APPLE REVIEW TEST/.test(note) && /no accounts/.test(note) && [...note].length <= 4000, `${[...note].length} characters`)
+  const blanks = [...note.matchAll(/\[[^\]]+\]/g)].map((m) => m[0])
+  add('what the owner must fill in is marked, and nothing else is left open', blanks.length === 4 && blanks.every((b) => b === b.toUpperCase()), blanks.join(' '))
+  return out
+}
+
 // ------------------------------------------------------------------ 1. shared with the website
 console.log('\nWhat the app shares with the website')
 let r = run('generate-app-facts.mjs', ['--check'])
@@ -125,6 +167,11 @@ for (const app of Object.keys(APPS)) {
   console.log(`\n${app}: the iPhone project, the icons, Android`)
   for (const [name, pass, got] of rules(join(ROOT, app), app)) check(name, pass, got)
 }
+
+// ------------------------------------------------------------------ 4. what goes to the App Store
+console.log('\nThe App Store material (sporta-app/store)')
+const STORE = join(ROOT, 'sporta-app/store'), PRIVACY = join(ROOT, 'sporta-app/ios/Runner/PrivacyInfo.xcprivacy')
+for (const [name, pass, got] of storeRules(STORE, PRIVACY)) check(name, pass, got)
 
 // ------------------------------------------------------------------ each rule broken once, on a copy
 console.log('\nBroken on purpose (a copy): each check must fail')
@@ -154,6 +201,24 @@ breaks('a white launch screen', 'charcoal', (d) => edit(join(d, 'ios/Runner/Base
 breaks('an icon with transparency', 'no transparency', (d) => { const f = join(d, 'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png'), b = readFileSync(f); b[25] = 6; writeFileSync(f, b) })
 breaks('an icon file that is not in the list', 'same set', (d) => cpSync(join(d, 'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png'), join(d, 'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-21x21@1x.png')))
 breaks('Android without the network permission', 'Android: the name', (d) => edit(join(d, 'android/app/src/main/AndroidManifest.xml'), /\s*<uses-permission android:name="android.permission.INTERNET"\/>/, ''))
+
+// the App Store material, on a copy
+const freshStore = () => { rmSync(join(T, 'store'), { recursive: true, force: true }); cpSync(STORE, join(T, 'store'), { recursive: true }); cpSync(PRIVACY, join(T, 'privacy')); return join(T, 'store') }
+const storeBreaks = (what, rule, damage) => {
+  const dir = freshStore(); damage(dir)
+  const failed = storeRules(dir, join(T, 'privacy')).filter(([, pass]) => !pass).map(([name]) => name)
+  check(`${what}: caught`, failed.some((n) => n.includes(rule)), failed.join(' | ') || 'every check still passed')
+}
+const baseStore = storeRules(freshStore(), join(T, 'privacy')).filter(([, pass]) => !pass).map(([name]) => name)
+check('the copy of the store folder passes every rule', !baseStore.length, baseStore.join(' | '))
+storeBreaks('a subtitle of 31 characters', 'English listing: nothing is longer', (d) => edit(join(d, 'listing-en.md'), 'Sportswear delivered in Kuwait', 'Sportswear, delivered in Kuwait'))
+storeBreaks('Arabic keywords with a word twice', 'Arabic listing: the keywords', (d) => edit(join(d, 'listing-ar.md'), ',توصيل\n', ',جيم\n'))
+storeBreaks('an English word of the name among the keywords', 'English listing: the keywords', (d) => edit(join(d, 'listing-en.md'), 'gym,activewear', 'sporta,activewear'))
+storeBreaks('a picture at another size', 'English pictures', (d) => { const f = join(d, 'screenshots/en/03-product.png'), b = readFileSync(f); b.writeUInt32BE(1290, 16); writeFileSync(f, b) })
+storeBreaks('a picture missing in Arabic', 'Arabic pictures', (d) => rmSync(join(d, 'screenshots/ar/06-sporta-ai.png')))
+storeBreaks('the answers for Apple saying a question is linked to the person, the file saying it is not', 'name the same data', (d) => edit(join(d, 'privacy-answers.md'), /(\*\*Customer Support\*\* \| [^|]+ \|) No \|/, '$1 Yes |'))
+storeBreaks('the app\'s file collecting an e-mail address the answers do not name', 'name the same data', () => edit(join(T, 'privacy'), 'NSPrivacyCollectedDataTypePhoneNumber', 'NSPrivacyCollectedDataTypeEmailAddress'))
+storeBreaks('a reviewer\'s note without the warning about real orders', 'says an order is real', (d) => edit(join(d, 'review-notes.md'), 'REAL cash-on-delivery order', 'cash-on-delivery order'))
 
 // the two generated sets, in a folder of their own: written, found current, then damaged
 const S = join(T, 'sounds'), env = { SPORTA_SOUNDS_DIR: S + '/' }

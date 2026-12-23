@@ -4590,11 +4590,11 @@
       "needs": "none",
       "parallelSafe": true,
       "timeoutSec": 120,
-      "minOk": 79,
+      "minOk": 104,
       "parse": "auto",
       "measuredSec": 1,
       "quick": true,
-      "note": "New 2026-12-23 (the Sporta phone apps, ../sporta-app and ../sporta-ai-app): what the app shares with the website is current (icons, facts, sounds: generate-app-facts.mjs --check, make-ai-sounds.mjs --check); the two iPhone projects say what Apple needs and every file they copy into the app is on the disk; launcher icons without transparency; 21 checks break a rule on a copy. Node only.",
+      "note": "New 2026-12-23 (the Sporta phone apps, ../sporta-app and ../sporta-ai-app): what the app shares with the website is current (icons, facts, sounds: generate-app-facts.mjs --check, make-ai-sounds.mjs --check); the two iPhone projects say what Apple needs and every file they copy into the app is on the disk; launcher icons without transparency; the App Store material in sporta-app/store (no text over Apple's limits, six pictures a language at 1320 x 2868, privacy answers that agree with the app's privacy file); 27 checks break a rule on a copy. Node only.",
       "triggers": [
         "../sporta-app/**",
         "../sporta-ai-app/**",
