@@ -146,7 +146,7 @@ export default function AreaSelect({
         onPointerDown={(e) => { e.preventDefault(); setTyped(false); setOpen((o) => !o) }}
         className="absolute end-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
       >
-        <IconChevronDown size={18} />
+        <IconChevronDown size={20} />
       </button>
 
       {open && (

@@ -3,7 +3,7 @@ import { useLang } from '../i18n/LanguageContext'
 import { PRODUCTS, SIZES_FOR } from '../lib/products'
 import { formatKWD } from '../lib/format'
 import { usePageMeta, breadcrumbJsonLd, graph } from '../lib/seo'
-import { IconReturn, IconClose, IconPlus, IconMinus, IconCheck } from '../components/icons'
+import { IconReturn, IconPlus, IconMinus, IconCheck, IconTrash } from '../components/icons'
 
 const WHATSAPP = '96522091914'
 
@@ -96,7 +96,7 @@ export default function Returns() {
   return (
     <section className="policy-page mx-auto max-w-4xl px-4 py-12 sm:py-16">
       <div className="mb-3 flex items-center gap-3 text-brand-dark">
-        <IconReturn size={28} className="shrink-0 rtl:-scale-x-100" />
+        <IconReturn size={24} className="text-accent" />
         <h1 className="policy-title text-3xl font-extrabold">{c.title}</h1>
       </div>
       <p className="mb-10 max-w-[68ch] text-lg leading-[1.7] text-slate-700">{c.sub}</p>
@@ -185,9 +185,9 @@ export default function Returns() {
                   <button
                     onClick={() => removeItem(i.slug)}
                     aria-label={t.a11y.remove}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-black/5 hover:text-red-700"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-black/5 hover:text-accent"
                   >
-                    <IconClose size={18} />
+                    <IconTrash size={20} />
                   </button>
                 </div>
 
@@ -218,7 +218,7 @@ export default function Returns() {
                       aria-label={t.a11y.decrease}
                       onClick={() => patch(i.slug, { qty: Math.max(1, i.qty - 1) })}
                     >
-                      <IconMinus size={14} />
+                      <IconMinus size={16} />
                     </button>
                     <span className="min-w-6 text-center text-sm font-bold tabular-nums">{i.qty}</span>
                     <button
@@ -226,7 +226,7 @@ export default function Returns() {
                       aria-label={t.a11y.increase}
                       onClick={() => patch(i.slug, { qty: i.qty + 1 })}
                     >
-                      <IconPlus size={14} />
+                      <IconPlus size={16} />
                     </button>
                   </div>
                   {/* sizes */}
@@ -299,7 +299,7 @@ export default function Returns() {
       <ul className="policy-callout space-y-3">
         {c.policy.map((line) => (
           <li key={line} className="flex items-start gap-3 leading-[1.7] text-slate-800">
-            <IconCheck size={18} className="mt-1 shrink-0 text-accent" />
+            <IconCheck size={16} className="mt-1.5 text-accent" />
             <span>{line}</span>
           </li>
         ))}

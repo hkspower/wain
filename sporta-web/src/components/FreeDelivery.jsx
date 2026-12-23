@@ -25,8 +25,8 @@ export default function FreeDelivery({ free, className = '' }) {
     <div className={`free-delivery ${className}`} data-free-delivery={free.reached ? 'reached' : free.left === null ? 'from' : 'left'}>
       <p role="status" className="flex items-center gap-2 text-sm font-semibold text-slate-800">
         {free.reached
-          ? <IconCheck size={16} className="free-delivery__icon shrink-0" />
-          : <IconTruck size={16} className="free-delivery__icon shrink-0 rtl:-scale-x-100" />}
+          ? <IconCheck size={16} className="free-delivery__icon" />
+          : <IconTruck size={16} className="free-delivery__icon" />}
         <span>{text}</span>
       </p>
       <div className="free-delivery__track" aria-hidden="true">

@@ -70,7 +70,7 @@ export default function BrandPlate({ detail, brand }) {
               ) : (
                 <span className="min-w-0 break-words text-base font-extrabold leading-tight text-slate-900">{brand.name[lang]}</span>
               )}
-              <IconArrowRight size={16} className="shrink-0 text-slate-500 transition group-hover:text-brand-dark rtl:-scale-x-100" />
+              <IconArrowRight size={16} className="text-slate-500 transition group-hover:text-accent" />
             </span>
           </Link>
           {/* SOLD BY */}
@@ -83,7 +83,7 @@ export default function BrandPlate({ detail, brand }) {
         <div className="flex min-h-12 items-center px-4 py-3">{seller}</div>
       )}
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-black/10 px-4 py-2.5 text-sm">
-        <IconShield size={16} className="shrink-0 text-brand-dark" />
+        <IconShield size={16} className="text-accent" />
         {line}
       </p>
     </section>

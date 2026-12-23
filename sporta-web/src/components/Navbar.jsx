@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
 import CartDrawer from './CartDrawer'
-import { IconArrowRight, IconBag, IconGlobe } from './icons'
+import { IconArrowRight, IconBag, IconGlobe, IconBack } from './icons'
 import { phpSlides } from '../lib/backend'
 
 // ---- THE ANNOUNCEMENT LINE (TOP BAR 1223) -------------------------------------------------------------------------
@@ -275,7 +275,7 @@ export default function Navbar() {
         <div className="mx-auto max-w-page">
           <div className="flex items-center justify-between gap-4 px-4 py-2" data-top-row>
             <Link to={lastShop.current} className="tb-back">
-              <IconArrowRight size={20} className="rotate-180 rtl:rotate-0" />
+              <IconBack size={20} />
               {t.nav.shop}
             </Link>
             {bagButton}
@@ -336,7 +336,7 @@ export default function Navbar() {
                 (the visible "EN" is part of the name: WCAG 2.5.3). The globe joins it from 375px: on a narrower phone the
                 two sides of the row would otherwise be too wide to leave the logo its full size in the middle. */}
             <button type="button" onClick={toggle} aria-label={`${t.a11y.switchLang} (${other})`} className="tb-tool tb-lang">
-              <IconGlobe size={18} className="hidden min-[375px]:block" />
+              <IconGlobe size={20} className="hidden min-[375px]:block" />
               <span lang={lang === 'en' ? 'ar' : 'en'}>{other}</span>
             </button>
             {bagButton}
@@ -395,7 +395,7 @@ function PromoBar({ bar, text }) {
       {(bar ? bar.show_dot : true) && <span className="tb-ann__dot" aria-hidden="true" />}
       <span className="tb-ann__text text-xs">{text}</span>
       {/* A link says so: an arrow after the words, pointing the way the page reads. */}
-      {bar?.href && <IconArrowRight size={14} className="tb-ann__go shrink-0 rtl:rotate-180" />}
+      {bar?.href && <IconArrowRight size={16} className="tb-ann__go" />}
     </span>
   )
   const className = `tb-ann tb-ann--${tone}`

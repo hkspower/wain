@@ -76,7 +76,7 @@ export default function Contact() {
               className="contact-card"
             >
               <span className="contact-card__icon">
-                <c.Icon size={22} />
+                <c.Icon size={24} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-slate-600">{c.label}</span>
@@ -90,7 +90,7 @@ export default function Contact() {
                 </span>
                 <span className="contact-card__cta mt-1.5">
                   {c.cta}
-                  <IconArrowRight size={16} className="rtl:rotate-180" />
+                  <IconArrowRight size={16} />
                 </span>
               </span>
             </a>

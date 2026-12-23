@@ -8,7 +8,7 @@ import { canQuickCheckout, loadDelivery } from '../lib/delivery'
 import { useCart } from '../lib/cart'
 import { formatKWD } from '../lib/format'
 import { LINE_ART, photoFit } from '../lib/productImage'
-import { IconClose, IconPlus, IconMinus, IconBag, IconLock } from './icons'
+import { IconClose, IconPlus, IconMinus, IconBag, IconLock, IconTrash } from './icons'
 import SaleWas from './SaleTag'
 import FreeDelivery from './FreeDelivery'
 import { useBagQuote, useLivePrices, bagSavings, lineSale } from '../lib/useBagQuote'
@@ -66,14 +66,14 @@ export default function CartDrawer({ open, onClose }) {
         <header className="flex items-center justify-between border-b border-black/10 px-6 py-5 pt-[calc(1.25rem+var(--sa-top))]">
           <h2 className="text-xl font-extrabold text-slate-900">{t.cart.title}</h2>
           <button onClick={onClose} aria-label={t.a11y.close} className="tap grid h-11 w-11 place-items-center text-slate-400 hover:text-slate-700">
-            <IconClose size={22} />
+            <IconClose size={24} />
           </button>
         </header>
 
         {items.length === 0 ? (
           /* Empty state */
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <IconBag size={56} stroke={1.25} className="text-slate-300" />
+            <IconBag size={56} className="text-slate-300" />
             <p className="text-slate-500">{t.cart.empty}</p>
             <Link to="/shop" onClick={onClose} className="btn btn-primary">
               {t.shop.backToShop}
@@ -110,7 +110,7 @@ export default function CartDrawer({ open, onClose }) {
                       </div>
                       {/* 44px to the finger: this was a bare 15px cross, the smallest target in the shop. */}
                       <button type="button" onClick={() => remove(i.key)} aria-label={`${t.a11y.remove} — ${i.name[lang]}`} className="flex h-11 w-11 items-center justify-center text-slate-400 hover:text-brand-bright">
-                        <IconClose size={18} />
+                        <IconTrash size={20} />
                       </button>
                     </div>
                   </div>
@@ -142,7 +142,7 @@ export default function CartDrawer({ open, onClose }) {
                 <span>{quote ? t.cart.total : t.cart.subtotal}</span>
                 <span className="text-accent tabular-nums" data-drawer-total>{formatKWD(quote ? quote.total : total, lang)}</span>
               </div>
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><IconLock size={14} className="shrink-0" /> {t.trust.pay}</p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><IconLock size={16} /> {t.trust.pay}</p>
               <Link to="/checkout" onClick={onClose} className="btn btn-primary mt-4 w-full">
                 {canQuickCheckout(loadDelivery()) ? t.quick.cta : t.cart.checkout}
               </Link>

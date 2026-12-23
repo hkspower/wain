@@ -7,7 +7,7 @@ import { useCart } from '../lib/cart'
 import { fetchStockTable } from '../lib/stock'
 import { formatKWD } from '../lib/format'
 import { LINE_ART, photoFit } from '../lib/productImage'
-import { IconPlus, IconMinus, IconClose } from '../components/icons'
+import { IconPlus, IconMinus, IconTrash } from '../components/icons'
 import { usePageMeta } from '../lib/seo'
 import CheckoutSteps from '../components/CheckoutSteps'
 import SaleWas from '../components/SaleTag'
@@ -150,7 +150,7 @@ export default function Cart() {
                   sideways. It stands in the card's top corner on a phone now, and in this column from 640px as before. */}
               <div className="col-span-2 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:col-span-1 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                 <div className="flex items-center rounded-full border border-slate-200">
-                  <button type="button" className="tap flex items-center justify-center px-3 text-slate-700 hover:text-brand-dark" aria-label={`${t.a11y.decrease} — ${i.name[lang]}`} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={16} /></button>
+                  <button type="button" className="flex min-h-11 min-w-11 items-center justify-center px-3 text-slate-700 hover:text-accent" aria-label={`${t.a11y.decrease} — ${i.name[lang]}`} onClick={() => setQty(i.key, i.qty - 1)}><IconMinus size={16} /></button>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -161,7 +161,7 @@ export default function Cart() {
                     aria-label={`${t.invoice.qty} — ${i.name[lang]}`}
                     className="w-12 bg-transparent text-center font-semibold tabular-nums [appearance:textfield] focus-visible:outline-2 focus-visible:outline-brand-dark sm:w-14"
                   />
-                  <button type="button" className="tap flex items-center justify-center px-3 text-slate-700 hover:text-brand-dark" aria-label={`${t.a11y.increase} — ${i.name[lang]}`} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={16} /></button>
+                  <button type="button" className="flex min-h-11 min-w-11 items-center justify-center px-3 text-slate-700 hover:text-accent" aria-label={`${t.a11y.increase} — ${i.name[lang]}`} onClick={() => setQty(i.key, i.qty + 1)}><IconPlus size={16} /></button>
                 </div>
                 <div className="text-accent whitespace-nowrap font-bold tabular-nums" data-line-total>{formatKWD(i.price * i.qty, lang)}</div>
                 <button
@@ -170,7 +170,7 @@ export default function Cart() {
                   className="tap absolute end-1 top-1 flex h-11 w-11 items-center justify-center text-slate-500 hover:text-brand-bright sm:static"
                   aria-label={`${t.a11y.remove} — ${i.name[lang]}`}
                 >
-                  <IconClose size={18} />
+                  <IconTrash size={20} />
                 </button>
               </div>
             </li>

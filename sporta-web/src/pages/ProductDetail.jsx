@@ -20,7 +20,7 @@ import { SIZE_LADDER, normalizeSize, fitsFor, fitLabel } from '../lib/options'
 import { colourwaysOf } from '../lib/colourways'
 import { ahedDetail, AHED_PRODUCTS } from '../lib/ahed'
 import { fetchStock, LOW_STOCK_AT } from '../lib/stock'
-import { IconTruck, IconLock, IconReturn, IconPlus, IconMinus, IconHeart } from '../components/icons'
+import { IconTruck, IconLock, IconReturn, IconPlus, IconMinus, IconHeart, IconRuler } from '../components/icons'
 
 // THE SEARCH SNIPPET, not the shopper's description. Products carry a one-line
 // description of 18–25 characters, which Google shows as the whole snippet and
@@ -360,7 +360,7 @@ export default function ProductDetail() {
                   : 'border-slate-300 text-slate-600 hover:border-brand-dark hover:text-brand-dark'
               }`}
             >
-              <IconHeart size={18} filled={wishlist.has(product.slug)} />
+              <IconHeart size={20} filled={wishlist.has(product.slug)} />
             </button>
           </div>
           <p className="mt-3 text-lg leading-relaxed text-slate-600">{product.desc[lang]}</p>
@@ -401,8 +401,9 @@ export default function ProductDetail() {
                   <button
                     type="button"
                     onClick={() => setGuideOpen(true)}
-                    className="text-accent -mx-3 -my-3 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-2"
+                    className="text-accent -mx-3 -my-3 inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-semibold underline underline-offset-2"
                   >
+                    <IconRuler size={16} />
                     {t.size.guide}
                   </button>
                 }
@@ -494,9 +495,9 @@ export default function ProductDetail() {
 
           {/* Trust signals */}
           <ul className="mt-8 space-y-2 rounded-2xl bg-white p-5 text-sm text-slate-600">
-            <li className="flex items-center gap-3"><IconTruck size={18} className="text-brand-dark" /> {t.trust.delivery}</li>
-            <li className="flex items-center gap-3"><IconLock size={18} className="text-brand-dark" /> {t.trust.pay}</li>
-            <li className="flex items-center gap-3"><IconReturn size={18} className="text-brand-dark" /> {t.trust.returns}</li>
+            <li className="flex items-center gap-3"><IconTruck size={20} className="text-accent" /> {t.trust.delivery}</li>
+            <li className="flex items-center gap-3"><IconLock size={20} className="text-accent" /> {t.trust.pay}</li>
+            <li className="flex items-center gap-3"><IconReturn size={20} className="text-accent" /> {t.trust.returns}</li>
             {/* SAY IT BEFORE THE MONEY, NOT AFTER. Women's clothing cannot be
                 exchanged, and until now the only place that appeared was the
                 returns page — which a customer opens once they already have
@@ -504,7 +505,7 @@ export default function ProductDetail() {
                 returns", the silence read as a promise. */}
             {product.noExchange && (
               <li className="flex items-center gap-3 font-semibold text-amber-700">
-                <IconReturn size={18} className="text-amber-700" /> {t.trust.noExchange}
+                <IconReturn size={20} /> {t.trust.noExchange}
               </li>
             )}
           </ul>

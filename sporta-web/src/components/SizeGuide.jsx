@@ -35,8 +35,8 @@ export default function SizeGuide({ open, onClose }) {
       <div className="card w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-extrabold text-slate-900">{t.size.guide}</h2>
-          <button onClick={onClose} aria-label={t.a11y.close} className="text-slate-400 hover:text-slate-700">
-            <IconClose size={22} />
+          <button type="button" onClick={onClose} aria-label={t.a11y.close} className="-me-2.5 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-400 hover:text-slate-700">
+            <IconClose size={24} />
           </button>
         </div>
         <p className="mb-4 text-sm text-slate-500">{t.size.note}</p>

@@ -264,10 +264,10 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
                           <div className="flex items-center justify-between gap-2">
                             <div className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-600">
                               <button type="button" aria-label={`${T.qty}: ${what} −`} disabled={l.qty <= 1} onClick={() => setQty(l, l.qty - 1)}
-                                className="grid h-11 w-11 place-items-center rounded-xl hover:text-brand-bright disabled:opacity-40"><IconMinus size={18} /></button>
+                                className="grid h-11 w-11 place-items-center rounded-xl hover:text-brand-bright disabled:opacity-40"><IconMinus size={16} /></button>
                               <span className="min-w-7 text-center text-[0.9375rem] font-bold tabular-nums" aria-live="polite">{l.qty}</span>
                               <button type="button" aria-label={`${T.qty}: ${what} +`} disabled={l.qty >= MAX_QTY} onClick={() => setQty(l, l.qty + 1)}
-                                className="grid h-11 w-11 place-items-center rounded-xl hover:text-brand-bright disabled:opacity-40"><IconPlus size={18} /></button>
+                                className="grid h-11 w-11 place-items-center rounded-xl hover:text-brand-bright disabled:opacity-40"><IconPlus size={16} /></button>
                             </div>
                             <button type="button" onClick={() => remove(l)} aria-label={`${T.remove}: ${what}`}
                               className="min-h-11 shrink-0 px-2 text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-brand-bright dark:text-slate-300">

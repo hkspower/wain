@@ -230,7 +230,7 @@ export default function Shop({ landing = null } = {}) {
             <option value="priceAsc">{t.sort.priceAsc}</option>
             <option value="priceDesc">{t.sort.priceDesc}</option>
           </select>
-          <IconChevronDown size={18} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-800" />
+          <IconChevronDown size={20} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-800" />
           </span>
         </label>
       </div>
