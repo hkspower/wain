@@ -1,5 +1,5 @@
 name: sporta
-description: Sporta — premium sportswear store, Kuwait (سبورتا)
+description: Sporta, the sportswear shop of Kuwait, as an app (iPhone first; Android builds from the same code).
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -7,20 +7,41 @@ environment:
   sdk: '>=3.4.0 <4.0.0'
 
 dependencies:
+  audioplayers: ^6.8.1
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   http: ^1.2.2
-  provider: ^6.1.2
+  path_provider: ^2.1.5
+  share_plus: ^12.0.0
   shared_preferences: ^2.3.2
   url_launcher: ^6.3.0
-  google_fonts: ^6.2.1
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   flutter_lints: ^4.0.0
 
 flutter:
   uses-material-design: true
   assets:
     - assets/
+    - assets/art/
+    - assets/sounds/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Alexandria
+      fonts:
+        - asset: assets/fonts/Alexandria-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Alexandria-ExtraBold.ttf
+          weight: 800
+    - family: PlexArabic
+      fonts:
+        - asset: assets/fonts/PlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlexSansArabic-Bold.ttf
+          weight: 700

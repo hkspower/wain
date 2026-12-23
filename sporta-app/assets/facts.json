@@ -1,0 +1,1116 @@
+{
+ "governorates": [
+  {
+   "id": "capital",
+   "name": [
+    "Capital",
+    "العاصمة"
+   ],
+   "areas": [
+    [
+     "Kuwait City",
+     "مدينة الكويت"
+    ],
+    [
+     "Sharq",
+     "شرق"
+    ],
+    [
+     "Mirqab",
+     "المرقاب"
+    ],
+    [
+     "Dasman",
+     "دسمان"
+    ],
+    [
+     "Qibla",
+     "قبلة"
+    ],
+    [
+     "Salhiya",
+     "الصالحية"
+    ],
+    [
+     "Bneid Al Gar",
+     "بنيد القار"
+    ],
+    [
+     "Kaifan",
+     "كيفان"
+    ],
+    [
+     "Mansouriya",
+     "المنصورية"
+    ],
+    [
+     "Dasma",
+     "الدسمة"
+    ],
+    [
+     "Daiya",
+     "الدعية"
+    ],
+    [
+     "Shamiya",
+     "الشامية"
+    ],
+    [
+     "Abdullah Al-Salem",
+     "ضاحية عبدالله السالم"
+    ],
+    [
+     "Nuzha",
+     "النزهة"
+    ],
+    [
+     "Faiha",
+     "الفيحاء"
+    ],
+    [
+     "Khaldiya",
+     "الخالدية"
+    ],
+    [
+     "Rawda",
+     "الروضة"
+    ],
+    [
+     "Adailiya",
+     "العديلية"
+    ],
+    [
+     "Yarmouk",
+     "اليرموك"
+    ],
+    [
+     "Surra",
+     "السرة"
+    ],
+    [
+     "Qadsiya",
+     "القادسية"
+    ],
+    [
+     "Qurtuba",
+     "قرطبة"
+    ],
+    [
+     "Shuwaikh",
+     "الشويخ"
+    ],
+    [
+     "Doha",
+     "الدوحة"
+    ],
+    [
+     "Granada",
+     "غرناطة"
+    ],
+    [
+     "Sulaibikhat",
+     "الصليبيخات"
+    ],
+    [
+     "Jaber Al-Ahmad",
+     "جابر الأحمد"
+    ],
+    [
+     "Nahdha",
+     "النهضة"
+    ],
+    [
+     "Qairawan",
+     "القيروان"
+    ]
+   ]
+  },
+  {
+   "id": "hawalli",
+   "name": [
+    "Hawalli",
+    "حولي"
+   ],
+   "areas": [
+    [
+     "Hawalli",
+     "حولي"
+    ],
+    [
+     "Salmiya",
+     "السالمية"
+    ],
+    [
+     "Rumaithiya",
+     "الرميثية"
+    ],
+    [
+     "Bayan",
+     "بيان"
+    ],
+    [
+     "Mishref",
+     "مشرف"
+    ],
+    [
+     "Salwa",
+     "سلوى"
+    ],
+    [
+     "Jabriya",
+     "الجابرية"
+    ],
+    [
+     "Shaab",
+     "الشعب"
+    ],
+    [
+     "Maidan Hawalli",
+     "ميدان حولي"
+    ],
+    [
+     "Nugra",
+     "النقرة"
+    ],
+    [
+     "Bida'a",
+     "البدع"
+    ],
+    [
+     "Zahra",
+     "الزهراء"
+    ],
+    [
+     "Hitteen",
+     "حطين"
+    ],
+    [
+     "Shuhada",
+     "الشهداء"
+    ],
+    [
+     "Salam",
+     "السلام"
+    ],
+    [
+     "Siddeeq",
+     "الصديق"
+    ],
+    [
+     "Mubarak Al-Abdullah",
+     "مبارك العبدالله"
+    ]
+   ]
+  },
+  {
+   "id": "farwaniya",
+   "name": [
+    "Farwaniya",
+    "الفروانية"
+   ],
+   "areas": [
+    [
+     "Farwaniya",
+     "الفروانية"
+    ],
+    [
+     "Khaitan",
+     "خيطان"
+    ],
+    [
+     "Abraq Khaitan",
+     "أبرق خيطان"
+    ],
+    [
+     "Jleeb Al-Shuyoukh",
+     "جليب الشيوخ"
+    ],
+    [
+     "Ardiya",
+     "العارضية"
+    ],
+    [
+     "Rabiya",
+     "الرابية"
+    ],
+    [
+     "Andalous",
+     "الأندلس"
+    ],
+    [
+     "Rehab",
+     "الرحاب"
+    ],
+    [
+     "Ishbiliya",
+     "إشبيلية"
+    ],
+    [
+     "Firdous",
+     "الفردوس"
+    ],
+    [
+     "Omariya",
+     "العمرية"
+    ],
+    [
+     "Riggae",
+     "الرقعي"
+    ],
+    [
+     "Dajeej",
+     "الضجيج"
+    ],
+    [
+     "Abdullah Al-Mubarak",
+     "عبدالله المبارك"
+    ],
+    [
+     "Sabah Al-Nasser",
+     "صباح الناصر"
+    ]
+   ]
+  },
+  {
+   "id": "mubarak-al-kabeer",
+   "name": [
+    "Mubarak Al-Kabeer",
+    "مبارك الكبير"
+   ],
+   "areas": [
+    [
+     "Mubarak Al-Kabeer",
+     "مبارك الكبير"
+    ],
+    [
+     "Qurain",
+     "القرين"
+    ],
+    [
+     "Adan",
+     "العدان"
+    ],
+    [
+     "Qusour",
+     "القصور"
+    ],
+    [
+     "Sabah Al-Salem",
+     "صباح السالم"
+    ],
+    [
+     "Messila",
+     "المسيلة"
+    ],
+    [
+     "Abu Ftaira",
+     "أبو فطيرة"
+    ],
+    [
+     "Fnaitees",
+     "الفنيطيس"
+    ],
+    [
+     "Mesayel",
+     "المسايل"
+    ],
+    [
+     "Sabhan",
+     "صبحان"
+    ]
+   ]
+  },
+  {
+   "id": "ahmadi",
+   "name": [
+    "Ahmadi",
+    "الأحمدي"
+   ],
+   "areas": [
+    [
+     "Ahmadi",
+     "الأحمدي"
+    ],
+    [
+     "Fahaheel",
+     "الفحيحيل"
+    ],
+    [
+     "Mangaf",
+     "المنقف"
+    ],
+    [
+     "Abu Halifa",
+     "أبو حليفة"
+    ],
+    [
+     "Fintas",
+     "الفنطاس"
+    ],
+    [
+     "Mahboula",
+     "المهبولة"
+    ],
+    [
+     "Riqqa",
+     "الرقة"
+    ],
+    [
+     "Hadiya",
+     "هدية"
+    ],
+    [
+     "Sabahiya",
+     "الصباحية"
+    ],
+    [
+     "Egaila",
+     "العقيلة"
+    ],
+    [
+     "Ali Sabah Al-Salem",
+     "علي صباح السالم"
+    ],
+    [
+     "Jaber Al-Ali",
+     "جابر العلي"
+    ],
+    [
+     "Sabah Al-Ahmad",
+     "صباح الأحمد"
+    ],
+    [
+     "Wafra",
+     "الوفرة"
+    ],
+    [
+     "Khairan",
+     "الخيران"
+    ]
+   ]
+  },
+  {
+   "id": "jahra",
+   "name": [
+    "Jahra",
+    "الجهراء"
+   ],
+   "areas": [
+    [
+     "Jahra",
+     "الجهراء"
+    ],
+    [
+     "Saad Al-Abdullah",
+     "سعد العبدالله"
+    ],
+    [
+     "Naeem",
+     "النعيم"
+    ],
+    [
+     "Nasseem",
+     "النسيم"
+    ],
+    [
+     "Qasr",
+     "القصر"
+    ],
+    [
+     "Waha",
+     "الواحة"
+    ],
+    [
+     "Oyoun",
+     "العيون"
+    ],
+    [
+     "Taima",
+     "تيماء"
+    ],
+    [
+     "Sulaibiya",
+     "الصليبية"
+    ],
+    [
+     "Amghara",
+     "أمغرة"
+    ],
+    [
+     "Kabd",
+     "كبد"
+    ]
+   ]
+  }
+ ],
+ "sizes": [
+  "S",
+  "M",
+  "L",
+  "XL",
+  "2XL",
+  "3XL",
+  "4XL",
+  "5XL"
+ ],
+ "sizeGuide": [
+  {
+   "size": "S",
+   "chest": "88–94",
+   "waist": "73–79",
+   "length": "68"
+  },
+  {
+   "size": "M",
+   "chest": "96–102",
+   "waist": "81–87",
+   "length": "70"
+  },
+  {
+   "size": "L",
+   "chest": "104–110",
+   "waist": "89–95",
+   "length": "72"
+  },
+  {
+   "size": "XL",
+   "chest": "112–118",
+   "waist": "97–103",
+   "length": "74"
+  }
+ ],
+ "materials": {
+  "cotton": [
+   "Cotton",
+   "قطن"
+  ],
+  "polyester": [
+   "Polyester",
+   "بوليستر"
+  ],
+  "elastane": [
+   "Elastane",
+   "إيلاستين"
+  ],
+  "nylon": [
+   "Nylon",
+   "نايلون"
+  ],
+  "viscose": [
+   "Viscose",
+   "فسكوز"
+  ],
+  "modal": [
+   "Modal",
+   "مودال"
+  ],
+  "wool": [
+   "Wool",
+   "صوف"
+  ],
+  "linen": [
+   "Linen",
+   "كتان"
+  ],
+  "bamboo": [
+   "Bamboo",
+   "خيزران"
+  ]
+ },
+ "fits": {
+  "normal": [
+   "Normal",
+   "عادي"
+  ],
+  "slim": [
+   "Slim fit",
+   "ضيق"
+  ],
+  "loose": [
+   "Loose fit",
+   "واسع"
+  ],
+  "oversize": [
+   "Oversize",
+   "أوفرسايز"
+  ],
+  "boxy": [
+   "Boxy",
+   "بوكسي"
+  ],
+  "tank": [
+   "Tank",
+   "حمالات"
+  ]
+ },
+ "fitBy": {
+  "leggings": {
+   "ids": [
+    "normal",
+    "slim"
+   ],
+   "default": "slim"
+  },
+  "t-shirt": {
+   "ids": [
+    "normal",
+    "slim",
+    "loose",
+    "oversize",
+    "boxy",
+    "tank"
+   ],
+   "default": "normal"
+  },
+  "sweatshirt": {
+   "ids": [
+    "normal",
+    "loose",
+    "oversize",
+    "boxy"
+   ],
+   "default": "normal"
+  },
+  "jacket": {
+   "ids": [
+    "normal",
+    "slim",
+    "loose",
+    "oversize",
+    "boxy"
+   ],
+   "default": "normal"
+  },
+  "top": {
+   "ids": [
+    "normal",
+    "slim",
+    "loose",
+    "oversize",
+    "boxy",
+    "tank"
+   ],
+   "default": "slim"
+  },
+  "other": {
+   "ids": [
+    "normal",
+    "slim",
+    "loose",
+    "oversize",
+    "boxy"
+   ],
+   "default": "normal"
+  }
+ },
+ "collections": {
+  "cloudsoft": {
+   "name": [
+    "Cloudsoft",
+    "كلاودسوفت"
+   ],
+   "fabric": [
+    "78% Nylon · 22% Spandex",
+    "٧٨٪ نايلون · ٢٢٪ إيلاستان"
+   ],
+   "garments": {
+    "top": [
+     [
+      "Buttery-soft, second-skin feel",
+      "ملمس ناعم كالحرير يلتصق بالجسم بلطف"
+     ],
+     [
+      "Removable chest pads",
+      "حشوات صدر قابلة للإزالة"
+     ],
+     [
+      "High stretch, hard-wearing fabric",
+      "قماش عالي المرونة ومتين"
+     ],
+     [
+      "Ultimate mobility",
+      "حرية حركة كاملة"
+     ]
+    ],
+    "jacket": [
+     [
+      "Buttery-soft, second-skin feel",
+      "ملمس ناعم كالحرير يلتصق بالجسم بلطف"
+     ],
+     [
+      "Sculpting cut",
+      "قَصّة تُبرز القوام"
+     ],
+     [
+      "High stretch, hard-wearing fabric",
+      "قماش عالي المرونة ومتين"
+     ],
+     [
+      "Thumbhole cuffs",
+      "أكمام بفتحة إبهام"
+     ]
+    ],
+    "leggings": [
+     [
+      "Buttery-soft, second-skin feel",
+      "ملمس ناعم كالحرير يلتصق بالجسم بلطف"
+     ],
+     [
+      "High stretch, breathable fabric",
+      "قماش عالي المرونة ويسمح بمرور الهواء"
+     ],
+     [
+      "Discreet front-seam design",
+      "قَصّة أمامية محتشمة"
+     ],
+     [
+      "Ultimate mobility",
+      "حرية حركة كاملة"
+     ]
+    ]
+   }
+  },
+  "define": {
+   "name": [
+    "Define",
+    "ديفاين"
+   ],
+   "fabric": [
+    "82.5% Polyester · 17.5% Spandex",
+    "٨٢٫٥٪ بوليستر · ١٧٫٥٪ إيلاستان"
+   ],
+   "garments": {
+    "jacket": [
+     [
+      "Soft and lightweight",
+      "خفيف وناعم"
+     ],
+     [
+      "High stretch, breathable fabric",
+      "قماش عالي المرونة ويسمح بمرور الهواء"
+     ],
+     [
+      "Sweat-wicking fabric",
+      "قماش يطرد العرق"
+     ],
+     [
+      "Thumbhole cuffs",
+      "أكمام بفتحة إبهام"
+     ],
+     [
+      "Sculpting cut",
+      "قَصّة تُبرز القوام"
+     ],
+     [
+      "Semi-standing collar",
+      "رقبة نصف قائمة"
+     ],
+     [
+      "Full-length zip",
+      "سحّاب كامل"
+     ]
+    ]
+   }
+  },
+  "sculpt": {
+   "name": [
+    "Sculpt",
+    "سكالبت"
+   ],
+   "fabric": [
+    "90% Nylon · 10% Spandex",
+    "٩٠٪ نايلون · ١٠٪ إيلاستان"
+   ],
+   "garments": {
+    "jacket": [
+     [
+      "Soft and lightweight",
+      "خفيف وناعم"
+     ],
+     [
+      "High stretch, breathable fabric",
+      "قماش عالي المرونة ويسمح بمرور الهواء"
+     ],
+     [
+      "Sweat-wicking fabric",
+      "قماش يطرد العرق"
+     ],
+     [
+      "Thumbhole cuffs",
+      "أكمام بفتحة إبهام"
+     ],
+     [
+      "Sculpting cut",
+      "قَصّة تُبرز القوام"
+     ],
+     [
+      "Semi-standing collar",
+      "رقبة نصف قائمة"
+     ]
+    ],
+    "top": [
+     [
+      "High neckline",
+      "رقبة عالية"
+     ],
+     [
+      "Removable chest pads",
+      "حشوات صدر قابلة للإزالة"
+     ],
+     [
+      "High stretch, hard-wearing fabric",
+      "قماش عالي المرونة ومتين"
+     ],
+     [
+      "Soft to the touch",
+      "ملمس ناعم"
+     ]
+    ],
+    "leggings": [
+     [
+      "High waist",
+      "خصر عالٍ"
+     ],
+     [
+      "Lifting contour seams",
+      "خياطة رافعة تُبرز القوام"
+     ],
+     [
+      "Sweat-wicking fabric",
+      "قماش يطرد العرق"
+     ],
+     [
+      "Subtle ruched back",
+      "كرمشة خفيفة من الخلف"
+     ]
+    ]
+   }
+  }
+ },
+ "products": {
+  "cloudsoft-jacket-army-green": {
+   "collection": "cloudsoft",
+   "garment": "jacket",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Army Green",
+     "أخضر عسكري"
+    ],
+    "hex": "#4B5320"
+   }
+  },
+  "cloudsoft-jacket-cherry-red": {
+   "collection": "cloudsoft",
+   "garment": "jacket",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Cherry Red",
+     "أحمر كرزي"
+    ],
+    "hex": "#8E1F2B"
+   }
+  },
+  "cloudsoft-jacket-coffee-brown": {
+   "collection": "cloudsoft",
+   "garment": "jacket",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Coffee Brown",
+     "بني قهوة"
+    ],
+    "hex": "#4A2E21"
+   }
+  },
+  "cloudsoft-leggings-army-green": {
+   "collection": "cloudsoft",
+   "garment": "leggings",
+   "grams": 159,
+   "colour": {
+    "name": [
+     "Army Green",
+     "أخضر عسكري"
+    ],
+    "hex": "#4B5320"
+   }
+  },
+  "cloudsoft-leggings-cherry-red": {
+   "collection": "cloudsoft",
+   "garment": "leggings",
+   "grams": 159,
+   "colour": {
+    "name": [
+     "Cherry Red",
+     "أحمر كرزي"
+    ],
+    "hex": "#8E1F2B"
+   }
+  },
+  "cloudsoft-leggings-coffee-brown": {
+   "collection": "cloudsoft",
+   "garment": "leggings",
+   "grams": 159,
+   "colour": {
+    "name": [
+     "Coffee Brown",
+     "بني قهوة"
+    ],
+    "hex": "#4A2E21"
+   }
+  },
+  "cloudsoft-leggings-grey": {
+   "collection": "cloudsoft",
+   "garment": "leggings",
+   "grams": 159,
+   "colour": {
+    "name": [
+     "Grey",
+     "رمادي"
+    ],
+    "hex": "#6E7378"
+   }
+  },
+  "cloudsoft-leggings-navy": {
+   "collection": "cloudsoft",
+   "garment": "leggings",
+   "grams": 159,
+   "colour": {
+    "name": [
+     "Navy",
+     "كحلي"
+    ],
+    "hex": "#23324D"
+   }
+  },
+  "cloudsoft-leggings-onyx-black": {
+   "collection": "cloudsoft",
+   "garment": "leggings",
+   "grams": 159,
+   "colour": {
+    "name": [
+     "Onyx Black",
+     "أسود أونيكس"
+    ],
+    "hex": "#15171A"
+   }
+  },
+  "cloudsoft-top-grey": {
+   "collection": "cloudsoft",
+   "garment": "top",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Grey",
+     "رمادي"
+    ],
+    "hex": "#6E7378"
+   }
+  },
+  "cloudsoft-top-navy": {
+   "collection": "cloudsoft",
+   "garment": "top",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Navy",
+     "كحلي"
+    ],
+    "hex": "#23324D"
+   }
+  },
+  "cloudsoft-top-onyx-black": {
+   "collection": "cloudsoft",
+   "garment": "top",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Onyx Black",
+     "أسود أونيكس"
+    ],
+    "hex": "#15171A"
+   }
+  },
+  "define-jacket-iris-purple": {
+   "collection": "define",
+   "garment": "jacket",
+   "grams": 249,
+   "colour": {
+    "name": [
+     "Iris Purple",
+     "بنفسجي"
+    ],
+    "hex": "#5B4B8A"
+   }
+  },
+  "define-jacket-onyx-black": {
+   "collection": "define",
+   "garment": "jacket",
+   "grams": 269,
+   "colour": {
+    "name": [
+     "Onyx Black",
+     "أسود أونيكس"
+    ],
+    "hex": "#15171A"
+   }
+  },
+  "define-jacket-steel-grey": {
+   "collection": "define",
+   "garment": "jacket",
+   "grams": 249,
+   "colour": {
+    "name": [
+     "Steel Grey",
+     "رمادي فولاذي"
+    ],
+    "hex": "#7C848C"
+   }
+  },
+  "sculpt-jacket-black": {
+   "collection": "sculpt",
+   "garment": "jacket",
+   "grams": 269,
+   "colour": {
+    "name": [
+     "Onyx Black",
+     "أسود أونيكس"
+    ],
+    "hex": "#15171A"
+   }
+  },
+  "sculpt-jacket-grey": {
+   "collection": "sculpt",
+   "garment": "jacket",
+   "grams": 269,
+   "colour": {
+    "name": [
+     "Grey",
+     "رمادي"
+    ],
+    "hex": "#6E7378"
+   }
+  },
+  "sculpt-jacket-navy": {
+   "collection": "sculpt",
+   "garment": "jacket",
+   "grams": 256,
+   "colour": {
+    "name": [
+     "Navy",
+     "كحلي"
+    ],
+    "hex": "#23324D"
+   }
+  },
+  "sculpt-jacket-taupe-brown": {
+   "collection": "sculpt",
+   "garment": "jacket",
+   "grams": 269,
+   "colour": {
+    "name": [
+     "Taupe Brown",
+     "بني فاتح"
+    ],
+    "hex": "#8B7565"
+   }
+  },
+  "sculpt-leggings-black": {
+   "collection": "sculpt",
+   "garment": "leggings",
+   "grams": 234,
+   "colour": {
+    "name": [
+     "Onyx Black",
+     "أسود أونيكس"
+    ],
+    "hex": "#15171A"
+   }
+  },
+  "sculpt-leggings-grey": {
+   "collection": "sculpt",
+   "garment": "leggings",
+   "grams": 234,
+   "colour": {
+    "name": [
+     "Grey",
+     "رمادي"
+    ],
+    "hex": "#6E7378"
+   }
+  },
+  "sculpt-leggings-navy": {
+   "collection": "sculpt",
+   "garment": "leggings",
+   "grams": 234,
+   "colour": {
+    "name": [
+     "Navy",
+     "كحلي"
+    ],
+    "hex": "#23324D"
+   }
+  },
+  "sculpt-leggings-taupe-brown": {
+   "collection": "sculpt",
+   "garment": "leggings",
+   "grams": 234,
+   "colour": {
+    "name": [
+     "Taupe Brown",
+     "بني فاتح"
+    ],
+    "hex": "#8B7565"
+   }
+  },
+  "sculpt-top-black": {
+   "collection": "sculpt",
+   "garment": "top",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Onyx Black",
+     "أسود أونيكس"
+    ],
+    "hex": "#15171A"
+   }
+  },
+  "sculpt-top-grey": {
+   "collection": "sculpt",
+   "garment": "top",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Grey",
+     "رمادي"
+    ],
+    "hex": "#6E7378"
+   }
+  },
+  "sculpt-top-navy": {
+   "collection": "sculpt",
+   "garment": "top",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Navy",
+     "كحلي"
+    ],
+    "hex": "#23324D"
+   }
+  },
+  "sculpt-top-taupe-brown": {
+   "collection": "sculpt",
+   "garment": "top",
+   "grams": 182,
+   "colour": {
+    "name": [
+     "Taupe Brown",
+     "بني فاتح"
+    ],
+    "hex": "#8B7565"
+   }
+  }
+ }
+}
