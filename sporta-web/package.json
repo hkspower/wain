@@ -233,6 +233,7 @@
     "test:assistant-feedback": "node scripts/assistant-feedback-test.mjs",
     "test:product-photo-copies": "node scripts/product-photo-copies-test.mjs",
     "test:app-feel-1220": "node scripts/app-feel-1220-test.mjs",
+    "test:shop-front-1223": "node scripts/shop-front-1223-test.mjs",
     "test:brand-plate-1220": "node scripts/brand-plate-1220-test.mjs",
     "test:assistant-reply": "node scripts/assistant-reply-test.mjs",
     "test:assistant-sounds": "node scripts/assistant-sounds-test.mjs",

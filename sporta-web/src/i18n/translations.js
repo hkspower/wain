@@ -500,6 +500,9 @@ export const translations = {
       couponApplied: 'applied',
       couponApplying: 'Applying…',
       couponRemove: 'Remove',
+      // PROMOTIONS 1223: the server could not price the bag. Shown where the sums would stand, with a button to ask again.
+      quoteFailed: 'We could not work out your total just now.',
+      quoteRetry: 'Try again',
       payWith: 'How would you like to pay?',
       methodKnet: 'KNET / card',
       methodKnetHint: 'Pay now on the bank’s secure page.',
@@ -605,6 +608,11 @@ export const translations = {
         failed: 'We could not start the payment. Please try again.',
         // The shopper's bag changed, or its price, between the summary and Pay. Nothing is charged.
         quote_changed: 'The total has changed. Please review it, then try again.',
+        // No order is placed without a total the shopper has seen (PROMOTIONS 1223). `total_unknown`: the server could
+        // not price the bag when the button was pressed. `total_shown`: it could, and the page had not shown a total
+        // yet, so the total is drawn now and the shopper is asked to press again.
+        total_unknown: 'We could not work out your total, so nothing was ordered. Please try again.',
+        total_shown: 'Here is your total. Please check it, then press the button again.',
         // A typed or kept code that no longer applies (the bag changed). Shown in both languages.
         discount_unknown: 'We do not recognise that code.',
         discount_expired: 'That code has expired.',
@@ -1105,6 +1113,8 @@ export const translations = {
       couponApplied: 'مُفعّل',
       couponApplying: 'جارٍ التطبيق…',
       couponRemove: 'إزالة',
+      quoteFailed: 'تعذّر حساب إجمالي طلبك الآن.',
+      quoteRetry: 'حاول مرة أخرى',
       payWith: 'اختر طريقة الدفع',
       methodKnet: 'كي نت / بطاقة',
       methodKnetHint: 'ادفع الآن عبر صفحة البنك الآمنة.',
@@ -1187,6 +1197,8 @@ export const translations = {
         unconfigured: 'الطلب عبر الموقع غير متاح مؤقتًا. يرجى التواصل معنا على واتساب.',
         failed: 'تعذّر بدء عملية الدفع. يرجى المحاولة مرة أخرى.',
         quote_changed: 'تغيّر الإجمالي. يرجى مراجعته ثم المحاولة مرة أخرى.',
+        total_unknown: 'تعذّر حساب الإجمالي، ولم يُسجَّل أي طلب. حاول مرة أخرى.',
+        total_shown: 'هذا إجمالي طلبك. راجعه ثم اضغط الزر مرة أخرى.',
         discount_unknown: 'كود الخصم غير صحيح.',
         discount_expired: 'انتهت صلاحية كود الخصم.',
         discount_not_started: 'كود الخصم لم يبدأ بعد.',

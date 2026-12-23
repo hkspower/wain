@@ -92,8 +92,11 @@ export async function phpDiscountCheck({ items, code, governorate }) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'omit',
-    // The governorate is optional: the server prices the order's own zone fee only when it is given.
-    body: JSON.stringify({ items, code, ...(governorate ? { governorate } : {}) }),
+    // The governorate is optional: the server prices the order's own zone fee only when it is given. A caller that
+    // passes `null` says "none is chosen" out loud: the key travels (the server reads null as none), so nothing else
+    // on the page fills one in. (public/sporta-features.js, written for the old storefront and still loaded by this
+    // one, adds the governorate it remembers to a pricing request that carries no such key.)
+    body: JSON.stringify({ items, code, ...(governorate ? { governorate } : governorate === null ? { governorate: null } : {}) }),
   })
   const body = await res.json().catch(() => null)
   if (!res.ok || body?.error) {
