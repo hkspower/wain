@@ -143,13 +143,28 @@ export function CartProvider({ children }) {
     })
 
   const remove = (key) => apply((prev) => prev.filter((i) => i.key !== key))
+
+  // THE PRICE OF A LINE IS THE SHOP'S PRICE TODAY (PROMOTIONS 1223). A line keeps the price it was added at, and a bag can
+  // sit for days: a sale starts or ends, the owner changes a price. The server prices every order itself, so nothing was
+  // ever charged from the stored figure, but the bag and the checkout's list showed it beside a total the server had
+  // worked out from the new one, and the lines did not add up to the total under them.
+  // `prices` is a Map of slug -> the live price, built from the product list the API sent (lib/useBagQuote.js). A line
+  // whose product is not in it is left alone, and nothing is written when no line differs.
+  const reprice = (prices) => {
+    const differs = (i) => {
+      const p = prices.get(i.slug)
+      return Number.isFinite(p) && p > 0 && Math.round(p * 1000) !== Math.round(Number(i.price) * 1000)
+    }
+    if (!latest.current.some(differs)) return
+    apply((prev) => prev.map((i) => (differs(i) ? { ...i, price: prices.get(i.slug) } : i)))
+  }
   const clear = () => apply(() => [])
 
   const count = useMemo(() => items.reduce((n, i) => n + i.qty, 0), [items])
   const total = useMemo(() => items.reduce((s, i) => s + i.price * i.qty, 0), [items])
 
   return (
-    <CartContext.Provider value={{ items, add, setQty, changeLine, remove, clear, count, total }}>
+    <CartContext.Provider value={{ items, add, setQty, changeLine, remove, reprice, clear, count, total }}>
       {children}
     </CartContext.Provider>
   )

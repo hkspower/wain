@@ -1456,3 +1456,73 @@ a.tb-ann:focus-visible {
 [dir='rtl'] .tb-tabs[data-more='start'] {
   --tb-fade: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
+
+/* ==========================================================================
+   PROMOTIONS 1223 (owner, 2026-12-23: "improve promtion ux ui")
+   How a sale, a saving and free delivery read. Unlayered, like the rest of this file.
+   ========================================================================== */
+
+/* The cut as a tag: near-black on the logo orange (6.7:1), the pair the announcement line and every orange button use.
+   It stands beside a price and is never placed on a photograph. `isolate` keeps "-20%" in that order inside an Arabic line. */
+.sale-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0.1875rem 0.375rem;
+  border-radius: 0.375rem;
+  background: #ff7b17;
+  color: #171a1e;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+/* The old price: grey and struck. #a8b3c0 is 7.7:1 on the dark card, so the number can still be read. */
+.sale-was__price {
+  color: #a8b3c0;
+  text-decoration-thickness: 1px;
+}
+/* AN AMOUNT NEVER BREAKS between its sign, its currency and its digits ("-" / "KWD 5.000" on two lines at 320px).
+   A nowrap utility does not do it on a dd or a p: the site-wide `p, li, dd { text-wrap: pretty }` above is unlayered and
+   sets the wrap mode back, and an unlayered rule beats a utility whatever its specificity. This one is unlayered too. */
+.amount {
+  white-space: nowrap;
+}
+/* What the shopper saves, under a price or in a summary: the shop's one accent. */
+.sale-save {
+  color: #ff7b17;
+}
+
+/* Free delivery: the sentence, and a bar that fills with the bag. */
+.free-delivery__icon {
+  color: #ff7b17;
+}
+.free-delivery__track {
+  height: 0.375rem;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+}
+.free-delivery__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ff7b17;
+  transition: inline-size 0.4s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .free-delivery__fill {
+    transition: none;
+  }
+}
+
+/* A discount code that is on: the shop's accent as a quiet tint and edge (it was a mint-green box on a dark page). */
+.coupon-on {
+  border: 1px solid rgb(255 123 23 / 0.55);
+  background: rgb(255 123 23 / 0.1);
+}

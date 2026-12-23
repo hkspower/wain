@@ -6,6 +6,7 @@ import { IconBag, IconCheck, IconHeart, IconPlus, IconMinus } from './icons'
 import { useWishlist } from '../lib/wishlist'
 import { CATEGORIES } from '../lib/products'
 import { formatKWD } from '../lib/format'
+import SaleWas from './SaleTag'
 import { fetchStockTable } from '../lib/stock'
 import { LINE_ART, frameFit } from '../lib/productImage'
 import { CARD_SIZES, copySrcSet, copyStemOf, usePhotoCopies } from '../lib/photoCopies'
@@ -257,19 +258,10 @@ export default function ProductCard({ product, priority = 0 }) {
             level with every other card of the row. */}
         <span className={`price-card ${soldOut ? 'price-card--sold' : ''} flex flex-wrap-reverse items-center justify-center gap-x-2 gap-y-0.5 text-base font-bold tabular-nums`}>
           {formatKWD(product.price, lang)}
-          {product.on_sale && (
-            <>
-              <s className="text-sm font-semibold text-slate-400">
-                {formatKWD(product.list_price, lang)}
-              </s>
-              {/* The percentage is the thing a shopper actually reads, and
-                  screen readers get the whole sentence rather than "-25%"
-                  floating with no referent. */}
-              <span className="sr-only">
-                {formatKWD(product.list_price, lang)} → {formatKWD(product.price, lang)}
-              </span>
-            </>
-          )}
+          {/* ON SALE (PROMOTIONS 1223): the old price struck through and the cut as a tag, kept together, so on a phone's
+              two-column card they wrap as one piece onto the line above the price. Beside the price, never on the
+              photograph. A sold-out card keeps the struck price and drops the tag: a tag says "buy now". */}
+          {product.on_sale && <SaleWas list={product.list_price} price={product.price} tag={!soldOut} />}
         </span>
 
         <div className="flex gap-1.5 pt-2.5">
