@@ -146,8 +146,11 @@ try {
     const stemOf = (f) => f.replace(/-[A-Za-z0-9_-]{8}\.js$/, '')
     const docScripts = [entry, ...[...h.matchAll(/<link rel="modulepreload"[^>]*href="\/assets\/([^"]+\.js)"/g)].map((m) => m[1])].map(stemOf)
     const reached = [...inEntry].map(stemOf)
-    const ALLOWED = ['index', 'react-vendor', 'rolldown-runtime']
-    is(docScripts.every((f) => ALLOWED.includes(f)) && reached.every((f) => ALLOWED.includes(f)), 'A9 the first visit to any page loads only the entry, the runtime and the framework chunk (no file of its own for a helper)', `document: ${docScripts.join(',')}; reached from it: ${[...new Set(reached)].join(',')}`)
+    // The fourth is on purpose (2026-12-23): the words, the options, the formatter, the discount rule and the API client, which the
+    // entry and the lazy pages share, travel in ONE file named in vite.config.js. The bundler used to decide that file by file,
+    // and an unrelated edit had turned one such file (`backend`, a recorded failure of this check since 2026-11-19) into five.
+    const ALLOWED = ['index', 'react-vendor', 'rolldown-runtime', 'app-shared']
+    is(docScripts.every((f) => ALLOWED.includes(f)) && reached.every((f) => ALLOWED.includes(f)), 'A9 the first visit to any page loads only the entry, the runtime, the framework chunk and the one file of shared modules (no file of its own for a helper)', `document: ${docScripts.join(',')}; reached from it: ${[...new Set(reached)].join(',')}`)
     // Not split further. A part moved out of the checkout would not show up in B on a first visit (the quick-checkout
     // card is only fetched for a returning shopper), so the build itself is read: the page and the two files it needs
     // make no dynamic import of their own.

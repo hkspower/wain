@@ -144,6 +144,12 @@ export default defineConfig({
           ) {
             return 'react-vendor'
           }
+          // The small modules that the entry AND the lazily loaded pages both use. Left to itself the bundler decides, file by
+          // file, whether such a module stays in the entry's file or becomes a file of its own, and that decision flips with
+          // unrelated edits: on 2026-12-23 a first visit to any page went from four scripts to eight (the words, the
+          // options, the formatter and the discount rule each became one). They are always needed on the first load, so
+          // they travel together in one file. test:checkout-split A9 counts the scripts of the document.
+          if (/\/src\/(?:i18n\/|lib\/(?:backend|runtimeConfig|attribution|garments|options|format|discount)\.js)/.test(id)) return 'app-shared'
         },
       },
     },
