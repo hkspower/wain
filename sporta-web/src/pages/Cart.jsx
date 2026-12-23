@@ -113,7 +113,7 @@ export default function Cart() {
                     cannot be chosen. A size already in the bag merges into that line (see changeLine in lib/cart.jsx). */}
                 {i.size && sizeOptions(i).length > 0 && (
                   <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
-                    <span className="font-semibold">{t.spec.size.label}</span>
+                    <span className="font-semibold">{t.size.label}</span>
                     <select
                       value={i.size}
                       onChange={(e) => {
