@@ -129,31 +129,28 @@ SHAPES = """
     /* Design B, «اطلب» (chosen by the owner, 2026-12-22). What is pressed is a pill, what is
        filled in is a field with soft corners, what belongs together stands in a card, and a
        disc carries an icon, a letter or a number. The order, and the one figure a screen is
-       for, stand on black, because the logo does.
+       for, stand on black, because the logo does. A field's corner is 14px and a card's 24,
+       white or black alike, so two that stand together match («improve edges», 2026-12-23);
+       the page's end, which reaches both sides of the screen, has 32.
        An edge says what its thing is for (the owner's request, 2026-12-23, «improve borders»;
        a card, the button on it and the field in it all wore one grey line, and none stood
        out). What only holds has a hairline, the same one that parts its rows. What is pressed
-       or filled in has a line half as thick again, and darker. A picture has none round it:
+       or filled in has a line half as thick again, and darker. A photograph has none round it:
        the hairline is drawn over it, so a dark cover has no pale halo.
-       A shape asks for what it wants through these variables, and never declares a border, a
-       background or a radius of its own */
+       A shape says all of what it is through these variables, once, and the last rule draws
+       it: nothing declares a border, a background or a radius of its own, and nothing here is
+       written only for a later line to undo */
+    nav.site a, nav.tabs button, .btn, .chip, .callfab, .base .top, .pill, .status, .plan-badge { --round: 999px; --line: 1.5px; --fill: var(--bg); }
+    input:not([type="checkbox"]), select, .check, .demo-banner, #chart-tip, pre { --round: 14px; --line: 1.5px; --fill: var(--bg); }
+    .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .fig, .verdict, .quick a, .gate form { --round: 24px; --line: 1px; --edge: var(--rule); --fill: var(--bg); }
+    .work, .pic { --line: 0px; --edge: var(--over); position: relative; }
+    .work::after, .pic::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
+    .term, .sum { --round: 24px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
     nav.site a, nav.tabs button, .btn, .chip, .callfab, .base .top, .pill, .status, .plan-badge,
     input:not([type="checkbox"]), select, .check, .demo-banner, #chart-tip, pre,
     .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .fig, .verdict, .quick a, .gate form,
-    .term, .sum, #toast, .tile, .ico, .avatar, .covers img, .plus summary {
-      --round: 14px; border-radius: var(--round); }
-    nav.site a, nav.tabs button, .btn, .chip, .callfab, .base .top, .pill, .status, .plan-badge,
-    input:not([type="checkbox"]), select, .check, .demo-banner, #chart-tip, pre,
-    .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .fig, .verdict, .quick a, .gate form,
-    .term, .sum {
-      --line: 1.5px; --edge: var(--border); --fill: var(--bg);
-      border: var(--line) solid var(--edge); background: var(--fill); }
-    nav.site a, nav.tabs button, .btn, .chip, .callfab, .base .top, .pill, .status, .plan-badge { --round: 999px; }
-    .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .fig, .verdict, .quick a, .gate form { --round: 20px; --line: 1px; --edge: var(--rule); }
-    .svc, .work, .other .card, .shot { --line: 0px; --edge: var(--over); position: relative; }
-    .svc::after, .work::after, .other .card::after, .shot::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
-    .term, .sum { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
-    .tile, .ico, .avatar, .covers img, .plus summary { --round: 50%; }
+    .term, .sum { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
+    .tile, .ico, .avatar, .covers img, .plus summary { border-radius: 50%; }
 """
 
 PARTS = """
@@ -257,9 +254,8 @@ APP = """
     /* a line of about seventy letters: across the whole page it was twice that */
     .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
-    .note + .sheet, .note + .table-wrap { margin-top: 20px; }
     .sub { font-size: var(--t-lead); margin: 0 0 24px; }
-    .err, .error, .hint { color: var(--danger); font-size: var(--t-small); font-weight: 600; margin: 0; }
+    .error, .hint { margin: 0; color: var(--danger); font-size: var(--t-small); font-weight: 600; }
     @media (max-width: 640px) { h2 { margin-top: 40px; } }
 
     /* ── buttons that are not the main thing ── */
@@ -331,10 +327,11 @@ APP = """
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
       .cards td:has(> .acts, > .rowacts) { grid-column: 1 / -1; }
-      .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
+      .cards .empty { border: 1.5px dashed var(--border); border-radius: 24px; }
     }
 
     /* ── what the page says back ── */
+    .check, pre, .status, .plan-badge { --edge: var(--border); }
     .check, .demo-banner { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
@@ -342,19 +339,20 @@ APP = """
     .demo-banner .ic, .offline-banner .ic { --s: 18; margin-top: 4px; }
     .status, .pill, .plan-badge { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
-      transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--black); color: var(--on-black);
+      transform: translateX(-50%) translateY(16px); border-radius: 24px; background: var(--black); color: var(--on-black);
       padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none;
       transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* whose system this is, and the way back, on the page's own two edges. A tool on a phone
-       ends at its tabs like any app: the way back is in its menu */
-    footer { margin-top: auto; color: var(--muted); font-size: var(--t-small); background: var(--grey); }
+    /* whose system this is, help, and the way back, on the page's own two edges and on the
+       company's own black, with its round shoulders. A tool on a phone ends at its tabs like
+       any app: all three are in its menu */
+    footer { --ring: var(--amber); margin-top: auto; border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); }
     footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto;
-      padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom, 0px)); }
+      padding: 20px var(--side) calc(20px + env(safe-area-inset-bottom, 0px)); }
     footer p { flex: 1 1 auto; margin: 0; }
     footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
-    footer a { display: inline-flex; align-items: center; min-height: 44px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black); }
 
     /* ═══════ the tabs ═══════
        A pill each, the open one black with its icon in amber. On a phone they are the bar

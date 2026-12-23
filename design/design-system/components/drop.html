@@ -7,10 +7,8 @@
 <title>ما ينفتح بضغطة — نظام تصميم المهلب كود</title>
 <link rel="stylesheet" href="../tokens.css" />
 <style>.ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor; stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
-/* 3 · the shapes */
-    nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term, .tile { --round: 14px; border-radius: var(--round); }
-nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
-.card, .order { --round: 20px; --line: 1px; --edge: var(--rule); }
+.card { --round: 24px; --line: 1px; --edge: var(--rule); --fill: var(--bg); }
+nav.site a, .btn, .chip, .callfab, .base .top, .card, .term { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
 .drop summary { display: flex; align-items: center; gap: 12px; }
 .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
 .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
@@ -27,11 +25,11 @@ nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term { -
 .asked > .drops { grid-column: span 3; }
 .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
 .send .ic { --s: 24; }
-.tile .ic { --s: 22; }
 .marks .ic { --s: 16; }
 /* ═══════ what a visitor asks before they order ═══════ */
     .drops .body > dl + p { margin-top: 12px; }
 .callfab .ic { --s: 24; color: var(--amber); }
+.channel .ic { --s: 24; color: var(--amber); }
 .base .top .ic { --s: 16; transform: rotate(90deg); }
 /* The fixed bar covers whatever an in-page link jumps to, so every anchor
        target keeps its own headroom. Without this, "خدماتنا" landed the heading

@@ -117,36 +117,24 @@
       unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("/fonts/alexandria-latin.woff2") format("woff2");
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    :root { color-scheme: light;      
-
-      
+    :root { color-scheme: light;
       --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a;
-      
       --text: #111317; --muted: #45494f; --hint: #5c6168;
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
-      --over: rgba(26, 48, 76, .14);      
-      
+      --over: rgba(26, 48, 76, .14);
       --on-black: #ffffff; --on-black-soft: #b8bbc0;
-      
       --good: #02783d; --danger: #ce1925;
-      
       --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
       --sans: "Alexandria", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-      
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
       --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
-      
-      --lh-head: 1.5;      
-      --lh-text: 1.75;     
-      
+      --lh-head: 1.5;
+      --lh-text: 1.75;
       --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
       --top: env(safe-area-inset-top, 0px);
       --in: 24px;
-      
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
-      
       --ring: var(--text); }
     @media (max-width: 640px) {
       :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; }
@@ -171,14 +159,9 @@
     :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
     header { --ring: var(--amber); }
     .ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor; stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
-    nav.site a, .btn, .base .top, .card, .term, .tile { --round: 14px; border-radius: var(--round); }
-    nav.site a, .btn, .base .top, .card, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
-    nav.site a, .btn, .base .top { --round: 999px; }
-    .card { --round: 20px; --line: 1px; --edge: var(--rule); }
-    .other .card, .shot { --line: 0px; --edge: var(--over); position: relative; }
-    .other .card::after, .shot::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
-    .term { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
-    .tile { --round: 50%; }
+    nav.site a, .btn, .base .top { --round: 999px; --line: 1.5px; --fill: var(--bg); }
+    .card { --round: 24px; --line: 1px; --edge: var(--rule); --fill: var(--bg); }
+    nav.site a, .btn, .base .top, .card { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
     .btn.primary { --edge: var(--amber); --fill: var(--amber); color: var(--black); }
     @media (hover: hover) {
@@ -193,7 +176,7 @@
       nav.site a:where(:not(.btn)):hover { color: var(--amber); }
     }
     header .btn { min-height: 44px; --edge: var(--on-black-soft); --fill: transparent; color: var(--on-black); white-space: nowrap; }
-    header .btn.primary, .term .btn.primary { --ring: var(--on-black); }
+    header .btn.primary { --ring: var(--on-black); }
     @media (hover: hover) {
       header .btn:hover { --edge: var(--on-black); --fill: transparent; }
       header .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
@@ -242,15 +225,13 @@
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black-soft); font-size: var(--t-small); }
     .btn.primary { position: relative; overflow: hidden; }
-    .channel:focus-visible { outline-offset: -5px; border-radius: 20px; }
     main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
     .hero { padding: 56px var(--side) 0; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
     .hero h1 { margin: 0; font-size: clamp(36px, 11.4vw, 60px); }
     .hero .lead { margin: 16px 0 0; max-width: 60ch; font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
     .duo { display: grid; gap: 24px; }
-    .term { padding: 24px var(--in) var(--in); }
-    header, .term { -webkit-tap-highlight-color: transparent; }
+    header { -webkit-tap-highlight-color: transparent; }
     .prompt { width: 1.1em; height: 1.1em; margin-inline: -.1em .3em; vertical-align: -.2em; fill: none; stroke: var(--amber); stroke-width: 2.8; }
     .cur { display: inline-block; width: .46em; height: 1em; margin-inline-start: .2em; vertical-align: -.14em; background: var(--amber); }
     .send { display: flex; min-height: 64px; padding-inline: 16px; font-size: var(--t-name); }
@@ -259,12 +240,10 @@
     .block { padding-top: 80px; }
     h2.section { font-size: var(--t-title); margin: 0 0 4px; }
     .sub { max-width: 60ch; color: var(--muted); margin: 0 0 24px; font-size: var(--t-lead); line-height: var(--lh-text); }
-    .tile { width: 40px; height: 40px; background: var(--black); color: var(--amber); display: grid; place-items: center; flex: none; transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
-    .tile .ic { --s: 22; }
     .marks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-weight: 600; }
     .marks li { display: flex; align-items: center; gap: 4px; }
     .marks .ic { --s: 16; }
-    .scene { display: block; width: 100%; padding: 12px; border-bottom: 1px solid var(--rule); background: var(--grey); stroke: var(--text); fill: none; stroke-width: 1.75px; stroke-linecap: square; }
+    .scene { display: block; width: 100%; height: var(--pic); padding: var(--pad); border-bottom: 1px solid var(--rule); background: var(--grey); stroke: var(--text); fill: none; stroke-width: var(--pen, 1.75px); stroke-linecap: round; stroke-linejoin: round; }
     .scene * { vector-effect: non-scaling-stroke; }
     .scene .soft { stroke: var(--border-input); }
     .scene .bar, .scene .pulse { fill: var(--amber); }
@@ -276,70 +255,76 @@
     @media (min-width: 641px) {
       .steps { grid-auto-flow: column; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); }
     }
-    .contact { display: grid; gap: 12px; }
-    .contact h2 { margin: 0; font-size: clamp(24px, 2.2vw, 28px); }
-    .contact .tip { margin: 8px 0 20px; color: var(--on-black-soft); }
-    .list { margin: 0; padding: 0 var(--in); list-style: none; }
-    .list > * { padding: 12px 0; }
-    .list > * + * { border-top: 1px solid var(--rule); }
-    .channel { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .channel .chev { --s: 18; margin-inline-start: auto; color: var(--muted); }
-    .channel .t { min-width: 0; display: flex; flex-direction: column; line-height: var(--lh-head); }
-    .channel span.v { color: var(--muted); font-size: var(--t-small); direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
-    @media (hover: hover) {
-      .channel:hover .tile { background: var(--amber); color: var(--black); }
-    }
     @media (min-width: 1001px) {
-      .list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 24px 0; }
-      .list > * { padding: 0 var(--in); }
-      .channel .chev { display: none; }
-      .list > * + * { border-top: 0; border-inline-start: 1px solid var(--rule); }
       .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
       .duo > :first-child { padding-inline-end: 32px; }
-      .term { padding-block: 32px; }
-      .contact .term { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: center; }
-      .contact .tip { margin-bottom: 0; }
     }
-    footer { --ring: var(--amber); background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); line-height: var(--lh-text); }
-    .fcols, .base { width: calc(100% - 2 * var(--side)); max-width: 1020px; margin: 0 auto; }
-    .fcols { display: grid; gap: 0 12px; padding-block: 40px 8px; }
-    .fbrand { padding-bottom: 24px; }
-    .fbrand .logo { display: block; height: auto; }
-    .fbrand p { margin: 16px 0 0; max-width: 34ch; }
-    .fmap summary { color: var(--on-black); font-size: var(--t-body); font-weight: 700; line-height: var(--lh-head); }
+    footer { --ring: var(--amber); border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); -webkit-tap-highlight-color: transparent; }
+    footer > * { width: calc(100% - 2 * var(--side)); max-width: 1020px; margin: 0 auto; }
+    .end { display: grid; gap: 20px 24px; padding-block: 40px 24px; }
+    .end h2 { margin: 0; color: var(--on-black); font-size: clamp(32px, 8.4vw, 48px); line-height: inherit; }
+    .end .tip { margin: 4px 0 0; font-size: var(--t-lead); }
+    .channels { border-block: 1px solid var(--ord-4); }
+    .channel { display: flex; align-items: center; gap: 12px; min-height: 56px; color: inherit; }
+    .channel + .channel { border-top: 1px solid var(--ord-4); }
+    .channel .ic { --s: 24; color: var(--amber); }
+    .channel b { flex: 1; color: var(--on-black); font-size: var(--t-body); }
+    .channel .v { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+    @media (hover: hover) {
+      .channel:hover .v { color: var(--amber); }
+    }
+    .fcols { display: grid; }
+    .fbrand { order: 1; padding-block: 24px 8px; }
+    .fbrand .logo { display: block; width: 192px; height: auto; }
+    .fbrand p { margin: 12px 0 0; }
+    .fmap { border-bottom: 1px solid var(--ord-4); }
+    .fmap summary { min-height: 60px; color: var(--on-black); font-size: var(--t-body); font-weight: 700; line-height: var(--lh-head); }
     .fmap nav { padding-bottom: 12px; }
     .fmap a { display: flex; align-items: center; min-height: 36px; color: inherit; transition: color var(--fast) var(--ease); }
     @media (hover: hover) {
       .fmap a:hover { color: var(--amber); }
     }
     .fmap .chev { margin-inline-start: auto; color: inherit; }
-    @media (min-width: 641px) {
-      .fcols { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 56px 24px; }
-      .fbrand { grid-column: 1 / -1; padding-bottom: 32px; }
-      .fmap summary { pointer-events: none; margin-bottom: 8px; }
-      .fmap .chev { display: none; }
-      .fmap.two { grid-column: span 2; }
-      .fmap.two nav { display: grid; grid-auto-flow: column; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); column-gap: 12px; }
-    }
-    @media (min-width: 1001px) {
-      .fcols { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-      .fbrand { grid-column: span 2; }
-    }
-    @media (min-width: 641px) and (max-width: 1000px) {
-      .fbrand { display: flex; align-items: center; gap: 32px; }
-      .fbrand p { margin: 0; }
-    }
-    .base { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--ord-4); padding: 16px 0 calc(20px + env(safe-area-inset-bottom, 0px)); }
+    .base { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0 calc(20px + env(safe-area-inset-bottom, 0px)); }
     .base p { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; }
     .base .top { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 8px 20px; --edge: var(--on-black-soft); --fill: transparent; color: var(--on-black); font-weight: 700; }
     @media (hover: hover) {
       .base .top:hover { --edge: var(--amber); color: var(--amber); }
     }
     .base .top .ic { --s: 16; transform: rotate(90deg); }
+    @media (min-width: 641px) {
+      .end { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; padding-block: 56px 40px; }
+      .end h2 { font-size: var(--t-title); }
+      .fcols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; padding-block: 40px 32px; }
+      .fbrand { order: 0; grid-column: 1 / -1; display: flex; align-items: center; gap: 32px; padding-block: 0 32px; }
+      .fbrand .logo { width: 256px; }
+      .fbrand p { margin: 0; max-width: 34ch; }
+      .fmap { border: 0; }
+      .fmap summary { min-height: 0; margin-bottom: 8px; pointer-events: none; }
+      .fmap .chev { display: none; }
+      .fmap.two { grid-column: span 2; }
+      .fmap.two nav { display: grid; grid-auto-flow: column; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+      .base { border-top: 1px solid var(--ord-4); padding-top: 16px; }
+    }
+    @media (min-width: 761px) {
+      .channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
+      .channel { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; padding: 20px 0; }
+      .channel + .channel { border: 0; }
+      .channel .v { grid-column: 1 / -1; justify-self: start; }
+    }
+    @media (min-width: 1001px) {
+      .end { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 80px 56px; }
+      .end > :first-child { grid-column: span 2; }
+      .end h2 { font-size: clamp(46px, 5.3vw, 58px); }
+      .fbrand { grid-column: auto; display: block; padding: 0; }
+      .fbrand p { margin-top: 16px; }
+      .fmap.two { grid-column: auto; }
+      .fmap.two nav { column-gap: 12px; }
+    }
     @media (pointer: coarse) {
       .fmap a { min-height: 44px; }
     }
-    :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(96px + var(--top)); }
+    :target, section[id], .drops [id], h2.section[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
@@ -358,11 +343,8 @@
       .hero { padding-top: 24px; }
       .hero .lead { margin-top: 8px; }
       .send { font-size: var(--t-lead); }
-      .fbrand .logo { width: 192px; }
-      .fmap { border-top: 1px solid var(--ord-4); }
-      .fmap summary { min-height: 60px; }
       .base .wide { display: none; }
-      :target, section[id], .drops [id], h2.section[id], .term[id] { scroll-margin-top: calc(80px + var(--top)); }
+      :target, section[id], .drops [id], h2.section[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (min-width: 641px) and (max-width: 1000px) {
       .brand .logo { width: 192px; }
@@ -378,13 +360,12 @@
     @media (max-width: 374px) {
       .bar-actions .btn { padding-inline: 16px; }
       .send { font-size: var(--t-body); }
-      .channel .chev { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
     }
     @media print {
-      header, .term, footer { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      header, footer { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) {
@@ -398,16 +379,16 @@
     .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--hint); }
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     html[dir="ltr"] { --lh-head: 1.25; }
-    html[dir="ltr"] h1 { line-height: var(--lh-head); }
+    html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     .lead + .marks { margin-top: 16px; }
     #ask { margin-top: 24px; }
     @media (min-width: 641px) {
       #ask { display: inline-flex; padding-inline: 32px; }
     }
-    .shot { overflow: hidden; }
-    .shot .scene { height: 200px; border: 0; stroke-width: 2.25px; }
+    .shot { --pic: 200px; --pad: 20px; --pen: 2.25px; overflow: hidden; }
+    .shot .scene { border: 0; }
     @media (min-width: 1001px) {
-      .shot .scene { height: 340px; padding: 32px; stroke-width: 2.75px; }
+      .shot { --pic: 340px; --pad: 40px; --pen: 2.75px; }
     }
     .cells { --fill: var(--rule); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
     .cells li { padding: 20px var(--in); background: var(--bg); }
@@ -425,20 +406,19 @@
       .steps.card > li { flex-direction: column; gap: 8px; }
     }
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
-    .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
-    .other .scene { grid-column: 1 / -1; height: 108px; }
+    .other a { --pic: 108px; --pad: 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
+    .other .scene { grid-column: 1 / -1; }
     .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--in); padding-inline-end: 8px; line-height: var(--lh-head); }
     .other .chev { --s: 18; margin-inline-end: var(--in); color: var(--muted); }
     @media (hover: hover) {
       .other a:hover { --edge: var(--text); }
     }
     @media (max-width: 640px) {
-      .other a:first-child { grid-column: 1 / -1; }
-      .other a:first-child .scene { height: 176px; }
+      .other a:first-child { --pic: 176px; --pad: 16px; --pen: 2.25px; grid-column: 1 / -1; }
     }
     @media (min-width: 641px) {
       .other { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .other .scene { height: 150px; }
+      .other a { --pic: 172px; --pad: 20px; }
     }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
   </style>
@@ -510,11 +490,11 @@
         <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">شعار أصلي</span><span class="en-only" lang="en">Original mark</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">دليل استخدام</span><span class="en-only" lang="en">Usage guide</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">ملفات مفتوحة</span><span class="en-only" lang="en">Open source files</span></li></ul>
         <a class="btn primary send" id="ask" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
       </div>
-      <div class="card shot"><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
-            <rect class="soft" x="30" y="14" width="180" height="88" rx="2"/>
-            <path class="pen" d="M56 84c22 0 26-42 48-42s26 30 48 30 20-24 32-24"/>
-            <circle cx="56" cy="84" r="3.5"/>
-            <g class="rise"><path d="M184 40l14-14 8 8-14 14z"/><path d="M184 40l-4 12 12-4"/></g>
+      <div class="card shot"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: قلم يرسم الواجهة على لوح التصميم قبل البرمجة">
+            <rect class="soft" x="4" y="4" width="152" height="104" rx="8"/>
+            <path class="pen" d="M26 84c18 0 22-50 42-50s18 42 34 42 12-10 18-10"/>
+            <circle cx="26" cy="84" r="4"/>
+            <g class="rise"><path d="M123 53l17-17 9 9-17 17z"/><path d="M123 53l-4 13 13-4"/></g>
           </svg></div>
     </div>
   </section>
@@ -572,61 +552,60 @@
     <section class="block">
       <h2 class="section"><span class="ar-only">خدمات ثانية</span><span class="en-only" lang="en">Other services</span></h2>
       <div class="other">
-        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><svg class="scene" viewBox="14 2 212 112" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
-            <rect class="soft" x="22" y="12" width="196" height="92" rx="2"/>
-            <path class="soft" d="M22 36h196"/>
-            <circle cx="204" cy="24" r="2.6"/><circle cx="194" cy="24" r="2.6"/><circle cx="184" cy="24" r="2.6"/>
-            <rect class="bar" x="40" y="48" width="160" height="9" rx="1"/>
-            <rect class="bar" x="40" y="66" width="160" height="9" rx="1"/>
-            <rect class="bar" x="118" y="84" width="82" height="9" rx="1"/>
+        <a class="card" href="/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
+            <rect class="soft" x="4" y="4" width="152" height="104" rx="8"/>
+            <path class="soft" d="M4 28h152"/>
+            <circle cx="142" cy="16" r="3"/><circle cx="130" cy="16" r="3"/><circle cx="118" cy="16" r="3"/>
+            <rect class="bar" x="20" y="42" width="120" height="11" rx="3"/>
+            <rect class="bar" x="20" y="62" width="120" height="11" rx="3"/>
+            <rect class="bar" x="76" y="82" width="64" height="11" rx="3"/>
           </svg>
           <span class="nm"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><svg class="scene" viewBox="40 2 212 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
-            <rect class="soft" x="92" y="10" width="56" height="96" rx="2"/>
-            <path class="soft" d="M110 18h20"/>
-            <rect class="bar" x="102" y="34" width="36" height="7" rx="1"/>
-            <rect class="bar" x="102" y="48" width="36" height="7" rx="1"/>
-            <rect class="bar" x="118" y="62" width="20" height="7" rx="1"/>
-            <circle cx="120" cy="90" r="7"/>
-            <g class="rise"><path d="M186 34v26"/><path d="M178 52l8 8 8-8"/></g>
-            <path class="soft" d="M172 72h28"/>
+        <a class="card" href="/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+            <rect class="soft" x="24" y="4" width="62" height="104" rx="10"/>
+            <path class="soft" d="M47 14h16"/>
+            <rect class="bar" x="35" y="27" width="40" height="10" rx="3"/>
+            <rect class="bar" x="35" y="45" width="40" height="10" rx="3"/>
+            <rect class="bar" x="53" y="63" width="22" height="10" rx="3"/>
+            <circle cx="55" cy="91" r="7"/>
+            <g class="rise"><path d="M120 32v32"/><path d="M108 52l12 12 12-12"/></g>
+            <path class="soft" d="M104 80h32"/>
           </svg>
           <span class="nm"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="card" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><svg class="scene" viewBox="4 2 212 112" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
-            <circle cx="120" cy="58" r="20"/>
-            <path fill="currentColor" stroke="none" d="M120 47l3.2 7.8 7.8 3.2-7.8 3.2-3.2 7.8-3.2-7.8-7.8-3.2 7.8-3.2z"/>
-            <path class="soft wire2" d="M186 30h-40l-14 14"/>
-            <path class="soft wire2" d="M186 58h-46"/>
-            <path class="soft wire2" d="M186 86h-40l-14-14"/>
-            <circle class="pulse" cx="192" cy="30" r="5"/>
-            <circle class="pulse d1" cx="192" cy="58" r="5"/>
-            <circle class="pulse d2" cx="192" cy="86" r="5"/>
-            <path class="soft" d="M100 58H54"/>
-            <rect class="soft" x="22" y="44" width="30" height="28" rx="2"/>
+        <a class="card" href="/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/"><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: نموذج ذكاء اصطناعي موصول بمصادر بياناتك">
+            <circle cx="80" cy="56" r="23"/>
+            <path fill="currentColor" stroke="none" d="M80 42l4.1 9.9 9.9 4.1-9.9 4.1-4.1 9.9-4.1-9.9-9.9-4.1 9.9-4.1z"/>
+            <path class="soft wire2" d="M143 14h-25L96.3 39.7"/>
+            <path class="soft wire2" d="M143 56h-40"/>
+            <path class="soft wire2" d="M143 98h-25L96.3 72.3"/>
+            <circle class="pulse" cx="149" cy="14" r="6"/>
+            <circle class="pulse d1" cx="149" cy="56" r="6"/>
+            <circle class="pulse d2" cx="149" cy="98" r="6"/>
+            <path class="soft" d="M57 56H42"/>
+            <rect class="soft" x="5" y="37" width="37" height="38" rx="6"/>
+            <path class="soft" d="M15 50h17M22 62h10"/>
           </svg>
           <span class="nm"><span class="ar-only">موظف ذكاء اصطناعي</span><span class="en-only" lang="en">AI employee</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
       </div>
     </section>
 
-    <section class="block contact" id="contact">
-      <div class="card term">
-        <div>
-          <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg><span class="ar-only">تبي هوية تشبهك؟</span><span class="en-only" lang="en">Want an identity that fits?</span>&#8288;<i class="cur"></i></h2>
-          <p class="tip"><span class="ar-only">أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
-        </div>
-        <div>
-          <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
-          <p class="note"><span class="ar-only">تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.</span><span class="en-only" lang="en">Opens the chat with a message ready. Edit it before you send.</span></p>
-        </div>
-      </div>
-      <div class="card list channels">
-        <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span class="t"><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="channel" href="https://instagram.com/almuhallab.code"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg></span><span class="t"><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-        <a class="channel" href="mailto:hello@almuhallab-code.com"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="t"><b><span class="ar-only">البريد</span><span class="en-only" lang="en">Email</span></b><span class="v">hello@almuhallab-code.com</span></span><svg class="ic chev go" aria-hidden="true"><use href="#i-chev"/></svg></a>
-      </div>
-    </section>
   </main>
   <footer>
+    <section class="end" id="contact">
+      <div>
+        <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg><span class="ar-only">تبي هوية تشبهك؟</span><span class="en-only" lang="en">Want an identity that fits?</span>&#8288;<i class="cur"></i></h2>
+        <p class="tip"><span class="ar-only">أرسل لنا تفاصيل مشروعك ونرجع لك بعرض واضح.</span><span class="en-only" lang="en">Send us your project details and we will come back with a clear quote.</span></p>
+      </div>
+      <div>
+        <a class="btn primary send" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
+        <p class="note"><span class="ar-only">تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.</span><span class="en-only" lang="en">Opens the chat with a message ready. Edit it before you send.</span></p>
+      </div>
+    </section>
+    <div class="channels">
+      <a class="channel" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg><b><span class="ar-only">واتساب</span><span class="en-only" lang="en">WhatsApp</span></b><span class="v">+965 6589 4110</span></a>
+      <a class="channel" href="https://instagram.com/almuhallab.code"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><b><span class="ar-only">انستغرام</span><span class="en-only" lang="en">Instagram</span></b><span class="v">@almuhallab.code</span></a>
+      <a class="channel" href="mailto:hello@almuhallab-code.com"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><b><span class="ar-only">البريد</span><span class="en-only" lang="en">Email</span></b><span class="v">hello@almuhallab-code.com</span></a>
+    </div>
     <div class="fcols">
       <div class="fbrand">
         <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
@@ -649,9 +628,9 @@
         <summary><span class="ar-only">الشركة</span><span class="en-only" lang="en">Company</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <nav aria-label="الشركة · Company">
           <a href="/#work"><span class="ar-only">أعمالنا</span><span class="en-only" lang="en">Our businesses</span></a>
+          <a href="/#why"><span class="ar-only">لماذا المهلب كود</span><span class="en-only" lang="en">Why us</span></a>
           <a href="/#process"><span class="ar-only">كيف نعمل</span><span class="en-only" lang="en">How we work</span></a>
           <a href="/#tech"><span class="ar-only">التقنيات</span><span class="en-only" lang="en">Technology</span></a>
-          <a href="#contact"><span class="ar-only">تواصل معنا</span><span class="en-only" lang="en">Contact us</span></a>
         </nav>
       </details>
     </div>
@@ -693,7 +672,7 @@
     });
     /* the bar compacts past 60px and grows again under 24px, as on the home page, and its
        button stands back while one of the page's own two is on the screen */
-    var asks = [document.getElementById("ask"), document.querySelector(".term .send")];
+    var asks = [document.getElementById("ask"), document.querySelector("#contact .send")];
     function bar() {
       root.classList.toggle("ordering", asks.some(function (a) {
         var r = a.getBoundingClientRect();

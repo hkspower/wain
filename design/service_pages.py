@@ -19,6 +19,7 @@ import sys
 from urllib.parse import quote
 
 import shared_css
+from css_tools import bare, cut, rules, vocabulary
 from icons import symbol
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -55,15 +56,15 @@ OWN = """
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     /* English hangs no dots under a line: set as far apart as Arabic, its headlines came to pieces */
     html[dir="ltr"] { --lh-head: 1.25; }
-    html[dir="ltr"] h1 { line-height: var(--lh-head); }
+    html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     .lead + .marks { margin-top: 16px; }
     #ask { margin-top: 24px; }
     @media (min-width: 641px) { #ask { display: inline-flex; padding-inline: 32px; } }
     /* what this service looks like, in one drawing (or one conversation) */
-    .shot { overflow: hidden; }
-    .shot .scene { height: 200px; border: 0; stroke-width: 2.25px; }
-    @media (min-width: 1001px) { .shot .scene { height: 340px; padding: 32px; stroke-width: 2.75px; } }
+    .shot { --pic: 200px; --pad: 20px; --pen: 2.25px; overflow: hidden; }
+    .shot .scene { border: 0; }
+    @media (min-width: 1001px) { .shot { --pic: 340px; --pad: 40px; --pen: 2.75px; } }
     /* what it covers: cells in one card, a hairline between them */
     .cells { --fill: var(--rule); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
     .cells li { padding: 20px var(--in); background: var(--bg); }
@@ -79,13 +80,13 @@ OWN = """
     }
     /* the other services, as the pictures they are on the first page */
     .other { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
-    .other a { display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
-    .other .scene { grid-column: 1 / -1; height: 108px; }
+    .other a { --pic: 108px; --pad: 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: start; overflow: hidden; font-weight: 700; }
+    .other .scene { grid-column: 1 / -1; }
     .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--in); padding-inline-end: 8px; line-height: var(--lh-head); }
     .other .chev { --s: 18; margin-inline-end: var(--in); color: var(--muted); }
     @media (hover: hover) { .other a:hover { --edge: var(--text); } }
-    @media (max-width: 640px) { .other a:first-child { grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
-    @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other .scene { height: 150px; } }
+    @media (max-width: 640px) { .other a:first-child { --pic: 176px; --pad: 16px; --pen: 2.25px; grid-column: 1 / -1; } }
+    @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other a { --pic: 172px; --pad: 20px; } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     /* a project alone: its picture beside its words */
     @media (min-width: 641px) {
@@ -97,8 +98,10 @@ OWN = """
     /* a conversation, as the agent would have it */
     .chat { margin: 0; padding: var(--in); display: flex; flex-direction: column; gap: 8px; }
     .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; line-height: var(--lh-head); }
+    .tile { display: grid; place-items: center; flex: none; width: 40px; height: 40px; background: var(--black); color: var(--amber); }
+    .tile .ic { --s: 22; }
     .chat figcaption small { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
-    .chat p { margin: 0; max-width: 85%; padding: 8px 16px; line-height: var(--lh-text); border-radius: 20px; }
+    .chat p { margin: 0; max-width: 85%; padding: 8px 16px; line-height: var(--lh-text); border-radius: 24px; }
     .chat .in { align-self: flex-end; background: var(--grey); }
     .chat .out { align-self: flex-start; background: var(--black); color: var(--on-black); }
     .chat .done { color: var(--good); font-weight: 700; font-size: var(--t-small); }
@@ -186,17 +189,7 @@ def body(p):
         </details>''' for q, a in p["faq"]["items"])
     tiles = "\n".join(f'''        <a class="card" href="/{quote(q["slug"])}/">{drawing(q["key"])}
           <span class="nm">{two(q["crumb"])}</span>{ic("chev", "chev go")}</a>''' for q in others)
-    order = f'''      <div class="card term">
-        <div>
-          <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg>{two(p["cta"]["title"], title)}&#8288;<i class="cur"></i></h2>
-          <p class="tip">{two(p["cta"]["lead"])}</p>
-        </div>
-        <div>
-          <a class="btn primary send" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
-          <p class="note">{two(["تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.", "Opens the chat with a message ready. Edit it before you send."])}</p>
-        </div>
-      </div>'''
-    channel = lambda href, icon, name, value: f'''        <a class="channel" href="{href}"><span class="tile">{ic(icon)}</span><span class="t"><b>{two(name)}</b><span class="v">{value}</span></span>{ic("chev", "chev go")}</a>'''
+    channel = lambda href, icon, name, value: f'''      <a class="channel" href="{href}">{ic(icon)}<b>{two(name)}</b><span class="v">{value}</span></a>'''
     return f'''  <a class="skip" href="#main">{two(["تخطَّ إلى المحتوى", "Skip to content"])}</a>
   <header>
     <a class="brand" href="/">
@@ -253,16 +246,23 @@ def body(p):
     </section>
 
 {section({"title": ["خدمات ثانية", "Other services"]}, f'      <div class="other">{chr(10)}{tiles}{chr(10)}      </div>')}
-    <section class="block contact" id="contact">
-{order}
-      <div class="card list channels">
+  </main>
+  <footer>
+    <section class="end" id="contact">
+      <div>
+        <h2><svg class="prompt" aria-hidden="true"><use href="#i-prompt"/></svg>{two(p["cta"]["title"], title)}&#8288;<i class="cur"></i></h2>
+        <p class="tip">{two(p["cta"]["lead"])}</p>
+      </div>
+      <div>
+        <a class="btn primary send" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
+        <p class="note">{two(["تفتح المحادثة برسالة جاهزة، وتعدّلها قبل الإرسال.", "Opens the chat with a message ready. Edit it before you send."])}</p>
+      </div>
+    </section>
+    <div class="channels">
 {channel(ask, "whatsapp", ["واتساب", "WhatsApp"], "+965 6589 4110")}
 {channel("https://instagram.com/almuhallab.code", "instagram", ["انستغرام", "Instagram"], "@almuhallab.code")}
 {channel("mailto:hello@almuhallab-code.com", "mail", ["البريد", "Email"], "hello@almuhallab-code.com")}
-      </div>
-    </section>
-  </main>
-  <footer>
+    </div>
     <div class="fcols">
       <div class="fbrand">
         <img class="logo" src="/almuhallab-code.svg" width="256" height="72" loading="lazy" alt="المهلب كود — Almuhallab Code · Software &amp; Systems" />
@@ -279,9 +279,9 @@ def body(p):
         <summary>{two(["الشركة", "Company"])}{ic("chev", "chev")}</summary>
         <nav aria-label="الشركة · Company">
           <a href="/#work">{two(["أعمالنا", "Our businesses"])}</a>
+          <a href="/#why">{two(["لماذا المهلب كود", "Why us"])}</a>
           <a href="/#process">{two(["كيف نعمل", "How we work"])}</a>
           <a href="/#tech">{two(["التقنيات", "Technology"])}</a>
-          <a href="#contact">{two(["تواصل معنا", "Contact us"])}</a>
         </nav>
       </details>
     </div>
@@ -325,7 +325,7 @@ SCRIPT = """
     });
     /* the bar compacts past 60px and grows again under 24px, as on the home page, and its
        button stands back while one of the page's own two is on the screen */
-    var asks = [document.getElementById("ask"), document.querySelector(".term .send")];
+    var asks = [document.getElementById("ask"), document.querySelector("#contact .send")];
     function bar() {
       root.classList.toggle("ordering", asks.some(function (a) {
         var r = a.getBoundingClientRect();
@@ -348,56 +348,28 @@ SCRIPT = """
 
 
 # ── the company page's stylesheet, cut down to what this markup can use ──────
-def rules(css):
-    i = 0
-    while True:
-        m = re.compile(r"\s*([^{}]+?)\s*\{").match(css, i)
-        if not m:
-            return
-        depth, j = 1, m.end()
-        while depth:
-            depth += {"{": 1, "}": -1}.get(css[j], 0)
-            j += 1
-        yield re.sub(r"\s+", " ", m[1]), css[m.end():j - 1].strip()
-        i = j
-
-
-def purge(css, markup, indent="    "):
-    names = set(re.findall(r'class="([^"]*)"', markup)) | {"scrolled", "ordering"}
-    names = {w for n in names for w in n.split()}
-    ids, tags = set(re.findall(r'\bid="([^"]+)"', markup)), set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"}
+def still(css):
+    """These pages hold still: no keyframes, no glides, and nothing that would start one. And
+    their own title is smaller than the first page's on a wide screen: OWN says so."""
     out = []
     for head, block in rules(css):
         if head.startswith("@media"):
-            inner = purge(block, markup, indent + "  ")
-            if inner:
-                out.append(f"{indent}{head} {{\n{inner}\n{indent}}}")
+            block = still(block.replace(re.search(r"\.duo h1 \{[^}]*\}|$", block)[0], ""))
+        elif head.startswith(("@keyframes", "::view-transition")):
             continue
-        if head.startswith("@font-face") or head == ":root":
-            out.append(f"{indent}{head} {{ {block} }}")
-            continue
-        if head.startswith(("@", "::view-transition")):
-            continue                       # keyframes and glides: nothing on these pages moves
-        if indent == "      " and head == ".duo h1":
-            continue                       # these pages' own title is smaller, and says so in OWN
-        keep = []
-        for sel in re.split(r",\s*(?![^(]*\))", head):
-            core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+", " ", sel)
-            core = re.sub(r"\[[^\]]*\]", " ", core)
-            if all(c in names for c in re.findall(r"\.([\w-]+)", core)) and all(c in ids for c in re.findall(r"#([\w-]+)", core)) \
-               and all(t in tags for t in re.findall(r"(?:^|[\s>+~(])([a-z][a-z0-9]*)", core)):
-                keep.append(sel)
-        block = "; ".join(d.strip() for d in re.split(r";(?![^(]*\))", block) if d.strip() and not d.strip().startswith("animation"))
-        if keep and block:
-            out.append(f"{indent}{', '.join(keep)} {{ {block}; }}")
+        elif not head.startswith("@font-face"):
+            block = re.sub(r"(?<![\w-])animation(?:-[\w-]+)?:[^;}]*;?", "", block)
+        if block.strip():
+            out.append(f"{head} {{ {block} }}")
     return "\n".join(out)
 
 
 def page(p):
     b = body(p)
-    css = re.sub(r"/\*.*?\*/", "", shared_css.whole() + HOME[HOME.index(shared_css.CLOSE):HOME.index("</style>")], flags=re.S)
-    style = purge(css, b).replace('url("fonts/', 'url("/fonts/')
-    own = purge(re.sub(r"/\*.*?\*/", "", OWN, flags=re.S), b)
+    seen = vocabulary(b + "<script>'scrolled ordering'</script>")      # and the two classes its script puts on the page
+    css = still(bare(shared_css.whole() + HOME[HOME.index(shared_css.CLOSE):HOME.index("</style>")]))
+    style = cut(css, *seen).replace('url("fonts/', 'url("/fonts/')
+    own = cut(bare(OWN), *seen)
     used = sorted(set(re.findall(r'href="#i-([\w-]+)"', b)))
     sprite = "\n    ".join(map(symbol, used))
     url = f'{BASE}/{quote(p["slug"])}/'

@@ -30,15 +30,29 @@ def split(selectors):
 
 
 def vocabulary(markup):
-    """What a page can be matched by: its classes, its ids and its tags. A word its script
-    holds in a string may become any of them; a bare word in a sentence is none, and a link
-    to «#order» does not make a class of that name."""
+    """What a page can be matched by: its classes, its ids and its tags. A string in its
+    script may become any of them, unless the call it is handed to says which: an id that is
+    looked up, or a selector, where only «.x» is a class. A bare word in a sentence is none,
+    and a link to «#order» does not make a class of that name."""
     markup = re.sub(r"<style>.*?</style>", "", markup, flags=re.S)
     script = "\n".join(re.findall(r"<script>(.*?)</script>", markup, re.S))
-    said = {w for q in re.findall(r'"[^"\n]*"|\'[^\'\n]*\'', script) for w in re.findall(r"[\w-]+", q)}
+    classes, ids = set(), set()
+    for m in re.finditer(r'"[^"\n]*"|\'[^\'\n]*\'', script):
+        said, call = m[0][1:-1], re.search(r"(\w+)\($", script[max(0, m.start() - 24):m.start()])
+        call = call and call[1]
+        if call in ("getElementById", "el"):
+            ids.add(said)
+        elif call in ("querySelector", "querySelectorAll", "closest", "matches"):
+            classes |= set(re.findall(r"\.([\w-]+)", said))
+            ids |= set(re.findall(r"#([\w-]+)", said))
+        else:
+            words = set(re.findall(r"[\w-]+", said))
+            classes |= words
+            ids |= words
     page = re.sub(r"<script.*?</script>", "", markup, flags=re.S)
-    classes = {w for v in re.findall(r'\bclass="([^"]*)"', page) for w in v.split()}
-    return classes | said, set(re.findall(r'\bid="([^"]+)"', page)) | said, set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"}
+    classes |= {w for v in re.findall(r'\bclass="([^"]*)"', page) for w in v.split()}
+    ids |= set(re.findall(r'\bid="([^"]+)"', page))
+    return classes, ids, set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"}
 
 
 def usable(selector, classes, ids, tags):

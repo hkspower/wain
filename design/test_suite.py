@@ -900,7 +900,7 @@ def home_checks(pg):
           and hero["ink"] == "rgb(17, 19, 23)", str(hero))
     check(S, "and it is set large", hero["size"] >= 56, f'{hero["size"]}px')
     for heading in ("خدماتنا", "أعمالنا", "لماذا المهلب كود", "أسئلة قبل أن تطلب", "عندك فكرة؟"):
-        check(S, f"the page carries: {heading}", heading in " ".join(pg.eval_on_selector_all("main h2", "n=>n.map(e=>e.innerText)")))
+        check(S, f"the page carries: {heading}", heading in " ".join(pg.eval_on_selector_all("main h2, footer h2", "n=>n.map(e=>e.innerText)")))
     # المهلب is the company; النوخذة is the unified system it built and runs
     check(S, "the masthead names the company, not the product",
           "المهلب كود" in pg.get_attribute("header .logo", "alt") and "النوخذة" not in pg.inner_text("header"))
@@ -908,9 +908,9 @@ def home_checks(pg):
           pg.query_selector("#nokhatha") is None
           and "النوخذة — النظام الموحد" not in pg.inner_text("body"))
     # seven services, the owner's four businesses («add our busniss», 2026-12-22), four figures,
-    # six questions, three channels, and the order at both ends of the page
-    parts = {q: pg.locator(q).count() for q in (".svc", ".work", ".stat", ".drops .drop", ".channel", ".term")}
-    check(S, "the page has all its parts", list(parts.values()) == [7, 4, 4, 6, 3, 2], str(parts))
+    # six questions, the order at the top, and the last question and three channels at the end
+    parts = {q: pg.locator(q).count() for q in (".svc", ".work", ".stat", ".drops .drop", ".term", "footer .send", "footer .channel")}
+    check(S, "the page has all its parts", list(parts.values()) == [7, 4, 4, 6, 1, 1, 3], str(parts))
     # the counters and the three commitments said the same things twice; each is
     # now one figure a visitor can check
     check(S, "the four facts are each said once, as a figure",
@@ -1020,7 +1020,7 @@ def home_checks(pg):
     chans = pg.eval_on_selector_all(".channel", "n=>n.length")
     check(S, "all three contact channels are offered", chans == 3, f"{chans} channels")
     for want in ("+965 6589 4110", "@almuhallab.code", "hello@almuhallab-code.com"):
-        check(S, f"contact shows {want}", want in pg.inner_text("main"))
+        check(S, f"contact shows {want}", want in pg.inner_text("footer"))
     hrefs = pg.eval_on_selector_all(".channel", "n=>n.map(a=>a.getAttribute('href'))")
     check(S, "each channel actually opens",
           hrefs == ["https://wa.me/96565894110",
@@ -1037,10 +1037,24 @@ def home_checks(pg):
     # the owner's own businesses, each under its own cover, with the address that is written
     works = pg.evaluate("""async () => { const out = [];
       for (const a of document.querySelectorAll('.work')) { const i = a.querySelector('img'); i.loading = 'eager'; await i.decode();
-        out.push([a.querySelector('h3').textContent, new URL(a.href).host.replace(/^www\\./, '') === a.querySelector('.dom').textContent, i.naturalWidth === 1000 && i.naturalHeight === 525, a.querySelector('p').textContent.length > 15]); }
+        out.push([a.querySelector('h3').textContent, new URL(a.href).host.replace(/^www\\./, '') === a.querySelector('.dom').textContent, i.naturalWidth === +i.getAttribute('width') && i.naturalHeight === +i.getAttribute('height'), a.querySelector('p').textContent.length > 15]); }
       return out; }""")
     check(S, "the four businesses each have a cover, a line and the address they say",
           works == [[n, True, True, True] for n in ("سبورتا", "وين", "متسابقو الليل", "Q Arena")], str(works))
+    # «improve images layout» (owner's request, 2026-12-23): two wide places and two narrow, on the
+    # services' own five columns. A row's pictures are one height, each is sharp on a phone and on
+    # a desk, and the seven drawings are drawn to one size
+    kept = pg.viewport_size
+    for w, places in ((1280, [[401, 607], [607, 401]]), (800, [[294, 446], [446, 294]]), (390, [[350], [350], [350], [350]])):
+        pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(150)
+        got = pg.evaluate("""() => { const rows = {}; let soft = 9;
+          document.querySelectorAll('.work img').forEach(i => { const r = i.getBoundingClientRect(); (rows[Math.round(r.top)] ??= []).push([Math.round(r.width), Math.round(r.height)]); soft = Math.min(soft, i.naturalWidth / r.width); });
+          return [Object.values(rows), soft]; }""")
+        check(S, f"the covers stand wide and narrow in turn, a row at one height, and sharp, at {w}",
+              [[round(x[0]) for x in r] for r in got[0]] == places and all(len({x[1] for x in r}) == 1 for r in got[0]) and got[1] >= 1.75, str(got))
+    pg.set_viewport_size(kept); pg.wait_for_timeout(150)
+    drawn = pg.evaluate("[...document.querySelectorAll('#services .scene')].map(s => { const b = s.getBBox(); return [s.getAttribute('viewBox'), Math.round(b.width), Math.round(b.height)]; })")
+    check(S, "the seven drawings fill one box, to one height", len(drawn) == 7 and {d[0] for d in drawn} == {"0 0 160 112"} and all(100 <= d[1] <= 153 and 94 <= d[2] <= 105 for d in drawn), str(drawn))
     logo = pg.evaluate("""(() => { const i = document.querySelector('header .logo');
       return {src: i.getAttribute('src'), alt: i.alt, ok: i.complete && i.naturalWidth > 0}; })()""")
     check(S, "the header carries the company logo, and it loads",
@@ -1195,15 +1209,16 @@ def home_checks(pg):
     check(S, "the footer offers a way back to the top",
           pg.eval_on_selector(".base .top", "e=>e.getAttribute('href')") == "#top"
           and pg.eval_on_selector_all("#top", "n=>n.length") == 1)
-    # the channels are written out, not only as icon buttons, and once: in the card the page
-    # ends on. The footer under it used to say them again
+    # «improve footer ux ui» (owner's request, 2026-12-23): a page ended in three boxes. It ends
+    # on one black surface: the last question, the channels written out, once, then the map
     ends = {}
     for url in ["index.html"] + [quote(s) + "/" for s in SERVICES]:
         pg.goto(f"{BASE}/{url}", wait_until="networkidle")
-        ends[unquote(url)] = pg.evaluate("""() => [[...document.querySelectorAll('.channels .v')].map(e => e.textContent).join(), document.querySelector('main').lastElementChild.id,
-          /@|965/.test(document.querySelector('footer').textContent)]""")
-    check(S, "every page ends on the order and the three channels, written out once",
-          all(v == ["+965 6589 4110,@almuhallab.code,hello@almuhallab-code.com", "contact", False] for v in ends.values()), str(ends)[:300])
+        ends[unquote(url)] = pg.evaluate("""() => { const f = document.querySelector('footer'), at = [...f.children].map(e => e.id || e.className);
+          return [[...f.querySelectorAll('.channels .v')].map(e => e.textContent).join(), at.join(' '), (document.body.innerText.match(/hello@almuhallab-code/g) || []).length,
+                  getComputedStyle(f).backgroundColor, document.querySelectorAll('main .term, main .channel').length]; }""")
+    check(S, "every page ends on one black surface: the question, the three channels written out once, and the map",
+          all(v == ["+965 6589 4110,@almuhallab.code,hello@almuhallab-code.com", "contact channels fcols base", 1, "rgb(0, 0, 0)", 0] for v in ends.values()), str(ends)[:300])
     pg.goto(f"{BASE}/index.html", wait_until="networkidle"); pg.wait_for_timeout(300)
     # one numeral system per page: Arabic-Indic digits beside "+965" and "467"
     # is the same defect that once printed ١٢٬٠٠٠ next to 850 in one table
@@ -2511,11 +2526,15 @@ def social_checks(pg):
 
     # Every picture the screen names is a file on the site, and of the size it says: the rows
     # used to name the scripts that draw them, which are on nobody's phone
-    rows = pg.eval_on_selector_all("#soc-assets tr", "rs => rs.map(r => [r.cells[1].innerText, r.querySelector('a[download]').getAttribute('href')])")
+    rows = pg.eval_on_selector_all("#soc-assets a[download]", "n => n.map(a => [a.querySelector('.ltr').innerText, a.getAttribute('href')])")
     rows += [["1080×1080", h] for h in pg.eval_on_selector_all("#soc-covers a[download]", "n => n.map(a => a.getAttribute('href'))")]
     lost = [h for size, h in rows if not (ROOT / h).exists() or (h.endswith(".png")
             and "×".join(map(str, struct.unpack(">II", (ROOT / h).read_bytes()[16:24]))) != size)]
     check(S, "every picture can be downloaded, and is the size it says", len(rows) == 17 and not lost, f"{len(rows)} pictures; {lost}")
+    # and is there to be seen: they were rows of names (owner's request, 2026-12-23, «improve images layout»)
+    seen = pg.evaluate("""async () => Promise.all([...document.querySelectorAll('#soc-assets img, #soc-covers img')].map(async i => { i.loading = 'eager'; await i.decode().catch(() => 0);
+      const r = i.getBoundingClientRect(); return i.naturalWidth > 0 && r.width >= 72 && r.height >= 72 && i.closest('a').getAttribute('href') === i.getAttribute('src'); }))""")
+    check(S, "every picture is shown, and a press keeps the one that is shown", len(seen) == 17 and all(seen), str(seen))
     check(S, "the screen says nothing only a programmer would know", not re.search(r"design/|\.py|<symbol>|generator", txt))
 
     # The copy buttons carry an index, never the text — a multi-line string in
@@ -2811,7 +2830,7 @@ def alignment_checks(br):
     pages = [
         ("company", "index.html", 20, (390, 800, 1000, 1001, 1280), {
             "masthead": "header > *", "hero": ".hero .inner > *", "services": ".svcs", "businesses": ".works", "figures": ".stats",
-            "questions": ".asked > *", "closing card": ".contact > *", "footer": ".fcols > *", "its last line": ".base"}),
+            "questions": ".asked > *", "the end": "footer > *", "its map": ".fcols > *"}),
         ("portal", "nokhatha.html", 20, (390, 800, 1280), {
             "masthead": "header > *", "claim and list": "#page-home > *", "section": "#page-home", "footer": "footer .foot > *"}),
         ("tools", "nizam.html", 20, (390, 800, 1280), {
@@ -2878,9 +2897,11 @@ def alignment_checks(br):
     c = br.new_context(viewport={"width": 1280, "height": 900}, locale="ar-KW", reduced_motion="reduce"); p = c.new_page(); lines = {}
     EDGE = "s => s.map(([q, side]) => Math.round(document.querySelector(q).getBoundingClientRect()[side]))"
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(200)
-    lines["halves"] = p.evaluate(EDGE, [["#order", "right"], [".work:nth-child(2)", "right"], [".stat:nth-child(3)", "right"], [".contact .send", "right"]])
-    lines["fifths"] = p.evaluate(EDGE, [[".svc:nth-child(2)", "right"], [".drops", "right"], [".fmap", "right"]])
-    lines["last fifth"] = p.evaluate(EDGE, [[".svc:nth-child(4)", "right"], [".fmap:last-child", "right"]])
+    lines["halves"] = p.evaluate(EDGE, [["#order", "right"], [".stat:nth-child(3)", "right"]])
+    lines["two fifths"] = p.evaluate(EDGE, [[".svc:nth-child(2)", "right"], [".work:nth-child(2)", "right"], [".drops", "right"]])
+    lines["three fifths"] = p.evaluate(EDGE, [[".svc:nth-child(3)", "right"], [".work:nth-child(4)", "right"]])
+    lines["a third"] = p.evaluate(EDGE, [[".channel:nth-child(2)", "right"], [".fmap", "right"]])
+    lines["two thirds"] = p.evaluate(EDGE, [["#contact .send", "right"], [".channel:nth-child(3)", "right"], [".fmap:last-child", "right"]])
     p.goto(f"{BASE}/nizam.html#/position", wait_until="networkidle"); p.wait_for_timeout(200)
     half = p.evaluate(EDGE, [[".money > :nth-child(2)", "right"]])
     p.goto(f"{BASE}/nokhatha.html", wait_until="networkidle"); p.wait_for_timeout(200)
@@ -2953,21 +2974,22 @@ def mobile_checks(br):
     p.tap('nav.tabs button[data-tab="delivery"]'); p.wait_for_timeout(250)
     check(S, "tapping the bar switches tabs", "#/delivery" in p.url)
 
-    # «improve footer ux ui» (owner's request, 2026-12-22): on a phone it was taller than the
-    # screen. Its lists wait folded, a press opens one, and with no script both are open
+    # «improve footer ux ui» (owner's requests, 2026-12-22 and 23): on a phone it was taller than
+    # the screen. The question, the channels and the map are one screen of it now: the lists wait
+    # folded, a press opens one, and with no script both are open
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
     shut = p.evaluate("[document.querySelectorAll('footer details[open]').length, Math.round(document.querySelector('footer').offsetHeight)]")
     p.locator("footer summary").first.tap(); p.wait_for_timeout(500)
     rows = p.eval_on_selector_all("footer a", "n => n.filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().height))")
-    check(S, "the footer is short on a phone, and a list in it opens at a press",
-          shut[0] == 0 and shut[1] <= 440 and len(rows) == 8 and min(rows) >= 44, f"{shut} {rows}")
+    check(S, "the page's end is one screen of a phone, and a list in it opens at a press",
+          shut[0] == 0 and shut[1] <= 790 and len(rows) == 13 and min(rows) >= 44, f"{shut} {rows}")
     bare = br.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False, locale="ar-KW"); q = bare.new_page()
     q.goto(f"{BASE}/index.html"); check(S, "with no script the footer's lists are open", q.locator("footer details[open]").count() == 2); bare.close()
     maps = {}
     for url in ["index.html"] + [quote(s) + "/" for s in SERVICES]:
         p.goto(f"{BASE}/{url}", wait_until="networkidle")
         maps[unquote(url)] = p.eval_on_selector_all("footer nav a", "n => n.map(e => (e.querySelector('.ar-only') || e).textContent).join()")
-    check(S, "the footer is one map on every page of the company's", len(set(maps.values())) == 1 and maps["index.html"].count(",") == 10, str(maps)[:300])
+    check(S, "the footer is one map on every page of the company's", len(set(maps.values())) == 1 and maps["index.html"].count(",") == 11, str(maps)[:300])
 
     # regression: a mobile display rule must never resurrect [hidden] elements
     p.goto(f"{BASE}/nokhatha.html", wait_until="networkidle"); p.wait_for_timeout(300)
@@ -2982,7 +3004,7 @@ def mobile_checks(br):
 
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
     h = p.evaluate("[...document.querySelectorAll('.menu summary, .chip, .send, .svc summary, .drops summary, .channel')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().height)")
-    check(S, "everything to press on the page meets the touch target", len(h) == 26 and min(h) >= 44, str([round(x) for x in h]))
+    check(S, "everything to press on the page meets the touch target", len(h) == 27 and min(h) >= 44, str([round(x) for x in h]))
 
     check(S, "on a phone every service starts closed", p.locator("#services details[open]").count() == 0)
     first = p.locator("#services details").first
@@ -3123,7 +3145,7 @@ def old_style_checks():
         if -1 in at or at != sorted(at) or ":root" in own or re.search(r"#[0-9a-fA-F]{3,8}\b(?=[;\s,)])", re.sub(r"/\*.*?\*/", "", own, flags=re.S)): muddled.append(f"{f} {at}")
     for f in shipped:
         css = "\n".join(re.findall(r"<style>(.*?)</style>", f.read_text(), re.S))
-        widths += [f"{f.relative_to(ROOT)}: {q}" for q in re.findall(r"@media[^{]*", css) for w in re.findall(r"width:\s*(\d+)px", q) if int(w) not in (374, 640, 641, 760, 1000, 1001, 1519)]
+        widths += [f"{f.relative_to(ROOT)}: {q}" for q in re.findall(r"@media[^{]*", css) for w in re.findall(r"width:\s*(\d+)px", q) if int(w) not in (374, 640, 641, 760, 761, 1000, 1001, 1519)]
     check(S, "every sheet is in one order, and only the shared part names a colour", not muddled, " | ".join(muddled))
     check(S, "the pages change their layout at five widths and no others", not widths, " | ".join(widths[:5]))
     check(S, "no page, large or small, has a colour outside the palette", len(shipped) == 20 and not foreign, f"{len(shipped)} pages; " + " | ".join(foreign[:4]))
@@ -3200,10 +3222,11 @@ def order_checks(br):
         bodies[f] = [re.sub(r"\s+", " ", b).strip(" ;") for b in re.findall(r"\{([^{}]*)\}", css[f])
                      if "border-radius: var(--round)" in b or "border: var(--line) solid var(--edge)" in b]
     check(S, "the shape recipe is the same on every page",
-          all(len(b) == 2 for b in bodies.values()) and len({tuple(b) for b in bodies.values()}) == 1,
+          all(len(b) == 1 for b in bodies.values()) and len({tuple(b) for b in bodies.values()}) == 1,
           str({f: len(b) for f, b in bodies.items()}))
     odd = [f"{f}: {v.strip()}" for f in pages for v in re.findall(r"border-radius:([^;}]*)", css[f])
-           if v.strip() not in ("var(--round)", "50%", "inherit", "4px", "8px", "14px", "20px")]
+           if v.strip() not in ("var(--round)", "50%", "inherit", "4px", "8px", "14px", "24px", "32px 32px 0 0")]
+    odd += [f"{f}: --round {v}" for f in pages for v in re.findall(r"--round: ([^;}]*)", css[f]) if v not in ("999px", "14px", "24px", "0")]
     check(S, "corners come in the design's own sizes", not odd, " | ".join(odd))
     left = [f for f in pages if re.search(r"\.(?:leg|stop|turn|knee|branch)\b|--(?:go|rail|cut)\b|polygon\(", css[f])]
     check(S, "nothing is left of the line and the cut corners of the designs before it", not left, str(left))
@@ -3251,11 +3274,11 @@ def order_checks(br):
     p = c.new_page(); hues = []
     for url in ("index.html", quote(SERVICES[0]) + "/"):
         p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(200)
-        for sel, block in ((".hero", "start"), ("main .block h2", "start"), (".contact .send", "center")):
+        for sel, block in ((".hero", "start"), ("main .block h2", "start"), ("#contact .send", "center")):
             p.locator(sel).first.evaluate("(e, b) => e.scrollIntoView({block: b, behavior: 'instant'})", block)
             if sel == "main .block h2": p.evaluate("scrollBy({top: 400, behavior: 'instant'})")
             p.wait_for_timeout(250)
-            hues.append(p.evaluate("""() => [...document.querySelectorAll('.bar-actions > .btn.primary, .term .send, #ask')].filter(e => { const r = e.getBoundingClientRect();
+            hues.append(p.evaluate("""() => [...document.querySelectorAll('.bar-actions > .btn.primary, #order .send, #contact .send, #ask')].filter(e => { const r = e.getBoundingClientRect();
               return r.top < innerHeight && r.bottom > document.querySelector('header').offsetHeight * (e.closest('header') ? 0 : 1) && getComputedStyle(e).backgroundColor === 'rgb(242, 178, 74)'; }).length"""))
     check(S, "one amber button is on the screen at a time", hues == [1] * 6, str(hues))
 
@@ -4070,7 +4093,7 @@ def ux_checks(br):
     for w, want in ((390, 56), (1280, 80)):
         c, p = open_at(w, "index.html", False)
         gaps = p.evaluate("""() => { const box = e => [...e.children].filter(k => k.getClientRects().length).map(k => k.getBoundingClientRect());
-          const all = [document.querySelector('.hero .inner'), ...document.querySelectorAll('main .block')].map(box);
+          const all = [document.querySelector('.hero .inner'), ...document.querySelectorAll('main .block'), document.querySelector('footer')].map(box);
           return all.slice(1).map((b, i) => Math.round(Math.min(...b.map(r => r.top)) - Math.max(...all[i].map(r => r.bottom)))); }""")
         if len(gaps) != 5 or any(abs(g - want) > 1 for g in gaps): uneven.append(f"{w}px wants {want}: {gaps}")
         c.close()
@@ -4109,8 +4132,9 @@ def ux_checks(br):
               if (!e.getBoundingClientRect().height || e.closest('details:not([open]) > :not(summary)') || e.closest('.title, .vh') && getComputedStyle(e.closest('.title, .vh')).clipPath !== 'none') return false;
               const t = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
               if (!t.length && !e.matches('img, input, select, textarea, .btn')) return false;
-              const g = document.createRange(); t.length ? g.selectNodeContents(e) : g.selectNode(e); const r = g.getBoundingClientRect();
-              return r.left < side - 1 || r.right > innerWidth - side + 1 || (e.closest('header') && r.top < top); }).length""",
+              const g = document.createRange();      // its words, or itself: a mark beside them stands on the edge by its line, not its box
+              return (t.length ? t : [e]).some(n => { g.selectNode(n); const r = g.getBoundingClientRect();
+                return r.left < side - 1 || r.right > innerWidth - side + 1 || (e.closest('header') && r.top < top); }); }).length""",
               [cut.get("left", 0), cut.get("top", 0)])
             if n: hidden.append(f"{w}px {unquote(url)}: {n}")
             c.close()
@@ -4175,15 +4199,15 @@ def design_checks(br):
       // the width as it is asked for: this browser rounds 1.5px down to what it can draw
       const shape = e => [css(e, 'borderTopLeftRadius'), parseFloat(css(e, 'borderTopWidth')) ? getComputedStyle(e).getPropertyValue('--line').trim() : 'none', css(e, 'borderTopColor')].join(' ');
       document.querySelectorAll('.card:not(.term, .offer), .adder, .part, .order, .soc, .rows, .start, .flow, .fig, .verdict, ' + (wide ? '.table-wrap' : '.table-wrap:not(.cards), .cards tbody tr')).forEach(e => { if (!seen(e)) return; out.held++;
-        // a picture has no line round it: the hairline is drawn over it
-        const over = e.matches('.svc, .work, .other .card, .shot') && getComputedStyle(e, '::after');
-        if (over ? css(e, 'borderTopWidth') !== '0px' || [over.position, over.borderTopWidth, over.borderTopLeftRadius].join() !== 'absolute,1px,20px' : shape(e) !== '20px 1px ' + line) out.cards.push(name(e) + ' ' + shape(e)); });
+        // a photograph has no line round it: the hairline is drawn over it
+        const over = e.matches('.work, .pic') && getComputedStyle(e, '::after');
+        if (over ? css(e, 'borderTopWidth') !== '0px' || [over.position, over.borderTopWidth, over.borderTopLeftRadius].join() !== 'absolute,1px,24px' : shape(e) !== '24px 1px ' + line) out.cards.push(name(e) + ' ' + shape(e)); });
       // what is pressed or filled in has the firmer line, or it is lost in the card that holds it
       document.querySelectorAll('.btn, .chip, .status, .pill, input:not([type=checkbox], [readonly]), select').forEach(e => { if (!seen(e) || e.closest('header, .also')) return; out.used++;
         if (getComputedStyle(e).getPropertyValue('--line').trim() !== '1.5px' || css(e, 'borderTopColor') === line) out.firm.push(name(e) + ' ' + css(e, 'borderTopColor')); });
       // and the logo's black, for the order and for the figure a screen is for
       document.querySelectorAll('.term, .sum').forEach(e => { if (!seen(e)) return; out.black++;
-        if (shape(e) !== '28px 1px rgb(0, 0, 0)' || css(e, 'backgroundColor') !== 'rgb(0, 0, 0)') out.cards.push(name(e) + ' ' + shape(e)); });
+        if (shape(e) !== '24px 1px rgb(0, 0, 0)' || css(e, 'backgroundColor') !== 'rgb(0, 0, 0)') out.cards.push(name(e) + ' ' + shape(e)); });
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
       while (n = walk.nextNode()) { const e = n.parentElement; if (!n.data.trim() || e.closest('script, style, code, pre') || !seen(e)) continue;
         if (!/^"?Alexandria/.test(css(e, 'fontFamily'))) out.faces.push(n.data.trim().slice(0, 20));

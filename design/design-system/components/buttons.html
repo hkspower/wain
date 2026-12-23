@@ -7,9 +7,8 @@
 <title>الأزرار — نظام تصميم المهلب كود</title>
 <link rel="stylesheet" href="../tokens.css" />
 <style>/* 3 · the shapes */
-    nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term, .tile { --round: 14px; border-radius: var(--round); }
-nav.site a, .btn, .chip, .callfab, .base .top, .status, .card, .order, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
-nav.site a, .btn, .chip, .callfab, .base .top, .status { --round: 999px; }
+    nav.site a, .btn, .chip, .callfab, .base .top { --round: 999px; --line: 1.5px; --fill: var(--bg); }
+nav.site a, .btn, .chip, .callfab, .base .top, .card, .term { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
 /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
 .btn.primary { --edge: var(--amber); --fill: var(--amber); color: var(--black); }

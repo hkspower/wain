@@ -112,12 +112,14 @@
     header { --ring: var(--amber); }
     .ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor; stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
     /* 3 · the shapes */
-    nav.site a, nav.tabs button, .btn, .status, input:not([type="checkbox"]), select, .check, pre, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a, .sum, #toast, .ico, .covers img, .plus summary { --round: 14px; border-radius: var(--round); }
-    nav.site a, nav.tabs button, .btn, .status, input:not([type="checkbox"]), select, .check, pre, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a, .sum { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
-    nav.site a, nav.tabs button, .btn, .status { --round: 999px; }
-    .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a { --round: 20px; --line: 1px; --edge: var(--rule); }
-    .sum { --round: 28px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
-    .ico, .covers img, .plus summary { --round: 50%; }
+    nav.site a, nav.tabs button, .btn, .status { --round: 999px; --line: 1.5px; --fill: var(--bg); }
+    input:not([type="checkbox"]), select, .check, pre { --round: 14px; --line: 1.5px; --fill: var(--bg); }
+    .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a { --round: 24px; --line: 1px; --edge: var(--rule); --fill: var(--bg); }
+    .pic { --line: 0px; --edge: var(--over); position: relative; }
+    .pic::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
+    .sum { --round: 24px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+    nav.site a, nav.tabs button, .btn, .status, input:not([type="checkbox"]), select, .check, pre, .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a, .sum { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
+    .ico, .covers img, .plus summary { border-radius: 50%; }
     /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
     .btn.primary { --edge: var(--amber); --fill: var(--amber); color: var(--black); }
@@ -178,8 +180,7 @@
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
-    .note + .sheet, .note + .table-wrap { margin-top: 20px; }
-    .err, .hint { color: var(--danger); font-size: var(--t-small); font-weight: 600; margin: 0; }
+    .hint { margin: 0; color: var(--danger); font-size: var(--t-small); font-weight: 600; }
     @media (max-width: 640px) {
       h2 { margin-top: 40px; }
     }
@@ -227,19 +228,20 @@
       .cards td, .cards td:first-child, .cards td:last-child { border: 0; padding: 0; overflow-wrap: anywhere; }
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
-      .cards .empty { border: 1.5px dashed var(--border); border-radius: 20px; }
+      .cards .empty { border: 1.5px dashed var(--border); border-radius: 24px; }
     }
+    .check, pre, .status { --edge: var(--border); }
     .check { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
     .status { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
-    #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); --round: 24px; background: var(--black); color: var(--on-black); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
+    #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side)); transform: translateX(-50%) translateY(16px); border-radius: 24px; background: var(--black); color: var(--on-black); padding: 12px 24px; font-size: var(--t-small); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-    footer { margin-top: auto; color: var(--muted); font-size: var(--t-small); background: var(--grey); }
-    footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom, 0px)); }
+    footer { --ring: var(--amber); margin-top: auto; border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); }
+    footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto; padding: 20px var(--side) calc(20px + env(safe-area-inset-bottom, 0px)); }
     footer p { flex: 1 1 auto; margin: 0; }
     footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
-    footer a { display: inline-flex; align-items: center; min-height: 44px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black); }
     nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px max(var(--side), calc((100% - var(--col)) / 2)); background: var(--bg); border-bottom: 1px solid var(--rule); }
     nav.tabs button { --edge: transparent; --fill: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; color: var(--muted); font-size: var(--t-small); font-weight: 600; line-height: var(--lh-head); white-space: nowrap; }
     nav.tabs button.on { --edge: var(--black); --fill: var(--black); color: var(--on-black); font-weight: 700; }
@@ -337,7 +339,6 @@
     /* the last word in the bar ends on the page's edge, not its target */
     nav.site a:last-child { margin-inline-end: -16px; }
     @media (min-width: 641px) and (max-width: 760px) { nav.site a:last-child { margin-inline-end: -8px; } }
-    @media (max-width: 640px) { nav.site a:last-child { margin-inline-end: -12px; } }
 
     .ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center;
       background: var(--black); color: var(--amber); }
@@ -360,7 +361,7 @@
     @media (min-width: 1001px) {
       .money { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: start; }
       .money > :nth-child(2) { grid-area: 1 / 2 / 3; }
-      #backup { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; align-items: center; }
+      #backup { display: grid; column-gap: 32px; align-items: center; }
       #backup h3 { margin-bottom: 4px; }
       #backup .row { grid-area: 1 / 2 / 3; margin: 0; }
     }
@@ -402,12 +403,6 @@
     #toast.act { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding-inline-end: 8px; }
 
     @media screen and (max-width: 1000px) {
-      /* a picture is one row: its name, where it goes and its size, and the button beside them */
-      #soc-assets tr { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-content: start; }
-      #soc-assets td::before { content: none; }
-      #soc-assets td:first-child { font-size: var(--t-lead); font-weight: 700; line-height: var(--lh-head); }
-      #soc-assets td:not(:first-child, :last-child) { color: var(--muted); }
-      #soc-assets td:last-child { grid-area: 1 / 2 / 4 / 3; align-self: center; }
       /* a share reads as it does on the first screen: its name and its value, how many and
          what they made, then the small figures under a line. Twelve narrow columns, so each
          line divides as it needs */
@@ -454,7 +449,7 @@
     .part summary { min-height: 72px; padding: 12px var(--in); }
     .part summary::before { content: counter(part); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
       background: var(--black); color: var(--amber); font-weight: 700; }
-    .part summary:focus-visible { outline-offset: -3px; border-radius: 20px; }
+    .part summary:focus-visible { outline-offset: -3px; border-radius: 24px; }
     .part h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
     .part .v { unicode-bidi: plaintext; }
     .part[open] .v { display: none; }
@@ -517,7 +512,7 @@
     .order > .status { justify-self: start; }
     .order .at { font-size: var(--t-small); font-weight: 700; }
     .order .todo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .order .who b { display: block; font-size: var(--t-lead); }
+    .order .who b { font-size: var(--t-lead); }
     .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
     .order .who > span { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--t-small); color: var(--muted); }
     /* a fact keeps its icon: a long address wraps under itself, not away from its pin */
@@ -540,6 +535,26 @@
        isolate, «1200×630» reads back as «630×1200» — a different size. */
     .ltr { direction: ltr; unicode-bidi: isolate; }
 
+    /* the pictures, each shown as it is. All stand on black, so its frame is black and what is in
+       it is whole; the one that goes out with every link has the wide place. A press keeps it */
+    .pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+    .pic { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 2px 8px; padding-bottom: 16px; overflow: hidden; font-size: var(--t-small); text-decoration: none; }
+    .pic img { width: 100%; height: 120px; margin-bottom: 8px; padding: 12px var(--in); object-fit: contain; background: var(--black); }
+    .pic img, .pic span, .pic small { grid-column: 1 / -1; }
+    .pic > :not(img) { margin-inline: var(--in); }
+    .pic b { margin-inline-end: 0; font-size: var(--t-body); line-height: var(--lh-head); }
+    .pic .ic { --s: 18; margin-top: 4px; margin-inline-start: 0; }
+    .pic span { justify-self: start; color: var(--muted); }
+    .pic small { color: var(--muted); font-size: inherit; }
+    .pic:first-child { grid-column: 1 / -1; }
+    .pic:first-child img { height: 184px; }
+    @media (hover: hover) { .pic:hover { --edge: var(--text); } }
+    @media (min-width: 641px) {
+      .pics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .pic img { height: 160px; }
+      .pic:first-child { grid-column: span 2; }
+      .pic:first-child img, .pic:nth-child(2) img { height: 220px; }
+    }
     /* the twelve covers as Instagram shows them, a press to keep each */
     .covers { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); justify-content: space-between; gap: 20px 8px; margin: 12px 0 0; padding: 0; list-style: none; }
     .covers a { display: grid; justify-items: center; gap: 8px; font-size: var(--t-cap); font-weight: 600; line-height: var(--lh-head); text-align: center; text-decoration: none; }
@@ -654,6 +669,7 @@
           <a href="nokhatha.html">الرئيسية</a>
           <a href="#/social">قنوات المهلب كود</a>
           <a href="#/position" data-show="backup">نسخة احتياطية</a>
+          <a href="https://wa.me/96565894110" rel="noopener">مساعدة على واتساب</a>
           <a href="index.html">موقع المهلب كود</a>
         </nav>
       </details>
@@ -931,13 +947,8 @@
       <div class="deck" id="soc-channels"></div>
 
       <h2>صور جاهزة</h2>
-      <p class="note">كل صورة بمقاس المكان الذي تُستخدم فيه.</p>
-      <div class="table-wrap cards">
-        <table>
-          <thead><tr><th>الصورة</th><th>المقاس</th><th>أين تُستخدم</th><th></th></tr></thead>
-          <tbody id="soc-assets"></tbody>
-        </table>
-      </div>
+      <p class="note">كل صورة بمقاس المكان الذي تُستخدم فيه. اضغطها لتنزيلها.</p>
+      <div class="pics" id="soc-assets"></div>
       <h3>أغلفة الأبرز في انستغرام</h3>
       <ul class="covers" id="soc-covers"></ul>
 
@@ -953,7 +964,7 @@
   <footer class="site">
     <div class="foot">
       <p>النوخذة، أحد أنظمة <a href="index.html">المهلب كود</a>. صُنع في الكويت.</p>
-      <nav aria-label="روابط أخرى"><a href="nokhatha.html">الرئيسية</a></nav>
+      <nav aria-label="روابط أخرى"><a href="https://wa.me/96565894110" rel="noopener">مساعدة على واتساب</a> <a href="nokhatha.html">الرئيسية</a></nav>
     </div>
   </footer>
 
@@ -1867,11 +1878,11 @@
 
   /* what it is, its size, where it is used, and the file itself */
   var ASSETS = [
-    ["صورة حساب انستغرام", "1080×1080", "تُقصّ دائرة وتظهر بعرض 110 بكسل", "brand/profile-dp.png"],
     ["بطاقة المشاركة", "1200×630", "ما يظهر مع رابط الموقع في واتساب ولينكدإن ونتائج البحث", "og.png"],
-    ["الشعار", "SVG", "حادّ بأي حجم، على أرضية سوداء دائماً", "almuhallab-code.svg"],
-    ["الشعار الأصلي", "1672×941", "الصورة كما هي", "banner.png"],
-    ["أيقونة النوخذة", "512×512", "المرساة: التطبيق على الجوال", "icons/nokhatha-512.png"]
+    ["صورة حساب انستغرام", "1080×1080", "تظهر دائرة بعرض 110 بكسل", "brand/profile-dp.png"],
+    ["أيقونة النوخذة", "512×512", "التطبيق على الجوال", "icons/nokhatha-512.png"],
+    ["الشعار", "SVG", "حادّ بأي حجم، وعلى الأسود دائماً", "almuhallab-code.svg"],
+    ["الشعار الأصلي", "1672×941", "الصورة كما هي", "banner.png"]
   ];
   /* a highlight's cover, and the title to type under it */
   var COVERS = [["brand/about.png", "من نحن"], ["brand/services.png", "خدماتنا"], ["brand/web.png", "المواقع"], ["brand/apps.png", "التطبيقات"], ["brand/software.png", "برمجيات مخصّصة"],
@@ -1928,8 +1939,8 @@
     }).join("");
 
     el("soc-assets").innerHTML = ASSETS.map(function (a) {
-      return '<tr><td data-label="الصورة">' + esc(a[0]) + '</td><td data-label="المقاس"><span class="ltr">' + esc(a[1]) + '</span></td><td data-label="أين تُستخدم">' +
-        esc(a[2]) + '</td><td><a class="btn sm" href="' + esc(a[3]) + '" download>' + ic("download") + "تنزيل</a></td></tr>";
+      return '<a class="card pic" download href="' + esc(a[3]) + '"><img src="' + esc(a[3]) + '" loading="lazy" decoding="async" alt="" /><b>' + esc(a[0]) + "</b>" + ic("download") +
+        '<span class="ltr">' + esc(a[1]) + "</span><small>" + esc(a[2]) + "</small></a>";
     }).join("");
     el("soc-covers").innerHTML = COVERS.map(function (c) {
       return '<li><a download href="' + c[0] + '"><img src="' + c[0] + '" width="72" height="72" loading="lazy" decoding="async" alt="" />' + esc(c[1]) + "</a></li>";
