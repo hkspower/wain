@@ -263,8 +263,8 @@ section('each brand card has exactly one Remove')
 // ---------------------------------------------------- 4. mutations
 section('mutation checks: with each rule cut, its own check goes red')
 // A mutant counts only when the thing it breaks was really on screen: a screen that did not open, or a dialog that did
-// not appear, is "not noticed" (it used to read as noticed, which is how three of these passed on 2026-12-23 while
-// the Orders screen behind them had never opened).
+// not appear, is "not noticed". It used to read as noticed: on 2026-12-23 the dark-tokens mutant passed while the Orders
+// screen behind it had never opened, and the two dialog mutants would have passed the same way had Brands not opened.
 async function mutant(name, { theme = 'light', width = 390, screen, opener, patch, probe }) {
   const { ctx, page } = await openAdmin({ theme, width })
   if (screen && !(await openScreen(page, screen))) {
